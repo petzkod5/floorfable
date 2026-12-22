@@ -118,6 +118,24 @@ describe("planFlight", () => {
     }
   });
 
+  it("keeps its distance from walls and the tops of doors while climbing", () => {
+    const plan = HOMES.apartment!;
+    const blocks = wallBlocks(plan);
+    // Just beside a doorway, where rising straight up only just misses the wall above it.
+    const starts = [{ x: -4.719, y: 1.513, z: 4.277 }];
+    const arrival = planArrival(plan, findBarriers(plan));
+    for (let x = -6; x <= 6; x += 0.47) for (let z = -4; z <= 4.5; z += 0.43) for (const y of [0.4, 1.5, 2.3]) starts.push({ x, y, z });
+    for (const at of starts) {
+      const room = Math.min(WALL_GAP, gapToWalls(at, blocks));
+      if (room === 0) continue;
+      const flight = planFlight(plan, arrival, { ...at, heading: 2, pitch: -0.1, fov: 40 }, FOV)!;
+      const climb: Pose[] = [];
+      for (let t = 0, p = flight.poseAt(0); p.climbing; p = flight.poseAt((t += 0.01))) climb.push(p);
+      expect(Math.min(...climb.map((p) => gapToWalls(p, blocks)))).toBeGreaterThan(room - 0.01);
+      expect(gapToWalls(climb.at(-1)!, blocks)).toBeGreaterThan(WALL_GAP - 0.01);
+    }
+  });
+
   it("measures wall gaps, including the part above a door", () => {
     const plan = HOMES.apartment!;
     const blocks = wallBlocks(plan);
