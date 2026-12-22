@@ -3,12 +3,6 @@ name: PR title
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
-  workflow_dispatch:
-    inputs:
-      title:
-        description: The title to check
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -33,4 +27,4 @@ jobs:
           package-manager-cache: false
       - run: node scripts/check-pr-title.ts "$PR_TITLE"
         env:
-          PR_TITLE: ${{ inputs.title || github.event.pull_request.title }}
+          PR_TITLE: ${{ github.event.pull_request.title }}

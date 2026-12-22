@@ -25,11 +25,11 @@ To use a key, copy `.env.example` to `.env.local` and paste the key there. Never
 
 ### Run it with Docker
 
-Each release has an image for Intel and ARM. Copy `.env.example` to `floorfable.env`, fill in `BETTER_AUTH_URL` (`http://localhost:3000` on your own computer) and `BETTER_AUTH_SECRET`, then:
+Each release has an image for Intel and ARM. Copy `.env.example` to `.env.docker`, fill in `BETTER_AUTH_URL` (`http://localhost:3000` on your own computer) and `BETTER_AUTH_SECRET`, then:
 
 ```bash
 docker run --detach --name floorfable --publish 127.0.0.1:3000:3000 \
-  --env-file floorfable.env --volume floorfable:/data ghcr.io/petzkod5/floorfable:latest
+  --env-file .env.docker --volume floorfable:/data ghcr.io/petzkod5/floorfable:latest
 ```
 
 Accounts, Fables and saved readings are kept in the `floorfable` volume, so they survive a new version. Back it up, and run only one container on it at a time. `/api/health` says whether the app can use its database.
@@ -186,7 +186,7 @@ All of these except `eval` also run on every pull request, which has to pass the
 
 ## Releases
 
-Pull requests are squashed into one commit with the pull request's title, so the title has to be a [conventional commit](https://www.conventionalcommits.org), such as `feat: join floors with stairs`. [release-please](https://github.com/googleapis/release-please) reads those commits and keeps a pull request open with the next version and its changelog. Merging it tags the release and publishes the image.
+Pull requests are squashed into one commit with the pull request's title, so the title has to be a [conventional commit](https://www.conventionalcommits.org), such as `feat: join floors with stairs`. [release-please](https://github.com/googleapis/release-please) reads those commits and keeps a pull request open with the next version and its changelog. GitHub holds back that pull request's checks because a bot opened it, so choose **Approve workflows to run** on it first. Merging it tags the release and publishes the image.
 
 Until 1.0, `feat` and breaking changes raise the middle number, and `fix` and `perf` the last one. The other types don't make a release by themselves.
 
