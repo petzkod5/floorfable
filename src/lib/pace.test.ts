@@ -92,6 +92,18 @@ describe("adjustPace", () => {
     expect(pace.settledFor).toHaveLength(2);
   });
 
+  it("goes back when a step made nothing quicker, even if that time is well known", () => {
+    const settled = settleOn({ fullFrame: 5, refresh: 50 });
+    const tried = adjustPace(adjustPace(settled, 33, loads), 33, loads);
+
+    expect(tried.step).toBeGreaterThan(0);
+
+    const pace = settleOn({ fullFrame: 5, refresh: 50 }, tried);
+
+    expect(pace.step).toBe(0);
+    expect(isStruggling(pace)).toBe(false);
+  });
+
   it("tries again if frames get much slower after it went back", () => {
     const settled = settleOn({ fullFrame: 5, refresh: 20 });
 

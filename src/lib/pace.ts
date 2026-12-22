@@ -36,14 +36,15 @@ function sumOf(times: number[]): number {
 }
 
 export function adjustPace(pace: Pace, time: number, loads: number[]): Pace {
-  if (isAccepted(pace, time)) {
+  const hasHelped = pace.tried === null || time <= pace.tried.time * WORTHWHILE;
+  if (time <= SLOWEST_SMOOTH_FRAME || (hasHelped && isAsSettled(pace, time))) {
     return { ...pace, tried: null, isSuspect: false };
   }
   if (!pace.isSuspect) {
     return { ...pace, isSuspect: true };
   }
   const last = loads.length - 1;
-  if (pace.tried && time > pace.tried.time * WORTHWHILE) {
+  if (pace.tried && !hasHelped) {
     return giveUpOn(pace, pace.tried, last);
   }
   if (pace.step === last) {
@@ -56,9 +57,8 @@ export function isStruggling({ step, tried }: Pace): boolean {
   return step >= STRUGGLING && tried === null;
 }
 
-function isAccepted({ settledFor }: Pace, time: number): boolean {
-  const isAsSettled = settledFor.some((settled) => Math.max(time / settled, settled / time) <= MUCH_DIFFERENT);
-  return isAsSettled || time <= SLOWEST_SMOOTH_FRAME;
+function isAsSettled({ settledFor }: Pace, time: number): boolean {
+  return settledFor.some((settled) => Math.max(time / settled, settled / time) <= MUCH_DIFFERENT);
 }
 
 function giveUpOn(pace: Pace, { from, time }: { from: number; time: number }, last: number): Pace {
