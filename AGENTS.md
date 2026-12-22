@@ -13,6 +13,10 @@ Run `npm run lint` and `npm run typecheck` before you finish. CI runs both, and 
 
 <!-- BEGIN:nextjs-agent-rules -->
 
+## Pull requests
+
+The title must be a conventional commit, such as `feat: join floors with stairs` or `fix(sky): keep the sun in place`. It becomes the commit on `main`, and release-please works out the next version from it. Don't edit `CHANGELOG.md`, `.release-please-manifest.json` or the version in `package.json` by hand.
+
 ## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
