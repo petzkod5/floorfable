@@ -3,26 +3,24 @@ import type { ReactNode } from "react";
 
 import type { Plan } from "../../lib/plan/model.ts";
 import { withKeys } from "../../lib/with-keys.ts";
+import { Ceilings } from "./Ceilings.tsx";
+import type { EntryRef } from "./entry.ts";
 import { Floor } from "./Floor.tsx";
 import { useSurfaces } from "./use-surfaces.ts";
 import { Walls } from "./Walls.tsx";
 
-type HomeModelProps = { plan: Plan; walking: boolean };
+type HomeModelProps = { plan: Plan; walking: boolean; entry: EntryRef };
 
 export const HomeModel = memo<HomeModelProps>(HomeModelView);
 
-function HomeModelView({ plan, walking }: HomeModelProps): ReactNode {
+function HomeModelView({ plan, walking, entry }: HomeModelProps): ReactNode {
   const surfaces = useSurfaces(plan.rooms);
   return (
     <>
       {withKeys(plan.rooms, ({ name }) => name).map(({ key, item: room }) => (
-        <Floor
-          key={key}
-          room={room}
-          floor={surfaces.floor(room.kind)}
-          ceiling={walking && room.kind !== "outdoor" ? surfaces.ceiling : null}
-        />
+        <Floor key={key} room={room} material={surfaces.floor(room.kind)} />
       ))}
+      {walking && <Ceilings rooms={plan.rooms} material={surfaces.ceiling} entry={entry} />}
       <Walls walls={plan.walls} material={surfaces.walls} />
     </>
   );

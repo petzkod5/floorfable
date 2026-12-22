@@ -6,8 +6,9 @@ import { distanceToWall, pointOnWall, wallPieces } from "./walls.ts";
 
 export type Barrier = Segment & { length: number; halfThickness: number };
 
-const BODY_RADIUS = 0.18;
-const HEAD_HEIGHT = 1.8;
+export const BODY_RADIUS = 0.18;
+export const EYE_HEIGHT = 1.6;
+export const HEAD_HEIGHT = 1.8;
 const LONGEST_HOP = 0.05;
 const PASSES_PER_HOP = 3;
 const HEADINGS = 24;
@@ -119,6 +120,10 @@ function gridOver(corners: Spot[]): Spot[] {
       z: top + ((bottom - top) * down) / GRID_STEPS,
     })),
   );
+}
+
+export function isClear(spot: Spot, barriers: Barrier[]): boolean {
+  return barriers.every((barrier) => pushOut(spot, barrier) === spot);
 }
 
 export function forward(heading: number): Spot {

@@ -1,6 +1,7 @@
 import { invalidate } from "@react-three/fiber";
 import { useEffect } from "react";
 
+import type { EntryRef } from "./entry.ts";
 import type { HeldActions, WalkAction } from "./walk-actions.ts";
 
 const KEY_ACTIONS = new Map<string, WalkAction>([
@@ -14,7 +15,7 @@ const KEY_ACTIONS = new Map<string, WalkAction>([
   ["ArrowRight", "turn-right"],
 ]);
 
-export function useWalkKeys(held: HeldActions, onLeave: () => void): void {
+export function useWalkKeys(held: HeldActions, entry: EntryRef, onLeave: () => void): void {
   useEffect(() => {
     const actions = held.current;
     const listeners = new AbortController();
@@ -30,6 +31,7 @@ export function useWalkKeys(held: HeldActions, onLeave: () => void): void {
         return;
       }
       event.preventDefault();
+      entry.current.skip = true;
       actions.add(action);
       invalidate();
     };
@@ -47,7 +49,7 @@ export function useWalkKeys(held: HeldActions, onLeave: () => void): void {
       actions.clear();
       listeners.abort();
     };
-  }, [held, onLeave]);
+  }, [held, entry, onLeave]);
 }
 
 function isUsingFormControl({ target }: KeyboardEvent): boolean {

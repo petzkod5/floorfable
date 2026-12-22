@@ -242,17 +242,18 @@
               {
                 "group": [
                   "node:*",
+                  "node:*/**",
                   "react",
                   "react/**",
                   "react-dom",
                   "react-dom/**",
                   "next",
-                  "next/*",
+                  "next/**",
                   "three",
                   "three/**",
-                  "@react-three/*",
+                  "@react-three/**",
                   "sharp",
-                  "@anthropic-ai/*"
+                  "@anthropic-ai/**"
                 ],
                 "message": "src/lib must run in both the browser and Node. Keep framework and server packages out of it."
               }
@@ -280,7 +281,7 @@
                   "react-dom/**",
                   "three",
                   "three/**",
-                  "@react-three/*"
+                  "@react-three/**"
                 ],
                 "message": "src/server may only import from src/lib and server packages."
               }
@@ -301,7 +302,7 @@
                 "message": "Components run in the browser. Import from src/lib or other components, and reach the server over HTTP."
               },
               {
-                "group": ["node:*", "sharp", "@anthropic-ai/*"],
+                "group": ["node:*", "node:*/**", "sharp", "@anthropic-ai/**"],
                 "message": "Server packages can't be used in components."
               }
             ]
@@ -319,6 +320,22 @@
               {
                 "group": ["**/app/**", "**/components/**"],
                 "message": "Scripts may only import from src/lib and src/server."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/**/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/app/**", "**/components/**", "**/server/**"],
+                "message": "Tests of src/lib may add helpers from src/test and scripts, but nothing from the other layers."
               }
             ]
           }

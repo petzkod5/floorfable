@@ -2,36 +2,41 @@ import { invalidate, useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 
+import { planArrival } from "../../lib/plan/entrance.ts";
 import type { Spot } from "../../lib/plan/geometry.ts";
 import type { Plan } from "../../lib/plan/model.ts";
-import { findBarriers, findStart, forward, step } from "../../lib/plan/walk.ts";
+import { EYE_HEIGHT, findBarriers, forward, step } from "../../lib/plan/walk.ts";
+import type { EntryRef } from "./entry.ts";
 import { useDragToLook } from "./use-drag-to-look.ts";
 import type { Look } from "./use-drag-to-look.ts";
+import { useFlight } from "./use-flight.ts";
 import { useWalkKeys } from "./use-walk-keys.ts";
-import { useWalkingLens } from "./use-walking-lens.ts";
 import type { HeldActions, WalkAction } from "./walk-actions.ts";
 
-type WalkerProps = { plan: Plan; held: HeldActions; onLeave: () => void };
+type WalkerProps = { plan: Plan; held: HeldActions; entry: EntryRef; onLeave: () => void };
 
-const EYE_HEIGHT = 1.6;
 const WALK_SPEED = 2.2;
 const TURN_SPEED = 1.8;
 const LONGEST_FRAME = 0.1;
 const ORDINARY_FRAME = 1 / 60;
+const BEFORE_OTHERS = -1;
 
-export function Walker({ plan, held, onLeave }: WalkerProps): ReactNode {
+export function Walker({ plan, held, entry, onLeave }: WalkerProps): ReactNode {
   const { camera, gl } = useThree();
   const barriers = useMemo(() => findBarriers(plan), [plan]);
-  const start = useMemo(() => findStart(plan, barriers), [plan, barriers]);
+  const start = useMemo(() => planArrival(plan, barriers), [plan, barriers]);
+  const fly = useFlight(plan, start, entry);
   const at = useRef<Spot>(start.at);
   const look = useRef<Look>({ heading: start.heading, pitch: 0 });
   const isMoving = useRef(false);
 
-  useWalkingLens(camera);
-  useWalkKeys(held, onLeave);
-  useDragToLook(gl.domElement, look);
+  useWalkKeys(held, entry, onLeave);
+  useDragToLook(gl.domElement, look, entry);
 
   useFrame((_, delta) => {
+    if (fly(delta)) {
+      return;
+    }
     const seconds = isMoving.current ? Math.min(delta, LONGEST_FRAME) : ORDINARY_FRAME;
     isMoving.current = held.current.size > 0;
     if (isMoving.current) {
@@ -44,7 +49,7 @@ export function Walker({ plan, held, onLeave }: WalkerProps): ReactNode {
     }
     camera.position.set(at.current.x, EYE_HEIGHT, at.current.z);
     camera.rotation.set(look.current.pitch, look.current.heading, 0, "YXZ");
-  });
+  }, BEFORE_OTHERS);
 
   return null;
 }

@@ -636,4 +636,8 @@ ul {
   .tape {
     animation: none;
   }
+
+  .hint .skip {
+    display: none;
+  }
 }

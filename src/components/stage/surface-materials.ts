@@ -1,4 +1,4 @@
-import { DoubleSide, MeshStandardMaterial, Vector2 } from "three";
+import { DoubleSide, FrontSide, MeshStandardMaterial, Vector2 } from "three";
 import type { MeshStandardMaterialParameters, Texture } from "three";
 
 import { floorFor, pictureUrl, SURFACES } from "../../lib/materials.ts";
@@ -48,7 +48,7 @@ export function makeSurfaceMaterials(kinds: RoomKind[]): SurfaceMaterials {
 
   const floorNames = [...new Set(kinds.map((kind) => floorFor(kind)))];
   const floors = floorNames.map((name) => cover(name, SURFACES[name].plain, { side: DoubleSide }));
-  const ceiling = cover("plaster", SURFACES.plaster.plain, { side: DoubleSide });
+  const ceiling = cover("plaster", SURFACES.plaster.plain, { side: FrontSide });
   const walls = cover("plaster", WHITE, { vertexColors: true, shadowSide: DoubleSide });
   const coverings = [...floors, ceiling, walls];
 

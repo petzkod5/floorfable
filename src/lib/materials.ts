@@ -1,6 +1,8 @@
 import type { RoomKind } from "./plan/schema.ts";
 
-export type SurfaceName = "oak" | "tile" | "concrete" | "paving" | "plaster";
+export const SURFACE_NAMES = ["oak", "tile", "concrete", "paving", "plaster"] as const;
+
+export type SurfaceName = (typeof SURFACE_NAMES)[number];
 export type PicturePart = "color" | "normal";
 export type Pieces = { columns: number; rows: number; staggered: boolean };
 export type Surface = {
@@ -59,7 +61,6 @@ export const SURFACES: Record<SurfaceName, Surface> = {
     average: "#d7d3d0",
   },
 };
-export const SURFACE_NAMES: SurfaceName[] = ["oak", "tile", "concrete", "paving", "plaster"];
 
 const FLOORS: Record<RoomKind, SurfaceName> = {
   living: "oak",

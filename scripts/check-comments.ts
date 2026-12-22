@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { parse } from "oxc-parser";
+import { parse, Visitor } from "oxc-parser";
+import type { Program } from "oxc-parser";
 
 type FindComments = (file: string, source: string) => Promise<number[]> | number[];
 
@@ -12,6 +13,7 @@ const JSON_COMMENT = /"(?:\\.|[^"\\])*"|(?<comment>\/[/*])/gu;
 const SVG_COMMENT = /(?<comment><!--|\/\*|(?<=<script(?:(?!<\/script)[\s\S])*)\/\/)/giu;
 const YAML_COMMENT =
   /(?<=^[ \t]*(?:- +)*|: +|[[{,] *)(?:"(?:\\.|[^"\\\n])*"|'[^'\n]*')(?=\s*(?:$|[\]},:]|#))|(?<=^|[\s;])(?<comment>#)/gmu;
+const EMBEDDED_COMMENT = /(?<=[\s;,(){`]|(?<!\$\{[^{}]*)\})\/[/*]/gu;
 const NODE_SHEBANG = "/usr/bin/env node";
 const UNCHECKED_NAMES = new Set([".gitignore", ".env.example"]);
 const UNCHECKED_EXTENSIONS = new Set([
@@ -81,10 +83,23 @@ async function findInScript(file: string, source: string): Promise<number[]> {
   }
   const { hashbang } = program;
   const isDisguisedComment = hashbang !== null && hashbang.value !== NODE_SHEBANG;
-  return [...(isDisguisedComment ? [hashbang.start] : []), ...comments.map(({ start }) => start)];
+  const starts = [...comments.map(({ start }) => start), ...findInTemplates(program, source)];
+  return [...new Set(isDisguisedComment ? [hashbang.start, ...starts] : starts)];
 }
 
 function matchComments(pattern: RegExp): FindComments {
   return (_, source) =>
     [...source.matchAll(pattern)].filter(({ groups }) => groups?.["comment"] !== undefined).map(({ index }) => index);
+}
+
+function findInTemplates(program: Program, source: string): number[] {
+  const starts: number[] = [];
+  const visitor = new Visitor({
+    TemplateLiteral({ start, end }) {
+      const matches = source.slice(start, end).matchAll(EMBEDDED_COMMENT);
+      starts.push(...[...matches].map(({ index }) => start + index));
+    },
+  });
+  visitor.visit(program);
+  return starts;
 }

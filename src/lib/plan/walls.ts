@@ -5,6 +5,7 @@ import type { Opening, Wall } from "./model.ts";
 export type WallPiece = { material: "wall" | "glass"; from: number; to: number; bottom: number; top: number };
 
 export const WALL_HEIGHT = 2.5;
+export const GLASS_THICKNESS = 0.02;
 const DOOR_TOP = 2.05;
 const WINDOW_SILL = 0.9;
 

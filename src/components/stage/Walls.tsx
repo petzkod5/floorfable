@@ -3,12 +3,10 @@ import type { ReactNode } from "react";
 import type { Material } from "three";
 
 import type { Wall } from "../../lib/plan/model.ts";
-import { wallPieces } from "../../lib/plan/walls.ts";
+import { GLASS_THICKNESS, wallPieces } from "../../lib/plan/walls.ts";
 import type { WallPiece } from "../../lib/plan/walls.ts";
 import { withKeys } from "../../lib/with-keys.ts";
 import { placePiece, solidWalls } from "./wall-geometry.ts";
-
-const GLASS_THICKNESS = 0.02;
 
 export function Walls({ walls, material }: { walls: Wall[]; material: Material }): ReactNode {
   const solid = useMemo(() => solidWalls(walls), [walls]);

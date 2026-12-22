@@ -1,5 +1,7 @@
+import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import { Color } from "three";
 import type { DirectionalLight } from "three";
 
 import { daylight } from "../../lib/daylight.ts";
@@ -7,29 +9,39 @@ import type { Plan } from "../../lib/plan/model.ts";
 import { sunAt, sunDirection } from "../../lib/sun.ts";
 import type { SunSettings } from "../../lib/sun.ts";
 import { Ambient } from "./Ambient.tsx";
+import type { EntryRef } from "./entry.ts";
 import { Roof } from "./Roof.tsx";
 import { RoomLight } from "./RoomLight.tsx";
 import { MAT, SKY } from "./stage-colors.ts";
 import { useContextRestored } from "./use-context-restored.ts";
 
+const ABOVE = new Color(MAT);
+const INSIDE = new Color(SKY);
 const SHADOW_PIXELS = 4096;
 const SHADOW_MARGIN = 2;
 const INDOOR_LIGHT = { color: "#ffffff", bounce: "#f1ede4", intensity: 2.3 };
 const TABLE_LIGHT = { color: "#ffffff", bounce: "#b9c4ba", intensity: 2 };
 
-type LightingProps = { sun: SunSettings | null; plan: Plan; size: number; walking: boolean };
+type LightingProps = { sun: SunSettings | null; plan: Plan; size: number; walking: boolean; entry: EntryRef };
 
-export function Lighting({ sun, plan, size, walking }: LightingProps): ReactNode {
+export function Lighting({ sun, plan, size, walking, entry }: LightingProps): ReactNode {
   return (
-    <RoomLight>{sun ? <Sunlight sun={sun} plan={plan} size={size} /> : <EvenLight walking={walking} />}</RoomLight>
+    <RoomLight>
+      {sun ? <Sunlight sun={sun} plan={plan} size={size} /> : <EvenLight walking={walking} entry={entry} />}
+    </RoomLight>
   );
 }
 
-function EvenLight({ walking }: { walking: boolean }): ReactNode {
+function EvenLight({ walking, entry }: { walking: boolean; entry: EntryRef }): ReactNode {
+  const view = useRef<Color>(null);
+  const progress = (): number => (walking ? entry.current.progress : 0);
+  useFrame(() => {
+    view.current?.lerpColors(ABOVE, INSIDE, progress());
+  });
   return (
     <>
-      <color attach="background" args={[walking ? SKY : MAT]} />
-      <Ambient light={walking ? INDOOR_LIGHT : TABLE_LIGHT} corners={0.8} />
+      <color ref={view} attach="background" args={[MAT]} />
+      <Ambient light={INDOOR_LIGHT} from={TABLE_LIGHT} progress={progress} corners={0.8} />
     </>
   );
 }

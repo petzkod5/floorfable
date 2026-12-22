@@ -45,6 +45,8 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Shadows are only redrawn when `Sunlight` renders.** They depend on the sun and the home, not on where you look from, and drawing them for every frame of a walk doubled its cost.
 - **The browser can take the graphics card away,** for example during sleep. Nothing else asks for a frame or for shadows once it's back, so `useContextRestored` does.
 - **All solid walls are one shape** (`src/components/stage/wall-geometry.ts`). As separate blocks with a material per side they took hundreds of draws. Corners 8 to 11 of a three.js box are its top side.
+- **Two extra lamps shade walls by the way they face,** and cast no shadows. Without them the corners between white walls can't be seen.
+- **The roof casts a shadow though it isn't drawn,** so the sun only gets in through openings.
 - **Window panes stay separate,** so the ones further away are drawn first and show through the nearer ones.
 
 ## Materials
@@ -59,7 +61,25 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The shader hides that a picture repeats** (`src/components/stage/surface-shader.ts`). Boards and tiles are swapped by whole pieces, which leaves the joints where they are. Concrete fades between random parts of the picture.
 - **The shader takes its slopes from the unbroken position.** The jump from one board to the next would otherwise pick a tiny version of the picture and draw a line.
 - **What varies is set with defines,** which three.js uses to tell shaders apart, so materials that need different code never share one.
-- **The picture of a room and the sky share the light** (`src/components/stage/room-light.ts`). Together they're as bright as the sky alone, so the picture never lights up a night or washes out the sun. The picture's light averages 1 from every direction, and a surface gathers pi times that.
+- **The picture of a room and the sky share the light** (`src/components/stage/room-light.ts`). Together they're as bright as the sky alone, so the picture never lights up a night or washes out the sun. The picture's light averages 1 from every direction, and a surface gathers pi times that. Its share is scaled by the sky's tone, because a dark blue sky gives less light than a white one of the same strength.
 - **Scans are shifted so every board and tile starts at the edge** (`scripts/materials/surface.ts`), which lets the shader deal them out one by one. The joints are in pixels of the 2048-pixel original. The tile's contrast is softened, because weathered stone looks patchy as a clean indoor tile.
 - **Rows near the top and bottom of the room's picture count for less,** because they cover less of the room.
 - **An `.hdr` pixel is three colours sharing one exponent.** Its rows are packed by turning a run of equal bytes into a count and one byte.
+
+## Flying in
+
+- **Plans don't say which door is the front one,** so `src/lib/plan/front-doors.ts` ranks them. What lies on each side is measured, because walls are sometimes wrongly marked as outer or inner. Rooms may be traced along the walls' faces or their middles, so it looks a little way off first.
+- **Of two doors alike, the narrower wins, then the lower one on the page.** The wide one is often a patio door, and plans are usually drawn with the front at the bottom. A wide door into a space nobody named is most likely a garage's.
+- **The camera sees through anything closer than 15 cm** (`WALL_GAP`), so the path keeps that far from walls. A camera that starts closer mustn't get closer still.
+- **The gap to a wall is searched along each move,** because checking points could miss a corner between them. Along a straight line the gap to a box only ever shrinks and then grows, so the search closes in on the smallest.
+- **Panes are far thinner than their walls** in `wallBlocks`, because the camera can be in the recess in front of one.
+- **The path never drops through where a ceiling would be.** Coming down inside another wing and out through its open door would.
+- **`planArrival` takes a step of no length** from the usual starting spot, which moves you clear of anything standing there.
+- **High up, the same distance looks shorter,** so the flight goes faster there and slower near the ground, which leaves time to see the door.
+- **Heading and pitch change separately,** which keeps the horizon level and can't flip the view. The view looks up at the door in good time, or most of what you'd see is the ground in front of it. With no door it looks at the floor until you're below the ceiling, so you never see it appear.
+- **Ceilings are one-sided,** so from above you look and fly straight through them. They're hidden while the camera climbs out of a room, where they would be in the way.
+- **Zooming in or panning can leave the camera among the walls,** so `src/lib/plan/climb.ts` gets it out over them first. It steps aside from door and window tops, and where it's too tight to climb with room to spare it takes the first way that touches nothing.
+- **How far in you are is kept outside React** (`src/components/stage/entry.ts`), because it changes every frame. `Walker` moves the camera before anything that depends on where it is.
+- **The first frame of a flight counts as one ordinary frame,** because the time since the last one covers the whole pause before you set off.
+- **The even light changes gradually on the way in,** so nothing jumps when you set off.
+- **The hint about skipping is hidden for reduced motion,** because there's no flight to skip.

@@ -1,12 +1,15 @@
 import { OrbitControls } from "@react-three/drei";
 import { invalidate, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { PerspectiveCamera } from "three";
 
 import type { Plan } from "../../lib/plan/model.ts";
+import { LabelTracker } from "./LabelTracker.tsx";
 
-export function Overview({ plan, size }: { plan: Plan; size: number }): ReactNode {
+type OverviewProps = { plan: Plan; size: number; labels: RefObject<HTMLDivElement | null> };
+
+export function Overview({ plan, size, labels }: OverviewProps): ReactNode {
   const { camera, size: view } = useThree();
   const placed = useRef(false);
 
@@ -22,7 +25,10 @@ export function Overview({ plan, size }: { plan: Plan; size: number }): ReactNod
   }, [camera, view, plan]);
 
   return (
-    <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI / 2.1} minDistance={2} maxDistance={size * 5} />
+    <>
+      <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI / 2.1} minDistance={2} maxDistance={size * 5} />
+      <LabelTracker rooms={plan.rooms} labels={labels} />
+    </>
   );
 }
 
