@@ -51,7 +51,7 @@ Everything is kept in one SQLite file, `.data/floorfable.db`, which is created o
 
 ### Signing in
 
-[Better Auth](https://better-auth.com) handles sign-in. Signing up with an email and password sends a link to confirm the address, and you can't sign in until you've opened it. **Forgot password?** sends a link to choose a new one, which also signs you out everywhere. No email service is connected yet, so `npm run dev` prints these emails, links included, in the terminal.
+[Better Auth](https://better-auth.com) handles sign-in. Signing up with an email and password sends a link to confirm the address, and you can't sign in until you've opened it. Open it in the browser you signed up in, or try to sign in first; anywhere else you're asked to choose a new password, in case someone else used your address. **Forgot password?** sends a link to choose a new one, which also signs you out everywhere. No email service is connected yet, so `npm run dev` prints these emails, links included, in the terminal.
 
 You can also offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org). Each button appears once its keys are in `.env.local`; `.env.example` lists them. Tell each service to send people back to `http://localhost:3000/api/auth/callback/google`, ending in `github`, `apple` or `pocket-id` for the others. Apple only accepts a public https address, so it can't be tried on your own computer.
 

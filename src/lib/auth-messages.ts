@@ -34,7 +34,10 @@ const MESSAGES = new Map([
     EMAIL_UNCONFIRMED_THERE,
     "That service hasn't confirmed your email address. Confirm it there, then try again, or sign up here with your email.",
   ],
-  [PASSWORD_NEEDED, "Your account still needs a password. We've sent you an email with a link to choose one."],
+  [
+    PASSWORD_NEEDED,
+    "To show that the account is yours, choose a password for it. We've sent you an email with a link.",
+  ],
   ["email_not_found", "That service didn't share an email address, which an account needs."],
 ]);
 

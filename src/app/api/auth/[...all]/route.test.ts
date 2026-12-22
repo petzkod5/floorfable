@@ -43,13 +43,13 @@ describe("accounts", () => {
     const created = await signUp({ email: "New@Example.com" });
 
     expect(created.status).toBe(200);
-    expect(cookieFrom(created)).toBe("");
+    expect(cookieFrom(created)).not.toContain("session");
     await expect(signIn({ email: "new@example.com" }).then(codeOf)).resolves.toMatchObject({
       status: 403,
       body: { code: "EMAIL_NOT_VERIFIED" },
     });
 
-    const verified = await follow(linkInEmail());
+    const verified = await follow(linkInEmail(), cookieFrom(created));
 
     expect(verified.headers.get("set-cookie")).toMatch(/HttpOnly; SameSite=Lax/u);
     await expect(userWith(cookieFrom(verified))).resolves.toMatchObject({ email: "new@example.com" });
@@ -72,6 +72,15 @@ describe("accounts", () => {
 
     expect(taken.status).toBe(free.status);
     expect(Object.keys(taken.body)).toStrictEqual(Object.keys(free.body));
+  });
+
+  it("can only do what the app offers", async () => {
+    const { cookie } = await newUser("changer@example.com");
+    const change = { currentPassword: "correct horse battery", newPassword: "another good one" };
+    const changed = await callAuth("/change-password", change, { cookie });
+    const renamed = await callAuth("/update-user", { name: "Someone" }, { cookie });
+
+    expect([changed.status, renamed.status]).toStrictEqual([404, 404]);
   });
 
   it("never keep the password itself", async () => {

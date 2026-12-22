@@ -11,7 +11,7 @@ vi.mock(import("../../../../server/email.ts"), () => ({
 
 tempAccounts();
 
-describe("accounts that two people signed up for", () => {
+describe("an email that someone else may have signed up with", () => {
   beforeEach(() => {
     vi.mocked(sendEmail).mockClear();
   });
@@ -42,15 +42,39 @@ describe("accounts that two people signed up for", () => {
 
   it("ask for a password when an older link would confirm one without any", async () => {
     const email = "older-link@example.com";
-    await signUp({ email });
+    const signedUp = await signUp({ email });
     const older = linkInEmail();
     await signUp({ email });
     await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
     vi.mocked(sendEmail).mockClear();
-    const opened = await follow(older);
+    const opened = await follow(older, cookieFrom(signedUp));
     await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
 
     expect(opened.headers.get("location")).toBe("/login?error=PASSWORD_NEEDED");
     expect(cookieFrom(opened)).toBe("");
+  });
+
+  it("isn't confirmed by whoever opens the link, unless they know the password", async () => {
+    const email = "unsolicited@example.com";
+    const stranger = await signUp({ email, password: "chosen by someone else" });
+    const opened = await follow(linkInEmail());
+    await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
+    await callAuth("/reset-password", { token: await resetToken(), newPassword: "set from the mailbox" });
+    const taken = await signIn({ email, password: "chosen by someone else" });
+    const owner = await signIn({ email, password: "set from the mailbox" });
+
+    expect(cookieFrom(stranger)).toMatch(/^floorfable-knows-password=\w{64}$/u);
+    expect(opened.headers.get("location")).toBe("/login?error=PASSWORD_NEEDED");
+    expect([taken.status, owner.status]).toStrictEqual([401, 200]);
+  });
+
+  it("is confirmed on another device once its owner has signed in there", async () => {
+    const email = "two-devices@example.com";
+    await signUp({ email });
+    const elsewhere = await signIn({ email });
+    const opened = await follow(linkInEmail(), cookieFrom(elsewhere));
+
+    expect(elsewhere.status).toBe(403);
+    expect(cookieFrom(opened)).toContain("session_token");
   });
 });

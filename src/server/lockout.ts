@@ -1,6 +1,5 @@
-import { createHash } from "node:crypto";
-
 import { db } from "./db.ts";
+import { fingerprint } from "./fingerprint.ts";
 
 const WINDOW_MS = 15 * 60_000;
 const MAX_TRIES = 10;
@@ -20,8 +19,4 @@ export async function startPasswordTry(email: string, now = Date.now()): Promise
 export async function forgetPasswordTries(email: string): Promise<void> {
   const database = await db();
   database.prepare("DELETE FROM password_tries WHERE person = ?").run(fingerprint(email));
-}
-
-function fingerprint(email: string): string {
-  return createHash("sha256").update(email.toLowerCase()).digest("hex");
 }

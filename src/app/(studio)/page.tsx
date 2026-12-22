@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-import { Studio } from "../../components/studio/Studio.tsx";
+import { StudioFrame } from "../../components/studio/StudioFrame.tsx";
 import { requireSignedIn } from "../../server/signed-in-user.ts";
 
 export default async function StudioPage(): Promise<ReactNode> {
-  return <Studio user={await requireSignedIn("/")} />;
+  return <StudioFrame user={await requireSignedIn("/")} />;
 }

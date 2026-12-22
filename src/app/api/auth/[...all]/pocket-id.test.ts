@@ -4,6 +4,7 @@ import { z } from "zod";
 import { auth, currentUser } from "../../../../server/auth.ts";
 import { db } from "../../../../server/db.ts";
 import type { sendEmail } from "../../../../server/email.ts";
+import { knownBrowser } from "../../../../server/known-browser.ts";
 import { callAuth, cookieFrom, newUser, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { fakePocketId } from "../../../../test/fake-pocket-id.ts";
 import { follow, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
@@ -34,7 +35,8 @@ const prove = {
       )
       .run(email);
     await api.sendVerificationEmail({ body: { email }, headers: new Headers({ host: "localhost" }) });
-    await follow(linkInEmail());
+    const { name, value } = knownBrowser(email, "http://localhost");
+    await follow(linkInEmail(), `${name}=${value}`);
   },
 };
 
@@ -143,12 +145,12 @@ describe("signing in with Pocket ID", () => {
     pocketId.profile = { sub: way, email, email_verified: true, name: "Stranger" };
     const stranger = await signInWithPocketId();
     await unconfirm(email);
-    const before = await userWith(stranger.cookie);
+    const unconfirmed = await userWith(stranger.cookie);
     await prove[way](email);
     const after = await userWith(stranger.cookie);
     const accounts = await providersOf(email);
 
-    expect([before?.email, after]).toStrictEqual([email, null]);
+    expect([stranger.user?.email, unconfirmed, after]).toStrictEqual([email, null, null]);
     expect(accounts).not.toContain("pocket-id");
   });
 });

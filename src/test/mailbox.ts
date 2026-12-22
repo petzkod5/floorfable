@@ -9,9 +9,9 @@ export function linkInEmail(): string {
   return /http\S+/u.exec(lastEmail()?.text ?? "")?.[0] ?? "";
 }
 
-export async function follow(link: string): Promise<Response> {
+export async function follow(link: string, cookie = ""): Promise<Response> {
   const { handler } = await auth();
-  return handler(new Request(link));
+  return handler(new Request(link, { headers: { cookie } }));
 }
 
 export async function resetToken(): Promise<string | null> {

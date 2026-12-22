@@ -25,6 +25,7 @@ export function FablesSection(props: FablesSectionProps): ReactNode {
   return (
     <FablesPanel
       key={user.id}
+      ownerId={user.id}
       shownId={shownId}
       title={homes.home.title}
       busy={homes.progress !== null}

@@ -3,9 +3,8 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 import { errorReplySchema } from "../../../lib/api-replies.ts";
-import { fableListReplySchema, fableSchema, savedFableReplySchema } from "../../../lib/fable.ts";
+import { fableListReplySchema, fableSchema, OWNER_HEADER, savedFableReplySchema } from "../../../lib/fable.ts";
 import { SAMPLE_IMAGE, samplePlan } from "../../../lib/sample.ts";
-import { currentUser } from "../../../server/auth.ts";
 import { db } from "../../../server/db.ts";
 import { MAX_FABLES } from "../../../server/fables.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
@@ -37,8 +36,7 @@ async function readSample() {
 async function post(headers: Headers, fields: Fields = {}, file?: File | null) {
   const body = new FormData();
   const { width, height } = SAMPLE_IMAGE;
-  const user = await currentUser(new globalThis.Headers({ host: "localhost", ...headers }));
-  const all: Fields = { ownerId: user?.id ?? "", title: "Flat", plan: samplePlan, settings, width, height, ...fields };
+  const all: Fields = { title: "Flat", plan: samplePlan, settings, width, height, ...fields };
   for (const [name, value] of Object.entries(all)) {
     body.set(name, typeof value === "string" ? value : JSON.stringify(value));
   }
@@ -141,12 +139,16 @@ describe("whose Fables they are", () => {
     await expect(open(ann, id)).resolves.toMatchObject({ title: "Ann's house" });
   });
 
-  it("doesn't save one person's plan for whoever signed in after them", async () => {
+  it("answers nothing meant for whoever was signed in before", async () => {
     const bob = await newUser("later@example.com");
-    const saved = await post(bob, { ownerId: "whoever was here before" });
+    const id = await save(bob);
+    const oldTab = { ...bob, [OWNER_HEADER]: "whoever was here before" };
+    const saved = await post(oldTab);
+    const listed = await list(read(oldTab));
 
-    expect(saved.status).toBe(401);
-    await expect(titles(bob)).resolves.toStrictEqual([]);
+    expect([saved.status, listed.status]).toStrictEqual([401, 401]);
+    await expect(statusesFor(oldTab, id)).resolves.toStrictEqual([401, 401, 401, 401]);
+    await expect(titles(bob)).resolves.toStrictEqual(["Flat"]);
   });
 
   it("needs somebody signed in for everything", async () => {

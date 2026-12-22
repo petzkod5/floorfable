@@ -29,7 +29,10 @@ export async function auth(): Promise<Auth> {
 export async function currentUser(headers: Headers): Promise<User | null> {
   const { api } = await auth();
   const session = await api.getSession({ headers });
-  return session && { id: session.user.id, email: session.user.email };
+  if (session?.user.emailVerified !== true) {
+    return null;
+  }
+  return { id: session.user.id, email: session.user.email };
 }
 
 async function createAuth(database: DatabaseSync): Promise<Auth> {

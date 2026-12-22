@@ -6,6 +6,7 @@ import { EMAIL_UNCONFIRMED_THERE, PASSWORD_NEEDED } from "../lib/auth-messages.t
 import { runInBackground } from "./background.ts";
 import { db } from "./db.ts";
 import { sendEmail } from "./email.ts";
+import { isKnownBrowser } from "./known-browser.ts";
 
 type Recipient = { api: Auth["api"]; user: User; headers: Headers };
 type ValidateUserInfo = NonNullable<NonNullable<BetterAuthOptions["user"]>["validateUserInfo"]>;
@@ -44,9 +45,9 @@ export async function sendConfirmation(recipient: Recipient, url: string): Promi
 }
 
 export async function prepareConfirmation(recipient: Recipient): Promise<void> {
-  const { user } = recipient;
+  const { user, headers } = recipient;
   const { hasPassword } = await standingOf(user.id);
-  if (hasPassword === 0) {
+  if (hasPassword === 0 || !isKnownBrowser(user.email, headers)) {
     runInBackground(sendPasswordLink(recipient));
     throw new APIError("FOUND", undefined, { location: `/login?error=${PASSWORD_NEEDED}` });
   }

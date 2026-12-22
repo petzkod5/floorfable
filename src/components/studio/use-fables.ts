@@ -27,7 +27,7 @@ export function useFables({ user, homes, settings, onRestore }: FablesOptions): 
     const { src, raw: plan, width, height, uploadedPicture } = home;
     const title = home.title.trim();
     if (shownId !== null && !asCopy) {
-      await changeFable(shownId, { title, plan, settings });
+      await changeFable({ id: shownId, ownerId }, { title, plan, settings });
       return;
     }
     const picture = uploadedPicture ?? (await requestPicture(src));
@@ -37,7 +37,7 @@ export function useFables({ user, homes, settings, onRestore }: FablesOptions): 
 
   function open(id: string): void {
     openHome(async (signal) => {
-      const fable = await requestFable(id, signal);
+      const fable = await requestFable({ id, ownerId }, signal);
       const uploadedPicture = await requestPicture(`/api/fables/${id}/picture`, signal);
       const { title, width, height, plan: raw } = fable;
       const plan = buildPlan(raw);
