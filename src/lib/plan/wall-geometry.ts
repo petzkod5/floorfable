@@ -36,6 +36,7 @@ export function solidWalls(walls: Wall[]): THREE.BufferGeometry {
         return block.setAttribute("color", colors);
       }),
   );
+  if (blocks.length === 0) return new THREE.BufferGeometry();
   const merged = mergeGeometries(blocks);
   blocks.forEach((block) => block.dispose());
   return merged;

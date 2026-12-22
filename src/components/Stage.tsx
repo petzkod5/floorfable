@@ -38,6 +38,7 @@ export function Stage({ plan, mode, units, sun, onLeaveWalk }: Props) {
         <Home plan={plan} walking={walking} />
         {walking ? <Walker plan={plan} held={held.current} onLeave={onLeaveWalk} /> : <Overview plan={plan} size={size} />}
         {!walking && <LabelTracker rooms={plan.rooms} labels={labels} />}
+        <RedrawAfterLoss />
       </Canvas>
       {!walking && (
         <div ref={labels} className="room-labels">
@@ -52,6 +53,17 @@ export function Stage({ plan, mode, units, sun, onLeaveWalk }: Props) {
       {walking && <TouchPad held={held.current} />}
     </>
   );
+}
+
+/** The browser can take the graphics card away, for example during sleep. Nothing else asks for a frame once it's back. */
+function RedrawAfterLoss() {
+  const gl = useThree((state) => state.gl);
+  useEffect(() => {
+    const redraw = () => invalidate();
+    gl.domElement.addEventListener("webglcontextrestored", redraw);
+    return () => gl.domElement.removeEventListener("webglcontextrestored", redraw);
+  }, [gl]);
+  return null;
 }
 
 /** The same light at any hour, with no shadows. Walls facing different ways get slightly different shades, so corners stay clear. */
@@ -94,10 +106,9 @@ function Sunlight({ sun, plan, size, walking }: { sun: SunSettings; plan: Plan; 
     lamp.current!.shadow.needsUpdate = true;
   });
   useEffect(() => {
-    // The browser can take the graphics card away, for example during sleep, and the shadows go with it.
+    // Shadows are lost along with the graphics card; see RedrawAfterLoss.
     const redraw = () => {
       if (lamp.current) lamp.current.shadow.needsUpdate = true;
-      invalidate();
     };
     gl.domElement.addEventListener("webglcontextrestored", redraw);
     return () => gl.domElement.removeEventListener("webglcontextrestored", redraw);
@@ -364,8 +375,9 @@ function Walker({ plan, held, onLeave }: { plan: Plan; held: Set<string>; onLeav
   }, [gl]);
 
   useFrame((_, delta) => {
-    // The first frame after standing still counts the whole pause, which would make you jump.
-    const time = moving.current ? Math.min(delta, 0.1) : 0;
+    // After standing still, delta covers the whole pause and would make you jump, so take
+    // one ordinary step. Taking none would lose a quick tap.
+    const time = moving.current ? Math.min(delta, 0.1) : 1 / 60;
     moving.current = held.size > 0;
     if (moving.current) invalidate();
     const on = (action: string) => (held.has(action) ? 1 : 0);
