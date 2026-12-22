@@ -4,7 +4,7 @@ export type Pace = {
   step: number;
   tried: { from: number; time: number } | null;
   isSuspect: boolean;
-  settledFor: number | null;
+  settledFor: number[];
 };
 
 const SLOWEST_SMOOTH_FRAME = 17.8;
@@ -12,20 +12,18 @@ const GOAL = 13;
 const WORTHWHILE = 0.9;
 const MUCH_DIFFERENT = 1.4;
 const LONGEST_FRAME = 250;
-const FRAMES_TO_JUDGE = 24;
 const FEWEST_FRAMES = 5;
-const PATIENCE = 800;
+const TIME_TO_JUDGE = 800;
 const LONGEST_HICCUP = 2;
 const STRUGGLING = 2;
 
 export function atFullPace(): Pace {
-  return { step: 0, tried: null, isSuspect: false, settledFor: null };
+  return { step: 0, tried: null, isSuspect: false, settledFor: [] };
 }
 
 export function typicalFrame(times: number[]): number | null {
   const counted = times.map((time) => Math.min(time, LONGEST_FRAME));
-  const isLongEnough = counted.length >= FEWEST_FRAMES && sumOf(counted) >= PATIENCE;
-  if (!isLongEnough && counted.length < FRAMES_TO_JUDGE) {
+  if (counted.length < FEWEST_FRAMES || sumOf(counted) < TIME_TO_JUDGE) {
     return null;
   }
   const sorted = counted.toSorted((first, second) => first - second);
@@ -51,7 +49,7 @@ export function adjustPace(pace: Pace, time: number, loads: number[]): Pace {
   if (pace.step === last) {
     return { ...pace, tried: null };
   }
-  return { ...atFullPace(), step: findStep(pace.step, time, loads), tried: { from: pace.step, time } };
+  return { ...pace, step: findStep(pace.step, time, loads), tried: { from: pace.step, time }, isSuspect: false };
 }
 
 export function isStruggling({ step, tried }: Pace): boolean {
@@ -59,13 +57,13 @@ export function isStruggling({ step, tried }: Pace): boolean {
 }
 
 function isAccepted({ settledFor }: Pace, time: number): boolean {
-  const isAsSettled = settledFor !== null && Math.max(time / settledFor, settledFor / time) <= MUCH_DIFFERENT;
+  const isAsSettled = settledFor.some((settled) => Math.max(time / settled, settled / time) <= MUCH_DIFFERENT);
   return isAsSettled || time <= SLOWEST_SMOOTH_FRAME;
 }
 
 function giveUpOn(pace: Pace, { from, time }: { from: number; time: number }, last: number): Pace {
   return pace.step === last
-    ? { ...atFullPace(), step: from, settledFor: time }
+    ? { step: from, tried: null, isSuspect: false, settledFor: [...pace.settledFor, time] }
     : { ...pace, step: last, isSuspect: false };
 }
 

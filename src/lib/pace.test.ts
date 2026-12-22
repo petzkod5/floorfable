@@ -70,15 +70,26 @@ describe("adjustPace", () => {
       const pace = settleOn({ fullFrame: 5, refresh: 1000 / rate });
 
       expect(pace.step).toBe(0);
-      expect(pace.settledFor).toBeCloseTo(1000 / rate);
+      expect(pace.settledFor).toHaveLength(1);
+      expect(pace.settledFor[0]).toBeCloseTo(1000 / rate);
     }
   });
 
   it("doesn't take a passing slowdown for all the machine can do", () => {
     const settled = settleOn({ fullFrame: 5, refresh: 100 });
 
-    expect(settled.settledFor).toBeCloseTo(100);
+    expect(settled.step).toBe(0);
     expect(shownTime({ fullFrame: 24 }, settleOn({ fullFrame: 24 }, settled).step)).toBeCloseTo(REFRESH);
+  });
+
+  it("doesn't keep trying when frames go back and forth between two slow times", () => {
+    let pace = atFullPace();
+    for (let round = 0; round < 5; round++) {
+      pace = settleOn({ fullFrame: 5, refresh: 22 }, settleOn({ fullFrame: 5, refresh: 40 }, pace));
+    }
+
+    expect(pace.step).toBe(0);
+    expect(pace.settledFor).toHaveLength(2);
   });
 
   it("tries again if frames get much slower after it went back", () => {
@@ -96,31 +107,33 @@ describe("adjustPace", () => {
 
 describe("typicalFrame", () => {
   it("waits for enough frames, but not for long on a slow machine", () => {
-    expect(typicalFrame(frames(16, 23))).toBeNull();
-    expect(typicalFrame(frames(16, 24))).toBeCloseTo(16);
+    expect(typicalFrame(frames(16, 49))).toBeNull();
+    expect(typicalFrame(frames(16, 50))).toBeCloseTo(16);
     expect(typicalFrame(frames(100, 7))).toBeNull();
     expect(typicalFrame(frames(100, 8))).toBeCloseTo(100);
     expect(typicalFrame(frames(600, 5))).toBe(250);
   });
 
   it("forgives a few hiccups, but not steady stutter", () => {
-    expect(typicalFrame([...frames(300, 3), ...frames(16, 27)])).toBeLessThan(17.8);
+    expect(typicalFrame([...frames(300, 3), ...frames(16, 45)])).toBeLessThan(17.8);
     expect(typicalFrame([...frames(16, 9), 900])).toBeNull();
-    expect(typicalFrame([...frames(33, 10), ...frames(16, 20)])).toBeGreaterThan(18.5);
+    expect(typicalFrame([...frames(REFRESH * 2, 3), ...frames(REFRESH, 45)])).toBeLessThan(17.8);
+    expect(typicalFrame([...frames(33, 20), ...frames(16, 40)])).toBeGreaterThan(18.5);
   });
 
   it("counts long frames that keep coming back", () => {
     const tenFrames = [...frames(REFRESH, 9), 50];
+    const times = Array.from({ length: 5 }, () => tenFrames).flat();
 
-    expect(typicalFrame([...tenFrames, ...tenFrames, ...tenFrames])).toBeGreaterThan(17.8);
+    expect(typicalFrame(times)).toBeGreaterThan(17.8);
   });
 
   it("counts a refresh missed again and again, wherever the count starts", () => {
     for (const offset of [0, 1, 2, 3, 4]) {
       const fiveFrames = [...frames(REFRESH, 4), REFRESH * 2];
-      const times = Array.from({ length: 6 }, () => fiveFrames)
+      const times = Array.from({ length: 12 }, () => fiveFrames)
         .flat()
-        .slice(offset, offset + 24);
+        .slice(offset, offset + 48);
 
       expect(typicalFrame(times)).toBeGreaterThan(19);
     }
