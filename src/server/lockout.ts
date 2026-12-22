@@ -11,7 +11,7 @@ export async function startPasswordTry(email: string, now = Date.now()): Promise
   const { changes } = database
     .prepare(
       `INSERT INTO password_tries (person, count, since) VALUES (?, 1, ?)
-       ON CONFLICT (person) DO UPDATE SET count = count + 1 WHERE count < ?`,
+       ON CONFLICT (person) DO UPDATE SET count = count + 1, since = excluded.since WHERE count < ?`,
     )
     .run(fingerprint(email), now, MAX_TRIES);
   return changes === 1;

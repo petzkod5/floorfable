@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { requireSignedIn } from "../../server/signed-in-user.ts";
 import { newUser, tempAccounts } from "../../test/accounts.ts";
+import studioPage from "./page.tsx";
 
 vi.mock(import("next/headers"), async (load) => ({ ...(await load()), headers: vi.fn<typeof headers>() }));
 
@@ -16,13 +17,13 @@ describe("the studio", () => {
   it("sends a visitor to the sign-in page", async () => {
     arriveWith("");
 
-    await expect(requireSignedIn("/")).rejects.toHaveProperty("digest", expect.stringContaining(";/login;"));
+    await expect(studioPage()).rejects.toHaveProperty("digest", expect.stringContaining(";/login;"));
   });
 
   it("sends someone with a made-up session to the sign-in page", async () => {
     arriveWith("better-auth.session_token=made-up.signature");
 
-    await expect(requireSignedIn("/")).rejects.toHaveProperty("digest", expect.stringContaining(";/login;"));
+    await expect(studioPage()).rejects.toHaveProperty("digest", expect.stringContaining(";/login;"));
   });
 
   it("remembers where a visitor was going", async () => {
@@ -38,6 +39,6 @@ describe("the studio", () => {
     const { cookie } = await newUser("resident@example.com");
     arriveWith(cookie);
 
-    await expect(requireSignedIn("/")).resolves.toMatchObject({ email: "resident@example.com" });
+    await expect(studioPage()).resolves.toHaveProperty("props.user.email", "resident@example.com");
   });
 });

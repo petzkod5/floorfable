@@ -2,6 +2,7 @@ import type { BetterAuthOptions } from "better-auth";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 import { importPKCS8, SignJWT } from "jose";
 
+import { hasText } from "../lib/has-text.ts";
 import type { SignInButton } from "../lib/sign-in-button.ts";
 import { findSetting } from "./env.ts";
 
@@ -56,6 +57,7 @@ function findPocketId(): Provider | null {
       discoveryUrl,
       scopes: ["openid", "email", "profile"],
       requireIdTokenVerification: true,
+      accountSubject: ({ tokens, profile }) => (hasText(tokens.idToken) ? (profile.sub ?? "") : ""),
     },
   };
 }

@@ -57,8 +57,8 @@ You can also offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org).
 
 - Someone who signs in two ways with the same email gets one account, but only if the email is confirmed both here and by the other service.
 - Passwords are stored as salted scrypt hashes, never as text. Signing in sets a cookie that scripts can't read, good for 30 days, and signing out ends it on the server too.
-- Ten wrong passwords for one email locks it for 15 minutes, even if they arrive all at once or the app restarts. That also stops its owner for a while, unless they reset the password.
-- Signing up with an email that's taken looks the same as any other sign-up. The owner gets an email about it.
+- Ten wrong passwords for one email locks it for 15 minutes from the last one, even if they arrive all at once or the app restarts. That also stops its owner for a while, unless they reset the password.
+- Signing up with an email that's taken looks the same as any other sign-up. The owner gets a message about it. If the address was never confirmed, the message has a link to choose the password, and any password chosen before stops working.
 - Requests that another website makes through your browser are refused, and other websites can't show Floorfable inside a frame.
 - If one service's keys are wrong, only its button stops working.
 - There's no account deletion yet.
@@ -69,7 +69,7 @@ Signing out goes back to the sign-in page. If your session ends while you work, 
 
 ### Before putting it online
 
-`npm start` needs `BETTER_AUTH_URL`, which must be https unless it's your own computer, and a `BETTER_AUTH_SECRET` of at least 32 characters. Nobody can sign in until both are right; the terminal says what's wrong. Set `TRUSTED_PROXIES` to the address of your proxy, so limits count each visitor separately and nobody can fake their address.
+`npm start` needs `BETTER_AUTH_URL`, which must be https unless it's your own computer, and a `BETTER_AUTH_SECRET` of at least 32 characters. Nobody can sign in until both are right; the terminal says what's wrong. Set `TRUSTED_PROXIES` to the address of your proxy, so limits count each visitor separately and nobody can fake their address. It takes IP addresses and ranges, separated by commas.
 
 These are still missing:
 

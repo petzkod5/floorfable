@@ -1,14 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { auth, currentUser } from "../../../../server/auth.ts";
-import { callAuth, cookieFrom, newUser, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import { db } from "../../../../server/db.ts";
+import { callAuth, cookieFrom, newUser, signIn, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { fakePocketId } from "../../../../test/fake-pocket-id.ts";
 
 const pocketId = fakePocketId();
 tempAccounts();
 
 const redirectSchema = z.object({ url: z.string() });
+const resetSchema = z.object({ identifier: z.string() });
+
+async function resetToken() {
+  const database = await db();
+  const row = database.prepare("SELECT identifier FROM verifications WHERE identifier LIKE 'reset-password:%'").get();
+  return resetSchema.parse(row).identifier.replace("reset-password:", "");
+}
 
 async function signInWithPocketId({ nonce }: { nonce?: string } = {}) {
   const started = await callAuth("/sign-in/social", {
@@ -46,6 +54,16 @@ describe("signing in with Pocket ID", () => {
     expect(user).toBeNull();
   });
 
+  it("refuses an answer without a signed ID token", async () => {
+    pocketId.profile = { sub: "6", email: "unsigned@example.com", email_verified: true, name: "Unsigned" };
+    pocketId.sendsIdToken = false;
+    const { place, user } = await signInWithPocketId();
+    pocketId.sendsIdToken = true;
+
+    expect(place).toContain("/login?next=%2F%3Ffable%3D1&error=");
+    expect(user).toBeNull();
+  });
+
   it("joins an account whose email both sides have verified", async () => {
     const { cookie } = await newUser("both@example.com");
     pocketId.profile = { sub: "2", email: "both@example.com", email_verified: true, name: "Both" };
@@ -70,5 +88,30 @@ describe("signing in with Pocket ID", () => {
 
     expect(place).toContain("error=account_not_linked");
     expect(user).toBeNull();
+  });
+
+  it("leaves nothing of a stranger behind once the mailbox's owner sets a password", async () => {
+    const email = "squatted@example.com";
+    pocketId.profile = { sub: "7", email, email_verified: false, name: "Stranger" };
+    await signInWithPocketId();
+    await callAuth("/request-password-reset", { email, redirectTo: "/reset-password" });
+    await callAuth("/reset-password", { token: await resetToken(), newPassword: "set from the mailbox" });
+    const stranger = await signInWithPocketId();
+    const owner = await signIn({ email, password: "set from the mailbox" });
+
+    expect(stranger.user).toBeNull();
+    expect(owner.status).toBe(200);
+  });
+
+  it("doesn't hold up everyone else when it stalls as sign-in is renewed", async () => {
+    const { cookie } = await newUser("patient@example.com");
+    const tomorrow = Date.now() + 25 * 60 * 60_000;
+    vi.spyOn(Date, "now").mockReturnValue(tomorrow);
+    pocketId.isStalled = true;
+    const user = await currentUser(new Headers({ cookie, host: "localhost" }));
+    pocketId.isStalled = false;
+    vi.restoreAllMocks();
+
+    expect(user?.email).toBe("patient@example.com");
   });
 });

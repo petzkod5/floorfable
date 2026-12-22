@@ -10,6 +10,7 @@ import { afterAuth, beforeAuth } from "./auth-guards.ts";
 import { advanced, emailAndPassword, emailVerification, tables } from "./auth-options.ts";
 import { db } from "./db.ts";
 import { findProviders, trustedOrigins } from "./providers.ts";
+import { answerSignUpAgain } from "./unconfirmed-accounts.ts";
 
 type MadeAuth = { made: Promise<Auth>; madeAt: number };
 
@@ -19,16 +20,33 @@ const auths = new WeakMap<DatabaseSync, MadeAuth>();
 export async function auth(): Promise<Auth> {
   const database = await db();
   const known = auths.get(database);
-  if (known && Date.now() - known.madeAt < LIFETIME_MS) {
-    return known.made;
+  if (!known) {
+    return firstAuth(database);
   }
-  const made = createAuth(database);
-  auths.set(database, { made, madeAt: Date.now() });
+  if (Date.now() - known.madeAt >= LIFETIME_MS) {
+    known.madeAt = Date.now();
+    void renew(known, database);
+  }
+  return known.made;
+}
+
+async function firstAuth(database: DatabaseSync): Promise<Auth> {
+  const first = { made: createAuth(database), madeAt: Date.now() };
+  auths.set(database, first);
   try {
-    return await made;
+    return await first.made;
   } catch (error) {
     auths.delete(database);
     throw error;
+  }
+}
+
+async function renew(known: MadeAuth, database: DatabaseSync): Promise<void> {
+  try {
+    const made = await createAuth(database);
+    known.made = Promise.resolve(made);
+  } catch (error) {
+    console.error("Sign-in couldn't be renewed, so it goes on as it was:", error);
   }
 }
 
@@ -44,11 +62,15 @@ async function createAuth(database: DatabaseSync): Promise<Auth> {
   for (const { social } of providers) {
     Object.assign(socialProviders, social);
   }
-  const options: BetterAuthOptions = {
+  const made: Auth = betterAuth<BetterAuthOptions>({
     ...tables,
     ...(await findAuthAddress()),
     database,
-    emailAndPassword,
+    emailAndPassword: {
+      ...emailAndPassword,
+      onExistingUserSignUp: async ({ user }, request) =>
+        answerSignUpAgain({ api: made.api, user, headers: new Headers(request?.headers) }),
+    },
     emailVerification,
     socialProviders,
     trustedOrigins: trustedOrigins(providers),
@@ -56,6 +78,7 @@ async function createAuth(database: DatabaseSync): Promise<Auth> {
     advanced: advanced(),
     onAPIError: { errorURL: "/login" },
     plugins: [genericOAuth({ config: providers.flatMap(({ oidc }) => oidc ?? []) })],
-  };
-  return betterAuth(options);
+  });
+  await made.$context;
+  return made;
 }

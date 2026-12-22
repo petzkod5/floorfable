@@ -2,9 +2,10 @@ import type { BetterAuthOptions } from "better-auth";
 
 import { MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
 import { sendEmail } from "./email.ts";
-import { findList } from "./env.ts";
 import { forgetPasswordTries } from "./lockout.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
+import { findTrustedProxies } from "./trusted-proxies.ts";
+import { confirmMailboxOwner } from "./unconfirmed-accounts.ts";
 
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 
@@ -26,10 +27,13 @@ export const emailAndPassword = {
   sendResetPassword: async ({ user, url }) =>
     sendEmail({
       to: user.email,
-      subject: "Reset your password",
+      subject: user.emailVerified ? "Reset your password" : "Choose a password to finish creating your account",
       text: `Choose a new password: ${url}\nIf you didn't ask for this, ignore it.`,
     }),
   onPasswordReset: async ({ user }) => {
+    if (!user.emailVerified) {
+      await confirmMailboxOwner(user.id);
+    }
     await forgetPasswordTries(user.email);
     await sendEmail({
       to: user.email,
@@ -37,12 +41,6 @@ export const emailAndPassword = {
       text: "Everyone signed in to your account was signed out. If this wasn't you, choose Forgot password to take it back.",
     });
   },
-  onExistingUserSignUp: async ({ user }) =>
-    sendEmail({
-      to: user.email,
-      subject: "You already have an account",
-      text: "Someone tried to create an account with this email. If it was you, sign in instead, or choose Forgot password.",
-    }),
 } satisfies BetterAuthOptions["emailAndPassword"];
 
 export const emailVerification = {
@@ -59,11 +57,19 @@ export const emailVerification = {
 export function advanced(): NonNullable<BetterAuthOptions["advanced"]> {
   return {
     disableOriginCheck: false,
-    ipAddress: { trustedProxies: findList("TRUSTED_PROXIES") },
+    ipAddress: { trustedProxies: findTrustedProxies() },
     backgroundTasks: {
       handler: (task) => {
-        void task;
+        void logFailure(task);
       },
     },
   };
+}
+
+async function logFailure(task: Promise<unknown>): Promise<void> {
+  try {
+    await task;
+  } catch (error) {
+    console.error("Something that runs after an answer was sent failed:", error);
+  }
 }

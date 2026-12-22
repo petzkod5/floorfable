@@ -6,7 +6,7 @@ import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterAll, beforeAll, vi } from "vitest";
 
 type Profile = { sub: string; email: string; email_verified: boolean; name: string };
-type FakePocketId = { profile: Profile; nonce: string };
+type FakePocketId = { profile: Profile; nonce: string; sendsIdToken: boolean; isStalled: boolean };
 type Keys = Awaited<ReturnType<typeof generateKeyPair>>;
 
 const CLIENT_ID = "floorfable";
@@ -16,9 +16,14 @@ export function fakePocketId(): FakePocketId {
   const pocketId: FakePocketId = {
     profile: { sub: "1", email: "", email_verified: true, name: "Tester" },
     nonce: "",
+    sendsIdToken: true,
+    isStalled: false,
   };
   const keys = generateKeyPair(ALGORITHM);
   const server = createServer((request, response) => {
+    if (pocketId.isStalled) {
+      return;
+    }
     void (async () => {
       const reply = await replyTo(request.url ?? "", addressOf(server), pocketId, await keys);
       response.writeHead(200, { "content-type": "application/json" });
@@ -35,6 +40,7 @@ export function fakePocketId(): FakePocketId {
   });
 
   afterAll(() => {
+    server.closeAllConnections();
     server.close();
   });
 
@@ -55,7 +61,11 @@ async function replyTo(url: string, address: string, pocketId: FakePocketId, key
   if (url === "/jwks") {
     return { keys: [{ ...(await exportJWK(keys.publicKey)), kid: "test", alg: ALGORITHM }] };
   }
-  return { access_token: "token", token_type: "Bearer", id_token: await signIdToken(address, pocketId, keys) };
+  if (url === "/userinfo") {
+    return pocketId.profile;
+  }
+  const tokens = { access_token: "token", token_type: "Bearer" };
+  return pocketId.sendsIdToken ? { ...tokens, id_token: await signIdToken(address, pocketId, keys) } : tokens;
 }
 
 async function signIdToken(address: string, { profile, nonce }: FakePocketId, keys: Keys): Promise<string> {

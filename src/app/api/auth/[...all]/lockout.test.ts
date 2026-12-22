@@ -17,6 +17,14 @@ describe("password tries", () => {
     await expect(startPasswordTry("lock@example.com", START + 15 * MINUTE)).resolves.toBe(true);
   });
 
+  it("lock for the full time, counted from the last one", async () => {
+    await tryPasswords("slow@example.com", 1, START);
+    await tryPasswords("slow@example.com", 9, START + 14 * MINUTE);
+
+    await expect(startPasswordTry("slow@example.com", START + 28 * MINUTE)).resolves.toBe(false);
+    await expect(startPasswordTry("slow@example.com", START + 29 * MINUTE)).resolves.toBe(true);
+  });
+
   it("are counted for the person, however the email is written", async () => {
     await tryPasswords("Case@Example.com", 10, START);
 

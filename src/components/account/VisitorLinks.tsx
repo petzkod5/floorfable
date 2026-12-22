@@ -7,9 +7,7 @@ export function VisitorLinks(): ReactNode {
       <Link href="/login">Sign in</Link>
       <Link href="/signup">
         <span className="long">Create account</span>
-        <span className="short" aria-hidden="true">
-          Sign up
-        </span>
+        <span className="short">Sign up</span>
       </Link>
     </div>
   );

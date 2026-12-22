@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import type { FableSettings } from "../../lib/fable.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
 import type { User } from "../../lib/user.ts";
@@ -15,15 +13,12 @@ type FablesOptions = {
 
 type Fables = {
   shownId: string | null;
-  wasSignedOut: boolean;
   save: (asCopy: boolean) => Promise<void>;
   open: (id: string) => void;
   forget: (id: string) => void;
-  leave: () => void;
 };
 
 export function useFables({ user, homes, settings, onRestore }: FablesOptions): Fables {
-  const [wasSignedOut, setWasSignedOut] = useState(false);
   const { home, changeHome, openHome } = homes;
   const ownerId = user?.id ?? "";
   const shownId = home.saved?.ownerId === ownerId ? home.saved.id : null;
@@ -58,9 +53,5 @@ export function useFables({ user, homes, settings, onRestore }: FablesOptions): 
     }
   }
 
-  function leave(): void {
-    setWasSignedOut(true);
-  }
-
-  return { shownId, wasSignedOut, save, open, forget, leave };
+  return { shownId, save, open, forget };
 }

@@ -6,6 +6,7 @@ export function AccountForm({ children, onSubmit }: AccountFormProps): ReactNode
   return (
     <form
       className="account-form"
+      method="post"
       onSubmit={(event) => {
         event.preventDefault();
         void onSubmit();

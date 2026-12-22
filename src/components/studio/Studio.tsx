@@ -19,7 +19,9 @@ import { useSun } from "./use-sun.ts";
 
 export function Studio({ user }: { user: User | null }): ReactNode {
   const [units, setUnits] = useState<Units>("ft");
-  const homes = useHomes();
+  const [wasSignedOut, setWasSignedOut] = useState(false);
+  const noteSignedOut = (): void => setWasSignedOut(true);
+  const homes = useHomes(noteSignedOut);
   const { home, building, mode, progress, problem, changeMode, upload, pick, readAgain, cancel } = homes;
   const [furnished, setFurnished] = useState(true);
   const { isOn, sun, timesRestored, toggle, change, restore } = useSun();
@@ -51,12 +53,20 @@ export function Studio({ user }: { user: User | null }): ReactNode {
         <header>
           <h1>Upload a floor plan and walk through it in 3D.</h1>
         </header>
-        <UploadBox isSignedIn={user !== null} progress={progress} problem={problem} onFile={upload} onCancel={cancel} />
+        <UploadBox
+          isSignedIn={user !== null && !wasSignedOut}
+          progress={progress}
+          problem={problem}
+          onFile={upload}
+          onCancel={cancel}
+        />
         <FablesSection
           user={user}
+          wasSignedOut={wasSignedOut}
           homes={homes}
           settings={{ units, sun: { on: isOn, settings: sun } }}
           onRestore={restoreSettings}
+          onSignedOut={noteSignedOut}
         />
         {building && <FloorPicker building={building} shownHome={home} progress={progress} onPick={pick} />}
         <PlanDetails

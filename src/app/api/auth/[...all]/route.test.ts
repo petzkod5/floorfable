@@ -99,6 +99,29 @@ describe("accounts", () => {
     expect(JSON.stringify(rows)).not.toContain("hopper-hopper");
   });
 
+  it("only ever get a password from whoever owns the mailbox", async () => {
+    const email = "contested@example.com";
+    await signUp({ email, password: "chosen by someone else" });
+    await signUp({ email, password: "chosen by the owner" });
+    await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
+    const token = await resetToken();
+    const taken = await signIn({ email, password: "chosen by someone else" });
+    await callAuth("/reset-password", { token, newPassword: "set from the mailbox" });
+    const owner = await signIn({ email, password: "set from the mailbox" });
+
+    expect([taken.status, owner.status]).toStrictEqual([401, 200]);
+  });
+
+  it("don't bring back a stranger's password when the confirmation email is sent again", async () => {
+    const email = "resent@example.com";
+    await signUp({ email, password: "chosen by someone else" });
+    await signUp({ email, password: "chosen by the owner" });
+    await callAuth("/send-verification-email", { email, callbackURL: "/login" });
+    await follow(linkInEmail());
+
+    await expect(signIn({ email, password: "chosen by someone else" })).resolves.toHaveProperty("status", 401);
+  });
+
   it("can't be made with a password that's too short", async () => {
     await expect(signUp({ email: "short@example.com", password: "short" }).then(codeOf)).resolves.toMatchObject({
       status: 400,
@@ -149,6 +172,46 @@ describe("signing in", () => {
 
     expect(statuses.filter((status) => status === 401)).toHaveLength(10);
     expect(statuses.filter((status) => status === 429)).toHaveLength(4);
+  });
+
+  it.each([
+    ["no password", {}],
+    ["a password that isn't text", { password: 1 }],
+    ["a password that's too long", { password: "x".repeat(201) }],
+  ])("neither forgets nor counts guesses after a request with %s", async (name, rest) => {
+    const email = `${name.replaceAll(/\W/gu, "-")}@example.com`;
+    await newUser(email);
+    await tryPasswords(email, 9);
+    const malformed = await callAuth("/sign-in/email", { email, ...rest });
+    const tenth = await signIn({ email, password: "the tenth guess" });
+    const eleventh = await signIn({ email, password: "the eleventh guess" });
+
+    expect([malformed.status, tenth.status, eleventh.status]).toStrictEqual([400, 401, 429]);
+  });
+
+  it("can't be blocked for someone by another website", async () => {
+    await newUser("target@example.com");
+    const { handler } = await auth();
+    const attacks = Array.from({ length: 10 }, async (_, index) =>
+      handler(
+        new Request("http://localhost/api/auth/sign-in/email", {
+          method: "POST",
+          body: "email=target%40example.com&password=x",
+          headers: {
+            "content-type": "application/x-www-form-urlencoded",
+            origin: "http://evil.example",
+            "sec-fetch-site": "cross-site",
+            "sec-fetch-mode": "no-cors",
+            "x-forwarded-for": `10.9.0.${index + 1}`,
+          },
+        }),
+      ),
+    );
+    const refused = await Promise.all(attacks);
+    const owner = await signIn({ email: "target@example.com" });
+
+    expect(new Set(refused.map(({ status }) => status))).toStrictEqual(new Set([403]));
+    expect(owner.status).toBe(200);
   });
 
   it("sends a sign-in that went wrong at another service back to the sign-in page", async () => {
