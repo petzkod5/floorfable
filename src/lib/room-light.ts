@@ -5,7 +5,7 @@ const NIGHT = daylight(-90).sky.intensity;
 const DAY = daylight(90).sky.intensity;
 /** The most of the light all around that comes from the picture of a room. The rest is even and has the sky's colour. */
 const DAY_SHARE = 0.3;
-const NIGHT_SHARE = 0.1;
+const NIGHT_SHARE = 0.06;
 
 /**
  * Splits the light all around between the picture of a room, which brings out texture, and even
