@@ -634,15 +634,24 @@ ul {
   pointer-events: none;
 }
 
-.touch-pad {
+.touch-pad,
+.hint .with-touch {
   display: none;
 }
 
 @media (pointer: coarse) {
+  .hint .with-keys {
+    display: none;
+  }
+
+  .hint .with-touch {
+    display: inline;
+  }
+
   .touch-pad {
     position: absolute;
     right: 16px;
-    bottom: 130px;
+    bottom: 136px;
     z-index: 20;
     display: grid;
     grid-template-areas: ". forward ." "left back right";
@@ -675,6 +684,12 @@ ul {
 
   .touch-pad .right {
     grid-area: right;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 667px) and (max-width: 860px) and (max-height: 500px) {
+  .touch-pad {
+    bottom: 60px;
   }
 }
 
