@@ -42,6 +42,7 @@ export function Studio({ user }: { user: User | null }): ReactNode {
           units={units}
           sun={isOn ? sun : null}
           furnished={furnished}
+          canTakePhotos
           onLeaveWalk={() => changeMode("model")}
         />
         <StageBar mode={mode} units={units} furnished={furnished} onChange={changeMode} onFurnish={setFurnished} />

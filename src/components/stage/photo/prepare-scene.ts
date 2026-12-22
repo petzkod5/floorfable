@@ -1,0 +1,113 @@
+import { BufferGeometry, GridHelper, Material, Mesh, MeshStandardMaterial, Scene } from "three";
+import type { DirectionalLight, Object3D, Vector3 } from "three";
+
+import type { Slab } from "../../../lib/plan/roof.ts";
+import { MAT_LINE } from "../stage-colors.ts";
+import { fadingGround, linesAsStrips } from "./photo-ground.ts";
+import type { Fade } from "./photo-ground.ts";
+import { isSun, surroundingLight } from "./photo-light.ts";
+import { letsSunThrough, toPhotoMaterial } from "./photo-materials.ts";
+import { createClosedRoof, createOneWayRoof } from "./photo-roof.ts";
+import { CEILINGS, GROUND } from "./scene-parts.ts";
+
+type Shape = Mesh<BufferGeometry, MeshStandardMaterial>;
+type Setting = { roof: Slab[]; eye: Vector3; fade: Fade | null };
+export type PhotoScene = { scene: Scene; isIndoors: boolean; dispose: () => void };
+
+const CEILING_GLOW = 0.15;
+
+export function prepareScene(live: Scene, { roof, eye, fade }: Setting): PhotoScene {
+  live.updateMatrixWorld();
+  const scene = new Scene();
+  const { sky, fromAbove } = surroundingLight(live);
+  scene.environment = sky;
+  scene.background = live.background;
+  let isIndoors = false;
+
+  live.traverseVisible((thing) => {
+    if (isSun(thing)) {
+      const sun = copySun(thing);
+      scene.add(sun, sun.target);
+      return;
+    }
+    const copy = copyShape(thing);
+    if (!copy) {
+      return;
+    }
+    scene.add(copy);
+    if (thing.parent?.name === CEILINGS) {
+      isIndoors = true;
+      copy.material.emissive.copy(fromAbove).multiplyScalar(CEILING_GLOW);
+    }
+    if (fade && thing.name === GROUND) {
+      fadeOut(copy, eye, fade);
+    }
+  });
+
+  if (roof.length > 0) {
+    scene.add(isIndoors ? createClosedRoof(roof) : createOneWayRoof(roof, fromAbove));
+  }
+  return { scene, isIndoors, dispose: () => disposeOf(scene) };
+}
+
+function copySun(sun: DirectionalLight): DirectionalLight {
+  const copy = sun.clone();
+  copy.castShadow = false;
+  copy.position.setFromMatrixPosition(sun.matrixWorld);
+  copy.target.position.setFromMatrixPosition(sun.target.matrixWorld);
+  return copy;
+}
+
+function copyShape(thing: Object3D): Shape | null {
+  if (thing instanceof GridHelper) {
+    const paint = { color: MAT_LINE, transparent: true, opacity: 0.5, depthWrite: false, roughness: 1 };
+    return place(linesAsStrips(thing), new MeshStandardMaterial(paint), thing);
+  }
+  if (!isPlainMesh(thing) || !thing.geometry.hasAttribute("position")) {
+    return null;
+  }
+  const material = toPhotoMaterial(thing.material);
+  return material && place(standUp(thing.geometry.clone()), material, thing);
+}
+
+function isPlainMesh(thing: Object3D): thing is Mesh<BufferGeometry, Material> {
+  return thing instanceof Mesh && thing.geometry instanceof BufferGeometry && thing.material instanceof Material;
+}
+
+function place(geometry: BufferGeometry, material: MeshStandardMaterial, { matrixWorld }: Object3D): Shape {
+  const shape = new Mesh(geometry, material);
+  shape.matrixAutoUpdate = false;
+  shape.matrix.copy(matrixWorld);
+  shape.visibleToShadowRays = !letsSunThrough(material);
+  return shape;
+}
+
+function standUp(geometry: BufferGeometry): BufferGeometry {
+  if (!geometry.hasAttribute("risen")) {
+    return geometry;
+  }
+  const places = geometry.getAttribute("position");
+  const risen = geometry.getAttribute("risen");
+  for (let corner = 0; corner < places.count; corner++) {
+    places.setY(corner, places.getY(corner) * risen.getX(corner));
+  }
+  return geometry.deleteAttribute("risen");
+}
+
+function fadeOut(ground: Shape, eye: Vector3, fade: Fade): void {
+  ground.geometry.dispose();
+  ground.geometry = fadingGround(eye, fade).translate(0, ground.matrix.elements[13], 0);
+  ground.matrix.identity();
+  ground.material.transparent = true;
+  ground.material.vertexColors = true;
+}
+
+function disposeOf(scene: Scene): void {
+  scene.environment?.dispose();
+  scene.traverse((thing) => {
+    if (isPlainMesh(thing)) {
+      thing.geometry.dispose();
+      thing.material.dispose();
+    }
+  });
+}

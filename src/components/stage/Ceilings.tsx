@@ -7,6 +7,7 @@ import type { Room } from "../../lib/plan/model.ts";
 import { WALL_HEIGHT } from "../../lib/plan/walls.ts";
 import { withKeys } from "../../lib/with-keys.ts";
 import type { EntryRef } from "./entry.ts";
+import { CEILINGS } from "./photo/scene-parts.ts";
 import { useRoomShape } from "./use-room-shape.ts";
 
 type CeilingsProps = { rooms: Room[]; material: Material; entry: EntryRef };
@@ -20,7 +21,7 @@ export function Ceilings({ rooms, material, entry }: CeilingsProps): ReactNode {
     }
   });
   return (
-    <group ref={all}>
+    <group ref={all} name={CEILINGS}>
       {withKeys(indoorRooms, ({ name }) => name).map(({ key, item: room }) => (
         <Ceiling key={key} room={room} material={material} />
       ))}
