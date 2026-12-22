@@ -19,3 +19,8 @@ export async function endIfPasswordWasReplaced({ userId, token, password }: Sign
   database.prepare("DELETE FROM sessions WHERE token = ?").run(token);
   return true;
 }
+
+export async function dropResetLinks(userId: string): Promise<void> {
+  const database = await db();
+  database.prepare("DELETE FROM verifications WHERE value = ? AND identifier LIKE 'reset-password:%'").run(userId);
+}

@@ -82,6 +82,9 @@ const MIGRATIONS = [
   );
   CREATE INDEX password_tries_by_age ON password_tries(since);
   `,
+  `
+  DELETE FROM sessions WHERE userId IN (SELECT id FROM users WHERE emailVerified = 0);
+  `,
 ];
 
 const versionSchema = z.object({ user_version: z.number() });

@@ -16,8 +16,12 @@ export async function requestFable({ id, ownerId }: SavedFable, signal: AbortSig
   return fableSchema.parse(await request(`/api/fables/${id}`, { signal, headers: ownedBy(ownerId) }));
 }
 
-export async function requestPicture(address: string, signal: AbortSignal | null = null): Promise<Blob> {
-  const response = await fetch(address, { signal });
+export async function requestSavedPicture({ id, ownerId }: SavedFable, signal: AbortSignal): Promise<Blob> {
+  return requestPicture(`/api/fables/${id}/picture`, { signal, headers: ownedBy(ownerId) });
+}
+
+export async function requestPicture(address: string, init: RequestInit = {}): Promise<Blob> {
+  const response = await fetch(address, init);
   if (response.status === 401) {
     throw new SignedOutError("Sign in again to open that floor plan.");
   }

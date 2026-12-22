@@ -5,6 +5,7 @@ import { runInBackground } from "./background.ts";
 import { sendEmail } from "./email.ts";
 import { forgetPasswordTries } from "./lockout.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
+import { dropResetLinks } from "./replaced-passwords.ts";
 import { findTrustedProxies } from "./trusted-proxies.ts";
 import { confirmEmail, refuseUnconfirmedEmail, removeStrangers } from "./unconfirmed-accounts.ts";
 
@@ -36,6 +37,7 @@ export const emailAndPassword = {
       await removeStrangers(user.id);
       await confirmEmail(user.id);
     }
+    await dropResetLinks(user.id);
     await forgetPasswordTries(user.email);
     runInBackground(
       sendEmail({

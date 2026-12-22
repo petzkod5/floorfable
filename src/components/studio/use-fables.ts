@@ -1,7 +1,7 @@
 import type { FableSettings } from "../../lib/fable.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
 import type { User } from "../../lib/user.ts";
-import { changeFable, createFable, requestFable, requestPicture } from "../fables/fables-api.ts";
+import { changeFable, createFable, requestFable, requestPicture, requestSavedPicture } from "../fables/fables-api.ts";
 import type { Homes } from "./use-homes.ts";
 
 type FablesOptions = {
@@ -38,7 +38,7 @@ export function useFables({ user, homes, settings, onRestore }: FablesOptions): 
   function open(id: string): void {
     openHome(async (signal) => {
       const fable = await requestFable({ id, ownerId }, signal);
-      const uploadedPicture = await requestPicture(`/api/fables/${id}/picture`, signal);
+      const uploadedPicture = await requestSavedPicture({ id, ownerId }, signal);
       const { title, width, height, plan: raw } = fable;
       const plan = buildPlan(raw);
       signal.throwIfAborted();

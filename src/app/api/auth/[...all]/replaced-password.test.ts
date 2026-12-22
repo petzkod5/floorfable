@@ -18,6 +18,22 @@ vi.mock(import("../../../../server/passwords.ts"), async (load) => {
 
 tempAccounts();
 
+describe("a password that was just reset", () => {
+  it("can't be replaced with an older link", async () => {
+    const email = "two-links@example.com";
+    await newUser(email);
+    await callAuth("/request-password-reset", { email, redirectTo: "/reset-password" });
+    const older = await resetToken();
+    await callAuth("/request-password-reset", { email, redirectTo: "/reset-password" });
+    const newer = await resetToken();
+    const changed = await callAuth("/reset-password", { token: newer, newPassword: "from the newer link" });
+    const again = await callAuth("/reset-password", { token: older, newPassword: "from the older link" });
+
+    expect(older).not.toBe(newer);
+    expect([changed.status, again.status]).toStrictEqual([200, 400]);
+  });
+});
+
 describe("a password that is replaced while someone signs in with it", () => {
   it("doesn't let them in", async () => {
     const email = "overtaken@example.com";
