@@ -1,4 +1,3 @@
-import { useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import { CustomBlending, ZeroFactor } from "three";
 import type { Material } from "three";
@@ -7,17 +6,22 @@ import type { Wall } from "../../lib/plan/model.ts";
 import { GLASS_THICKNESS, wallPieces } from "../../lib/plan/walls.ts";
 import type { WallPiece } from "../../lib/plan/walls.ts";
 import { withKeys } from "../../lib/with-keys.ts";
-import { placePiece, solidWalls } from "./wall-geometry.ts";
+import type { RiseRef } from "./rise.ts";
+import { useRisingWalls } from "./use-rising-walls.ts";
+import { placePiece } from "./wall-geometry.ts";
 
-export function Walls({ walls, material }: { walls: Wall[]; material: Material }): ReactNode {
-  const solid = useMemo(() => solidWalls(walls), [walls]);
-  useEffect(() => () => solid.dispose(), [solid]);
+export function Walls({ walls, material, rise }: { walls: Wall[]; material: Material; rise: RiseRef }): ReactNode {
+  const { solid, shadow, panesByWall } = useRisingWalls(walls, rise);
   return (
     <>
-      <mesh geometry={solid} material={material} castShadow receiveShadow />
-      {withKeys(walls, ({ start, end }) => `${start.x},${start.z},${end.x},${end.z}`).map(({ key, item: wall }) => (
-        <Panes key={key} wall={wall} />
-      ))}
+      <mesh geometry={solid} material={material} customDepthMaterial={shadow} castShadow receiveShadow />
+      <group ref={panesByWall}>
+        {withKeys(walls, ({ start, end }) => `${start.x},${start.z},${end.x},${end.z}`).map(({ key, item: wall }) => (
+          <group key={key}>
+            <Panes wall={wall} />
+          </group>
+        ))}
+      </group>
     </>
   );
 }

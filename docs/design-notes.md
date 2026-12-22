@@ -42,12 +42,24 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 - **Frames are only drawn when something changes.** Anything that starts a movement calls `invalidate()` to ask for the first one, and `Walker` asks for the next while a key is held.
 - **The first step after standing still counts as one ordinary frame.** The time since the last frame covers the whole pause and would make you jump. Taking no step would lose a quick tap.
-- **Shadows are only redrawn when `Sunlight` renders.** They depend on the sun and the home, not on where you look from, and drawing them for every frame of a walk doubled its cost.
+- **Shadows are only redrawn when `Sunlight` renders or while the walls rise.** They depend on the sun and the home, not on where you look from, and drawing them for every frame of a walk doubled its cost.
 - **The browser can take the graphics card away,** for example during sleep. Nothing else asks for a frame or for shadows once it's back, so `useContextRestored` does.
 - **All solid walls are one shape** (`src/components/stage/wall-geometry.ts`). As separate blocks with a material per side they took hundreds of draws. Corners 8 to 11 of a three.js box are its top side.
 - **Two extra lamps shade walls by the way they face,** and cast no shadows. Without them the corners between white walls can't be seen.
 - **The roof casts a shadow though it isn't drawn,** so the sun only gets in through openings.
 - **Window panes stay separate,** so the ones further away are drawn first and show through the nearer ones.
+
+## Raising the walls
+
+- **Only the drawing changes.** The plan always has full-height walls, so walking and sunlight are worked out as usual.
+- **A wall has one place in the wave,** taken from its middle. All of it rises together, so its doors and windows keep their proportions.
+- **Flat walls are drawn 2.5 cm high,** so they lie on the floor like the lines of a drawing, and the plan stays flat for a moment so it can be recognised.
+- **The clock starts with the first frame drawn,** not when React sets up the view, and that frame is always flat. A stall counts for no more than a tenth of a second, so it can't use up the animation.
+- **Every corner's height is scaled in the shader** (`src/components/stage/rising-walls.ts`). Only heights change, so sides stay upright, tops stay flat and the way they face stays right. Sides carry their height as their texture position, so that shrinks with them or the texture would stretch.
+- **The shader's name is set by hand.** Three.js tells shaders apart by the text of `onBeforeCompile`, which would be the same whatever the material did before.
+- **A wall shape and what raises it are made together,** because React may run a memo twice and keep either result.
+- **The unseen roof rests on the lowest wall.** Any higher and the sun would get in under it, or it would shade the flat plan from the air.
+- **Room names are see-through while the walls rise,** not hidden, so screen readers can still read them out. They fade in but never out.
 
 ## Materials
 

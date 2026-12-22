@@ -1,7 +1,7 @@
 import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-import type { Color, DirectionalLight } from "three";
+import type { Color } from "three";
 
 import { daylight } from "../../lib/daylight.ts";
 import type { Plan } from "../../lib/plan/model.ts";
@@ -10,10 +10,11 @@ import type { SunSettings } from "../../lib/sun.ts";
 import { Ambient } from "./Ambient.tsx";
 import { beforeFilm } from "./effects/before-film.ts";
 import type { EntryRef } from "./entry.ts";
+import type { RiseRef } from "./rise.ts";
 import { Roof } from "./Roof.tsx";
 import { RoomLight } from "./RoomLight.tsx";
 import { MAT, SKY } from "./stage-colors.ts";
-import { useContextRestored } from "./use-context-restored.ts";
+import { useSunShadows } from "./use-sun-shadows.ts";
 
 const ABOVE = beforeFilm(MAT);
 const INSIDE = beforeFilm(SKY);
@@ -22,12 +23,20 @@ const SHADOW_MARGIN = 2;
 const INDOOR_LIGHT = { color: "#ffffff", bounce: "#f1ede4", intensity: 2.3 };
 const TABLE_LIGHT = { color: "#ffffff", bounce: "#b9c4ba", intensity: 2 };
 
-type LightingProps = { sun: SunSettings | null; plan: Plan; size: number; walking: boolean; entry: EntryRef };
+type SunlightProps = { sun: SunSettings; plan: Plan; size: number; rise: RiseRef };
+type LightingProps = {
+  sun: SunSettings | null;
+  plan: Plan;
+  size: number;
+  walking: boolean;
+  entry: EntryRef;
+  rise: RiseRef;
+};
 
-export function Lighting({ sun, plan, size, walking, entry }: LightingProps): ReactNode {
+export function Lighting({ sun, plan, size, walking, entry, rise }: LightingProps): ReactNode {
   return (
     <RoomLight>
-      {sun ? <Sunlight sun={sun} plan={plan} size={size} /> : <EvenLight walking={walking} entry={entry} />}
+      {sun ? <Sunlight sun={sun} plan={plan} size={size} rise={rise} /> : <EvenLight walking={walking} entry={entry} />}
     </RoomLight>
   );
 }
@@ -46,7 +55,7 @@ function EvenLight({ walking, entry }: { walking: boolean; entry: EntryRef }): R
   );
 }
 
-function Sunlight({ sun, plan, size }: { sun: SunSettings; plan: Plan; size: number }): ReactNode {
+function Sunlight({ sun, plan, size, rise }: SunlightProps): ReactNode {
   const position = sunAt(sun);
   const [x, y, z] = sunDirection(position, sun.facing);
   const light = daylight(position.altitude);
@@ -55,10 +64,7 @@ function Sunlight({ sun, plan, size }: { sun: SunSettings; plan: Plan; size: num
   const away = reach * 2;
   const far = away + size * 12;
   const texel = (reach * 2) / SHADOW_PIXELS;
-  const lamp = useRef<DirectionalLight>(null);
-
-  useLayoutEffect(() => redrawShadows(lamp.current));
-  useContextRestored(() => redrawShadows(lamp.current));
+  const { lamp, roof } = useSunShadows(rise);
 
   return (
     <>
@@ -82,13 +88,9 @@ function Sunlight({ sun, plan, size }: { sun: SunSettings; plan: Plan; size: num
         shadow-camera-near={0.1}
         shadow-camera-far={far}
       />
-      <Roof plan={plan} />
+      <group ref={roof}>
+        <Roof plan={plan} />
+      </group>
     </>
   );
-}
-
-function redrawShadows(lamp: DirectionalLight | null): void {
-  if (lamp) {
-    lamp.shadow.needsUpdate = true;
-  }
 }

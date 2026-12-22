@@ -264,6 +264,12 @@ button {
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+.room-labels.rising {
+  opacity: 0;
+  transition: none;
 }
 
 .room-labels > div {

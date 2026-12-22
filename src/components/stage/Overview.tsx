@@ -6,10 +6,11 @@ import { PerspectiveCamera } from "three";
 
 import type { Plan } from "../../lib/plan/model.ts";
 import { LabelTracker } from "./LabelTracker.tsx";
+import type { RiseRef } from "./rise.ts";
 
-type OverviewProps = { plan: Plan; size: number; labels: RefObject<HTMLDivElement | null> };
+type OverviewProps = { plan: Plan; size: number; labels: RefObject<HTMLDivElement | null>; rise: RiseRef };
 
-export function Overview({ plan, size, labels }: OverviewProps): ReactNode {
+export function Overview({ plan, size, labels, rise }: OverviewProps): ReactNode {
   const { camera, size: view } = useThree();
   const placed = useRef(false);
 
@@ -27,7 +28,7 @@ export function Overview({ plan, size, labels }: OverviewProps): ReactNode {
   return (
     <>
       <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI / 2.1} minDistance={2} maxDistance={size * 5} />
-      <LabelTracker rooms={plan.rooms} labels={labels} />
+      <LabelTracker rooms={plan.rooms} labels={labels} rise={rise} />
     </>
   );
 }
