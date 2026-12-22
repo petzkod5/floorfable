@@ -1,9 +1,9 @@
 import { invalidate, useFrame } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-import { Matrix4 } from "three";
 
 import { RISE_SECONDS } from "../../lib/plan/rise.ts";
+import { CameraPlace } from "./camera-place.ts";
 import type { MotionRef } from "./motion.ts";
 import type { RiseRef } from "./rise.ts";
 
@@ -11,27 +11,20 @@ const AFTER_CAMERA = -0.5;
 const REST_MILLISECONDS = 200;
 
 export function MotionWatch({ motion, rise }: { motion: MotionRef; rise: RiseRef }): ReactNode {
-  const lastPlace = useRef(new Matrix4());
-  const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const isRestDue = useRef(false);
-
-  useEffect(() => () => clearTimeout(rest.current), []);
+  const place = useMemo(() => new CameraPlace(), []);
+  const lastMove = useRef(0);
 
   useFrame(({ camera }) => {
-    camera.updateMatrixWorld();
-    const isRising = rise.current.seconds < RISE_SECONDS;
-    if (!isRising && lastPlace.current.equals(camera.matrixWorld)) {
-      motion.current.isMoving &&= !isRestDue.current;
-      return;
+    const now = performance.now();
+    if (place.follow(camera) || rise.current.seconds < RISE_SECONDS) {
+      lastMove.current = now;
+      motion.current.isMoving = true;
+    } else if (now - lastMove.current >= REST_MILLISECONDS) {
+      motion.current.isMoving = false;
     }
-    lastPlace.current.copy(camera.matrixWorld);
-    motion.current.isMoving = true;
-    isRestDue.current = false;
-    clearTimeout(rest.current);
-    rest.current = setTimeout(() => {
-      isRestDue.current = true;
+    if (motion.current.isMoving) {
       invalidate();
-    }, REST_MILLISECONDS);
+    }
   }, AFTER_CAMERA);
 
   return null;

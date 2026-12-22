@@ -32,8 +32,10 @@ export function useWalkKeys(held: HeldActions, entry: EntryRef, onLeave: () => v
       if (!action || isUsingFormControl(event) || hasModifier(event)) {
         return;
       }
-      event.preventDefault();
-      entry.current.skip = true;
+      if (action !== "run") {
+        event.preventDefault();
+        entry.current.skip = true;
+      }
       actions.add(action);
       invalidate();
     };
@@ -41,6 +43,7 @@ export function useWalkKeys(held: HeldActions, entry: EntryRef, onLeave: () => v
       const action = KEY_ACTIONS.get(event.code);
       if (action) {
         actions.delete(action);
+        invalidate();
       }
     };
 

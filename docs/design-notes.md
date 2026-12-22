@@ -90,12 +90,16 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **While you move, a second, softer picture is drawn** (`src/components/stage/effects/two-pictures.ts`). Nearly all the cost of a frame is in its pixels, and in motion nobody can count them. Both pictures keep their own buffers, because changing the size of one set, or of the canvas, held everything up for 0.2 to 1.4 seconds each time.
 - **The last step of the softer picture draws on the full canvas,** which is what scales it up.
 - **The composer's copy of the depth isn't in its types,** so it's looked up and checked. If it kept another size, the depth couldn't be copied into it.
-- **`MotionWatch` compares where the camera is, not which keys are held,** so it covers the flight, the mouse and touch alike. Rising walls count as moving too. Only a frame in which nothing moved can end it: on a very slow machine the timer also runs out between two frames of the same turn.
+- **`MotionWatch` compares where the camera is, not which keys are held,** so it covers the flight, the mouse and touch alike. Rising walls count as moving too. A move under a millimetre doesn't count, because a turn seen from above fades away without ever quite ending. The size is the one the orbit controls use themselves.
+- **Frames keep coming while the view counts as moving,** even between two events of a slow mouse. Otherwise the wait for the mouse would look like a slow machine.
 - **A slow machine gets a third, plain picture** (`src/components/stage/effects/plain-picture.ts`): the home and the film colours, nothing else. Per pixel that's about 0.4 of the work, measured at 4K. It draws into a corner of one buffer, so its sharpness can change without anything being made again.
 - **The step is worked out from how late frames are,** not found by trying each one, so a very slow machine isn't slow for long. The goal is 13 ms and not 16.7, because a screen only shows whole refreshes and part of a frame's cost doesn't shrink with the picture.
 - **A step that doesn't make frames quicker is undone.** The screen may run at 50 Hz, or the browser may hold frames back to save power.
+- **Frames must be slow twice in a row before anything is given up,** because nothing is given back until the page is reloaded. A few very long frames are forgiven, but a refresh missed again and again isn't.
 - **The pace isn't judged while the walls rise,** because the page is still loading then.
-- **Quality drops to Low only once you stand still,** because the shaders it makes would hold up a walk.
+- **Quality drops to Low only once you stand still,** because the shaders it makes would hold up a walk. It also waits until the plainer picture has proved quicker, since Low isn't undone.
+- **The softer picture stays once it has been needed.** `N8AO` doesn't free all it made, so making it anew at every change of the window's size would add up.
+- **The plain picture uses half-size colours** where the graphics card can draw them, and ordinary ones elsewhere.
 - **Floors ask `isSeen` before they look for reflections.** Making other shaders for it would stall the first plain frame.
 - **The picture for floor reflections always has the softer size.** It ends up blurred, and one size means nothing is made again when you stop.
 - **Speeding up and slowing down follow an exact formula** (`src/lib/glide.ts`), so a walk covers the same ground at any frame rate.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { itemAt } from "./item-at.ts";
-import { adjustPace, atFullPace, typicalFrame } from "./pace.ts";
+import { adjustPace, atFullPace, isStruggling, typicalFrame } from "./pace.ts";
 import type { Pace } from "./pace.ts";
 import { LAST_STEP, loadAt, MOVING_PICTURES } from "./pixel-budget.ts";
 
@@ -28,6 +28,21 @@ function settleOn(machine: Machine): Pace {
 describe("adjustPace", () => {
   it("leaves a fast machine alone", () => {
     expect(settleOn({ fullFrame: 8 })).toStrictEqual(atFullPace());
+  });
+
+  it("wants to see slow frames twice before it gives anything up", () => {
+    const once = adjustPace(atFullPace(), 40, loads);
+
+    expect(once.step).toBe(0);
+    expect(adjustPace(adjustPace(once, 16, loads), 40, loads).step).toBe(0);
+    expect(adjustPace(once, 40, loads).step).toBeGreaterThan(0);
+  });
+
+  it("keeps a step that makes frames smooth, however little was missing", () => {
+    const tried = adjustPace(adjustPace(atFullPace(), 18.2, loads), 18.2, loads);
+
+    expect(tried.step).toBeGreaterThan(0);
+    expect(adjustPace(tried, REFRESH, loads)).toStrictEqual({ ...atFullPace(), step: tried.step });
   });
 
   it.each([16, 20, 30, 45, 70])("reaches 60 frames a second when a full frame takes %i ms", (fullFrame) => {
@@ -68,5 +83,27 @@ describe("typicalFrame", () => {
     expect(typicalFrame([...frames(300, 3), ...frames(16, 27)])).toBeCloseTo(16);
     expect(typicalFrame([...frames(16, 9), 900])).toBeNull();
     expect(typicalFrame([...frames(33, 10), ...frames(16, 20)])).toBeGreaterThan(18.5);
+  });
+
+  it("counts a refresh missed again and again, wherever the count starts", () => {
+    for (const offset of [0, 1, 2, 3, 4]) {
+      const fiveFrames = [...frames(REFRESH, 4), REFRESH * 2];
+      const times = Array.from({ length: 6 }, () => fiveFrames)
+        .flat()
+        .slice(offset, offset + 24);
+
+      expect(typicalFrame(times)).toBeGreaterThan(19);
+    }
+  });
+});
+
+describe("isStruggling", () => {
+  it("waits until a plainer picture has proved itself", () => {
+    const tried = adjustPace(adjustPace(atFullPace(), 1000 / 30, loads), 1000 / 30, loads);
+
+    expect(tried.step).toBeGreaterThan(1);
+    expect(isStruggling(tried)).toBe(false);
+    expect(isStruggling(adjustPace(tried, REFRESH, loads))).toBe(true);
+    expect(isStruggling(settleOn({ fullFrame: 5, refresh: 1000 / 30 }))).toBe(false);
   });
 });

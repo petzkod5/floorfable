@@ -1,6 +1,6 @@
 import { EffectPass, ToneMappingEffect, ToneMappingMode } from "postprocessing";
-import { RGBFormat, UnsignedInt101111Type, Vector2, WebGLRenderTarget } from "three";
-import type { Camera, Scene, WebGLRenderer } from "three";
+import { HalfFloatType, RGBAFormat, RGBFormat, UnsignedInt101111Type, Vector2, WebGLRenderTarget } from "three";
+import type { Camera, RenderTargetOptions, Scene, WebGLRenderer } from "three";
 
 import { ratioWhileMoving } from "../../../lib/pixel-budget.ts";
 import { CornerOfPicture } from "./corner-of-picture.ts";
@@ -13,18 +13,15 @@ export class PlainPicture {
   private readonly size = new Vector2();
   private readonly used = new CornerOfPicture();
   private readonly finish: EffectPass;
-  private readonly target = new WebGLRenderTarget(1, 1, {
-    format: RGBFormat,
-    type: UnsignedInt101111Type,
-    samples: 4,
-  });
+  private readonly target: WebGLRenderTarget;
 
   constructor(renderer: WebGLRenderer, camera: Camera) {
     this.renderer = renderer;
+    this.target = new WebGLRenderTarget(1, 1, { ...lightestColors(renderer), samples: 4 });
     const film = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
     this.finish = new EffectPass(camera, this.used, film, new FilmColor());
     this.finish.renderToScreen = true;
-    this.finish.initialize(renderer, false, UnsignedInt101111Type);
+    this.finish.initialize(renderer, false, this.target.texture.type);
   }
 
   draw(scene: Scene, camera: Camera, step: number): void {
@@ -58,4 +55,10 @@ export class PlainPicture {
     target.scissorTest = true;
     this.used.corner.set(corner[0] / full[0], corner[1] / full[1]);
   }
+}
+
+function lightestColors({ extensions }: WebGLRenderer): Pick<RenderTargetOptions, "format" | "type"> {
+  return extensions.has("EXT_color_buffer_float")
+    ? { format: RGBFormat, type: UnsignedInt101111Type }
+    : { format: RGBAFormat, type: HalfFloatType };
 }

@@ -7,10 +7,9 @@ import { loadAt, MOVING_PICTURES } from "../../../lib/pixel-budget.ts";
 import { RISE_SECONDS } from "../../../lib/plan/rise.ts";
 import { lowerQuality, mayLowerQuality } from "../../quality/use-quality.ts";
 import type { MotionRef } from "../motion.ts";
-import { reportFrames, stepInUse } from "../pace-in-use.ts";
+import { isSlowMachine, reportFrames } from "../pace-in-use.ts";
 import type { RiseRef } from "../rise.ts";
 
-const STRUGGLING = 2;
 const FRAMES_TO_GET_GOING = 2;
 
 export function PaceWatch({ motion, rise }: { motion: MotionRef; rise: RiseRef }): ReactNode {
@@ -19,7 +18,7 @@ export function PaceWatch({ motion, rise }: { motion: MotionRef; rise: RiseRef }
   useFrame(({ gl, size }) => {
     if (!motion.current.isMoving || rise.current.seconds < RISE_SECONDS) {
       stamps.current = [];
-      if (!motion.current.isMoving && stepInUse() >= STRUGGLING && mayLowerQuality()) {
+      if (!motion.current.isMoving && isSlowMachine() && mayLowerQuality()) {
         lowerQuality();
       }
       return;

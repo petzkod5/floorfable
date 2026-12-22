@@ -26,7 +26,7 @@ export function useMouseLook(canvas: HTMLCanvasElement, look: RefObject<Look>): 
     };
     const endClick = ({ pointerType, button }: PointerEvent): void => {
       if (pointerType === "mouse" && button === 0 && dragged < LONGEST_CLICK && !isHeldBy(canvas)) {
-        void holdMouse(canvas);
+        void holdMouse(canvas, signal);
       }
     };
 
@@ -46,9 +46,12 @@ export function isHeldBy(canvas: HTMLCanvasElement): boolean {
   return document.pointerLockElement === canvas;
 }
 
-async function holdMouse(canvas: HTMLCanvasElement): Promise<void> {
+async function holdMouse(canvas: HTMLCanvasElement, leaving: AbortSignal): Promise<void> {
   try {
     await canvas.requestPointerLock();
+    if (leaving.aborted && isHeldBy(canvas)) {
+      document.exitPointerLock();
+    }
   } catch (error) {
     console.info("The browser kept the mouse, so drag to look around.", error);
   }
