@@ -26,11 +26,11 @@ To use a key, copy `.env.example` to `.env.local` and paste the key there. Never
 ## How it works
 
 1. `src/lib/document.ts` opens the file in the browser and draws its pages. A PDF itself never leaves the browser, only pictures of its first 12 pages.
-2. `src/lib/find-floors.ts` asks Claude where each complete floor is, leaving out photos and optional extras. With more than one, you pick a floor.
-3. `src/lib/image.ts` turns the picture of that floor the right way up, cuts off blank borders and resizes it, so the positions Claude reports match its pixels.
-4. `src/lib/read-plan.ts` sends it to Claude, which returns walls, doors, windows, rooms and printed measurements in the compact format set by `src/lib/plan/schema.ts`.
+2. `src/server/find-floors.ts` asks Claude where each complete floor is, leaving out photos and optional extras. With more than one, you pick a floor.
+3. `src/server/image.ts` turns the picture of that floor the right way up, cuts off blank borders and resizes it, so the positions Claude reports match its pixels.
+4. `src/server/read-plan.ts` sends it to Claude, which returns walls, doors, windows, rooms and printed measurements in the compact format set by `src/server/reply.ts`.
 5. `src/lib/plan/build.ts` works out the real-world scale, squares up the walls, closes the corners and cuts the openings.
-6. `src/components/Stage.tsx` draws the result. `src/lib/plan/walk.ts` stops you walking through walls.
+6. `src/components/stage/Stage.tsx` draws the result. `src/lib/plan/walk.ts` stops you walking through walls.
 
 ## Sunlight
 
@@ -67,11 +67,21 @@ Prices include the caching discount; a one-off reading costs up to half a cent m
 
 ```bash
 npm test                # needs no key and costs nothing
+npm run lint            # code rules, the ban on comments, and formatting
+npm run lint:fix        # fixes what can be fixed automatically
 npm run typecheck
 npm run eval            # Claude reads five plans with known answers; billed, about 7 to 10 cents
 ```
 
-Run `eval` after changing the prompt, the model or the format. It stops starting new readings at 50 cents unless you pass `--max-usd`. The options are listed at the top of `scripts/eval/run.ts`.
+Run `eval` after changing the prompt, the model or the format. It stops starting new readings at 50 cents unless you pass `--max-usd`:
+
+```bash
+npm run eval -- --models claude-opus-5-6,claude-sonnet-5-6 --efforts low,medium --trials 2
+npm run eval -- --cases photo,office --tiles 2400
+npm run eval -- --draw   # saves the test pictures without calling Claude
+```
+
+Lint and typecheck also run on every pull request. The rules are in `.oxlintrc.json` and summed up in [AGENTS.md](AGENTS.md). Code comments aren't allowed, so the reasons behind surprising code are in [docs/design-notes.md](docs/design-notes.md).
 
 ## What's next
 
