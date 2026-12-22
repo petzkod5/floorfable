@@ -70,6 +70,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The fog moves out of sight instead of going away,** because without any, every material would have to be made again.
 - **From above the sky stays flat,** and it fades in with the flight down. It also fades in over 0.8 seconds once it has loaded.
 - **The shaders are ready before the sky is shown,** so its first frame isn't held up. If anything fails, the flat sky simply stays.
+- **The sky's data must match checksums kept in the code** (`src/lib/sky-data.ts`). Data damaged without a change in size would otherwise draw a sky in the wrong colours instead of leaving the flat one.
 - **A little noise hides the steps between dark colours,** which would show as bands at dusk.
 
 ## Drawing the home

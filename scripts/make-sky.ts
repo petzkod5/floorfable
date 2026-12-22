@@ -1,6 +1,13 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
-import { SKY_CHANNELS, SKY_COLUMNS, SKY_DATA_URL, SKY_NUMBER_BYTES, SKY_ROWS } from "../src/lib/sky-data.ts";
+import {
+  findChecksum,
+  SKY_CHANNELS,
+  SKY_COLUMNS,
+  SKY_DATA_URL,
+  SKY_NUMBER_BYTES,
+  SKY_ROWS,
+} from "../src/lib/sky-data.ts";
 
 const ASSETS = new URL("../node_modules/@takram/three-atmosphere/assets/", import.meta.url);
 const TARGET = new URL(`../public${SKY_DATA_URL}`, import.meta.url);
@@ -21,3 +28,6 @@ const file = `${JSON.stringify(sky, null, 2)}\n`;
 await mkdir(new URL(".", TARGET), { recursive: true });
 await writeFile(TARGET, file);
 console.info(`public${SKY_DATA_URL}  ${(file.length / 1024).toFixed(0)} KB`);
+console.info(
+  `checksums: scattering ${findChecksum(viewsUpFromSeaLevel)}, sunlight ${findChecksum(sunlightAtSeaLevel)}`,
+);

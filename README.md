@@ -95,7 +95,7 @@ While you walk, and through the windows, you see a sky worked out from how air s
 
 The sky needs the High quality level. It loads only once you switch sunlight on: about 160 KB, all from this app. On Low, or if it can't load, the sky is one plain colour that changes with the hour.
 
-`src/components/stage/sky/sky-light.ts` works out the sky's colours and `sky.ts` beside it draws it, using [`@takram/three-atmosphere`](https://github.com/takram-design-engineering/three-geospatial/tree/main/packages/atmosphere). Its data is cut from 33 MB to 130 KB by keeping only the view from the ground; `public/sky/SOURCES.md` lists its source and licence. After updating the package, run `node scripts/make-sky.ts` to cut the data again.
+`src/components/stage/sky/sky-light.ts` works out the sky's colours and `sky.ts` beside it draws it, using [`@takram/three-atmosphere`](https://github.com/takram-design-engineering/three-geospatial/tree/main/packages/atmosphere). Its data is cut from 33 MB to 130 KB by keeping only the view from the ground; `public/sky/SOURCES.md` lists its source and licence. After updating the package, run `node scripts/make-sky.ts` to cut the data again, and copy the checksums it prints to `src/lib/sky-data.ts`.
 
 ## Lighting quality
 
