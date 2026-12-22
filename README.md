@@ -168,6 +168,12 @@ Average over five test plans with known measurements, December 2026:
 
 Prices include the caching discount; a one-off reading costs up to half a cent more on Sonnet. Haiku's misses came without any warning, which is why it isn't the default. The test plans are computer-drawn, so expect real ones to be harder.
 
+## Furniture catalog
+
+A separate service, in `services/catalog`, reads furniture stores in the background and publishes the products that can be placed in a room: a picture of our own, a description, a category and a full width, depth and height for each option. The app asks it over HTTP through `src/server/catalog/client.ts`, so shoppers never wait on a store. Furniture search in the app isn't connected to it yet.
+
+It has its own dependencies, database and containers. How to run it, the API and how to add a store are in [`services/catalog/README.md`](services/catalog/README.md).
+
 ## Check it
 
 ```bash
@@ -205,7 +211,8 @@ If publishing the image fails, open the run under **Actions** and choose **Re-ru
 - [x] Accounts and saved Fables
 - [ ] Room photos, to give the AI more context
 - [ ] Style questionnaire and budget
-- [ ] Furniture from real stores that fits the style, the space and the budget
+- [x] A saved catalog of furniture from real stores, kept fresh in the background
+- [ ] Furniture from that catalog that fits the style, the space and the budget
 
 ## Licence
 
