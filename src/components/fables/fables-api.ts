@@ -2,8 +2,9 @@ import { fableListReplySchema, fableSchema, savedFableReplySchema } from "../../
 import type { Fable, FableChanges, FableSummary } from "../../lib/fable.ts";
 import { AppError } from "../app-error.ts";
 import { request } from "../request.ts";
+import { SignedOutError } from "../signed-out-error.ts";
 
-type NewFable = Pick<Fable, "title" | "plan" | "settings" | "width" | "height"> & { picture: Blob };
+type NewFable = Pick<Fable, "title" | "plan" | "settings" | "width" | "height"> & { ownerId: string; picture: Blob };
 
 export async function requestFables(signal: AbortSignal | null): Promise<FableSummary[]> {
   return fableListReplySchema.parse(await request("/api/fables", { signal })).fables;
@@ -15,14 +16,19 @@ export async function requestFable(id: string, signal: AbortSignal): Promise<Fab
 
 export async function requestPicture(address: string, signal: AbortSignal | null = null): Promise<Blob> {
   const response = await fetch(address, { signal });
+  if (response.status === 401) {
+    throw new SignedOutError("Sign in again to open that floor plan.");
+  }
   if (!response.ok) {
     throw new AppError("The picture of that floor plan couldn't be loaded. Try again.");
   }
   return response.blob();
 }
 
-export async function createFable({ title, plan, settings, picture, width, height }: NewFable): Promise<string> {
+export async function createFable(fable: NewFable): Promise<string> {
+  const { ownerId, title, plan, settings, picture, width, height } = fable;
   const body = new FormData();
+  body.set("ownerId", ownerId);
   body.set("title", title);
   body.set("plan", JSON.stringify(plan));
   body.set("settings", JSON.stringify(settings));

@@ -3,9 +3,10 @@ import { z } from "zod";
 
 import { auth, currentUser } from "../../../../server/auth.ts";
 import { db } from "../../../../server/db.ts";
-import { sendEmail } from "../../../../server/email.ts";
+import type { sendEmail } from "../../../../server/email.ts";
 import { callAuth, cookieFrom, newUser, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { fakePocketId } from "../../../../test/fake-pocket-id.ts";
+import { follow, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({
   canSendEmail: () => true,
@@ -16,21 +17,12 @@ const pocketId = fakePocketId();
 tempAccounts();
 
 const redirectSchema = z.object({ url: z.string() });
-const linkInEmail = () => /http\S+/u.exec(vi.mocked(sendEmail).mock.lastCall?.[0].text ?? "")?.[0] ?? "";
-
-async function follow(link: string) {
-  const { handler } = await auth();
-  return handler(new Request(link));
-}
-
 const providerSchema = z.object({ providerId: z.string() });
 
 const prove = {
   reset: async (email: string) => {
     await callAuth("/request-password-reset", { email, redirectTo: "/reset-password" });
-    const page = await follow(linkInEmail());
-    const token = new URL(page.headers.get("location") ?? "", "http://localhost").searchParams.get("token");
-    await callAuth("/reset-password", { token, newPassword: "set from the mailbox" });
+    await callAuth("/reset-password", { token: await resetToken(), newPassword: "set from the mailbox" });
   },
   confirm: async (email: string) => {
     const { api } = await auth();

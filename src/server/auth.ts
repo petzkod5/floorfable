@@ -10,7 +10,7 @@ import { afterAuth, beforeAuth } from "./auth-guards.ts";
 import { advanced, emailAndPassword, emailVerification, tables } from "./auth-options.ts";
 import { db } from "./db.ts";
 import { findProviders, trustedOrigins } from "./providers.ts";
-import { answerSignUpAgain, sendConfirmation } from "./unconfirmed-accounts.ts";
+import { answerSignUpAgain, prepareConfirmation, sendConfirmation } from "./unconfirmed-accounts.ts";
 
 const auths = new WeakMap<DatabaseSync, Promise<Auth>>();
 
@@ -51,6 +51,8 @@ async function createAuth(database: DatabaseSync): Promise<Auth> {
       ...emailVerification,
       sendVerificationEmail: async ({ user, url }, request) =>
         sendConfirmation({ api: made.api, user, headers: new Headers(request?.headers) }, url),
+      beforeEmailVerification: async (user, request) =>
+        prepareConfirmation({ api: made.api, user, headers: new Headers(request?.headers) }),
     },
     socialProviders,
     trustedOrigins: trustedOrigins(providers),

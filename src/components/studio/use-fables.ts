@@ -31,7 +31,7 @@ export function useFables({ user, homes, settings, onRestore }: FablesOptions): 
       return;
     }
     const picture = uploadedPicture ?? (await requestPicture(src));
-    const id = await createFable({ title, plan, settings, picture, width, height });
+    const id = await createFable({ ownerId, title, plan, settings, picture, width, height });
     changeHome(src, { saved: { id, ownerId } });
   }
 

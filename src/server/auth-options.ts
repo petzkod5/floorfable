@@ -1,6 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 
 import { MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
+import { runInBackground } from "./background.ts";
 import { sendEmail } from "./email.ts";
 import { forgetPasswordTries } from "./lockout.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
@@ -36,7 +37,7 @@ export const emailAndPassword = {
       await confirmEmail(user.id);
     }
     await forgetPasswordTries(user.email);
-    void logFailure(
+    runInBackground(
       sendEmail({
         to: user.email,
         subject: "Your password was changed",
@@ -49,25 +50,12 @@ export const emailAndPassword = {
 export const emailVerification = {
   autoSignInAfterVerification: true,
   sendOnSignIn: true,
-  beforeEmailVerification: async ({ id }) => removeStrangers(id),
 } satisfies BetterAuthOptions["emailVerification"];
 
 export function advanced(): NonNullable<BetterAuthOptions["advanced"]> {
   return {
     disableOriginCheck: false,
     ipAddress: { trustedProxies: findTrustedProxies() },
-    backgroundTasks: {
-      handler: (task) => {
-        void logFailure(task);
-      },
-    },
+    backgroundTasks: { handler: runInBackground },
   };
-}
-
-async function logFailure(task: Promise<unknown>): Promise<void> {
-  try {
-    await task;
-  } catch (error) {
-    console.error("Something that runs after an answer was sent failed:", error);
-  }
 }

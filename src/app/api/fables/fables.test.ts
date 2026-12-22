@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { errorReplySchema } from "../../../lib/api-replies.ts";
 import { fableListReplySchema, fableSchema, savedFableReplySchema } from "../../../lib/fable.ts";
 import { SAMPLE_IMAGE, samplePlan } from "../../../lib/sample.ts";
+import { currentUser } from "../../../server/auth.ts";
 import { db } from "../../../server/db.ts";
 import { MAX_FABLES } from "../../../server/fables.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
@@ -36,7 +37,8 @@ async function readSample() {
 async function post(headers: Headers, fields: Fields = {}, file?: File | null) {
   const body = new FormData();
   const { width, height } = SAMPLE_IMAGE;
-  const all: Fields = { title: "Flat", plan: samplePlan, settings, width, height, ...fields };
+  const user = await currentUser(new globalThis.Headers({ host: "localhost", ...headers }));
+  const all: Fields = { ownerId: user?.id ?? "", title: "Flat", plan: samplePlan, settings, width, height, ...fields };
   for (const [name, value] of Object.entries(all)) {
     body.set(name, typeof value === "string" ? value : JSON.stringify(value));
   }
@@ -137,6 +139,14 @@ describe("whose Fables they are", () => {
     await expect(titles(bob)).resolves.toStrictEqual([]);
     await expect(statusesFor(bob, id)).resolves.toStrictEqual([404, 404, 404, 404]);
     await expect(open(ann, id)).resolves.toMatchObject({ title: "Ann's house" });
+  });
+
+  it("doesn't save one person's plan for whoever signed in after them", async () => {
+    const bob = await newUser("later@example.com");
+    const saved = await post(bob, { ownerId: "whoever was here before" });
+
+    expect(saved.status).toBe(401);
+    await expect(titles(bob)).resolves.toStrictEqual([]);
   });
 
   it("needs somebody signed in for everything", async () => {

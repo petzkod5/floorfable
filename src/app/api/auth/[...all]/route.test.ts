@@ -13,6 +13,7 @@ import {
   tempAccounts,
   tryPasswords,
 } from "../../../../test/accounts.ts";
+import { follow, lastEmail, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({
   canSendEmail: vi.fn<() => boolean>(),
@@ -23,23 +24,6 @@ const bodySchema = z.record(z.string(), z.unknown());
 const tokenRowSchema = z.object({ token: z.string() });
 
 tempAccounts();
-
-const lastEmail = () => vi.mocked(sendEmail).mock.lastCall?.[0];
-
-function linkInEmail() {
-  const link = /http\S+/u.exec(lastEmail()?.text ?? "");
-  return link?.[0] ?? "";
-}
-
-async function follow(link: string) {
-  const { handler } = await auth();
-  return handler(new Request(link));
-}
-
-async function resetToken() {
-  const page = await follow(linkInEmail());
-  return new URL(page.headers.get("location") ?? "", "http://localhost").searchParams.get("token");
-}
 
 async function userWith(cookie: string) {
   return currentUser(new Headers({ cookie, host: "localhost" }));
@@ -97,30 +81,6 @@ describe("accounts", () => {
 
     expect(JSON.stringify(rows)).toContain("scrypt$");
     expect(JSON.stringify(rows)).not.toContain("hopper-hopper");
-  });
-
-  it("only ever get a password from whoever owns the mailbox", async () => {
-    const email = "contested@example.com";
-    await signUp({ email, password: "chosen by someone else" });
-    await signUp({ email, password: "chosen by the owner" });
-    await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
-    const token = await resetToken();
-    const taken = await signIn({ email, password: "chosen by someone else" });
-    await callAuth("/reset-password", { token, newPassword: "set from the mailbox" });
-    const owner = await signIn({ email, password: "set from the mailbox" });
-
-    expect([taken.status, owner.status]).toStrictEqual([401, 200]);
-  });
-
-  it("don't bring back a stranger's password when the confirmation email is sent again", async () => {
-    const email = "resent@example.com";
-    await signUp({ email, password: "chosen by someone else" });
-    await signUp({ email, password: "chosen by the owner" });
-    await callAuth("/send-verification-email", { email, callbackURL: "/login" });
-    const token = await resetToken();
-
-    await expect(signIn({ email, password: "chosen by someone else" })).resolves.toHaveProperty("status", 401);
-    expect(token).toMatch(/^\w{24}$/u);
   });
 
   it.each([

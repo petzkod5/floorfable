@@ -1,7 +1,9 @@
 import type { Auth, BetterAuthOptions, User } from "better-auth";
+import { APIError } from "better-auth/api";
 import { z } from "zod";
 
-import { EMAIL_UNCONFIRMED_THERE } from "../lib/auth-messages.ts";
+import { EMAIL_UNCONFIRMED_THERE, PASSWORD_NEEDED } from "../lib/auth-messages.ts";
+import { runInBackground } from "./background.ts";
 import { db } from "./db.ts";
 import { sendEmail } from "./email.ts";
 
@@ -25,17 +27,30 @@ export async function answerSignUpAgain({ api, user, headers }: Recipient): Prom
   });
 }
 
-export async function sendConfirmation({ api, user, headers }: Recipient, url: string): Promise<void> {
+export async function sendConfirmation(recipient: Recipient, url: string): Promise<void> {
+  const { user } = recipient;
   const { hasPassword } = await standingOf(user.id);
   if (hasPassword === 0) {
-    await sendPasswordLink({ api, user, headers });
+    runInBackground(sendPasswordLink(recipient));
     return;
   }
-  await sendEmail({
-    to: user.email,
-    subject: "Verify your email",
-    text: `Finish creating your account: ${url}\nIf you didn't ask for this, don't open the link.`,
-  });
+  runInBackground(
+    sendEmail({
+      to: user.email,
+      subject: "Verify your email",
+      text: `Finish creating your account: ${url}\nIf you didn't ask for this, don't open the link.`,
+    }),
+  );
+}
+
+export async function prepareConfirmation(recipient: Recipient): Promise<void> {
+  const { user } = recipient;
+  const { hasPassword } = await standingOf(user.id);
+  if (hasPassword === 0) {
+    runInBackground(sendPasswordLink(recipient));
+    throw new APIError("FOUND", undefined, { location: `/login?error=${PASSWORD_NEEDED}` });
+  }
+  await removeStrangers(user.id);
 }
 
 export async function removeStrangers(userId: string): Promise<void> {
