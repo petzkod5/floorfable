@@ -85,6 +85,24 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The roof casts a shadow though it isn't drawn,** so the sun only gets in through openings.
 - **Window panes stay separate,** so the ones further away are drawn first and show through the nearer ones.
 
+## Moving like a game
+
+- **While you move, a second, softer picture is drawn** (`src/components/stage/effects/two-pictures.ts`). Nearly all the cost of a frame is in its pixels, and in motion nobody can count them. Both pictures keep their own buffers, because changing the size of one set, or of the canvas, held everything up for 0.2 to 1.4 seconds each time.
+- **The last step of the softer picture draws on the full canvas,** which is what scales it up.
+- **The composer's copy of the depth isn't in its types,** so it's looked up and checked. If it kept another size, the depth couldn't be copied into it.
+- **`MotionWatch` compares where the camera is, not which keys are held,** so it covers the flight, the mouse and touch alike. Rising walls count as moving too. Only a frame in which nothing moved can end it: on a very slow machine the timer also runs out between two frames of the same turn.
+- **A slow machine gets a third, plain picture** (`src/components/stage/effects/plain-picture.ts`): the home and the film colours, nothing else. Per pixel that's about 0.4 of the work, measured at 4K. It draws into a corner of one buffer, so its sharpness can change without anything being made again.
+- **The step is worked out from how late frames are,** not found by trying each one, so a very slow machine isn't slow for long. The goal is 13 ms and not 16.7, because a screen only shows whole refreshes and part of a frame's cost doesn't shrink with the picture.
+- **A step that doesn't make frames quicker is undone.** The screen may run at 50 Hz, or the browser may hold frames back to save power.
+- **The pace isn't judged while the walls rise,** because the page is still loading then.
+- **Quality drops to Low only once you stand still,** because the shaders it makes would hold up a walk.
+- **Floors ask `isSeen` before they look for reflections.** Making other shaders for it would stall the first plain frame.
+- **The picture for floor reflections always has the softer size.** It ends up blurred, and one size means nothing is made again when you stop.
+- **Speeding up and slowing down follow an exact formula** (`src/lib/glide.ts`), so a walk covers the same ground at any frame rate.
+- **A click takes the mouse and a drag doesn't,** so both ways of looking around work. The mouse turns you towards where it goes; a drag pulls the room along.
+- **Browsers use Esc to give the mouse back** and mostly keep that key press to themselves. If one passes it on, it still doesn't end the walk.
+- **A browser may refuse the mouse,** for instance right after Esc. Dragging still works then.
+
 ## Raising the walls
 
 - **Only the drawing changes.** The plan always has full-height walls, so walking and sunlight are worked out as usual.
