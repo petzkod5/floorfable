@@ -1,4 +1,4 @@
-import { distance, isInside, pointOnWall, wallPieces, WALL_HEIGHT, type Opening, type Plan, type Room, type Spot, type Wall } from "./build.ts";
+import { distance, GLASS_THICKNESS, isInside, pointOnWall, wallPieces, WALL_HEIGHT, type Opening, type Plan, type Room, type Spot, type Wall } from "./build.ts";
 import type { RoomKind } from "./schema.ts";
 import { findRoof } from "./roof.ts";
 import { BODY_RADIUS, EYE_HEIGHT, findStart, forward, HEAD_HEIGHT, isClear, step, type Barrier } from "./walk.ts";
@@ -159,19 +159,38 @@ export type Block = { origin: Spot; along: Spot; from: number; to: number; botto
 export function wallBlocks(plan: Plan): Block[] {
   return plan.walls.flatMap((wall) => {
     const along = { x: (wall.end.x - wall.start.x) / wall.length, z: (wall.end.z - wall.start.z) / wall.length };
-    return wallPieces(wall).map(({ from, to, bottom, top }) => ({ origin: wall.start, along, from, to, bottom, top, half: wall.thickness / 2 }));
+    // A pane is far thinner than its wall, and the camera can be in the recess in front of it.
+    const half = (material: "wall" | "glass") => (material === "glass" ? GLASS_THICKNESS : wall.thickness) / 2;
+    return wallPieces(wall).map(({ material, from, to, bottom, top }) => ({ origin: wall.start, along, from, to, bottom, top, half: half(material) }));
   });
 }
 
+/** How far a point is from a block, or 0 inside it. */
+function gapTo(b: Block, p: Point): number {
+  const [x, z] = [p.x - b.origin.x, p.z - b.origin.z];
+  const along = x * b.along.x + z * b.along.z;
+  const across = Math.abs(z * b.along.x - x * b.along.z);
+  return Math.hypot(Math.max(b.from - along, along - b.to, 0), Math.max(b.bottom - p.y, p.y - b.top, 0), Math.max(across - b.half, 0));
+}
+
 /** How far a point is from the nearest part of a wall, or 0 inside one. */
-export function gapToWalls(p: Point, blocks: Block[]): number {
+export const gapToWalls = (p: Point, blocks: Block[]) => blocks.reduce((nearest, b) => Math.min(nearest, gapTo(b, p)), Infinity);
+
+/** The closest that a straight move comes to any part of a wall. Checking points along it could miss a corner between them. */
+export function gapAlong(a: Point, b: Point, blocks: Block[]): number {
+  const middle = between(a, b, 0.5);
+  const reach = Math.hypot(a.x - middle.x, a.y - middle.y, a.z - middle.z);
   let nearest = Infinity;
-  for (const b of blocks) {
-    const [x, z] = [p.x - b.origin.x, p.z - b.origin.z];
-    const along = x * b.along.x + z * b.along.z;
-    const across = Math.abs(z * b.along.x - x * b.along.z);
-    const gap = Math.hypot(Math.max(b.from - along, along - b.to, 0), Math.max(b.bottom - p.y, p.y - b.top, 0), Math.max(across - b.half, 0));
-    nearest = Math.min(nearest, gap);
+  for (const block of blocks) {
+    if (gapTo(block, middle) - reach >= nearest) continue;
+    // Along a straight line, the gap to a box only ever shrinks and then grows, so close in on the smallest.
+    let [from, to] = [0, 1];
+    for (let i = 0; i < 40; i++) {
+      const third = (to - from) / 3;
+      if (gapTo(block, between(a, b, from + third)) <= gapTo(block, between(a, b, to - third))) to -= third;
+      else from += third;
+    }
+    nearest = Math.min(nearest, gapTo(block, a), gapTo(block, b), gapTo(block, between(a, b, (from + to) / 2)));
   }
   return nearest;
 }

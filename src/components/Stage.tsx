@@ -4,7 +4,7 @@ import { OrbitControls } from "@react-three/drei";
 import { Canvas, invalidate, useFrame, useThree } from "@react-three/fiber";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
-import { wallPieces, WALL_HEIGHT, type Plan, type Room, type Spot, type Wall } from "../lib/plan/build.ts";
+import { GLASS_THICKNESS, wallPieces, WALL_HEIGHT, type Plan, type Room, type Spot, type Wall } from "../lib/plan/build.ts";
 import { findRoof } from "../lib/plan/roof.ts";
 import { formatArea, type Units } from "../lib/plan/units.ts";
 import { placePiece, solidWalls } from "../lib/plan/wall-geometry.ts";
@@ -257,7 +257,7 @@ function Walls({ walls, material }: { walls: Wall[]; material: THREE.Material })
             const { position, angle } = placePiece(wall, p);
             return (
               <mesh key={`${w}-${i}`} position={position} rotation-y={angle}>
-                <boxGeometry args={[p.to - p.from, p.top - p.bottom, 0.02]} />
+                <boxGeometry args={[p.to - p.from, p.top - p.bottom, GLASS_THICKNESS]} />
                 <meshStandardMaterial color="#a9d3e0" transparent opacity={0.35} roughness={0.1} />
               </mesh>
             );

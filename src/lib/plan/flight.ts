@@ -1,5 +1,5 @@
 import { clamp, WALL_HEIGHT, type Plan } from "./build.ts";
-import { between, curve, gapToWalls, headingOf, line, OVER_WALLS, wallBlocks, WALL_GAP, type Arrival, type Point } from "./entrance.ts";
+import { between, curve, gapAlong, gapToWalls, headingOf, line, OVER_WALLS, wallBlocks, WALL_GAP, type Arrival, type Point } from "./entrance.ts";
 import { EYE_HEIGHT } from "./walk.ts";
 
 /** Where the camera is and how it looks. Angles are in radians, except `fov`, which is in degrees like the camera's. */
@@ -77,24 +77,23 @@ function wayUp(from: Point, plan: Plan): Point[] {
   const start = { x: from.x, y: from.y, z: from.z };
   if (from.y >= OVER_WALLS) return [start];
   const blocks = wallBlocks(plan);
-  const up = (p: Point) => line(p, { ...p, y: OVER_WALLS });
-  const clear = (path: Point[], gap: number) => path.every((p) => gapToWalls(p, blocks) >= gap);
+  const over = (p: Point) => ({ ...p, y: OVER_WALLS });
   // The camera sees through anything right in front of it, so it needs room to spare. If it
   // starts closer to a wall than that, it mustn't get closer still.
   const spare = Math.min(WALL_GAP, gapToWalls(start, blocks) - 1e-6);
-  if (spare <= 0 || clear(up(start), WALL_GAP)) return up(start);
+  if (gapAlong(start, over(start), blocks) >= WALL_GAP) return line(start, over(start));
   // Under the top of a door or window, or against a wall: step away from it first.
   // Where it's too tight to climb with room to spare, take the first way that touches nothing.
   for (const gap of [WALL_GAP, spare]) {
-    for (const reach of [0.15, 0.3, 0.5, 1]) {
+    for (const reach of [0.15, 0.3, 0.5, 0.75, 1, 1.5]) {
       for (let i = 0; i < 16; i++) {
         const aside = { ...start, x: start.x + Math.cos((i * Math.PI) / 8) * reach, z: start.z + Math.sin((i * Math.PI) / 8) * reach };
-        const [out, climb] = [line(start, aside), up(aside)];
-        if (clear(out, spare) && clear(climb, gap)) return [...out, ...climb.slice(1)];
+        // Zoomed right into a wall, any short way out will do.
+        if (gapAlong(aside, over(aside), blocks) >= gap && gapAlong(start, aside, blocks) >= spare) return [...line(start, aside), ...line(aside, over(aside)).slice(1)];
       }
     }
   }
-  return up(start);
+  return line(start, over(start));
 }
 
 /** Starts and stops gently. */

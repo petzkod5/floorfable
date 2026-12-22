@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CASES } from "../../../scripts/eval/cases.ts";
 import { courtyard, threeRooms } from "../../test/homes.ts";
-import { buildPlan, isInside, WALL_HEIGHT, type Plan } from "./build.ts";
-import { gapToWalls, planArrival, wallBlocks, WALL_GAP } from "./entrance.ts";
+import { buildPlan, isInside, pointOnWall, WALL_HEIGHT, type Plan } from "./build.ts";
+import { between, gapAlong, gapToWalls, planArrival, wallBlocks, WALL_GAP } from "./entrance.ts";
 import { FLIGHT_SECONDS, planFlight, type Pose } from "./flight.ts";
 import { EYE_HEIGHT, findBarriers } from "./walk.ts";
 
@@ -118,21 +118,42 @@ describe("planFlight", () => {
     }
   });
 
-  it("keeps its distance from walls and the tops of doors while climbing", () => {
-    const plan = HOMES.apartment!;
+  it.each(Object.entries(HOMES))("keeps its distance from walls, doors and windows while climbing, wherever it starts in %s", (_name, plan) => {
     const blocks = wallBlocks(plan);
-    // Just beside a doorway, where rising straight up only just misses the wall above it.
-    const starts = [{ x: -4.719, y: 1.513, z: 4.277 }];
     const arrival = planArrival(plan, findBarriers(plan));
-    for (let x = -6; x <= 6; x += 0.47) for (let z = -4; z <= 4.5; z += 0.43) for (const y of [0.4, 1.5, 2.3]) starts.push({ x, y, z });
+    // Scattered evenly, and the same every time.
+    const starts = Array.from({ length: 200 }, (_, i) => ({ x: (((i * 0.7549) % 1) - 0.5) * plan.width, y: 0.1 + ((i * 0.5698) % 1) * 2.6, z: (((i * 0.4301) % 1) - 0.5) * plan.depth }));
+    // Beside the front doorway, and by the edge of its frame.
+    if (plan === HOMES.apartment) starts.push({ x: -4.719, y: 1.513, z: 4.277 }, { x: -5.1766, y: 1.3, z: 4.1856 });
+    // In the recess of each window.
+    for (const wall of plan.walls) {
+      for (const { from, to } of wall.openings.filter((o) => o.kind === "window")) {
+        const { x, z } = pointOnWall(wall, (from + to) / 2);
+        starts.push({ x: x + 0.06, y: 1.5, z: z + 0.06 }, { x: x - 0.06, y: 1.5, z: z - 0.06 });
+      }
+    }
     for (const at of starts) {
       const room = Math.min(WALL_GAP, gapToWalls(at, blocks));
       if (room === 0) continue;
       const flight = planFlight(plan, arrival, { ...at, heading: 2, pitch: -0.1, fov: 40 }, FOV)!;
-      const climb: Pose[] = [];
-      for (let t = 0, p = flight.poseAt(0); p.climbing; p = flight.poseAt((t += 0.01))) climb.push(p);
-      expect(Math.min(...climb.map((p) => gapToWalls(p, blocks)))).toBeGreaterThan(room - 0.01);
-      expect(gapToWalls(climb.at(-1)!, blocks)).toBeGreaterThan(WALL_GAP - 0.01);
+      let [from, closest] = [flight.poseAt(0), Infinity];
+      for (let t = 0.01; from.climbing; t += 0.01) {
+        const to = flight.poseAt(t);
+        closest = Math.min(closest, gapAlong(from, to, blocks));
+        from = to;
+      }
+      expect(closest, JSON.stringify(at)).toBeGreaterThan(room - 0.01);
+    }
+  });
+
+  it("finds the closest a move comes to a wall, even at a corner between two points", () => {
+    const plan = HOMES.apartment!;
+    const blocks = wallBlocks(plan);
+    const from = { x: -5.1766, y: 1.3, z: 4.1856 };
+    const spots = Array.from({ length: 16 }, (_, i) => ({ ...from, x: from.x + Math.cos((i * Math.PI) / 8) * 0.5, z: from.z + Math.sin((i * Math.PI) / 8) * 0.5 }));
+    for (const to of spots) {
+      const sampled = Math.min(...Array.from({ length: 5001 }, (_, i) => gapToWalls(between(from, to, i / 5000), blocks)));
+      expect(gapAlong(from, to, blocks)).toBeCloseTo(sampled, 3);
     }
   });
 
