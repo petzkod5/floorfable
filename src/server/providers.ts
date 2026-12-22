@@ -11,7 +11,7 @@ type AppleKeys = { clientId: string; teamId: string; keyId: string; privateKey: 
 type Provider = { button: SignInButton; social?: SocialProviders; oidc?: GenericOAuthConfig };
 
 const APPLE = "https://appleid.apple.com";
-const APPLE_SECRET_SECONDS = 180 * 24 * 60 * 60;
+const APPLE_SECRET_SECONDS = 7 * 24 * 60 * 60;
 
 export function findProviders(): Provider[] {
   return [findGoogle(), findApple(), findGitHub(), findPocketId()].filter((provider) => provider !== null);
@@ -36,7 +36,7 @@ function findApple(): Provider | null {
   return (
     keys && {
       button: { id: "apple", label: "Apple" },
-      social: { apple: async () => ({ clientId: keys.clientId, clientSecret: await signAppleSecret(keys) }) },
+      social: { apple: async () => openApple(keys) },
     }
   );
 }
@@ -50,7 +50,13 @@ function findPocketId(): Provider | null {
   const discoveryUrl = `${url.replace(/\/$/u, "")}/.well-known/openid-configuration`;
   return {
     button: { id: "pocket-id", label: "Pocket ID" },
-    oidc: { ...keys, providerId: "pocket-id", discoveryUrl, scopes: ["openid", "email", "profile"] },
+    oidc: {
+      ...keys,
+      providerId: "pocket-id",
+      discoveryUrl,
+      scopes: ["openid", "email", "profile"],
+      requireIdTokenVerification: true,
+    },
   };
 }
 
@@ -69,6 +75,16 @@ function findAppleKeys(): AppleKeys | null {
     return null;
   }
   return { clientId, teamId, keyId, privateKey: privateKey.replaceAll(String.raw`\n`, "\n") };
+}
+
+async function openApple(keys: AppleKeys): Promise<ClientKeys & { enabled: boolean }> {
+  const { clientId } = keys;
+  try {
+    return { clientId, clientSecret: await signAppleSecret(keys), enabled: true };
+  } catch (error) {
+    console.error("Signing in with Apple is off, because APPLE_PRIVATE_KEY can't be used:", error);
+    return { clientId, clientSecret: "", enabled: false };
+  }
 }
 
 async function signAppleSecret({ clientId, teamId, keyId, privateKey }: AppleKeys): Promise<string> {

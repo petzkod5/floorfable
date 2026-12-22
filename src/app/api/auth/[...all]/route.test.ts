@@ -4,8 +4,15 @@ import { z } from "zod";
 import { auth, currentUser } from "../../../../server/auth.ts";
 import { db } from "../../../../server/db.ts";
 import { canSendEmail, sendEmail } from "../../../../server/email.ts";
-import { recordFailure } from "../../../../server/lockout.ts";
-import { callAuth, cookieFrom, newUser, signIn, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import {
+  callAuth,
+  cookieFrom,
+  newUser,
+  signIn,
+  signUp,
+  tempAccounts,
+  tryPasswords,
+} from "../../../../test/accounts.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({
   canSendEmail: vi.fn<() => boolean>(),
@@ -125,15 +132,29 @@ describe("signing in", () => {
 
   it("stops after ten wrong passwords from different addresses, even with the right one", async () => {
     await newUser("guessed@example.com");
-    for (let count = 0; count < 9; count++) {
-      recordFailure("guessed@example.com");
-    }
+    await tryPasswords("guessed@example.com", 9);
     await signIn({ email: "Guessed@example.com", password: "the tenth guess" });
 
     await expect(signIn({ email: "guessed@example.com" }).then(codeOf)).resolves.toMatchObject({
       status: 429,
       body: { code: "LOCKED_OUT" },
     });
+  });
+
+  it("doesn't let more guesses through when they arrive all at once", async () => {
+    await newUser("burst@example.com");
+    const guesses = Array.from({ length: 14 }, async () => signIn({ email: "burst@example.com", password: "a guess" }));
+    const responses = await Promise.all(guesses);
+    const statuses = responses.map(({ status }) => status);
+
+    expect(statuses.filter((status) => status === 401)).toHaveLength(10);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(4);
+  });
+
+  it("sends a sign-in that went wrong at another service back to the sign-in page", async () => {
+    const response = await follow("http://localhost/api/auth/callback/google?code=stolen&state=unknown");
+
+    expect(response.headers.get("location")).toMatch(/^\/login\?error=state_/u);
   });
 
   it("is refused from other websites", async () => {
@@ -183,9 +204,7 @@ describe("a forgotten password", () => {
   it("can be replaced once with the link, which signs everyone out and ends a lockout", async () => {
     const email = "forgot@example.com";
     const { cookie } = await newUser(email);
-    for (let count = 0; count < 10; count++) {
-      recordFailure(email);
-    }
+    await tryPasswords(email, 10);
     await callAuth("/request-password-reset", { email, redirectTo: "/reset-password" });
     const token = await resetToken();
     const newPassword = "a brand new one";

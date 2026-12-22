@@ -7,17 +7,29 @@ import { genericOAuth } from "better-auth/plugins";
 import type { User } from "../lib/user.ts";
 import { findAuthAddress } from "./auth-address.ts";
 import { afterAuth, beforeAuth } from "./auth-guards.ts";
-import { emailAndPassword, emailVerification, tables } from "./auth-options.ts";
+import { advanced, emailAndPassword, emailVerification, tables } from "./auth-options.ts";
 import { db } from "./db.ts";
 import { findProviders, trustedOrigins } from "./providers.ts";
 
-const auths = new WeakMap<DatabaseSync, Promise<Auth>>();
+type MadeAuth = { made: Promise<Auth>; madeAt: number };
+
+const LIFETIME_MS = 24 * 60 * 60_000;
+const auths = new WeakMap<DatabaseSync, MadeAuth>();
 
 export async function auth(): Promise<Auth> {
   const database = await db();
-  const found = auths.get(database) ?? createAuth(database);
-  auths.set(database, found);
-  return found;
+  const known = auths.get(database);
+  if (known && Date.now() - known.madeAt < LIFETIME_MS) {
+    return known.made;
+  }
+  const made = createAuth(database);
+  auths.set(database, { made, madeAt: Date.now() });
+  try {
+    return await made;
+  } catch (error) {
+    auths.delete(database);
+    throw error;
+  }
 }
 
 export async function currentUser(headers: Headers): Promise<User | null> {
@@ -41,7 +53,8 @@ async function createAuth(database: DatabaseSync): Promise<Auth> {
     socialProviders,
     trustedOrigins: trustedOrigins(providers),
     hooks: { before: beforeAuth, after: afterAuth },
-    advanced: { disableOriginCheck: false },
+    advanced: advanced(),
+    onAPIError: { errorURL: "/login" },
     plugins: [genericOAuth({ config: providers.flatMap(({ oidc }) => oidc ?? []) })],
   };
   return betterAuth(options);

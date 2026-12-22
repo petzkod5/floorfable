@@ -16,8 +16,14 @@ export function Masthead({ user }: { user: User | null }): ReactNode {
           Floor<span>fable</span>
         </span>
       </Link>
-      <MainNav isSignedIn={user !== null} />
-      {user ? <AccountMenu user={user} /> : <VisitorLinks />}
+      {user ? (
+        <>
+          <MainNav />
+          <AccountMenu user={user} />
+        </>
+      ) : (
+        <VisitorLinks />
+      )}
     </header>
   );
 }

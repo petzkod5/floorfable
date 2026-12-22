@@ -1,4 +1,3 @@
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import type { FableSettings } from "../../lib/fable.ts";
@@ -24,7 +23,6 @@ type Fables = {
 };
 
 export function useFables({ user, homes, settings, onRestore }: FablesOptions): Fables {
-  const router = useRouter();
   const [wasSignedOut, setWasSignedOut] = useState(false);
   const { home, changeHome, openHome } = homes;
   const ownerId = user?.id ?? "";
@@ -62,7 +60,6 @@ export function useFables({ user, homes, settings, onRestore }: FablesOptions): 
 
   function leave(): void {
     setWasSignedOut(true);
-    router.refresh();
   }
 
   return { shownId, wasSignedOut, save, open, forget, leave };

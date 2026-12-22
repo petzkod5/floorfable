@@ -16,7 +16,7 @@ type FablesSectionProps = {
 
 export function FablesSection({ user, homes, settings, onRestore }: FablesSectionProps): ReactNode {
   const { shownId, wasSignedOut, save, open, forget, leave } = useFables({ user, homes, settings, onRestore });
-  if (!user) {
+  if (!user || wasSignedOut) {
     return <VisitorFables wasSignedOut={wasSignedOut} />;
   }
   return (

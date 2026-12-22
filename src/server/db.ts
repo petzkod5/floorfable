@@ -74,6 +74,14 @@ const MIGRATIONS = [
   );
   CREATE INDEX fables_by_user ON fables(user_id, updated_at DESC);
   `,
+  `
+  CREATE TABLE password_tries (
+    person TEXT PRIMARY KEY NOT NULL,
+    count INTEGER NOT NULL,
+    since INTEGER NOT NULL
+  );
+  CREATE INDEX password_tries_by_age ON password_tries(since);
+  `,
 ];
 
 const versionSchema = z.object({ user_version: z.number() });

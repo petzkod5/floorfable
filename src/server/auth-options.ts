@@ -2,7 +2,8 @@ import type { BetterAuthOptions } from "better-auth";
 
 import { MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
 import { sendEmail } from "./email.ts";
-import { forgiveFailures } from "./lockout.ts";
+import { findList } from "./env.ts";
+import { forgetPasswordTries } from "./lockout.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
 
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
@@ -29,7 +30,7 @@ export const emailAndPassword = {
       text: `Choose a new password: ${url}\nIf you didn't ask for this, ignore it.`,
     }),
   onPasswordReset: async ({ user }) => {
-    forgiveFailures(user.email);
+    await forgetPasswordTries(user.email);
     await sendEmail({
       to: user.email,
       subject: "Your password was changed",
@@ -54,3 +55,15 @@ export const emailVerification = {
       text: `Finish creating your account: ${url}\nIf you didn't ask for this, don't open the link.`,
     }),
 } satisfies BetterAuthOptions["emailVerification"];
+
+export function advanced(): NonNullable<BetterAuthOptions["advanced"]> {
+  return {
+    disableOriginCheck: false,
+    ipAddress: { trustedProxies: findList("TRUSTED_PROXIES") },
+    backgroundTasks: {
+      handler: (task) => {
+        void task;
+      },
+    },
+  };
+}

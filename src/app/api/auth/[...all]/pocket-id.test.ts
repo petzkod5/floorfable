@@ -10,7 +10,7 @@ tempAccounts();
 
 const redirectSchema = z.object({ url: z.string() });
 
-async function signInWithPocketId() {
+async function signInWithPocketId({ nonce }: { nonce?: string } = {}) {
   const started = await callAuth("/sign-in/social", {
     provider: "pocket-id",
     callbackURL: "/?fable=1",
@@ -18,6 +18,7 @@ async function signInWithPocketId() {
   });
   const { url } = redirectSchema.parse(await started.json());
   const asked = new URL(url).searchParams;
+  pocketId.nonce = nonce ?? asked.get("nonce") ?? "";
   const back = new URL(asked.get("redirect_uri") ?? "");
   back.searchParams.set("code", "code");
   back.searchParams.set("state", asked.get("state") ?? "");
@@ -35,6 +36,14 @@ describe("signing in with Pocket ID", () => {
     expect(callback).toBe("/api/auth/callback/pocket-id");
     expect(place).toBe("/?fable=1");
     expect(user?.email).toBe("first@example.com");
+  });
+
+  it("refuses an answer that was meant for another sign-in", async () => {
+    pocketId.profile = { sub: "5", email: "replayed@example.com", email_verified: true, name: "Replayed" };
+    const { place, user } = await signInWithPocketId({ nonce: "from another sign-in" });
+
+    expect(place).toContain("/login?next=%2F%3Ffable%3D1&error=");
+    expect(user).toBeNull();
   });
 
   it("joins an account whose email both sides have verified", async () => {

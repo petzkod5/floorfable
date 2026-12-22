@@ -9,6 +9,8 @@ type AuthFailure = { code?: string | undefined; status?: number | undefined };
 
 const EXPIRED_LINK = "That link has expired or was already used. Ask for a new one.";
 
+const INTERRUPTED = "That took too long or was interrupted. Try signing in again.";
+
 const MESSAGES = new Map([
   ["INVALID_EMAIL_OR_PASSWORD", "That email and password don't match."],
   ["INVALID_EMAIL", "Enter a valid email address."],
@@ -22,6 +24,9 @@ const MESSAGES = new Map([
     "account_not_linked",
     "There's already an account with that email. Sign in the way you did before, and check that your email is verified both here and with the service you just chose.",
   ],
+  ["state_mismatch", INTERRUPTED],
+  ["state_invalid", INTERRUPTED],
+  ["state_not_found", INTERRUPTED],
   ["access_denied", "Signing in was cancelled."],
   ["email_not_found", "That service didn't share an email address, which an account needs."],
 ]);
