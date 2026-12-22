@@ -47,15 +47,16 @@ export function isHeldBy(canvas: HTMLCanvasElement): boolean {
 }
 
 async function holdMouse(canvas: HTMLCanvasElement, leaving: AbortSignal): Promise<void> {
-  letGoIfLeft(canvas, leaving);
+  const answer = letGoIfLeft(canvas, leaving);
   try {
     await canvas.requestPointerLock();
   } catch (error) {
+    answer.abort();
     console.info("The browser kept the mouse, so drag to look around.", error);
   }
 }
 
-function letGoIfLeft(canvas: HTMLCanvasElement, leaving: AbortSignal): void {
+function letGoIfLeft(canvas: HTMLCanvasElement, leaving: AbortSignal): AbortController {
   const answer = new AbortController();
   const hearAnswer = (): void => {
     answer.abort();
@@ -65,4 +66,5 @@ function letGoIfLeft(canvas: HTMLCanvasElement, leaving: AbortSignal): void {
   };
   document.addEventListener("pointerlockchange", hearAnswer, { signal: answer.signal });
   document.addEventListener("pointerlockerror", hearAnswer, { signal: answer.signal });
+  return answer;
 }

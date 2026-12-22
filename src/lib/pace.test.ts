@@ -74,6 +74,13 @@ describe("adjustPace", () => {
     }
   });
 
+  it("doesn't take a passing slowdown for all the machine can do", () => {
+    const settled = settleOn({ fullFrame: 5, refresh: 100 });
+
+    expect(settled.settledFor).toBeCloseTo(100);
+    expect(shownTime({ fullFrame: 24 }, settleOn({ fullFrame: 24 }, settled).step)).toBeCloseTo(REFRESH);
+  });
+
   it("tries again if frames get much slower after it went back", () => {
     const settled = settleOn({ fullFrame: 5, refresh: 20 });
 
@@ -97,9 +104,15 @@ describe("typicalFrame", () => {
   });
 
   it("forgives a few hiccups, but not steady stutter", () => {
-    expect(typicalFrame([...frames(300, 3), ...frames(16, 27)])).toBeCloseTo(16);
+    expect(typicalFrame([...frames(300, 3), ...frames(16, 27)])).toBeLessThan(17.8);
     expect(typicalFrame([...frames(16, 9), 900])).toBeNull();
     expect(typicalFrame([...frames(33, 10), ...frames(16, 20)])).toBeGreaterThan(18.5);
+  });
+
+  it("counts long frames that keep coming back", () => {
+    const tenFrames = [...frames(REFRESH, 9), 50];
+
+    expect(typicalFrame([...tenFrames, ...tenFrames, ...tenFrames])).toBeGreaterThan(17.8);
   });
 
   it("counts a refresh missed again and again, wherever the count starts", () => {

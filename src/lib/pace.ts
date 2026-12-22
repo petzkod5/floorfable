@@ -10,13 +10,12 @@ export type Pace = {
 const SLOWEST_SMOOTH_FRAME = 17.8;
 const GOAL = 13;
 const WORTHWHILE = 0.9;
-const MUCH_SLOWER = 1.4;
+const MUCH_DIFFERENT = 1.4;
 const LONGEST_FRAME = 250;
 const FRAMES_TO_JUDGE = 24;
 const FEWEST_FRAMES = 5;
 const PATIENCE = 800;
-const HICCUPS_FORGIVEN = 3;
-const HICCUP = 2.5;
+const LONGEST_HICCUP = 2;
 const STRUGGLING = 2;
 
 export function atFullPace(): Pace {
@@ -31,9 +30,7 @@ export function typicalFrame(times: number[]): number | null {
   }
   const sorted = counted.toSorted((first, second) => first - second);
   const middle = itemAt(sorted, Math.floor(sorted.length / 2));
-  const mayForgive = Math.min(HICCUPS_FORGIVEN, Math.floor(sorted.length / 4));
-  const usual = sorted.filter((time, index) => index < sorted.length - mayForgive || time <= middle * HICCUP);
-  return sumOf(usual) / usual.length;
+  return sumOf(counted.map((time) => Math.min(time, middle * LONGEST_HICCUP))) / counted.length;
 }
 
 function sumOf(times: number[]): number {
@@ -41,7 +38,7 @@ function sumOf(times: number[]): number {
 }
 
 export function adjustPace(pace: Pace, time: number, loads: number[]): Pace {
-  if (time <= slowestAccepted(pace)) {
+  if (isAccepted(pace, time)) {
     return { ...pace, tried: null, isSuspect: false };
   }
   if (!pace.isSuspect) {
@@ -61,8 +58,9 @@ export function isStruggling({ step, tried }: Pace): boolean {
   return step >= STRUGGLING && tried === null;
 }
 
-function slowestAccepted({ settledFor }: Pace): number {
-  return settledFor === null ? SLOWEST_SMOOTH_FRAME : settledFor * MUCH_SLOWER;
+function isAccepted({ settledFor }: Pace, time: number): boolean {
+  const isAsSettled = settledFor !== null && Math.max(time / settledFor, settledFor / time) <= MUCH_DIFFERENT;
+  return isAsSettled || time <= SLOWEST_SMOOTH_FRAME;
 }
 
 function giveUpOn(pace: Pace, { from, time }: { from: number; time: number }, last: number): Pace {
