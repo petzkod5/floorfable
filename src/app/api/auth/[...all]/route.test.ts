@@ -117,16 +117,24 @@ describe("accounts", () => {
     await signUp({ email, password: "chosen by someone else" });
     await signUp({ email, password: "chosen by the owner" });
     await callAuth("/send-verification-email", { email, callbackURL: "/login" });
-    await follow(linkInEmail());
+    const token = await resetToken();
 
     await expect(signIn({ email, password: "chosen by someone else" })).resolves.toHaveProperty("status", 401);
+    expect(token).toMatch(/^\w{24}$/u);
   });
 
-  it("can't be made with a password that's too short", async () => {
-    await expect(signUp({ email: "short@example.com", password: "short" }).then(codeOf)).resolves.toMatchObject({
-      status: 400,
-      body: { code: "PASSWORD_TOO_SHORT" },
-    });
+  it.each([
+    ["INVALID_EMAIL", { email: "nowhere", password: "long enough" }],
+    ["PASSWORD_TOO_SHORT", { email: "hasty@example.com", password: "short" }],
+    ["PASSWORD_TOO_LONG", { email: "hasty@example.com", password: "x".repeat(201) }],
+  ])("are refused for %s before a transaction opens that others would share", async (code, person) => {
+    const prepare = vi.spyOn(await db(), "prepare");
+    const refused = await codeOf(await signUp(person));
+    const statements = prepare.mock.calls.map(([statement]) => statement.toLowerCase());
+    prepare.mockRestore();
+
+    expect(refused).toMatchObject({ status: 400, body: { code } });
+    expect(statements).not.toContain("begin");
   });
 
   it("can't be made while no email can be sent", async () => {

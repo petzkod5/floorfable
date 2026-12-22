@@ -56,6 +56,7 @@ Everything is kept in one SQLite file, `.data/floorfable.db`, which is created o
 You can also offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org). Each button appears once its keys are in `.env.local`; `.env.example` lists them. Tell each service to send people back to `http://localhost:3000/api/auth/callback/google`, ending in `github`, `apple` or `pocket-id` for the others. Apple only accepts a public https address, so it can't be tried on your own computer.
 
 - Someone who signs in two ways with the same email gets one account, but only if the email is confirmed both here and by the other service.
+- A service that hasn't confirmed someone's email can't be used to sign in. In Pocket ID, an administrator marks emails as verified.
 - Passwords are stored as salted scrypt hashes, never as text. Signing in sets a cookie that scripts can't read, good for 30 days, and signing out ends it on the server too.
 - Ten wrong passwords for one email locks it for 15 minutes from the last one, even if they arrive all at once or the app restarts. That also stops its owner for a while, unless they reset the password.
 - Signing up with an email that's taken looks the same as any other sign-up. The owner gets a message about it. If the address was never confirmed, the message has a link to choose the password, and any password chosen before stops working.

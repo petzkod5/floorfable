@@ -10,43 +10,19 @@ import { afterAuth, beforeAuth } from "./auth-guards.ts";
 import { advanced, emailAndPassword, emailVerification, tables } from "./auth-options.ts";
 import { db } from "./db.ts";
 import { findProviders, trustedOrigins } from "./providers.ts";
-import { answerSignUpAgain } from "./unconfirmed-accounts.ts";
+import { answerSignUpAgain, sendConfirmation } from "./unconfirmed-accounts.ts";
 
-type MadeAuth = { made: Promise<Auth>; madeAt: number };
-
-const LIFETIME_MS = 24 * 60 * 60_000;
-const auths = new WeakMap<DatabaseSync, MadeAuth>();
+const auths = new WeakMap<DatabaseSync, Promise<Auth>>();
 
 export async function auth(): Promise<Auth> {
   const database = await db();
-  const known = auths.get(database);
-  if (!known) {
-    return firstAuth(database);
-  }
-  if (Date.now() - known.madeAt >= LIFETIME_MS) {
-    known.madeAt = Date.now();
-    void renew(known, database);
-  }
-  return known.made;
-}
-
-async function firstAuth(database: DatabaseSync): Promise<Auth> {
-  const first = { made: createAuth(database), madeAt: Date.now() };
-  auths.set(database, first);
+  const made = auths.get(database) ?? createAuth(database);
+  auths.set(database, made);
   try {
-    return await first.made;
+    return await made;
   } catch (error) {
     auths.delete(database);
     throw error;
-  }
-}
-
-async function renew(known: MadeAuth, database: DatabaseSync): Promise<void> {
-  try {
-    const made = await createAuth(database);
-    known.made = Promise.resolve(made);
-  } catch (error) {
-    console.error("Sign-in couldn't be renewed, so it goes on as it was:", error);
   }
 }
 
@@ -71,7 +47,11 @@ async function createAuth(database: DatabaseSync): Promise<Auth> {
       onExistingUserSignUp: async ({ user }, request) =>
         answerSignUpAgain({ api: made.api, user, headers: new Headers(request?.headers) }),
     },
-    emailVerification,
+    emailVerification: {
+      ...emailVerification,
+      sendVerificationEmail: async ({ user, url }, request) =>
+        sendConfirmation({ api: made.api, user, headers: new Headers(request?.headers) }, url),
+    },
     socialProviders,
     trustedOrigins: trustedOrigins(providers),
     hooks: { before: beforeAuth, after: afterAuth },

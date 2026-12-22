@@ -4,6 +4,7 @@ export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 200;
 export const LOCKED_OUT = "LOCKED_OUT";
 export const EMAIL_UNAVAILABLE = "EMAIL_UNAVAILABLE";
+export const EMAIL_UNCONFIRMED_THERE = "EMAIL_UNCONFIRMED_THERE";
 
 type AuthFailure = { code?: string | undefined; status?: number | undefined };
 
@@ -28,6 +29,10 @@ const MESSAGES = new Map([
   ["state_invalid", INTERRUPTED],
   ["state_not_found", INTERRUPTED],
   ["access_denied", "Signing in was cancelled."],
+  [
+    EMAIL_UNCONFIRMED_THERE,
+    "That service hasn't confirmed your email address. Confirm it there, then try again, or sign up here with your email.",
+  ],
   ["email_not_found", "That service didn't share an email address, which an account needs."],
 ]);
 

@@ -1,19 +1,27 @@
 import { APIError, createAuthMiddleware, formCsrfMiddleware, isAPIError } from "better-auth/api";
 import { z } from "zod";
 
-import { EMAIL_UNAVAILABLE, explainAuthFailure, LOCKED_OUT, MAX_PASSWORD } from "../lib/auth-messages.ts";
+import { EMAIL_UNAVAILABLE, explainAuthFailure, LOCKED_OUT, MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
 import { canSendEmail } from "./email.ts";
 import { forgetPasswordTries, startPasswordTry } from "./lockout.ts";
 
 const SIGN_IN = "/sign-in/email";
-const NEEDS_EMAIL = new Set(["/sign-up/email", "/request-password-reset", "/send-verification-email"]);
+const SIGN_UP = "/sign-up/email";
+const NEEDS_EMAIL = new Set([SIGN_UP, "/request-password-reset", "/send-verification-email"]);
 const RIGHT_PASSWORD_BUT_UNVERIFIED = "EMAIL_NOT_VERIFIED";
 const triedSchema = z.object({ email: z.email(), password: z.string().max(MAX_PASSWORD) });
+const newAccountSchema = z.object({
+  email: z.email("INVALID_EMAIL"),
+  password: z.string("INVALID_PASSWORD").min(MIN_PASSWORD, "PASSWORD_TOO_SHORT").max(MAX_PASSWORD, "PASSWORD_TOO_LONG"),
+});
 
 export const beforeAuth = createAuthMiddleware(async (call) => {
   const { path } = call;
   if (NEEDS_EMAIL.has(path) && !canSendEmail()) {
     throw new APIError("SERVICE_UNAVAILABLE", describe(EMAIL_UNAVAILABLE));
+  }
+  if (path === SIGN_UP) {
+    refuseUnusable(call.body);
   }
   if (path !== SIGN_IN) {
     return;
@@ -32,6 +40,13 @@ export const afterAuth = createAuthMiddleware(async ({ path, body, context }) =>
     await forgetPasswordTries(email);
   }
 });
+
+function refuseUnusable(body: unknown): void {
+  const problem = newAccountSchema.safeParse(body).error?.issues[0];
+  if (problem) {
+    throw new APIError("BAD_REQUEST", describe(problem.message));
+  }
+}
 
 function isUnverified(result: unknown): boolean {
   return isAPIError(result) && result.body?.code === RIGHT_PASSWORD_BUT_UNVERIFIED;

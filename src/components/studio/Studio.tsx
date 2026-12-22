@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { FableSettings } from "../../lib/fable.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { User } from "../../lib/user.ts";
+import { useSession } from "../account/use-session.ts";
 import { LazyStage } from "../LazyStage.tsx";
 import { SunPanel } from "../sun/SunPanel.tsx";
 import { FablesSection } from "./FablesSection.tsx";
@@ -19,8 +20,7 @@ import { useSun } from "./use-sun.ts";
 
 export function Studio({ user }: { user: User | null }): ReactNode {
   const [units, setUnits] = useState<Units>("ft");
-  const [wasSignedOut, setWasSignedOut] = useState(false);
-  const noteSignedOut = (): void => setWasSignedOut(true);
+  const { wasSignedOut, noteSignedOut } = useSession();
   const homes = useHomes(noteSignedOut);
   const { home, building, mode, progress, problem, changeMode, upload, pick, readAgain, cancel } = homes;
   const [furnished, setFurnished] = useState(true);

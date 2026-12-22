@@ -6,7 +6,7 @@ import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterAll, beforeAll, vi } from "vitest";
 
 type Profile = { sub: string; email: string; email_verified: boolean; name: string };
-type FakePocketId = { profile: Profile; nonce: string; sendsIdToken: boolean; isStalled: boolean };
+type FakePocketId = { profile: Profile; nonce: string; sendsIdToken: boolean };
 type Keys = Awaited<ReturnType<typeof generateKeyPair>>;
 
 const CLIENT_ID = "floorfable";
@@ -17,13 +17,9 @@ export function fakePocketId(): FakePocketId {
     profile: { sub: "1", email: "", email_verified: true, name: "Tester" },
     nonce: "",
     sendsIdToken: true,
-    isStalled: false,
   };
   const keys = generateKeyPair(ALGORITHM);
   const server = createServer((request, response) => {
-    if (pocketId.isStalled) {
-      return;
-    }
     void (async () => {
       const reply = await replyTo(request.url ?? "", addressOf(server), pocketId, await keys);
       response.writeHead(200, { "content-type": "application/json" });
@@ -40,7 +36,6 @@ export function fakePocketId(): FakePocketId {
   });
 
   afterAll(() => {
-    server.closeAllConnections();
     server.close();
   });
 

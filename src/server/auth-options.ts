@@ -5,12 +5,12 @@ import { sendEmail } from "./email.ts";
 import { forgetPasswordTries } from "./lockout.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
 import { findTrustedProxies } from "./trusted-proxies.ts";
-import { confirmMailboxOwner } from "./unconfirmed-accounts.ts";
+import { confirmEmail, refuseUnconfirmedEmail, removeStrangers } from "./unconfirmed-accounts.ts";
 
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 
 export const tables = {
-  user: { modelName: "users" },
+  user: { modelName: "users", validateUserInfo: refuseUnconfirmedEmail },
   session: { modelName: "sessions", expiresIn: SESSION_SECONDS, disableSessionRefresh: true },
   verification: { modelName: "verifications" },
   account: { modelName: "accounts", encryptOAuthTokens: true },
@@ -32,26 +32,24 @@ export const emailAndPassword = {
     }),
   onPasswordReset: async ({ user }) => {
     if (!user.emailVerified) {
-      await confirmMailboxOwner(user.id);
+      await removeStrangers(user.id);
+      await confirmEmail(user.id);
     }
     await forgetPasswordTries(user.email);
-    await sendEmail({
-      to: user.email,
-      subject: "Your password was changed",
-      text: "Everyone signed in to your account was signed out. If this wasn't you, choose Forgot password to take it back.",
-    });
+    void logFailure(
+      sendEmail({
+        to: user.email,
+        subject: "Your password was changed",
+        text: "Everyone signed in to your account was signed out. If this wasn't you, choose Forgot password to take it back.",
+      }),
+    );
   },
 } satisfies BetterAuthOptions["emailAndPassword"];
 
 export const emailVerification = {
   autoSignInAfterVerification: true,
   sendOnSignIn: true,
-  sendVerificationEmail: async ({ user, url }) =>
-    sendEmail({
-      to: user.email,
-      subject: "Verify your email",
-      text: `Finish creating your account: ${url}\nIf you didn't ask for this, don't open the link.`,
-    }),
+  beforeEmailVerification: async ({ id }) => removeStrangers(id),
 } satisfies BetterAuthOptions["emailVerification"];
 
 export function advanced(): NonNullable<BetterAuthOptions["advanced"]> {

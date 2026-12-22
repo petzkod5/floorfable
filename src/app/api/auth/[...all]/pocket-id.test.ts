@@ -3,19 +3,64 @@ import { z } from "zod";
 
 import { auth, currentUser } from "../../../../server/auth.ts";
 import { db } from "../../../../server/db.ts";
-import { callAuth, cookieFrom, newUser, signIn, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import { sendEmail } from "../../../../server/email.ts";
+import { callAuth, cookieFrom, newUser, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { fakePocketId } from "../../../../test/fake-pocket-id.ts";
+
+vi.mock(import("../../../../server/email.ts"), () => ({
+  canSendEmail: () => true,
+  sendEmail: vi.fn<typeof sendEmail>(),
+}));
 
 const pocketId = fakePocketId();
 tempAccounts();
 
 const redirectSchema = z.object({ url: z.string() });
-const resetSchema = z.object({ identifier: z.string() });
+const linkInEmail = () => /http\S+/u.exec(vi.mocked(sendEmail).mock.lastCall?.[0].text ?? "")?.[0] ?? "";
 
-async function resetToken() {
+async function follow(link: string) {
+  const { handler } = await auth();
+  return handler(new Request(link));
+}
+
+const providerSchema = z.object({ providerId: z.string() });
+
+const prove = {
+  reset: async (email: string) => {
+    await callAuth("/request-password-reset", { email, redirectTo: "/reset-password" });
+    const page = await follow(linkInEmail());
+    const token = new URL(page.headers.get("location") ?? "", "http://localhost").searchParams.get("token");
+    await callAuth("/reset-password", { token, newPassword: "set from the mailbox" });
+  },
+  confirm: async (email: string) => {
+    const { api } = await auth();
+    const database = await db();
+    database
+      .prepare(
+        `INSERT INTO accounts (id, accountId, providerId, userId, password, createdAt, updatedAt)
+         SELECT 'own', id, 'credential', id, 'x', createdAt, updatedAt FROM users WHERE email = ?`,
+      )
+      .run(email);
+    await api.sendVerificationEmail({ body: { email }, headers: new Headers({ host: "localhost" }) });
+    await follow(linkInEmail());
+  },
+};
+
+async function unconfirm(email: string) {
   const database = await db();
-  const row = database.prepare("SELECT identifier FROM verifications WHERE identifier LIKE 'reset-password:%'").get();
-  return resetSchema.parse(row).identifier.replace("reset-password:", "");
+  database.prepare("UPDATE users SET emailVerified = 0 WHERE email = ?").run(email);
+}
+
+async function providersOf(email: string) {
+  const database = await db();
+  const rows = database
+    .prepare("SELECT providerId FROM accounts JOIN users ON users.id = userId WHERE email = ?")
+    .all(email);
+  return rows.map((row) => providerSchema.parse(row).providerId);
+}
+
+async function userWith(cookie: string) {
+  return currentUser(new Headers({ cookie, host: "localhost" }));
 }
 
 async function signInWithPocketId({ nonce }: { nonce?: string } = {}) {
@@ -33,7 +78,7 @@ async function signInWithPocketId({ nonce }: { nonce?: string } = {}) {
   const { handler } = await auth();
   const response = await handler(new Request(back, { headers: { cookie: cookieFrom(started) } }));
   const user = await currentUser(new Headers({ cookie: cookieFrom(response), host: "localhost" }));
-  return { place: response.headers.get("location"), user, callback: back.pathname };
+  return { place: response.headers.get("location"), user, callback: back.pathname, cookie: cookieFrom(response) };
 }
 
 describe("signing in with Pocket ID", () => {
@@ -90,28 +135,28 @@ describe("signing in with Pocket ID", () => {
     expect(user).toBeNull();
   });
 
-  it("leaves nothing of a stranger behind once the mailbox's owner sets a password", async () => {
-    const email = "squatted@example.com";
-    pocketId.profile = { sub: "7", email, email_verified: false, name: "Stranger" };
-    await signInWithPocketId();
-    await callAuth("/request-password-reset", { email, redirectTo: "/reset-password" });
-    await callAuth("/reset-password", { token: await resetToken(), newPassword: "set from the mailbox" });
-    const stranger = await signInWithPocketId();
-    const owner = await signIn({ email, password: "set from the mailbox" });
+  it("refuses to make an account for an email Pocket ID hasn't verified", async () => {
+    pocketId.profile = { sub: "7", email: "squatted@example.com", email_verified: false, name: "Stranger" };
+    const { place, user } = await signInWithPocketId();
 
-    expect(stranger.user).toBeNull();
-    expect(owner.status).toBe(200);
+    expect(place).toContain("error=EMAIL_UNCONFIRMED_THERE");
+    expect(user).toBeNull();
   });
 
-  it("doesn't hold up everyone else when it stalls as sign-in is renewed", async () => {
-    const { cookie } = await newUser("patient@example.com");
-    const tomorrow = Date.now() + 25 * 60 * 60_000;
-    vi.spyOn(Date, "now").mockReturnValue(tomorrow);
-    pocketId.isStalled = true;
-    const user = await currentUser(new Headers({ cookie, host: "localhost" }));
-    pocketId.isStalled = false;
-    vi.restoreAllMocks();
+  it.each([
+    ["sets a password", "reset"],
+    ["confirms the email", "confirm"],
+  ] as const)("leaves nothing of an earlier stranger once the mailbox's owner %s", async (_, way) => {
+    const email = `${way}@example.com`;
+    pocketId.profile = { sub: way, email, email_verified: true, name: "Stranger" };
+    const stranger = await signInWithPocketId();
+    await unconfirm(email);
+    const before = await userWith(stranger.cookie);
+    await prove[way](email);
+    const after = await userWith(stranger.cookie);
+    const accounts = await providersOf(email);
 
-    expect(user?.email).toBe("patient@example.com");
+    expect([before?.email, after]).toStrictEqual([email, null]);
+    expect(accounts).not.toContain("pocket-id");
   });
 });
