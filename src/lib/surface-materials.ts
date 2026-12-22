@@ -17,12 +17,16 @@ export type SurfaceMaterials = {
 export function makeSurfaceMaterials(kinds: RoomKind[]): SurfaceMaterials {
   // Until the real pictures arrive, every material holds these single dots. Swapping one picture
   // for another needs no new shader, so nothing is recompiled and nothing can go stale.
-  const white = dot(255, 255, 255);
   const flat = dot(128, 128, 255);
-  const owned = new Set<{ dispose: () => void }>([white, flat]);
+  const owned = new Set<{ dispose: () => void }>([flat]);
 
   const make = (name: SurfaceName, extra: THREE.MeshStandardMaterialParameters) => {
-    const { plain, roughness, bumps, variety } = SURFACES[name];
+    const { plain, meters, roughness, bumps, variety } = SURFACES[name];
+    // The shader places the bumps by the colour picture's scale, so the dot needs the true one
+    // too. Otherwise bumps that arrive first, or alone, show at the wrong size.
+    const white = dot(255, 255, 255);
+    white.repeat.setScalar(1 / meters);
+    owned.add(white);
     const material = new THREE.MeshStandardMaterial({ color: plain, roughness, map: white, normalMap: flat, normalScale: new THREE.Vector2(bumps, bumps), ...extra });
     if (variety) vary(material, variety);
     owned.add(material);

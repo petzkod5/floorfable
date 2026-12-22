@@ -56,6 +56,17 @@ describe("makeSurfaceMaterials", () => {
     expect(onArrival).not.toHaveBeenCalled();
   });
 
+  it("keeps bumps at true size when the colour is late or missing", async () => {
+    const surfaces = makeSurfaceMaterials(["kitchen"]);
+    surfaces.load((url) => (url.includes("-normal") ? Promise.resolve(picture) : Promise.reject(new Error("404"))), () => {});
+    await settle();
+    const tile = surfaces.floor("kitchen");
+    // Both are drawn with the colour's scale, so the two must agree.
+    expect(tile.normalMap!.image).toBe(picture);
+    expect(tile.map!.repeat.x * SURFACES.tile.meters).toBeCloseTo(1);
+    expect(tile.map!.repeat.equals(tile.normalMap!.repeat)).toBe(true);
+  });
+
   it("ignores pictures that arrive after the home is gone, and disposes of everything", async () => {
     const surfaces = makeSurfaceMaterials(["bedroom"]);
     surfaces.load(async () => picture, () => {});
