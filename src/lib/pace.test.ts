@@ -17,9 +17,9 @@ function shownTime({ fullFrame, overhead = 2, refresh = REFRESH }: Machine, step
   return Math.ceil(drawing / refresh) * refresh;
 }
 
-function settleOn(machine: Machine): Pace {
-  let pace = atFullPace();
-  for (let round = 0; round < 10; round++) {
+function settleOn(machine: Machine, from = atFullPace()): Pace {
+  let pace = from;
+  for (let round = 0; round < 20; round++) {
     pace = adjustPace(pace, shownTime(machine, pace.step), loads);
   }
   return pace;
@@ -36,6 +36,15 @@ describe("adjustPace", () => {
     expect(once.step).toBe(0);
     expect(adjustPace(adjustPace(once, 16, loads), 40, loads).step).toBe(0);
     expect(adjustPace(once, 40, loads).step).toBeGreaterThan(0);
+  });
+
+  it("isn't put off by one slow moment, wherever it falls", () => {
+    const tried = adjustPace(adjustPace(atFullPace(), 20, loads), 20, loads);
+    const proven = adjustPace(tried, REFRESH, loads);
+
+    for (const pace of [tried, proven]) {
+      expect(adjustPace(adjustPace(pace, 18.1, loads), REFRESH, loads)).toStrictEqual(proven);
+    }
   });
 
   it("keeps a step that makes frames smooth, however little was missing", () => {
@@ -61,8 +70,16 @@ describe("adjustPace", () => {
       const pace = settleOn({ fullFrame: 5, refresh: 1000 / rate });
 
       expect(pace.step).toBe(0);
-      expect(pace.isSettled).toBe(true);
+      expect(pace.settledFor).toBeCloseTo(1000 / rate);
     }
+  });
+
+  it("tries again if frames get much slower after it went back", () => {
+    const settled = settleOn({ fullFrame: 5, refresh: 20 });
+
+    expect(settleOn({ fullFrame: 15, refresh: 20 }, settled)).toStrictEqual(settled);
+    expect(settleOn({ fullFrame: 38, refresh: 20 }, settled).step).toBeGreaterThan(0);
+    expect(settleOn({ fullFrame: 5, refresh: 1000 / 30 }, settled).step).toBe(0);
   });
 
   it("stays with the plainest picture when that helps but isn't enough", () => {

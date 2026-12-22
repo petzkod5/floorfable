@@ -94,14 +94,15 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Frames keep coming while the view counts as moving,** even between two events of a slow mouse. Otherwise the wait for the mouse would look like a slow machine.
 - **A slow machine gets a third, plain picture** (`src/components/stage/effects/plain-picture.ts`): the home and the film colours, nothing else. Per pixel that's about 0.4 of the work, measured at 4K. It draws into a corner of one buffer, so its sharpness can change without anything being made again.
 - **The step is worked out from how late frames are,** not found by trying each one, so a very slow machine isn't slow for long. The goal is 13 ms and not 16.7, because a screen only shows whole refreshes and part of a frame's cost doesn't shrink with the picture.
-- **A step that doesn't make frames quicker is undone.** The screen may run at 50 Hz, or the browser may hold frames back to save power.
-- **Frames must be slow twice in a row before anything is given up,** because nothing is given back until the page is reloaded. A few very long frames are forgiven, but a refresh missed again and again isn't.
+- **A step that doesn't make frames quicker is undone.** The screen may run at 50 Hz, or the browser may hold frames back to save power. It's looked into again only if frames get much slower than they were then.
+- **Frames must be slow twice in a row before anything changes,** at every step and while one is tried, because nothing is given back until the page is reloaded. A few very long frames are forgiven, but a refresh missed again and again isn't.
 - **The pace isn't judged while the walls rise,** because the page is still loading then.
 - **Quality drops to Low only once you stand still,** because the shaders it makes would hold up a walk. It also waits until the plainer picture has proved quicker, since Low isn't undone.
 - **The softer picture stays once it has been needed.** `N8AO` doesn't free all it made, so making it anew at every change of the window's size would add up.
 - **The plain picture uses half-size colours** where the graphics card can draw them, and ordinary ones elsewhere.
 - **Floors ask `isSeen` before they look for reflections.** Making other shaders for it would stall the first plain frame.
 - **The picture for floor reflections always has the softer size.** It ends up blurred, and one size means nothing is made again when you stop.
+- **Leaving can come before the browser hands over the mouse,** so the answer is awaited as an event. Older Firefox versions return no promise.
 - **Speeding up and slowing down follow an exact formula** (`src/lib/glide.ts`), so a walk covers the same ground at any frame rate.
 - **A click takes the mouse and a drag doesn't,** so both ways of looking around work. The mouse turns you towards where it goes; a drag pulls the room along.
 - **Browsers use Esc to give the mouse back** and mostly keep that key press to themselves. If one passes it on, it still doesn't end the walk.
