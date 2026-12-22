@@ -690,8 +690,7 @@ ul {
   }
 
   .furniture-toggle {
-    top: 12px;
-    right: 12px;
+    inset: 12px auto auto 12px;
   }
 
   .sun-panel {
