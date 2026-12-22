@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import type { SunSettings } from "../../lib/sun.ts";
+import { QualitySwitch } from "../quality/QualitySwitch.tsx";
 import { SunControls } from "./SunControls.tsx";
 import type { ChangeSun } from "./use-day-player.ts";
 
@@ -15,6 +16,7 @@ export function SunPanel({ on, sun, onToggle, onChange }: SunPanelProps): ReactN
         <span>Real sunlight</span>
       </button>
       {on && sun && <SunControls sun={sun} onChange={onChange} />}
+      <QualitySwitch />
     </div>
   );
 }

@@ -83,3 +83,21 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The first frame of a flight counts as one ordinary frame,** because the time since the last one covers the whole pause before you set off.
 - **The even light changes gradually on the way in,** so nothing jumps when you set off.
 - **The hint about skipping is hidden for reduced motion,** because there's no flight to skip.
+
+## Lighting effects
+
+- **`Effects` takes over the film curve and smooth edges from the renderer,** which is why the canvas is flat and has no antialiasing of its own.
+- **Only the first of the two buffers is smoothed.** The home is always drawn into that one. The second passes finished pictures along, and smoothing it too would waste about a sixth of every frame.
+- **Glass clears the picture's opacity,** which nothing else uses. A white wall can be brighter than the sky outside, so brightness alone can't pick out the windows. Only what's seen through that mark may glow, and `FilmColor` sets the opacity back so the page can't show through.
+- **Glass writes no depth,** so corner shadows and the distance blur work on what's behind it and the panes never look smudged. That also means `N8AO` has no see-through things to correct for, and correcting anyway would draw the scene twice more.
+- **Nothing is drawn as far off as the sky,** so a depth of exactly 1 means sky. The limits for everything else start above a white wall in even light.
+- **The glow and the amount of blur are worked out at half size,** because they end up blurred or barely show.
+- **The distance blur is only for the view from above.** While walking it would blur the things people want to see. It follows the camera, so the whole home stays sharp at any zoom. The home stands on the origin.
+- **The blur takes the least of a few neighbours,** which keeps the home's own edges out of it, and things in focus don't smear onto what's around them.
+- **`FilmColor` works on brightness as the eye sees it,** not as light adds up.
+- **Skies and backgrounds are brightened first** (`src/components/stage/effects/before-film.ts`). The film curve changes every colour, so one meant to look a certain way is run through the curve backwards. Three.js divides by 0.6 before its curve. The test reads the numbers from three.js's own shader, so an upgrade can't drift from ours.
+- **The mat's cloth is lighter than the mat's colour,** because the lighting deepens dark colours. In even light it comes out right.
+- **The mat's lines are faint** so distant ones don't shimmer, write no depth so they catch no corner shadows, and are drawn before the glass so it covers them.
+- **The quality is kept outside React** (`src/components/quality/use-quality.ts`), so the page and the 3D view, which React draws separately, always agree. The server can't know the device, so it answers High.
+- **Only a frame that came right after another is timed.** A gap usually means nothing moved. If nothing is drawn for two screen refreshes, the view has gone quiet and the next frame doesn't count.
+- **Quality is judged on 40 frames,** enough that a few slow ones after loading can't tip it. Frames over 25 ms, below 40 a second, make turning and walking look jerky.

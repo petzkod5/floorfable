@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
+import { CustomBlending, ZeroFactor } from "three";
 import type { Material } from "three";
 
 import type { Wall } from "../../lib/plan/model.ts";
@@ -32,7 +33,16 @@ function Pane({ wall, pane }: { wall: Wall; pane: WallPiece }): ReactNode {
   return (
     <mesh position={position} rotation-y={angle}>
       <boxGeometry args={[pane.to - pane.from, pane.top - pane.bottom, GLASS_THICKNESS]} />
-      <meshStandardMaterial color="#a9d3e0" transparent opacity={0.35} roughness={0.1} />
+      <meshStandardMaterial
+        color="#a9d3e0"
+        transparent
+        opacity={0.25}
+        roughness={0.1}
+        depthWrite={false}
+        blending={CustomBlending}
+        blendSrcAlpha={ZeroFactor}
+        blendDstAlpha={ZeroFactor}
+      />
     </mesh>
   );
 }

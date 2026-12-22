@@ -252,6 +252,12 @@
                   "three",
                   "three/**",
                   "@react-three/**",
+                  "postprocessing",
+                  "postprocessing/**",
+                  "n8ao",
+                  "n8ao/**",
+                  "pdfjs-dist",
+                  "pdfjs-dist/**",
                   "sharp",
                   "@anthropic-ai/**"
                 ],
@@ -281,7 +287,13 @@
                   "react-dom/**",
                   "three",
                   "three/**",
-                  "@react-three/**"
+                  "@react-three/**",
+                  "postprocessing",
+                  "postprocessing/**",
+                  "n8ao",
+                  "n8ao/**",
+                  "pdfjs-dist",
+                  "pdfjs-dist/**"
                 ],
                 "message": "src/server may only import from src/lib and server packages."
               }

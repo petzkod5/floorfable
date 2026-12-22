@@ -1,7 +1,7 @@
 import { invalidate, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
-import { Euler, PerspectiveCamera } from "three";
-import type { Camera } from "three";
+import { Euler } from "three";
+import type { PerspectiveCamera } from "three";
 
 import type { Arrival } from "../../lib/plan/entrance.ts";
 import { FLIGHT_SECONDS, planFlight } from "../../lib/plan/flight.ts";
@@ -9,6 +9,7 @@ import type { Flight, FlightPose, Pose } from "../../lib/plan/flight.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import { onTheGround } from "./entry.ts";
 import type { EntryRef } from "./entry.ts";
+import { asPerspective } from "./perspective.ts";
 
 const WALKING_FOV = 70;
 const FIRST_FRAME = 1 / 60;
@@ -53,13 +54,6 @@ export function useFlight(plan: Plan, arrival: Arrival, entry: EntryRef): (delta
     invalidate();
     return true;
   };
-}
-
-function asPerspective(camera: Camera): PerspectiveCamera {
-  if (!(camera instanceof PerspectiveCamera)) {
-    throw new TypeError("Walking needs a camera with perspective.");
-  }
-  return camera;
 }
 
 function poseOf({ quaternion, position, fov }: PerspectiveCamera): Pose {

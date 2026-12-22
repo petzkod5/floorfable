@@ -1,22 +1,22 @@
 import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-import { Color } from "three";
-import type { DirectionalLight } from "three";
+import type { Color, DirectionalLight } from "three";
 
 import { daylight } from "../../lib/daylight.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import { sunAt, sunDirection } from "../../lib/sun.ts";
 import type { SunSettings } from "../../lib/sun.ts";
 import { Ambient } from "./Ambient.tsx";
+import { beforeFilm } from "./effects/before-film.ts";
 import type { EntryRef } from "./entry.ts";
 import { Roof } from "./Roof.tsx";
 import { RoomLight } from "./RoomLight.tsx";
 import { MAT, SKY } from "./stage-colors.ts";
 import { useContextRestored } from "./use-context-restored.ts";
 
-const ABOVE = new Color(MAT);
-const INSIDE = new Color(SKY);
+const ABOVE = beforeFilm(MAT);
+const INSIDE = beforeFilm(SKY);
 const SHADOW_PIXELS = 4096;
 const SHADOW_MARGIN = 2;
 const INDOOR_LIGHT = { color: "#ffffff", bounce: "#f1ede4", intensity: 2.3 };
@@ -40,7 +40,7 @@ function EvenLight({ walking, entry }: { walking: boolean; entry: EntryRef }): R
   });
   return (
     <>
-      <color ref={view} attach="background" args={[MAT]} />
+      <color ref={view} attach="background" args={[ABOVE]} />
       <Ambient light={INDOOR_LIGHT} from={TABLE_LIGHT} progress={progress} corners={0.8} />
     </>
   );
@@ -50,6 +50,7 @@ function Sunlight({ sun, plan, size }: { sun: SunSettings; plan: Plan; size: num
   const position = sunAt(sun);
   const [x, y, z] = sunDirection(position, sun.facing);
   const light = daylight(position.altitude);
+  const view = useMemo(() => beforeFilm(light.view), [light.view]);
   const reach = Math.hypot(plan.width, plan.depth) / 2 + SHADOW_MARGIN;
   const away = reach * 2;
   const far = away + size * 12;
@@ -61,8 +62,8 @@ function Sunlight({ sun, plan, size }: { sun: SunSettings; plan: Plan; size: num
 
   return (
     <>
-      <color attach="background" args={[light.view]} />
-      <fog attach="fog" args={[light.view, size * 6, size * 11]} />
+      <color attach="background" args={[view]} />
+      <fog attach="fog" args={[view, size * 6, size * 11]} />
       <Ambient light={light.sky} corners={light.sky.intensity * 0.3} />
       <directionalLight
         ref={lamp}

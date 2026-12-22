@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 import type { Units } from "../../lib/plan/units.ts";
+import { Switch } from "../Switch.tsx";
 import type { Home } from "./home.ts";
 import { PlanOverlay } from "./PlanOverlay.tsx";
-import { Switch } from "./Switch.tsx";
 
 type PlanSectionProps = {
   home: Home;
