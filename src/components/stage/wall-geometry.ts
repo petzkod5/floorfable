@@ -33,7 +33,25 @@ export function solidWalls(walls: Wall[]): BufferGeometry {
   for (const block of blocks) {
     block.dispose();
   }
-  return merged;
+  return layInMeters(merged);
+}
+
+function layInMeters(shape: BufferGeometry): BufferGeometry {
+  const position = shape.getAttribute("position");
+  const normal = shape.getAttribute("normal");
+  const uv = shape.getAttribute("uv");
+  for (let corner = 0; corner < position.count; corner++) {
+    const x = position.getX(corner);
+    const z = position.getZ(corner);
+    const up = normal.getY(corner);
+    const liesFlat = Math.abs(up) > 0.5;
+    if (liesFlat) {
+      uv.setXY(corner, x, up > 0 ? -z : z);
+    } else {
+      uv.setXY(corner, x * normal.getZ(corner) - z * normal.getX(corner), position.getY(corner));
+    }
+  }
+  return shape;
 }
 
 function solidBlock(wall: Wall, piece: WallPiece): BufferGeometry {

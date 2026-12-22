@@ -326,7 +326,7 @@
       }
     },
     {
-      "files": ["src/**/*.test.ts", "src/test/**"],
+      "files": ["{src,scripts}/**/*.test.ts", "src/test/**"],
       "plugins": ["vitest"],
       "rules": {
         "max-lines-per-function": "off",

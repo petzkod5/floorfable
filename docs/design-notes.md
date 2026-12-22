@@ -46,3 +46,20 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The browser can take the graphics card away,** for example during sleep. Nothing else asks for a frame or for shadows once it's back, so `useContextRestored` does.
 - **All solid walls are one shape** (`src/components/stage/wall-geometry.ts`). As separate blocks with a material per side they took hundreds of draws. Corners 8 to 11 of a three.js box are its top side.
 - **Window panes stay separate,** so the ones further away are drawn first and show through the nearer ones.
+
+## Materials
+
+- **Every material starts with single-dot pictures.** Swapping one picture for another needs no new shader, so nothing is recompiled when the real ones arrive.
+- **The dot has the true picture's scale.** The shader places the bumps by the colour picture's scale, so bumps that arrive first, or alone, would otherwise show at the wrong size.
+- **Pictures are tinted to the plain colour** using the average that `scripts/make-materials.ts` prints, so the home keeps its brightness when they arrive.
+- **Walls are tinted white,** because their corners carry their own colours. The plain colour of `plaster` only sets the ceilings.
+- **Failed downloads are forgotten,** so the next home tries again. Until then the plain colours or the even light stay.
+- **Pictures are unpacked before they are used,** off the main thread, so their first frame isn't held up.
+- **Texture positions are in metres,** from each corner's place in the home and not from its block. Boards are the same width in every room and run on through doorways, and plaster runs unbroken around doors and windows.
+- **The shader hides that a picture repeats** (`src/components/stage/surface-shader.ts`). Boards and tiles are swapped by whole pieces, which leaves the joints where they are. Concrete fades between random parts of the picture.
+- **The shader takes its slopes from the unbroken position.** The jump from one board to the next would otherwise pick a tiny version of the picture and draw a line.
+- **What varies is set with defines,** which three.js uses to tell shaders apart, so materials that need different code never share one.
+- **The picture of a room and the sky share the light** (`src/components/stage/room-light.ts`). Together they're as bright as the sky alone, so the picture never lights up a night or washes out the sun. The picture's light averages 1 from every direction, and a surface gathers pi times that.
+- **Scans are shifted so every board and tile starts at the edge** (`scripts/materials/surface.ts`), which lets the shader deal them out one by one. The joints are in pixels of the 2048-pixel original. The tile's contrast is softened, because weathered stone looks patchy as a clean indoor tile.
+- **Rows near the top and bottom of the room's picture count for less,** because they cover less of the room.
+- **An `.hdr` pixel is three colours sharing one exponent.** Its rows are packed by turning a run of equal bytes into a count and one byte.

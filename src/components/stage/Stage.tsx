@@ -9,7 +9,7 @@ import type { Units } from "../../lib/plan/units.ts";
 import type { SunSettings } from "../../lib/sun.ts";
 import { HomeModel } from "./HomeModel.tsx";
 import { LabelTracker } from "./LabelTracker.tsx";
-import { EvenLight, Sunlight } from "./Lighting.tsx";
+import { Lighting } from "./Lighting.tsx";
 import { Mat } from "./Mat.tsx";
 import { NorthArrow } from "./NorthArrow.tsx";
 import { Overview } from "./Overview.tsx";
@@ -34,7 +34,7 @@ export function Stage({ plan, mode, units, sun, onLeaveWalk }: StageProps): Reac
   return (
     <>
       <Canvas shadows="percentage" dpr={[1, 2]} frameloop="demand" camera={{ fov: 40, near: 0.05, far: size * 12 }}>
-        {sun ? <Sunlight sun={sun} plan={plan} size={size} /> : <EvenLight walking={walking} />}
+        <Lighting sun={sun} plan={plan} size={size} walking={walking} />
         <Mat size={size} cell={units === "ft" ? METERS_PER_YARD : 1} />
         {sun && !walking && <NorthArrow plan={plan} facing={sun.facing} />}
         <HomeModel plan={plan} walking={walking} />

@@ -14,7 +14,18 @@ const YAML_COMMENT =
   /(?<=^[ \t]*(?:- +)*|: +|[[{,] *)(?:"(?:\\.|[^"\\\n])*"|'[^'\n]*')(?=\s*(?:$|[\]},:]|#))|(?<=^|[\s;])(?<comment>#)/gmu;
 const NODE_SHEBANG = "/usr/bin/env node";
 const UNCHECKED_NAMES = new Set([".gitignore", ".env.example"]);
-const UNCHECKED_EXTENSIONS = new Set([".md", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".pdf", ".woff2"]);
+const UNCHECKED_EXTENSIONS = new Set([
+  ".md",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".webp",
+  ".gif",
+  ".ico",
+  ".pdf",
+  ".hdr",
+  ".woff2",
+]);
 
 const FINDERS = new Map<string, FindComments>([
   ...SCRIPT_EXTENSIONS.map((extension) => [extension, findInScript] as const),
