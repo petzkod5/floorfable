@@ -1,5 +1,5 @@
-import { DocumentError } from "../../lib/document.ts";
 import { UnusablePlanError } from "../../lib/plan/build.ts";
+import { DocumentError } from "./document.ts";
 
 export class AppError extends Error {
   override name = "AppError";

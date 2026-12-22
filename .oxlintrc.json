@@ -236,17 +236,20 @@
           {
             "patterns": [
               {
-                "group": ["**/app/**", "**/components/**", "**/server/**", "**/scripts/**"],
+                "group": ["**/app/**", "**/components/**", "**/server/**", "**/scripts/**", "**/test/**"],
                 "message": "src/lib is the shared core. It never imports from the app, components, server or scripts."
               },
               {
                 "group": [
                   "node:*",
                   "react",
+                  "react/**",
                   "react-dom",
+                  "react-dom/**",
                   "next",
                   "next/*",
                   "three",
+                  "three/**",
                   "@react-three/*",
                   "sharp",
                   "@anthropic-ai/*"
@@ -270,9 +273,13 @@
                   "**/app/**",
                   "**/components/**",
                   "**/scripts/**",
+                  "**/test/**",
                   "react",
+                  "react/**",
                   "react-dom",
+                  "react-dom/**",
                   "three",
+                  "three/**",
                   "@react-three/*"
                 ],
                 "message": "src/server may only import from src/lib and server packages."

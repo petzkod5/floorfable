@@ -170,7 +170,7 @@ describe("POST /api/read-plan", () => {
     expect(result.error).toContain(words);
   });
 
-  it("never calls Claude for bad uploads or claude.requests from other sites", async () => {
+  it("never calls Claude for bad uploads or requests from other sites", async () => {
     const missing = await uploadAndFail(null);
     const unreadable = await uploadAndFail(new File(["hello"], "plan.png", { type: "image/png" }));
     const crossSite = await uploadAndFail(await sampleFile(), { headers: { "sec-fetch-site": "cross-site" } });

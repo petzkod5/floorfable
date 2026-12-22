@@ -1,8 +1,8 @@
-import { openDocument } from "../../lib/document.ts";
-import type { OpenDocument } from "../../lib/document.ts";
 import type { Floor } from "../../lib/floors.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { requestFloors } from "./api.ts";
+import { openDocument } from "./document.ts";
+import type { OpenDocument } from "./document.ts";
 
 export type CutFloor = { name: string; picture: Blob };
 type FloorSearch = { isPdf: boolean; floors: CutFloor[]; note: string | null };

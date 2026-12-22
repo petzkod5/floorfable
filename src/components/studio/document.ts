@@ -1,7 +1,7 @@
 import type { PDFPageProxy } from "pdfjs-dist";
 
-import { MAX_PAGES } from "./floors.ts";
-import type { Box } from "./floors.ts";
+import { MAX_PAGES } from "../../lib/floors.ts";
+import type { Box } from "../../lib/floors.ts";
 
 type Page = { overview: () => Promise<Blob>; cut: (box: Box) => Promise<Blob> };
 type PictureType = "image/jpeg" | "image/png";

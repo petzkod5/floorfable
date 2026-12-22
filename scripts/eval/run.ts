@@ -12,7 +12,7 @@ import type { Result } from "./report.ts";
 import { score } from "./score.ts";
 
 type TestPicture = { name: string; drawing: Drawing; bytes: Buffer };
-type Job = { settings: Settings; picture: TestPicture };
+type Job = { settings: Settings; picture: TestPicture; trial: number };
 
 const OUTPUT_FOLDER = ".cache/eval";
 const READINGS_AT_ONCE = 5;
@@ -39,7 +39,9 @@ async function drawPictures(): Promise<TestPicture[]> {
 
 async function evaluate(): Promise<void> {
   const jobs = options.settings.flatMap((settings) =>
-    pictures.flatMap((picture) => Array.from({ length: options.trials }, () => ({ settings, picture }))),
+    pictures.flatMap((picture) =>
+      Array.from({ length: options.trials }, (_, index) => ({ settings, picture, trial: index + 1 })),
+    ),
   );
   const results: Result[] = [];
   let spent = 0;
@@ -49,7 +51,7 @@ async function evaluate(): Promise<void> {
     if (!job) {
       return;
     }
-    const result = await evaluateOne(job, results.length);
+    const result = await evaluateOne(job);
     spent += result.dollars;
     results.push(result);
     await workThroughJobs();
@@ -61,29 +63,31 @@ async function evaluate(): Promise<void> {
   console.info(`\nSpent about $${spent.toFixed(3)}${skipped}`);
 }
 
-async function evaluateOne({ settings, picture }: Job, number: number): Promise<Result> {
+async function evaluateOne({ settings, picture, trial }: Job): Promise<Result> {
   const setup = `${settings.model.replace("claude-", "")} ${settings.effort}`;
   const started = Date.now();
   const about = { setup, caseName: picture.name };
+  let dollars = 0;
   try {
     const image = await prepareImage(picture.bytes, options.tiles);
-    const { plan, dollars, inputTokens, cachedTokens, outputTokens } = await readPlan(image, undefined, settings);
+    const reading = await readPlan(image, undefined, settings);
+    ({ dollars } = reading);
     const seconds = (Date.now() - started) / 1000;
-    const fileName = `${setup.replace(" ", "-")}-${picture.name}-${number + 1}.json`;
-    await writeFile(`${OUTPUT_FOLDER}/${fileName}`, JSON.stringify(plan));
+    const fileName = `${setup.replace(" ", "-")}-${picture.name}-${trial}.json`;
+    await writeFile(`${OUTPUT_FOLDER}/${fileName}`, JSON.stringify(reading.plan));
     return {
       ...about,
-      scores: score(picture.drawing.plan, plan, picture.drawing.units !== null),
+      scores: score(picture.drawing.plan, reading.plan, picture.drawing.units !== null),
       dollars,
       seconds,
-      tokens: { input: inputTokens, cached: cachedTokens, output: outputTokens },
+      tokens: { input: reading.inputTokens, cached: reading.cachedTokens, output: reading.outputTokens },
       problem: null,
     };
   } catch (error) {
     return {
       ...about,
       scores: null,
-      dollars: 0,
+      dollars,
       seconds: (Date.now() - started) / 1000,
       tokens: { input: 0, cached: 0, output: 0 },
       problem: error instanceof Error ? error.message : String(error),
