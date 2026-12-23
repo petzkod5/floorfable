@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { Plan } from "../../lib/plan/model.ts";
 import { withKeys } from "../../lib/with-keys.ts";
 import { Ceilings } from "./Ceilings.tsx";
+import type { Decorating } from "./decorating.ts";
 import type { EntryRef } from "./entry.ts";
 import { Floor } from "./Floor.tsx";
 import type { MotionRef } from "./motion.ts";
@@ -12,11 +13,18 @@ import type { RiseRef } from "./rise.ts";
 import { useSurfaces } from "./use-surfaces.ts";
 import { Walls } from "./Walls.tsx";
 
-type HomeModelProps = { plan: Plan; walking: boolean; entry: EntryRef; rise: RiseRef; motion: MotionRef };
+type HomeModelProps = {
+  plan: Plan;
+  walking: boolean;
+  entry: EntryRef;
+  rise: RiseRef;
+  motion: MotionRef;
+  decorating: Decorating;
+};
 
 export const HomeModel = memo<HomeModelProps>(HomeModelView);
 
-function HomeModelView({ plan, walking, entry, rise, motion }: HomeModelProps): ReactNode {
+function HomeModelView({ plan, walking, entry, rise, motion, decorating }: HomeModelProps): ReactNode {
   const surfaces = useSurfaces(plan.rooms);
   return (
     <>
@@ -24,7 +32,7 @@ function HomeModelView({ plan, walking, entry, rise, motion }: HomeModelProps): 
         <Floor key={key} room={room} material={surfaces.floor(room.kind)} />
       ))}
       {walking && <Ceilings rooms={plan.rooms} material={surfaces.ceiling} entry={entry} />}
-      <Walls walls={plan.walls} material={surfaces.walls} rise={rise} />
+      <Walls plan={plan} material={surfaces.walls} rise={rise} decorating={decorating} />
       <FloorReflections surfaces={surfaces} walking={walking} entry={entry} motion={motion} />
     </>
   );

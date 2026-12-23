@@ -101,5 +101,5 @@ async function requestHome(picture: Blob, again: boolean, signal: AbortSignal): 
   const { plan: raw, image } = await requestReading(picture, again, signal);
   const plan = buildPlan(raw);
   signal.throwIfAborted();
-  return { ...image, raw, plan, uploadedPicture: picture, saved: null };
+  return { ...image, raw, plan, paint: [], uploadedPicture: picture, saved: null };
 }

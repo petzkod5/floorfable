@@ -1,5 +1,6 @@
 import { buildPlan } from "../../lib/plan/build.ts";
 import type { Plan } from "../../lib/plan/model.ts";
+import type { Coat } from "../../lib/plan/paint/coats.ts";
 import type { RawPlan } from "../../lib/plan/schema.ts";
 import { SAMPLE_IMAGE, samplePlan } from "../../lib/sample.ts";
 
@@ -10,6 +11,7 @@ export type Home = {
   height: number;
   raw: RawPlan;
   plan: Plan;
+  paint: Coat[];
   uploadedPicture: Blob | null;
   saved: SavedFable | null;
 };
@@ -26,6 +28,7 @@ export function createSampleHome(): Home {
     ...SAMPLE_IMAGE,
     raw: samplePlan,
     plan: buildPlan(samplePlan),
+    paint: [],
     uploadedPicture: null,
     saved: null,
   };

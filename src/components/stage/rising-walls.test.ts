@@ -6,11 +6,13 @@ import { itemAt } from "../../lib/item-at.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
 import type { Wall } from "../../lib/plan/model.ts";
 import { drawnHeight, placesInWave, RISE_SECONDS, riseAt } from "../../lib/plan/rise.ts";
-import { distanceToWall } from "../../lib/plan/walls.ts";
+import { distanceToWall, solidWall } from "../../lib/plan/walls.ts";
 import { samplePlan } from "../../lib/sample.ts";
 import { createRisenShadow, drawRisen, layFlat } from "./rising-walls.ts";
 import { makeSurfaceMaterials } from "./surface-materials.ts";
 import { solidWalls } from "./wall-geometry.ts";
+
+const uncut = (walls: Wall[]) => walls.map((wall) => solidWall(wall, []));
 
 type Shader = { vertexShader: string; fragmentShader: string };
 type RisenWall = { wall: Wall; height: number };
@@ -23,8 +25,8 @@ function compile(material: Material, { vertexShader, fragmentShader }: Shader = 
 }
 
 function layOut(walls: Wall[]) {
-  const solid = solidWalls(walls);
-  const draw = layFlat(solid, walls);
+  const solid = solidWalls(uncut(walls));
+  const draw = layFlat(solid, uncut(walls));
   const position = solid.getAttribute("position");
   const risen = solid.getAttribute("risen");
   const findCorners = (): RisenCorner[] =>

@@ -3,7 +3,7 @@ import { isInside } from "./geometry.ts";
 import type { Spot } from "./geometry.ts";
 import type { Opening, Plan, Room, Wall } from "./model.ts";
 import { away } from "./path.ts";
-import { findRoof } from "./roof.ts";
+import { findRoof, isUnderRoof } from "./roof.ts";
 import type { Slab } from "./roof.ts";
 import type { RoomKind } from "./schema.ts";
 import { BODY_RADIUS } from "./walk.ts";
@@ -62,10 +62,6 @@ function lookThrough(way: Spot, middle: Spot, wall: Wall, { plan, roof }: { plan
   const spots = LOOK_DISTANCES.map((reach) => away(middle, way, wall.thickness / 2 + reach));
   const room = spots.map((spot) => plan.rooms.find(({ corners }) => isInside(spot, corners))).find(Boolean) ?? null;
   return { way, room, isIndoors: room ? room.kind !== "outdoor" : isUnderRoof(itemAt(spots, 0), roof) };
-}
-
-function isUnderRoof({ x, z }: Spot, roof: Slab[]): boolean {
-  return roof.some((slab) => x >= slab.x && x <= slab.x + slab.width && z >= slab.z && z <= slab.z + slab.depth);
 }
 
 function isGarageDoor(room: Room | null, width: number): boolean {

@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 import type { Plan } from "../../lib/plan/model.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { SunSettings } from "../../lib/sun.ts";
+import { UNDECORATED } from "./decorating.ts";
+import type { Decorating } from "./decorating.ts";
 import { onTheGround } from "./entry.ts";
 import { RoomLabels } from "./RoomLabels.tsx";
 import { Scene } from "./Scene.tsx";
@@ -24,13 +26,15 @@ type StageProps = {
   sun: SunSettings | null;
   furnished: boolean;
   seenFrom?: Direction;
+  decorating?: Decorating;
   onLeaveWalk?: () => void;
 };
 
 const SMALLEST_STAGE = 4;
 
 export function Stage(props: StageProps): ReactNode {
-  const { plan, mode, units, sun, furnished, seenFrom = FROM_ABOVE, onLeaveWalk } = props;
+  const { plan, mode, units, sun, furnished, onLeaveWalk } = props;
+  const { seenFrom = FROM_ABOVE, decorating = UNDECORATED } = props;
   const size = Math.max(plan.width, plan.depth, SMALLEST_STAGE);
   const walking = mode === "walk";
   const held = useRef(new Set<WalkAction>());
@@ -59,6 +63,7 @@ export function Stage(props: StageProps): ReactNode {
           entry={entry}
           labels={labels}
           seenFrom={seenFrom}
+          decorating={decorating}
           onLeaveWalk={() => onLeaveWalk?.()}
         />
       </Canvas>

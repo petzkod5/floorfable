@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { coatsSchema } from "./plan/paint/coats.ts";
 import { rawPlanSchema } from "./plan/schema.ts";
 
 export const OWNER_HEADER = "x-fable-owner";
@@ -24,6 +25,7 @@ const sunSettingsSchema = z.object({
 export const fableSettingsSchema = z.object({
   units: z.enum(["ft", "m"]),
   sun: z.object({ on: z.boolean(), settings: sunSettingsSchema.nullable() }),
+  paint: coatsSchema.default([]),
 });
 
 export const fableTitleSchema = z

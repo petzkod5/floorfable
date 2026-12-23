@@ -23,12 +23,13 @@ type WalkerProps = {
   furniture: FurnitureState;
   held: HeldActions;
   entry: EntryRef;
+  isPainting: boolean;
   onLeave: () => void;
 };
 
 const BEFORE_OTHERS = -1;
 
-export function Walker({ plan, furniture, held, entry, onLeave }: WalkerProps): ReactNode {
+export function Walker({ plan, furniture, held, entry, isPainting, onLeave }: WalkerProps): ReactNode {
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
   const surroundings = useMemo(() => surroundingsOf(plan, furniture.pieces), [plan, furniture.pieces]);
@@ -41,7 +42,7 @@ export function Walker({ plan, furniture, held, entry, onLeave }: WalkerProps): 
 
   useWalkKeys(held, entry, onLeave);
   useDragToLook(canvas, look, entry);
-  useMouseLook(canvas, look);
+  useMouseLook(canvas, look, !isPainting);
 
   useFrame((_, delta) => {
     if (fly(delta)) {

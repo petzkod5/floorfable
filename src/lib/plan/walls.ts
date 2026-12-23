@@ -4,6 +4,8 @@ import type { Opening, Wall } from "./model.ts";
 
 export type WallPiece = { material: "wall" | "glass"; from: number; to: number; bottom: number; top: number };
 
+export type SolidWall = { wall: Wall; blocks: WallPiece[] };
+
 export const WALL_HEIGHT = 2.5;
 export const GLASS_THICKNESS = 0.02;
 const DOOR_TOP = 2.05;
@@ -24,6 +26,21 @@ export function wallPieces(wall: Wall): WallPiece[] {
     pieces.push({ material: "wall", from: reached, to: end, bottom: 0, top: WALL_HEIGHT });
   }
   return pieces;
+}
+
+export function solidWall(wall: Wall, cuts: number[]): SolidWall {
+  const blocks = wallPieces(wall)
+    .filter(({ material }) => material === "wall")
+    .flatMap((piece) => cutPiece(piece, cuts));
+  return { wall, blocks };
+}
+
+function cutPiece(piece: WallPiece, cuts: number[]): WallPiece[] {
+  const inside = [...new Set(cuts)]
+    .filter((cut) => cut > piece.from && cut < piece.to)
+    .toSorted((first, second) => first - second);
+  const starts = [piece.from, ...inside];
+  return starts.map((from, index) => ({ ...piece, from, to: inside[index] ?? piece.to }));
 }
 
 function piecesAround({ kind, from, to }: Opening): WallPiece[] {

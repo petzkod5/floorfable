@@ -48,6 +48,10 @@ To check that an image was built by this repo, run `gh attestation verify oci://
 6. `src/lib/plan/furniture/furnish.ts` chooses furniture for each room.
 7. `src/components/stage/Stage.tsx` draws the result. `src/lib/plan/walk.ts` stops you walking through walls and furniture.
 
+## Painting
+
+Switch on **Paint walls**, pick a color or mix your own, and click an inside wall, from above or while you walk. Pointing at a wall shows how the color would look. You paint one side of a wall up to the next corner, so each room keeps its own colors. **Undo** takes off the last coat. Saving a Fable saves its paint. **Read this plan again** starts with bare walls, because the walls may move.
+
 ## Furniture
 
 Living rooms, dining rooms, kitchens, bedrooms, bathrooms, laundries and offices get simple furniture at real sizes. Other rooms stay empty. The **Furniture** switch hides it, and then you can walk where it stood.

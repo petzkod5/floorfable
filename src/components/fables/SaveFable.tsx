@@ -32,7 +32,7 @@ export function SaveFable({ title, isSaved, busy, onRename, onSave }: SaveFableP
           </button>
         )}
       </div>
-      <p>Saves the plan, the name and your settings: units, and the sun.</p>
+      <p>Saves the plan, the name, the paint on the walls and your settings: units, and the sun.</p>
     </div>
   );
 }

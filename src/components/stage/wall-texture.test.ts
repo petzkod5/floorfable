@@ -4,8 +4,11 @@ import { describe, expect, it } from "vitest";
 
 import { buildPlan } from "../../lib/plan/build.ts";
 import type { Wall } from "../../lib/plan/model.ts";
+import { solidWall } from "../../lib/plan/walls.ts";
 import { samplePlan } from "../../lib/sample.ts";
 import { solidWalls } from "./wall-geometry.ts";
+
+const uncut = (walls: Wall[]) => walls.map((wall) => solidWall(wall, []));
 
 type Corner = { at: Vector3; facing: Vector3; spot: Vector2 };
 type Side = [Corner, Corner, Corner, Corner];
@@ -69,7 +72,7 @@ function jumpsWhereBlocksMeet(corners: Corner[]): number[] {
 }
 
 describe("texture positions on walls", () => {
-  const corners = cornersOf(solidWalls(buildPlan(samplePlan).walls));
+  const corners = cornersOf(solidWalls(uncut(buildPlan(samplePlan).walls)));
   const sides = sidesOf(corners);
 
   it("are in metres on every side, end and top, so nothing is stretched", () => {
@@ -96,7 +99,7 @@ describe("texture positions on walls", () => {
   });
 
   it("keep their scale on an angled wall", () => {
-    const long = cornersOf(solidWalls([angledWall])).filter(({ facing }) => Math.abs(facing.x - 0.8) < 1e-4);
+    const long = cornersOf(solidWalls(uncut([angledWall]))).filter(({ facing }) => Math.abs(facing.x - 0.8) < 1e-4);
     const along = long.map(({ spot }) => spot.x);
 
     expect(Math.max(...along) - Math.min(...along)).toBeCloseTo(5, 4);

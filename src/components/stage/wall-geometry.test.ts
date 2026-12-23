@@ -4,9 +4,11 @@ import { describe, expect, it } from "vitest";
 
 import { buildPlan } from "../../lib/plan/build.ts";
 import type { Wall } from "../../lib/plan/model.ts";
-import { WALL_HEIGHT, wallPieces } from "../../lib/plan/walls.ts";
+import { WALL_HEIGHT, solidWall, wallPieces } from "../../lib/plan/walls.ts";
 import { samplePlan } from "../../lib/sample.ts";
 import { solidWalls } from "./wall-geometry.ts";
+
+const uncut = (walls: Wall[]) => walls.map((wall) => solidWall(wall, []));
 
 const describeParts = (parts: number[]) => parts.map((part) => part.toFixed(5)).join(" ");
 const describeColor = (hex: string) => describeParts(new Color(hex).toArray());
@@ -27,7 +29,7 @@ function cornersOf(shape: BufferGeometry) {
 
 describe("solidWalls", () => {
   const { walls, width, depth } = buildPlan(samplePlan);
-  const shape = solidWalls(walls);
+  const shape = solidWalls(uncut(walls));
   const position = shape.getAttribute("position");
 
   it("joins every solid block, and no glass, into one shape drawn in one go", () => {
@@ -61,7 +63,7 @@ describe("solidWalls", () => {
       extendEnd: 0,
       openings: [],
     };
-    const corners = solidWalls([wall]).getAttribute("position");
+    const corners = solidWalls(uncut([wall])).getAttribute("position");
 
     expect(corners.count).toBe(24);
 

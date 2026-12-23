@@ -2,9 +2,8 @@ import { BufferAttribute, DynamicDrawUsage, MeshDepthMaterial } from "three";
 import type { BufferGeometry, Material } from "three";
 
 import { itemAt } from "../../lib/item-at.ts";
-import type { Wall } from "../../lib/plan/model.ts";
 import { drawnHeight, placesInWave, riseAt } from "../../lib/plan/rise.ts";
-import { wallPieces } from "../../lib/plan/walls.ts";
+import type { SolidWall } from "../../lib/plan/walls.ts";
 
 export type DrawRise = (seconds: number) => void;
 
@@ -37,8 +36,8 @@ export function createRisenShadow(): MeshDepthMaterial {
   return shadow;
 }
 
-export function layFlat(solid: BufferGeometry, walls: Wall[]): DrawRise {
-  const places = placesInWave(walls);
+export function layFlat(solid: BufferGeometry, walls: SolidWall[]): DrawRise {
+  const places = placesInWave(walls.map(({ wall }) => wall));
   const cornersPerWall = countCornersPerWall(solid, walls);
   const heights = new Float32Array(countCorners(solid)).fill(drawnHeight(0));
   const risen = new BufferAttribute(heights, 1).setUsage(DynamicDrawUsage);
@@ -60,10 +59,9 @@ export function layFlat(solid: BufferGeometry, walls: Wall[]): DrawRise {
   };
 }
 
-function countCornersPerWall(solid: BufferGeometry, walls: Wall[]): number[] {
-  const blocks = walls.map((wall) => wallPieces(wall).filter(({ material }) => material === "wall").length);
-  const allBlocks = blocks.reduce((sum, count) => sum + count, 0);
-  return blocks.map((count) => (count * countCorners(solid)) / allBlocks);
+function countCornersPerWall(solid: BufferGeometry, walls: SolidWall[]): number[] {
+  const allBlocks = walls.reduce((sum, { blocks }) => sum + blocks.length, 0);
+  return walls.map(({ blocks }) => (blocks.length * countCorners(solid)) / allBlocks);
 }
 
 function countCorners({ attributes }: BufferGeometry): number {

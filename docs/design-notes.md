@@ -126,6 +126,16 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Browsers use Esc to give the mouse back** and mostly keep that key press to themselves. If one passes it on, it still doesn't end the walk.
 - **A browser may refuse the mouse,** for instance right after Esc. Dragging still works then.
 
+## Painting the walls
+
+- **You paint one side of a wall, up to where another wall meets it** (`src/lib/plan/paint/stretches.ts`). One wall of a plan often borders several rooms, and each room gets its own colour. Walls are cut into more blocks there, so a colour ends inside the wall that stands in the way.
+- **Walls traced in pieces are painted as one** when nothing stands between them (`surfaces.ts`). Their ends overlap, and two colours in the same place would flicker. For the same reason the end of a wall that shows at a corner takes the colour of the side it lies in.
+- **The outside can't be painted.** A side counts as inside if most of what's just in front of it is under the roof, because walls are sometimes wrongly marked as outer or inner.
+- **Door and window openings stay white,** like their frames would.
+- **Paint is saved by its place, not by the number of its wall** (`coats.ts`). If a later version builds the plan differently, paint whose wall has moved is left out instead of landing on another wall.
+- **Coats are kept in order,** so undoing takes off the last one. Only the coats that show are saved.
+- **Pointing at walls has its own unseen shape,** which exists only while painting. Otherwise every move of the mouse on a walk would search the walls.
+
 ## Raising the walls
 
 - **Only the drawing changes.** The plan always has full-height walls, so walking and sunlight are worked out as usual.
