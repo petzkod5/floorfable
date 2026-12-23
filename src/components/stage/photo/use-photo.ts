@@ -5,15 +5,23 @@ import type { RefObject } from "react";
 import type { Plan } from "../../../lib/plan/model.ts";
 import { findRoof } from "../../../lib/plan/roof.ts";
 import type { PhotoProgress } from "./develop-photo.ts";
+import { savePhoto } from "./photo-store.ts";
 import { requestGpu } from "./request-gpu.ts";
 
 export type LiveRef = RefObject<RootState | null>;
 export type PhotoState =
   | { step: "waiting" }
+  | { step: "album" }
   | { step: "developing"; canvas: HTMLCanvasElement; progress: PhotoProgress }
-  | { step: "ready"; url: string }
+  | { step: "ready"; url: string; isSaved: boolean }
   | { step: "failed"; reason: string };
-export type Photo = { state: PhotoState; onTake: () => void; onFinish: () => void; onClose: () => void };
+export type Photo = {
+  state: PhotoState;
+  onTake: () => void;
+  onOpenAlbum: () => void;
+  onFinish: () => void;
+  onClose: () => void;
+};
 type Session = { cancel: AbortController; finish: AbortController };
 
 const WAITING: PhotoState = { step: "waiting" };
@@ -65,7 +73,13 @@ export function usePhoto(live: LiveRef, plan: Plan): Photo {
     setState(WAITING);
   }
 
-  return { state, onTake, onFinish: () => session.current?.finish.abort(), onClose: close };
+  return {
+    state,
+    onTake,
+    onOpenAlbum: () => setState({ step: "album" }),
+    onFinish: () => session.current?.finish.abort(),
+    onClose: close,
+  };
 }
 
 type Order = {
@@ -91,7 +105,9 @@ async function develop({ view, plan, canvas, session, onProgress }: Order): Prom
       enough: session.finish.signal,
       onProgress,
     });
-    return { step: "ready", url: URL.createObjectURL(picture) };
+    session.cancel.signal.throwIfAborted();
+    const isSaved = await savePhoto(picture);
+    return { step: "ready", url: URL.createObjectURL(picture), isSaved };
   } catch (error) {
     if (!session.cancel.signal.aborted) {
       console.error(error);

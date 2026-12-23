@@ -2,17 +2,24 @@ import Image from "next/image";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
-import { CameraIcon } from "../../Icons.tsx";
+import { AlbumIcon, CameraIcon } from "../../Icons.tsx";
 import type { PhotoProgress } from "./develop-photo.ts";
+import { PhotoAlbum } from "./PhotoAlbum.tsx";
+import { takeFocus } from "./take-focus.ts";
 import type { Photo } from "./use-photo.ts";
 
 export function PhotoBooth({ photo }: { photo: Photo }): ReactNode {
-  const { state, onTake } = photo;
+  const { state, onTake, onOpenAlbum } = photo;
   if (state.step === "waiting") {
     return (
-      <button type="button" className="photo-button" aria-label="Take a photo" title="Take a photo" onClick={onTake}>
-        <CameraIcon />
-      </button>
+      <div className="photo-buttons">
+        <button type="button" aria-label="Take a photo" title="Take a photo" onClick={onTake}>
+          <CameraIcon />
+        </button>
+        <button type="button" aria-label="Saved photos" title="Saved photos" onClick={onOpenAlbum}>
+          <AlbumIcon />
+        </button>
+      </div>
     );
   }
   return <OpenBooth photo={photo} />;
@@ -43,7 +50,10 @@ function BoothContent({ photo: { state, onFinish, onClose } }: { photo: Photo })
     return <Developing canvas={state.canvas} progress={state.progress} onFinish={onFinish} onCancel={onClose} />;
   }
   if (state.step === "ready") {
-    return <Ready url={state.url} onClose={onClose} />;
+    return <Ready url={state.url} isSaved={state.isSaved} onClose={onClose} />;
+  }
+  if (state.step === "album") {
+    return <PhotoAlbum onClose={onClose} />;
   }
   return state.step === "failed" && <Failed reason={state.reason} onClose={onClose} />;
 }
@@ -78,14 +88,20 @@ function Developing({ canvas, progress, onFinish, onCancel }: DevelopingProps): 
   );
 }
 
-function Ready({ url, onClose }: { url: string; onClose: () => void }): ReactNode {
+type ReadyProps = { url: string; isSaved: boolean; onClose: () => void };
+
+function Ready({ url, isSaved, onClose }: ReadyProps): ReactNode {
   return (
     <>
       <div className="photo-picture">
         <Image src={url} alt="This view, finished" fill unoptimized />
       </div>
       <div className="photo-card">
-        <p role="status">Your photo is ready</p>
+        <p role="status">
+          {isSaved
+            ? "Your photo is ready and saved in this browser"
+            : "Your photo is ready, but this browser couldn't save it. Download it to keep it."}
+        </p>
         <div className="photo-actions">
           <a ref={takeFocus} className="photo-main" href={url} download="floorfable-photo.png">
             Download
@@ -110,8 +126,4 @@ function Failed({ reason, onClose }: { reason: string; onClose: () => void }): R
       </div>
     </div>
   );
-}
-
-function takeFocus(control: HTMLElement | null): void {
-  control?.focus();
 }

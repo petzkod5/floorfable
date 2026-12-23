@@ -1,8 +1,13 @@
-.photo-button {
+.photo-buttons {
   position: absolute;
   top: 78px;
   right: 20px;
   z-index: 20;
+  display: grid;
+  gap: 10px;
+}
+
+.photo-buttons button {
   display: grid;
   place-items: center;
   width: 56px;
@@ -14,13 +19,13 @@
   color: var(--ink);
 }
 
-.photo-button svg {
+.photo-buttons svg {
   width: 30px;
   height: 30px;
   stroke-width: 2.25;
 }
 
-.photo-button:hover {
+.photo-buttons button:hover {
   background: var(--pencil);
 }
 
@@ -77,6 +82,43 @@
   accent-color: var(--mat);
 }
 
+.photo-album {
+  grid-template-rows: auto auto;
+  width: min(100%, 720px);
+  max-height: 100%;
+  overflow: auto;
+}
+
+.photo-album p {
+  font-weight: 400;
+}
+
+.photo-album ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-album li {
+  display: grid;
+  gap: 6px;
+}
+
+.photo-thumbnail {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--mat-deep);
+}
+
+.photo-thumbnail img {
+  object-fit: cover;
+}
+
 .photo-actions {
   display: flex;
   flex-wrap: wrap;
@@ -109,7 +151,7 @@
 }
 
 @media (max-width: 860px) {
-  .photo-button {
+  .photo-buttons {
     inset: 12px 12px auto auto;
   }
 }

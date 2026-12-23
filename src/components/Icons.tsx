@@ -55,6 +55,15 @@ export function CameraIcon(): ReactNode {
   );
 }
 
+export function AlbumIcon(): ReactNode {
+  return (
+    <Icon>
+      <rect x="3" y="7" width="15" height="13" rx="1.5" />
+      <path d="M7 4h12.5A1.5 1.5 0 0 1 21 5.5V16M3.5 17l4-4 3 3 2.5-2.5 4.5 4.5" />
+    </Icon>
+  );
+}
+
 export function ChevronIcon(): ReactNode {
   return (
     <Icon>

@@ -254,6 +254,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The mat's lines become thin strips,** because the tracer only knows surfaces.
 - **Reflective floors become smoother floors.** The live reflection is a trick of the shader; the tracer reflects for real. The shader that varies repeated floor boards isn't copied either, so a pattern can repeat.
 - **`film-look.ts` repeats `FilmColor` in WebGPU's language.** Change both together.
+- **Finished photos are kept in IndexedDB, not `localStorage`,** which holds about 5 MB of text and would fill after a few pictures. If saving fails, the photo is still shown and can be downloaded.
 - **Each photo gets its own graphics device, destroyed afterwards.** Disposing of the renderer alone leaves its memory in use.
 
 ## The furniture catalog

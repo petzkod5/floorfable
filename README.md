@@ -130,7 +130,9 @@ The sky needs the High quality level. It loads only once you switch sunlight on:
 
 ## Taking a photo
 
-The round camera button turns the current view into a near-photographic picture, with light that really bounces from walls and floors. It keeps the camera, furniture and time of day as they are on screen. The picture sharpens as you watch: **Finish now** keeps it as it is, **Cancel** goes back to the 3D view, and a finished photo downloads as a PNG the size of the view.
+The round camera button turns the current view into a near-photographic picture, with light that really bounces from walls and floors. It keeps the camera, furniture and time of day as they are on screen. The picture sharpens as you watch: **Finish now** keeps it as it is, **Cancel** goes back to the 3D view, and a finished photo can be downloaded as a PNG the size of the view.
+
+Finished photos are also saved in the browser, and the button below the camera shows them. It keeps the last 20 and drops the oldest first. They stay on that device and browser, are shared by everyone who uses that browser profile, and go if its site data is cleared.
 
 Everything is drawn on your own device and nothing is uploaded. It needs a browser with WebGPU and a graphics card it can use; otherwise the button says so. The renderer, [`three-gpu-pathtracer`](https://github.com/gkjohnson/three-gpu-pathtracer), loads with the first photo. The code is in `src/components/stage/photo`.
 
