@@ -1,6 +1,17 @@
-import { Color, DataTexture, RepeatWrapping, SRGBColorSpace, Texture } from "three";
+import {
+  Color,
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  NoColorSpace,
+  RepeatWrapping,
+  SRGBColorSpace,
+} from "three";
+import type { ColorSpace } from "three";
 
-import type { PicturePart, Surface } from "../../lib/materials.ts";
+import type { SurfacePictures } from "../../lib/textures/paint-surface.ts";
+
+export type SurfaceTextures = { color: DataTexture; normal: DataTexture; tintFor: (plain: string) => Color };
 
 export function createDot(red: number, green: number, blue: number): DataTexture {
   const texture = new DataTexture(new Uint8Array([red, green, blue, 255]), 1, 1);
@@ -8,21 +19,30 @@ export function createDot(red: number, green: number, blue: number): DataTexture
   return texture;
 }
 
-export function createSurfaceTexture(picture: TexImageSource, part: PicturePart, meters: number): Texture {
-  const texture = new Texture<TexImageSource>(picture);
-  if (part === "color") {
-    texture.colorSpace = SRGBColorSpace;
-  }
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  texture.repeat.setScalar(1 / meters);
-  texture.anisotropy = 8;
-  texture.needsUpdate = true;
-  return texture;
-}
+export function createSurfaceTextures(pictures: SurfacePictures, meters: number): SurfaceTextures {
+  const { pixels, color, normal, average } = pictures;
 
-export function tintFor({ average }: Surface, plain: string): Color {
-  const wanted = new Color(plain);
-  const present = new Color(average);
-  return new Color(wanted.r / present.r, wanted.g / present.g, wanted.b / present.b);
+  function createTexture(picture: SurfacePictures["color"], colorSpace: ColorSpace): DataTexture {
+    const texture = new DataTexture(picture, pixels, pixels);
+    texture.colorSpace = colorSpace;
+    texture.wrapS = RepeatWrapping;
+    texture.wrapT = RepeatWrapping;
+    texture.repeat.setScalar(1 / meters);
+    texture.magFilter = LinearFilter;
+    texture.minFilter = LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.anisotropy = 8;
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  return {
+    color: createTexture(color, SRGBColorSpace),
+    normal: createTexture(normal, NoColorSpace),
+    tintFor: (plain) => {
+      const wanted = new Color(plain);
+      const [red, green, blue] = average;
+      return new Color(wanted.r / red, wanted.g / green, wanted.b / blue);
+    },
+  };
 }

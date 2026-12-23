@@ -142,17 +142,21 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 ## Materials
 
 - **Every material starts with single-dot pictures.** Swapping one picture for another needs no new shader, so nothing is recompiled when the real ones arrive.
-- **The dot has the true picture's scale.** The shader places the bumps by the colour picture's scale, so bumps that arrive first, or alone, would otherwise show at the wrong size.
-- **Pictures are tinted to the plain colour** using the average that `scripts/make-materials.ts` prints, so the home keeps its brightness when they arrive.
+- **Materials are painted by code, on the processor** (`src/lib/textures`). Shaders alone would be faster, but a photo is drawn by a different renderer on its own graphics device, so it needs real pictures. The same seeds give the same picture everywhere, which lets the tests check them.
+- **Pictures are tinted to the plain colour** using their measured average, so the home keeps its brightness when they arrive and a recipe can mix any colours it likes.
 - **Walls are tinted white,** because their corners carry their own colours. The plain colour of `plaster` only sets the ceilings.
-- **Failed downloads are forgotten,** so the next home tries again. Until then the plain colours or the even light stay.
-- **Pictures are unpacked before they are used,** off the main thread, so their first frame isn't held up.
+- **Failures are forgotten,** both of painting and of downloading the room's picture, so the next home tries again. Until then the plain colours or the even light stay.
+- **Each picture is painted in a worker of its own** (`src/components/stage/surface-painter`), so several are painted at once and the page never stalls. The worker is stopped afterwards, which frees its memory.
 - **Texture positions are in metres,** from each corner's place in the home and not from its block. Boards are the same width in every room and run on through doorways, and plaster runs unbroken around doors and windows.
 - **The shader hides that a picture repeats** (`src/components/stage/surface-shader.ts`). Boards and tiles are swapped by whole pieces, which leaves the joints where they are. Concrete fades between random parts of the picture.
 - **The shader takes its slopes from the unbroken position.** The jump from one board to the next would otherwise pick a tiny version of the picture and draw a line.
 - **What varies is set with defines,** which three.js uses to tell shaders apart, so materials that need different code never share one.
 - **The picture of a room and the sky share the light** (`src/components/stage/room-light.ts`). Together they're as bright as the sky alone, so the picture never lights up a night or washes out the sun. The picture's light averages 1 from every direction, and a surface gathers pi times that. Its share is scaled by the sky's tone, because a dark blue sky gives less light than a white one of the same strength.
-- **Scans are shifted so every board and tile starts at the edge** (`scripts/materials/surface.ts`), which lets the shader deal them out one by one. The joints are in pixels of the 2048-pixel original. The tile's contrast is softened, because weathered stone looks patchy as a clean indoor tile.
+- **Every board and tile starts at a joint** (`src/lib/textures/pieces.ts`), which lets the shader deal them out one by one.
+- **Each row of boards in the picture starts further along than the last,** by `SHIFT_PER_ROW`. Photos don't use the shader, so without this the board ends would form one straight line across the room. The shader adds the same shift to land on the start of a board.
+- **Noise wraps at the edges of the picture,** because its random slopes sit on a grid that starts over. `weave` adds a second layer turned by 45 degrees, or the grid would show as a pattern like cloth. Turning by swapping and adding whole coordinates keeps the wrap.
+- **Wood grain is a cut through a log.** Each board has its own distance from the heart, and the rings it crosses make the arches. Straight noise only looks like streaks.
+- **Recipes give heights in metres,** so bumps have their true slope and need no strength setting.
 - **Rows near the top and bottom of the room's picture count for less,** because they cover less of the room.
 - **An `.hdr` pixel is three colours sharing one exponent.** Its rows are packed by turning a run of equal bytes into a count and one byte.
 

@@ -98,9 +98,9 @@ These are still missing:
 
 `src/lib/materials.ts` picks a floor for each kind of room: tile in kitchens, bathrooms and laundries, concrete in garages, paving outdoors, and oak-look boards everywhere else. Walls and ceilings are light plaster. Everything is true to scale, so a board is the same width in every room.
 
-The materials are scans from [Poly Haven](https://polyhaven.com), free for any use. They're served by this app from `public/materials`, which lists every source in `SOURCES.md`, and add about 1.1 MB to the first visit for the sample apartment. Plain colours show until they arrive, and stay if they can't be loaded. A picture of a real room adds soft light that brings out their texture, and dims with the daylight.
+The app paints the materials itself, with nothing to download: wood grain that follows a log's rings, clouded tiles with recessed grout, worn paving, pitted concrete and stippled plaster. `src/lib/textures` holds one recipe for each. A recipe gives the colour and height of any spot, and the heights become the bumps that catch the light. Each picture takes under a second, off the main thread. Plain colours show until then, and stay if a picture can't be painted. A picture of a real room adds soft light that brings out the texture, and dims with the daylight.
 
-To swap a scan, change it in `src/lib/materials.ts`, run `node scripts/make-materials.ts`, and copy the average colour it prints back into that file.
+To change a material, edit its recipe. Its overall colour is `plain` in `src/lib/materials.ts`, whatever colours the recipe mixes. Sizes are in metres, and the seeds decide where the grain, veins and pits fall.
 
 ## Opening a home
 
@@ -227,4 +227,4 @@ If publishing the image fails, open the run under **Actions** and choose **Re-ru
 
 ## Licence
 
-[MIT](LICENSE.md). The furniture, materials and sky data come from others; each folder's `SOURCES.md` in `public/` says where from and on what terms.
+[MIT](LICENSE.md). The furniture, room light and sky data come from others; each folder's `SOURCES.md` in `public/` says where from and on what terms.
