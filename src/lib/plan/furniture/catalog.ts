@@ -33,7 +33,9 @@ export const FURNITURE = {
 } as const satisfies Record<string, Size>;
 
 export type FurnitureType = keyof typeof FURNITURE;
-export type Piece = Size & { type: FurnitureType; at: Spot; angle: number };
+export type Standing = Size & { at: Spot; angle: number };
+export type Piece = Standing & { type: FurnitureType };
+export type ShownPiece = Piece | (Standing & { type: "product" });
 
 export const FURNITURE_TYPES = Object.keys(FURNITURE).filter((name) => isFurnitureType(name));
 

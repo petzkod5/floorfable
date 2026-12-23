@@ -1,3 +1,4 @@
+import type { Arrangement } from "../../lib/arrangement.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import type { RawPlan } from "../../lib/plan/schema.ts";
@@ -10,6 +11,7 @@ export type Home = {
   height: number;
   raw: RawPlan;
   plan: Plan;
+  arrangement: Arrangement | null;
   uploadedPicture: Blob | null;
   saved: SavedFable | null;
 };
@@ -26,6 +28,7 @@ export function createSampleHome(): Home {
     ...SAMPLE_IMAGE,
     raw: samplePlan,
     plan: buildPlan(samplePlan),
+    arrangement: null,
     uploadedPicture: null,
     saved: null,
   };

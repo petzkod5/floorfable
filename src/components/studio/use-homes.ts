@@ -8,6 +8,7 @@ import type { Progress } from "./use-latest-job.ts";
 import { useShownHome } from "./use-shown-home.ts";
 
 type LoadHome = (signal: AbortSignal) => Promise<Omit<Home, "src"> & { uploadedPicture: Blob }>;
+type Kept = Pick<Home, "saved" | "arrangement">;
 type Reading = { picture: Blob; title: string; again: boolean; signal: AbortSignal };
 
 export type Homes = {
@@ -48,9 +49,9 @@ export function useHomes(onSignedOut: () => void): Homes {
     }
   }
 
-  function readAndRemember(reading: Omit<Reading, "signal">, saved: Home["saved"]): void {
+  function readAndRemember(reading: Omit<Reading, "signal">, { saved, arrangement }: Kept): void {
     void run(async (signal) => {
-      const next = { ...(await read({ ...reading, signal })), saved };
+      const next = { ...(await read({ ...reading, signal })), saved, arrangement };
       setBuilding((now) => now && rememberHome(now, next));
       show(next);
     });
@@ -61,7 +62,7 @@ export function useHomes(onSignedOut: () => void): Homes {
       clearProblem();
       show(savedHome);
     } else {
-      readAndRemember({ picture, title: name, again: false }, null);
+      readAndRemember({ picture, title: name, again: false }, { saved: null, arrangement: null });
     }
   }
 
@@ -85,7 +86,7 @@ export function useHomes(onSignedOut: () => void): Homes {
       void run(async (signal) => open(file, signal));
     },
     pick,
-    readAgain: (picture) => readAndRemember({ picture, title: home.title, again: true }, home.saved),
+    readAgain: (picture) => readAndRemember({ picture, title: home.title, again: true }, home),
     changeHome,
     openHome,
     cancel,
@@ -101,5 +102,5 @@ async function requestHome(picture: Blob, again: boolean, signal: AbortSignal): 
   const { plan: raw, image } = await requestReading(picture, again, signal);
   const plan = buildPlan(raw);
   signal.throwIfAborted();
-  return { ...image, raw, plan, uploadedPicture: picture, saved: null };
+  return { ...image, raw, plan, arrangement: null, uploadedPicture: picture, saved: null };
 }

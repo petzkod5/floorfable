@@ -4,13 +4,13 @@ import type { ReactNode } from "react";
 import { DirectionalLight } from "three";
 import type { Mesh, Scene } from "three";
 
-import type { Piece } from "../../lib/plan/furniture/catalog.ts";
+import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { drawnHeight, lowestRise } from "../../lib/plan/rise.ts";
 import { furnitureShape } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
 import type { RiseRef } from "./rise.ts";
 
-type FurnitureProps = { pieces: Piece[]; models: FurnitureModels; rise: RiseRef };
+type FurnitureProps = { pieces: ShownPiece[]; models: FurnitureModels; rise: RiseRef };
 
 export const Furniture = memo<FurnitureProps>(FurnitureView);
 
