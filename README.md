@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. You start at the sign-in page. **Look around the sample home** works without an account; for everything else, create one, and find the link that confirms your email in the terminal. To read your own floor plans, give the app access to Claude and restart it:
+Open http://localhost:3000. You start at the sign-in page. Drag the sample home to turn it, or open http://localhost:3000/sample to walk through it without an account. For everything else, create one, and find the link that confirms your email in the terminal. To read your own floor plans, give the app access to Claude and restart it:
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
