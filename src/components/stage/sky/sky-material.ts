@@ -15,6 +15,7 @@ export type SkyUniforms = {
 };
 
 export class SkyMaterial extends AtmosphereMaterialBase {
+  readonly fade: Vector2;
   private readonly eye: Uniform<Vector3>;
 
   constructor(uniforms: SkyUniforms, { defines, ...looks }: ShaderMaterialParameters) {
@@ -29,6 +30,7 @@ export class SkyMaterial extends AtmosphereMaterialBase {
       correctAltitude: false,
     });
     this.eye = uniforms.eye;
+    this.fade = uniforms.fade.value;
   }
 
   override onBeforeRender(_renderer: WebGLRenderer, _scene: Scene, camera: Camera): void {

@@ -241,6 +241,22 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Only a frame that came right after another is timed.** A gap usually means nothing moved. If nothing is drawn for two screen refreshes, the view has gone quiet and the next frame doesn't count.
 - **Quality is judged on 40 frames,** enough that a few slow ones after loading can't tip it. Frames over 25 ms, below 40 a second, make turning and walking look jerky.
 
+## Taking a photo
+
+- **Photos need WebGPU.** `three-gpu-pathtracer` 0.0.31 dropped its WebGL version. Devices without WebGPU, or with only a slow software stand-in, get a plain message instead.
+- **`three-mesh-bvh` is overridden for drei,** which pins an older version. The tracer needs 0.10, and one copy serves both, so `npm install` needs no flags.
+- **`next.config.ts` ignores one missing export, `GPUTimer`.** It arrives in three.js 0.188. The tracer checks for it before using it, but the bundler can't tell. The exception can go once `three` is updated.
+- **The photo is drawn from a copy of the scene,** because the tracer rewrites shapes to search them quickly. Pictures on them are shared and must not be disposed of.
+- **From above, the roof only faces inwards.** The camera and light from outside pass its back as if it weren't there, and rays from inside hit it, so the sun can't get in. It glows as brightly as the open sky would, or the rooms would be dark.
+- **Indoors the roof is solid and the ceilings glow faintly.** Real rooms get light from more bounces and lamps than we trace. Without it, rooms with small windows would be nearly black.
+- **Indoor photos are exposed twice as long,** as a photographer would, and the view outside is dimmed to match so it looks as it does on screen.
+- **Hemisphere and shadowless lights become a small picture of the sky,** because the tracer ignores the first, and the second would cast hard shadows that the live view doesn't have.
+- **The mat's lines become thin strips,** because the tracer only knows surfaces.
+- **Reflective floors become smoother floors.** The live reflection is a trick of the shader; the tracer reflects for real. The shader that varies repeated floor boards isn't copied either, so a pattern can repeat.
+- **`film-look.ts` repeats `FilmColor` in WebGPU's language.** Change both together.
+- **Finished photos are kept in IndexedDB, not `localStorage`,** which holds about 5 MB of text and would fill after a few pictures. If saving fails, the photo is still shown and can be downloaded.
+- **Each photo gets its own graphics device, destroyed afterwards.** Disposing of the renderer alone leaves its memory in use.
+
 ## The furniture catalog
 
 These are about `services/catalog`. What it does is in [its README](../services/catalog/README.md).

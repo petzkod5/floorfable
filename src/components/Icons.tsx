@@ -46,6 +46,24 @@ export function AlertIcon(): ReactNode {
   );
 }
 
+export function CameraIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M3.5 7.5h4l2-3h5l2 3h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" />
+      <circle cx="12" cy="13" r="3.25" />
+    </Icon>
+  );
+}
+
+export function AlbumIcon(): ReactNode {
+  return (
+    <Icon>
+      <rect x="3" y="7" width="15" height="13" rx="1.5" />
+      <path d="M7 4h12.5A1.5 1.5 0 0 1 21 5.5V16M3.5 17l4-4 3 3 2.5-2.5 4.5 4.5" />
+    </Icon>
+  );
+}
+
 export function ChevronIcon(): ReactNode {
   return (
     <Icon>
