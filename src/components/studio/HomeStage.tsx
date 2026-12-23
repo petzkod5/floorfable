@@ -26,6 +26,7 @@ export function HomeStage({ homes, units, sun }: HomeStageProps): ReactNode {
         units={units}
         sun={sun}
         furnished={furnished}
+        canTakePhotos
         decorating={decorating}
         onLeaveWalk={() => changeMode("model")}
       />

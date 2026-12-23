@@ -13,8 +13,14 @@ const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=31536000" },
 ];
 
+const MISSING_UNTIL_THREE_188 = {
+  path: "**/three-gpu-pathtracer/src/webgpu/PathTracerBackend.js",
+  description: /GPUTimer/u,
+};
+
 const config: NextConfig = {
   ...(findSetting("NEXT_OUTPUT") === "standalone" && { output: "standalone" }),
+  turbopack: { ignoreIssue: [MISSING_UNTIL_THREE_188] },
   devIndicators: false,
   poweredByHeader: false,
   headers: () => [

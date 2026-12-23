@@ -1,0 +1,119 @@
+import type { RootState } from "@react-three/fiber";
+import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
+
+import type { Plan } from "../../../lib/plan/model.ts";
+import { findRoof } from "../../../lib/plan/roof.ts";
+import type { PhotoProgress } from "./develop-photo.ts";
+import { savePhoto } from "./photo-store.ts";
+import { requestGpu } from "./request-gpu.ts";
+
+export type LiveRef = RefObject<RootState | null>;
+export type PhotoState =
+  | { step: "waiting" }
+  | { step: "album" }
+  | { step: "developing"; canvas: HTMLCanvasElement; progress: PhotoProgress }
+  | { step: "ready"; url: string; isSaved: boolean }
+  | { step: "failed"; reason: string };
+export type Photo = {
+  state: PhotoState;
+  onTake: () => void;
+  onOpenAlbum: () => void;
+  onFinish: () => void;
+  onClose: () => void;
+};
+type Session = { cancel: AbortController; finish: AbortController };
+
+const WAITING: PhotoState = { step: "waiting" };
+const NOT_STARTED: PhotoProgress = { isVisible: false, share: 0 };
+const UNSUPPORTED =
+  "This device can't take photos. They're drawn with WebGPU, which needs an up-to-date browser, such as Chrome, Edge or Safari, and a graphics card it can use. Everything else still works.";
+const FAILED = "The photo couldn't be finished. Check your connection and try again, or make the window smaller.";
+
+export function usePhoto(live: LiveRef, plan: Plan): Photo {
+  const [state, setState] = useState<PhotoState>(WAITING);
+  const session = useRef<Session | null>(null);
+
+  useEffect(() => () => session.current?.cancel.abort(), []);
+  const url = state.step === "ready" ? state.url : "";
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+
+  async function take(): Promise<void> {
+    const view = live.current?.get();
+    if (!view || session.current) {
+      return;
+    }
+    const mine = { cancel: new AbortController(), finish: new AbortController() };
+    session.current = mine;
+    const show = (next: PhotoState): void => {
+      if (session.current === mine && !mine.cancel.signal.aborted) {
+        setState(next);
+      }
+    };
+    const canvas = document.createElement("canvas");
+    show({ step: "developing", canvas, progress: NOT_STARTED });
+    show(
+      await develop({
+        view,
+        plan,
+        canvas,
+        session: mine,
+        onProgress: (progress) => show({ step: "developing", canvas, progress }),
+      }),
+    );
+  }
+
+  function onTake(): void {
+    void take();
+  }
+
+  function close(): void {
+    session.current?.cancel.abort();
+    session.current = null;
+    setState(WAITING);
+  }
+
+  return {
+    state,
+    onTake,
+    onOpenAlbum: () => setState({ step: "album" }),
+    onFinish: () => session.current?.finish.abort(),
+    onClose: close,
+  };
+}
+
+type Order = {
+  view: RootState;
+  plan: Plan;
+  canvas: HTMLCanvasElement;
+  session: Session;
+  onProgress: (progress: PhotoProgress) => void;
+};
+
+async function develop({ view, plan, canvas, session, onProgress }: Order): Promise<PhotoState> {
+  const device = await requestGpu();
+  if (!device) {
+    return { step: "failed", reason: UNSUPPORTED };
+  }
+  try {
+    const { takePhoto } = await import("./take-photo.ts");
+    const picture = await takePhoto(view, findRoof(plan), {
+      device,
+      canvas,
+      view: { ...view.size, ratio: view.viewport.dpr },
+      cancelled: session.cancel.signal,
+      enough: session.finish.signal,
+      onProgress,
+    });
+    session.cancel.signal.throwIfAborted();
+    const isSaved = await savePhoto(picture);
+    return { step: "ready", url: URL.createObjectURL(picture), isSaved };
+  } catch (error) {
+    if (!session.cancel.signal.aborted) {
+      console.error(error);
+    }
+    return { step: "failed", reason: FAILED };
+  } finally {
+    device.destroy();
+  }
+}

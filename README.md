@@ -132,6 +132,14 @@ The sky needs the High quality level. It loads only once you switch sunlight on:
 
 `src/components/stage/sky/sky-light.ts` works out the sky's colours and `sky.ts` beside it draws it, using [`@takram/three-atmosphere`](https://github.com/takram-design-engineering/three-geospatial/tree/main/packages/atmosphere). Its data is cut from 33 MB to 130 KB by keeping only the view from the ground; `public/sky/SOURCES.md` lists its source and licence. After updating the package, run `node scripts/make-sky.ts` to cut the data again, and copy the checksums it prints to `src/lib/sky-data.ts`.
 
+## Taking a photo
+
+The round camera button turns the current view into a near-photographic picture, with light that really bounces from walls and floors. It keeps the camera, furniture and time of day as they are on screen. The picture sharpens as you watch: **Finish now** keeps it as it is, **Cancel** goes back to the 3D view, and a finished photo can be downloaded as a PNG the size of the view.
+
+Finished photos are also saved in the browser, and the button below the camera shows them. It keeps the last 20 and drops the oldest first. They stay on that device and browser, are shared by everyone who uses that browser profile, and go if its site data is cleared.
+
+Everything is drawn on your own device and nothing is uploaded. It needs a browser with WebGPU and a graphics card it can use; otherwise the button says so. The renderer, [`three-gpu-pathtracer`](https://github.com/gkjohnson/three-gpu-pathtracer), loads with the first photo. The code is in `src/components/stage/photo`.
+
 ## Lighting quality
 
 The view has two quality levels, set under **Quality**:
@@ -211,6 +219,7 @@ If publishing the image fails, open the run under **Actions** and choose **Re-ru
 - [x] Floor plan to 3D model
 - [x] PDFs and documents with several floors
 - [x] Real sunlight by place, date and time
+- [x] Near-photographic pictures of any view
 - [ ] Floors joined into one house, with stairs
 - [x] Accounts and saved Fables
 - [ ] Room photos, to give the AI more context

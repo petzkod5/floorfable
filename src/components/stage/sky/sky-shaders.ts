@@ -10,7 +10,13 @@ in vec3 position;
 out vec3 ray;
 out float ahead;
 void main() {
-  #ifdef HAZE
+  #ifdef PANORAMA
+    float around = position.x * 3.14159265;
+    float down = ( 0.5 - 0.5 * position.y ) * 3.14159265;
+    ray = vec3( sin( down ) * cos( around ), cos( down ), sin( down ) * sin( around ) );
+    vec4 seen = vec4( 0.0 );
+    gl_Position = vec4( position.xy, 0.0, 1.0 );
+  #elif defined( HAZE )
     vec4 place = modelMatrix * vec4( position, 1.0 );
     vec4 seen = viewMatrix * place;
     ray = place.xyz - eye;
