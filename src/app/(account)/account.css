@@ -8,38 +8,21 @@
 .sample-home {
   position: sticky;
   top: 0;
-  display: grid;
-  place-items: end center;
   height: 100dvh;
-  padding: 24px 16px;
   overflow: hidden;
   background: var(--mat);
 }
 
-.sample-model {
-  position: absolute;
-  inset: -48px 0 0;
-  pointer-events: none;
+.sample-home canvas {
+  cursor: grab;
 }
 
-.sample-model .room-labels {
+.sample-home canvas:active {
+  cursor: grabbing;
+}
+
+.sample-home .room-labels {
   display: none;
-}
-
-.sample-home > a {
-  position: relative;
-  display: grid;
-  align-items: center;
-  min-height: 48px;
-  padding: 8px 18px;
-  border-radius: 8px;
-  background: var(--mat-deep);
-  color: var(--paper);
-  text-decoration: none;
-}
-
-.sample-home > a:hover {
-  background: #0f362c;
 }
 
 .account-sheet {
@@ -278,11 +261,6 @@
   .sample-home {
     position: relative;
     height: auto;
-    padding-bottom: 14px;
-  }
-
-  .sample-model {
-    inset: -84px 0 0;
   }
 
   .account-sheet {
