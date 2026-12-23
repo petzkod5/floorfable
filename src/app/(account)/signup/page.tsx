@@ -19,5 +19,13 @@ export default async function SignupPage({ searchParams }: PageProps): Promise<R
   if (await signedInUser()) {
     redirect(next);
   }
-  return <AuthForm isCreating next={next} buttons={signInButtons()} problem={explainErrorCode(firstValue(error))} />;
+  return (
+    <AuthForm
+      isCreating
+      next={next}
+      buttons={signInButtons()}
+      testAccount={null}
+      problem={explainErrorCode(firstValue(error))}
+    />
+  );
 }

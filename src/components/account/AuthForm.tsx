@@ -6,20 +6,30 @@ import type { ReactNode } from "react";
 
 import { withNext } from "../../lib/redirect.ts";
 import type { SignInButton } from "../../lib/sign-in-button.ts";
+import { emailFor } from "../../lib/test-account.ts";
+import type { TestAccount } from "../../lib/test-account.ts";
 import { authClient } from "./auth-client.ts";
 import { AuthProblem } from "./AuthProblem.tsx";
 import { CheckEmail } from "./CheckEmail.tsx";
 import { CredentialsForm } from "./CredentialsForm.tsx";
 import { ProviderButtons } from "./ProviderButtons.tsx";
+import { TestAccountHint } from "./TestAccountHint.tsx";
 import { useAuthAttempt } from "./use-auth-attempt.ts";
 
-type AuthFormProps = { isCreating: boolean; next: string; buttons: SignInButton[]; problem: string | null };
+type AuthFormProps = {
+  isCreating: boolean;
+  next: string;
+  buttons: SignInButton[];
+  testAccount: TestAccount | null;
+  problem: string | null;
+};
 
-export function AuthForm({ isCreating, next, buttons, problem: firstProblem }: AuthFormProps): ReactNode {
+export function AuthForm(props: AuthFormProps): ReactNode {
+  const { isCreating, next, buttons, testAccount, problem: firstProblem } = props;
   const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [isEmailSent, setIsEmailSent] = useState(false);
   const { working, problem, attempt } = useAuthAttempt(firstProblem);
-  const email = credentials.email.trim();
+  const email = emailFor(credentials.email, testAccount);
   const callbackURL = withNext("/login", next);
 
   async function submit(): Promise<void> {
@@ -59,7 +69,9 @@ export function AuthForm({ isCreating, next, buttons, problem: firstProblem }: A
           void attempt(call);
         }}
       />
+      <TestAccountHint account={testAccount} />
       <CredentialsForm
+        acceptsUsername={testAccount !== null}
         isCreating={isCreating}
         working={working}
         credentials={credentials}
