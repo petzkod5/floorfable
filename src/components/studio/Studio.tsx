@@ -18,7 +18,7 @@ import { useFileDrop } from "./use-file-drop.ts";
 import { useHomes } from "./use-homes.ts";
 import { useSun } from "./use-sun.ts";
 
-export function Studio({ user }: { user: User | null }): ReactNode {
+export function Studio({ user }: { user: User }): ReactNode {
   const [units, setUnits] = useState<Units>("ft");
   const { wasSignedOut, noteSignedOut } = useSession();
   const homes = useHomes(noteSignedOut);
@@ -54,13 +54,7 @@ export function Studio({ user }: { user: User | null }): ReactNode {
         <header>
           <h1>Upload a floor plan and walk through it in 3D.</h1>
         </header>
-        <UploadBox
-          isSignedIn={user !== null && !wasSignedOut}
-          progress={progress}
-          problem={problem}
-          onFile={upload}
-          onCancel={cancel}
-        />
+        <UploadBox isSignedIn={!wasSignedOut} progress={progress} problem={problem} onFile={upload} onCancel={cancel} />
         <FablesSection
           user={user}
           wasSignedOut={wasSignedOut}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export function VisitorFables({ wasSignedOut }: { wasSignedOut: boolean }): ReactNode {
+export function VisitorFables(): ReactNode {
   return (
     <section className="fables" id="fables" aria-labelledby="fables-heading">
       <h2 id="fables-heading">Your Fables</h2>
@@ -10,11 +10,9 @@ export function VisitorFables({ wasSignedOut }: { wasSignedOut: boolean }): Reac
         <Link href="/login">Sign in</Link>
         <Link href="/signup">Create an account</Link>
       </div>
-      {wasSignedOut && (
-        <p className="error" role="alert">
-          You were signed out. Sign in again to carry on.
-        </p>
-      )}
+      <p className="error" role="alert">
+        You were signed out. Sign in again to carry on.
+      </p>
     </section>
   );
 }
