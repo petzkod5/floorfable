@@ -3,16 +3,19 @@ import type { DatabaseSync } from "node:sqlite";
 
 import { z } from "zod";
 
-import { fableSchema } from "../lib/fable.ts";
+import type { Arrangement } from "../lib/arrangement.ts";
+import { fableSchema, MAX_FABLES } from "../lib/fable.ts";
 import type { Fable, FableChanges, FableSettings, FableSummary } from "../lib/fable.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
 import { db } from "./db.ts";
 
-export const MAX_FABLES = 50;
+export const MAX_PLAN_LENGTH = 2_000_000;
+export const MAX_ARRANGEMENT_LENGTH = 1_000_000;
 
 export type NewFable = {
   title: string;
   plan: RawPlan;
+  arrangement: Arrangement | null;
   settings: FableSettings;
   width: number;
   height: number;
@@ -26,6 +29,7 @@ const fableRowSchema = z.object({
   id: z.string(),
   title: z.string(),
   plan: z.string(),
+  arrangement: z.string().nullable(),
   settings: z.string(),
   width: z.number(),
   height: z.number(),
@@ -45,13 +49,20 @@ export async function listFables(userId: string): Promise<FableSummary[]> {
 export async function getFable(userId: string, id: string): Promise<Fable | null> {
   const database = await db();
   const row = database
-    .prepare("SELECT id, title, plan, settings, width, height, updated_at FROM fables WHERE id = ? AND user_id = ?")
+    .prepare(
+      `SELECT id, title, plan, arrangement, settings, width, height, updated_at
+       FROM fables WHERE id = ? AND user_id = ?`,
+    )
     .get(id, userId);
   if (!row) {
     return null;
   }
-  const { plan, settings, updated_at: updatedAt, ...rest } = fableRowSchema.parse(row);
-  const parsed: { plan: unknown; settings: unknown } = { plan: JSON.parse(plan), settings: JSON.parse(settings) };
+  const { plan, arrangement, settings, updated_at: updatedAt, ...rest } = fableRowSchema.parse(row);
+  const parsed: Record<"plan" | "arrangement" | "settings", unknown> = {
+    plan: JSON.parse(plan),
+    arrangement: arrangement === null ? null : JSON.parse(arrangement),
+    settings: JSON.parse(settings),
+  };
   return fableSchema.parse({ ...rest, updatedAt, ...parsed });
 }
 
@@ -74,14 +85,15 @@ export async function createFable(userId: string, fable: NewFable): Promise<stri
   const now = Date.now();
   database
     .prepare(
-      `INSERT INTO fables (id, user_id, title, plan, settings, picture, picture_type, width, height, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO fables (id, user_id, title, plan, arrangement, settings, picture, picture_type, width, height, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       id,
       userId,
       fable.title,
       JSON.stringify(fable.plan),
+      toJson(fable.arrangement),
       JSON.stringify(fable.settings),
       fable.picture,
       fable.pictureType,
@@ -96,16 +108,26 @@ export async function createFable(userId: string, fable: NewFable): Promise<stri
 export async function updateFable(
   userId: string,
   id: string,
-  { title, plan, settings }: FableChanges,
+  { title, plan, arrangement, settings }: FableChanges,
 ): Promise<Fable | null> {
   const database = await db();
   database
     .prepare(
       `UPDATE fables
-       SET title = COALESCE(?, title), plan = COALESCE(?, plan), settings = COALESCE(?, settings), updated_at = ?
+       SET title = COALESCE(?, title), plan = COALESCE(?, plan), settings = COALESCE(?, settings),
+           arrangement = IIF(?, arrangement, ?), updated_at = ?
        WHERE id = ? AND user_id = ?`,
     )
-    .run(title ?? null, toJson(plan), toJson(settings), Date.now(), id, userId);
+    .run(
+      title ?? null,
+      toJson(plan),
+      toJson(settings),
+      arrangement === undefined ? 1 : 0,
+      toJson(arrangement),
+      Date.now(),
+      id,
+      userId,
+    );
   return getFable(userId, id);
 }
 
@@ -119,6 +141,6 @@ function countFables(database: DatabaseSync, userId: string): number {
   return countRowSchema.parse(row).count;
 }
 
-function toJson(value: RawPlan | FableSettings | undefined): string | null {
+function toJson(value: RawPlan | Arrangement | FableSettings | null | undefined): string | null {
   return value ? JSON.stringify(value) : null;
 }

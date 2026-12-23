@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 
-import type { Piece } from "../../lib/plan/furniture/catalog.ts";
-import { furnish } from "../../lib/plan/furniture/furnish.ts";
+import type { Arrangement } from "../../lib/arrangement.ts";
+import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
+import { piecesInHome } from "../../lib/plan/furniture/pieces-in-home.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import { readModels } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
 
-export type FurnitureState = { pieces: Piece[]; models: FurnitureModels | null };
+export type FurnitureState = { pieces: ShownPiece[]; models: FurnitureModels | null };
 
 const MODELS_URL = "/furniture/models.json";
 let loading: Promise<FurnitureModels> | null = null;
 
-export function useFurniture(plan: Plan, isWanted: boolean): FurnitureState {
-  const pieces = useMemo(() => furnish(plan), [plan]);
+export function useFurniture(plan: Plan, arrangement: Arrangement | null, isWanted: boolean): FurnitureState {
+  const pieces = useMemo(() => piecesInHome(plan, arrangement), [plan, arrangement]);
   const [models, setModels] = useState<FurnitureModels | null>(null);
 
   useEffect(() => {

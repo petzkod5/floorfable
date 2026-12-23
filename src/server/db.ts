@@ -85,6 +85,9 @@ const MIGRATIONS = [
   `
   DELETE FROM sessions WHERE userId IN (SELECT id FROM users WHERE emailVerified = 0);
   `,
+  `
+  ALTER TABLE fables ADD COLUMN arrangement TEXT;
+  `,
 ];
 
 const versionSchema = z.object({ user_version: z.number() });

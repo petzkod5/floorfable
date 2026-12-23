@@ -1,4 +1,4 @@
-import type { Piece } from "./furniture/catalog.ts";
+import type { Standing } from "./furniture/catalog.ts";
 import { furnitureBarriers, furnitureBlocks } from "./furniture/solid.ts";
 import type { Plan } from "./model.ts";
 import { findBarriers } from "./walk.ts";
@@ -8,7 +8,7 @@ import type { Block } from "./wall-gaps.ts";
 
 export type Surroundings = { plan: Plan; blocks: Block[]; barriers: Barrier[] };
 
-export function surroundingsOf(plan: Plan, pieces: Piece[]): Surroundings {
+export function surroundingsOf(plan: Plan, pieces: Standing[]): Surroundings {
   return {
     plan,
     blocks: [...wallBlocks(plan), ...furnitureBlocks(pieces)],

@@ -196,6 +196,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 ## Drawing furniture
 
+- **A saved arrangement is drawn as it is,** without checking it against the rules, so nothing a person placed is moved or dropped. An empty one leaves the home empty; only a missing one brings back the rules.
+- **An arrangement is measured from the middle of the plan,** where `buildPlan` puts it. A change that moves the walls would leave saved furniture behind, so `src/lib/plan/furniture/pieces-in-home.test.ts` holds both to fixed distances.
+- **Reading a plan again keeps its arrangement.** Some pieces may end up in the wrong place if the walls move, but that's easier to put right than furniture that is gone.
+- **Products are plain blocks of their true size** (`src/components/stage/product-block.ts`) until they have models. Their colours are stored just as the models' are, or the two couldn't be merged into one shape.
 - **The models are glTF saved as `.json`,** with the shapes inside as text. The check for comments refuses `.glb`, and this costs about 14 KB more to download.
 - **Colours sit on the corners of the models,** so all the furniture in a home is one shape with one material and takes one draw.
 - **Faces without any area are dropped.** They face nowhere, so a pixel of one has no colour that can be worked out, and the window glow then turns the whole picture black.

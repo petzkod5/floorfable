@@ -1,15 +1,15 @@
 import sharp from "sharp";
 import { z } from "zod";
 
-import { fableSettingsSchema, fableTitleSchema } from "../../../lib/fable.ts";
+import { arrangementSchema } from "../../../lib/arrangement.ts";
+import { fableSettingsSchema, fableTitleSchema, MAX_FABLES } from "../../../lib/fable.ts";
 import { itemAt } from "../../../lib/item-at.ts";
 import { rawPlanSchema } from "../../../lib/plan/schema.ts";
-import { createFable, listFables, MAX_FABLES } from "../../../server/fables.ts";
+import { createFable, listFables, MAX_ARRANGEMENT_LENGTH, MAX_PLAN_LENGTH } from "../../../server/fables.ts";
 import { fail, parseJson, readUpload, requireUser, requireUserOnThisSite } from "../../../server/requests.ts";
 
 export const runtime = "nodejs";
 
-const MAX_PLAN_LENGTH = 2_000_000;
 const MAX_PIXELS = 100_000_000;
 const NOT_SAVED = "That Fable couldn't be saved.";
 const FULL = `You've saved ${MAX_FABLES} Fables, which is the most there's room for. Delete one to save another.`;
@@ -21,10 +21,12 @@ const PICTURE_TYPES = new Map<string, string>([
 ]);
 
 const jsonSchema = z.string().max(MAX_PLAN_LENGTH).transform(parseJson);
+const arrangementJsonSchema = z.string().max(MAX_ARRANGEMENT_LENGTH).transform(parseJson);
 const sizeSchema = z.coerce.number().int().min(1).max(100_000);
 const fieldsSchema = z.object({
   title: fableTitleSchema,
   plan: jsonSchema.pipe(rawPlanSchema),
+  arrangement: arrangementJsonSchema.pipe(arrangementSchema.nullable()).default(null),
   settings: jsonSchema.pipe(fableSettingsSchema),
   width: sizeSchema,
   height: sizeSchema,
@@ -45,7 +47,7 @@ export async function POST(request: Request): Promise<Response> {
   if (user instanceof Response) {
     return user;
   }
-  const upload = await readUpload(request, "picture", MAX_PLAN_LENGTH);
+  const upload = await readUpload(request, "picture", MAX_PLAN_LENGTH + MAX_ARRANGEMENT_LENGTH);
   if (upload instanceof Response) {
     return upload;
   }

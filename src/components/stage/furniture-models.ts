@@ -4,7 +4,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { FURNITURE_TYPES } from "../../lib/plan/furniture/catalog.ts";
-import type { FurnitureType, Piece } from "../../lib/plan/furniture/catalog.ts";
+import type { FurnitureType, ShownPiece } from "../../lib/plan/furniture/catalog.ts";
+import { productBlock } from "./product-block.ts";
 
 export type FurnitureModels = Map<FurnitureType, BufferGeometry>;
 
@@ -25,18 +26,22 @@ function isMesh(object: Object3D | undefined): object is Mesh {
   return object instanceof Mesh;
 }
 
-export function furnitureShape(pieces: Piece[], models: FurnitureModels): BufferGeometry {
+export function furnitureShape(pieces: ShownPiece[], models: FurnitureModels): BufferGeometry {
   if (pieces.length === 0) {
     return new BufferGeometry();
   }
-  const placed = pieces.map(({ type, at, angle }) =>
-    modelOf(type, models).clone().rotateY(angle).translate(at.x, 0, at.z),
+  const placed = pieces.map((piece) =>
+    shapeOf(piece, models).rotateY(piece.angle).translate(piece.at.x, 0, piece.at.z),
   );
   const merged = mergeGeometries(placed);
   for (const shape of placed) {
     shape.dispose();
   }
   return merged;
+}
+
+function shapeOf(piece: ShownPiece, models: FurnitureModels): BufferGeometry {
+  return piece.type === "product" ? productBlock(piece) : modelOf(piece.type, models).clone();
 }
 
 function modelOf(type: FurnitureType, models: FurnitureModels): BufferGeometry {
