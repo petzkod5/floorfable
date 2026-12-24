@@ -23,8 +23,9 @@ const SHADES: Record<OcclusionLevel, Shade | null> = {
 
 export function Picture({ ref, isHigh, occlusion, focusReach }: PictureProps): ReactNode {
   const shade = SHADES[occlusion];
+  const buffers = isHigh || shade ? "with-depth" : "color-only";
   return (
-    <EffectComposer ref={ref} multisampling={4}>
+    <EffectComposer key={buffers} ref={ref} multisampling={4}>
       {shade && <Corners shade={shade} />}
       {focusReach !== null && <Focus reach={focusReach} />}
       {isHigh && <Glow />}

@@ -11,7 +11,7 @@ export function SettingsMenu({ children }: { children: ReactNode }): ReactNode {
   const { box, toggle } = useCloseOnEscape(isOpen, close);
 
   return (
-    <div className="settings" ref={box}>
+    <div className="settings" ref={box} tabIndex={-1}>
       <button
         ref={toggle}
         type="button"

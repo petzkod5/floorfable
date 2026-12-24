@@ -10,6 +10,10 @@
   pointer-events: none;
 }
 
+.settings:focus {
+  outline: none;
+}
+
 .settings > * {
   pointer-events: auto;
 }
