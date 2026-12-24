@@ -9,5 +9,9 @@ export function evenSteps(from: number, to: number): number[] {
     return [from];
   }
   const count = Math.max(1, Math.ceil((to - from) / SPACING / 2)) * 2;
-  return Array.from({ length: count + 1 }, (_, index) => from + ((to - from) * index) / count);
+  const steps: number[] = [];
+  for (let index = 0; index <= count; index++) {
+    steps.push(from + ((to - from) * index) / count);
+  }
+  return steps;
 }

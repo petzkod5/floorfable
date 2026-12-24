@@ -2,8 +2,17 @@ export type Spot = { x: number; z: number };
 export type Segment = { start: Spot; end: Spot };
 export type Bounds = { left: number; right: number; top: number; bottom: number };
 
+const ROUNDING = 1e-9;
+
 export function distance(from: Spot, to: Spot): number {
   return Math.hypot(from.x - to.x, from.z - to.z);
+}
+
+export function isShorterThan(reach: number, x: number, z: number): boolean {
+  const square = x * x + z * z;
+  const limit = reach * reach;
+  const isTooCloseToCall = Math.abs(square - limit) <= limit * ROUNDING;
+  return isTooCloseToCall ? Math.hypot(x, z) < reach : square < limit;
 }
 
 export function clamp(value: number, low: number, high: number): number {
