@@ -252,10 +252,13 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **All four corners of a box can be inside an L-shaped room while the room's inner corner pokes into the box,** so `isBoxInside` checks the room's edges too.
 - **A wall that stops just short of another counts as a way through** (`ways-through.ts`), since those are read as passages or not at all. Past a corner it only counts if a wall carries on in the same line. Otherwise it's open floor.
 - **Only eight places are tried for each piece.** Checking that nothing gets cut off is the slow part. Right next to a place that failed, the same would happen again, so those are skipped.
+- **Each room only checks what stands within 1.25 m of it** (`room-to-furnish.ts`). No piece in the room, the space to use it or the chairs around a table reach further.
+- **Distances near a limit are measured again with `Math.hypot`** (`isShorterThan` in `geometry.ts`). Comparing squares is faster, but it rounds differently. Homes have many places that score the same, so one rounding can move a piece.
 
 ## Keeping every room in reach
 
 - **Furniture can't cut off part of a home if it never closes a ring** (`src/lib/plan/furniture/runs.ts`). Seen from the middle of a body, every wall and piece grows by the body's radius, and what's left between them is floor. Things too close together to walk between form one run. A new piece splits the floor just when it touches the same run in two separate places. This follows the edges of the shapes themselves, with a look every 2.5 cm, because squares would miss narrow or slanted passages.
+- **Looks are skipped where nothing can be touched.** Each look tells how far off a run is, so the next ones within that distance needn't be made. Two touches can only be separate where one begins, so only those places are compared.
 - **Three sets of runs are kept.** One lets people walk round outside. One counts the outdoors as a solid, so nobody has to leave the home to get to another room. The last does so with a little more room to pass, so a narrow gap never replaces an easier way.
 - **If it's too close to call whether two touches are one, they count as two,** so the piece is left out rather than a room shut off.
 - **Squares are only used to see that a piece doesn't fill a room.** A square counts as open when the straight step to the next one is clear too. Rooms too tight for squares keep every spot where someone can stand (`tight-spots.ts`).

@@ -1,4 +1,4 @@
-import { distanceToBox, wallBox } from "../box.ts";
+import { distanceToBox, isWithin, wallBox } from "../box.ts";
 import type { Box } from "../box.ts";
 import type { Plan, Wall } from "../model.ts";
 import { pointOnWall } from "../walls.ts";
@@ -33,8 +33,11 @@ function endsOf({ length, extendStart, extendEnd }: Wall): WallEnd[] {
 }
 
 function findGap(one: StandingWall, { tip, extension, outward }: WallEnd, standing: StandingWall[]): Box | null {
-  const others = standing.filter((other) => other !== one).map(({ box }) => box);
-  const isJoined = (box: Box): boolean => distanceToBox(pointOnWall(one.wall, tip), box) < JOINED;
+  const start = pointOnWall(one.wall, tip);
+  const others = standing
+    .filter((other) => other !== one && isWithin(WIDEST_GAP + GAP_STEP, start, other.box))
+    .map(({ box }) => box);
+  const isJoined = (box: Box): boolean => isWithin(JOINED, start, box);
   const isAtCorner = others.some((box) => isJoined(box));
   if (isAtCorner && extension === 0) {
     return null;
