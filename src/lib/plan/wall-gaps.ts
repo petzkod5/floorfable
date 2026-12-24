@@ -37,6 +37,10 @@ export function gapToBlocks(point: Point, blocks: Block[]): number {
   return Math.min(...blocks.map((block) => gapTo(block, point)));
 }
 
+export function isClearOfBlocks(point: Point, blocks: Block[], gap: number): boolean {
+  return blocks.every((block) => isBeyond(block, point, gap) || gapTo(block, point) >= gap);
+}
+
 export function blocksAround(point: Point, blocks: Block[]): Block[] {
   return blocks.filter((block) => gapTo(block, point) > 0);
 }
@@ -67,6 +71,11 @@ function smallestGap(from: Point, to: Point, block: Block): number {
     }
   }
   return Math.min(gapTo(block, from), gapTo(block, to), gapAt((start + end) / 2));
+}
+
+function isBeyond({ origin, along, from, to }: Block, point: Point, gap: number): boolean {
+  const reached = (point.x - origin.x) * along.x + (point.z - origin.z) * along.z;
+  return from - reached >= gap || reached - to >= gap;
 }
 
 function gapTo(block: Block, point: Point): number {

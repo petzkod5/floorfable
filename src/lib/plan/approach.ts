@@ -6,7 +6,7 @@ import { away, curve, line } from "./path.ts";
 import type { Point } from "./path.ts";
 import type { Surroundings } from "./surroundings.ts";
 import { EYE_HEIGHT, HEAD_HEIGHT, isClear } from "./walk.ts";
-import { gapToBlocks, OVER_WALLS, CAMERA_GAP } from "./wall-gaps.ts";
+import { CAMERA_GAP, isClearOfBlocks, OVER_WALLS } from "./wall-gaps.ts";
 import { WALL_HEIGHT } from "./walls.ts";
 
 export type Approach = { approach: Point[]; doorstep: number };
@@ -56,6 +56,6 @@ function dropsThroughCeiling(path: Point[], plan: Plan): boolean {
 
 function isOpen(path: Point[], { blocks, barriers }: Surroundings): boolean {
   return path.every(
-    (point) => gapToBlocks(point, blocks) >= CAMERA_GAP && (point.y > HEAD_HEIGHT || isClear(point, barriers)),
+    (point) => isClearOfBlocks(point, blocks, CAMERA_GAP) && (point.y > HEAD_HEIGHT || isClear(point, barriers)),
   );
 }
