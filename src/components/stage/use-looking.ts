@@ -7,10 +7,11 @@ import type { Look } from "./look.ts";
 import { useDragToLook } from "./use-drag-to-look.ts";
 import { useMouseLook } from "./use-mouse-look.ts";
 
-type LookingOptions = { look: RefObject<Look>; entry: EntryRef; paint: Paint | null };
+type LookingOptions = { look: RefObject<Look>; entry: EntryRef; paint: Paint | null; mayHoldMouse: boolean };
 
-export function useLooking(canvas: HTMLCanvasElement, { look, entry, paint }: LookingOptions): void {
+export function useLooking(canvas: HTMLCanvasElement, options: LookingOptions): void {
+  const { look, entry, paint, mayHoldMouse } = options;
   useDragToLook(canvas, look, entry);
-  useMouseLook(canvas, look);
+  useMouseLook(canvas, look, mayHoldMouse);
   useMouseBack(canvas, paint);
 }

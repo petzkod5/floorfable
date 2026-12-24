@@ -1,0 +1,62 @@
+import { useState } from "react";
+
+import { largestRoom } from "../../lib/house/level.ts";
+import { itemAt } from "../../lib/item-at.ts";
+import type { Destination } from "../stage/destination.ts";
+import { createPoseStore } from "../stage/pose-store.ts";
+import type { PoseStore } from "../stage/pose-store.ts";
+import type { ViewMode } from "../stage/view-mode.ts";
+import { groundFloor } from "./home.ts";
+import type { Home } from "./home.ts";
+
+export type ViewModeControl = {
+  mode: ViewMode;
+  destination: Destination | null;
+  poses: PoseStore;
+  changeMode: (mode: ViewMode) => void;
+  goToRoom: (destination: Destination) => void;
+  lookFromAbove: () => void;
+};
+
+export function useViewMode(home: Home, showFloor: (floor: number) => void): ViewModeControl {
+  const [mode, setMode] = useState<ViewMode>("model");
+  const [destination, setDestination] = useState<Destination | null>(null);
+  const [poses, setPoses] = useState(createPoseStore);
+  const forgetPlace = (): void => setPoses(createPoseStore());
+
+  function lookFromAbove(): void {
+    setMode("model");
+    setDestination(null);
+    forgetPlace();
+  }
+
+  function changeMode(next: ViewMode): void {
+    if (next === "model") {
+      setMode(next);
+      setDestination(null);
+      return;
+    }
+    const floor = home.shown ?? groundFloor(home);
+    const hasPlace = poses.placeIn(home.house)?.floor === floor;
+    if (!hasPlace || (next === "walk" && mode === "model")) {
+      forgetPlace();
+    }
+    const room = next === "plan" && !hasPlace ? largestRoom(itemAt(home.house.levels, floor)) : null;
+    goInside(next, floor, room);
+  }
+
+  function goToRoom({ floor, room }: Destination): void {
+    if (mode === "model") {
+      forgetPlace();
+    }
+    goInside(mode === "plan" ? "plan" : "walk", floor, room);
+  }
+
+  function goInside(next: ViewMode, floor: number, room: number | null): void {
+    showFloor(floor);
+    setMode(next);
+    setDestination(room === null ? null : { floor, room });
+  }
+
+  return { mode, destination, poses, changeMode, goToRoom, lookFromAbove };
+}

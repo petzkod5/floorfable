@@ -19,6 +19,14 @@ export function isOpenBelow({ name }: Room): boolean {
   return OPEN_BELOW.test(name);
 }
 
+export function largestRoom({ placed: { rooms } }: Level): number | null {
+  const indoors = rooms.filter((room) => room.kind !== "outdoor" && !isOpenBelow(room));
+  const toLiveIn = indoors.filter(({ kind }) => kind !== "garage");
+  const choices = toLiveIn.length > 0 ? toLiveIn : indoors;
+  const [largest] = choices.toSorted((first, second) => second.area - first.area);
+  return largest ? rooms.indexOf(largest) : null;
+}
+
 export function isCoveredOutside({ kind, name }: Room): boolean {
   return kind === "outdoor" && COVERED.test(name);
 }

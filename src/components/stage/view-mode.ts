@@ -1,1 +1,1 @@
-export type ViewMode = "model" | "walk";
+export type ViewMode = "plan" | "model" | "walk";

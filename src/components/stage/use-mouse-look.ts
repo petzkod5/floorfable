@@ -9,8 +9,11 @@ import type { Look } from "./look.ts";
 const RADIANS_PER_PIXEL = 0.0022;
 const LONGEST_CLICK = 5;
 
-export function useMouseLook(canvas: HTMLCanvasElement, look: RefObject<Look>): void {
+export function useMouseLook(canvas: HTMLCanvasElement, look: RefObject<Look>, mayHoldMouse: boolean): void {
   useEffect(() => {
+    if (!mayHoldMouse) {
+      return;
+    }
     const listeners = new AbortController();
     const { signal } = listeners;
     let dragged = 0;
@@ -40,7 +43,7 @@ export function useMouseLook(canvas: HTMLCanvasElement, look: RefObject<Look>): 
         freeMouse();
       }
     };
-  }, [canvas, look]);
+  }, [canvas, look, mayHoldMouse]);
 }
 
 export function isHeldBy(canvas: HTMLCanvasElement): boolean {

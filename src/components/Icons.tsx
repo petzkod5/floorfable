@@ -92,6 +92,14 @@ export function ChevronIcon(): ReactNode {
   );
 }
 
+export function EnlargeIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M14 4.5h5.5V10M19.5 4.5l-6 6M10 19.5H4.5V14M4.5 19.5l6-6" />
+    </Icon>
+  );
+}
+
 export function ModelIcon(): ReactNode {
   return (
     <Icon>

@@ -88,6 +88,11 @@ export function usePhoto(findRoof: FindRoof): Photo {
   };
 }
 
+function timesItFits({ gl, size }: RootState): number {
+  const stage = gl.domElement.closest(".stage");
+  return stage ? Math.min(stage.clientWidth / size.width, stage.clientHeight / size.height) : 1;
+}
+
 type Order = {
   view: RootState;
   roof: Slab[];
@@ -106,7 +111,7 @@ async function develop({ view, roof, canvas, session, onProgress }: Order): Prom
     const picture = await takePhoto(view, roof, {
       device,
       canvas,
-      view: { ...view.size, ratio: view.viewport.dpr },
+      view: { ...view.size, ratio: view.viewport.dpr * timesItFits(view) },
       cancelled: session.cancel.signal,
       enough: session.finish.signal,
       onProgress,

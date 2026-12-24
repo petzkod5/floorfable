@@ -31,6 +31,7 @@ type WalkerProps = {
   lift: LiftRef;
   paint: Paint | null;
   poses: PoseStore | undefined;
+  isInWindow: boolean;
   onReachFloor: (level: Level) => void;
   onLeave: () => void;
 };
@@ -38,7 +39,7 @@ type WalkerProps = {
 const BEFORE_OTHERS = -1;
 
 export function Walker(props: WalkerProps): ReactNode {
-  const { house, floor, destination, furniture, held, entry, lift, paint, onReachFloor, onLeave } = props;
+  const { house, floor, destination, furniture, held, entry, lift, paint, isInWindow, onReachFloor, onLeave } = props;
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
   const { ground } = house;
@@ -48,7 +49,7 @@ export function Walker(props: WalkerProps): ReactNode {
     [house, ground, pieces],
   );
   const arrival = useMemo(() => planArrival(surroundings), [surroundings]);
-  const fly = useFlight({ blocks: surroundings.blocks, arrival, entry });
+  const fly = useFlight({ blocks: surroundings.blocks, arrival, entry, isWanted: !isInWindow });
   const look = useRef<Look>({ heading: arrival.heading, pitch: 0 });
   const { at, move: moveBody } = useBody({
     house,
@@ -66,7 +67,7 @@ export function Walker(props: WalkerProps): ReactNode {
   const takeStride = useStride(held);
 
   useWalkKeys(held, entry, onLeave);
-  useLooking(canvas, { look, entry, paint });
+  useLooking(canvas, { look, entry, paint, mayHoldMouse: !isInWindow });
 
   useFrame((_, delta) => {
     if (fly(delta)) {

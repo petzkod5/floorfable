@@ -16,6 +16,7 @@ import { onTheGround } from "./entry.ts";
 import { PhotoBooth } from "./photo/PhotoBooth.tsx";
 import type { Photo } from "./photo/use-photo.ts";
 import type { PoseStore } from "./pose-store.ts";
+import type { SceneProps } from "./scene-props.ts";
 import { Scene } from "./Scene.tsx";
 import { StageCanvas } from "./StageCanvas.tsx";
 import { StageOverlay } from "./StageOverlay.tsx";
@@ -34,6 +35,7 @@ type StageProps = {
   photo?: Photo;
   decorating?: Decorating;
   poses?: PoseStore;
+  windowTools?: ReactNode;
   onChangeFloor?: (floor: number) => void;
   onGoToRoom?: (destination: Destination) => void;
   onLeaveWalk?: () => void;
@@ -43,54 +45,60 @@ const SMALLEST_STAGE = 4;
 const UNPAINTED: Coat[] = [];
 
 export function Stage(props: StageProps): ReactNode {
-  const { house, floor, mode, units, sun, furnished, decorating, photo, onLeaveWalk } = props;
-  const shown = levelOn(house, floor);
-  const size = Math.max(house.width, house.depth, SMALLEST_STAGE);
-  const walking = mode === "walk";
+  const { house, floor, mode, units, decorating, photo, onLeaveWalk } = props;
+  const isInWindow = mode === "plan";
+  const view = useRef<HTMLDivElement>(null);
   const held = useRef(new Set<WalkAction>());
   const labels = useRef<HTMLDivElement>(null);
   const entry = useRef(onTheGround());
-  const furniture = useFurniture(house, furnished);
+  const furniture = useFurniture(house, props.furnished);
   const isPaused = photo?.isOpen === true;
+  const size = Math.max(house.width, house.depth, SMALLEST_STAGE);
   const editing = useEditing(decorating, isPaused);
-  const coats = decorating?.coats ?? UNPAINTED;
+  const changeFloor = (next: number): void => props.onChangeFloor?.(next);
+  const scene: SceneProps = {
+    house,
+    shown: levelOn(house, floor),
+    size,
+    walking: mode !== "model",
+    isInWindow,
+    destination: props.destination ?? null,
+    sun: props.sun,
+    furniture,
+    held,
+    entry,
+    labels,
+    coats: coatsOn(decorating),
+    editing,
+    poses: props.poses,
+    onReachFloor: (level) => changeFloor(house.levels.indexOf(level)),
+    onLeaveWalk: () => stepBack(editing, isPaused ? stay : onLeaveWalk),
+  };
 
   return (
     <>
-      <StageCanvas live={photo?.live ?? null} size={size} isPaused={isPaused}>
-        <Scene
-          house={house}
-          shown={shown}
-          size={size}
-          walking={walking}
-          destination={props.destination ?? null}
-          sun={sun}
-          furniture={furniture}
-          held={held}
-          entry={entry}
-          labels={labels}
-          coats={coats}
-          editing={editing}
-          poses={props.poses}
-          onReachFloor={(level) => props.onChangeFloor?.(house.levels.indexOf(level))}
-          onLeaveWalk={() => stepBack(editing, isPaused ? stay : onLeaveWalk)}
-        />
-      </StageCanvas>
+      <div ref={view} className={isInWindow ? "view in-window" : "view"}>
+        <StageCanvas live={photo?.live ?? null} size={size} isPaused={isPaused}>
+          <Scene scene={scene} />
+        </StageCanvas>
+        {isInWindow && props.windowTools}
+      </div>
       <StageOverlay
-        shown={shown}
+        scene={scene}
+        view={view}
+        mode={mode}
         units={units}
-        walking={walking}
-        held={held}
-        entry={entry}
-        labels={labels}
-        coats={coats}
-        editing={editing}
         floor={floor}
+        onChangeFloor={changeFloor}
         onGoToRoom={props.onGoToRoom}
       />
       {photo && <PhotoBooth photo={photo} />}
     </>
   );
+}
+
+function coatsOn(decorating: Decorating | undefined): Coat[] {
+  return decorating?.coats ?? UNPAINTED;
 }
 
 function levelOn({ levels, ground }: House, floor: number | null): Level | null {

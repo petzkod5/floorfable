@@ -16,6 +16,7 @@ export type SceneProps = {
   shown: Level | null;
   size: number;
   walking: boolean;
+  isInWindow: boolean;
   destination: Destination | null;
   sun: SunSettings | null;
   furniture: FurnitureState;

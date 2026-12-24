@@ -1,0 +1,396 @@
+.stage {
+  --plan-oak: #5f5144;
+  --plan-tile: #475660;
+  --plan-concrete: #505357;
+  --plan-paving: #4a473f;
+  --plan-wall: #eceef0;
+  --plan-line: rgb(243 244 245 / 0.55);
+  --you: #4596ff;
+  --window-top: 16px;
+  --window-width: clamp(320px, 34vw, 520px);
+  --window-right: 60px;
+}
+
+.in-window {
+  position: absolute;
+  top: var(--window-top);
+  right: var(--window-right);
+  z-index: 10;
+  width: var(--window-width);
+  height: auto;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--graphite-deep);
+  box-shadow: var(--lift);
+}
+
+.in-window .room-here {
+  inset: auto 0 0;
+  max-width: none;
+  padding: 26px 14px 9px;
+  background: linear-gradient(transparent, rgb(8 12 16 / 0.62));
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+}
+
+.in-window .room-here h2 {
+  overflow: hidden;
+  font-size: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.in-window .room-here p {
+  font-size: 12.5px;
+}
+
+.window-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--glass);
+  transition: background-color 0.15s;
+}
+
+.window-button:hover {
+  background: var(--ink);
+  color: var(--ink-dark);
+}
+
+.window-button .tip {
+  top: 50%;
+  right: calc(100% + 8px);
+  translate: 0 -50%;
+}
+
+.window-button:is(:hover, :focus-visible) .tip {
+  opacity: 1;
+}
+
+.plan-board {
+  position: absolute;
+  inset: 64px var(--window-right) 104px 20px;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  animation: fade-in 0.2s ease-out;
+}
+
+.plan-board > * {
+  position: absolute;
+  inset: 0;
+}
+
+.plan-board svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.plan-board svg,
+.plan-names {
+  pointer-events: none;
+}
+
+.plan-drawing > * {
+  pointer-events: auto;
+}
+
+.plan-home {
+  fill: var(--plan-concrete);
+}
+
+.plan-floor {
+  fill: var(--plan-oak);
+}
+
+.plan-floor[data-floor="tile"] {
+  fill: var(--plan-tile);
+}
+
+.plan-floor[data-floor="concrete"] {
+  fill: var(--plan-concrete);
+}
+
+.plan-floor[data-floor="paving"] {
+  fill: var(--plan-paving);
+}
+
+.plan-hole {
+  fill: var(--graphite-deep);
+  stroke: var(--plan-line);
+  stroke-dasharray: 0.12 0.1;
+  stroke-width: 0.03;
+}
+
+.plan-walls {
+  fill: var(--plan-wall);
+}
+
+.plan-paint {
+  fill: none;
+  stroke-width: 0.14;
+}
+
+.plan-glass,
+.plan-swing {
+  fill: none;
+  stroke: var(--plan-wall);
+  stroke-width: 0.035;
+}
+
+.plan-swing {
+  stroke-width: 0.03;
+  opacity: 0.5;
+}
+
+.plan-piece {
+  fill: rgb(20 22 25 / 0.3);
+  stroke: var(--plan-line);
+  stroke-width: 0.03;
+}
+
+.plan-piece line {
+  fill: none;
+}
+
+.plan-stairs path {
+  fill: #6d6257;
+  stroke: rgb(20 22 25 / 0.55);
+  stroke-width: 0.03;
+}
+
+.plan-stairs .plan-stairs-reach {
+  display: none;
+  fill: none;
+  stroke: transparent;
+  stroke-width: 0.7;
+}
+
+.plan-stairs polyline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 0.05;
+}
+
+.plan-stairs[data-climb] {
+  cursor: pointer;
+}
+
+.plan-stairs[data-climb]:hover path {
+  fill: #8a7a69;
+}
+
+.plan-sight polygon {
+  fill: #ffe9c4;
+  opacity: 0.34;
+}
+
+.plan-names p {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  text-align: center;
+  text-shadow:
+    0 0 2px rgb(20 22 25 / 0.9),
+    0 0 5px rgb(20 22 25 / 0.8);
+  white-space: nowrap;
+}
+
+.plan-names [data-slides="true"] {
+  transition:
+    transform 0.16s ease-out,
+    opacity 0.16s;
+}
+
+.plan-names strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.plan-names [data-fit="name"] span,
+.plan-names [data-fit="narrow"] span {
+  display: none;
+}
+
+.plan-names [data-fit="narrow"] {
+  width: min-content;
+  white-space: normal;
+}
+
+.plan-names [data-fit="narrow"] strong {
+  font-size: 11px;
+}
+
+.plan-names [data-fit="none"] {
+  opacity: 0;
+}
+
+.person {
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+}
+
+.person[hidden] {
+  display: none;
+}
+
+.person > * {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.person-arm {
+  top: -23px;
+  width: 3px;
+  height: 46px;
+  background: #fff;
+  pointer-events: none;
+}
+
+.person-body,
+.person-handle {
+  width: 24px;
+  height: 24px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--you);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.5);
+  cursor: grab;
+}
+
+.person-handle {
+  top: -46px;
+  width: 16px;
+  height: 16px;
+  border-color: var(--you);
+  background: #fff;
+}
+
+.person > *::after {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  content: "";
+}
+
+.plan-board:active :is(.person-body, .person-handle) {
+  cursor: grabbing;
+}
+
+.plan-note {
+  position: absolute;
+  top: calc(var(--window-top) + var(--window-width) * 0.625 + 6px);
+  right: var(--window-right);
+  display: none;
+  width: var(--window-width);
+  color: var(--ink-soft);
+  font-size: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .plan-note {
+    display: block;
+  }
+
+  .plan-stairs[data-climb] .plan-stairs-reach {
+    display: inline;
+  }
+
+  .window-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .window-button .tip {
+    display: none;
+  }
+
+  .person > *::after {
+    inset: -13px;
+  }
+}
+
+@media (min-width: 621px) and (min-height: 501px) {
+  .studio:has(.home-corner.plan:not(.open) .note) .plan-board {
+    top: 132px;
+  }
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  .home-corner.plan .home-button span {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .stage {
+    --window-top: 8px;
+    --window-width: 60vw;
+    --window-right: 8px;
+  }
+
+  .in-window ~ .floor-stack {
+    --above: calc(37.5vw + 36px);
+  }
+
+  .plan-board {
+    inset: 8px 60px 152px 10px;
+  }
+
+  .home-corner.plan:not(.open) .home-status {
+    margin-top: calc(37.5vw - 24px);
+  }
+}
+
+@media (max-height: 500px) {
+  .stage {
+    --window-top: 8px;
+    --window-width: 36vw;
+    --window-right: 64px;
+  }
+
+  .in-window ~ .floor-stack {
+    --above: 8px;
+  }
+
+  .plan-board {
+    inset: 62px 64px 76px 12px;
+  }
+
+  .home-corner.plan:not(.open) .home-status {
+    position: fixed;
+    top: calc(22.5vw + 26px);
+    right: 64px;
+    width: 36vw;
+    margin-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-board {
+    animation: none;
+  }
+
+  .plan-names [data-slides="true"],
+  .window-button {
+    transition: none;
+  }
+}

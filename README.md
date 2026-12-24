@@ -75,6 +75,7 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 
 | Tool | Key | What it does |
 | --- | --- | --- |
+| **Plan** | 1 | Shows a live floor plan, with a small window on the view from your place |
 | **Model** | 2 | Shows the home from above |
 | **Walk** | 3 | Takes you inside, at eye level |
 | **Undo** | Ctrl+Z | Takes back your last change |
@@ -87,11 +88,29 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | **Take a photo** | P | Turns the view into a picture |
 | **Saved photos** | | Opens the pictures kept in this browser |
 
-Panels open above the dock, one at a time, and Esc closes them. Keys do nothing while you type. On a Mac, use Cmd in place of Ctrl.
+Panels open above the dock, one at a time, and Esc closes them. Keys do nothing while you type. On a Mac, use Cmd in place of Ctrl. **M** goes back and forth between **Plan** and **Walk**, and opens **Plan** from **Model**.
 
-You can also click a room's name on the home from above, or on the compass while you walk. However you pick a room, a short fade puts you on free floor in it, looking along its longest clear line, without the flight in. If your system asks for reduced motion, there is no fade. While you paint from above, the names can't be clicked, so you can paint next to them. `src/lib/house/place-in-room.ts` finds the spot, and furniture and stairwells count as taken even while the furniture is hidden.
+You can also click a room's name on the home from above, or on the compass while you walk. However you pick a room, a short fade puts you on free floor in it, looking along its longest clear line, without the flight in. In **Plan**, picking a room moves you there on the plan. If your system asks for reduced motion, there is no fade. While you paint from above, the names can't be clicked, so you can paint next to them. `src/lib/house/place-in-room.ts` finds the spot, and furniture and stairwells count as taken even while the furniture is hidden.
 
-`src/components/studio/dock/studio-tools.ts` is the one list of tools and their keys, and `floor-tools.ts` beside it lists the floors and the keys that change them. `use-open-panel.ts` knows which panel is open, and `goToRoom` in `use-shown-home.ts` is the one way to send someone to a room.
+`src/components/studio/dock/studio-tools.ts` is the one list of tools and their keys, and `floor-tools.ts` beside it lists the floors and the keys that change them. `use-open-panel.ts` knows which panel is open, and `goToRoom` in `use-view-mode.ts` is the one way to send someone to a room.
+
+## The live plan
+
+![The live plan](docs/live-plan.webp)
+
+**Plan** draws the floor you're on from the built model, not from your picture: walls, doors, windows, stairs, furniture, the paint on the walls, and the name and size of each room. The blue dot is you, and a small window shows the view from there.
+
+- **Move:** drag yourself, or press anywhere on the floor and drag. Pressing puts you on the nearest free spot of that room. While you drag, walls and furniture stop you as they do on a walk. Hidden furniture doesn't.
+- **Turn:** drag the white dot, or drag inside the window. The keys for walking work here too.
+- **Stairs:** a click takes you to the other end. Dragging never changes the floor: on the stairs you stop partway.
+- **The light area** is what the window shows. It ends at the walls and at the edge of the home.
+- **The button on the window,** or **M**, makes the view large, so you walk on from the same place in the same direction. **M** brings you back.
+
+The first time, you start in the largest room of the floor, or on the main floor if you come from **Outside**. A garage only counts if there's no other room. After that you're where you were last. If you change to another floor from above, you start in its largest room again.
+
+You can't paint here, so **Paint** is off. A photo shows what's in the window, at the size of the whole view. Names that don't fit in a small room are left out, but the window always says which room you're in. On a touchscreen a note says that changing furniture needs a computer; that isn't built yet.
+
+`src/components/stage/plan` draws the plan and follows the pointer. `src/lib/house/sight.ts` works out the area in view, and `walk` in `src/lib/house/walk-house.ts` moves you, as on a walk.
 
 ## Undo and redo
 
@@ -119,7 +138,7 @@ You paint the floor you're on, so in a house with several floors, switch to a fl
 
 The thin stack at the right edge changes the floor. It has one bar for each floor, basements too, and the bar of the floor you're on is bright. Point at a bar, or move the focus to it, to see its name. On a touchscreen, hold a bar to see its name, or tap it to go there. The name also shows for a moment whenever you change floors.
 
-The arrows at the ends, or Page Up and Page Down, go one floor up or down. In **Model**, the top bar is **Outside**, which shows the whole house with its roof. A home with one floor has **Outside** and **Inside** there, and no stack on a walk.
+The arrows at the ends, or Page Up and Page Down, go one floor up or down. In **Model**, the top bar is **Outside**, which shows the whole house with its roof. A home with one floor has **Outside** and **Inside** there, and no stack on a walk or on the plan.
 
 While you walk, every floor is there: take the stairs, or use the stack to go straight to a floor. It follows you as you climb.
 
@@ -208,7 +227,7 @@ Click the view to look around with the mouse, as in a first-person game; the fir
 
 The compass at the top shows north, east, south and west, and the rooms in front of you on the same floor, with the distance to the middle of each. Click one to go there. If names would overlap, the nearer room shows. North follows **Top of the plan faces** in the time panel, even while the sunlight is off, and is the top of the plan until you set it. The name and size of the room you're in are at the bottom left, or at the top on a touch screen or in a small window. That keeps the lower corners free for your thumbs. The compass isn't in the Tab order: with the keyboard, press **R** for the list of rooms.
 
-`src/components/stage/pose-store.ts` holds where you are, which way you look, and the floor and room you're in. The compass and the room's name follow it, so the rest of the studio isn't drawn again while you move.
+`src/components/stage/pose-store.ts` holds where you are, which way you look, and the floor and room you're in. The compass, the live plan and the room's name follow it, so the rest of the studio isn't drawn again while you move. It works the other way too: whatever writes a place there moves you.
 
 While you move, in either view, large and very sharp screens get a slightly softer picture that is quicker to draw. If frames still come slower than 60 a second, the moving picture also gives up ambient occlusion, reflections and glow, and then as much sharpness as it takes. This holds at both quality levels, until the page is reloaded. A fifth of a second after the view comes to rest, the full picture is back. `src/lib/pixel-budget.ts` lists the steps and `src/lib/pace.ts` picks one.
 

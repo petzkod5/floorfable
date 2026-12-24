@@ -8,6 +8,7 @@ import { placeInRoom } from "../../lib/house/place-in-room.ts";
 import type { Standpoint } from "../../lib/house/place-in-room.ts";
 import { stayOrStepAside } from "../../lib/house/stay-or-step-aside.ts";
 import { groundsOf, levelOf, walk } from "../../lib/house/walk-house.ts";
+import type { Grounds } from "../../lib/house/walk-house.ts";
 import type { Arrival } from "../../lib/plan/entrance.ts";
 import { stepAside } from "../../lib/plan/furniture/step-aside.ts";
 import type { Spot } from "../../lib/plan/geometry.ts";
@@ -21,7 +22,7 @@ import type { Look } from "./look.ts";
 import type { PoseStore } from "./pose-store.ts";
 import type { FurnitureState } from "./use-furniture.ts";
 import { useLevel } from "./use-level.ts";
-import { usePoseReport } from "./use-pose-report.ts";
+import { useSharedPose } from "./use-shared-pose.ts";
 
 type BodyOptions = {
   house: House;
@@ -41,12 +42,11 @@ type Body = { at: RefObject<Point>; move: (by: Spot) => void };
 const STANDING_STILL: Spot = { x: 0, z: 0 };
 
 export function useBody(options: BodyOptions): Body {
-  const { house, floor, destination, arrival, look, lift, entry, onReachFloor } = options;
-  const { pieces, models } = options.furniture;
-  const isFurnished = models !== null;
+  const { house, floor, destination, arrival, look, entry } = options;
+  const { grounds, isFurnished } = useGrounds(house, options.furniture);
   const at = useRef<Point>({ ...arrival.at, y: 0 });
-  const { level, settleOn } = useLevel(house, lift);
-  const grounds = useMemo(() => groundsOf(house, isFurnished ? pieces : []), [house, isFurnished, pieces]);
+  const { level, settleOn, reach } = useLevel(options);
+  const standNear = (on: Level, spot: Point): Point => stayOrStepAside(grounds, on, spot);
 
   function land(on: Level, { at: spot, heading }: Standpoint): void {
     at.current = { ...spot, y: on.base };
@@ -58,7 +58,7 @@ export function useBody(options: BodyOptions): Body {
 
   const goTo = useEffectEvent((wanted: Level) => {
     if (wanted.base === level.current.base) {
-      at.current = wanted === level.current ? at.current : stayOrStepAside(grounds, wanted, at.current);
+      at.current = wanted === level.current ? at.current : standNear(wanted, at.current);
       level.current = wanted;
       return;
     }
@@ -69,15 +69,19 @@ export function useBody(options: BodyOptions): Body {
   const goToRoom = useEffectEvent((wanted: Destination) => {
     const on = house.levels[wanted.floor];
     const room = on?.placed.rooms[wanted.room];
-    const place = on && room && placeInRoom(groundsOf(house, pieces), on, room);
+    const place = on && room && placeInRoom(groundsOf(house, options.furniture.pieces), on, room);
     if (place) {
       land(on, place);
       fadeIn(options.canvas);
     }
   });
 
+  const takenUp = useSharedPose(options.poses, { house, at, look, level, entry, onMoveTo: reach, standNear });
+
   const makeRoom = useEffectEvent(() => {
-    at.current = { ...at.current, ...besideFurniture(options, level.current, at.current) };
+    const here = at.current;
+    const isKept = here === takenUp.current && here === standNear(level.current, here);
+    at.current = isKept ? here : { ...here, ...besideFurniture(options, level.current, here) };
     invalidate();
   });
 
@@ -92,7 +96,6 @@ export function useBody(options: BodyOptions): Body {
       makeRoom();
     }
   }, [isFurnished]);
-  usePoseReport(options.poses, { house, at, look, level, entry });
 
   return {
     at,
@@ -100,11 +103,16 @@ export function useBody(options: BodyOptions): Body {
       at.current = walk(at.current, by, grounds);
       const reached = levelOf(house, at.current.y, level.current);
       if (reached !== level.current) {
-        settleOn(reached);
-        onReachFloor(reached);
+        reach(reached);
       }
     },
   };
+}
+
+function useGrounds(house: House, { pieces, models }: FurnitureState): { grounds: Grounds; isFurnished: boolean } {
+  const isFurnished = models !== null;
+  const grounds = useMemo(() => groundsOf(house, isFurnished ? pieces : []), [house, isFurnished, pieces]);
+  return { grounds, isFurnished };
 }
 
 function findOpenSpot({ placed }: Level): Standpoint {

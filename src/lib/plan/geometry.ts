@@ -93,7 +93,7 @@ export function centroidOf(corners: Spot[]): Spot {
   return { x: x / (3 * area), z: z / (3 * area) };
 }
 
-function edgesOf(corners: Spot[]): Segment[] {
+export function edgesOf(corners: Spot[]): Segment[] {
   return corners.map((start, index) => ({ start, end: corners[(index + 1) % corners.length] ?? start }));
 }
 
