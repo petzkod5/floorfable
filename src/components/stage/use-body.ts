@@ -76,12 +76,15 @@ export function useBody(options: BodyOptions): Body {
     }
   });
 
+  const takenUp = useSharedPose(options.poses, { house, at, look, level, entry, onMoveTo: reach, standNear });
+
   const makeRoom = useEffectEvent(() => {
-    at.current = { ...at.current, ...besideFurniture(options, level.current, at.current) };
+    const here = at.current;
+    const isKept = here === takenUp.current && here === standNear(level.current, here);
+    at.current = isKept ? here : { ...here, ...besideFurniture(options, level.current, here) };
     invalidate();
   });
 
-  useSharedPose(options.poses, { house, at, look, level, entry, onMoveTo: reach, standNear });
   useLayoutEffect(() => goTo(floor), [floor]);
   useLayoutEffect(() => {
     if (destination) {

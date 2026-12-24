@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import type { PanelName } from "./use-open-panel.ts";
 
+export const MODE_IN_USE = '.tool.with-words[aria-pressed="true"]';
+
 export type Command = {
   shortcut: string | null;
   otherShortcut?: string;

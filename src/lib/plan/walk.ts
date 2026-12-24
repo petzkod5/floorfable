@@ -12,7 +12,7 @@ export type IsWanted = (spot: Spot) => boolean;
 export const BODY_RADIUS = 0.18;
 export const EYE_HEIGHT = 1.6;
 export const HEAD_HEIGHT = 1.8;
-const LONGEST_HOP = 0.05;
+export const LONGEST_HOP = 0.05;
 const PASSES_PER_HOP = 3;
 const HEADINGS = 24;
 const GRID_STEPS = 20;
@@ -159,8 +159,11 @@ function gridOver(corners: Spot[]): Spot[] {
   );
 }
 
-export function isClear(spot: Spot, barriers: Barrier[]): boolean {
-  return barriers.every((barrier) => pushOut(spot, barrier) === spot);
+export function isClear(spot: Spot, barriers: Barrier[], leeway = 0): boolean {
+  return barriers.every((barrier) => {
+    const pushed = pushOut(spot, barrier);
+    return pushed === spot || distance(spot, pushed) < leeway;
+  });
 }
 
 export function forward(heading: number): Spot {

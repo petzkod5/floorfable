@@ -333,6 +333,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The camera from above asks the page for its size** (`Overview.tsx`), because the canvas still has the size of the small window when you come from the plan.
 - **The marker, the area in view and the names are moved without React** (`use-person.ts`), like the marks of the compass. They lie in layers of their own over the drawing, so 500 pieces aren't drawn again for each step.
 - **A place is only complete with its height,** or you couldn't tell someone on the stairs from someone under them.
+- **Coming back to a place may overlap a wall by up to one hop of walking** (`stay-or-step-aside.ts`). Someone stopped by a wall touches it, and in a tight corner walking itself leaves them up to 4 cm too close. Without the leeway, going to Model and back would move them.
+- **Furniture that loads after you came back leaves you alone if you have room to stand,** because you may well have stopped right beside it.
+- **Another home gets a new store for places** (`use-view-mode.ts`), and the old one isn't emptied. The old walker is still there for a moment and writes its place once more, which now goes nowhere.
+- **A kept place is found again by its storey** (`carry-place.ts`), not by its number in the list. Undoing a basement moves every floor above it down in the list, and can move the middle and the height of the house.
 - **Pressing the floor puts you there, but dragging walks you there.** With a walk to every press you'd get stuck at the first wall. Only the first spot is chosen freely, and it's always in the room you pressed.
 - **A walk that is stuck ends early** (`STUCK` in `walk-house.ts`). The pointer can be ten metres behind a wall, and every step of that way would search all walls and furniture again.
 - **The area in view ends where the roof does,** not at outer walls, because walls are sometimes wrongly marked as outer or inner. From outside, only what you see of the inside is lit.

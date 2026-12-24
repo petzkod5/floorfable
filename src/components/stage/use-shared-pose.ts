@@ -1,5 +1,5 @@
 import { invalidate, useFrame } from "@react-three/fiber";
-import { useEffectEvent, useLayoutEffect } from "react";
+import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import type { House } from "../../lib/house/house.ts";
@@ -23,8 +23,9 @@ type Walking = {
 
 const JUST_AFTER_WALKER = -0.9;
 
-export function useSharedPose(poses: PoseStore | undefined, walking: Walking): void {
+export function useSharedPose(poses: PoseStore | undefined, walking: Walking): RefObject<Point | null> {
   const { house, at, look, level, entry, onMoveTo, standNear } = walking;
+  const takenUp = useRef<Point>(null);
 
   const poseNow = (): Pose => ({
     ...at.current,
@@ -46,20 +47,21 @@ export function useSharedPose(poses: PoseStore | undefined, walking: Walking): v
     invalidate();
   });
 
-  const takeUp = useEffectEvent((kept: Pose) => {
-    follow(kept);
-    at.current = standNear(level.current, at.current);
-    entry.current.skip = true;
+  const takeUp = useEffectEvent((shared: PoseStore) => {
+    const kept = shared.placeIn(house);
+    if (kept) {
+      follow(kept);
+      at.current = standNear(level.current, at.current);
+      takenUp.current = at.current;
+      entry.current.skip = true;
+    }
   });
 
   useLayoutEffect(() => {
     if (!poses) {
       return;
     }
-    const kept = poses.get();
-    if (kept) {
-      takeUp(kept);
-    }
+    takeUp(poses);
     return poses.subscribe(() => {
       const pose = poses.get();
       if (pose) {
@@ -73,4 +75,6 @@ export function useSharedPose(poses: PoseStore | undefined, walking: Walking): v
       poses?.moveTo(house, poseNow());
     }
   }, JUST_AFTER_WALKER);
+
+  return takenUp;
 }

@@ -34,7 +34,7 @@ export function useSteering(board: RefObject<HTMLElement | null>, steering: Stee
 
   const press = useEffectEvent((event: PointerEvent) => {
     const { current } = board;
-    if (!current || held.current || event.button !== 0 || event.target === current) {
+    if (!current || held.current || !isPlainPress(event) || event.target === current) {
       return;
     }
     current.setPointerCapture(event.pointerId);
@@ -45,6 +45,11 @@ export function useSteering(board: RefObject<HTMLElement | null>, steering: Stee
     const { current } = board;
     const now = held.current;
     if (!current || now?.pointer !== event.pointerId) {
+      return;
+    }
+    if (event.buttons === 0) {
+      held.current = null;
+      current.releasePointerCapture(event.pointerId);
       return;
     }
     if (now.press && Math.hypot(event.clientX - now.press.x, event.clientY - now.press.y) > LONGEST_TAP) {
@@ -73,6 +78,10 @@ export function useSteering(board: RefObject<HTMLElement | null>, steering: Stee
     current?.addEventListener("lostpointercapture", (event) => letGo(event), { signal });
     return () => listeners.abort();
   }, [board]);
+}
+
+function isPlainPress({ button, ctrlKey }: PointerEvent): boolean {
+  return button === 0 && !ctrlKey;
 }
 
 function grab(steering: Steering, spot: Spot, { target, clientX: x, clientY: y }: PointerEvent): Omit<Held, "pointer"> {

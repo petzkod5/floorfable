@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { largestRoom } from "../../lib/house/level.ts";
 import { itemAt } from "../../lib/item-at.ts";
@@ -21,12 +21,13 @@ export type ViewModeControl = {
 export function useViewMode(home: Home, showFloor: (floor: number) => void): ViewModeControl {
   const [mode, setMode] = useState<ViewMode>("model");
   const [destination, setDestination] = useState<Destination | null>(null);
-  const poses = useMemo(() => createPoseStore(), []);
+  const [poses, setPoses] = useState(createPoseStore);
+  const forgetPlace = (): void => setPoses(createPoseStore());
 
   function lookFromAbove(): void {
     setMode("model");
     setDestination(null);
-    poses.clear();
+    forgetPlace();
   }
 
   function changeMode(next: ViewMode): void {
@@ -36,9 +37,9 @@ export function useViewMode(home: Home, showFloor: (floor: number) => void): Vie
       return;
     }
     const floor = home.shown ?? groundFloor(home);
-    const hasPlace = poses.get()?.floor === floor;
+    const hasPlace = poses.placeIn(home.house)?.floor === floor;
     if (!hasPlace || (next === "walk" && mode === "model")) {
-      poses.clear();
+      forgetPlace();
     }
     const room = next === "plan" && !hasPlace ? largestRoom(itemAt(home.house.levels, floor)) : null;
     goInside(next, floor, room);
@@ -46,7 +47,7 @@ export function useViewMode(home: Home, showFloor: (floor: number) => void): Vie
 
   function goToRoom({ floor, room }: Destination): void {
     if (mode === "model") {
-      poses.clear();
+      forgetPlace();
     }
     goInside(mode === "plan" ? "plan" : "walk", floor, room);
   }

@@ -1,3 +1,4 @@
+import { carryPlace } from "../../lib/house/carry-place.ts";
 import type { House } from "../../lib/house/house.ts";
 import { roomAt } from "../../lib/house/room-at.ts";
 import { itemAt } from "../../lib/item-at.ts";
@@ -7,8 +8,8 @@ export type Pose = Point & { heading: number; floor: number };
 export type SeenPose = Pose & { room: number | null };
 export type PoseStore = {
   get: () => SeenPose | null;
+  placeIn: (house: House) => Pose | null;
   moveTo: (house: House, pose: Pose) => void;
-  clear: () => void;
   subscribe: (listener: () => void) => () => void;
 };
 
@@ -17,7 +18,7 @@ export function createPoseStore(): PoseStore {
   let seenIn: House | null = null;
   const listeners = new Set<() => void>();
 
-  function change(next: SeenPose | null): void {
+  function change(next: SeenPose): void {
     now = next;
     for (const listener of listeners) {
       listener();
@@ -26,6 +27,7 @@ export function createPoseStore(): PoseStore {
 
   return {
     get: () => now,
+    placeIn: (house) => (now && seenIn ? carryPlace(now, seenIn, house) : null),
     moveTo: (house, pose) => {
       const isSameHouse = seenIn === house;
       if (now && isSameHouse && isSamePose(now, pose)) {
@@ -34,11 +36,6 @@ export function createPoseStore(): PoseStore {
       seenIn = house;
       const before = isSameHouse && now?.floor === pose.floor ? now.room : null;
       change({ ...pose, room: roomAt(itemAt(house.levels, pose.floor), pose, before) });
-    },
-    clear: () => {
-      if (now) {
-        change(null);
-      }
     },
     subscribe: (listener) => {
       listeners.add(listener);
