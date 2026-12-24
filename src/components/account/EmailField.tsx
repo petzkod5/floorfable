@@ -1,9 +1,9 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
 
-type EmailFieldProps = { value: string; onChange: (email: string) => void };
+type EmailFieldProps = { acceptsUsername?: boolean; value: string; onChange: (email: string) => void };
 
-export function EmailField({ value, onChange }: EmailFieldProps): ReactNode {
+export function EmailField({ acceptsUsername = false, value, onChange }: EmailFieldProps): ReactNode {
   const id = useId();
   return (
     <div className="field">
@@ -11,7 +11,8 @@ export function EmailField({ value, onChange }: EmailFieldProps): ReactNode {
       <div className="control">
         <input
           id={id}
-          type="email"
+          type={acceptsUsername ? "text" : "email"}
+          autoCapitalize="none"
           name="email"
           autoComplete="username"
           required

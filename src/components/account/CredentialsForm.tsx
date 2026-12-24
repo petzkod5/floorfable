@@ -8,6 +8,7 @@ import { SubmitButton } from "./SubmitButton.tsx";
 
 export type Credentials = { email: string; password: string };
 type CredentialsFormProps = {
+  acceptsUsername: boolean;
   isCreating: boolean;
   working: boolean;
   credentials: Credentials;
@@ -16,10 +17,14 @@ type CredentialsFormProps = {
 };
 
 export function CredentialsForm(props: CredentialsFormProps): ReactNode {
-  const { isCreating, working, credentials, onChange, onSubmit } = props;
+  const { acceptsUsername, isCreating, working, credentials, onChange, onSubmit } = props;
   return (
     <AccountForm onSubmit={onSubmit}>
-      <EmailField value={credentials.email} onChange={(email) => onChange({ ...credentials, email })} />
+      <EmailField
+        acceptsUsername={acceptsUsername}
+        value={credentials.email}
+        onChange={(email) => onChange({ ...credentials, email })}
+      />
       <PasswordField
         label="Password"
         isNew={isCreating}

@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. You start at the sign-in page. Drag the sample home to turn it, or open http://localhost:3000/sample to walk through it without an account. For everything else, create one, and find the link that confirms your email in the terminal. To read your own floor plans, give the app access to Claude and restart it:
+Open http://localhost:3000. You start at the sign-in page. Drag the sample home to turn it, or open http://localhost:3000/sample to walk through it without an account. For everything else, sign in as `dev` with the password `dev`, or create an account and find the link that confirms your email in the terminal. To read your own floor plans, give the app access to Claude and restart it:
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
@@ -79,6 +79,8 @@ Everything is kept in one SQLite file, `.data/floorfable.db`, which is created o
 ### Signing in
 
 [Better Auth](https://better-auth.com) handles sign-in. Signing up with an email and password sends a link to confirm the address, and you can't sign in until you've opened it. Open it in the browser you signed up in, or try to sign in first; anywhere else you're asked to choose a new password, in case someone else used your address. **Forgot password?** sends a link to choose a new one, which also signs you out everywhere. No email service is connected yet, so `npm run dev` prints these emails, links included, in the terminal.
+
+`npm run dev` also comes with a test account: type `dev` as the email and `dev` as the password. It only works in development, never with `npm start` or the Docker image. To do without it there too, put `FLOORFABLE_TEST_ACCOUNT=off` in `.env.local` and restart.
 
 You can also offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org). Each button appears once its keys are in `.env.local`; `.env.example` lists them. Tell each service to send people back to `http://localhost:3000/api/auth/callback/google`, ending in `github`, `apple` or `pocket-id` for the others. Apple only accepts a public https address, so it can't be tried on your own computer.
 

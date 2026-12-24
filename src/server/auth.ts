@@ -10,6 +10,7 @@ import { afterAuth, beforeAuth } from "./auth-guards.ts";
 import { advanced, emailAndPassword, emailVerification, tables } from "./auth-options.ts";
 import { db } from "./db.ts";
 import { findProviders, trustedOrigins } from "./providers.ts";
+import { prepareTestAccount } from "./test-account.ts";
 import { answerSignUpAgain, prepareConfirmation, sendConfirmation } from "./unconfirmed-accounts.ts";
 
 const auths = new WeakMap<DatabaseSync, Promise<Auth>>();
@@ -36,6 +37,7 @@ export async function currentUser(headers: Headers): Promise<User | null> {
 }
 
 async function createAuth(database: DatabaseSync): Promise<Auth> {
+  await prepareTestAccount(database);
   const providers = findProviders();
   const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
   for (const { social } of providers) {
