@@ -10,6 +10,7 @@ import { planPaintwork } from "../../lib/plan/paint/paintwork.ts";
 import { GLASS_THICKNESS, wallPieces } from "../../lib/plan/walls.ts";
 import type { WallPiece } from "../../lib/plan/walls.ts";
 import { withKeys } from "../../lib/with-keys.ts";
+import { WALL_OUTLINES_FIRST } from "./draw-order.ts";
 import { Touchable } from "./edit/Touchable.tsx";
 import type { Aiming } from "./edit/use-aiming.ts";
 import { paintWalls, targetAt } from "./paint-walls.ts";
@@ -28,7 +29,7 @@ type WallsProps = {
 
 export function Walls({ plan, storey, material, rise, coats, aiming }: WallsProps): ReactNode {
   const paintwork = useMemo(() => planPaintwork(plan, storey), [plan, storey]);
-  const { solid, shadow, panesByWall } = useRisingWalls(paintwork.walls, rise);
+  const { solid, shadow, outline, panesByWall } = useRisingWalls(paintwork.walls, rise);
   const { preview, pointAt } = aiming;
   useLayoutEffect(() => {
     paintWalls(solid, paintwork, coats, preview);
@@ -36,6 +37,7 @@ export function Walls({ plan, storey, material, rise, coats, aiming }: WallsProp
   }, [solid, paintwork, coats, preview]);
   return (
     <>
+      <mesh geometry={solid} material={outline} renderOrder={WALL_OUTLINES_FIRST} />
       <mesh geometry={solid} material={material} customDepthMaterial={shadow} castShadow receiveShadow />
       {pointAt && (
         <Touchable

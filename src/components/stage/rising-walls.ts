@@ -36,6 +36,17 @@ export function createRisenShadow(): MeshDepthMaterial {
   return shadow;
 }
 
+export function createRisenOutline(): MeshDepthMaterial {
+  const outline = new MeshDepthMaterial({
+    colorWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+  });
+  drawRisen(outline);
+  return outline;
+}
+
 export function layFlat(solid: BufferGeometry, walls: SolidWall[]): DrawRise {
   const places = placesInWave(walls.map(({ wall }) => wall));
   const cornersPerWall = countCornersPerWall(solid, walls);
