@@ -6,6 +6,13 @@ import type { ComponentType, ReactNode } from "react";
 import type { PrototypeName } from "./shared/prototype-list.ts";
 
 const SCREENS: Record<PrototypeName, ComponentType> = {
+  viewfinder: dynamic(
+    async () => {
+      const { Viewfinder } = await import("./viewfinder/Viewfinder.tsx");
+      return Viewfinder;
+    },
+    { ssr: false },
+  ),
   paper: dynamic(
     async () => {
       const { Paper } = await import("./paper/Paper.tsx");

@@ -1,0 +1,46 @@
+.viewfinder {
+  --back: #2b2e33;
+  --ink: #f3f4f5;
+  --soft: rgb(243 244 245 / 0.62);
+  --edge: rgb(255 255 255 / 0.1);
+  --glass: rgb(26 28 31 / 0.78);
+  --tungsten: #ffc77a;
+  --focus: #ffc77a;
+  --wheel: #ffc77a;
+  --hover: rgb(255 255 255 / 0.1);
+  --sheet: rgb(26 28 31 / 0.94);
+  --sheet-ink: #f3f4f5;
+  --sheet-hover: rgb(255 255 255 / 0.1);
+  --lift: 0 0 0 1px rgb(255 255 255 / 0.1), 0 16px 48px rgb(0 0 0 / 0.45);
+  --shadow: 0 0 1px rgb(0 0 0 / 0.7), 0 1px 5px rgb(0 0 0 / 0.65);
+  --in-hand-bottom: 72px;
+  --home-back: rgb(26 28 31 / 0.6);
+  --home-blur: blur(14px);
+  --face: var(--font-live-plan);
+  --label: #fff;
+  --label-back: rgb(26 28 31 / 0.74);
+  --label-hover: #f3f4f5;
+  --label-hover-ink: #1a1c1f;
+  --pad: rgb(26 28 31 / 0.7);
+  --pad-ink: #fff;
+  --track-line: rgb(255 255 255 / 0.18);
+  --track-path: rgb(255 255 255 / 0.6);
+  --track-sun: #ffc77a;
+  --track-moon: #98a2b8;
+  --paper: #1f2124;
+  --paper-shade: #3a3d42;
+  --mat-deep: #1a1c1f;
+  --ink-soft: #a9acb1;
+  --pencil: #ffc77a;
+}
+
+.bottom {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 30;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  transform: translateX(-50%);
+}

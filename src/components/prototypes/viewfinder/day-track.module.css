@@ -1,0 +1,67 @@
+.track {
+  position: relative;
+  height: var(--track-height, 44px);
+}
+
+.track svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.night {
+  fill: var(--track-night);
+}
+
+.horizon {
+  stroke: var(--track-line);
+  stroke-width: 1;
+}
+
+.path {
+  fill: none;
+  stroke: var(--track-path);
+  stroke-width: 1.5;
+}
+
+.sun {
+  position: absolute;
+  width: var(--sun-size, 14px);
+  height: var(--sun-size, 14px);
+  margin: calc(var(--sun-size, 14px) / -2);
+  border-radius: 50%;
+  background: var(--track-sun);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--track-sun) 25%, transparent);
+  pointer-events: none;
+}
+
+.sun[data-up="false"] {
+  background: var(--track-moon);
+  box-shadow: none;
+}
+
+.track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+.track input::-webkit-slider-thumb {
+  width: 1px;
+}
+
+.track input::-moz-range-thumb {
+  width: 1px;
+  border: 0;
+}
+
+.track:focus-within .sun {
+  outline: 2px solid currentcolor;
+  outline-offset: 3px;
+}

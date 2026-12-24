@@ -1,0 +1,145 @@
+.dock {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 4px;
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  background: var(--glass);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(24px) saturate(1.3);
+}
+
+.views {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 78px);
+  height: 100%;
+}
+
+.views::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 78px;
+  border-radius: 9px;
+  background: var(--ink);
+  transition: transform 0.35s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+
+.views[data-shown="model"]::before {
+  transform: translateX(78px);
+}
+
+.views[data-shown="walk"]::before {
+  transform: translateX(156px);
+}
+
+.views button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  color: var(--soft);
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.views button:hover {
+  color: var(--ink);
+}
+
+.views button[aria-pressed="true"] {
+  color: var(--back);
+}
+
+.rule {
+  width: 1px;
+  height: 18px;
+  margin: 0 5px;
+  background: var(--edge);
+}
+
+.dock .tool {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 100%;
+  border-radius: 9px;
+  color: var(--soft);
+}
+
+.dock .tool:hover,
+.dock .tool[aria-expanded="true"] {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--ink);
+}
+
+.dock .tool[aria-pressed="true"] {
+  color: var(--ink);
+}
+
+.dock .tool[aria-pressed="false"] {
+  opacity: 0.55;
+}
+
+.dock .tool[data-lit="true"] {
+  color: var(--tungsten);
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--back);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.tip kbd {
+  font: inherit;
+  opacity: 0.5;
+}
+
+.tool:is(:hover, :focus-visible):not([aria-expanded="true"]) .tip {
+  opacity: 1;
+}
+
+@media (max-width: 520px) {
+  .views {
+    grid-template-columns: repeat(3, 40px);
+  }
+
+  .views::before {
+    width: 40px;
+  }
+
+  .views[data-shown="model"]::before {
+    transform: translateX(40px);
+  }
+
+  .views[data-shown="walk"]::before {
+    transform: translateX(80px);
+  }
+
+  .views button {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .tip {
+    display: none;
+  }
+}
