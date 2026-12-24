@@ -1,9 +1,14 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
 
-type EmailFieldProps = { acceptsUsername?: boolean; value: string; onChange: (email: string) => void };
+type EmailFieldProps = {
+  acceptsUsername?: boolean;
+  value: string;
+  errorId: string | undefined;
+  onChange: (email: string) => void;
+};
 
-export function EmailField({ acceptsUsername = false, value, onChange }: EmailFieldProps): ReactNode {
+export function EmailField({ acceptsUsername = false, value, errorId, onChange }: EmailFieldProps): ReactNode {
   const id = useId();
   return (
     <div className="field">
@@ -15,7 +20,10 @@ export function EmailField({ acceptsUsername = false, value, onChange }: EmailFi
           autoCapitalize="none"
           name="email"
           autoComplete="username"
+          placeholder="you@example.com"
           required
+          aria-invalid={errorId !== undefined}
+          aria-describedby={errorId}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />

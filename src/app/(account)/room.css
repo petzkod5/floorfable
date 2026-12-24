@@ -1,0 +1,47 @@
+.account-page picture {
+  display: contents;
+}
+
+.room {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100lvh;
+  object-fit: cover;
+}
+
+video.room {
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+
+video.room[data-showing="true"] {
+  opacity: 1;
+}
+
+.pause-room {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--ink-soft);
+}
+
+.pause-room:hover {
+  color: var(--ink);
+}
+
+@media (max-aspect-ratio: 4/5), (max-width: 480px) {
+  .room {
+    object-position: 50% 0;
+  }
+}

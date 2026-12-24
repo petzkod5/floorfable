@@ -17,7 +17,6 @@ import { PhotoBooth } from "./photo/PhotoBooth.tsx";
 import type { Photo } from "./photo/use-photo.ts";
 import type { PoseStore } from "./pose-store.ts";
 import { Scene } from "./Scene.tsx";
-import type { Direction } from "./seen-from.ts";
 import { StageCanvas } from "./StageCanvas.tsx";
 import { StageOverlay } from "./StageOverlay.tsx";
 import { useFurniture } from "./use-furniture.ts";
@@ -33,7 +32,6 @@ type StageProps = {
   furnished: boolean;
   destination?: Destination | null;
   photo?: Photo;
-  seenFrom?: Direction;
   decorating?: Decorating;
   poses?: PoseStore;
   onChangeFloor?: (floor: number) => void;
@@ -71,7 +69,6 @@ export function Stage(props: StageProps): ReactNode {
           held={held}
           entry={entry}
           labels={labels}
-          seenFrom={props.seenFrom ?? null}
           coats={coats}
           editing={editing}
           poses={props.poses}

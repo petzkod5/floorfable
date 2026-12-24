@@ -1,136 +1,119 @@
-.account-frame {
+.account-page {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: minmax(24px, 1fr) auto minmax(64px, 1fr);
+  justify-items: center;
   min-height: 100dvh;
-  background: var(--sheet);
+  padding-inline: 16px;
+  background: #14110f;
 }
 
-.sample-home {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  overflow: hidden;
-  background: var(--graphite);
-}
-
-.sample-home canvas {
-  cursor: grab;
-}
-
-.sample-home canvas:active {
-  cursor: grabbing;
-}
-
-.sample-home .room-labels {
-  display: none;
-}
-
-.account-sheet {
+.account-pane {
+  grid-row: 2;
   display: grid;
-  align-content: safe center;
-  gap: 24px;
-  min-width: 0;
-  padding: 28px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  width: 100%;
+  max-width: 344px;
+  padding: 34px 32px 26px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--sheet);
+  box-shadow: 0 22px 60px rgb(0 0 0 / 0.5);
+  font-size: 15px;
 }
 
-.account-sheet :focus-visible {
-  outline-color: var(--accent);
-}
-
-.account-sheet h2 {
+.account-pane h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 4px;
   font-size: 22px;
-  line-height: 1.2;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
 }
 
-.account-lead {
-  margin-top: -16px;
+.account-pane h2 {
+  outline: 0;
+  font-size: 17px;
+  text-align: center;
+}
+
+.account-pane p {
+  color: var(--ink-soft);
+  font-size: 14px;
+  text-align: center;
   text-wrap: balance;
 }
 
-.account-sheet a,
-.account-sheet .link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font-size: inherit;
+.account-pane strong {
+  color: var(--ink);
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
 }
 
-.providers {
-  display: grid;
-  gap: 8px;
-}
-
-.providers button {
-  display: grid;
-  grid-template-columns: 20px 1fr 20px;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--edge);
-  border-radius: 9px;
-  background: var(--fill);
-  font-weight: 550;
-}
-
-.providers button:hover:enabled {
-  border-color: var(--ink);
-}
-
-.providers button:disabled {
-  cursor: progress;
-  opacity: 0.75;
-}
-
-.providers svg {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.or {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 12px;
-  color: var(--ink-soft);
+.account-pane :is(a, .link) {
+  padding: 0;
+  color: var(--ink);
   font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgb(243 244 245 / 0.4);
+  text-underline-offset: 3px;
 }
 
-.or::before,
-.or::after {
-  height: 1px;
-  background: var(--edge);
-  content: "";
+.account-pane :is(a, .link):hover {
+  text-decoration-color: currentcolor;
+}
+
+.account-pane :focus-visible {
+  outline-width: 2px;
+}
+
+.account-pane header,
+.account-message {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.account-pane .account-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 20px;
+  margin-top: 6px;
+}
+
+.account-pane .account-error {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--problem);
+  color: var(--ink);
 }
 
 .account-form {
   display: grid;
-  gap: 14px;
-}
-
-.field {
-  display: grid;
-  gap: 4px;
-}
-
-.field label {
-  font-size: 14px;
-  font-weight: 600;
+  gap: 18px;
 }
 
 .label-row {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
   justify-content: space-between;
-  font-size: 14px;
+  gap: 0 12px;
 }
 
-.label-row span {
+.account-form :is(label, .label-row span) {
   color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.account-form label {
+  font-weight: 500;
 }
 
 .control {
@@ -139,21 +122,49 @@
 
 .control input {
   width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--edge);
-  border-radius: 9px;
-  background: var(--fill);
-  color: inherit;
+  height: 42px;
+  padding: 0 1px;
+  border: 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.4);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
   font: inherit;
-}
-
-.control input:focus-visible {
-  outline-offset: 0;
+  transition: border-color 0.15s;
 }
 
 .control:has(.reveal) input {
-  padding-right: 48px;
+  padding-right: 44px;
+}
+
+.control input::placeholder {
+  color: rgb(243 244 245 / 0.56);
+  opacity: 1;
+}
+
+.control input:hover {
+  border-color: var(--ink-soft);
+}
+
+.control input[aria-invalid="true"] {
+  border-color: var(--wall);
+}
+
+.control input:focus-visible {
+  border-color: var(--accent);
+  outline: 0;
+  box-shadow: 0 1px 0 var(--accent);
+}
+
+.control input:autofill {
+  box-shadow: inset 0 0 0 50px var(--sheet);
+  -webkit-text-fill-color: var(--ink);
+}
+
+.control input:autofill:focus-visible {
+  box-shadow:
+    0 1px 0 var(--accent),
+    inset 0 0 0 50px var(--sheet);
 }
 
 .control input::-ms-reveal,
@@ -163,23 +174,23 @@
 
 .reveal {
   position: absolute;
-  inset: 4px 4px 4px auto;
+  inset: 3px 0 3px auto;
   display: grid;
   place-items: center;
   width: 36px;
+  padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   background: none;
   color: var(--ink-soft);
 }
 
 .reveal:hover {
-  background: var(--fill);
   color: var(--ink);
 }
 
 .reveal:focus-visible {
-  outline-offset: 0;
+  outline-offset: -2px;
 }
 
 .account-form .primary {
@@ -187,43 +198,94 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
+  min-height: 42px;
+  background: var(--ink);
+  font-size: 15px;
+  transition: background 0.15s;
 }
 
-.account-form .primary:disabled {
-  background: var(--fill);
+.account-form .primary:hover {
+  background: #fff;
+}
+
+.account-form .primary[aria-disabled="true"] {
+  background: var(--ink-soft);
   cursor: progress;
 }
 
+.link[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
 .spinner {
-  width: 18px;
-  height: 18px;
-  border: 2.5px solid rgb(26 28 31 / 0.3);
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgb(26 28 31 / 0.3);
   border-top-color: var(--ink-dark);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
 
-.account-error {
-  padding: 10px 12px;
-  border-left: 4px solid var(--wall);
-  background: var(--problem);
-  font-size: 14px;
-}
-
-.account-sheet header,
-.account-message {
-  display: grid;
-  gap: 14px;
-}
-
-.account-message strong {
-  overflow-wrap: anywhere;
-}
-
-.account-links {
+.account-pane .or {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.or::before,
+.or::after {
+  flex: 1;
+  height: 1px;
+  background: var(--edge);
+  content: "";
+}
+
+.providers {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.providers button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 8px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--fill);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+
+.providers button:hover:enabled {
+  background: var(--fill-strong);
+}
+
+.providers button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.providers button:not(:only-child) span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.providers svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 
 @keyframes spin {
@@ -232,35 +294,32 @@
   }
 }
 
+@media (max-width: 600px), (pointer: coarse) {
+  .account-pane {
+    gap: 16px;
+    max-width: 326px;
+    padding: 26px 24px 22px;
+  }
+
+  .control input {
+    height: 46px;
+    font-size: 16px;
+  }
+
+  .account-form .primary,
+  .providers button {
+    min-height: 46px;
+  }
+}
+
+@media (max-height: 560px) {
+  .account-page {
+    grid-template-rows: 24px auto 64px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spinner {
-    animation-duration: 2s;
-  }
-}
-
-@media (max-width: 900px) {
-  .account-frame {
-    grid-template-columns: minmax(0, 1fr) 348px;
-  }
-
-  .account-sheet {
-    padding: 24px;
-  }
-}
-
-@media (max-width: 640px) {
-  .account-frame {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 300px auto;
-  }
-
-  .sample-home {
-    position: relative;
-    height: auto;
-  }
-
-  .account-sheet {
-    align-content: start;
-    padding: 26px 20px 30px;
+    animation: none;
   }
 }

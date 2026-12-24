@@ -53,7 +53,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The studio starts afresh for each person** (`src/components/studio/StudioFrame.tsx`). Following a link to the same page brings the new person's details to the plan the last one had open. It sits in the page, not the layout, because Next.js keeps a layout as it was.
 - **Signing out loads the sign-in page afresh,** so nothing of the last person is left in the browser's memory for the Back button to show.
 - **The page policy in `next.config.ts` leaves out `/api`,** because headers set there replace a route's own, and saved pictures have a stricter one.
-- **The home on the sign-in page has no furniture or labels.** It opens faster, and the labels would compete with the form.
+- **The room behind the account pages is in their shared layout** (`src/components/account/AccountFrame.tsx`). Next.js keeps it while the page inside changes, so the film plays on and isn't loaded again.
+- **Narrow windows always get the tall film,** whatever their height. On some phones the keyboard makes the window shorter, and the film would otherwise change while someone types.
+- **The films are kept by browsers for a week** (`next.config.ts`). Files in `public/` are otherwise asked for again on every visit. A new film needs a new file name, or some people see the old one for a week.
+- **The button of a form that is being sent isn't `disabled`,** only marked as such. A disabled button loses the focus, and then someone with a keyboard or a screen reader has to find their place again.
 
 ## Building the model
 

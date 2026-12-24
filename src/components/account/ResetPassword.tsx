@@ -8,6 +8,7 @@ import { explainErrorCode } from "../../lib/auth-messages.ts";
 import { AccountForm } from "./AccountForm.tsx";
 import { authClient } from "./auth-client.ts";
 import { AuthProblem } from "./AuthProblem.tsx";
+import { FocusedHeading } from "./FocusedHeading.tsx";
 import { PasswordField } from "./PasswordField.tsx";
 import { SubmitButton } from "./SubmitButton.tsx";
 import { useAuthAttempt } from "./use-auth-attempt.ts";
@@ -15,7 +16,7 @@ import { useAuthAttempt } from "./use-auth-attempt.ts";
 export function ResetPassword({ token }: { token: string | null }): ReactNode {
   const [password, setPassword] = useState("");
   const [isDone, setIsDone] = useState(false);
-  const { working, problem, attempt } = useAuthAttempt();
+  const { working, problem, problemId, errorIdFor, attempt } = useAuthAttempt();
 
   if (token === null) {
     return (
@@ -30,7 +31,7 @@ export function ResetPassword({ token }: { token: string | null }): ReactNode {
   if (isDone) {
     return (
       <div className="account-message" role="status">
-        <h2>Password changed</h2>
+        <FocusedHeading>Password changed</FocusedHeading>
         <p>You&apos;ve been signed out everywhere. Sign in with your new password.</p>
         <Link href="/login">Sign in</Link>
       </div>
@@ -47,9 +48,15 @@ export function ResetPassword({ token }: { token: string | null }): ReactNode {
   return (
     <>
       <h2>Set a new password</h2>
-      <AuthProblem problem={problem} />
+      <AuthProblem id={problemId} problem={problem} />
       <AccountForm onSubmit={submit}>
-        <PasswordField label="New password" isNew value={password} onChange={setPassword} />
+        <PasswordField
+          label="New password"
+          isNew
+          value={password}
+          errorId={errorIdFor("password")}
+          onChange={setPassword}
+        />
         <SubmitButton label="Change password" working={working} />
       </AccountForm>
       <p>

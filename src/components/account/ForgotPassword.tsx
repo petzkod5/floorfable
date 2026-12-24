@@ -16,7 +16,7 @@ import { useAuthAttempt } from "./use-auth-attempt.ts";
 export function ForgotPassword(): ReactNode {
   const [email, setEmail] = useState("");
   const [isSent, setIsSent] = useState(false);
-  const { working, problem, attempt } = useAuthAttempt();
+  const { working, problem, problemId, errorIdFor, attempt } = useAuthAttempt();
   const askForLink: AuthCall = async () =>
     authClient.requestPasswordReset({ email: email.trim(), redirectTo: "/reset-password" });
 
@@ -39,9 +39,9 @@ export function ForgotPassword(): ReactNode {
         <h2>Forgot your password?</h2>
         <p>Enter your email and we&apos;ll send a link to set a new one.</p>
       </header>
-      <AuthProblem problem={problem} />
+      <AuthProblem id={problemId} problem={problem} />
       <AccountForm onSubmit={submit}>
-        <EmailField value={email} onChange={setEmail} />
+        <EmailField value={email} errorId={errorIdFor("email")} onChange={setEmail} />
         <SubmitButton label="Send the link" working={working} />
       </AccountForm>
       <p>

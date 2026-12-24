@@ -8,11 +8,11 @@ type PasswordFieldProps = {
   label: string;
   isNew: boolean;
   value: string;
+  errorId: string | undefined;
   onChange: (password: string) => void;
-  aside?: ReactNode;
 };
 
-export function PasswordField({ label, isNew, value, onChange, aside }: PasswordFieldProps): ReactNode {
+export function PasswordField({ label, isNew, value, errorId, onChange }: PasswordFieldProps): ReactNode {
   const id = useId();
   const ruleId = useId();
   const [isShown, setIsShown] = useState(false);
@@ -20,7 +20,7 @@ export function PasswordField({ label, isNew, value, onChange, aside }: Password
     <div className="field">
       <div className="label-row">
         <label htmlFor={id}>{label}</label>
-        {isNew ? <span id={ruleId}>At least {MIN_PASSWORD} characters</span> : aside}
+        {isNew && <span id={ruleId}>At least {MIN_PASSWORD} characters</span>}
       </div>
       <div className="control">
         <input
@@ -28,10 +28,12 @@ export function PasswordField({ label, isNew, value, onChange, aside }: Password
           type={isShown ? "text" : "password"}
           name="password"
           autoComplete={isNew ? "new-password" : "current-password"}
+          placeholder={isNew ? undefined : "Your password"}
           required
           minLength={isNew ? MIN_PASSWORD : undefined}
           maxLength={MAX_PASSWORD}
-          aria-describedby={isNew ? ruleId : undefined}
+          aria-invalid={errorId !== undefined}
+          aria-describedby={isNew ? listIds(ruleId, errorId) : errorId}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
@@ -47,4 +49,8 @@ export function PasswordField({ label, isNew, value, onChange, aside }: Password
       </div>
     </div>
   );
+}
+
+function listIds(...ids: (string | undefined)[]): string {
+  return ids.filter((id) => id !== undefined).join(" ");
 }
