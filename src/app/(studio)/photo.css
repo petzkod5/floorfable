@@ -1,6 +1,6 @@
 .photo-buttons {
   position: absolute;
-  top: 78px;
+  top: 134px;
   right: 20px;
   z-index: 20;
   display: grid;
@@ -153,5 +153,12 @@
 @media (max-width: 860px) {
   .photo-buttons {
     inset: 12px 12px auto auto;
+    grid-auto-flow: column;
+  }
+}
+
+@media (max-width: 600px) {
+  .photo-buttons {
+    inset: 68px auto auto 12px;
   }
 }

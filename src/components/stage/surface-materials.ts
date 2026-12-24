@@ -54,7 +54,7 @@ export function makeSurfaceMaterials(kinds: RoomKind[]): SurfaceMaterials {
 
   const floorNames = [...new Set(kinds.map((kind) => floorFor(kind)))];
   const floors = floorNames.map((name) => cover(name, SURFACES[name].plain, { side: DoubleSide }));
-  const ceiling = cover("plaster", SURFACES.plaster.plain, { side: FrontSide });
+  const ceiling = cover("plaster", WHITE, { side: FrontSide, vertexColors: true });
   const walls = cover("plaster", WHITE, { vertexColors: true, shadowSide: DoubleSide });
   drawRisen(walls.material);
   const coverings = [...floors, ceiling, walls];

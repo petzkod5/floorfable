@@ -2,22 +2,25 @@
 
 import { Canvas, invalidate } from "@react-three/fiber";
 import type { RootState } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { Arrangement } from "../../lib/arrangement.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { SunSettings } from "../../lib/sun.ts";
+import { UNDECORATED } from "./edit/editing.ts";
+import type { Decorating, Editing } from "./edit/editing.ts";
+import { useChoice } from "./edit/use-choice.ts";
 import { onTheGround } from "./entry.ts";
 import { PhotoBooth } from "./photo/PhotoBooth.tsx";
 import { usePhoto } from "./photo/use-photo.ts";
-import { RoomLabels } from "./RoomLabels.tsx";
 import { Scene } from "./Scene.tsx";
 import { FROM_ABOVE } from "./seen-from.ts";
 import type { Direction } from "./seen-from.ts";
-import { TouchPad } from "./TouchPad.tsx";
+import { StageOverlay } from "./StageOverlay.tsx";
 import { useFurniture } from "./use-furniture.ts";
+import { useRedrawOnResume } from "./use-redraw-on-resume.ts";
 import type { ViewMode } from "./view-mode.ts";
 import type { WalkAction } from "./walk-actions.ts";
 
@@ -30,6 +33,7 @@ type StageProps = {
   furnished: boolean;
   canTakePhotos?: boolean;
   seenFrom?: Direction;
+  decorating?: Decorating;
   onLeaveWalk?: () => void;
 };
 
@@ -37,7 +41,7 @@ const SMALLEST_STAGE = 4;
 
 export function Stage(props: StageProps): ReactNode {
   const { plan, arrangement = null, mode, units, sun, furnished, onLeaveWalk } = props;
-  const { canTakePhotos = false, seenFrom = FROM_ABOVE } = props;
+  const { canTakePhotos = false, seenFrom = FROM_ABOVE, decorating = UNDECORATED } = props;
   const size = Math.max(plan.width, plan.depth, SMALLEST_STAGE);
   const walking = mode === "walk";
   const held = useRef(new Set<WalkAction>());
@@ -47,19 +51,9 @@ export function Stage(props: StageProps): ReactNode {
   const live = useRef<RootState>(null);
   const photo = usePhoto(live, plan);
   const isPaused = photo.state.step !== "waiting";
+  const editing = useChoice(isPaused ? null : decorating.editor);
 
-  useEffect(() => {
-    if (!isPaused) {
-      invalidate();
-    }
-  }, [isPaused]);
-
-  function leaveWalk(): void {
-    if (!isPaused) {
-      onLeaveWalk?.();
-    }
-  }
-
+  useRedrawOnResume(isPaused);
   return (
     <>
       <Canvas
@@ -84,11 +78,34 @@ export function Stage(props: StageProps): ReactNode {
           entry={entry}
           labels={labels}
           seenFrom={seenFrom}
-          onLeaveWalk={leaveWalk}
+          coats={decorating.coats}
+          editing={editing}
+          onLeaveWalk={isPaused ? stay : () => stepBack(editing, onLeaveWalk)}
         />
       </Canvas>
-      {walking ? <TouchPad held={held} entry={entry} /> : <RoomLabels ref={labels} rooms={plan.rooms} units={units} />}
+      <StageOverlay
+        plan={plan}
+        units={units}
+        walking={walking}
+        held={held}
+        entry={entry}
+        labels={labels}
+        coats={decorating.coats}
+        editing={editing}
+      />
       {canTakePhotos && <PhotoBooth photo={photo} />}
     </>
   );
+}
+
+function stay(): void {
+  invalidate();
+}
+
+function stepBack(editing: Editing | null, onLeaveWalk?: () => void): void {
+  if (editing?.editor.paint) {
+    editing.editor.onPutAway();
+  } else {
+    onLeaveWalk?.();
+  }
 }

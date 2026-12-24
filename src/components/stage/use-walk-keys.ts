@@ -1,5 +1,5 @@
 import { invalidate } from "@react-three/fiber";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 import type { EntryRef } from "./entry.ts";
 import type { HeldActions, WalkAction } from "./walk-actions.ts";
@@ -18,6 +18,8 @@ const KEY_ACTIONS = new Map<string, WalkAction>([
 ]);
 
 export function useWalkKeys(held: HeldActions, entry: EntryRef, onLeave: () => void): void {
+  const leave = useEffectEvent(onLeave);
+
   useEffect(() => {
     const actions = held.current;
     const listeners = new AbortController();
@@ -25,7 +27,7 @@ export function useWalkKeys(held: HeldActions, entry: EntryRef, onLeave: () => v
 
     const press = (event: KeyboardEvent): void => {
       if (event.key === "Escape") {
-        freeMouseOr(onLeave);
+        freeMouseOr(leave);
         return;
       }
       const action = KEY_ACTIONS.get(event.code);
@@ -54,7 +56,7 @@ export function useWalkKeys(held: HeldActions, entry: EntryRef, onLeave: () => v
       actions.clear();
       listeners.abort();
     };
-  }, [held, entry, onLeave]);
+  }, [held, entry]);
 }
 
 function freeMouseOr(leave: () => void): void {

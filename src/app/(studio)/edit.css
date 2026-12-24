@@ -1,0 +1,253 @@
+.popover-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  container-type: size;
+  pointer-events: none;
+}
+
+.popover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1px rgb(18 48 42 / 0.08),
+    0 2px 6px rgb(12 34 29 / 0.16),
+    0 16px 40px rgb(12 34 29 / 0.32);
+  transform-origin: 0 0;
+  animation: appear 0.14s ease-out;
+  pointer-events: auto;
+}
+
+.popover:focus {
+  outline: none;
+}
+
+.popover.centered {
+  top: 50%;
+  left: 50%;
+  transform-origin: 50% 50%;
+  translate: -50% -50%;
+}
+
+.popover h2 {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+@keyframes appear {
+  from {
+    scale: 0.94;
+    opacity: 0;
+  }
+}
+
+.action-menu {
+  display: grid;
+  min-width: 232px;
+}
+
+.action-menu header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 12px;
+  margin-bottom: 6px;
+  padding: 6px 10px 12px;
+  border-bottom: 1px solid var(--paper-shade);
+}
+
+.action-menu .color-chip {
+  grid-row: span 2;
+  width: 36px;
+  height: 36px;
+}
+
+.action-menu p {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.action-menu button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+}
+
+.action-menu button:hover,
+.action-menu button:focus-visible {
+  background: var(--paper-shade);
+}
+
+.action-menu button > svg {
+  color: var(--ink-soft);
+  rotate: -90deg;
+}
+
+.action-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--pencil);
+}
+
+.wheel-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-content: center;
+  background: radial-gradient(circle, rgb(8 24 20 / 0.45) 150px, transparent 460px);
+  pointer-events: none;
+  animation: fade-in 0.12s ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.action-wheel {
+  position: relative;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: rgb(12 38 32 / 0.8);
+  box-shadow:
+    inset 0 0 0 1px rgb(247 249 246 / 0.14),
+    0 24px 64px rgb(8 24 20 / 0.45);
+  color: var(--paper);
+  backdrop-filter: blur(14px);
+  animation: appear 0.16s ease-out;
+}
+
+.wheel-ticks {
+  fill: none;
+  stroke: var(--mat-line);
+  stroke-dasharray: 1 9;
+  stroke-width: 6;
+}
+
+.wheel-track {
+  fill: none;
+  stroke: rgb(247 249 246 / 0.05);
+}
+
+.wheel-wedge {
+  fill: #2f5a50;
+  stroke: #2f5a50;
+  stroke-linejoin: round;
+  stroke-width: 8;
+  transition:
+    fill 0.1s,
+    stroke 0.1s;
+}
+
+.wheel-wedge.chosen {
+  fill: var(--pencil);
+  stroke: var(--pencil);
+}
+
+.wheel-center {
+  fill: #0c2620;
+  stroke: rgb(247 249 246 / 0.16);
+  stroke-width: 1;
+}
+
+.wheel-needle {
+  fill: var(--pencil);
+}
+
+.wheel-action {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-weight: 650;
+  transition: color 0.1s;
+}
+
+.wheel-action svg {
+  width: 32px;
+  height: 32px;
+}
+
+.wheel-action.chosen {
+  color: var(--ink);
+}
+
+.wheel-hub {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  margin: auto;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.wheel-key {
+  position: absolute;
+  top: calc(50% + 166px);
+  left: 50%;
+  padding: 5px 12px 5px 6px;
+  border-radius: 8px;
+  background: rgb(12 38 32 / 0.8);
+  color: var(--paper);
+  font-size: 14px;
+  translate: -50%;
+  white-space: nowrap;
+}
+
+.wheel-key kbd {
+  display: inline-block;
+  min-width: 24px;
+  margin-right: 4px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  text-align: center;
+}
+
+.crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 20;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1.5px rgb(18 48 42 / 0.7),
+    inset 0 0 0 1px rgb(18 48 42 / 0.35);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popover,
+  .wheel-layer,
+  .action-wheel {
+    animation: none;
+  }
+}

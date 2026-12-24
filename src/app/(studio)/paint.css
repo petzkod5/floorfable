@@ -1,0 +1,120 @@
+.color-chip {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(18 48 42 / 0.25);
+}
+
+.color-chip.bare,
+.paint-color.bare {
+  background: linear-gradient(135deg, transparent 47.5%, var(--wall) 47.5% 52.5%, transparent 52.5%), #fff;
+}
+
+.paint-picker {
+  display: grid;
+  gap: 14px;
+  width: 260px;
+  padding: 10px;
+}
+
+.paint-picker header {
+  display: grid;
+}
+
+.paint-picker p {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.paint-colors {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.paint-color {
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgb(18 48 42 / 0.18);
+  transition: scale 0.12s;
+}
+
+.paint-color:hover {
+  scale: 1.08;
+}
+
+.paint-color[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.paint-color:focus-visible {
+  outline: 3px solid var(--pencil);
+  outline-offset: 2px;
+}
+
+.paint-mix {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--paper-shade);
+  cursor: pointer;
+}
+
+.paint-mix input {
+  width: 56px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.paint-in-hand {
+  position: absolute;
+  bottom: 132px;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 8px 28px rgb(12 34 29 / 0.3);
+  translate: -50%;
+  white-space: nowrap;
+}
+
+.paint-in-hand > * {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+}
+
+.paint-in-hand > :first-child {
+  font-weight: 650;
+}
+
+.paint-in-hand button:hover:enabled {
+  background: var(--paper-shade);
+}
+
+.paint-in-hand button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+@media (max-width: 600px) {
+  .paint-in-hand {
+    bottom: 140px;
+  }
+}

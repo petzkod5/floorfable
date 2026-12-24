@@ -43,7 +43,8 @@ export function useFables({ user, homes, settings, onRestore }: FablesOptions): 
       const plan = buildPlan(raw);
       signal.throwIfAborted();
       onRestore(fable.settings);
-      return { title, width, height, raw, plan, arrangement, uploadedPicture, saved: { id, ownerId } };
+      const { paint } = fable.settings;
+      return { title, width, height, raw, plan, arrangement, paint, uploadedPicture, saved: { id, ownerId } };
     });
   }
 

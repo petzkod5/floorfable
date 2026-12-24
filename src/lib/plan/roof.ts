@@ -26,6 +26,10 @@ export function findRoof(plan: Plan): Slab[] {
   });
 }
 
+export function isUnderRoof({ x, z }: Spot, roof: Slab[]): boolean {
+  return roof.some((slab) => x >= slab.x && x <= slab.x + slab.width && z >= slab.z && z <= slab.z + slab.depth);
+}
+
 function makeGrid(plan: Plan): Grid {
   const bounds = boundsOf(plan.walls.flatMap(({ start, end }) => [start, end]));
   const left = bounds.left - CELL * PADDING_CELLS;

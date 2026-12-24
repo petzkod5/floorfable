@@ -43,7 +43,7 @@ export function SaveFable({ title, isSaved, isFull, busy, onRename, onSave }: Sa
           You&apos;ve used all {MAX_FABLES} Fables. Delete one first to save {isSaved ? "a copy" : "this one"}.
         </p>
       )}
-      <p>Saves the plan, its furniture, the name and your settings: units, and the sun.</p>
+      <p>Saves the plan, its furniture and paint, the name and your settings: units, and the sun.</p>
     </div>
   );
 }

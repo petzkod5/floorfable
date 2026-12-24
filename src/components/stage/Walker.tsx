@@ -7,6 +7,8 @@ import type { Spot } from "../../lib/plan/geometry.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import { surroundingsOf } from "../../lib/plan/surroundings.ts";
 import { EYE_HEIGHT, step } from "../../lib/plan/walk.ts";
+import type { Paint } from "./edit/editing.ts";
+import { useMouseBack } from "./edit/use-mouse-back.ts";
 import type { EntryRef } from "./entry.ts";
 import type { Look } from "./look.ts";
 import { useDragToLook } from "./use-drag-to-look.ts";
@@ -23,12 +25,13 @@ type WalkerProps = {
   furniture: FurnitureState;
   held: HeldActions;
   entry: EntryRef;
+  paint: Paint | null;
   onLeave: () => void;
 };
 
 const BEFORE_OTHERS = -1;
 
-export function Walker({ plan, furniture, held, entry, onLeave }: WalkerProps): ReactNode {
+export function Walker({ plan, furniture, held, entry, paint, onLeave }: WalkerProps): ReactNode {
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
   const surroundings = useMemo(() => surroundingsOf(plan, furniture.pieces), [plan, furniture.pieces]);
@@ -42,6 +45,7 @@ export function Walker({ plan, furniture, held, entry, onLeave }: WalkerProps): 
   useWalkKeys(held, entry, onLeave);
   useDragToLook(canvas, look, entry);
   useMouseLook(canvas, look);
+  useMouseBack(canvas, paint);
 
   useFrame((_, delta) => {
     if (fly(delta)) {

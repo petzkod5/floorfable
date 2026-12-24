@@ -1,6 +1,7 @@
 import type { Arrangement } from "../../lib/arrangement.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
 import type { Plan } from "../../lib/plan/model.ts";
+import type { Coat } from "../../lib/plan/paint/coats.ts";
 import type { RawPlan } from "../../lib/plan/schema.ts";
 import { SAMPLE_IMAGE, samplePlan } from "../../lib/sample.ts";
 
@@ -12,6 +13,7 @@ export type Home = {
   raw: RawPlan;
   plan: Plan;
   arrangement: Arrangement | null;
+  paint: Coat[];
   uploadedPicture: Blob | null;
   saved: SavedFable | null;
 };
@@ -29,6 +31,7 @@ export function createSampleHome(): Home {
     raw: samplePlan,
     plan: buildPlan(samplePlan),
     arrangement: null,
+    paint: [],
     uploadedPicture: null,
     saved: null,
   };

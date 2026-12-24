@@ -46,7 +46,7 @@ export function isHeldBy(canvas: HTMLCanvasElement): boolean {
   return document.pointerLockElement === canvas;
 }
 
-async function holdMouse(canvas: HTMLCanvasElement, leaving: AbortSignal): Promise<void> {
+export async function holdMouse(canvas: HTMLCanvasElement, leaving: AbortSignal): Promise<void> {
   const answer = letGoIfLeft(canvas, leaving);
   try {
     await canvas.requestPointerLock();

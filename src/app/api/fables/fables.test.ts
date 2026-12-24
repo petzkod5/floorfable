@@ -57,6 +57,16 @@ describe("saving and opening Fables", () => {
     expect(new Uint8Array(await image.arrayBuffer())).toStrictEqual(await readSample());
   });
 
+  it("keeps the paint on the walls, and opens Fables saved before there was any", async () => {
+    const person = await newUser("painter@example.com");
+    const paint = [{ x: 1.5, z: -2, color: "#24385e" }];
+    const painted = await save(person, { settings: { ...settings, paint } });
+    const older = await save(person);
+
+    await expect(open(person, painted)).resolves.toMatchObject({ settings: { paint } });
+    await expect(open(person, older)).resolves.toMatchObject({ settings: { paint: [] } });
+  });
+
   it("changes the name and settings, and moves the Fable to the top", async () => {
     const person = await newUser("editor@example.com");
     const id = await save(person, { title: "First" });

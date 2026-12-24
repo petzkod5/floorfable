@@ -1,0 +1,32 @@
+import { Color } from "three";
+
+import { colorAt, isSameSpot } from "../../../lib/plan/paint/coats.ts";
+import type { Coat, PaintColor, PaintSpot, PaintTarget } from "../../../lib/plan/paint/coats.ts";
+import { FOAM, HIGHLIGHT } from "../stage-colors.ts";
+import type { Choice, Editing, Paint } from "./editing.ts";
+
+export type Preview = { at: PaintSpot; color: PaintColor; strength: number };
+
+const TRYING = 1;
+const IN_HAND = 0.55;
+const HIGHLIGHTED = 0.5;
+
+export function findPreview({ choice, editor }: Editing, aimed: PaintTarget | null): Preview | null {
+  const target = choice ? choice.target : aimed;
+  if (!target) {
+    return null;
+  }
+  const paint = choice ? paintTried(choice) : editor.paint;
+  return paint
+    ? { at: target.at, color: paint.color, strength: choice ? TRYING : IN_HAND }
+    : { at: target.at, color: HIGHLIGHT, strength: HIGHLIGHTED };
+}
+
+export function mixPaint(at: PaintSpot, coats: Coat[], preview: Preview | null): Color {
+  const color = new Color(colorAt(coats, at) ?? FOAM);
+  return preview && isSameSpot(preview.at, at) ? color.lerp(new Color(preview.color ?? FOAM), preview.strength) : color;
+}
+
+function paintTried(choice: Choice): Paint | null {
+  return choice.step === "colors" ? choice.trying : null;
+}

@@ -2,8 +2,8 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, Color } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import type { Wall } from "../../lib/plan/model.ts";
-import { pointOnWall, WALL_HEIGHT, wallPieces } from "../../lib/plan/walls.ts";
-import type { WallPiece } from "../../lib/plan/walls.ts";
+import { pointOnWall, WALL_HEIGHT } from "../../lib/plan/walls.ts";
+import type { SolidWall, WallPiece } from "../../lib/plan/walls.ts";
 import { CUT_EDGE, FOAM } from "./stage-colors.ts";
 
 type Placement = { position: [x: number, y: number, z: number]; angle: number };
@@ -20,12 +20,8 @@ export function placePiece(wall: Wall, { from, to, bottom, top }: WallPiece): Pl
   };
 }
 
-export function solidWalls(walls: Wall[]): BufferGeometry {
-  const blocks = walls.flatMap((wall) =>
-    wallPieces(wall)
-      .filter(({ material }) => material === "wall")
-      .map((piece) => solidBlock(wall, piece)),
-  );
+export function solidWalls(walls: SolidWall[]): BufferGeometry {
+  const blocks = walls.flatMap(({ wall, blocks: pieces }) => pieces.map((piece) => solidBlock(wall, piece)));
   if (blocks.length === 0) {
     return new BufferGeometry();
   }

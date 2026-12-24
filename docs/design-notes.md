@@ -127,6 +127,29 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Browsers use Esc to give the mouse back** and mostly keep that key press to themselves. If one passes it on, it still doesn't end the walk.
 - **A browser may refuse the mouse,** for instance right after Esc. Dragging still works then.
 
+## Painting the walls
+
+- **You paint one side of a wall, up to where another wall meets it** (`src/lib/plan/paint/stretches.ts`). One wall of a plan often borders several rooms, and each room gets its own colour. Walls are cut into more blocks there, so a colour ends inside the wall that stands in the way.
+- **Walls traced in pieces are painted as one** when nothing stands between them (`surfaces.ts`). Their ends overlap, and two colours in the same place would flicker. For the same reason the end of a wall that shows at a corner takes the colour of the side it lies in.
+- **The outside can't be painted.** A side counts as inside if most of what's just in front of it is under the roof, because walls are sometimes wrongly marked as outer or inner.
+- **Each opening has one frame** (`frames.ts`): every side that faces into it, sill included. It belongs to neither room, so it has a colour of its own.
+- **A ceiling is painted a room at a time** (`ceilings.ts`). In photos it glows in its own colour, or dark paint would look grey.
+- **Paint is saved by its place and whether that's a wall, frame or ceiling,** not by the number of its wall (`coats.ts`). Paint saved without a kind is on a wall. If a later version builds the plan differently, paint whose wall has moved is left out instead of landing on another wall.
+- **Coats are kept in order,** so undoing takes off the last one. Only the coats that show are saved.
+
+## Edit mode
+
+- **An action puts a tool in your hand** (`src/components/stage/edit`). The menu and the wheel both list `actions.ts`, so a new action shows up in both. Painting is the only one so far.
+- **From above, the top of a wall counts as the side you point at.** You look down steeply, so the inside of a wall is a thin strip, and the walls nearest you only show their backs. The top lights up too, or you couldn't see what you had pointed at.
+- **The menu opens when the right button is let go, not on `contextmenu`.** Linux and macOS send that event as the button goes down, and dragging with the right button moves the view.
+- **The colors open where you clicked and close once you choose.** From the menu, the color goes on what was clicked. From the wheel it goes on nothing until you click.
+- **On a walk you aim with the middle of the view** while the mouse is held, because the browser stops moving the pointer then. The walls are searched again each frame, as walking changes what you face without moving the mouse.
+- **On a walk only what's within 3 m is highlighted,** but paint reaches anything you can see.
+- **The wheel opens whatever you're looking at,** and hears the mouse before anything else. It passes nothing on, so the view stays still while you choose.
+- **Choosing an action on a walk frees the mouse for the colors,** and choosing a color takes it back. If the browser refuses, you can still click with the pointer.
+- **A mixed color counts once the browser's color picker closes.** Otherwise dragging through it would lay a coat for every color on the way.
+- **Pointing has its own unseen shapes,** which exist only in edit mode. Otherwise every move of the mouse on a walk would search the walls.
+
 ## Raising the walls
 
 - **Only the drawing changes.** The plan always has full-height walls, so walking and sunlight are worked out as usual.

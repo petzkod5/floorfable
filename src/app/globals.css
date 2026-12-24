@@ -80,11 +80,22 @@ button {
   pointer-events: auto;
 }
 
-.furniture-toggle {
+.stage-tools {
   position: absolute;
   top: 20px;
   right: 20px;
   z-index: 20;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.stage-tools > * {
+  pointer-events: auto;
+}
+
+.stage-toggle {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -96,7 +107,7 @@ button {
   color: var(--paper);
 }
 
-.furniture-toggle::after {
+.stage-toggle::after {
   content: "";
   width: 40px;
   height: 22px;
@@ -104,7 +115,7 @@ button {
   background: radial-gradient(circle at 11px 11px, var(--mat-deep) 7.5px, transparent 8px), var(--mat-line);
 }
 
-.furniture-toggle[aria-checked="true"]::after {
+.stage-toggle[aria-checked="true"]::after {
   background: radial-gradient(circle at 29px 11px, var(--ink) 7.5px, transparent 8px), var(--pencil);
 }
 
@@ -704,8 +715,10 @@ ul {
     grid-row: 1;
   }
 
-  .furniture-toggle {
-    inset: 12px auto auto 12px;
+  .stage-tools {
+    inset: 12px 12px auto;
+    grid-template-columns: auto auto 1fr;
+    justify-items: start;
   }
 
   .sun-panel {
