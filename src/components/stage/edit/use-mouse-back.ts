@@ -7,9 +7,11 @@ export function useMouseBack(canvas: HTMLCanvasElement, paint: Paint | null): vo
   const lastPaint = useRef(paint);
 
   useEffect(() => {
-    const isJustChosen = paint !== null && paint !== lastPaint.current;
+    if (paint === null || paint === lastPaint.current) {
+      return;
+    }
     lastPaint.current = paint;
-    if (!isJustChosen || !globalThis.matchMedia("(pointer: fine)").matches) {
+    if (!globalThis.matchMedia("(pointer: fine)").matches) {
       return;
     }
     const leaving = new AbortController();
