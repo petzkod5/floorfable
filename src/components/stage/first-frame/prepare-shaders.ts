@@ -8,8 +8,13 @@ type Shown = { composer: EffectComposer; scene: Scene; camera: Camera };
 
 const UNTIL_STEPS_ARE_IN_PLACE = 0;
 const LONGEST_WAIT_FOR_ROOM = 500;
+const LONGEST_WAIT = 4000;
 
-export async function prepareShaders({ composer, scene, camera }: Shown): Promise<void> {
+export async function prepareShaders(shown: Shown): Promise<void> {
+  await Promise.race([compileTogether(shown), wait(LONGEST_WAIT)]);
+}
+
+async function compileTogether({ composer, scene, camera }: Shown): Promise<void> {
   const canCompileTogether = composer.getRenderer().extensions.has("KHR_parallel_shader_compile");
   await wait(UNTIL_STEPS_ARE_IN_PLACE);
   const steps = canCompileTogether ? compileSteps(composer, camera) : null;

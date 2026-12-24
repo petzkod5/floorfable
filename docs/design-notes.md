@@ -140,6 +140,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 - **Frames are only drawn when something changes.** Anything that starts a movement calls `invalidate()` to ask for the first one, and `Walker` asks for the next while a key is held.
 - **No frame is drawn until every shader is ready** (`src/components/stage/first-frame`). Three.js asks about a shader the moment it first draws with it, which waits for the graphics card. One after another, that held the page up for most of a second on a first visit. Handed over all at once, the graphics card works on them side by side and the page goes on.
+- **After four seconds the home is shown whatever happens.** A graphics card that never says a shader is finished would otherwise leave the view blank. The slowest first visit measured took under two.
 - **Shaders are only made together where the browser offers `KHR_parallel_shader_compile`.** Elsewhere there's nothing to gain, and in Chromium on Vulkan, NVIDIA's driver 620.85 crashed when it was handed all of them at once.
 - **The first frame also waits for the room's picture,** for half a second at most. Materials need other shaders once it's there, so without it everything would be made twice.
 - **Shaders for effects are found by looking through each step** (`find-materials.ts`), because the packages don't list them. One that's missed is only made later, as before.
