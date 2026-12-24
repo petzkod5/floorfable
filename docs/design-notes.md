@@ -361,6 +361,7 @@ These are about `services/catalog`. What it does is in [its README](../services/
 
 ### Keeping it straight
 
+- **Reading a store again only writes what changed,** plus a note that each product is still listed (`src/ingest/save-listings.ts`). Writing a product's text again would rebuild its search words, which is the slowest part of saving.
 - **A run left open by a dead worker is closed only when its store is claimed again,** so a live run is never mistaken for a dead one.
 - **A lease's token goes up each time it changes hands,** and every write checks it. That is what stops a slow worker from overwriting a newer one.
 - **The publication gate runs in the transaction that made the change, with the products locked.** Otherwise two workers could publish different halves of an update.

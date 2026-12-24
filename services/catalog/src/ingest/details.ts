@@ -49,6 +49,6 @@ async function saveSize(client: Client, { id, dimensions, source, heightNominal 
 async function saveFirstImages(client: Client, productId: string, images: readonly string[]): Promise<void> {
   const { rowCount } = await client.query("SELECT 1 FROM product_images WHERE product_id = $1 LIMIT 1", [productId]);
   if (rowCount === 0) {
-    await saveImages(client, productId, images);
+    await saveImages(client, [{ id: productId, images }]);
   }
 }
