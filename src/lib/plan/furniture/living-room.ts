@@ -1,4 +1,5 @@
 import { facing, footprint } from "../box.ts";
+import type { Spot } from "../geometry.ts";
 import type { Room } from "../model.ts";
 import { away } from "../path.ts";
 import { FURNITURE } from "./catalog.ts";
@@ -58,9 +59,10 @@ function addSofa(layout: Layout, room: Room): Piece | null {
 }
 
 function findBestScreen(layout: Layout, sofa: Piece, screens: Place[]): ScoredScreen | null {
+  const look = facing(sofa.angle);
   let best: ScoredScreen | null = null;
   for (const place of screens) {
-    const score = scoreScreen(sofa, place);
+    const score = scoreScreen(sofa, look, place);
     const isBetter = score !== null && (best === null || score > best.score);
     if (isBetter && layout.canSee(sofa.at, place.piece.at)) {
       best = { screen: place.piece, score };
@@ -69,18 +71,20 @@ function findBestScreen(layout: Layout, sofa: Piece, screens: Place[]): ScoredSc
   return best;
 }
 
-function scoreScreen(sofa: Piece, { piece: screen, fromMiddle }: Place): number | null {
-  const look = facing(sofa.angle);
-  const back = facing(screen.angle);
+function scoreScreen(sofa: Piece, look: Spot, { piece: screen, fromMiddle }: Place): number | null {
   const x = screen.at.x - sofa.at.x;
   const z = screen.at.z - sofa.at.z;
   const ahead = x * look.x + z * look.z;
   const aside = Math.abs(x * look.z - z * look.x);
   const isInView = ahead >= NEAREST_SCREEN && ahead <= FURTHEST_SCREEN && aside <= FURTHEST_ASIDE;
-  if (!isInView || look.x * back.x + look.z * back.z > FACE_TO_FACE) {
+  if (!isInView || !isFaceToFace(look, facing(screen.angle))) {
     return null;
   }
   return -aside * 1.5 - Math.abs(ahead - BEST_VIEWING_DISTANCE) * 0.35 - fromMiddle * 0.1;
+}
+
+function isFaceToFace(look: Spot, otherLook: Spot): boolean {
+  return look.x * otherLook.x + look.z * otherLook.z <= FACE_TO_FACE;
 }
 
 function addAroundSofa(layout: Layout, room: Room, sofa: Piece): void {

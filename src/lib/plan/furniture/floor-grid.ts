@@ -1,15 +1,16 @@
-import { cornersOf, distanceToBox } from "../box.ts";
+import { cornersOf, isWithin } from "../box.ts";
 import type { Box } from "../box.ts";
-import { boundsOf, isInside } from "../geometry.ts";
+import { boundsOf, crossingsAt, isBetweenCrossings } from "../geometry.ts";
 import type { Bounds, Spot } from "../geometry.ts";
 
-type Visit = (square: number, middle: Spot) => void;
+type Area = { firstRow: number; lastRow: number; firstColumn: number; lastColumn: number };
 
 export const SQUARE = 0.1;
 const MARGIN = 0.5;
 
 export class FloorGrid {
   readonly count: number;
+  readonly neighbors: number[];
   private readonly left: number;
   private readonly top: number;
   private readonly columns: number;
@@ -22,6 +23,7 @@ export class FloorGrid {
     this.columns = Math.ceil((right + MARGIN - this.left) / SQUARE);
     this.rows = Math.ceil((bottom + MARGIN - this.top) / SQUARE);
     this.count = this.columns * this.rows;
+    this.neighbors = [-1, 1, -this.columns, this.columns];
   }
 
   squareAt({ x, z }: Spot): number | null {
@@ -31,37 +33,60 @@ export class FloorGrid {
     return isOnGrid ? row * this.columns + column : null;
   }
 
-  neighborsOf(square: number): number[] {
-    return [square - 1, square + 1, square - this.columns, square + this.columns];
-  }
-
-  visitRoom(corners: Spot[], visit: Visit): void {
-    this.visitWithin(boundsOf(corners), (square, middle) => {
-      if (isInside(middle, corners)) {
-        visit(square, middle);
-      }
-    });
-  }
-
-  visitNear(box: Box, reach: number, visit: Visit): void {
-    const { left, right, top, bottom } = boundsOf(cornersOf(box));
-    const around = { left: left - reach, right: right + reach, top: top - reach, bottom: bottom + reach };
-    this.visitWithin(around, (square, middle) => {
-      if (distanceToBox(middle, box) < reach) {
-        visit(square, middle);
-      }
-    });
-  }
-
-  visitWithin({ left, right, top, bottom }: Bounds, visit: Visit): void {
-    const lastRow = lastWithin(bottom - this.top, this.rows);
-    const lastColumn = lastWithin(right - this.left, this.columns);
-    for (let row = firstWithin(top - this.top); row <= lastRow; row++) {
-      for (let column = firstWithin(left - this.left); column <= lastColumn; column++) {
-        const middle = { x: this.left + (column + 0.5) * SQUARE, z: this.top + (row + 0.5) * SQUARE };
-        visit(row * this.columns + column, middle);
+  squaresIn(corners: Spot[]): number[] {
+    const { firstRow, lastRow, firstColumn, lastColumn } = this.areaWithin(boundsOf(corners));
+    const squares: number[] = [];
+    for (let row = firstRow; row <= lastRow; row++) {
+      const crossings = crossingsAt(this.top + (row + 0.5) * SQUARE, corners);
+      for (let column = firstColumn; column <= lastColumn; column++) {
+        if (isBetweenCrossings(this.left + (column + 0.5) * SQUARE, crossings)) {
+          squares.push(row * this.columns + column);
+        }
       }
     }
+    return squares;
+  }
+
+  squaresNear(box: Box, reach: number): number[] {
+    const squares: number[] = [];
+    this.someNear(box, reach, (square) => {
+      squares.push(square);
+      return false;
+    });
+    return squares;
+  }
+
+  someNear(box: Box, reach: number, isWanted: (square: number) => boolean): boolean {
+    const { left, right, top, bottom } = boundsOf(cornersOf(box));
+    const around = { left: left - reach, right: right + reach, top: top - reach, bottom: bottom + reach };
+    const { firstRow, lastRow, firstColumn, lastColumn } = this.areaWithin(around);
+    for (let row = firstRow; row <= lastRow; row++) {
+      for (let column = firstColumn; column <= lastColumn; column++) {
+        const middle = { x: this.left + (column + 0.5) * SQUARE, z: this.top + (row + 0.5) * SQUARE };
+        if (isWithin(reach, middle, box) && isWanted(row * this.columns + column)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  fillWithin(squares: Uint8Array, bounds: Bounds, value: number): void {
+    const { firstRow, lastRow, firstColumn, lastColumn } = this.areaWithin(bounds);
+    const width = Math.max(0, lastColumn - firstColumn + 1);
+    for (let row = firstRow; row <= lastRow; row++) {
+      const first = row * this.columns + firstColumn;
+      squares.fill(value, first, first + width);
+    }
+  }
+
+  private areaWithin({ left, right, top, bottom }: Bounds): Area {
+    return {
+      firstRow: firstWithin(top - this.top),
+      lastRow: lastWithin(bottom - this.top, this.rows),
+      firstColumn: firstWithin(left - this.left),
+      lastColumn: lastWithin(right - this.left, this.columns),
+    };
   }
 }
 
