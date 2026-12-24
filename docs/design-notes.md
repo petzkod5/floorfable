@@ -143,6 +143,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Shadows are only redrawn when `Sunlight` renders or while the walls rise.** They depend on the sun and the home, not on where you look from, and drawing them for every frame of a walk doubled its cost.
 - **The browser can take the graphics card away,** for example during sleep. Nothing else asks for a frame or for shadows once it's back, so `useContextRestored` does.
 - **All solid walls are one shape** (`src/components/stage/wall-geometry.ts`). As separate blocks with a material per side they took hundreds of draws. Corners 8 to 11 of a three.js box are its top side.
+- **The walls are drawn twice, first as distances alone** (`createRisenOutline`). Three.js draws by material, not from near to far, and on a walk most rooms on every floor are behind a wall. Knowing where the walls are first, the graphics card skips the costly colours of everything they hide. The outline lies a hair further back, so the walls themselves always pass. Doing the same for floors, ceilings and furniture didn't help.
 - **Two extra lamps shade walls by the way they face,** and cast no shadows. Without them the corners between white walls can't be seen.
 - **The roof casts a shadow though it isn't drawn,** so the sun only gets in through openings.
 - **Window panes stay separate,** so the ones further away are drawn first and show through the nearer ones.
