@@ -1,29 +1,27 @@
 import type { ReactNode } from "react";
 
+import type { Destination } from "../../stage/destination.ts";
 import { SunControls } from "../../sun/SunControls.tsx";
-import type { Homes } from "../use-homes.ts";
+import type { Home } from "../home.ts";
 import type { ViewSettings } from "../view-settings.ts";
 import { DockPanel } from "./DockPanel.tsx";
 import { RoomsPanel } from "./RoomsPanel.tsx";
 import { SettingsPanel } from "./SettingsPanel.tsx";
-import type { OpenPanel } from "./use-open-panel.ts";
+import type { PanelName } from "./use-open-panel.ts";
 
-type DockPanelsProps = { homes: Homes; settings: ViewSettings; panel: OpenPanel };
+type DockPanelsProps = {
+  home: Home;
+  settings: ViewSettings;
+  open: PanelName | null;
+  onGoToRoom: (destination: Destination) => void;
+};
 
-export function DockPanels({ homes, settings, panel }: DockPanelsProps): ReactNode {
+export function DockPanels({ home, settings, open, onGoToRoom }: DockPanelsProps): ReactNode {
   const { shown, timesRestored, change } = settings.daylight;
-  const open = panel.name;
   return (
     <>
       <DockPanel name="rooms" label="Rooms" open={open}>
-        <RoomsPanel
-          home={homes.home}
-          units={settings.units}
-          onGo={(destination) => {
-            panel.close();
-            homes.goToRoom(destination);
-          }}
-        />
+        <RoomsPanel home={home} units={settings.units} onGo={onGoToRoom} />
       </DockPanel>
       {shown && (
         <DockPanel name="time" label="Time of day" open={open}>

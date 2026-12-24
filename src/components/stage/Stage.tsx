@@ -15,6 +15,7 @@ import { useEditing } from "./edit/use-editing.ts";
 import { onTheGround } from "./entry.ts";
 import { PhotoBooth } from "./photo/PhotoBooth.tsx";
 import type { Photo } from "./photo/use-photo.ts";
+import type { PoseStore } from "./pose-store.ts";
 import { Scene } from "./Scene.tsx";
 import type { Direction } from "./seen-from.ts";
 import { StageCanvas } from "./StageCanvas.tsx";
@@ -34,7 +35,9 @@ type StageProps = {
   photo?: Photo;
   seenFrom?: Direction;
   decorating?: Decorating;
+  poses?: PoseStore;
   onChangeFloor?: (floor: number) => void;
+  onGoToRoom?: (destination: Destination) => void;
   onLeaveWalk?: () => void;
 };
 
@@ -71,6 +74,7 @@ export function Stage(props: StageProps): ReactNode {
           seenFrom={props.seenFrom ?? null}
           coats={coats}
           editing={editing}
+          poses={props.poses}
           onReachFloor={(level) => props.onChangeFloor?.(house.levels.indexOf(level))}
           onLeaveWalk={() => stepBack(editing, isPaused ? stay : onLeaveWalk)}
         />
@@ -84,6 +88,8 @@ export function Stage(props: StageProps): ReactNode {
         labels={labels}
         coats={coats}
         editing={editing}
+        floor={floor}
+        onGoToRoom={props.onGoToRoom}
       />
       {photo && <PhotoBooth photo={photo} />}
     </>

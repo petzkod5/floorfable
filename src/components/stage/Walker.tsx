@@ -12,6 +12,7 @@ import type { Paint } from "./edit/editing.ts";
 import type { EntryRef } from "./entry.ts";
 import type { LiftRef } from "./lift.ts";
 import type { Look } from "./look.ts";
+import type { PoseStore } from "./pose-store.ts";
 import { useBody } from "./use-body.ts";
 import { useFlight } from "./use-flight.ts";
 import type { FurnitureState } from "./use-furniture.ts";
@@ -29,6 +30,7 @@ type WalkerProps = {
   entry: EntryRef;
   lift: LiftRef;
   paint: Paint | null;
+  poses: PoseStore | undefined;
   onReachFloor: (level: Level) => void;
   onLeave: () => void;
 };
@@ -57,6 +59,8 @@ export function Walker(props: WalkerProps): ReactNode {
     look,
     lift,
     entry,
+    poses: props.poses,
+    canvas,
     onReachFloor,
   });
   const takeStride = useStride(held);

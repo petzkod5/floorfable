@@ -14,10 +14,13 @@ import type { Point } from "../../lib/plan/path.ts";
 import { findBarriers, findStart, step } from "../../lib/plan/walk.ts";
 import type { Destination } from "./destination.ts";
 import type { EntryRef } from "./entry.ts";
+import { fadeIn } from "./fade-in.ts";
 import type { LiftRef } from "./lift.ts";
 import type { Look } from "./look.ts";
+import type { PoseStore } from "./pose-store.ts";
 import type { FurnitureState } from "./use-furniture.ts";
 import { useLevel } from "./use-level.ts";
+import { usePoseReport } from "./use-pose-report.ts";
 
 type BodyOptions = {
   house: House;
@@ -28,6 +31,8 @@ type BodyOptions = {
   look: RefObject<Look>;
   lift: LiftRef;
   entry: EntryRef;
+  poses: PoseStore | undefined;
+  canvas: HTMLCanvasElement;
   onReachFloor: (level: Level) => void;
 };
 type Body = { at: RefObject<Point>; move: (by: Spot) => void };
@@ -52,6 +57,7 @@ export function useBody(options: BodyOptions): Body {
 
   const goTo = useEffectEvent((wanted: Level) => {
     if (wanted.base === level.current.base) {
+      level.current = wanted;
       return;
     }
     const { at: spot, heading } = wanted.base === 0 ? arrival : findOpenSpot(wanted);
@@ -64,6 +70,7 @@ export function useBody(options: BodyOptions): Body {
     const place = on && room && placeInRoom(groundsOf(house, pieces), on, room);
     if (place) {
       land(on, place);
+      fadeIn(options.canvas);
     }
   });
 
@@ -83,6 +90,7 @@ export function useBody(options: BodyOptions): Body {
       makeRoom();
     }
   }, [isFurnished]);
+  usePoseReport(options.poses, { house, at, look, level, entry });
 
   return {
     at,

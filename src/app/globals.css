@@ -107,9 +107,13 @@ button {
 .room-labels > div {
   position: absolute;
   visibility: hidden;
+}
+
+.room-labels :is(button, p) {
   display: grid;
   justify-items: center;
   padding: 3px 8px 4px;
+  border: 0;
   border-radius: 7px;
   background: rgb(26 28 31 / 0.74);
   color: var(--ink);
@@ -126,6 +130,15 @@ button {
 
 .room-labels span {
   color: var(--ink-soft);
+}
+
+.room-labels .pointed {
+  background: var(--ink);
+  color: var(--ink-dark);
+}
+
+.room-labels .pointed span {
+  color: inherit;
 }
 
 .sheet {
@@ -463,7 +476,7 @@ ul {
 }
 
 @media (max-width: 600px) {
-  .room-labels > div {
+  .room-labels :is(button, p) {
     padding: 2px 6px;
   }
 

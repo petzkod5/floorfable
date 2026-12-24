@@ -23,6 +23,7 @@ export function Viewer({ scene, rise, lift }: ViewerProps): ReactNode {
         entry={entry}
         lift={lift}
         paint={scene.editing?.editor.paint ?? null}
+        poses={scene.poses}
         onReachFloor={onReachFloor}
         onLeave={onLeaveWalk}
       />
