@@ -18,7 +18,7 @@ export function GraphicsSettings(): ReactNode {
   const occlusion = useAmbientOcclusion();
   return (
     <SettingsSection title="Graphics">
-      <div className="quality">
+      <div className="setting">
         <span>Quality</span>
         <Switch
           label="Quality"
@@ -28,14 +28,13 @@ export function GraphicsSettings(): ReactNode {
             { value: "low", label: NAMES.low },
           ]}
           value={choice ?? "auto"}
-          isSmall
           onChange={(next) => chooseQuality(next === "auto" ? null : next)}
         />
       </div>
-      <p className="quality-note" role="status">
+      <p className="setting-note" role="status">
         {choice ? EXPLANATIONS[choice] : `Suits the level to this device. Now using ${NAMES[quality]}.`}
       </p>
-      <div className="quality">
+      <div className="setting">
         <span>Ambient occlusion</span>
         <Switch
           label="Ambient occlusion"
@@ -45,7 +44,6 @@ export function GraphicsSettings(): ReactNode {
             { value: "high", label: "High" },
           ]}
           value={occlusion}
-          isSmall
           onChange={chooseAmbientOcclusion}
         />
       </div>

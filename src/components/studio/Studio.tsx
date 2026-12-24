@@ -12,7 +12,6 @@ import { FablesSection } from "./FablesSection.tsx";
 import { FloorPicker } from "./FloorPicker.tsx";
 import { PlanDetails } from "./PlanDetails.tsx";
 import { StageSection } from "./StageSection.tsx";
-import { StudioSettings } from "./StudioSettings.tsx";
 import { UploadBox } from "./UploadBox.tsx";
 import { useFileDrop } from "./use-file-drop.ts";
 import { useHomes } from "./use-homes.ts";
@@ -35,9 +34,7 @@ export function Studio({ user }: { user: User }): ReactNode {
 
   return (
     <main ref={target} className="studio">
-      <StageSection homes={homes} units={units} sun={isOn ? sun : null} />
-
-      <StudioSettings daylight={daylight} />
+      <StageSection homes={homes} units={units} changeUnits={setUnits} daylight={daylight} />
 
       <aside className="sheet">
         <header>
@@ -59,7 +56,6 @@ export function Studio({ user }: { user: User }): ReactNode {
           home={home}
           units={units}
           busy={progress !== null}
-          onChangeUnits={setUnits}
           onReadAgain={readAgain}
           onChangeRoof={changeRoof}
         />

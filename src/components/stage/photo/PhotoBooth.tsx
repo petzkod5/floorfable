@@ -2,27 +2,13 @@ import Image from "next/image";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
-import { AlbumIcon, CameraIcon } from "../../Icons.tsx";
 import type { PhotoProgress } from "./develop-photo.ts";
 import { PhotoAlbum } from "./PhotoAlbum.tsx";
 import { takeFocus } from "./take-focus.ts";
 import type { Photo } from "./use-photo.ts";
 
 export function PhotoBooth({ photo }: { photo: Photo }): ReactNode {
-  const { state, onTake, onOpenAlbum } = photo;
-  if (state.step === "waiting") {
-    return (
-      <div className="photo-buttons">
-        <button type="button" aria-label="Take a photo" title="Take a photo" onClick={onTake}>
-          <CameraIcon />
-        </button>
-        <button type="button" aria-label="Saved photos" title="Saved photos" onClick={onOpenAlbum}>
-          <AlbumIcon />
-        </button>
-      </div>
-    );
-  }
-  return <OpenBooth photo={photo} />;
+  return photo.isOpen && <OpenBooth photo={photo} />;
 }
 
 function OpenBooth({ photo }: { photo: Photo }): ReactNode {

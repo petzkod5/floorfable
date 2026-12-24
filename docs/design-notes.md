@@ -65,6 +65,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **`findRoof` covers everything the outside walls enclose,** not just the named rooms, which would leave holes over stairs and cupboards. It stops short of the outer faces, because an overhang would shade them like eaves the home may not have.
 - **Rooms are filled in a row at a time** (`fillRoom` in `src/lib/plan/roof.ts`): where a row crosses a room's outline is worked out once, not again for every square. The grid keeps half a metre clear round the walls, so filling in the outside needs no check for its edge.
 - **Walking moves in hops of 5 cm,** so a slow frame can't carry anyone through a thin wall. When the starting view is chosen, a direction with nothing in the way for 15 m is skipped: it looks out through a doorway.
+- **You enter a room at its most open spot, a few steps back from the longest line across it** (`src/lib/house/place-in-room.ts`), which shows most of the room. The line ends at the room's edge, or in a small room you'd be looking out of its door.
 
 ## Putting floors together
 
@@ -125,7 +126,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Indoor light takes only half of the sky's tint,** and none at night, because walls and floors take the edge off it as light bounces around.
 - **The sun is brighter than anything else but far below the truth,** which would drown the glow around windows. A little glare keeps it from being only a small dot.
 - **The dome turns with the camera, never gets closer and is always as far off as can be.** It uses no more than the camera drawing it, so floors can reflect it too. Floors brighten it by the same amount as the flat sky, which it matches in brightness, and they blur the sun's small disc into the shine of its lamp.
-- **A sheet over the mat fades it into the sky,** the way fog does with a flat one. It's drawn over the mat's lines and behind the glass, so there's no haze over the home.
+- **A sheet over the ground fades it into the sky,** the way fog does with a flat one. It's drawn over the shadows on the ground and behind the glass (`draw-order.ts`), so there's no haze over the home.
 - **The fog moves out of sight instead of going away,** because without any, every material would have to be made again.
 - **From above the sky stays flat,** and it fades in with the flight down. It also fades in over 0.8 seconds once it has loaded.
 - **The shaders are ready before the sky is shown,** so its first frame isn't held up. If anything fails, the flat sky simply stays.
@@ -178,7 +179,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Only the floor you're on can be pointed at.** Pointing goes straight through floors, and would find the walls below your feet.
 - **Coats are kept in order,** so undoing takes off the last one. Only the coats that show are saved.
 
-## Edit mode
+## Choosing what to paint
 
 - **An action puts a tool in your hand** (`src/components/stage/edit`). The menu and the wheel both list `actions.ts`, so a new action shows up in both. Painting is the only one so far.
 - **From above, the top of a wall counts as the side you point at.** You look down steeply, so the inside of a wall is a thin strip, and the walls nearest you only show their backs. The top lights up too, or you couldn't see what you had pointed at.
@@ -189,7 +190,9 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The wheel opens whatever you're looking at,** and hears the mouse before anything else. It passes nothing on, so the view stays still while you choose.
 - **Choosing an action on a walk frees the mouse for the colors,** and choosing a color takes it back. If the browser refuses, you can still click with the pointer.
 - **A mixed color counts once the browser's color picker closes.** Otherwise dragging through it would lay a coat for every color on the way.
-- **Pointing has its own unseen shapes,** which exist only in edit mode. Otherwise every move of the mouse on a walk would search the walls.
+- **Pointing has its own unseen shapes,** which exist only while you paint or hold E. Otherwise every move of the mouse on a walk would search the walls, and light them up.
+- **Holding E finds the wall you face only once the wheel is open,** so what the wheel aims at is read when the key is let go.
+- **Putting the paint away switches Paint off too,** because the button stands for the tool in your hand.
 
 ## Raising the walls
 
@@ -242,7 +245,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Whatever touches the floor counts most when edges are smoothed,** or the bright sky behind a far wall would show as a line along its foot. For the same reason the sharp picture has the last word on distance there, and the floor looks one dot further up.
 - **Low angles smear the room along the view far more than across it,** which makes a floor look polished and not frosted. No ray may end up under the floor.
 - **The reflection replaces the sheen from the picture of a made-up room,** which would otherwise be there twice. What a floor reflects it no longer shows of its own colour. Like varnish, it reflects little from straight above and much more at a low angle; `reflects` in `src/lib/materials.ts` is the most it ever does.
-- **From above, floors reflect only the walls and furniture.** There's no ceiling, and behind the home is the colour of the mat. You only look steeply down, where real floors reflect little, so the walls add a stronger glow and the floor keeps all of its own colour. The sky and ceilings appear bit by bit on the way in.
+- **From above, floors reflect only the walls and furniture.** There's no ceiling, and behind the home is plain graphite. You only look steeply down, where real floors reflect little, so the walls add a stronger glow and the floor keeps all of its own colour. The sky and ceilings appear bit by bit on the way in.
 - **The floors' shaders hold the room even when reflections are off** (`src/components/stage/reflections/room-in-floor.ts`). When you switch back, three.js reuses the shader it made before but gives it the values of the last one it made. Without the room in there, floors would show an old picture.
 
 ## Placing furniture
@@ -316,18 +319,24 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The blur takes the least of a few neighbours,** which keeps the home's own edges out of it, and things in focus don't smear onto what's around them.
 - **`FilmColor` works on brightness as the eye sees it,** not as light adds up.
 - **Skies and backgrounds are brightened first** (`src/components/stage/effects/before-film.ts`). The film curve changes every colour, so one meant to look a certain way is run through the curve backwards. Three.js divides by 0.6 before its curve. The test reads the numbers from three.js's own shader, so an upgrade can't drift from ours.
-- **The mat's cloth is lighter than the mat's colour,** because the lighting deepens dark colours. In even light it comes out right.
-- **The mat's lines are faint** so distant ones don't shimmer, write no depth so they catch no corner shadows, and are drawn before the glass so it covers them.
+- **The ground isn't lit; it has the colour of the background** (`ground-material.ts`), so from above there's no horizon at any hour or quality. The sun's shadows and the soft one around the walls are sheets of their own on top. They write no depth, so they catch no corner shadows.
+- **On a walk the ground turns to earth as bright as the sky.** It takes a little of the sky's colour, and a dark sky darkens it less than it should, or you'd stand in front of a black hole at night.
+- **The sun's shadow on the ground fades out as the sun sets.** An unlit ground would keep it, and at night the sheet that shades the basement would darken the garden.
+- **The soft shadow follows the floor's own outline,** not a rectangle around it, which would fill the corner of an L-shaped home.
+- **Even light has fog too,** so switching sunlight on doesn't make every material again.
+- **A flat surface can't shade itself** (`SAME_SURFACE` in `occlusion-shaders.ts`). Far away, one dot covers so much ground that its neighbours seem to stick out, which shows as smudges on plain graphite.
 - **The quality is kept outside React** (`src/components/quality/use-quality.ts`), so the page and the 3D view, which React draws separately, always agree. The server can't know the device, so it answers High.
 - **Only a frame that came right after another is timed.** A gap usually means nothing moved. If nothing is drawn for two screen refreshes, the view has gone quiet and the next frame doesn't count.
-- **Closing the settings menu hides it and keeps it mounted,** so a day that is playing carries on while you watch. Clicking the view doesn't close it either, because you turn the home while you set the light.
+- **Closing a panel of the dock hides it and keeps it mounted,** so a day that is playing carries on while you watch. Clicking the view doesn't close it either, because you turn the home while you set the light.
 - **Ambient occlusion is our own effect** (`src/components/stage/effects/corner-shade.ts`) and not `N8AO`, which looks the same but cost about three times as much on an integrated graphics card. It worked the shade out at half size as we do, but then needed three more full-size passes, one of them into the smoothed buffer. Ours is applied in the last pass, which is drawn anyway. An effect that needs a pass of its own brings that cost back.
 - **`Picture` starts afresh when nothing needs depth any more, or something does again.** Otherwise the composer takes the depth away from buffers that are in use, their formats no longer match, and the view freezes.
-- **The settings menu can hold the focus itself,** because Safari doesn't give it to a button you click. Without it, Esc would leave the walk and not close the menu.
+- **An open panel takes the focus,** so Tab goes to its first control however it was opened. Closing gives it back, unless you've already moved on. It's noted before the page is drawn again, because a button that hides meanwhile has lost it by then (`use-borrowed-focus.ts`). The mouse is let go too, or a walk would keep it.
 - **Every dot takes its samples in other directions, and smoothing evens them out.** A pattern that repeats every few dots makes the same mistake along a whole wall, which shows as stripes. The smoothing follows the surface, so shade doesn't leak around edges.
 - **The half-size depth is written as real depth,** which every graphics card can draw into. Not all of them can draw into a colour buffer precise enough to hold it.
 - **Ambient occlusion comes back at once when a slow machine stops moving.** Fading it in would draw a row of full frames after every step, which `FrameWatch` could take for a slow machine and drop the quality.
-- **The settings scroll in a box of their own, inside the one with the background.** With both on one box, Chromium left out a strip of the 3D view below it, as if the settings that don't fit were covering it.
+- **Safari on iPhone and iPad can't hold the mouse at all** (`held-mouse.ts`), and calling `exitPointerLock` there throws. So it's only called while the mouse is held.
+- **The dock never takes more than two rows** (`--tools` and `--views` in `Dock.tsx`). Its buttons share the width that's left, so whatever stands above it can count on its height. The rules ask how wide the 3D view is, not the window, because the side panel takes some.
+- **Panels scroll in a box of their own, inside the one with the background.** With both on one box, Chromium left out a strip of the 3D view below it, as if the part that doesn't fit were covering it.
 - **Quality is judged on 40 frames,** enough that a few slow ones after loading can't tip it. Frames over 25 ms, below 40 a second, make turning and walking look jerky.
 
 ## Taking a photo
@@ -340,7 +349,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **While you walk, the house's own roof is in the photo and the ceilings glow faintly.** Real rooms get light from more bounces and lamps than we trace. Without it, rooms with small windows would be nearly black.
 - **Indoor photos are exposed twice as long,** as a photographer would, and the view outside is dimmed to match so it looks as it does on screen.
 - **Hemisphere and shadowless lights become a small picture of the sky,** because the tracer ignores the first, and the second would cast hard shadows that the live view doesn't have.
-- **The mat's lines become thin strips,** because the tracer only knows surfaces.
+- **The ground gets a colour of its own in photos** (`inPhotos` in `ground-material.ts`), because there it's lit like everything else. The soft shadow is left out: real light makes one.
 - **Reflective floors become smoother floors.** The live reflection is a trick of the shader; the tracer reflects for real. The shader that varies repeated floor boards isn't copied either, so a pattern can repeat.
 - **`film-look.ts` repeats `FilmColor` in WebGPU's language.** Change both together.
 - **Finished photos are kept in IndexedDB, not `localStorage`,** which holds about 5 MB of text and would fill after a few pictures. If saving fails, the photo is still shown and can be downloaded.

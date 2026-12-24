@@ -48,15 +48,37 @@ To check that an image was built by this repo, run `gh attestation verify oci://
 6. `src/lib/plan/furniture/furnish.ts` chooses furniture for each room, unless the Fable has an arrangement of its own.
 7. `src/components/stage/Stage.tsx` draws the result. `src/lib/plan/walk.ts` stops you walking through walls and furniture.
 
-## Editing and painting
+## The dock
 
-Switch on **Edit mode** and point at something to highlight it. You can paint inside walls, ceilings, and the frames of doors, windows and passages.
+Everything for the 3D view is in one small dock at the bottom. Point at a tool, or move the focus to it, to see its name and key:
 
-- **From above:** click a wall, or its top edge, and choose **Paint**. The colors open beside it, and pointing at one shows it on the wall. The one you choose goes on that wall, and then a click paints any other. Right-clicking opens the menu at any time.
-- **On a walk:** hold **E**, push the mouse toward **Paint** and let go. Choose a color, and a click paints whatever you're looking at. Hold **E** again for another color. Ceilings can only be painted here, because they're hidden from above.
-- **On a touchscreen:** tap a wall to open the menu.
+| Tool | Key | What it does |
+| --- | --- | --- |
+| **Model** | 2 | Shows the home from above |
+| **Walk** | 3 | Takes you inside, at eye level |
+| **Furniture** | F | Shows or hides the furniture |
+| **Paint** | hold E, on a walk | Lets you paint walls, ceilings and frames |
+| **Rooms** | R | Lists the rooms of the floor on show. Click one to go there |
+| **Time of day** | | Shows once real sunlight is on. Sets the time, city, date and direction |
+| **Settings** | | Daylight, units and graphics |
+| **Take a photo** | P | Turns the view into a picture |
+| **Saved photos** | | Opens the pictures kept in this browser |
 
-You paint the floor you're on, so in a house with several floors, switch to a floor or walk there first. You paint one side of a wall up to the next corner, so each room keeps its own colors. **Undo**, or Ctrl+Z, takes off the last coat, and **Done** or Esc puts the paint away. Saving a Fable saves its paint. **Read this plan again** starts with bare walls, because the walls may move.
+Panels open above the dock, one at a time, and Esc closes them. Keys do nothing while you type.
+
+A room you pick puts you on free floor in it, looking along its longest clear line. That works from above and on a walk, without the flight in. `src/lib/house/place-in-room.ts` finds the spot, and furniture and stairwells count as taken even while the furniture is hidden.
+
+`src/components/studio/dock/studio-tools.ts` is the one list of tools and their keys. `use-open-panel.ts` beside it knows which panel is open, and `goToRoom` in `use-shown-home.ts` is the one way to send someone to a room.
+
+## Painting
+
+Press **Paint** in the dock and choose a color. You can paint inside walls, ceilings, and the frames of doors, windows and passages.
+
+- **From above:** a click paints a wall, or its top edge. To see a color on the wall first, right-click the wall, choose **Paint** and point at the colors. The one you choose goes on that wall.
+- **On a walk:** you don't need the button. Hold **E**, push the mouse toward **Paint** and let go. Choose a color, and a click paints whatever you're looking at. Hold **E** again for another color. Ceilings can only be painted here, because they're hidden from above.
+- **On a touchscreen:** press **Paint**, choose a color and tap a wall.
+
+You paint the floor you're on, so in a house with several floors, switch to a floor or walk there first. You paint one side of a wall up to the next corner, so each room keeps its own colors. **Undo**, or Ctrl+Z, takes off the last coat, and **Done** or Esc puts the paint away and switches **Paint** off. Saving a Fable saves its paint. **Read this plan again** starts with bare walls, because the walls may move.
 
 ## Homes with several floors
 
@@ -76,7 +98,7 @@ Every floor is 2.5 m high with 30 cm between floors, whatever the drawings say. 
 
 ## Furniture
 
-Living rooms, dining rooms, kitchens, bedrooms, bathrooms, laundries and offices get simple furniture at real sizes. Other rooms stay empty. The **Furniture** switch hides it, and then you can walk where it stood.
+Living rooms, dining rooms, kitchens, bedrooms, bathrooms, laundries and offices get simple furniture at real sizes. Other rooms stay empty. **Furniture** in the dock hides it, and then you can walk where it stood.
 
 Fixed rules in the browser place it, so it costs nothing and the same plan always looks the same. Large pieces stand against walls, 80 cm stays clear on both sides of every door and passage, and nothing taller than 1 m stands in front of a window. `src/lib/plan/furniture/ground.ts` checks that every room can still be reached on foot. Whatever doesn't fit is left out, so a small or oddly shaped room may stay nearly empty. These are ordinary pieces for judging space, not products you can buy.
 
@@ -130,13 +152,13 @@ To change a material, edit its recipe. Its overall colour is `plain` in `src/lib
 
 ## Opening a home
 
-A home opens as a flat plan, and its walls rise in a wave from left to right over two seconds. This plays for the sample, for each new reading and whenever you switch floors. You can turn and zoom throughout, and **Walk through** finishes it at once. If your system asks for reduced motion, the finished home shows straight away.
+A home opens as a flat plan, and its walls rise in a wave from left to right over two seconds. This plays for the sample, for each new reading and whenever you switch floors. You can turn and zoom throughout, and **Walk** finishes it at once. If your system asks for reduced motion, the finished home shows straight away.
 
 `src/lib/plan/rise.ts` sets the timing. Only the drawing changes: the plan always has full-height walls, so walking and sunlight are worked out as usual.
 
 ## Walking through
 
-**Walk through** flies you down from above and in through the front door, which takes about three seconds. A drag, a tap or any walking key skips to the end, and Esc takes you back above. If your system asks for reduced motion, you start at eye level straight away.
+**Walk** flies you down from above and in through the front door, which takes about three seconds. A drag, a tap or any walking key skips to the end, and Esc takes you back above. If your system asks for reduced motion, you start at eye level straight away.
 
 Click the view to look around with the mouse, as in a first-person game; the first Esc gives the mouse back and the second leaves. Dragging works too, and is how you look around on a touch screen. Move with W A S D or the arrow keys, and hold Shift to run.
 
@@ -146,11 +168,11 @@ Plans don't say which door is the front one, so `src/lib/plan/front-doors.ts` wo
 
 ## Sunlight
 
-The light is even by default. Open **Settings** and switch on **Real sunlight** to see where the sun falls for any date, time and city, and press **Play the day** to watch it move. Set which way the top of the plan faces, or the sun will come in on the wrong side.
+The light is even by default. Open **Settings** and switch on **Real sunlight** to see where the sun falls for any date, time and city. A sun with the time appears in the dock; click it to set them, and press **Play the day** to watch the light move. Set which way the top of the plan faces, or the sun will come in on the wrong side.
 
 `src/lib/sun.ts` works out the sun's position, and `src/lib/plan/roof.ts` adds an unseen roof so the sun only gets in through windows and open doors. Every door stands open, including the garage's. Direct sun is accurate; light bouncing around a room is only approximated, so rooms without windows look brighter than they would be. From outside and while you walk, the real roof casts the shadows, overhangs included. Neighbouring buildings and trees aren't included. All of this runs in the browser and costs nothing.
 
-While you walk, and through the windows, you see a sky worked out from how air scatters sunlight at that hour, with the sun where the shadows say it is. The light in the home takes its colours from it. From above, the cutting mat stays the background. Clouds, weather and stars aren't included, and night is a plain dark blue, bright enough indoors to find your way around.
+While you walk, and through the windows, you see a sky worked out from how air scatters sunlight at that hour, with the sun where the shadows say it is. The light in the home takes its colours from it. From above, the background stays graphite. Clouds, weather and stars aren't included, and night is a plain dark blue, bright enough indoors to find your way around.
 
 The sky needs the High quality level. It loads only once you switch sunlight on: about 160 KB, all from this app. On Low, or if it can't load, the sky is one plain colour that changes with the hour.
 
@@ -158,9 +180,9 @@ The sky needs the High quality level. It loads only once you switch sunlight on:
 
 ## Taking a photo
 
-The round camera button turns the current view into a near-photographic picture, with light that really bounces from walls and floors. It keeps the camera, furniture and time of day as they are on screen. The picture sharpens as you watch: **Finish now** keeps it as it is, **Cancel** goes back to the 3D view, and a finished photo can be downloaded as a PNG the size of the view.
+**Take a photo** turns the current view into a near-photographic picture, with light that really bounces from walls and floors. It keeps the camera, furniture and time of day as they are on screen. The picture sharpens as you watch: **Finish now** keeps it as it is, **Cancel** goes back to the 3D view, and a finished photo can be downloaded as a PNG the size of the view.
 
-Finished photos are also saved in the browser, and the button below the camera shows them. It keeps the last 20 and drops the oldest first. They stay on that device and browser, are shared by everyone who uses that browser profile, and go if its site data is cleared.
+Finished photos are also saved in the browser, and **Saved photos** shows them. It keeps the last 20 and drops the oldest first. They stay on that device and browser, are shared by everyone who uses that browser profile, and go if its site data is cleared.
 
 Everything is drawn on your own device and nothing is uploaded. It needs a browser with WebGPU and a graphics card it can use; otherwise the button says so. The renderer, [`three-gpu-pathtracer`](https://github.com/gkjohnson/three-gpu-pathtracer), loads with the first photo. The code is in `src/components/stage/photo`.
 

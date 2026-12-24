@@ -5,7 +5,7 @@ import type { ReactNode, RefObject } from "react";
 import { useRedrawOnResume } from "./use-redraw-on-resume.ts";
 
 type StageCanvasProps = {
-  live: RefObject<RootState | null>;
+  live: RefObject<RootState | null> | null;
   size: number;
   isPaused: boolean;
   children: ReactNode;
@@ -21,7 +21,9 @@ export function StageCanvas({ live, size, isPaused, children }: StageCanvasProps
       dpr={[1, 2]}
       frameloop={isPaused ? "never" : "demand"}
       onCreated={(state) => {
-        live.current = state;
+        if (live) {
+          live.current = state;
+        }
       }}
       camera={{ fov: 40, near: 0.05, far: size * 12 }}
     >

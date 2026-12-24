@@ -2,11 +2,17 @@ import { useCallback, useState } from "react";
 
 import { guessPlace } from "../../lib/places.ts";
 import { defaultSun } from "../../lib/sun.ts";
+import type { SunSettings } from "../../lib/sun.ts";
 import type { ChangeSun } from "../sun/use-day-player.ts";
 import { changeSun, restoreSun } from "./sun-state.ts";
 import type { SavedSun, SunState } from "./sun-state.ts";
 
-export type SunControl = SunState & { toggle: () => void; change: ChangeSun; restore: (saved: SavedSun) => void };
+export type SunControl = SunState & {
+  shown: SunSettings | null;
+  toggle: () => void;
+  change: ChangeSun;
+  restore: (saved: SavedSun) => void;
+};
 
 export function useSun(): SunControl {
   const [state, setState] = useState<SunState>({ isOn: false, sun: null, timesRestored: 0 });
@@ -29,5 +35,5 @@ export function useSun(): SunControl {
     setState((now) => restoreSun(now, saved));
   }
 
-  return { ...state, toggle, change, restore };
+  return { ...state, shown: state.isOn ? state.sun : null, toggle, change, restore };
 }

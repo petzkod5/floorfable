@@ -92,11 +92,46 @@ export function ChevronIcon(): ReactNode {
   );
 }
 
-export function StudioIcon(): ReactNode {
+export function ModelIcon(): ReactNode {
   return (
     <Icon>
       <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z" />
       <path d="m4 7.5 8 4.5 8-4.5M12 12v9" />
+    </Icon>
+  );
+}
+
+export function WalkIcon(): ReactNode {
+  return (
+    <Icon>
+      <circle cx="12" cy="4.25" r="1.9" />
+      <path d="M12 8.6v6M12 14.6 8.8 21.4M12 14.6l3.2 6.8M7.9 12.2 12 8.7l4.1 3.5" />
+    </Icon>
+  );
+}
+
+export function FurnitureIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M5.5 10.6V7.8a2.4 2.4 0 0 1 2.4-2.4h8.2a2.4 2.4 0 0 1 2.4 2.4v2.8" />
+      <path d="M3.5 11.4a1.8 1.8 0 0 1 3.6 0v2.4h9.8v-2.4a1.8 1.8 0 0 1 3.6 0v6.1h-17ZM6 17.5v1.9M18 17.5v1.9" />
+    </Icon>
+  );
+}
+
+export function RoomsIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+    </Icon>
+  );
+}
+
+export function SunIcon(): ReactNode {
+  return (
+    <Icon>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
     </Icon>
   );
 }
@@ -121,15 +156,15 @@ export function SignOutIcon(): ReactNode {
 export function LogoMark({ size = 32 }: { size?: number }): ReactNode {
   return (
     <svg className="logo-mark" viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="8" fill="var(--pencil)" />
-      <g fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter">
+      <rect width="32" height="32" rx="8" fill="var(--accent)" />
+      <g fill="none" stroke="var(--ink-dark)" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter">
         <path d="M10 23.5H7.5v-15h17v15H15" />
         <path d="M17 8.5v7h7.5" />
       </g>
       <path
         d="M10 23.5v-5M10 18.5a5 5 0 0 1 5 5"
         fill="none"
-        stroke="var(--ink)"
+        stroke="var(--ink-dark)"
         strokeWidth="1.3"
         strokeLinecap="round"
       />

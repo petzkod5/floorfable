@@ -1,4 +1,4 @@
-import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/geist";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Upload a floor plan and walk through it in 3D.",
 };
 
-export const viewport: Viewport = { themeColor: "#1e5a4e" };
+export const viewport: Viewport = { themeColor: "#1a1c1f" };
 
 export default function RootLayout({ children }: { children: ReactNode }): ReactNode {
   return (

@@ -1,6 +1,8 @@
 import { invalidate } from "@react-three/fiber";
 import { useEffect, useEffectEvent } from "react";
 
+import { freeMouse, isMouseHeld } from "../held-mouse.ts";
+import { hasModifier, isInFormControl } from "../keys.ts";
 import type { EntryRef } from "./entry.ts";
 import type { HeldActions, WalkAction } from "./walk-actions.ts";
 
@@ -31,7 +33,7 @@ export function useWalkKeys(held: HeldActions, entry: EntryRef, onLeave: () => v
         return;
       }
       const action = KEY_ACTIONS.get(event.code);
-      if (!action || isUsingFormControl(event) || hasModifier(event)) {
+      if (!action || isInFormControl(event) || hasModifier(event)) {
         return;
       }
       if (action !== "run") {
@@ -60,17 +62,9 @@ export function useWalkKeys(held: HeldActions, entry: EntryRef, onLeave: () => v
 }
 
 function freeMouseOr(leave: () => void): void {
-  if (document.pointerLockElement) {
-    document.exitPointerLock();
+  if (isMouseHeld()) {
+    freeMouse();
   } else {
     leave();
   }
-}
-
-function isUsingFormControl({ target }: KeyboardEvent): boolean {
-  return target instanceof HTMLInputElement || target instanceof HTMLSelectElement;
-}
-
-function hasModifier({ metaKey, ctrlKey, altKey }: KeyboardEvent): boolean {
-  return metaKey || ctrlKey || altKey;
 }

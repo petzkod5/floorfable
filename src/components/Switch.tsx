@@ -5,14 +5,13 @@ type SwitchProps<Value> = {
   label: string;
   options: SwitchOption<Value>[];
   value: Value;
-  isSmall?: boolean;
   onChange: (value: Value) => void;
 };
 
 export function Switch<Value extends string>(props: SwitchProps<Value>): ReactNode {
-  const { label, options, value, isSmall = false, onChange } = props;
+  const { label, options, value, onChange } = props;
   return (
-    <div className={isSmall ? "switch small" : "switch"} role="group" aria-label={label}>
+    <div className="switch" role="group" aria-label={label}>
       {options.map((option) => (
         <button
           key={option.value}

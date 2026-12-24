@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { FablesIcon, StudioIcon } from "../Icons.tsx";
+import { FablesIcon, ModelIcon } from "../Icons.tsx";
 
 export function MainNav(): ReactNode {
   const here = usePathname();
@@ -13,7 +13,7 @@ export function MainNav(): ReactNode {
       <ul>
         <li>
           <Link href="/" aria-current={here === "/" ? "page" : undefined}>
-            <StudioIcon />
+            <ModelIcon />
             Studio
           </Link>
         </li>

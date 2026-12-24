@@ -7,6 +7,7 @@ import type { Plan } from "./model.ts";
 import { distanceToWall, pointOnWall, wallPieces } from "./walls.ts";
 
 export type Barrier = Segment & { length: number; halfThickness: number };
+export type IsWanted = (spot: Spot) => boolean;
 
 export const BODY_RADIUS = 0.18;
 export const EYE_HEIGHT = 1.6;
@@ -17,6 +18,7 @@ const HEADINGS = 24;
 const GRID_STEPS = 20;
 const LOOK_STEP = 0.2;
 const LOOK_LIMIT = 15;
+const anywhere: IsWanted = () => true;
 
 export function findBarriers(plan: Plan): Barrier[] {
   return plan.walls.flatMap((wall) =>
@@ -89,16 +91,18 @@ export function findStart(plan: Plan, barriers: Barrier[]): { at: Spot; heading:
   const [largestRoom] = plan.rooms
     .filter(({ kind }) => kind !== "outdoor")
     .toSorted((first, second) => second.area - first.area);
-  const at = largestRoom ? mostOpenSpot(largestRoom.corners, plan, barriers) : { x: 0, z: 0 };
+  const at = largestRoom
+    ? (mostOpenSpot(largestRoom.corners, plan, barriers) ?? itemAt(largestRoom.corners, 0))
+    : { x: 0, z: 0 };
   return { at, heading: findLongestView(at, barriers) };
 }
 
-function findLongestView(at: Spot, barriers: Barrier[]): number {
+export function findLongestView(at: Spot, barriers: Barrier[], isInView = anywhere): number {
   let bestHeading = 0;
   let longest = -1;
   for (let turn = 0; turn < HEADINGS; turn++) {
     const heading = (turn / HEADINGS) * Math.PI * 2;
-    const reach = clearDistance(at, heading, barriers);
+    const reach = clearDistance(at, forward(heading), barriers, isInView);
     if (reach > longest) {
       longest = reach;
       bestHeading = heading;
@@ -107,12 +111,17 @@ function findLongestView(at: Spot, barriers: Barrier[]): number {
   return bestHeading;
 }
 
-function mostOpenSpot(corners: Spot[], plan: Plan, barriers: Barrier[]): Spot {
+export function mostOpenSpot(
+  corners: Spot[],
+  plan: Plan,
+  barriers: Barrier[],
+  canStand: IsWanted = anywhere,
+): Spot | null {
   const boxes = barriers.map((barrier) => barrierBox(barrier));
-  let best = itemAt(corners, 0);
+  let best: Spot | null = null;
   let bestGap = -1;
   for (const spot of gridOver(corners)) {
-    if (!isInside(spot, corners)) {
+    if (!isInside(spot, corners) || !canStand(spot)) {
       continue;
     }
     const gapToBoxes = nearestGap(boxes, bestGap, (box) => distanceToBox(spot, box));
@@ -163,11 +172,10 @@ function isMovedBy(spot: Spot, barrier: Barrier): boolean {
   return pushed !== spot && distance(spot, pushed) > 0;
 }
 
-function clearDistance(from: Spot, heading: number, barriers: Barrier[]): number {
-  const direction = forward(heading);
+function clearDistance(from: Spot, way: Spot, barriers: Barrier[], isInView: IsWanted): number {
   for (let reach = LOOK_STEP; reach < LOOK_LIMIT; reach += LOOK_STEP) {
-    const spot = { x: from.x + direction.x * reach, z: from.z + direction.z * reach };
-    if (barriers.some((barrier) => isMovedBy(spot, barrier))) {
+    const spot = { x: from.x + way.x * reach, z: from.z + way.z * reach };
+    if (!isInView(spot) || barriers.some((barrier) => isMovedBy(spot, barrier))) {
       return reach;
     }
   }

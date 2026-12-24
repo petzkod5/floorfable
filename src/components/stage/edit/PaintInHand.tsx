@@ -5,13 +5,13 @@ import { ChevronIcon } from "../../Icons.tsx";
 import { ColorChip } from "./ColorChip.tsx";
 import type { Editor, Paint } from "./editing.ts";
 
-type PaintInHandProps = { paint: Paint; editor: Editor; onChange: (() => void) | null };
+type PaintInHandProps = { paint: Paint; editor: Editor; isHidden: boolean; onChange: (() => void) | null };
 
-export function PaintInHand({ paint: { color }, editor, onChange }: PaintInHandProps): ReactNode {
+export function PaintInHand({ paint: { color }, editor, isHidden, onChange }: PaintInHandProps): ReactNode {
   const { canUndo, onUndo, onPutAway } = editor;
   const name = color === null ? "Remove paint" : paintName(color);
   return (
-    <div className="paint-in-hand" role="group" aria-label="Paint in hand">
+    <div className="paint-in-hand" role="group" aria-label="Paint in hand" hidden={isHidden}>
       {onChange ? (
         <button type="button" title="Change color" onClick={onChange}>
           <ColorChip color={color} />

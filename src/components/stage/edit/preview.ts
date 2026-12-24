@@ -12,7 +12,7 @@ const IN_HAND = 0.55;
 const HIGHLIGHTED = 0.5;
 
 export function findPreview({ choice, editor }: Editing, aimed: PaintTarget | null): Preview | null {
-  const target = choice ? choice.target : aimed;
+  const target = choice?.target ?? (choice === null || choice.step === "wheel" ? aimed : null);
   if (!target) {
     return null;
   }

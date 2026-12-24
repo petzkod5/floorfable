@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent } from "react";
 
+import { hasModifier, isTyping } from "../../keys.ts";
 import type { Editing } from "./editing.ts";
 
 export const WHEEL_KEY = "KeyE";
@@ -29,10 +30,5 @@ function isUndo(event: KeyboardEvent): boolean {
 }
 
 function isWheelKey(event: KeyboardEvent): boolean {
-  const { code, repeat, metaKey, ctrlKey, altKey } = event;
-  return code === WHEEL_KEY && !repeat && !metaKey && !ctrlKey && !altKey && !isTyping(event);
-}
-
-function isTyping({ target }: KeyboardEvent): boolean {
-  return target instanceof HTMLInputElement || target instanceof HTMLSelectElement;
+  return event.code === WHEEL_KEY && !event.repeat && !hasModifier(event) && !isTyping(event);
 }

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { PaintTarget } from "../../../lib/plan/paint/coats.ts";
 import { isHeldBy } from "../use-mouse-look.ts";
+import { isPointing } from "./editing.ts";
 import type { Editing } from "./editing.ts";
 import { paintCursor } from "./paint-cursor.ts";
 import { findPreview } from "./preview.ts";
@@ -27,16 +28,20 @@ export function useAiming(editing: Editing | null, walking: boolean): Aiming {
   const canvas = useThree(({ gl }) => gl.domElement);
   const [aimed, setAimed] = useState<PaintTarget | null>(null);
   const press = useRef<Press | null>(null);
-  const isEditing = editing !== null;
+  const isEditing = editing !== null && isPointing(editing);
+  const aimedAt = editing?.aimedAt;
   const preview = useMemo(() => editing && findPreview(editing, aimed), [editing, aimed]);
   useCenterAim(isEditing, walking);
   useCursor(canvas, editing, aimed);
   useEffect(() => {
-    if (!isEditing) {
+    if (!isEditing || !aimedAt) {
       return;
     }
-    return () => setAimed(null);
-  }, [isEditing]);
+    return () => {
+      aimedAt.current = null;
+      setAimed(null);
+    };
+  }, [isEditing, aimedAt]);
 
   function pointIn(now: Editing, find: FindTarget): PointerHandlers {
     const findInReach = (hit: PointerHit): PaintTarget | null =>
@@ -67,13 +72,13 @@ export function useAiming(editing: Editing | null, walking: boolean): Aiming {
     };
   }
 
-  return { preview, pointAt: editing && ((find) => pointIn(editing, find)) };
+  return { preview, pointAt: isEditing ? (find) => pointIn(editing, find) : null };
 }
 
 function useCursor(canvas: HTMLCanvasElement, editing: Editing | null, aimed: PaintTarget | null): void {
   const paint = editing?.editor.paint;
   const cursor = paint ? paintCursor(paint.color) : "pointer";
-  const isShown = editing !== null && aimed !== null;
+  const isShown = aimed !== null;
   useEffect(() => {
     canvas.style.cursor = isShown ? cursor : "";
   }, [canvas, isShown, cursor]);

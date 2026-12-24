@@ -1,6 +1,8 @@
 import { MathUtils, MeshBasicMaterial, MeshStandardMaterial } from "three";
 import type { Material } from "three";
 
+import { GroundMaterial } from "../ground-material.ts";
+
 const SMOOTHEST = 0.1;
 
 export function toPhotoMaterial(material: Material): MeshStandardMaterial | null {
@@ -9,6 +11,9 @@ export function toPhotoMaterial(material: Material): MeshStandardMaterial | null
   }
   if (material instanceof MeshStandardMaterial) {
     return makeGlossy(new MeshStandardMaterial().copy(material), reflectionOf(material));
+  }
+  if (material instanceof GroundMaterial) {
+    return new MeshStandardMaterial({ color: material.inPhotos, roughness: 1 });
   }
   if (material instanceof MeshBasicMaterial) {
     const { color, map, transparent, opacity, side, vertexColors } = material;
