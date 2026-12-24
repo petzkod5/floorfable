@@ -17,6 +17,9 @@ export type SurfaceMaterials = {
   floor: (kind: RoomKind) => MeshStandardMaterial;
   walls: MeshStandardMaterial;
   ceiling: MeshStandardMaterial;
+  trim: MeshStandardMaterial;
+  concrete: MeshStandardMaterial;
+  roof: MeshStandardMaterial;
   paint: (paintSurface: PaintSurface, onArrival: () => void) => () => void;
   room: RoomInFloor;
   canReflect: boolean;
@@ -29,7 +32,7 @@ type Disposable = { dispose: () => void };
 
 const WHITE = "#ffffff";
 
-export function makeSurfaceMaterials(kinds: RoomKind[]): SurfaceMaterials {
+export function makeSurfaceMaterials(kinds: RoomKind[], isWhole = false): SurfaceMaterials {
   const flat = createDot(128, 128, 255);
   const owned = new Set<Disposable>([flat]);
 
@@ -56,23 +59,21 @@ export function makeSurfaceMaterials(kinds: RoomKind[]): SurfaceMaterials {
   const ceiling = cover("plaster", WHITE, { side: FrontSide, vertexColors: true });
   const walls = cover("plaster", WHITE, { vertexColors: true, shadowSide: DoubleSide });
   drawRisen(walls.material);
-  const coverings = [...floors, ceiling, walls];
+  const trim = cover("plaster", SURFACES.plaster.plain, { side: DoubleSide });
+  const roof = cover("shingles", SURFACES.shingles.plain, { side: DoubleSide });
+  const concrete = cover("concrete", SURFACES.concrete.plain, { side: DoubleSide });
+  const coverings = [...floors, ceiling, walls, trim, ...(isWhole ? [roof, concrete] : [])];
   const room = createRoomInFloor();
-  const switches = floors
-    .filter(({ name }) => SURFACES[name].reflects > 0)
-    .map(({ name, material }) => letReflect(material, SURFACES[name].reflects, room));
 
   return {
     floor: (kind) => findFloor(floors, kind),
     walls: walls.material,
     ceiling: ceiling.material,
+    trim: trim.material,
+    concrete: concrete.material,
+    roof: roof.material,
     room,
-    canReflect: switches.length > 0,
-    reflect: (isOn) => {
-      for (const switchReflection of switches) {
-        switchReflection(isOn);
-      }
-    },
+    ...letFloorsReflect(floors, room),
     paint: (paintSurface, onArrival) =>
       paintAll(new Set(coverings.map(({ name }) => name)), paintSurface, (name, pictures) => {
         const textures = createSurfaceTextures(pictures, SURFACES[name].meters);
@@ -85,6 +86,20 @@ export function makeSurfaceMaterials(kinds: RoomKind[]): SurfaceMaterials {
     dispose: () => {
       for (const resource of owned) {
         resource.dispose();
+      }
+    },
+  };
+}
+
+function letFloorsReflect(floors: Covering[], room: RoomInFloor): Pick<SurfaceMaterials, "canReflect" | "reflect"> {
+  const switches = floors
+    .filter(({ name }) => SURFACES[name].reflects > 0)
+    .map(({ name, material }) => letReflect(material, SURFACES[name].reflects, room));
+  return {
+    canReflect: switches.length > 0,
+    reflect: (isOn) => {
+      for (const switchReflection of switches) {
+        switchReflection(isOn);
       }
     },
   };

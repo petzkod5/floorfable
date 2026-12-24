@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import type { Color } from "three";
 
 import type { SunPosition } from "../../../lib/sun.ts";
+import type { LiftRef } from "../lift.ts";
+import { Lifted } from "../Lifted.tsx";
 import type { SkyLight } from "./sky-light.ts";
 import type { Fade, Sky } from "./sky.ts";
 
@@ -17,9 +19,10 @@ type RealSkyProps = {
   flat: Color;
   fade: Fade;
   shown: () => number;
+  lift: LiftRef;
 };
 
-export function RealSky({ sky, light, position, facing, flat, fade, shown }: RealSkyProps): ReactNode {
+export function RealSky({ sky, light, position, facing, flat, fade, shown, lift }: RealSkyProps): ReactNode {
   useLayoutEffect(() => {
     sky.setSun(position, facing, light);
     sky.setFlat(flat, fade);
@@ -29,7 +32,9 @@ export function RealSky({ sky, light, position, facing, flat, fade, shown }: Rea
   return (
     <>
       <primitive object={sky.dome} />
-      <primitive object={sky.haze} position-y={JUST_ABOVE_THE_LINES} scale={[outOfSight, 1, outOfSight]} />
+      <Lifted lift={lift}>
+        <primitive object={sky.haze} position-y={JUST_ABOVE_THE_LINES} scale={[outOfSight, 1, outOfSight]} />
+      </Lifted>
     </>
   );
 }

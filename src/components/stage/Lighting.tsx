@@ -10,6 +10,7 @@ import type { SunSettings } from "../../lib/sun.ts";
 import { Ambient } from "./Ambient.tsx";
 import { beforeFilm } from "./effects/before-film.ts";
 import type { EntryRef } from "./entry.ts";
+import type { LiftRef } from "./lift.ts";
 import type { RiseRef } from "./rise.ts";
 import { RoomLight } from "./RoomLight.tsx";
 import { RealSky } from "./sky/RealSky.tsx";
@@ -27,18 +28,29 @@ const TABLE_LIGHT = { color: "#ffffff", bounce: "#b9c4ba", intensity: 2 };
 type SunlightProps = {
   sun: SunSettings;
   plan: Plan;
+  reach: number;
   size: number;
   walking: boolean;
   entry: EntryRef;
   rise: RiseRef;
+  lift: LiftRef;
 };
 type LightingProps = Omit<SunlightProps, "sun"> & { sun: SunSettings | null };
 
-export function Lighting({ sun, plan, size, walking, entry, rise }: LightingProps): ReactNode {
+export function Lighting({ sun, plan, reach, size, walking, entry, rise, lift }: LightingProps): ReactNode {
   return (
     <RoomLight>
       {sun ? (
-        <Sunlight sun={sun} plan={plan} size={size} walking={walking} entry={entry} rise={rise} />
+        <Sunlight
+          sun={sun}
+          plan={plan}
+          reach={reach}
+          size={size}
+          walking={walking}
+          entry={entry}
+          rise={rise}
+          lift={lift}
+        />
       ) : (
         <EvenLight walking={walking} entry={entry} />
       )}
@@ -60,7 +72,7 @@ function EvenLight({ walking, entry }: { walking: boolean; entry: EntryRef }): R
   );
 }
 
-function Sunlight({ sun, plan, size, walking, entry, rise }: SunlightProps): ReactNode {
+function Sunlight({ sun, plan, reach, size, walking, entry, rise, lift }: SunlightProps): ReactNode {
   const position = sunAt(sun);
   const light = daylight(position.altitude);
   const view = useMemo(() => beforeFilm(light.view), [light.view]);
@@ -82,17 +94,20 @@ function Sunlight({ sun, plan, size, walking, entry, rise }: SunlightProps): Rea
           flat={view}
           fade={fade}
           shown={shown}
+          lift={lift}
         />
       )}
       <Ambient light={outside.sky} from={light.sky} progress={real.arrival} corners={light.sky.intensity * 0.3} />
       <SunLamp
         plan={plan}
+        reach={reach}
         size={size}
         direction={sunDirection(position, sun.facing)}
         light={outside.sun}
         from={light.sun}
         progress={real.arrival}
         rise={rise}
+        lift={lift}
       />
     </>
   );

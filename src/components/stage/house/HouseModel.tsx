@@ -1,0 +1,122 @@
+import { useFrame, useThree } from "@react-three/fiber";
+import { memo, useMemo, useRef } from "react";
+import type { ReactNode } from "react";
+import type { Group } from "three";
+
+import type { House } from "../../../lib/house/house.ts";
+import type { Level } from "../../../lib/house/level.ts";
+import { wellFaces } from "../../../lib/house/wells.ts";
+import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
+import type { Coat } from "../../../lib/plan/paint/coats.ts";
+import type { Editing } from "../edit/editing.ts";
+import type { EntryRef } from "../entry.ts";
+import { Furniture } from "../Furniture.tsx";
+import { redrawShadows } from "../redraw-shadows.ts";
+import type { RiseRef } from "../rise.ts";
+import type { SurfaceMaterials } from "../surface-materials.ts";
+import type { FurnitureState } from "../use-furniture.ts";
+import { Cap } from "./Cap.tsx";
+import { EarthShade } from "./EarthShade.tsx";
+import { Faces } from "./Faces.tsx";
+import { StairFlights } from "./StairFlights.tsx";
+import { Storey } from "./Storey.tsx";
+
+type HouseModelProps = {
+  house: House;
+  surfaces: SurfaceMaterials;
+  furniture: FurnitureState;
+  walking: boolean;
+  entry: EntryRef;
+  rise: RiseRef;
+  coats: Coat[];
+  editing: Editing | null;
+  paintable: Level | null;
+};
+
+type FurnishedStoreyProps = {
+  shared: Omit<HouseModelProps, "furniture"> & { models: FurnitureState["models"] };
+  storey: { level: Level; above: Level | undefined; pieces: ShownPiece[] };
+};
+
+export const HouseModel = memo<HouseModelProps>(HouseModelView);
+
+function HouseModelView({ furniture, ...shell }: HouseModelProps): ReactNode {
+  const { house, surfaces, entry } = shell;
+  const scene = useThree((state) => state.scene);
+  const overhead = useRef<Group>(null);
+  const earth = useMemo(() => house.wells.flatMap((well) => wellFaces(well)), [house]);
+  const { shingles, trim, walls } = house.roofs;
+
+  useFrame(() => {
+    const isShown = entry.current.isUnderRoof;
+    if (overhead.current && overhead.current.visible !== isShown) {
+      overhead.current.visible = isShown;
+      redrawShadows(scene);
+    }
+  });
+
+  const storeys = house.levels.map((level, index) => ({
+    key: `${level.storey} ${level.name}`,
+    level,
+    above: house.levels[index + 1],
+    pieces: furniture.pieces[index] ?? [],
+  }));
+  const shared = { ...shell, models: furniture.models };
+
+  return (
+    <>
+      {storeys
+        .filter(({ level }) => level.base <= 0)
+        .map(({ key, ...storey }) => (
+          <FurnishedStorey key={key} shared={shared} storey={storey} />
+        ))}
+      {storeys
+        .filter(({ level }) => level.base < 0)
+        .map(({ key, level, above }) => (
+          <Cap key={key} level={level} above={above} surfaces={surfaces} />
+        ))}
+      <Faces faces={earth} material={surfaces.concrete} />
+      <EarthShade house={house} />
+      <group ref={overhead}>
+        {storeys
+          .filter(({ level }) => level.base > 0)
+          .map(({ key, ...storey }) => (
+            <FurnishedStorey key={key} shared={shared} storey={storey} />
+          ))}
+        {storeys
+          .filter(({ level }) => level.base >= 0)
+          .map(({ key, level, above }) => (
+            <Cap key={key} level={level} above={above} surfaces={surfaces} />
+          ))}
+        <Faces faces={shingles} material={surfaces.roof} />
+        <Faces faces={trim} material={surfaces.trim} />
+        <Faces faces={walls} material={surfaces.trim} />
+      </group>
+    </>
+  );
+}
+
+function FurnishedStorey({ shared, storey }: FurnishedStoreyProps): ReactNode {
+  const { house, surfaces, models, walking, entry, rise, coats, editing, paintable } = shared;
+  const { level, above, pieces } = storey;
+  return (
+    <>
+      <Storey
+        level={level}
+        above={above}
+        surfaces={surfaces}
+        rise={rise}
+        entry={entry}
+        walking={walking}
+        coats={coats}
+        editing={level === paintable ? editing : null}
+      />
+      <StairFlights house={house} level={level} surfaces={surfaces} />
+      {models && (
+        <group position-y={level.base}>
+          <Furniture pieces={pieces} models={models} rise={rise} />
+        </group>
+      )}
+    </>
+  );
+}

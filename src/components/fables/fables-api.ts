@@ -4,10 +4,10 @@ import { AppError } from "../app-error.ts";
 import { request } from "../request.ts";
 import { SignedOutError } from "../signed-out-error.ts";
 
-type NewFable = Pick<Fable, "title" | "plan" | "arrangement" | "settings" | "width" | "height"> & {
-  ownerId: string;
-  picture: Blob;
+export type StoredHome = Pick<Fable, "title" | "plan" | "arrangement" | "house" | "width" | "height"> & {
+  pictures: Blob[];
 };
+type NewFable = StoredHome & Pick<Fable, "settings"> & { ownerId: string };
 
 type SavedFable = { id: string; ownerId: string };
 
@@ -19,8 +19,12 @@ export async function requestFable({ id, ownerId }: SavedFable, signal: AbortSig
   return fableSchema.parse(await request(`/api/fables/${id}`, { signal, headers: ownedBy(ownerId) }));
 }
 
-export async function requestSavedPicture({ id, ownerId }: SavedFable, signal: AbortSignal): Promise<Blob> {
-  return requestPicture(`/api/fables/${id}/picture`, { signal, headers: ownedBy(ownerId) });
+export async function requestSavedPicture(
+  { id, ownerId }: SavedFable,
+  floor: number,
+  signal: AbortSignal,
+): Promise<Blob> {
+  return requestPicture(`/api/fables/${id}/picture?floor=${floor}`, { signal, headers: ownedBy(ownerId) });
 }
 
 export async function requestPicture(address: string, init: RequestInit = {}): Promise<Blob> {
@@ -35,17 +39,12 @@ export async function requestPicture(address: string, init: RequestInit = {}): P
 }
 
 export async function createFable(fable: NewFable): Promise<string> {
-  const { ownerId, title, plan, arrangement, settings, picture, width, height } = fable;
-  const body = new FormData();
-  body.set("title", title);
-  body.set("plan", JSON.stringify(plan));
-  body.set("arrangement", JSON.stringify(arrangement));
-  body.set("settings", JSON.stringify(settings));
-  body.set("picture", picture);
-  body.set("width", String(width));
-  body.set("height", String(height));
-  return savedFableReplySchema.parse(await request("/api/fables", { method: "POST", body, headers: ownedBy(ownerId) }))
-    .id;
+  const reply = await request("/api/fables", { method: "POST", body: formOf(fable), headers: ownedBy(fable.ownerId) });
+  return savedFableReplySchema.parse(reply).id;
+}
+
+export async function replaceFable(id: string, fable: NewFable): Promise<void> {
+  await request(`/api/fables/${id}`, { method: "PUT", body: formOf(fable), headers: ownedBy(fable.ownerId) });
 }
 
 export async function changeFable({ id, ownerId }: SavedFable, changes: FableChanges): Promise<void> {
@@ -62,4 +61,19 @@ export async function deleteFable({ id, ownerId }: SavedFable): Promise<void> {
 
 function ownedBy(ownerId: string): Record<string, string> {
   return { [OWNER_HEADER]: ownerId };
+}
+
+function formOf({ title, plan, arrangement, house, settings, width, height, pictures }: NewFable): FormData {
+  const body = new FormData();
+  body.set("title", title);
+  body.set("plan", JSON.stringify(plan));
+  body.set("arrangement", JSON.stringify(arrangement));
+  body.set("house", JSON.stringify(house));
+  body.set("settings", JSON.stringify(settings));
+  body.set("width", String(width));
+  body.set("height", String(height));
+  for (const picture of pictures) {
+    body.append("picture", picture);
+  }
+  return body;
 }

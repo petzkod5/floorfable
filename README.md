@@ -2,7 +2,7 @@
 
 Upload a floor plan, explore your home in 3D, and get it furnished to your style and budget.
 
-> **Status:** early prototype. You can turn a floor plan, as a PDF or a picture, into a 3D model and walk through it. If a document has several floors, you pick which one to see; they aren't joined into one house yet. You can create an account and save floor plans as **Fables** to come back to. Room photos, the style questionnaire and furniture search aren't built yet.
+> **Status:** early prototype. You can turn a floor plan, as a PDF or a picture, into a 3D model and walk through it. If a document has several floors, basements included, they become one house with stairs and a roof. You can create an account and save floor plans as **Fables** to come back to. Room photos, the style questionnaire and furniture search aren't built yet.
 
 ## Run it
 
@@ -40,10 +40,10 @@ To check that an image was built by this repo, run `gh attestation verify oci://
 
 ## How it works
 
-1. `src/components/studio/document.ts` opens the file in the browser and draws its pages. A PDF itself never leaves the browser, only pictures of its first 12 pages.
-2. `src/server/find-floors.ts` asks Claude where each complete floor is, leaving out photos and optional extras. With more than one, you pick a floor.
+1. `src/components/studio/document.ts` opens the file in the browser and draws its pages. A PDF itself never leaves the browser, only pictures of its first 20 pages.
+2. `src/server/find-floors.ts` asks Claude where each complete floor is, leaving out photos, optional extras and engineers' drawings such as framing and wall bracing. It also looks up the roof's shape. With more than one floor, you build the whole home or pick one.
 3. `src/server/image.ts` turns the picture of that floor the right way up, cuts off blank borders and resizes it, so the positions Claude reports match its pixels.
-4. `src/server/read-plan.ts` sends it to Claude, which returns walls, doors, windows, rooms and printed measurements in the compact format set by `src/server/reply.ts`.
+4. `src/server/read-plan.ts` sends it to Claude, which returns walls, doors, windows, rooms, stairs and printed measurements in the compact format set by `src/server/reply.ts`.
 5. `src/lib/plan/build.ts` works out the real-world scale, squares up the walls, closes the corners and cuts the openings.
 6. `src/lib/plan/furniture/furnish.ts` chooses furniture for each room, unless the Fable has an arrangement of its own.
 7. `src/components/stage/Stage.tsx` draws the result. `src/lib/plan/walk.ts` stops you walking through walls and furniture.
@@ -56,7 +56,23 @@ Switch on **Edit mode** and point at something to highlight it. You can paint in
 - **On a walk:** hold **E**, push the mouse toward **Paint** and let go. Choose a color, and a click paints whatever you're looking at. Hold **E** again for another color. Ceilings can only be painted here, because they're hidden from above.
 - **On a touchscreen:** tap a wall to open the menu.
 
-You paint one side of a wall up to the next corner, so each room keeps its own colors. **Undo**, or Ctrl+Z, takes off the last coat, and **Done** or Esc puts the paint away. Saving a Fable saves its paint. **Read this plan again** starts with bare walls, because the walls may move.
+You paint the floor you're on, so in a house with several floors, switch to a floor or walk there first. You paint one side of a wall up to the next corner, so each room keeps its own colors. **Undo**, or Ctrl+Z, takes off the last coat, and **Done** or Esc puts the paint away. Saving a Fable saves its paint. **Read this plan again** starts with bare walls, because the walls may move.
+
+## Homes with several floors
+
+**Build the whole home** reads every floor and joins them into one house. You can also pick floors one at a time; each one you read is added. If a document shows two versions of the same floor, the house uses the one you picked last.
+
+The buttons beside the view switch between floors, basements too, and **Outside** shows the whole house with its roof. While you walk, every floor is there: take the stairs, or use the buttons to go straight to a floor. The buttons follow you as you climb.
+
+`src/lib/house` puts the house together:
+
+- `align.ts` finds how the floors sit on top of each other, by matching outside walls and stairs.
+- `join-stairs.ts` joins the two halves of each staircase, because a plan only shows its own side of it. If no stairs are found between two floors, you're told, and the buttons still get you there.
+- `roofs.ts` builds the roof over the top floor, and lower roofs over whatever sticks out below it, such as a garage or a porch. The shape, the pitch and the way the ridge runs come from the outside views. Without those it's a guess, which you can change under **Roof**.
+- `wells.ts` digs out window wells and outside steps for a basement.
+- `walk-house.ts` decides where you can stand, so you can climb stairs but never fall into a stairwell.
+
+Every floor is 2.5 m high with 30 cm between floors, whatever the drawings say. Dormers and decorative gables aren't built, and the ground is flat.
 
 ## Furniture
 
@@ -68,7 +84,7 @@ The models are Kenney's Furniture Kit, which is in the public domain (CC0). `pub
 
 ## Accounts and Fables
 
-The app opens at the sign-in page, `/login`, and the studio at `/` needs an account. Once signed in, save the floor plan on show as a **Fable**. A Fable keeps the picture you uploaded, what Claude read from it, the furniture, its name, the units and the sun settings. Open it from **Your Fables** in the sidebar, which the account menu and the **Your Fables** link in the top bar jump to, on any device you sign in on. The model comes back as you left it. **Save changes** writes over the open Fable and **Save a copy** makes a second one, handy for trying a different set-up. A copy has its own furniture, so changing it leaves the original alone. You can keep 50, and **Your Fables** shows how many you have used. At 50, delete one before saving another; **Save changes** still works.
+The app opens at the sign-in page, `/login`, and the studio at `/` needs an account. Once signed in, save the floor plan on show as a **Fable**. A Fable keeps the picture of every floor, what Claude read from it, the roof, the furniture, its name, the units and the sun settings. Open it from **Your Fables** in the sidebar, which the account menu and the **Your Fables** link in the top bar jump to, on any device you sign in on. The model comes back as you left it. **Save changes** writes over the open Fable and **Save a copy** makes a second one, handy for trying a different set-up. A copy has its own furniture, so changing it leaves the original alone. You can keep 50, and **Your Fables** shows how many you have used. At 50, delete one before saving another; **Save changes** still works.
 
 The furniture is kept as an arrangement (`src/lib/arrangement.ts`): up to 500 pieces, each with its place, its angle and who put it there. A Fable whose furniture nobody has changed keeps none, and the usual rules furnish it each time it opens. The 3D model isn't stored either; it is built again from the plan. Nothing in the app changes the furniture yet.
 
@@ -126,13 +142,13 @@ Click the view to look around with the mouse, as in a first-person game; the fir
 
 While you move, in either view, large and very sharp screens get a slightly softer picture that is quicker to draw. If frames still come slower than 60 a second, the moving picture also gives up corner shadows, reflections and glow, and then as much sharpness as it takes. This holds at both quality levels, until the page is reloaded. A fifth of a second after the view comes to rest, the full picture is back. `src/lib/pixel-budget.ts` lists the steps and `src/lib/pace.ts` picks one.
 
-Plans don't say which door is the front one, so `src/lib/plan/front-doors.ts` works it out: a door from outside into a hallway if there is one, then a living room, then any other room. It never picks a garage door, and uses a door off a patio or balcony only if there's no other. If no door will do, or the way in is blocked, you come down from above into the largest room. `src/lib/plan/flight.ts` plans a path that stays clear of the walls and the furniture.
+Plans don't say which door is the front one, so `src/lib/plan/front-doors.ts` works it out: a door from outside into a hallway if there is one, then a living room, then any other room. It never picks a garage door, and uses a door off a patio or balcony only if there's no other. A front porch doesn't count against a door. If no door will do, or the way in is blocked, you come down from above into the largest room. On the way in you see the main floor from above; the floors over it and the roof appear as you reach the door. `src/lib/plan/flight.ts` plans a path that stays clear of the walls and the furniture.
 
 ## Sunlight
 
 The light is even by default. Switch on **Real sunlight** to see where the sun falls for any date, time and city, and press **Play the day** to watch it move. Set which way the top of the plan faces, or the sun will come in on the wrong side.
 
-`src/lib/sun.ts` works out the sun's position, and `src/lib/plan/roof.ts` adds an unseen roof so the sun only gets in through windows and open doors. Every door stands open, including the garage's. Direct sun is accurate; light bouncing around a room is only approximated, so rooms without windows look brighter than they would be. Neighbouring buildings, trees and roof overhangs aren't included. All of this runs in the browser and costs nothing.
+`src/lib/sun.ts` works out the sun's position, and `src/lib/plan/roof.ts` adds an unseen roof so the sun only gets in through windows and open doors. Every door stands open, including the garage's. Direct sun is accurate; light bouncing around a room is only approximated, so rooms without windows look brighter than they would be. From outside and while you walk, the real roof casts the shadows, overhangs included. Neighbouring buildings and trees aren't included. All of this runs in the browser and costs nothing.
 
 While you walk, and through the windows, you see a sky worked out from how air scatters sunlight at that hour, with the sun where the shadows say it is. The light in the home takes its colours from it. From above, the cutting mat stays the background. Clouds, weather and stars aren't included, and night is a plain dark blue, bright enough indoors to find your way around.
 
@@ -228,7 +244,7 @@ If publishing the image fails, open the run under **Actions** and choose **Re-ru
 - [x] PDFs and documents with several floors
 - [x] Real sunlight by place, date and time
 - [x] Near-photographic pictures of any view
-- [ ] Floors joined into one house, with stairs
+- [x] Floors joined into one house, with stairs and a roof
 - [x] Accounts and saved Fables
 - [ ] Room photos, to give the AI more context
 - [ ] Style questionnaire and budget

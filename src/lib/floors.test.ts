@@ -8,6 +8,7 @@ type Edges = [left: number, top: number, right: number, bottom: number];
 
 const floor = ([left, top, right, bottom]: Edges, page = 0): Floor => ({
   name: "Floor",
+  storey: 0,
   page,
   box: { left, top, right, bottom },
 });

@@ -10,6 +10,7 @@
   --wall: #c8375a;
   --door: #d98200;
   --window: #1f7fc4;
+  --stair: #6b4fb3;
   --night: #2d4468;
   --masthead: 60px;
   font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
@@ -117,6 +118,53 @@ button {
 
 .stage-toggle[aria-checked="true"]::after {
   background: radial-gradient(circle at 29px 11px, var(--ink) 7.5px, transparent 8px), var(--pencil);
+}
+
+.floor-switch {
+  position: absolute;
+  top: 134px;
+  right: 84px;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  max-width: 190px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--mat-deep);
+  color: var(--paper);
+}
+
+.floor-switch button {
+  min-height: 38px;
+  padding: 0 14px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.floor-switch button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.roof-choices {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.roof-choices p {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.whole-home {
+  width: 100%;
+  margin-top: 10px;
 }
 
 .hint {
@@ -554,6 +602,12 @@ h2 {
   stroke: var(--window);
 }
 
+.overlay .stair {
+  fill: none;
+  stroke: var(--stair);
+  stroke-linecap: round;
+}
+
 .key {
   display: flex;
   flex-wrap: wrap;
@@ -582,6 +636,10 @@ h2 {
 
 .key .window::before {
   background: var(--window);
+}
+
+.key .stair::before {
+  background: var(--stair);
 }
 
 .again {
@@ -721,6 +779,17 @@ ul {
     justify-items: start;
   }
 
+  .floor-switch {
+    inset: 68px auto auto 12px;
+    max-width: 150px;
+  }
+
+  .floor-switch button {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+
   .sun-panel {
     grid-area: 2 / 1;
     justify-self: stretch;
@@ -733,6 +802,12 @@ ul {
 
   .sheet {
     overflow: visible;
+  }
+}
+
+@media (max-width: 600px) {
+  .floor-switch {
+    inset: 68px 12px auto auto;
   }
 }
 

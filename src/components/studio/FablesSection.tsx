@@ -29,7 +29,7 @@ export function FablesSection(props: FablesSectionProps): ReactNode {
       shownId={shownId}
       title={homes.home.title}
       busy={homes.progress !== null}
-      onRename={(title) => homes.changeHome(homes.home.src, { title })}
+      onRename={(title) => homes.changeHome(homes.home.id, { title })}
       onSave={save}
       onOpen={open}
       onDeleted={forget}

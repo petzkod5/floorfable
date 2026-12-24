@@ -1,13 +1,13 @@
-import { invalidate, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-import { DirectionalLight } from "three";
-import type { Mesh, Scene } from "three";
+import type { Mesh } from "three";
 
 import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { drawnHeight, lowestRise } from "../../lib/plan/rise.ts";
 import { furnitureShape } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
+import { redrawShadows } from "./redraw-shadows.ts";
 import type { RiseRef } from "./rise.ts";
 
 type FurnitureProps = { pieces: ShownPiece[]; models: FurnitureModels; rise: RiseRef };
@@ -39,13 +39,4 @@ function FurnitureView({ pieces, models, rise }: FurnitureProps): ReactNode {
       <meshStandardMaterial vertexColors roughness={0.9} />
     </mesh>
   );
-}
-
-function redrawShadows(scene: Scene): void {
-  scene.traverse((object) => {
-    if (object instanceof DirectionalLight && object.castShadow) {
-      object.shadow.needsUpdate = true;
-    }
-  });
-  invalidate();
 }

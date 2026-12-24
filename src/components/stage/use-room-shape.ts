@@ -1,8 +1,14 @@
 import { useMemo } from "react";
 import { Shape, Vector2 } from "three";
 
-import type { Room } from "../../lib/plan/model.ts";
+import { cutOut } from "../../lib/house/cut.ts";
+import type { Spot } from "../../lib/plan/geometry.ts";
 
-export function useRoomShape({ corners }: Room): Shape {
-  return useMemo(() => new Shape(corners.map(({ x, z }) => new Vector2(x, z))), [corners]);
+const WHOLE: Spot[][] = [];
+
+export function useRoomShape(corners: Spot[], holes: Spot[][] = WHOLE): Shape[] {
+  return useMemo(
+    () => cutOut(corners, holes).map((piece) => new Shape(piece.map(({ x, z }) => new Vector2(x, z)))),
+    [corners, holes],
+  );
 }

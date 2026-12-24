@@ -9,7 +9,7 @@ import type { Block } from "./wall-gaps.ts";
 import { WALL_HEIGHT } from "./walls.ts";
 
 export type Pose = Point & { heading: number; pitch: number; fov: number };
-export type FlightPose = Pose & { progress: number; climbing: boolean };
+export type FlightPose = Pose & { progress: number; climbing: boolean; isUnderRoof: boolean };
 export type Flight = { poseAt: (seconds: number) => FlightPose };
 
 type Route = { path: Point[]; times: number[]; total: number };
@@ -47,6 +47,7 @@ export function planFlight(blocks: Block[], arrival: Arrival, from: Pose, fov: n
         fov: from.fov + (fov - from.fov) * progress,
         progress,
         climbing: progress < milestones.climbed,
+        isUnderRoof: progress >= milestones.doorstep,
       };
     },
   };

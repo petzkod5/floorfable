@@ -2,50 +2,55 @@ import { invalidate, useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 
+import type { House } from "../../lib/house/house.ts";
+import type { Level } from "../../lib/house/level.ts";
 import { planArrival } from "../../lib/plan/entrance.ts";
-import type { Spot } from "../../lib/plan/geometry.ts";
-import type { Plan } from "../../lib/plan/model.ts";
 import { surroundingsOf } from "../../lib/plan/surroundings.ts";
-import { EYE_HEIGHT, step } from "../../lib/plan/walk.ts";
+import { EYE_HEIGHT } from "../../lib/plan/walk.ts";
 import type { Paint } from "./edit/editing.ts";
-import { useMouseBack } from "./edit/use-mouse-back.ts";
 import type { EntryRef } from "./entry.ts";
+import type { LiftRef } from "./lift.ts";
 import type { Look } from "./look.ts";
-import { useDragToLook } from "./use-drag-to-look.ts";
+import { useBody } from "./use-body.ts";
 import { useFlight } from "./use-flight.ts";
 import type { FurnitureState } from "./use-furniture.ts";
-import { useMouseLook } from "./use-mouse-look.ts";
-import { useSolidFurniture } from "./use-solid-furniture.ts";
+import { useLooking } from "./use-looking.ts";
 import { useStride } from "./use-stride.ts";
 import { useWalkKeys } from "./use-walk-keys.ts";
 import type { HeldActions } from "./walk-actions.ts";
 
 type WalkerProps = {
-  plan: Plan;
+  house: House;
+  floor: Level;
   furniture: FurnitureState;
   held: HeldActions;
   entry: EntryRef;
+  lift: LiftRef;
   paint: Paint | null;
+  onReachFloor: (level: Level) => void;
   onLeave: () => void;
 };
 
 const BEFORE_OTHERS = -1;
 
-export function Walker({ plan, furniture, held, entry, paint, onLeave }: WalkerProps): ReactNode {
+export function Walker(props: WalkerProps): ReactNode {
+  const { house, floor, furniture, held, entry, lift, paint, onReachFloor, onLeave } = props;
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
-  const surroundings = useMemo(() => surroundingsOf(plan, furniture.pieces), [plan, furniture.pieces]);
-  const start = useMemo(() => planArrival(surroundings), [surroundings]);
-  const fly = useFlight(surroundings.blocks, start, entry);
-  const at = useRef<Spot>(start.at);
-  const look = useRef<Look>({ heading: start.heading, pitch: 0 });
+  const { ground } = house;
+  const { pieces } = furniture;
+  const surroundings = useMemo(
+    () => surroundingsOf(ground.placed, pieces[house.levels.indexOf(ground)] ?? []),
+    [house, ground, pieces],
+  );
+  const arrival = useMemo(() => planArrival(surroundings), [surroundings]);
+  const fly = useFlight({ blocks: surroundings.blocks, arrival, entry });
+  const look = useRef<Look>({ heading: arrival.heading, pitch: 0 });
+  const { at, move: moveBody } = useBody({ house, floor, furniture, arrival, look, lift, entry, onReachFloor });
   const takeStride = useStride(held);
-  const barriers = useSolidFurniture(plan, furniture, at);
 
   useWalkKeys(held, entry, onLeave);
-  useDragToLook(canvas, look, entry);
-  useMouseLook(canvas, look);
-  useMouseBack(canvas, paint);
+  useLooking(canvas, { look, entry, paint });
 
   useFrame((_, delta) => {
     if (fly(delta)) {
@@ -57,9 +62,9 @@ export function Walker({ plan, furniture, held, entry, paint, onLeave }: WalkerP
     }
     look.current.heading += turn;
     if (move.x !== 0 || move.z !== 0) {
-      at.current = step(at.current, move, barriers);
+      moveBody(move);
     }
-    camera.position.set(at.current.x, EYE_HEIGHT, at.current.z);
+    camera.position.set(at.current.x, at.current.y + EYE_HEIGHT + lift.current.height, at.current.z);
     camera.rotation.set(look.current.pitch, look.current.heading, 0, "YXZ");
   }, BEFORE_OTHERS);
 

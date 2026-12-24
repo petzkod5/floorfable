@@ -1,15 +1,26 @@
 import { z } from "zod";
 
-const boxSchema = z.object({ left: z.number(), top: z.number(), right: z.number(), bottom: z.number() });
-const floorSchema = z.object({ name: z.string(), page: z.int(), box: boxSchema });
+import { roofPlanSchema } from "./house/roof-plan.ts";
 
-export const floorsSchema = z.array(floorSchema);
+const boxSchema = z.object({ left: z.number(), top: z.number(), right: z.number(), bottom: z.number() });
+const floorSchema = z.object({ name: z.string(), storey: z.int(), page: z.int(), box: boxSchema });
+
+export const foundHomeSchema = z.object({ floors: z.array(floorSchema), roof: roofPlanSchema.nullable() });
 
 export type Box = z.infer<typeof boxSchema>;
+export type FoundHome = z.infer<typeof foundHomeSchema>;
 export type Floor = z.infer<typeof floorSchema>;
 
-export const MAX_PAGES = 12;
+export const MAX_PAGES = 20;
 const MARGIN = 0.015;
+const SMALL_COPY = 3;
+
+export function keepBestDrawings(floors: Floor[]): Floor[] {
+  return floors.filter((floor, index) => {
+    const versions = floors.filter((other) => other !== floor && other.storey === floor.storey);
+    return !versions.some((other) => isBetterDrawing(other, floor, floors.indexOf(other) < index));
+  });
+}
 
 export function addMargins(floors: Floor[]): Floor[] {
   return floors.map((floor) => {
@@ -31,4 +42,15 @@ function widen(box: Box, neighbours: Box[]): Box {
     right: Math.min(1, box.right + MARGIN, ...rightLimits),
     bottom: Math.min(1, box.bottom + MARGIN, ...bottomLimits),
   };
+}
+
+function isBetterDrawing(other: Floor, floor: Floor, comesFirst: boolean): boolean {
+  const isCopy = other.name.toLowerCase() === floor.name.toLowerCase();
+  const timesLarger = areaOf(other.box) / areaOf(floor.box);
+  const isSmallCopy = timesLarger > SMALL_COPY;
+  return isSmallCopy || (isCopy && (timesLarger > 1 || (timesLarger === 1 && comesFirst)));
+}
+
+function areaOf({ left, top, right, bottom }: Box): number {
+  return (right - left) * (bottom - top);
 }

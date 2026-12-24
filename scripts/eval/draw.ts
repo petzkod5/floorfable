@@ -4,6 +4,7 @@ import type { RawPlan } from "../../src/lib/plan/schema.ts";
 import { boundsOfPixels, drawOverallMeasurements, drawRoomLabel } from "./draw-labels.ts";
 import type { PrintedUnits } from "./draw-labels.ts";
 import { drawOpening } from "./draw-opening.ts";
+import { drawStair } from "./draw-stair.ts";
 import { drawLine, INK, PAPER } from "./svg.ts";
 
 export type Box = [x: number, y: number, width: number, height: number];
@@ -39,6 +40,7 @@ function toSvg({ plan, width, height, units, walls, furniture = [] }: Drawing): 
     ...drawWalls(plan, INK, 0),
     ...(hasHollowWalls ? drawWalls(plan, PAPER, 4 * zoom) : []),
     ...furniture.map((box) => drawFurniture(box, zoom)),
+    ...plan.stairs.flatMap((stair) => drawStair(stair, zoom)),
     ...plan.openings.map((opening) => drawOpening(opening, plan.walls, { zoom, hasHollowWalls })),
     ...plan.rooms.map((room) => drawRoomLabel(room, units, zoom)),
     ...(units ? drawOverallMeasurements(bounds, units, zoom) : []),

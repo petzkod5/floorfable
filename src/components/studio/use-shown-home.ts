@@ -1,19 +1,23 @@
 import { useMemo, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
+import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import type { ViewMode } from "../stage/view-mode.ts";
-import { createSampleHome } from "./home.ts";
+import { createSampleHome, groundFloor, makeHome } from "./home.ts";
 import type { Building, Home } from "./home.ts";
 import { useObjectUrls } from "./use-object-urls.ts";
 
-type ShownHome = {
+export type HomeChange = Partial<Pick<Home, "title" | "paint" | "saved">>;
+export type ShownHome = {
   home: Home;
   building: Building | null;
   mode: ViewMode;
   changeMode: (mode: ViewMode) => void;
-  show: (home: Home) => void;
+  changeFloor: (floor: number | null) => void;
+  changeRoof: (roof: RoofPlan) => void;
+  changeHome: (id: string, change: HomeChange) => void;
+  show: (next: (now: Home) => Home) => void;
   setBuilding: Dispatch<SetStateAction<Building | null>>;
-  changeHome: (src: string, change: Partial<Home>) => void;
   createUrl: (picture: Blob) => string;
 };
 
@@ -23,31 +27,37 @@ export function useShownHome(): ShownHome {
   const [mode, setMode] = useState<ViewMode>("model");
   const createUrl = useObjectUrls(useMemo(() => findUrlsInUse(home, building), [home, building]));
 
-  function show(next: Home): void {
+  function show(next: (now: Home) => Home): void {
     setHome(next);
     setMode("model");
   }
 
-  function changeHome(src: string, change: Partial<Home>): void {
-    setHome((now) => (now.src === src ? { ...now, ...change } : now));
-    setBuilding((now) => now && changeHomeIn(now, src, change));
+  function changeMode(next: ViewMode): void {
+    setMode(next);
+    if (next === "walk") {
+      setHome((now) => (now.shown === null ? { ...now, shown: groundFloor(now) } : now));
+    }
   }
 
-  return { home, building, mode, changeMode: setMode, show, setBuilding, changeHome, createUrl };
+  return {
+    home,
+    building,
+    mode,
+    changeMode,
+    changeFloor: (shown) => setHome((now) => ({ ...now, shown })),
+    changeRoof: (roof) => setHome((now) => makeHome({ ...now, roof })),
+    changeHome: (id, change) => setHome((now) => (now.id === id ? { ...now, ...change } : now)),
+    show,
+    setBuilding,
+    createUrl,
+  };
 }
 
 function findUrlsInUse(home: Home, building: Building | null): string[] {
-  const floors = building?.floors ?? [];
+  const choices = building?.floors ?? [];
   return [
-    home.src,
-    ...floors.map(({ src }) => src),
-    ...floors.flatMap((floor) => (floor.home ? [floor.home.src] : [])),
+    ...home.floors.map(({ src }) => src),
+    ...choices.map(({ src }) => src),
+    ...choices.flatMap(({ floor }) => (floor ? [floor.src] : [])),
   ];
-}
-
-function changeHomeIn(building: Building, src: string, change: Partial<Home>): Building {
-  const floors = building.floors.map((floor) =>
-    floor.home?.src === src ? { ...floor, home: { ...floor.home, ...change } } : floor,
-  );
-  return { ...building, floors };
 }

@@ -11,11 +11,13 @@ import { onTheGround } from "./entry.ts";
 import type { EntryRef } from "./entry.ts";
 import { asPerspective } from "./perspective.ts";
 
+type FlightOptions = { blocks: Block[]; arrival: Arrival; entry: EntryRef };
+
 const WALKING_FOV = 70;
 const FIRST_FRAME = 1 / 60;
 const LONGEST_FRAME = 0.1;
 
-export function useFlight(blocks: Block[], arrival: Arrival, entry: EntryRef): (delta: number) => boolean {
+export function useFlight({ blocks, arrival, entry }: FlightOptions): (delta: number) => boolean {
   const camera = asPerspective(useThree((state) => state.camera));
   const flight = useRef<Flight | null>(null);
   const seconds = useRef(0);
@@ -23,7 +25,7 @@ export function useFlight(blocks: Block[], arrival: Arrival, entry: EntryRef): (
   useLayoutEffect(() => {
     const overviewFov = camera.fov;
     const prefersStillness = globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    entry.current = { progress: 0, climbing: false, skip: prefersStillness };
+    entry.current = { progress: 0, climbing: false, isUnderRoof: false, skip: prefersStillness };
     flight.current = null;
     seconds.current = 0;
     invalidate();
@@ -49,8 +51,8 @@ export function useFlight(blocks: Block[], arrival: Arrival, entry: EntryRef): (
 
     const pose = flight.current.poseAt(seconds.current);
     moveCamera(camera, pose);
-    entry.current.progress = pose.progress;
-    entry.current.climbing = pose.climbing;
+    const { progress, climbing, isUnderRoof } = pose;
+    entry.current = { ...entry.current, progress, climbing, isUnderRoof };
     invalidate();
     return true;
   };

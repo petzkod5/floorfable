@@ -26,9 +26,9 @@ export class Layout {
   private readonly ground: Ground;
   private readonly facesByRoom = new Map<Room, WallFace[]>();
 
-  constructor(plan: Plan) {
+  constructor(plan: Plan, keepClear: Box[]) {
     this.walls = plan.walls.map((wall) => wallBox(wall));
-    this.doors = waysThrough(plan).map((way) => ({ ...way, depth: way.depth + DOOR_CLEARANCE * 2 }));
+    this.doors = [...waysThrough(plan).map((way) => ({ ...way, depth: way.depth + DOOR_CLEARANCE * 2 })), ...keepClear];
     this.windows = plan.walls.flatMap((wall) =>
       wall.openings.filter(({ kind }) => kind === "window").map((opening) => wallBox(wall, opening, WINDOW_CLEARANCE)),
     );

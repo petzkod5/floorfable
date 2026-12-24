@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { floorsSchema } from "./floors.ts";
+import { foundHomeSchema } from "./floors.ts";
 import { rawPlanSchema } from "./plan/schema.ts";
 
-export const findFloorsReplySchema = z.object({ floors: floorsSchema });
+export const findFloorsReplySchema = foundHomeSchema;
 
 export const readPlanReplySchema = z.object({
   plan: rawPlanSchema,

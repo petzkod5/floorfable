@@ -14,11 +14,14 @@ export type Wall = Segment & {
 
 export type Room = { name: string; kind: RoomKind; corners: Spot[]; area: number };
 
+export type Stair = { way: "up" | "down"; path: Spot[]; width: number };
+
 export type Scale = { metersPerPixel: number; source: "measured" | "estimated" };
 
 export type Plan = {
   walls: Wall[];
   rooms: Room[];
+  stairs: Stair[];
   width: number;
   depth: number;
   scale: Scale;

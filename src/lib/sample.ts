@@ -1,34 +1,9 @@
-import type { OpeningKind, Pixel, RawPlan, RoomKind } from "./plan/schema.ts";
+import type { RawPlan } from "./plan/schema.ts";
+import { sketchFrom } from "./sample-sketch.ts";
 
-type Feet = [x: number, y: number];
-
-const METERS_PER_FOOT = 0.3048;
-const PIXELS_PER_FOOT = 30;
 export const SAMPLE_IMAGE = { src: "/sample-plan.png", width: 1500, height: 1160 };
 
-function toPixel([x, y]: Feet): Pixel {
-  return { x: 150 + x * PIXELS_PER_FOOT, y: 160 + y * PIXELS_PER_FOOT };
-}
-
-function outerWall(from: Feet, to: Feet): RawPlan["walls"][number] {
-  return { start: toPixel(from), end: toPixel(to), thickness: 20, exterior: true };
-}
-
-function innerWall(from: Feet, to: Feet): RawPlan["walls"][number] {
-  return { start: toPixel(from), end: toPixel(to), thickness: 12, exterior: false };
-}
-
-function opening(kind: OpeningKind, from: Feet, to: Feet): RawPlan["openings"][number] {
-  return { kind, start: toPixel(from), end: toPixel(to) };
-}
-
-function room(name: string, kind: RoomKind, ...corners: Feet[]): RawPlan["rooms"][number] {
-  return { name, kind, corners: corners.map((corner) => toPixel(corner)) };
-}
-
-function span(feet: number, from: Feet, to: Feet): RawPlan["dimensions"][number] {
-  return { meters: feet * METERS_PER_FOOT, start: toPixel(from), end: toPixel(to) };
-}
+const { outerWall, innerWall, opening, room, span } = sketchFrom([0, 0]);
 
 export const samplePlan: RawPlan = {
   problem: null,
@@ -70,5 +45,6 @@ export const samplePlan: RawPlan = {
     room("Living room", "living", [0, 12], [22, 12], [22, 28], [0, 28]),
     room("Kitchen", "kitchen", [22, 12], [40, 12], [40, 28], [22, 28]),
   ],
+  stairs: [],
   notes: [],
 };

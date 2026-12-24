@@ -4,8 +4,10 @@ import type { ReactNode } from "react";
 import { BufferAttribute, Color, ShapeGeometry } from "three";
 import type { Group, Material } from "three";
 
+import type { Spot } from "../../lib/plan/geometry.ts";
 import type { Room } from "../../lib/plan/model.ts";
 import { ceilingOf } from "../../lib/plan/paint/ceilings.ts";
+import { onStorey } from "../../lib/plan/paint/coats.ts";
 import type { Coat } from "../../lib/plan/paint/coats.ts";
 import { WALL_HEIGHT } from "../../lib/plan/walls.ts";
 import { withKeys } from "../../lib/with-keys.ts";
@@ -16,10 +18,11 @@ import type { EntryRef } from "./entry.ts";
 import { CEILINGS } from "./photo/scene-parts.ts";
 import { useRoomShape } from "./use-room-shape.ts";
 
-type CeilingProps = { material: Material; coats: Coat[]; aiming: Aiming };
-type CeilingsProps = CeilingProps & { rooms: Room[]; entry: EntryRef };
+type CeilingProps = { storey: number; holes: Spot[][]; material: Material; coats: Coat[]; aiming: Aiming };
+type CeilingsProps = CeilingProps & { rooms: Room[]; walking: boolean; entry: EntryRef; children: ReactNode };
 
-export function Ceilings({ rooms, entry, material, coats, aiming }: CeilingsProps): ReactNode {
+export function Ceilings(props: CeilingsProps): ReactNode {
+  const { rooms, walking, entry, children, storey, holes, material, coats, aiming } = props;
   const all = useRef<Group>(null);
   const indoorRooms = rooms.filter(({ kind }) => kind !== "outdoor");
   useFrame(() => {
@@ -28,19 +31,28 @@ export function Ceilings({ rooms, entry, material, coats, aiming }: CeilingsProp
     }
   });
   return (
-    <group ref={all} name={CEILINGS}>
+    <group ref={all} name={walking ? CEILINGS : ""}>
+      {children}
       {withKeys(indoorRooms, ({ name }) => name).map(({ key, item: room }) => (
-        <Ceiling key={key} room={room} material={material} coats={coats} aiming={aiming} />
+        <Ceiling
+          key={key}
+          room={room}
+          storey={storey}
+          holes={holes}
+          material={material}
+          coats={coats}
+          aiming={aiming}
+        />
       ))}
     </group>
   );
 }
 
-function Ceiling({ room, material, coats, aiming }: CeilingProps & { room: Room }): ReactNode {
+function Ceiling({ room, storey, holes, material, coats, aiming }: CeilingProps & { room: Room }): ReactNode {
   const { preview, pointAt } = aiming;
-  const shape = useRoomShape(room);
+  const shape = useRoomShape(room.corners, holes);
   const geometry = useMemo(() => new ShapeGeometry(shape), [shape]);
-  const target = useMemo(() => ceilingOf(room), [room]);
+  const target = useMemo(() => onStorey(ceilingOf(room), storey), [room, storey]);
   const color = mixPaint(target.at, coats, preview).getHex();
 
   useEffect(() => () => geometry.dispose(), [geometry]);

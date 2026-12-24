@@ -1,6 +1,6 @@
 import type { ReactNode, RefObject } from "react";
 
-import type { Plan } from "../../lib/plan/model.ts";
+import type { Level } from "../../lib/house/level.ts";
 import type { Coat } from "../../lib/plan/paint/coats.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import { ActionPicker } from "./edit/ActionPicker.tsx";
@@ -11,7 +11,7 @@ import { TouchPad } from "./TouchPad.tsx";
 import type { HeldActions } from "./walk-actions.ts";
 
 type StageOverlayProps = {
-  plan: Plan;
+  shown: Level | null;
   units: Units;
   walking: boolean;
   held: HeldActions;
@@ -22,10 +22,11 @@ type StageOverlayProps = {
 };
 
 export function StageOverlay(props: StageOverlayProps): ReactNode {
-  const { plan, units, walking, held, entry, labels, coats, editing } = props;
+  const { shown, units, walking, held, entry, labels, coats, editing } = props;
   return (
     <>
-      {walking ? <TouchPad held={held} entry={entry} /> : <RoomLabels ref={labels} rooms={plan.rooms} units={units} />}
+      {walking && <TouchPad held={held} entry={entry} />}
+      {!walking && shown && <RoomLabels ref={labels} rooms={shown.plan.rooms} units={units} />}
       {editing && <ActionPicker coats={coats} editing={editing} walking={walking} />}
     </>
   );

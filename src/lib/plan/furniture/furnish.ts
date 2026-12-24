@@ -1,3 +1,4 @@
+import type { Box } from "../box.ts";
 import type { Plan, Room } from "../model.ts";
 import type { RoomKind } from "../schema.ts";
 import { furnishBedroom } from "./bedroom.ts";
@@ -9,8 +10,8 @@ import { furnishBathroom, furnishDiningRoom, furnishLaundry, furnishOffice } fro
 
 type FurnishRoom = (layout: Layout, room: Room) => void;
 
-export function furnish(plan: Plan): Piece[] {
-  const layout = new Layout(plan);
+export function furnish(plan: Plan, keepClear: Box[] = []): Piece[] {
+  const layout = new Layout(plan, keepClear);
   const rules = rulesFor(plan);
   for (const room of plan.rooms) {
     rules.get(room.kind)?.(layout, room);

@@ -117,6 +117,7 @@ function place(layout: Layout, placement: Placement): PlacedDrawing {
       kind,
       corners: outline.map(([x, y]) => toPixel(x, y)),
     })),
+    stairs: [],
     notes: [],
   };
   return {

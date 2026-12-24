@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 
+import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import type { Units } from "../../lib/plan/units.ts";
+import { shownFloor } from "./home.ts";
 import type { Home } from "./home.ts";
 import { PlanSection } from "./PlanSection.tsx";
+import { RoofSection } from "./RoofSection.tsx";
 import { RoomTable } from "./RoomTable.tsx";
 import { Warnings } from "./Warnings.tsx";
 
@@ -12,14 +15,24 @@ type PlanDetailsProps = {
   busy: boolean;
   onChangeUnits: (units: Units) => void;
   onReadAgain: (picture: Blob) => void;
+  onChangeRoof: (roof: RoofPlan) => void;
 };
 
-export function PlanDetails({ home, units, busy, onChangeUnits, onReadAgain }: PlanDetailsProps): ReactNode {
+export function PlanDetails({
+  home,
+  units,
+  busy,
+  onChangeUnits,
+  onReadAgain,
+  onChangeRoof,
+}: PlanDetailsProps): ReactNode {
+  const floor = shownFloor(home);
   return (
     <>
-      <PlanSection home={home} units={units} busy={busy} onChangeUnits={onChangeUnits} onReadAgain={onReadAgain} />
-      <RoomTable plan={home.plan} units={units} />
-      <Warnings warnings={home.plan.warnings} />
+      <PlanSection floor={floor} units={units} busy={busy} onChangeUnits={onChangeUnits} onReadAgain={onReadAgain} />
+      <RoomTable plan={floor.plan} units={units} />
+      <RoofSection roof={home.roof} onChange={onChangeRoof} />
+      <Warnings warnings={[...floor.plan.warnings, ...home.house.warnings]} />
     </>
   );
 }

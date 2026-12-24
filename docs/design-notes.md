@@ -59,8 +59,38 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The scale comes from the longest printed measurements.** Room sizes may run between wall faces or wall middles, and across a small room that difference is large.
 - **Walls traced in pieces are joined across an opening,** because otherwise the opening has no wall to sit in.
 - **Wall ends move only along their own line** when corners are closed, so walls stay straight.
-- **The roof covers everything the outside walls enclose,** not just the named rooms, which would leave holes over stairs and cupboards. It stops short of the outer faces, because an overhang would shade them like eaves the home may not have.
+- **`findRoof` covers everything the outside walls enclose,** not just the named rooms, which would leave holes over stairs and cupboards. It stops short of the outer faces, because an overhang would shade them like eaves the home may not have.
 - **Walking moves in hops of 5 cm,** so a slow frame can't carry anyone through a thin wall. When the starting view is chosen, a direction with nothing in the way for 15 m is skipped: it looks out through a doorway.
+
+## Putting floors together
+
+- **Every reading is centred on its own walls,** so nothing in it says where a floor sits over the next. `src/lib/house/align.ts` tries every shift that puts one outside wall on another, and scores how much wall and how many stairs meet.
+- **Walls are matched to within 15 cm,** because upper floors often have thinner walls than the basement.
+- **A plan cuts its stairs off at a zigzag line,** so neither floor shows all of them. The bottom comes from the lower plan and the top from the upper one.
+- **Two flights that meet at a landing are two stairs that share their upper part.** Someone walking stands on whichever is highest, and both are within a step of each other there.
+- **The hole above a stair stops where 2.2 m of headroom is left,** as in a real house. A hole over the whole flight would take floor away from the hall.
+- **The main floor is always at height 0 with its middle on the origin,** so flights, sunlight and everything else that knew about one floor still hold.
+- **Someone who walks isn't lifted; the house is lowered** (`src/components/stage/Lifted.tsx`). Whatever floor you're on lies at height 0, which floor reflections and fog rely on. Floors below then count as underfoot and are left out of reflections by themselves.
+- **You change floors at about eye level with the next one,** a little later than halfway either way, so standing on the stairs doesn't switch back and forth.
+- **Only floors at height 0 reflect** (`isUnderfoot` in `floor-shader.ts`). The mirrored picture is wrong for any other height.
+- **A step that ends over a drop is refused** (`standAt`), which does the work of railings. The railings themselves are only drawn.
+- **Upper floors and the roof stay hidden during the flight in,** because it comes down through where they'd be. They appear at the door, with the camera already looking inside.
+- **The ground lies inside the floor of the main storey,** 3 cm below its surface. That's why it hides no basement and needs holes only for stairs and window wells.
+- **An unseen sheet under the ground keeps the sun out of the basement.** The ground itself doesn't cast shadows, because it would shade itself in stripes.
+- **The ground isn't faded in photos of a home with a basement.** The faded ground is one round sheet, which would close the stairwell.
+
+## Roofs
+
+- **A roof is made of simple ones that run into each other,** each over the largest rectangle left. Where they cross, they make the valleys by themselves.
+- **A part that sticks out gets a ridge in the direction it sticks out,** and reaches halfway into the main roof, so its far end is hidden.
+- **Lower roofs lean against the storey above** if they're narrow, and rise no more than a metre, to stay under its windows.
+- **The roof stands on the outer faces of the walls.** `findRoof` stops short of those, so 10 cm is added.
+
+## Finding floors
+
+- **Construction sets repeat every floor** as framing, foundation and bracing plans. They have the right outline but no doors or rooms, so the finder is told to skip them.
+- **Of two drawings of a storey, one three times larger wins.** The small one is a thumbnail from a cover sheet. Drawings of similar size are kept as versions.
+- **At most 20 pages are searched.** With more pictures in one request, Claude accepts only smaller ones.
 
 ## Sunlight
 
@@ -135,6 +165,8 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Each opening has one frame** (`frames.ts`): every side that faces into it, sill included. It belongs to neither room, so it has a colour of its own.
 - **A ceiling is painted a room at a time** (`ceilings.ts`). In photos it glows in its own colour, or dark paint would look grey.
 - **Paint is saved by its place and whether that's a wall, frame or ceiling,** not by the number of its wall (`coats.ts`). Paint saved without a kind is on a wall. If a later version builds the plan differently, paint whose wall has moved is left out instead of landing on another wall.
+- **Each coat knows its floor** (`storey` in `coats.ts`), because rooms above each other share their places. Places are those of the floor's own plan, so paint stays put when another floor is added and the house lines up differently. Paint saved without a floor is on the main one.
+- **Only the floor you're on can be pointed at.** Pointing goes straight through floors, and would find the walls below your feet.
 - **Coats are kept in order,** so undoing takes off the last one. Only the coats that show are saved.
 
 ## Edit mode
@@ -280,7 +312,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **`next.config.ts` ignores one missing export, `GPUTimer`.** It arrives in three.js 0.188. The tracer checks for it before using it, but the bundler can't tell. The exception can go once `three` is updated.
 - **The photo is drawn from a copy of the scene,** because the tracer rewrites shapes to search them quickly. Pictures on them are shared and must not be disposed of.
 - **From above, the roof only faces inwards.** The camera and light from outside pass its back as if it weren't there, and rays from inside hit it, so the sun can't get in. It glows as brightly as the open sky would, or the rooms would be dark.
-- **Indoors the roof is solid and the ceilings glow faintly.** Real rooms get light from more bounces and lamps than we trace. Without it, rooms with small windows would be nearly black.
+- **While you walk, the house's own roof is in the photo and the ceilings glow faintly.** Real rooms get light from more bounces and lamps than we trace. Without it, rooms with small windows would be nearly black.
 - **Indoor photos are exposed twice as long,** as a photographer would, and the view outside is dimmed to match so it looks as it does on screen.
 - **Hemisphere and shadowless lights become a small picture of the sky,** because the tracer ignores the first, and the second would cast hard shadows that the live view doesn't have.
 - **The mat's lines become thin strips,** because the tracer only knows surfaces.

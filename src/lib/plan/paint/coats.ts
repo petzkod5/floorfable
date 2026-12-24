@@ -8,6 +8,7 @@ const SAME_PLACE = 0.03;
 const paintSpotSchema = z.object({
   x: z.number(),
   z: z.number(),
+  storey: z.int().optional(),
   part: z.enum(["wall", "frame", "ceiling"]).default("wall"),
 });
 const coatSchema = paintSpotSchema.extend({
@@ -25,11 +26,16 @@ export type Coat = z.infer<typeof coatSchema>;
 export type PaintColor = Coat["color"];
 
 export function isSameSpot(first: PaintSpot, second: PaintSpot): boolean {
-  return first.part === second.part && distance(first, second) < SAME_PLACE;
+  const isOnSameFloor = (first.storey ?? 0) === (second.storey ?? 0);
+  return isOnSameFloor && first.part === second.part && distance(first, second) < SAME_PLACE;
 }
 
 export function colorAt(coats: Coat[], spot: PaintSpot): PaintColor {
   return coats.findLast((coat) => isSameSpot(coat, spot))?.color ?? null;
+}
+
+export function onStorey<Target extends PaintTarget>(target: Target, storey: number): Target {
+  return { ...target, at: { ...target.at, storey } };
 }
 
 export function addCoat(coats: Coat[], coat: Coat): Coat[] {

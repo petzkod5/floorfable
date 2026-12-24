@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+
+import { inFeet, levelsOf, sampleHouse } from "../../test/sample-house.ts";
+import type { Point } from "../plan/path.ts";
+import { furnishHouse } from "./furnish-house.ts";
+import { STOREY_HEIGHT } from "./level.ts";
+import { groundsOf, levelOf, walk } from "./walk-house.ts";
+
+type Feet = [x: number, z: number];
+
+const house = sampleHouse();
+const { basement, main, upstairs } = levelsOf(house);
+const grounds = groundsOf(house, furnishHouse(house));
+
+function walkBy(start: Feet, height: number, ...stops: Feet[]): Point {
+  let at: Point = { ...inFeet(...start), y: height };
+  for (const stop of stops) {
+    const goal = inFeet(...stop);
+    at = walk(at, { x: goal.x - at.x, z: goal.z - at.z }, grounds);
+  }
+  return at;
+}
+
+describe("walking through a house", () => {
+  it("climbs from the hall to the landing, and comes back down", () => {
+    const up = walkBy([19.7, 26], 0, [15.8, 26], [15.8, 9]);
+
+    expect(up.y).toBe(STOREY_HEIGHT);
+    expect(walkBy([15.8, 9], STOREY_HEIGHT, [15.8, 26], [19.7, 26]).y).toBe(0);
+  });
+
+  it("goes down to the basement and out of its back door to the garden", () => {
+    const down = walkBy([15.8, 8], 0, [15.8, 25]);
+
+    expect(down.y).toBe(-STOREY_HEIGHT);
+
+    const outside = walkBy([3, 6.5], -STOREY_HEIGHT, [-17, 6.5]);
+
+    expect(outside.y).toBe(0);
+    expect(outside.x).toBeCloseTo(inFeet(-17, 0).x);
+  });
+
+  it.each([
+    ["the stairwell upstairs", [20, 16], STOREY_HEIGHT, [15.8, 16]],
+    ["a window well in the garden", [7, -8], 0, [7, 2]],
+    ["the basement steps from the side", [-9, 0], 0, [-9, 6.5]],
+  ] as [string, Feet, number, Feet][])("never falls into %s", (_, start, height, goal) => {
+    const at = walkBy(start, height, goal);
+
+    expect(at.y).toBe(height);
+    expect(Math.hypot(at.x - inFeet(...goal).x, at.z - inFeet(...goal).z)).toBeGreaterThan(0.3);
+  });
+
+  it("can't walk through the side of a flight of stairs", () => {
+    const at = walkBy([18.6, 21.5], 0, [15.8, 21.5]);
+
+    expect(at.y).toBe(0);
+  });
+
+  it("counts as the next floor from about halfway up, and holds on to it for a while", () => {
+    expect(levelOf(house, 1.3, main)).toBe(main);
+    expect(levelOf(house, 1.8, main)).toBe(upstairs);
+    expect(levelOf(house, 1.3, upstairs)).toBe(upstairs);
+    expect(levelOf(house, 1, upstairs)).toBe(main);
+    expect(levelOf(house, -2, main)).toBe(basement);
+  });
+});

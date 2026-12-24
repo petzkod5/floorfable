@@ -23,6 +23,7 @@ const box = (changes: Partial<RawPlan> = {}): RawPlan => ({
   walls: [wall(0, 0, 1000, 0), wall(1000, 0, 1000, 500), wall(1000, 500, 0, 500), wall(0, 500, 0, 0)],
   openings: [],
   rooms: [],
+  stairs: [],
   notes: [],
   ...changes,
 });
