@@ -6,7 +6,7 @@ import type { ChangeSun } from "../sun/use-day-player.ts";
 import { changeSun, restoreSun } from "./sun-state.ts";
 import type { SavedSun, SunState } from "./sun-state.ts";
 
-type SunControl = SunState & { toggle: () => void; change: ChangeSun; restore: (saved: SavedSun) => void };
+export type SunControl = SunState & { toggle: () => void; change: ChangeSun; restore: (saved: SavedSun) => void };
 
 export function useSun(): SunControl {
   const [state, setState] = useState<SunState>({ isOn: false, sun: null, timesRestored: 0 });

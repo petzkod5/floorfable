@@ -1,4 +1,8 @@
-export type Quality = "high" | "low";
+export const QUALITY_LEVELS = ["high", "low"] as const;
+export const OCCLUSION_LEVELS = ["off", "low", "high"] as const;
+
+export type Quality = (typeof QUALITY_LEVELS)[number];
+export type OcclusionLevel = (typeof OCCLUSION_LEVELS)[number];
 
 export type Device = { touch: boolean; cores?: number | undefined; memory?: number | undefined };
 
@@ -17,8 +21,8 @@ export function pickQuality({ chosen, device, tooSlow }: Clues): Quality {
   return tooSlow || looksWeak(device) ? "low" : "high";
 }
 
-export function readChoice(stored: string | null): Quality | null {
-  return stored === "high" || stored === "low" ? stored : null;
+export function readLevel<Level extends string>(levels: readonly Level[], stored: string | null): Level | null {
+  return levels.find((level) => level === stored) ?? null;
 }
 
 export function isTooSlow(times: number[]): boolean {

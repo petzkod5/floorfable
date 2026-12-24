@@ -208,19 +208,6 @@ button {
   padding: 0 10px;
 }
 
-.sun-panel {
-  grid-area: 1 / 1;
-  align-self: start;
-  justify-self: start;
-  z-index: 30;
-  width: 288px;
-  max-height: calc(100dvh - var(--masthead) - 150px);
-  margin: 20px;
-  overflow-y: auto;
-  border-radius: 8px;
-  background: var(--paper);
-}
-
 .sun-toggle {
   display: flex;
   justify-content: space-between;
@@ -335,16 +322,6 @@ button {
   border: 3px solid var(--paper);
   border-radius: 50%;
   background: var(--ink);
-}
-
-.quality {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 14px;
-  border-top: 1px solid var(--paper-shade);
-  font-weight: 650;
 }
 
 .room-labels {
@@ -788,16 +765,6 @@ ul {
     min-height: 34px;
     padding: 0 10px;
     font-size: 14px;
-  }
-
-  .sun-panel {
-    grid-area: 2 / 1;
-    justify-self: stretch;
-    width: auto;
-    max-height: none;
-    margin: 0;
-    border-bottom: 1px solid var(--paper-shade);
-    border-radius: 0;
   }
 
   .sheet {

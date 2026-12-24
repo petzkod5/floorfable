@@ -148,13 +148,13 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The composer's copy of the depth isn't in its types,** so it's looked up and checked. If it kept another size, the depth couldn't be copied into it.
 - **`MotionWatch` compares where the camera is, not which keys are held,** so it covers the flight, the mouse and touch alike. Rising walls count as moving too. A move under a millimetre doesn't count, because a turn seen from above fades away without ever quite ending. The size is the one the orbit controls use themselves.
 - **Frames keep coming while the view counts as moving,** even between two events of a slow mouse. Otherwise the wait for the mouse would look like a slow machine.
-- **A slow machine gets a third, plain picture** (`src/components/stage/effects/plain-picture.ts`): the home and the film colours, nothing else. Per pixel that's about 0.4 of the work, measured at 4K. It draws into a corner of one buffer, so its sharpness can change without anything being made again.
+- **A slow machine gets a third, plain picture** (`src/components/stage/effects/plain-picture.ts`): the home and the film colours, nothing else. Per pixel that's a little under half of the work on High. It draws into a corner of one buffer, so its sharpness can change without anything being made again.
 - **The step is worked out from how late frames are,** not found by trying each one, so a very slow machine isn't slow for long. The goal is 13 ms and not 16.7, because a screen only shows whole refreshes and part of a frame's cost doesn't shrink with the picture.
 - **A step that doesn't make frames quicker is undone.** The screen may run at 50 Hz, or the browser may hold frames back to save power. It's looked into again only if frames take a much different time and still aren't smooth. Every time that didn't help is remembered, so going back and forth between two can't start it again and again.
 - **Frames must be slow twice in a row before anything changes,** at every step and while one is tried, because nothing is given back until the page is reloaded. A very long frame counts as two at most, so one hiccup is forgiven, but stalls that keep coming back aren't. Each judgement covers 0.8 seconds of moving, added up over short steps: shorter ones took chance stalls for a slow machine. A machine that misses 2% of refreshes at random, whatever is drawn, can still end up plainer than it needs. Forgiving that would also accept a steady 55 frames a second. The same goes if other work on the machine ends just as a plainer picture is tried.
 - **The pace isn't judged while the walls rise,** because the page is still loading then.
 - **Quality drops to Low only once you stand still,** because the shaders it makes would hold up a walk. It also waits until the plainer picture has proved quicker, since Low isn't undone.
-- **The softer picture stays once it has been needed.** `N8AO` doesn't free all it made, so making it anew at every change of the window's size would add up.
+- **The softer picture stays once it has been needed.** Making its buffers and shaders anew at every change of the window's size would hold everything up.
 - **The plain picture uses half-size colours** where the graphics card can draw them, and ordinary ones elsewhere.
 - **Floors ask `isSeen` before they look for reflections.** Making other shaders for it would stall the first plain frame.
 - **The picture for floor reflections always has the softer size.** It ends up blurred, and one size means nothing is made again when you stop.
@@ -299,7 +299,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **`Effects` takes over the film curve and smooth edges from the renderer,** which is why the canvas is flat and has no antialiasing of its own.
 - **Only the first of the two buffers is smoothed.** The home is always drawn into that one. The second passes finished pictures along, and smoothing it too would waste about a sixth of every frame.
 - **Glass clears the picture's opacity,** which nothing else uses. A white wall can be brighter than the sky outside, so brightness alone can't pick out the windows. Only what's seen through that mark may glow, and `FilmColor` sets the opacity back so the page can't show through.
-- **Glass writes no depth,** so corner shadows and the distance blur work on what's behind it and the panes never look smudged. That also means `N8AO` has no see-through things to correct for, and correcting anyway would draw the scene twice more.
+- **Glass writes no depth,** so corner shadows and the distance blur work on what's behind it and the panes never look smudged.
 - **Nothing is drawn as far off as the sky,** so a depth of exactly 1 means sky. The limits for everything else start above a white wall in even light.
 - **The glow and the amount of blur are worked out at half size,** because they end up blurred or barely show.
 - **The distance blur is only for the view from above.** While walking it would blur the things people want to see. It follows the camera, so the whole home stays sharp at any zoom. The home stands on the origin.
@@ -310,6 +310,14 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The mat's lines are faint** so distant ones don't shimmer, write no depth so they catch no corner shadows, and are drawn before the glass so it covers them.
 - **The quality is kept outside React** (`src/components/quality/use-quality.ts`), so the page and the 3D view, which React draws separately, always agree. The server can't know the device, so it answers High.
 - **Only a frame that came right after another is timed.** A gap usually means nothing moved. If nothing is drawn for two screen refreshes, the view has gone quiet and the next frame doesn't count.
+- **Closing the settings menu hides it and keeps it mounted,** so a day that is playing carries on while you watch. Clicking the view doesn't close it either, because you turn the home while you set the light.
+- **Ambient occlusion is our own effect** (`src/components/stage/effects/corner-shade.ts`) and not `N8AO`, which looks the same but cost about three times as much on an integrated graphics card. It worked the shade out at half size as we do, but then needed three more full-size passes, one of them into the smoothed buffer. Ours is applied in the last pass, which is drawn anyway. An effect that needs a pass of its own brings that cost back.
+- **`Picture` starts afresh when nothing needs depth any more, or something does again.** Otherwise the composer takes the depth away from buffers that are in use, their formats no longer match, and the view freezes.
+- **The settings menu can hold the focus itself,** because Safari doesn't give it to a button you click. Without it, Esc would leave the walk and not close the menu.
+- **Every dot takes its samples in other directions, and smoothing evens them out.** A pattern that repeats every few dots makes the same mistake along a whole wall, which shows as stripes. The smoothing follows the surface, so shade doesn't leak around edges.
+- **The half-size depth is written as real depth,** which every graphics card can draw into. Not all of them can draw into a colour buffer precise enough to hold it.
+- **Ambient occlusion comes back at once when a slow machine stops moving.** Fading it in would draw a row of full frames after every step, which `FrameWatch` could take for a slow machine and drop the quality.
+- **The settings scroll in a box of their own, inside the one with the background.** With both on one box, Chromium left out a strip of the 3D view below it, as if the settings that don't fit were covering it.
 - **Quality is judged on 40 frames,** enough that a few slow ones after loading can't tip it. Frames over 25 ms, below 40 a second, make turning and walking look jerky.
 
 ## Taking a photo

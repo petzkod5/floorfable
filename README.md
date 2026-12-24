@@ -140,13 +140,13 @@ A home opens as a flat plan, and its walls rise in a wave from left to right ove
 
 Click the view to look around with the mouse, as in a first-person game; the first Esc gives the mouse back and the second leaves. Dragging works too, and is how you look around on a touch screen. Move with W A S D or the arrow keys, and hold Shift to run.
 
-While you move, in either view, large and very sharp screens get a slightly softer picture that is quicker to draw. If frames still come slower than 60 a second, the moving picture also gives up corner shadows, reflections and glow, and then as much sharpness as it takes. This holds at both quality levels, until the page is reloaded. A fifth of a second after the view comes to rest, the full picture is back. `src/lib/pixel-budget.ts` lists the steps and `src/lib/pace.ts` picks one.
+While you move, in either view, large and very sharp screens get a slightly softer picture that is quicker to draw. If frames still come slower than 60 a second, the moving picture also gives up ambient occlusion, reflections and glow, and then as much sharpness as it takes. This holds at both quality levels, until the page is reloaded. A fifth of a second after the view comes to rest, the full picture is back. `src/lib/pixel-budget.ts` lists the steps and `src/lib/pace.ts` picks one.
 
 Plans don't say which door is the front one, so `src/lib/plan/front-doors.ts` works it out: a door from outside into a hallway if there is one, then a living room, then any other room. It never picks a garage door, and uses a door off a patio or balcony only if there's no other. A front porch doesn't count against a door. If no door will do, or the way in is blocked, you come down from above into the largest room. On the way in you see the main floor from above; the floors over it and the roof appear as you reach the door. `src/lib/plan/flight.ts` plans a path that stays clear of the walls and the furniture.
 
 ## Sunlight
 
-The light is even by default. Switch on **Real sunlight** to see where the sun falls for any date, time and city, and press **Play the day** to watch it move. Set which way the top of the plan faces, or the sun will come in on the wrong side.
+The light is even by default. Open **Settings** and switch on **Real sunlight** to see where the sun falls for any date, time and city, and press **Play the day** to watch it move. Set which way the top of the plan faces, or the sun will come in on the wrong side.
 
 `src/lib/sun.ts` works out the sun's position, and `src/lib/plan/roof.ts` adds an unseen roof so the sun only gets in through windows and open doors. Every door stands open, including the garage's. Direct sun is accurate; light bouncing around a room is only approximated, so rooms without windows look brighter than they would be. From outside and while you walk, the real roof casts the shadows, overhangs included. Neighbouring buildings and trees aren't included. All of this runs in the browser and costs nothing.
 
@@ -164,20 +164,22 @@ Finished photos are also saved in the browser, and the button below the camera s
 
 Everything is drawn on your own device and nothing is uploaded. It needs a browser with WebGPU and a graphics card it can use; otherwise the button says so. The renderer, [`three-gpu-pathtracer`](https://github.com/gkjohnson/three-gpu-pathtracer), loads with the first photo. The code is in `src/components/stage/photo`.
 
-## Lighting quality
+## Graphics quality
 
-The view has two quality levels, set under **Quality**:
+The view has two quality levels, set under **Quality** in **Settings**:
 
-| | Corner shadows | Film-style colour | Floor reflections | Glow around bright windows | Distance blur, from above only | Real sky, in sunlight |
+| | Ambient occlusion | Film-style colour | Floor reflections | Glow around bright windows | Distance blur, from above only | Real sky, in sunlight |
 | --- | --- | --- | --- | --- | --- | --- |
-| **High** | finer | yes | yes | yes | yes | yes |
-| **Low** | yes | yes | no | no | no | no |
+| **High** | High | yes | yes | yes | yes | yes |
+| **Low** | Low | yes | no | no | no | no |
 
-The first visit starts on High, or on Low for touch screens and devices with two cores or 2 GB of memory. If frames then prove slow, below about 40 a second while the view stands still or well below 60 while it moves, it drops to Low until the page is reloaded. A level you pick yourself is remembered in the browser and never overruled.
+**Auto**, which is on until you pick a level, starts on High, or on Low for touch screens and devices with two cores or 2 GB of memory. If frames then prove slow, below about 40 a second while the view stands still or well below 60 while it moves, it drops to Low until the page is reloaded. A level you pick yourself is remembered in the browser and never overruled; pick **Auto** to undo that.
+
+**Ambient occlusion** darkens corners and the places where things touch, and can be set by itself to **Off**, **Low** or **High**. Low takes fewer samples and reaches less far. On an integrated Radeon 780M at 2560 by 1440, a still frame indoors takes about 11 ms without it, 13 ms on Low and 14 ms on High. It follows the quality level until you set it, and picking a quality level puts it back. Photos always trace real light, so this doesn't change them.
 
 Tile reflects windows and walls more clearly than oak, concrete barely does, and paving not at all; `reflects` in `src/lib/materials.ts` sets how much. All floors share one extra drawing of the home per frame, however many rooms there are (`src/components/stage/reflections/room-reflection.ts`). From above, floors only reflect the walls, a little more strongly than real ones would. The sky counts as brighter in a floor than it's drawn, or windows would hardly stand out from white walls.
 
-`src/lib/quality.ts` holds these rules and `src/components/quality/use-quality.ts` the level in use; anything that should differ between levels calls `useQuality()`. `src/components/stage/effects/Effects.tsx` sets up the effects, which draw only when the view does. `three` stays below 0.188 because `postprocessing` needs it to.
+`src/lib/quality.ts` holds these rules, `src/components/quality/use-quality.ts` the level in use, and `use-ambient-occlusion.ts` beside it the one for ambient occlusion; anything that should differ between levels calls `useQuality()`. `src/components/stage/effects/Effects.tsx` sets up the effects, which draw only when the view does. `three` stays below 0.188 because `postprocessing` needs it to.
 
 Reloading the page goes back to the sample. Readings are kept in `.cache/readings`, so uploading the same picture again is instant and free. Delete that folder to clear them.
 

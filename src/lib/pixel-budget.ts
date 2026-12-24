@@ -4,7 +4,7 @@ import { clamp } from "./plan/geometry.ts";
 export type View = { width: number; height: number };
 type MovingPicture = { pixels: number; softest: number; loadPerPixel: number };
 
-const PLAIN_LOAD = 0.4;
+const PLAIN_LOAD = 0.5;
 const WORTHWHILE = 0.9;
 
 export const MOVING_PICTURES: MovingPicture[] = [

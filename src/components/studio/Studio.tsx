@@ -8,11 +8,11 @@ import { visibleCoats } from "../../lib/plan/paint/coats.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { User } from "../../lib/user.ts";
 import { useSession } from "../account/use-session.ts";
-import { SunPanel } from "../sun/SunPanel.tsx";
 import { FablesSection } from "./FablesSection.tsx";
 import { FloorPicker } from "./FloorPicker.tsx";
 import { PlanDetails } from "./PlanDetails.tsx";
 import { StageSection } from "./StageSection.tsx";
+import { StudioSettings } from "./StudioSettings.tsx";
 import { UploadBox } from "./UploadBox.tsx";
 import { useFileDrop } from "./use-file-drop.ts";
 import { useHomes } from "./use-homes.ts";
@@ -24,7 +24,8 @@ export function Studio({ user }: { user: User }): ReactNode {
   const homes = useHomes(noteSignedOut);
   const { home, building, progress, problem, upload, cancel } = homes;
   const { pick, readAll, readAgain, changeRoof } = homes;
-  const { isOn, sun, timesRestored, toggle, change, restore } = useSun();
+  const daylight = useSun();
+  const { isOn, sun, restore } = daylight;
   const { target, isDropping } = useFileDrop<HTMLElement>(upload);
 
   function restoreSettings(settings: FableSettings): void {
@@ -36,7 +37,7 @@ export function Studio({ user }: { user: User }): ReactNode {
     <main ref={target} className="studio">
       <StageSection homes={homes} units={units} sun={isOn ? sun : null} />
 
-      <SunPanel key={timesRestored} on={isOn} sun={sun} onToggle={toggle} onChange={change} />
+      <StudioSettings daylight={daylight} />
 
       <aside className="sheet">
         <header>
