@@ -21,7 +21,7 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 To use a key, copy `.env.example` to `.env.local` and paste the key there. Never commit `.env.local`. Each reading is billed to your Anthropic account.
 
-**Don't put this version on the internet.** Reading a plan needs an account, but anyone can make one and there's no limit per person yet, so anyone who found the app could spend your Anthropic credit. For that reason it only accepts connections from your own computer.
+It only accepts connections from your own computer. To let others in, read [Before putting it online](#before-putting-it-online) first: anyone can make an account, and your Anthropic account pays for the plans they have read.
 
 ### Run it with Docker
 
@@ -34,7 +34,7 @@ docker run --detach --name floorfable --publish 127.0.0.1:3000:3000 \
 
 Accounts, Fables and saved readings are kept in the `floorfable` volume, so they survive a new version. Back it up, and run only one container on it at a time. `/api/health` says whether the app can use its database.
 
-The image runs as if it were online, so the list under [Before putting it online](#before-putting-it-online) applies: signing up with an email is refused, and people need Google, GitHub, Apple or Pocket ID to sign in.
+The image runs as if it were online, so the list under [Before putting it online](#before-putting-it-online) applies: signing up with an email is refused until you set up sending emails, and until then people need Google, GitHub, Apple or Pocket ID to sign in.
 
 To check that an image was built by this repo, run `gh attestation verify oci://ghcr.io/petzkod5/floorfable:latest --repo petzkod5/floorfable`. To build your own, run `docker build --tag floorfable .`.
 
@@ -76,7 +76,7 @@ Everything is kept in one SQLite file, `.data/floorfable.db`, which is created o
 
 ### Signing in
 
-[Better Auth](https://better-auth.com) handles sign-in. Signing up with an email and password sends a link to confirm the address, and you can't sign in until you've opened it. Open it in the browser you signed up in, or try to sign in first; anywhere else you're asked to choose a new password, in case someone else used your address. **Forgot password?** sends a link to choose a new one, which also signs you out everywhere. No email service is connected yet, so `npm run dev` prints these emails, links included, in the terminal.
+[Better Auth](https://better-auth.com) handles sign-in. Signing up with an email and password sends a link to confirm the address, and you can't sign in until you've opened it. Open it in the browser you signed up in, or try to sign in first; anywhere else you're asked to choose a new password, in case someone else used your address. **Forgot password?** sends a link to choose a new one, which also signs you out everywhere. `npm run dev` prints these emails, links included, in the terminal, unless you set up sending them.
 
 `npm run dev` also comes with a test account: type `dev` as the email and `dev` as the password. It only works in development, never with `npm start` or the Docker image. To do without it there too, put `FLOORFABLE_TEST_ACCOUNT=off` in `.env.local` and restart.
 
@@ -99,10 +99,11 @@ Signing out goes back to the sign-in page. If your session ends while you work, 
 
 `npm start` needs `BETTER_AUTH_URL`, which must be https unless it's your own computer, and a `BETTER_AUTH_SECRET` of at least 32 characters. Nobody can sign in until both are right; the terminal says what's wrong. Set `TRUSTED_PROXIES` to the address of your proxy, so limits count each visitor separately and nobody can fake their address. It takes IP addresses and ranges, separated by commas.
 
-These are still missing:
+**Emails.** Signing up and resetting a password with an email are refused online until you fill in `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM`. Any email service that offers SMTP works. If you offer Apple, also register the address you send from [with Apple](https://developer.apple.com/help/account/capabilities/configure-private-email-relay-service), or emails won't reach people who hide theirs. One visitor can ask for five of each kind of email in ten minutes.
 
-- an email service in `src/server/email.ts`. Until then, signing up and resetting a password with an email are refused in production
-- a limit on how many plans each person can have read
+**What people can spend.** Each person can have 30 floor plans read a month, which `READINGS_PER_MONTH` changes, and as many documents searched for floors. Opening something that was read before is free. The count starts again on the 1st, in UTC. Someone can still make several accounts, so also set a monthly spend limit in the [Claude Console](https://platform.claude.com).
+
+**Visitors' addresses.** If your proxy puts the visitor's address in its own header, name it in `VISITOR_ADDRESS_HEADER`, such as `cf-connecting-ip` behind Cloudflare. Otherwise all visitors may share one limit, and one of them could keep the rest from signing in. Anyone who can reach the app without going through the proxy can fake that header, so close that way in.
 
 ## Materials
 

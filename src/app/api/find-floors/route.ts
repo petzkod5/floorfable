@@ -5,8 +5,11 @@ import { describeCost } from "../../../server/claude-cost.ts";
 import { FINDER, findFloors, floorsKey, PAGE_TILES } from "../../../server/find-floors.ts";
 import { prepareImage } from "../../../server/image.ts";
 import type { PreparedImage } from "../../../server/image.ts";
+import { payFromAllowance } from "../../../server/monthly-allowance.ts";
 import { explainFailure, fail, readUpload, requireUserOnThisSite } from "../../../server/requests.ts";
 import { findReading, saveReading } from "../../../server/saved-readings.ts";
+
+type Searcher = { userId: string; signal: AbortSignal };
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -26,7 +29,7 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const pages = await Promise.all(upload.files.map(async (file) => preparePage(file)));
-    const floors = await findOnce(pages, request.signal);
+    const floors = await findOnce(pages, { userId: user.id, signal: request.signal });
     return Response.json({ floors } satisfies FindFloorsReply);
   } catch (error) {
     return explainFailure(request, error);
@@ -38,14 +41,14 @@ async function preparePage(file: File): Promise<PreparedImage> {
   return prepareImage(new Uint8Array(bytes), PAGE_TILES);
 }
 
-async function findOnce(pages: PreparedImage[], signal: AbortSignal): Promise<Floor[]> {
+async function findOnce(pages: PreparedImage[], { userId, signal }: Searcher): Promise<Floor[]> {
   const key = floorsKey(pages);
   const saved = await findReading(key, floorsSchema);
   if (saved) {
     console.info("Used a saved list of floors: $0");
     return saved;
   }
-  const { floors, ...cost } = await findFloors(pages, signal);
+  const { floors, ...cost } = await payFromAllowance({ userId, work: "search" }, async () => findFloors(pages, signal));
   console.info(`Looked for floors with ${describeCost(FINDER, cost)}`);
   await saveReading(key, floors);
   return floors;

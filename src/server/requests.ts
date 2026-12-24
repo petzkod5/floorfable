@@ -7,6 +7,7 @@ import type { User } from "../lib/user.ts";
 import { currentUser } from "./auth.ts";
 import { ClaudeError } from "./claude-error.ts";
 import { UnreadableImageError } from "./image.ts";
+import { AllowanceUsedUpError } from "./monthly-allowance.ts";
 
 type Upload = { form: FormData; files: File[] };
 
@@ -101,6 +102,9 @@ export function explainFailure(request: Request, error: unknown): Response {
   }
   if (error instanceof UnreadableImageError) {
     return fail(415, error.message);
+  }
+  if (error instanceof AllowanceUsedUpError) {
+    return fail(429, error.message);
   }
   console.error(error);
   if (error instanceof ClaudeError) {

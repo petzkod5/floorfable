@@ -47,7 +47,7 @@ export function explainAuthFailure({ code, status }: AuthFailure): string {
     return known;
   }
   if (status === 429) {
-    return "Too many tries in a row. Wait a minute, then try again.";
+    return "Too many tries in a row. Wait a few minutes, then try again.";
   }
   if (status === 0) {
     return "Couldn't reach the app. Check that it's still running, then try again.";

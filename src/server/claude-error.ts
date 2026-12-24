@@ -53,6 +53,11 @@ const EXPLANATIONS_MOST_SPECIFIC_FIRST: Explanation[] = [
   },
 ];
 
+export function wasTurnedAway(error: unknown): boolean {
+  const cause = error instanceof ClaudeError ? error.cause : null;
+  return cause instanceof APIConnectionError || (cause instanceof APIError && cause.status !== undefined);
+}
+
 export function toClaudeError(error: unknown): unknown {
   if (!(error instanceof Error) || error instanceof ClaudeError || error instanceof APIUserAbortError) {
     return error;

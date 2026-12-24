@@ -1,10 +1,11 @@
 import { readFile } from "node:fs/promises";
 
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { errorReplySchema, readPlanReplySchema } from "../../../lib/api-replies.ts";
 import { itemAt } from "../../../lib/item-at.ts";
 import { SAMPLE_IMAGE } from "../../../lib/sample.ts";
+import { db } from "../../../server/db.ts";
 import type { Reply } from "../../../server/reply.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { fakeClaude } from "../../../test/fake-claude.ts";
@@ -186,5 +187,39 @@ describe("POST /api/read-plan", () => {
 
     expect([missing.status, unreadable.status, signedOut.status, crossSite.status]).toStrictEqual([400, 415, 401, 403]);
     expect(claude.requests).toHaveLength(0);
+  });
+});
+
+async function statusFor(cookieOfReader: string, again = true) {
+  const { status } = await post(await sampleFile(), { headers: { cookie: cookieOfReader }, again });
+  return status;
+}
+
+describe("the monthly allowance", () => {
+  afterEach(() => {
+    vi.stubEnv("READINGS_PER_MONTH", "");
+  });
+
+  it("stops one person's readings at the limit, even all at once, and counts only those Claude took", async () => {
+    vi.stubEnv("READINGS_PER_MONTH", "2");
+    const { cookie: eager } = await newUser("eager@example.com");
+    const { cookie: other } = await newUser("other@example.com");
+    claude.reply = { status: 400, error: { type: "invalid_request_error", message: "Out of credit" } };
+
+    await expect(statusFor(eager)).resolves.toBe(502);
+
+    claude.reply = { text: JSON.stringify(oneRoom) };
+    claude.requests.length = 0;
+    const burst = await Promise.all([statusFor(eager), statusFor(eager), statusFor(eager), statusFor(eager)]);
+
+    expect(burst.toSorted((x, y) => x - y)).toStrictEqual([200, 200, 429, 429]);
+    expect(claude.requests).toHaveLength(2);
+    await expect(statusFor(eager, false)).resolves.toBe(200);
+    await expect(statusFor(other)).resolves.toBe(200);
+
+    const database = await db();
+    database.exec("UPDATE paid_work SET month = '2000-01'");
+
+    await expect(statusFor(eager)).resolves.toBe(200);
   });
 });

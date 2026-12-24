@@ -88,6 +88,15 @@ const MIGRATIONS = [
   `
   ALTER TABLE fables ADD COLUMN arrangement TEXT;
   `,
+  `
+  CREATE TABLE paid_work (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    work TEXT NOT NULL,
+    month TEXT NOT NULL,
+    count INTEGER NOT NULL,
+    PRIMARY KEY (user_id, work)
+  );
+  `,
 ];
 
 const versionSchema = z.object({ user_version: z.number() });

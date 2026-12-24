@@ -3,6 +3,7 @@ import type { BetterAuthOptions } from "better-auth";
 import { MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
 import { runInBackground } from "./background.ts";
 import { sendEmail } from "./email.ts";
+import { findSetting } from "./env.ts";
 import { forgetPasswordTries } from "./lockout.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
 import { dropResetLinks } from "./replaced-passwords.ts";
@@ -10,13 +11,23 @@ import { findTrustedProxies } from "./trusted-proxies.ts";
 import { confirmEmail, refuseUnconfirmedEmail, removeStrangers } from "./unconfirmed-accounts.ts";
 
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
+const FEW_EMAILS = { window: 10 * 60, max: 5 };
 
 export const tables = {
   user: { modelName: "users", validateUserInfo: refuseUnconfirmedEmail },
   session: { modelName: "sessions", expiresIn: SESSION_SECONDS, disableSessionRefresh: true },
   verification: { modelName: "verifications" },
   account: { modelName: "accounts", encryptOAuthTokens: true },
-  rateLimit: { enabled: true, storage: "database", modelName: "rate_limits" },
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    modelName: "rate_limits",
+    customRules: {
+      "/sign-up/email": FEW_EMAILS,
+      "/request-password-reset": FEW_EMAILS,
+      "/send-verification-email": FEW_EMAILS,
+    },
+  },
 } satisfies BetterAuthOptions;
 
 export const emailAndPassword = {
@@ -55,9 +66,13 @@ export const emailVerification = {
 } satisfies BetterAuthOptions["emailVerification"];
 
 export function advanced(): NonNullable<BetterAuthOptions["advanced"]> {
+  const addressHeader = findSetting("VISITOR_ADDRESS_HEADER");
   return {
     disableOriginCheck: false,
-    ipAddress: { trustedProxies: findTrustedProxies() },
+    ipAddress: {
+      trustedProxies: findTrustedProxies(),
+      ...(addressHeader !== null && { ipAddressHeaders: [addressHeader] }),
+    },
     backgroundTasks: { handler: runInBackground },
   };
 }
