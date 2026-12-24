@@ -8,7 +8,7 @@ import { useFables } from "./use-fables.ts";
 import type { Homes } from "./use-homes.ts";
 
 type FablesSectionProps = {
-  user: User | null;
+  user: User;
   wasSignedOut: boolean;
   homes: Homes;
   settings: FableSettings;
@@ -19,8 +19,8 @@ type FablesSectionProps = {
 export function FablesSection(props: FablesSectionProps): ReactNode {
   const { user, wasSignedOut, homes, settings, onRestore, onSignedOut } = props;
   const { shownId, save, open, forget } = useFables({ user, homes, settings, onRestore });
-  if (!user || wasSignedOut) {
-    return <VisitorFables wasSignedOut={wasSignedOut} />;
+  if (wasSignedOut) {
+    return <VisitorFables />;
   }
   return (
     <FablesPanel

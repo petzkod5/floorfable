@@ -52,7 +52,7 @@ function UploadPrompt({ isSignedIn, onChoose }: { isSignedIn: boolean; onChoose:
         <div className="visitor-actions">
           <Link href="/login">Sign in to upload a floor plan</Link>
         </div>
-        <p>The sample apartment is open to everyone. Reading your own floor plan needs an account.</p>
+        <p>Reading your own floor plan needs an account.</p>
       </>
     );
   }
