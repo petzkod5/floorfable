@@ -1,10 +1,13 @@
 import { itemAt } from "../item-at.ts";
 import { PAVERS, SURFACES } from "../materials.ts";
 import { drawMany } from "./chance.ts";
-import { createCloud, createNoise, mix, rampBetween, weave } from "./noise.ts";
-import { blend, paintFrom, shade } from "./paint.ts";
+import { mix, rampBetween } from "./mix.ts";
+import { createNoise, readRows } from "./noise.ts";
+import { blendIn, coatPieces, layOver, paintFrom, shade, splitChannels } from "./paint.ts";
 import type { Paint, Pattern } from "./paint.ts";
-import { pieceAt } from "./pieces.ts";
+import { layPieces } from "./pieces.ts";
+import { valueAt } from "./strips.ts";
+import { weave } from "./weave.ts";
 
 type Stone = { paint: Paint; height: number; lean: { x: number; y: number } };
 
@@ -12,28 +15,40 @@ const QUARRY = ["#b9a78a", "#ab9a82", "#c0b094", "#a59178", "#b3a48f", "#bba385"
 const DEEP = paintFrom("#6f6253");
 const SAND = paintFrom("#7d705d");
 
-export function createPaving(): Pattern {
-  const { meters } = SURFACES.paving;
+export function createPaving(pixels: number): Pattern {
+  const pavers = layPieces(PAVERS, SURFACES.paving.meters, pixels);
   const stones = drawStones(PAVERS.columns * PAVERS.rows);
-  const wear = createCloud({ columns: 40, rows: 40, seed: 101 }, { octaves: 3, fade: 0.6 });
+  const paints = splitChannels(stones.map(({ paint }) => paint));
+  const wear = readRows(createNoise({ columns: 40, rows: 40, seed: 101 }, { octaves: 3, fade: 0.6 }), pixels);
   const cloud = weave(
-    createCloud({ columns: 14, rows: 14, seed: 105 }, { octaves: 5, fade: 0.75 }),
-    createCloud({ columns: 10, rows: 10, seed: 110 }, { octaves: 5, fade: 0.75 }),
+    createNoise({ columns: 14, rows: 14, seed: 105 }, { octaves: 5, fade: 0.75 }),
+    createNoise({ columns: 10, rows: 10, seed: 110 }, { octaves: 5, fade: 0.75 }),
+    pixels,
   );
-  const grit = createNoise({ columns: 400, rows: 400, seed: 116 });
+  const grit = readRows(createNoise({ columns: 400, rows: 400, seed: 116 }), pixels);
+  const strips = {
+    depths: new Float64Array(pixels),
+    tops: new Float64Array(pixels),
+    sandLights: new Float64Array(pixels),
+  };
 
-  return (x, y) => {
-    const { index, fromMiddle, toEdge } = pieceAt(PAVERS, meters, x, y);
-    const { paint, height, lean } = itemAt(stones, index);
-    const clouded = cloud(x, y);
-    const grain = grit(x, y);
-    const top = rampBetween(0.002, 0.009, toEdge + wear(x, y) * 0.005);
-    const face = blend(paint, DEEP, 0.16 + clouded * 0.9 + grain * 0.18);
-    const surface = height + fromMiddle.x * lean.x + fromMiddle.y * lean.y + clouded * 0.002;
-    return {
-      paint: blend(shade(SAND, 1 + grain * 0.25), face, top),
-      height: top * (0.003 + surface) + grain * 0.00015,
-    };
+  return (row, { colors, heights }) => {
+    const { indexes, fromMiddle, toEdges } = pavers(row);
+    const noises = { wear: wear(row), cloud: cloud(row), grit: grit(row) };
+    for (let column = 0; column < pixels; column++) {
+      const { height, lean } = itemAt(stones, indexes[column] ?? 0);
+      const clouded = valueAt(noises.cloud, column);
+      const grain = valueAt(noises.grit, column);
+      const top = rampBetween(0.002, 0.009, valueAt(toEdges, column) + valueAt(noises.wear, column) * 0.005);
+      const surface = height + valueAt(fromMiddle.x, column) * lean.x + fromMiddle.y * lean.y + clouded * 0.002;
+      strips.depths[column] = 0.16 + clouded * 0.9 + grain * 0.18;
+      strips.tops[column] = top;
+      strips.sandLights[column] = 1 + grain * 0.25;
+      heights[column] = top * (0.003 + surface) + grain * 0.00015;
+    }
+    coatPieces(colors, paints, indexes);
+    blendIn(colors, DEEP, strips.depths);
+    layOver(colors, { paint: SAND, lights: strips.sandLights, tops: strips.tops });
   };
 }
 

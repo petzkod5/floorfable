@@ -209,6 +209,11 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Walls are tinted white,** because their corners carry their own colours. The plain colour of `plaster` only sets the ceilings.
 - **Failures are forgotten,** both of painting and of downloading the room's picture, so the next home tries again. Until then the plain colours or the even light stay.
 - **Each picture is painted in a worker of its own** (`src/components/stage/surface-painter`), so several are painted at once and the page never stalls. The worker is stopped afterwards, which frees its memory.
+- **The worker checks the surface's name by hand,** not with a zod schema. The name comes from our own page, and every worker would have to load zod first.
+- **Noise is worked out a row at a time** (`src/lib/textures/lattice.ts`). Along a row, everything that depends on the height is the same, so each corner of the grid is mixed once and every pixel only fills in between two of them. Rows are `Float64Array`s that are used again and again, so nothing has to be made for each of a million pixels.
+- **The turned layer of `weave` is painted once, in half a picture.** Turned by 45 degrees, every pixel lands on whole steps of the grid, and only every other step is ever used. This is why a picture must have an even number of pixels.
+- **Bent noise is read along a path** (`noise-along-path.ts`), because it doesn't follow rows. Tiles skip it wherever no vein shows.
+- **The painter writes square roots out,** because `Math.hypot` is slower and only helps with numbers far larger or smaller than these.
 - **Texture positions are in metres,** from each corner's place in the home and not from its block. Boards are the same width in every room and run on through doorways, and plaster runs unbroken around doors and windows.
 - **The shader hides that a picture repeats** (`src/components/stage/surface-shader.ts`). Boards and tiles are swapped by whole pieces, which leaves the joints where they are. Concrete fades between random parts of the picture.
 - **The shader takes its slopes from the unbroken position.** The jump from one board to the next would otherwise pick a tiny version of the picture and draw a line.
