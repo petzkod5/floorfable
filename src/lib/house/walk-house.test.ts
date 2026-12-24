@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { inFeet, levelsOf, sampleHouse } from "../../test/sample-house.ts";
+import { itemAt } from "../item-at.ts";
 import type { Point } from "../plan/path.ts";
 import { furnishHouse } from "./furnish-house.ts";
 import { STOREY_HEIGHT } from "./level.ts";
@@ -38,6 +39,15 @@ describe("walking through a house", () => {
     const start = { ...inFeet(15.8, 26), y: 0 };
 
     expect(walk(start, { x: 0, z: inFeet(0, 9).z - start.z }, groundsOf(withLoft, [])).y).toBe(STOREY_HEIGHT);
+  });
+
+  it("climbs where a wall was read straight across the stairs", () => {
+    const [start, end] = [inFeet(14, 20), inFeet(17.6, 20)];
+    const across = { ...itemAt(main.plan.walls, 8), start, end, length: end.x - start.x, openings: [] };
+    const misread = sampleHouse((plan) => ({ ...plan, walls: [...plan.walls, across] }));
+    const from = { ...inFeet(15.8, 26), y: 0 };
+
+    expect(walk(from, { x: 0, z: inFeet(0, 9).z - from.z }, groundsOf(misread, [])).y).toBe(STOREY_HEIGHT);
   });
 
   it("goes down to the basement and out of its back door to the garden", () => {

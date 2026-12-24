@@ -69,6 +69,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **A plan cuts its stairs off at a zigzag line,** so neither floor shows all of them. The bottom comes from the lower plan and the top from the upper one.
 - **Two flights that meet at a landing are two stairs that share their upper part.** Someone walking stands on whichever is highest, and both are within a step of each other there.
 - **A stair to a floor nobody drew is left out if it starts over another stairwell.** Notes such as "optional loft, up" sit on the drawing of the stairs below, and get read as stairs of their own. They would close the way up.
+- **A wall read straight across a staircase is cut where people walk** (`clear-ways.ts`), unless it has a door there. Dashed beam lines and cut-off marks cross the stairs on construction drawings, and now and then one is traced as a wall. Outside walls are left alone.
 - **The hole above a stair stops where 2.2 m of headroom is left,** as in a real house. A hole over the whole flight would take floor away from the hall.
 - **The main floor is always at height 0 with its middle on the origin,** so flights, sunlight and everything else that knew about one floor still hold.
 - **Someone who walks isn't lifted; the house is lowered** (`src/components/stage/Lifted.tsx`). Whatever floor you're on lies at height 0, which floor reflections and fog rely on. Floors below then count as underfoot and are left out of reflections by themselves.

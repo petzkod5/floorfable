@@ -1,19 +1,19 @@
 import { itemAt } from "../item-at.ts";
-import { overlaps } from "../plan/box.ts";
 import { boundsOf } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
 import { findRoof } from "../plan/roof.ts";
 import { findShift } from "./align.ts";
-import { triangulate } from "./cut.ts";
-import { joinStairs, pathsUp } from "./join-stairs.ts";
-import { isOpenBelow, STOREY_HEIGHT } from "./level.ts";
-import type { Hole, Level, StoreyPlan } from "./level.ts";
+import { clearWays } from "./clear-ways.ts";
+import { findStairs } from "./find-stairs.ts";
+import { STOREY_HEIGHT } from "./level.ts";
+import type { Level, StoreyPlan } from "./level.ts";
 import { movePlan } from "./move-plan.ts";
 import type { RoofPlan } from "./roof-plan.ts";
 import type { RoofFaces } from "./roof-shapes.ts";
 import { findRoofs } from "./roofs.ts";
-import { placeStair, stairwell } from "./stairs.ts";
+import { stairwell } from "./stairs.ts";
 import type { HouseStair } from "./stairs.ts";
+import { findVoids } from "./voids.ts";
 import { findWells, wellHoles } from "./wells.ts";
 import type { Well } from "./wells.ts";
 
@@ -29,10 +29,10 @@ export type House = Size & {
 
 export function buildHouse(storeys: StoreyPlan[], roofPlan: RoofPlan | null = null): House {
   const stacked = stack(storeys.toSorted((first, second) => first.storey - second.storey));
-  const stairs = withoutBlockedWells(findStairs(stacked));
+  const stairs = findStairs(stacked);
   const wells = findWells(stacked, stairs);
   const levels = stacked.map((level, index) => ({
-    ...level,
+    ...clearWays(level, stairs),
     holes: [
       ...stairs.filter(({ top, isOpen }) => isOpen && top === level.base).flatMap((stair) => stairwell(stair)),
       ...(index > 0 ? findVoids(level) : []),
@@ -72,37 +72,6 @@ function stack(storeys: StoreyPlan[]): Level[] {
 function findGroundIndex(storeys: StoreyPlan[]): number {
   const index = storeys.findIndex(({ storey }) => storey >= 0);
   return index === -1 ? storeys.length - 1 : index;
-}
-
-function findStairs(levels: Level[]): HouseStair[] {
-  const lowest = itemAt(levels, 0);
-  const leadingNowhere = pathsUp(lowest.placed, "down").map((leg) => {
-    const below = { ...lowest, base: lowest.base - STOREY_HEIGHT };
-    return { ...placeStair(leg, below), top: lowest.base };
-  });
-  const between = levels.flatMap((level, index) => {
-    const above = levels[index + 1];
-    const legs = joinStairs(pathsUp(level.placed, "up"), above ? pathsUp(above.placed, "down") : []);
-    return legs.map((leg) => ({ ...placeStair(leg, level, above), top: above?.base ?? level.base + STOREY_HEIGHT }));
-  });
-  return [...leadingNowhere, ...between];
-}
-
-function withoutBlockedWells(stairs: HouseStair[]): HouseStair[] {
-  const open = stairs.filter(({ isOpen }) => isOpen);
-  return stairs.filter((stair) => stair.isOpen || !open.some((other) => arrivesUnder(stair, other)));
-}
-
-function arrivesUnder(stair: HouseStair, other: HouseStair): boolean {
-  const boxes = other.ramps.map(({ box }) => box);
-  return other.top === stair.bottom && stair.ramps.some(({ box }) => boxes.some((well) => overlaps(box, well)));
-}
-
-function findVoids({ placed }: Level): Hole[] {
-  return placed.rooms
-    .filter((room) => isOpenBelow(room))
-    .flatMap(({ corners }) => triangulate(corners))
-    .map((corners) => ({ corners, exit: null, hasRail: true }));
 }
 
 function measure(levels: Level[], { shingles }: RoofFaces): Size {
