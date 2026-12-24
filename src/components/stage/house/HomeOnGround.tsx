@@ -21,7 +21,7 @@ const NO_HOLES: Spot[][] = [];
 export function HomeOnGround({ scene, rise, lift, motion }: HomeOnGroundProps): ReactNode {
   const { house, shown, size, walking, sun, furniture, entry, coats, editing } = scene;
   const surfaces = useSurfaces(house);
-  const groundHoles = useMemo(() => outlinesOf(house.ground.holes), [house]);
+  const groundHoles = useMemo(() => outlinesOf(house.ground.holes), [house.ground]);
   const floor = walking ? null : shown;
   return (
     <>

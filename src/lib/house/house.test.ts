@@ -4,8 +4,10 @@ import { inFeet, levelsOf, sampleHouse } from "../../test/sample-house.ts";
 import { itemAt } from "../item-at.ts";
 import { centroidOf } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
+import { SAMPLE_ROOF } from "../sample-house.ts";
 import type { Face } from "./faces.ts";
 import { furnishHouse } from "./furnish-house.ts";
+import { changeRoofs } from "./house.ts";
 import { isFloorAt, STOREY_HEIGHT } from "./level.ts";
 import { heightOn } from "./ramps.ts";
 
@@ -67,6 +69,14 @@ describe("buildHouse", () => {
 
     expect(bare).toStrictEqual([]);
     expect(highestOver(house.roofs.shingles, inFeet(-10, 14))).toBe(-Infinity);
+  });
+
+  it("puts on another roof without touching the floors", () => {
+    const flat = changeRoofs(house, { ...SAMPLE_ROOF, shape: "flat" });
+
+    expect(flat.levels).toBe(house.levels);
+    expect(flat.height).toBeLessThan(house.height);
+    expect(changeRoofs(flat, SAMPLE_ROOF)).toStrictEqual(house);
   });
 
   it("keeps furniture off the stairs, above and below", () => {
