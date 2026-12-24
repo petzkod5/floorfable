@@ -7,6 +7,7 @@ import { placeOpening } from "./openings.ts";
 import { hasFiniteEnds, isFinitePixel, pixelLength } from "./pixels.ts";
 import { findScale } from "./scale.ts";
 import type { Pixel, RawPlan } from "./schema.ts";
+import { traceStairs } from "./trace-stairs.ts";
 
 type RawWall = RawPlan["walls"][number];
 type ToSpot = (pixel: Pixel) => Spot;
@@ -38,6 +39,7 @@ export function buildPlan(raw: RawPlan): Plan {
   return {
     walls,
     rooms: traceRooms(raw, toSpot),
+    stairs: traceStairs(raw, metersPerPixel, toSpot),
     width: (bounds.right - bounds.left) * metersPerPixel,
     depth: (bounds.bottom - bounds.top) * metersPerPixel,
     scale,

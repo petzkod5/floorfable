@@ -11,7 +11,8 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
     return user;
   }
   const { id } = await params;
-  const picture = await getPicture(user.id, id);
+  const floor = Number(new URL(request.url).searchParams.get("floor") ?? 0);
+  const picture = Number.isSafeInteger(floor) ? await getPicture(user.id, id, floor) : null;
   if (!picture) {
     return fail(404, "That Fable isn't saved any more.");
   }

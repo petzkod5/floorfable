@@ -34,6 +34,15 @@ describe("coats of paint", () => {
     expect(visibleCoats(coats)).toStrictEqual([{ ...wall, color: BLUE }]);
   });
 
+  it("keeps floors apart, and takes paint saved without one as the main floor's", () => {
+    const upstairs = addCoat([], { ...wall, storey: 1, color: RED });
+    const older = coatsSchema.parse([{ x: 1, z: 2, color: BLUE }]);
+
+    expect(colorAt(upstairs, { ...wall, storey: 1 })).toBe(RED);
+    expect(colorAt(upstairs, { ...wall, storey: 0 })).toBeNull();
+    expect(colorAt(older, { ...wall, storey: 0 })).toBe(BLUE);
+  });
+
   it("keeps a wall, a frame and a ceiling in the same place apart", () => {
     const coats = addCoat([], { ...wall, part: "ceiling", color: RED });
 

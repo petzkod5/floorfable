@@ -27,6 +27,8 @@ Walls
 - Where walls meet, end each one at the point where their middle lines cross, so there are no gaps.
 - Split curved walls into short straight segments.
 - Leave out furniture, counters, appliances, stairs, door swings, dimension lines, borders and text.
+- Construction drawings carry a lot that isn't part of the home people live in. Leave out beams, posts, joists, trusses, footings, slab edges, bracing, hatching, grid lines and roof outlines, which are often dashed. Leave out walls marked "future" or "optional".
+- In a basement, trace only the space people can walk into. Leave out ground that isn't dug out, the area under a garage or porch, and foundation walls that enclose nothing else.
 
 Openings
 - Doors: any hinged, sliding or folding door. Give the two jambs in the wall, not the swing arc.
@@ -37,7 +39,16 @@ Openings
 Rooms
 - Give each room's outline as its corners in order, along the middle lines of the walls around it.
 - Use the printed name in normal capitals, such as "Bedroom 1". If a room has none, name it from its fixtures and shape.
+- Name a covered outdoor space "Porch", also when nothing is printed, and an uncovered one "Deck" or "Patio".
+- Where a floor is left out so you look down on the one below, name the room "Open to below".
 - For an open-plan space with several printed names, make one room per name and split it where the use changes. Don't invent a wall there.
+
+Stairs
+- List each staircase that people climb between floors, once for every way it leads from this floor: "up" to the floor above, "down" to the floor below. Stairs are drawn as a row of parallel lines, usually with an arrow and the word UP or DN.
+- path follows the middle of the steps. It starts at the end where people step on from this floor and ends where the stairs reach the other floor, or at the zigzag line that cuts them off. If they turn, add a point in the middle of each landing.
+- width is how wide the steps are, in pixels.
+- If two flights from this floor meet at a landing, list one staircase for each, and let both carry on to the same end.
+- Include outside steps that lead up from a basement door. Leave out single steps, ladders, attic hatches and stairs marked optional.
 
 Measurements
 - These only set the scale, so list the longest few you can read clearly, six at most, starting with the overall ones. For a measurement with a dimension line, use the two ends of that line.

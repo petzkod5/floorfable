@@ -31,6 +31,13 @@ export const replySchema = z.object({
       outline: line.describe("[x1, y1, x2, y2, x3, y3, ...]"),
     }),
   ),
+  stairs: z.array(
+    z.object({
+      way: z.enum(["up", "down"]),
+      width: z.number(),
+      path: line.describe("[x1, y1, x2, y2, ...] from the end people step on from this floor to the other end"),
+    }),
+  ),
   notes: z.array(z.string()),
 });
 
@@ -50,6 +57,7 @@ export function unpackReply(reply: Reply, offset: Pixel): RawPlan {
       ...unpackOpenings(reply.passages, "passage", offset),
     ],
     rooms: reply.rooms.map(({ name, kind, outline }) => ({ name, kind, corners: toPixels(outline, offset) })),
+    stairs: reply.stairs.map(({ way, width, path }) => ({ way, width, path: toPixels(path, offset) })),
     notes: reply.notes,
   };
 }

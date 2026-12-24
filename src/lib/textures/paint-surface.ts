@@ -6,6 +6,7 @@ import { toLinear } from "./paint.ts";
 import type { Paint, Pattern } from "./paint.ts";
 import { createPaving } from "./paving.ts";
 import { createPlaster } from "./plaster.ts";
+import { createShingles } from "./shingles.ts";
 import { createTile } from "./tile.ts";
 
 export const SURFACE_PIXELS = 1024;
@@ -20,6 +21,7 @@ const PATTERNS = new Map<SurfaceName, () => Pattern>([
   ["concrete", createConcrete],
   ["paving", createPaving],
   ["plaster", createPlaster],
+  ["shingles", createShingles],
 ]);
 
 export function paintSurface(name: SurfaceName, pixels: number): SurfacePictures {

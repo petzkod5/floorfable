@@ -38,6 +38,7 @@ export function buildHome({ outer, inner = [], doors = [], windows = [], rooms }
     ],
     openings: [...openingsOf("door", doors), ...openingsOf("window", windows)],
     rooms: rooms.map(([name, kind, ...corners]) => ({ name, kind, corners: corners.map(([x, z]) => pixelAt(x, z)) })),
+    stairs: [],
     notes: [],
   });
 }

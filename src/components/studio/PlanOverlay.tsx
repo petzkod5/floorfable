@@ -18,6 +18,14 @@ export function PlanOverlay({ title, src, width, height, raw }: PlanOverlayProps
       {withKeys(raw.walls, describeEnds).map(({ key, item: { start, end } }) => (
         <line key={key} className="wall" x1={start.x} y1={start.y} x2={end.x} y2={end.y} strokeWidth={stroke} />
       ))}
+      {raw.stairs.map(({ path }) => (
+        <polyline
+          key={path.map((spot) => describeSpot(spot)).join(" ")}
+          className="stair"
+          points={path.map((spot) => describeSpot(spot)).join(" ")}
+          strokeWidth={stroke}
+        />
+      ))}
       {withKeys(raw.openings, describeEnds).map(({ key, item: { kind, start, end } }) => (
         <line
           key={key}
@@ -31,6 +39,10 @@ export function PlanOverlay({ title, src, width, height, raw }: PlanOverlayProps
       ))}
     </svg>
   );
+}
+
+function describeSpot({ x, y }: Pixel): string {
+  return `${x},${y}`;
 }
 
 function describeEnds({ start, end }: { start: Pixel; end: Pixel }): string {

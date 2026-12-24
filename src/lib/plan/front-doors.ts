@@ -25,6 +25,7 @@ const WELCOME = new Map<RoomKind, number>([
   ["closet", 5],
 ]);
 const ANY_OTHER_ROOM = 2;
+const FRONT_PORCH = /^(?!.*\b(?:back|rear|side|screened)\b).*\b(?:porch|portico|stoop|entry)\b/iu;
 
 export function findFrontDoors(plan: Plan): FrontDoor[] {
   const roof = findRoof(plan);
@@ -54,7 +55,12 @@ function considerDoor(wall: Wall, opening: Opening, home: { plan: Plan; roof: Sl
   }
   return {
     door: { wall, opening, middle, inward: inside.way, into: inside.room },
-    rank: [outside.room ? 1 : 0, welcomeOf(inside.room), width > USUAL_FRONT_DOOR ? 1 : 0, -middle.z],
+    rank: [
+      outside.room && !FRONT_PORCH.test(outside.room.name) ? 1 : 0,
+      welcomeOf(inside.room),
+      width > USUAL_FRONT_DOOR ? 1 : 0,
+      -middle.z,
+    ],
   };
 }
 

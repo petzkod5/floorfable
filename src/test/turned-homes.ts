@@ -45,6 +45,7 @@ export function drawHome({ walls, doors = [], windows = [], passages = [], rooms
     walls: walls.map((line) => ({ ...endsOf(line), thickness: 12, exterior: true })),
     openings: [...openingsOf("door", doors), ...openingsOf("window", windows), ...openingsOf("passage", passages)],
     rooms: rooms.map(([name, kind, ...corners]) => ({ name, kind, corners: corners.map(([x, y]) => pixelAt(x, y)) })),
+    stairs: [],
     notes: [],
   });
 }

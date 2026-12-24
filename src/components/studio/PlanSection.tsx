@@ -2,23 +2,23 @@ import type { ReactNode } from "react";
 
 import type { Units } from "../../lib/plan/units.ts";
 import { Switch } from "../Switch.tsx";
-import type { Home } from "./home.ts";
+import type { HomeFloor } from "./home.ts";
 import { PlanOverlay } from "./PlanOverlay.tsx";
 
 type PlanSectionProps = {
-  home: Home;
+  floor: HomeFloor;
   units: Units;
   busy: boolean;
   onChangeUnits: (units: Units) => void;
   onReadAgain: (picture: Blob) => void;
 };
 
-export function PlanSection({ home, units, busy, onChangeUnits, onReadAgain }: PlanSectionProps): ReactNode {
-  const { uploadedPicture } = home;
+export function PlanSection({ floor, units, busy, onChangeUnits, onReadAgain }: PlanSectionProps): ReactNode {
+  const { uploadedPicture } = floor;
   return (
     <section>
       <div className="heading-row">
-        <h2>{home.title}</h2>
+        <h2>{floor.name}</h2>
         <Switch
           label="Units"
           isSmall
@@ -30,10 +30,10 @@ export function PlanSection({ home, units, busy, onChangeUnits, onReadAgain }: P
           onChange={onChangeUnits}
         />
       </div>
-      <PlanOverlay title={home.title} src={home.src} width={home.width} height={home.height} raw={home.raw} />
+      <PlanOverlay title={floor.name} src={floor.src} width={floor.width} height={floor.height} raw={floor.raw} />
       <p className="key">
         <span className="wall">Wall</span> <span className="door">Door or passage</span>{" "}
-        <span className="window">Window</span>
+        <span className="window">Window</span> <span className="stair">Stairs</span>
       </p>
       {uploadedPicture && !busy && (
         <p className="again">

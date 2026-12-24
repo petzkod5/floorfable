@@ -22,7 +22,8 @@ export function Studio({ user }: { user: User }): ReactNode {
   const [units, setUnits] = useState<Units>("ft");
   const { wasSignedOut, noteSignedOut } = useSession();
   const homes = useHomes(noteSignedOut);
-  const { home, building, progress, problem, upload, pick, readAgain, cancel } = homes;
+  const { home, building, progress, problem, upload, cancel } = homes;
+  const { pick, readAll, readAgain, changeRoof } = homes;
   const { isOn, sun, timesRestored, toggle, change, restore } = useSun();
   const { target, isDropping } = useFileDrop<HTMLElement>(upload);
 
@@ -50,13 +51,16 @@ export function Studio({ user }: { user: User }): ReactNode {
           onRestore={restoreSettings}
           onSignedOut={noteSignedOut}
         />
-        {building && <FloorPicker building={building} shownHome={home} progress={progress} onPick={pick} />}
+        {building && (
+          <FloorPicker building={building} home={home} progress={progress} onPick={pick} onReadAll={readAll} />
+        )}
         <PlanDetails
           home={home}
           units={units}
           busy={progress !== null}
           onChangeUnits={setUnits}
           onReadAgain={readAgain}
+          onChangeRoof={changeRoof}
         />
       </aside>
 

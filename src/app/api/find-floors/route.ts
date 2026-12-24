@@ -1,6 +1,6 @@
 import type { FindFloorsReply } from "../../../lib/api-replies.ts";
-import { floorsSchema, MAX_PAGES } from "../../../lib/floors.ts";
-import type { Floor } from "../../../lib/floors.ts";
+import { foundHomeSchema, MAX_PAGES } from "../../../lib/floors.ts";
+import type { FoundHome } from "../../../lib/floors.ts";
 import { describeCost } from "../../../server/claude-cost.ts";
 import { FINDER, findFloors, floorsKey, PAGE_TILES } from "../../../server/find-floors.ts";
 import { prepareImage } from "../../../server/image.ts";
@@ -26,8 +26,8 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const pages = await Promise.all(upload.files.map(async (file) => preparePage(file)));
-    const floors = await findOnce(pages, request.signal);
-    return Response.json({ floors } satisfies FindFloorsReply);
+    const found = await findOnce(pages, request.signal);
+    return Response.json(found satisfies FindFloorsReply);
   } catch (error) {
     return explainFailure(request, error);
   }
@@ -38,15 +38,16 @@ async function preparePage(file: File): Promise<PreparedImage> {
   return prepareImage(new Uint8Array(bytes), PAGE_TILES);
 }
 
-async function findOnce(pages: PreparedImage[], signal: AbortSignal): Promise<Floor[]> {
+async function findOnce(pages: PreparedImage[], signal: AbortSignal): Promise<FoundHome> {
   const key = floorsKey(pages);
-  const saved = await findReading(key, floorsSchema);
+  const saved = await findReading(key, foundHomeSchema);
   if (saved) {
     console.info("Used a saved list of floors: $0");
     return saved;
   }
-  const { floors, ...cost } = await findFloors(pages, signal);
+  const { floors, roof, ...cost } = await findFloors(pages, signal);
   console.info(`Looked for floors with ${describeCost(FINDER, cost)}`);
-  await saveReading(key, floors);
-  return floors;
+  const found = { floors, roof };
+  await saveReading(key, found);
+  return found;
 }

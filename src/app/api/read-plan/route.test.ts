@@ -32,6 +32,7 @@ const oneRoom: Reply = {
   ],
   windows: [[100, 10, 200, 10]],
   passages: [],
+  stairs: [{ way: "up", width: 60, path: [300, 260, 300, 60] }],
   rooms: [{ name: "Studio", kind: "living", outline: [10, 10, 410, 10, 410, 310, 10, 310] }],
   notes: [],
 };
@@ -84,6 +85,16 @@ describe("POST /api/read-plan", () => {
     expect(plan.walls[0]).toStrictEqual({ start: { x, y }, end: { x: x + 400, y }, thickness: 20, exterior: true });
     expect(plan.openings.map(({ kind }) => kind)).toStrictEqual(["door", "window"]);
     expect(plan.rooms[0]?.corners[2]).toStrictEqual({ x: x + 400, y: y + 300 });
+    expect(plan.stairs).toStrictEqual([
+      {
+        way: "up",
+        width: 60,
+        path: [
+          { x: x + 290, y: y + 250 },
+          { x: x + 290, y: y + 50 },
+        ],
+      },
+    ]);
   });
 
   it("pays for the same picture only once, unless asked to read it again", async () => {

@@ -9,6 +9,7 @@ import { ClaudeError } from "./claude-error.ts";
 import { UnreadableImageError } from "./image.ts";
 
 type Upload = { form: FormData; files: File[] };
+type Allowance = { extraBytes?: number; pictures?: number };
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const FORM_OVERHEAD_BYTES = 10_000;
@@ -52,8 +53,13 @@ export function parseJson(text: string): unknown {
   }
 }
 
-export async function readUpload(request: Request, field: string, extraBytes = 0): Promise<Upload | Response> {
-  const maxBytes = MAX_UPLOAD_BYTES + FORM_OVERHEAD_BYTES + extraBytes;
+export async function readUpload(
+  request: Request,
+  field: string,
+  { extraBytes = 0, pictures = 1 }: Allowance = {},
+): Promise<Upload | Response> {
+  const maxPictureBytes = MAX_UPLOAD_BYTES * pictures;
+  const maxBytes = maxPictureBytes + FORM_OVERHEAD_BYTES + extraBytes;
   if (Number(request.headers.get("content-length") ?? 0) > maxBytes) {
     return fail(413, TOO_BIG);
   }
@@ -68,7 +74,7 @@ export async function readUpload(request: Request, field: string, extraBytes = 0
   if (files.length === 0) {
     return fail(400, "Choose a floor plan to upload.");
   }
-  if (files.reduce((sum, { size }) => sum + size, 0) > MAX_UPLOAD_BYTES) {
+  if (files.reduce((sum, { size }) => sum + size, 0) > maxPictureBytes) {
     return fail(413, TOO_BIG);
   }
   return { form, files };

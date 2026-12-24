@@ -25,7 +25,12 @@ const PAINTING: Record<ViewMode, Hint> = {
   },
 };
 
-export function EditHint({ mode, isPainting }: { mode: ViewMode; isPainting: boolean }): ReactNode {
+type EditHintProps = { mode: ViewMode; isPainting: boolean; isOutside: boolean };
+
+export function EditHint({ mode, isPainting, isOutside }: EditHintProps): ReactNode {
+  if (isOutside) {
+    return "Pick a floor to paint its walls.";
+  }
   const { withKeys, withTouch } = (isPainting ? PAINTING : CHOOSING)[mode];
   return (
     <>

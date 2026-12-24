@@ -52,7 +52,8 @@ vec3 roomInFloor( vec3 at, vec3 toEye, vec3 up, vec3 bumps, float rough ) {
 export const ADD_REFLECTION = `
 vec3 floorUp = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
 float floorRise = dot( geometryViewDir, floorUp );
-if ( isSeen && floorRise > 0.0 ) {
+bool isUnderfoot = abs( cameraPosition.y + dot( geometryPosition, floorUp ) ) < 0.03;
+if ( isSeen && isUnderfoot && floorRise > 0.0 ) {
   float mirrored = REFLECTS * mix( mix( 0.3, 0.12, indoors ), 1.0, pow( 1.0 - floorRise, 3.0 ) );
   vec3 room = roomInFloor( geometryPosition, geometryViewDir, floorUp, geometryNormal, roughness );
   reflectedLight.indirectSpecular = room * mirrored;

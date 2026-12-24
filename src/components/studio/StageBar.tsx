@@ -10,10 +10,11 @@ type StageBarProps = {
   mode: ViewMode;
   units: Units;
   editor: Editor | null;
+  isOutside: boolean;
   onChange: (mode: ViewMode) => void;
 };
 
-export function StageBar({ mode, units, editor, onChange }: StageBarProps): ReactNode {
+export function StageBar({ mode, units, editor, isOutside, onChange }: StageBarProps): ReactNode {
   return (
     <div className="stage-bar">
       <Switch
@@ -26,7 +27,11 @@ export function StageBar({ mode, units, editor, onChange }: StageBarProps): Reac
         onChange={onChange}
       />
       <p className="hint">
-        {editor ? <EditHint mode={mode} isPainting={editor.paint !== null} /> : <ViewHint mode={mode} units={units} />}
+        {editor ? (
+          <EditHint mode={mode} isPainting={editor.paint !== null} isOutside={isOutside} />
+        ) : (
+          <ViewHint mode={mode} units={units} />
+        )}
       </p>
     </div>
   );

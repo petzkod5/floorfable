@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { arrangementSchema } from "./arrangement.ts";
+import { roofPlanSchema } from "./house/roof-plan.ts";
 import { coatsSchema } from "./plan/paint/coats.ts";
 import { rawPlanSchema } from "./plan/schema.ts";
 
@@ -9,6 +10,10 @@ export const OWNER_HEADER = "x-fable-owner";
 export const MAX_TITLE = 80;
 
 export const MAX_FABLES = 50;
+
+export const MAX_FLOORS = 8;
+
+const MAX_FLOOR_NAME = 200;
 
 const sunSettingsSchema = z.object({
   place: z.object({
@@ -47,11 +52,28 @@ export const fableChangesSchema = z
   .partial()
   .refine((changes) => Object.keys(changes).length > 0, "There was nothing to change.");
 
+const floorLabelSchema = z.object({ name: z.string().max(MAX_FLOOR_NAME), storey: z.int().min(-9).max(99) });
+
+export const fableHouseSchema = floorLabelSchema.extend({
+  roof: roofPlanSchema.nullable(),
+  otherFloors: z
+    .array(
+      floorLabelSchema.extend({
+        plan: rawPlanSchema,
+        arrangement: arrangementSchema.nullable(),
+        width: z.number().positive(),
+        height: z.number().positive(),
+      }),
+    )
+    .max(MAX_FLOORS - 1),
+});
+
 const fableSummarySchema = z.object({ id: z.string(), title: z.string(), updatedAt: z.number() });
 
 export const fableSchema = fableSummarySchema.extend({
   plan: rawPlanSchema,
   arrangement: arrangementSchema.nullable(),
+  house: fableHouseSchema.nullable(),
   settings: fableSettingsSchema,
   width: z.number(),
   height: z.number(),
@@ -62,6 +84,7 @@ export const savedFableReplySchema = z.object({ id: z.string() });
 
 export type FableSettings = z.infer<typeof fableSettingsSchema>;
 export type FableChanges = z.infer<typeof fableChangesSchema>;
+export type FableHouse = z.infer<typeof fableHouseSchema>;
 export type FableSummary = z.infer<typeof fableSummarySchema>;
 export type Fable = z.infer<typeof fableSchema>;
 

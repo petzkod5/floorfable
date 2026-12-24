@@ -88,6 +88,16 @@ const MIGRATIONS = [
   `
   ALTER TABLE fables ADD COLUMN arrangement TEXT;
   `,
+  `
+  ALTER TABLE fables ADD COLUMN house TEXT;
+  CREATE TABLE fable_floor_pictures (
+    fable_id TEXT NOT NULL REFERENCES fables(id) ON DELETE CASCADE,
+    floor INTEGER NOT NULL,
+    picture BLOB NOT NULL,
+    picture_type TEXT NOT NULL,
+    PRIMARY KEY (fable_id, floor)
+  );
+  `,
 ];
 
 const versionSchema = z.object({ user_version: z.number() });

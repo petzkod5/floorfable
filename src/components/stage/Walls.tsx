@@ -19,14 +19,15 @@ import { placePiece } from "./wall-geometry.ts";
 
 type WallsProps = {
   plan: Plan;
+  storey: number;
   material: Material;
   rise: RiseRef;
   coats: Coat[];
   aiming: Aiming;
 };
 
-export function Walls({ plan, material, rise, coats, aiming }: WallsProps): ReactNode {
-  const paintwork = useMemo(() => planPaintwork(plan), [plan]);
+export function Walls({ plan, storey, material, rise, coats, aiming }: WallsProps): ReactNode {
+  const paintwork = useMemo(() => planPaintwork(plan, storey), [plan, storey]);
   const { solid, shadow, panesByWall } = useRisingWalls(paintwork.walls, rise);
   const { preview, pointAt } = aiming;
   useLayoutEffect(() => {
@@ -40,8 +41,10 @@ export function Walls({ plan, material, rise, coats, aiming }: WallsProps): Reac
         <Touchable
           geometry={solid}
           pointAt={pointAt}
-          find={({ faceIndex, point }) =>
-            typeof faceIndex === "number" ? targetAt(paintwork, faceIndex, point) : null
+          find={({ faceIndex, point, eventObject }) =>
+            typeof faceIndex === "number"
+              ? targetAt(paintwork, faceIndex, eventObject.worldToLocal(point.clone()))
+              : null
           }
         />
       )}

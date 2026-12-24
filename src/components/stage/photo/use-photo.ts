@@ -2,8 +2,7 @@ import type { RootState } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
-import type { Plan } from "../../../lib/plan/model.ts";
-import { findRoof } from "../../../lib/plan/roof.ts";
+import type { Slab } from "../../../lib/plan/roof.ts";
 import type { PhotoProgress } from "./develop-photo.ts";
 import { savePhoto } from "./photo-store.ts";
 import { requestGpu } from "./request-gpu.ts";
@@ -22,6 +21,7 @@ export type Photo = {
   onFinish: () => void;
   onClose: () => void;
 };
+type FindRoof = () => Slab[];
 type Session = { cancel: AbortController; finish: AbortController };
 
 const WAITING: PhotoState = { step: "waiting" };
@@ -30,7 +30,7 @@ const UNSUPPORTED =
   "This device can't take photos. They're drawn with WebGPU, which needs an up-to-date browser, such as Chrome, Edge or Safari, and a graphics card it can use. Everything else still works.";
 const FAILED = "The photo couldn't be finished. Check your connection and try again, or make the window smaller.";
 
-export function usePhoto(live: LiveRef, plan: Plan): Photo {
+export function usePhoto(live: LiveRef, findRoof: FindRoof): Photo {
   const [state, setState] = useState<PhotoState>(WAITING);
   const session = useRef<Session | null>(null);
 
@@ -55,7 +55,7 @@ export function usePhoto(live: LiveRef, plan: Plan): Photo {
     show(
       await develop({
         view,
-        plan,
+        roof: findRoof(),
         canvas,
         session: mine,
         onProgress: (progress) => show({ step: "developing", canvas, progress }),
@@ -84,20 +84,20 @@ export function usePhoto(live: LiveRef, plan: Plan): Photo {
 
 type Order = {
   view: RootState;
-  plan: Plan;
+  roof: Slab[];
   canvas: HTMLCanvasElement;
   session: Session;
   onProgress: (progress: PhotoProgress) => void;
 };
 
-async function develop({ view, plan, canvas, session, onProgress }: Order): Promise<PhotoState> {
+async function develop({ view, roof, canvas, session, onProgress }: Order): Promise<PhotoState> {
   const device = await requestGpu();
   if (!device) {
     return { step: "failed", reason: UNSUPPORTED };
   }
   try {
     const { takePhoto } = await import("./take-photo.ts");
-    const picture = await takePhoto(view, findRoof(plan), {
+    const picture = await takePhoto(view, roof, {
       device,
       canvas,
       view: { ...view.size, ratio: view.viewport.dpr },

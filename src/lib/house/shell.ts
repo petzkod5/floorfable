@@ -1,0 +1,79 @@
+import { cornersOf, wallBox } from "../plan/box.ts";
+import type { Spot, Segment } from "../plan/geometry.ts";
+import { distance, spotBetween } from "../plan/geometry.ts";
+import type { Slab } from "../plan/roof.ts";
+import { WALL_HEIGHT } from "../plan/walls.ts";
+import { cutOut } from "./cut.ts";
+import { blockFaces, facingDown, facingUp, upright } from "./faces.ts";
+import type { Face } from "./faces.ts";
+import { FLOOR_THICKNESS, isCoveredOutside, STOREY_HEIGHT } from "./level.ts";
+import type { Hole, Level } from "./level.ts";
+import { openEdges, railedEdges } from "./open-edges.ts";
+import { directionFrom } from "./ramps.ts";
+import type { HouseStair } from "./stairs.ts";
+
+const JUST_ABOVE_WALLS = WALL_HEIGHT + 0.002;
+const JUST_BELOW_FLOOR = 0.006;
+const RAIL_HEIGHT = 0.95;
+const RAIL = 0.05;
+const BALUSTER = 0.022;
+const BALUSTER_GAP = 0.12;
+
+export function undersideOf(level: Level, above: Level | undefined): Face[] {
+  const holes = above ? outlinesOf(above.holes) : [];
+  const porches = level.placed.rooms.filter((room) => isCoveredOutside(room)).map(({ corners }) => corners);
+  return [...level.cover.map((slab) => cornersOfSlab(slab)), ...porches]
+    .flatMap((outline) => cutOut(outline, holes))
+    .map((piece) => facingDown(piece, level.base + JUST_ABOVE_WALLS));
+}
+
+export function deckOver(level: Level, above: Level | undefined): Face[] {
+  const holes = above ? outlinesOf(above.holes) : [];
+  const height = level.base + STOREY_HEIGHT - JUST_BELOW_FLOOR;
+  const own = level.cover.map((slab) => cornersOfSlab(slab));
+  const next = above ? above.cover.map((slab) => cornersOfSlab(slab)) : [];
+  return [
+    ...[...own, ...next].flatMap((outline) => cutOut(outline, holes)).map((piece) => facingUp(piece, height)),
+    ...next
+      .flatMap((outline) => cutOut(outline, holes))
+      .map((piece) => facingDown(piece, level.base + WALL_HEIGHT + 0.004)),
+  ];
+}
+
+export function rimOf({ placed, base }: Level): Face[] {
+  return placed.walls.flatMap((wall) =>
+    blockFaces(wallBox(wall), { bottom: base + WALL_HEIGHT, top: base + STOREY_HEIGHT }),
+  );
+}
+
+export function liningOf(level: Level): Face[] {
+  return openEdges(level).map((edge) => upright(edge, { bottom: level.base - FLOOR_THICKNESS, top: level.base }));
+}
+
+export function railsOf(level: Level, stairs: HouseStair[]): Face[] {
+  return railedEdges(level, stairs).flatMap((edge) => railAlong(edge, level.base));
+}
+
+export function outlinesOf(holes: Hole[]): Spot[][] {
+  return holes.map(({ corners }) => corners);
+}
+
+function railAlong({ start, end }: Segment, base: number): Face[] {
+  const length = distance(start, end);
+  const along = directionFrom(start, end);
+  const gaps = Math.max(1, Math.round(length / BALUSTER_GAP));
+  const handrail = { at: spotBetween(start, end, 0.5), along, width: length, depth: RAIL };
+  const balusters = Array.from({ length: gaps + 1 }, (_, index) => {
+    const isPost = index === 0 || index === gaps;
+    const size = isPost ? RAIL : BALUSTER;
+    return blockFaces(
+      { at: spotBetween(start, end, index / gaps), along, width: size, depth: size },
+      { bottom: base, top: base + RAIL_HEIGHT - RAIL },
+    );
+  });
+  return [...blockFaces(handrail, { bottom: base + RAIL_HEIGHT - RAIL, top: base + RAIL_HEIGHT }), ...balusters.flat()];
+}
+
+function cornersOfSlab({ x, z, width, depth }: Slab): Spot[] {
+  return cornersOf({ at: { x: x + width / 2, z: z + depth / 2 }, along: { x: 1, z: 0 }, width, depth });
+}

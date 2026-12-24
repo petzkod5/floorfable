@@ -36,7 +36,7 @@ async function post(pages: File[], headers: Record<string, string> = {}) {
 async function search(pages: File[]) {
   const response = await post(pages);
   const reply = findFloorsReplySchema.parse(await response.json());
-  return { status: response.status, floors: reply.floors };
+  return { status: response.status, ...reply };
 }
 
 async function expectRefusal(status: number, pages: File[], headers: Record<string, string> = {}) {
@@ -47,7 +47,10 @@ async function expectRefusal(status: number, pages: File[], headers: Record<stri
   expect(reply.error).not.toBe("");
 }
 
-const found = (...floors: object[]) => ({ text: JSON.stringify({ floors }) });
+const roof = { shape: "gable", small_gable_rise: 12, rise: 8, seen_from_front: "shingles" };
+const found = (floors: object[], shownRoof: object = roof) => ({
+  text: JSON.stringify({ floors: floors.map((floor) => ({ storey: 0, ...floor })), roof: shownRoof }),
+});
 
 describe("POST /api/find-floors", () => {
   beforeAll(async () => {
@@ -55,7 +58,7 @@ describe("POST /api/find-floors", () => {
   });
 
   it("returns each floor's place on the whole page, though blank borders weren't sent", async () => {
-    claude.reply = found({ name: " MAIN LEVEL ", page: 2, box: [8, 8, 408, 408] });
+    claude.reply = found([{ name: " MAIN LEVEL ", page: 2, box: [8, 8, 408, 408] }]);
     const { status, floors } = await search([await page(), await page()]);
 
     expect(status).toBe(200);
@@ -80,20 +83,47 @@ describe("POST /api/find-floors", () => {
   });
 
   it("drops boxes that make no sense", async () => {
-    claude.reply = found(
+    claude.reply = found([
       { name: "Wrong page", page: 7, box: [8, 8, 408, 408] },
       { name: "Missing number", page: 1, box: [8, 8, 408] },
       { name: "Backwards", page: 1, box: [408, 408, 8, 8] },
       { name: "Speck", page: 1, box: [8, 8, 20, 20] },
       { name: "", page: 1, box: [8, 8, 408, 408] },
-    );
+    ]);
     const { floors } = await search([await page()]);
 
     expect(floors.map(({ name }) => name)).toStrictEqual(["Floor plan"]);
   });
 
+  it("keeps the full drawing of each storey, not the small copy on a cover sheet", async () => {
+    claude.reply = found([
+      { name: "1,212 S.F.", storey: -1, page: 1, box: [8, 8, 108, 108] },
+      { name: "BASEMENT PLAN", storey: -1, page: 2, box: [8, 8, 408, 408] },
+      { name: "FIRST FLOOR PLAN", storey: 0, page: 1, box: [8, 200, 408, 408] },
+    ]);
+    const { floors } = await search([await page(), await page()]);
+
+    expect(floors).toMatchObject([
+      { name: "Basement", storey: -1, page: 1 },
+      { name: "First floor", storey: 0 },
+    ]);
+  });
+
+  it.each([
+    [roof, { shape: "gable", pitch: 8, ridge: "across" }],
+    [
+      { shape: "hip", small_gable_rise: 0, rise: 0, seen_from_front: "unknown" },
+      { shape: "hip", pitch: 6, ridge: null },
+    ],
+    [{ shape: "unknown", small_gable_rise: 0, rise: 0, seen_from_front: "unknown" }, null],
+  ])("reads the roof %o", async (shown, expected) => {
+    claude.reply = found([{ name: "Main level", page: 1, box: [8, 8, 408, 408] }], shown);
+
+    await expect(search([await page()])).resolves.toMatchObject({ roof: expected });
+  });
+
   it("pays for the same document only once", async () => {
-    claude.reply = found({ name: "Main level", page: 1, box: [8, 8, 408, 408] });
+    claude.reply = found([{ name: "Main level", page: 1, box: [8, 8, 408, 408] }]);
     const first = await search([await page()]);
 
     await expect(search([await page()])).resolves.toStrictEqual(first);

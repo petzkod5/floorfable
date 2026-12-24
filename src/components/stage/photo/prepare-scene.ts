@@ -7,7 +7,7 @@ import { fadingGround, linesAsStrips } from "./photo-ground.ts";
 import type { Fade } from "./photo-ground.ts";
 import { isSun, surroundingLight } from "./photo-light.ts";
 import { letsSunThrough, toPhotoMaterial } from "./photo-materials.ts";
-import { createClosedRoof, createOneWayRoof } from "./photo-roof.ts";
+import { createOneWayRoof } from "./photo-roof.ts";
 import { CEILINGS, GROUND } from "./scene-parts.ts";
 
 type Shape = Mesh<BufferGeometry, MeshStandardMaterial>;
@@ -44,8 +44,8 @@ export function prepareScene(live: Scene, { roof, eye, fade }: Setting): PhotoSc
     }
   });
 
-  if (roof.length > 0) {
-    scene.add(isIndoors ? createClosedRoof(roof) : createOneWayRoof(roof, fromAbove));
+  if (roof.length > 0 && !isIndoors) {
+    scene.add(createOneWayRoof(roof, fromAbove));
   }
   return { scene, isIndoors, dispose: () => disposeOf(scene) };
 }

@@ -1,0 +1,102 @@
+import { footprint } from "../plan/box.ts";
+import type { Box } from "../plan/box.ts";
+import type { ShownPiece } from "../plan/furniture/catalog.ts";
+import type { Spot } from "../plan/geometry.ts";
+import type { Wall } from "../plan/model.ts";
+import type { Point } from "../plan/path.ts";
+import { step } from "../plan/walk.ts";
+import type { Barrier } from "../plan/walk.ts";
+import { pointOnWall, wallPieces } from "../plan/walls.ts";
+import type { House } from "./house.ts";
+import { isFloorAt, STOREY_HEIGHT } from "./level.ts";
+import type { Level } from "./level.ts";
+import { heightOn } from "./ramps.ts";
+
+type TallBarrier = Barrier & { bottom: number; top: number };
+export type Grounds = { house: House; barriers: TallBarrier[] };
+
+const LONGEST_HOP = 0.05;
+const STEP_UP = 0.45;
+const STEP_DOWN = 0.45;
+const KNEE = 0.3;
+const HEAD = 1.8;
+const REACH_OF_FURNITURE = 2;
+const SWITCH_AT = 0.57;
+
+export function groundsOf(house: House, piecesByLevel: ShownPiece[][]): Grounds {
+  const walls = house.levels.flatMap(({ placed, base }) => placed.walls.flatMap((wall) => wallBarriers(wall, base)));
+  const furniture = house.levels.flatMap(({ base }, index) =>
+    (piecesByLevel[index] ?? []).map((piece) => boxBarrier(footprint(piece), base, base + REACH_OF_FURNITURE)),
+  );
+  const closedStairs = house.stairs
+    .filter(({ isOpen }) => !isOpen)
+    .flatMap(({ ramps, bottom, top }) => ramps.map(({ box }) => boxBarrier(box, bottom, top + STEP_UP)));
+  return { house, barriers: [...walls, ...furniture, ...closedStairs] };
+}
+
+export function walk(from: Point, move: Spot, { house, barriers }: Grounds): Point {
+  const hops = Math.max(1, Math.ceil(Math.hypot(move.x, move.z) / LONGEST_HOP));
+  const hop = { x: move.x / hops, z: move.z / hops };
+  let at = from;
+  for (let count = 0; count < hops; count++) {
+    const feet = at.y;
+    const inTheWay = barriers.filter(({ bottom, top }) => bottom < feet + HEAD && top > feet + KNEE);
+    at = takeHop(at, hop, { house, barriers: inTheWay });
+  }
+  return at;
+}
+
+export function standAt({ levels, stairs }: House, spot: Spot, feet: number): number | null {
+  const floors = levels.filter((level) => isFloorAt(level, spot)).map(({ base }) => base);
+  const treads = stairs
+    .filter(({ isOpen }) => isOpen)
+    .flatMap(({ ramps }) => ramps.map((ramp) => heightOn(ramp, spot)))
+    .filter((height) => height !== null);
+  const isUnderStairs = treads.some((height) => height > feet + STEP_UP && height < feet + HEAD);
+  const highest = Math.max(...[...floors, ...treads].filter((height) => height <= feet + STEP_UP));
+  return isUnderStairs || highest < feet - STEP_DOWN ? null : highest;
+}
+
+export function levelOf(house: House, feet: number, current: Level): Level {
+  const climbed = (feet - current.base) / STOREY_HEIGHT;
+  const index = house.levels.indexOf(current);
+  if (climbed > SWITCH_AT) {
+    return house.levels[index + 1] ?? current;
+  }
+  return climbed < -SWITCH_AT ? (house.levels[index - 1] ?? current) : current;
+}
+
+function takeHop(from: Point, hop: Spot, grounds: { house: House; barriers: Barrier[] }): Point {
+  const ways = [hop, { x: hop.x, z: 0 }, { x: 0, z: hop.z }];
+  for (const way of ways) {
+    const spot = step(from, way, grounds.barriers);
+    const height = standAt(grounds.house, spot, from.y);
+    if (height !== null) {
+      return { ...spot, y: height };
+    }
+  }
+  return from;
+}
+
+function wallBarriers(wall: Wall, base: number): TallBarrier[] {
+  return wallPieces(wall).map(({ from, to, bottom, top }) => ({
+    start: pointOnWall(wall, from),
+    end: pointOnWall(wall, to),
+    length: to - from,
+    halfThickness: wall.thickness / 2,
+    bottom: base + bottom,
+    top: base + top,
+  }));
+}
+
+function boxBarrier(box: Box, bottom: number, top: number): TallBarrier {
+  const reach = box.width / 2;
+  return {
+    start: { x: box.at.x - box.along.x * reach, z: box.at.z - box.along.z * reach },
+    end: { x: box.at.x + box.along.x * reach, z: box.at.z + box.along.z * reach },
+    length: box.width,
+    halfThickness: box.depth / 2,
+    bottom,
+    top,
+  };
+}

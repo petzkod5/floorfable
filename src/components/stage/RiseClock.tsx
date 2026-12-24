@@ -8,11 +8,11 @@ import type { RiseRef } from "./rise.ts";
 
 const BEFORE_OTHERS = -1;
 
-export function RiseClock({ plan, rise, walking }: { plan: Plan; rise: RiseRef; walking: boolean }): ReactNode {
+export function RiseClock({ plan, rise, isStill }: { plan: Plan; rise: RiseRef; isStill: boolean }): ReactNode {
   const stillness = useMemo(() => globalThis.matchMedia("(prefers-reduced-motion: reduce)"), []);
 
   function secondsAfter(delta: number): number {
-    if (walking || stillness.matches) {
+    if (isStill || stillness.matches) {
       return RISE_SECONDS;
     }
     return rise.current.plan === plan ? nextRise(rise.current.seconds, delta) : 0;

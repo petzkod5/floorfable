@@ -1,7 +1,7 @@
 import type { RoomKind } from "./plan/schema.ts";
 import type { Pieces } from "./textures/pieces.ts";
 
-export const SURFACE_NAMES = ["oak", "tile", "concrete", "paving", "plaster"] as const;
+export const SURFACE_NAMES = ["oak", "tile", "concrete", "paving", "plaster", "shingles"] as const;
 
 export type SurfaceName = (typeof SURFACE_NAMES)[number];
 export type Surface = {
@@ -15,6 +15,8 @@ export type Surface = {
 export const OAK_BOARDS: Pieces = { columns: 1, rows: 8, staggered: true };
 export const FLOOR_TILES: Pieces = { columns: 5, rows: 5, staggered: false };
 export const PAVERS: Pieces = { columns: 10, rows: 5, staggered: false };
+
+export const SHINGLES: Pieces = { columns: 6, rows: 14, staggered: true };
 
 export const SURFACES: Record<SurfaceName, Surface> = {
   oak: {
@@ -50,6 +52,12 @@ export const SURFACES: Record<SurfaceName, Surface> = {
     roughness: 0.95,
     reflects: 0,
     plain: "#f4f6f1",
+  },
+  shingles: {
+    meters: 2,
+    roughness: 0.95,
+    reflects: 0,
+    plain: "#565d63",
   },
 };
 

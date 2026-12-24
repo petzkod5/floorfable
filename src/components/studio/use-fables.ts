@@ -1,7 +1,7 @@
 import type { FableSettings } from "../../lib/fable.ts";
-import { buildPlan } from "../../lib/plan/build.ts";
 import type { User } from "../../lib/user.ts";
-import { changeFable, createFable, requestFable, requestPicture, requestSavedPicture } from "../fables/fables-api.ts";
+import { changeFable, createFable, replaceFable, requestFable } from "../fables/fables-api.ts";
+import { homeFromFable, isOneFloor, toStoredHome } from "./stored-home.ts";
 import type { Homes } from "./use-homes.ts";
 
 type FablesOptions = {
@@ -24,33 +24,30 @@ export function useFables({ user, homes, settings, onRestore }: FablesOptions): 
   const shownId = home.saved?.ownerId === ownerId ? home.saved.id : null;
 
   async function save(asCopy: boolean): Promise<void> {
-    const { src, raw: plan, arrangement, width, height, uploadedPicture } = home;
-    const title = home.title.trim();
-    if (shownId !== null && !asCopy) {
+    const { pictures, ...stored } = await toStoredHome(home);
+    if (shownId === null || asCopy) {
+      const id = await createFable({ ownerId, settings, pictures, ...stored });
+      changeHome(home.id, { saved: { id, ownerId } });
+    } else if (isOneFloor(home)) {
+      const { title, plan, arrangement } = stored;
       await changeFable({ id: shownId, ownerId }, { title, plan, arrangement, settings });
-      return;
+    } else {
+      await replaceFable(shownId, { ownerId, settings, pictures, ...stored });
     }
-    const picture = uploadedPicture ?? (await requestPicture(src));
-    const id = await createFable({ ownerId, title, plan, arrangement, settings, picture, width, height });
-    changeHome(src, { saved: { id, ownerId } });
   }
 
   function open(id: string): void {
-    openHome(async (signal) => {
+    openHome(async (signal, createUrl) => {
       const fable = await requestFable({ id, ownerId }, signal);
-      const uploadedPicture = await requestSavedPicture({ id, ownerId }, signal);
-      const { title, width, height, plan: raw, arrangement } = fable;
-      const plan = buildPlan(raw);
-      signal.throwIfAborted();
+      const opened = await homeFromFable(fable, { ownerId, signal, createUrl });
       onRestore(fable.settings);
-      const { paint } = fable.settings;
-      return { title, width, height, raw, plan, arrangement, paint, uploadedPicture, saved: { id, ownerId } };
+      return opened;
     });
   }
 
   function forget(id: string): void {
     if (id === shownId) {
-      changeHome(home.src, { saved: null });
+      changeHome(home.id, { saved: null });
     }
   }
 

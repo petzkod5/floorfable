@@ -5,22 +5,23 @@ import { z } from "zod";
 
 import type { Arrangement } from "../lib/arrangement.ts";
 import { fableSchema, MAX_FABLES } from "../lib/fable.ts";
-import type { Fable, FableChanges, FableSettings, FableSummary } from "../lib/fable.ts";
+import type { Fable, FableChanges, FableHouse, FableSettings, FableSummary } from "../lib/fable.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
 import { db } from "./db.ts";
 
 export const MAX_PLAN_LENGTH = 2_000_000;
 export const MAX_ARRANGEMENT_LENGTH = 1_000_000;
 
-export type NewFable = {
+export type StoredPicture = { picture: Uint8Array; pictureType: string };
+export type NewFable = StoredPicture & {
   title: string;
   plan: RawPlan;
   arrangement: Arrangement | null;
   settings: FableSettings;
   width: number;
   height: number;
-  picture: Uint8Array;
-  pictureType: string;
+  house: FableHouse | null;
+  floorPictures: StoredPicture[];
 };
 type Picture = { data: Uint8Array<ArrayBuffer>; type: string };
 
@@ -30,6 +31,7 @@ const fableRowSchema = z.object({
   title: z.string(),
   plan: z.string(),
   arrangement: z.string().nullable(),
+  house: z.string().nullable(),
   settings: z.string(),
   width: z.number(),
   height: z.number(),
@@ -50,25 +52,35 @@ export async function getFable(userId: string, id: string): Promise<Fable | null
   const database = await db();
   const row = database
     .prepare(
-      `SELECT id, title, plan, arrangement, settings, width, height, updated_at
+      `SELECT id, title, plan, arrangement, house, settings, width, height, updated_at
        FROM fables WHERE id = ? AND user_id = ?`,
     )
     .get(id, userId);
   if (!row) {
     return null;
   }
-  const { plan, arrangement, settings, updated_at: updatedAt, ...rest } = fableRowSchema.parse(row);
-  const parsed: Record<"plan" | "arrangement" | "settings", unknown> = {
+  const { plan, arrangement, house, settings, updated_at: updatedAt, ...rest } = fableRowSchema.parse(row);
+  const parsed: Record<"plan" | "arrangement" | "house" | "settings", unknown> = {
     plan: JSON.parse(plan),
     arrangement: arrangement === null ? null : JSON.parse(arrangement),
+    house: house === null ? null : JSON.parse(house),
     settings: JSON.parse(settings),
   };
   return fableSchema.parse({ ...rest, updatedAt, ...parsed });
 }
 
-export async function getPicture(userId: string, id: string): Promise<Picture | null> {
+export async function getPicture(userId: string, id: string, floor = 0): Promise<Picture | null> {
   const database = await db();
-  const row = database.prepare("SELECT picture, picture_type FROM fables WHERE id = ? AND user_id = ?").get(id, userId);
+  const row =
+    floor === 0
+      ? database.prepare("SELECT picture, picture_type FROM fables WHERE id = ? AND user_id = ?").get(id, userId)
+      : database
+          .prepare(
+            `SELECT other.picture, other.picture_type FROM fable_floor_pictures AS other
+             JOIN fables ON fables.id = other.fable_id
+             WHERE fables.id = ? AND fables.user_id = ? AND other.floor = ?`,
+          )
+          .get(id, userId, floor);
   if (!row) {
     return null;
   }
@@ -83,26 +95,25 @@ export async function createFable(userId: string, fable: NewFable): Promise<stri
   }
   const id = randomUUID();
   const now = Date.now();
-  database
-    .prepare(
-      `INSERT INTO fables (id, user_id, title, plan, arrangement, settings, picture, picture_type, width, height, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      id,
-      userId,
-      fable.title,
-      JSON.stringify(fable.plan),
-      toJson(fable.arrangement),
-      JSON.stringify(fable.settings),
-      fable.picture,
-      fable.pictureType,
-      fable.width,
-      fable.height,
-      now,
-      now,
-    );
+  allOrNothing(database, () => {
+    database
+      .prepare(
+        `INSERT INTO fables (id, user_id, title, plan, settings, picture, picture_type, width, height, created_at, updated_at)
+         VALUES (?, ?, '', '', '', '', '', 0, 0, ?, ?)`,
+      )
+      .run(id, userId, now, now);
+    writeFable(database, id, fable);
+  });
   return id;
+}
+
+export async function replaceFable(userId: string, id: string, fable: NewFable): Promise<boolean> {
+  const database = await db();
+  if (!database.prepare("SELECT id FROM fables WHERE id = ? AND user_id = ?").get(id, userId)) {
+    return false;
+  }
+  allOrNothing(database, () => writeFable(database, id, fable));
+  return true;
 }
 
 export async function updateFable(
@@ -136,11 +147,50 @@ export async function deleteFable(userId: string, id: string): Promise<boolean> 
   return database.prepare("DELETE FROM fables WHERE id = ? AND user_id = ?").run(id, userId).changes === 1;
 }
 
+function writeFable(database: DatabaseSync, id: string, fable: NewFable): void {
+  database
+    .prepare(
+      `UPDATE fables SET title = ?, plan = ?, arrangement = ?, house = ?, settings = ?,
+         picture = ?, picture_type = ?, width = ?, height = ?, updated_at = ? WHERE id = ?`,
+    )
+    .run(
+      fable.title,
+      JSON.stringify(fable.plan),
+      toJson(fable.arrangement),
+      toJson(fable.house),
+      JSON.stringify(fable.settings),
+      fable.picture,
+      fable.pictureType,
+      fable.width,
+      fable.height,
+      Date.now(),
+      id,
+    );
+  database.prepare("DELETE FROM fable_floor_pictures WHERE fable_id = ?").run(id);
+  const insert = database.prepare(
+    "INSERT INTO fable_floor_pictures (fable_id, floor, picture, picture_type) VALUES (?, ?, ?, ?)",
+  );
+  for (const [index, { picture, pictureType }] of fable.floorPictures.entries()) {
+    insert.run(id, index + 1, picture, pictureType);
+  }
+}
+
+function allOrNothing(database: DatabaseSync, write: () => void): void {
+  database.exec("SAVEPOINT fable");
+  try {
+    write();
+    database.exec("RELEASE fable");
+  } catch (error) {
+    database.exec("ROLLBACK TO fable; RELEASE fable");
+    throw error;
+  }
+}
+
 function countFables(database: DatabaseSync, userId: string): number {
   const row = database.prepare("SELECT COUNT(*) AS count FROM fables WHERE user_id = ?").get(userId);
   return countRowSchema.parse(row).count;
 }
 
-function toJson(value: RawPlan | Arrangement | FableSettings | null | undefined): string | null {
+function toJson(value: RawPlan | Arrangement | FableHouse | FableSettings | null | undefined): string | null {
   return value ? JSON.stringify(value) : null;
 }
