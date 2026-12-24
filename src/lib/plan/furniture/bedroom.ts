@@ -29,7 +29,7 @@ export function furnishBedroom(layout: Layout, room: Room): void {
 function addBed(layout: Layout, room: Room, type: FurnitureType, worthOfFreeSide: number): Piece | null {
   const places = placesAlongWalls(layout, room, type).map((place) => ({
     ...place,
-    freeSides: SIDES.filter((side) => layout.isFree(stripBeside(place.piece, side, SPACE_TO_GET_IN))).length,
+    freeSides: SIDES.filter((side) => layout.isFree(stripBeside(place.piece, side, SPACE_TO_GET_IN), room)).length,
   }));
   return addBest(
     layout,
