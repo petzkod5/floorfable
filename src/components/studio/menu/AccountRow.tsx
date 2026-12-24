@@ -1,0 +1,44 @@
+import type { ReactNode } from "react";
+
+import type { User } from "../../../lib/user.ts";
+import { authClient } from "../../account/auth-client.ts";
+import { useAuthAttempt } from "../../account/use-auth-attempt.ts";
+
+export function AccountRow({ user }: { user: User }): ReactNode {
+  const { working, problem, attempt } = useAuthAttempt();
+
+  async function signOut(): Promise<void> {
+    const failure = await attempt(async () => authClient.signOut());
+    if (!failure) {
+      globalThis.location.replace("/login");
+    }
+  }
+
+  return (
+    <>
+      <div className="account-row">
+        <span className="avatar" aria-hidden="true">
+          {user.email.charAt(0).toUpperCase()}
+        </span>
+        <p>
+          <small>Signed in as</small>
+          {user.email}
+        </p>
+        <button
+          type="button"
+          disabled={working}
+          onClick={() => {
+            void signOut();
+          }}
+        >
+          {working ? "Signing out…" : "Sign out"}
+        </button>
+      </div>
+      {problem !== null && (
+        <p className="menu-message problem" role="alert">
+          Couldn&apos;t sign out. Try again.
+        </p>
+      )}
+    </>
+  );
+}

@@ -19,8 +19,7 @@ export function FloorPicker({ building, home, progress, onPick, onReadAll }: Flo
   const unread = storeys.filter(({ floor }) => floor === null).length;
   const isJoined = home.id === building.id && home.floors.length === storeys.length;
   return (
-    <section>
-      <h2>Floors in {building.title}</h2>
+    <>
       {storeys.length > 1 && !isJoined && (
         <button
           type="button"
@@ -49,7 +48,7 @@ export function FloorPicker({ building, home, progress, onPick, onReadAll }: Flo
         ))}
       </ul>
       {building.note !== null && <p className="floors-help">{building.note}</p>}
-    </section>
+    </>
   );
 }
 

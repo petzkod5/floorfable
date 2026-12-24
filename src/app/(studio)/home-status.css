@@ -1,0 +1,121 @@
+.home-status {
+  max-width: 100%;
+}
+
+.note {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 10px 10px 10px 14px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--sheet);
+  box-shadow: var(--lift);
+  font-size: 13px;
+  animation: rise 0.18s ease-out;
+  pointer-events: auto;
+}
+
+.note.problem {
+  background: linear-gradient(var(--problem), var(--problem)), var(--sheet);
+}
+
+.note p {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.note small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.note :is(a, button) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fill-strong);
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.note :is(a, button):hover {
+  background: var(--ink);
+  color: var(--ink-dark);
+}
+
+.note .dismiss {
+  width: 32px;
+  padding: 0;
+  background: none;
+}
+
+.tape {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background:
+    linear-gradient(90deg, transparent, var(--accent) 50%, transparent) 0 0 / 50% 100% no-repeat,
+    var(--fill);
+  animation: tape 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes tape {
+  to {
+    background-position:
+      100% 0,
+      0 0;
+  }
+}
+
+@media (max-width: 1380px) {
+  .home-corner.walk:not(.open) .home-status {
+    margin-top: 32px;
+  }
+}
+
+@media (max-width: 620px) {
+  .home-corner.walk:not(.open) .home-status {
+    margin-top: 96px;
+    margin-right: 48px;
+  }
+}
+
+@media (pointer: coarse) {
+  .note :is(a, button) {
+    min-height: 44px;
+  }
+
+  .note .dismiss {
+    width: 44px;
+  }
+
+  .home-corner.walk:not(.open) .home-status {
+    margin-top: 96px;
+  }
+}
+
+@media (max-height: 500px) {
+  .home-corner.walk:not(.open) .home-status {
+    margin-top: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note,
+  .tape {
+    animation: none;
+  }
+}

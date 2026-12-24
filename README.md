@@ -48,6 +48,27 @@ To check that an image was built by this repo, run `gh attestation verify oci://
 6. `src/lib/plan/furniture/furnish.ts` chooses furniture for each room, unless the Fable has an arrangement of its own.
 7. `src/components/stage/Stage.tsx` draws the result. `src/lib/plan/walk.ts` stops you walking through walls and furniture.
 
+## The home menu
+
+The home fills the window. The button at the top left, with the name of the home, opens a menu:
+
+| In the menu | What it does |
+| --- | --- |
+| **Name** | Changes the name. The size of the home is below it |
+| **Save as a Fable**, **Save changes**, **Save a copy** | See [Accounts and Fables](#accounts-and-fables) |
+| **Choose floors** | Shows after you upload a document with several floors. Pick a floor, or **Build the whole home** |
+| **Upload a floor plan** | Opens a PDF or a picture. You can also drop a file anywhere on the page |
+| **Your Fables** | Lists what you saved, to open or delete |
+| **Plan picture** | The picture of the floor on show, with the walls, doors, windows and stairs that were found, and anything worth checking. **Read this plan again** is here too |
+| **Roof** | The shape, the ridge and the pitch of the roof |
+| **Sign out** | Below your email |
+
+What Claude is doing shows under the button in every mode, also while the menu is closed, with **Cancel**. Problems show in the same place. When a document has several floors, the list of floors opens by itself. If you close it, a note keeps offering it until you pick one.
+
+The menu counts as one of the panels of the dock: opening one closes the other, and Esc closes it. The code is in `src/components/studio/menu`. `use-home-menu.ts` knows which page of the menu is open, and `SaveFable.tsx` in `src/components/fables` is everything about saving on the first page.
+
+![The home menu](docs/home-menu.png)
+
 ## The dock
 
 Everything for the 3D view is in one small dock at the bottom. Point at a tool, or move the focus to it, to see its name and key:
@@ -60,7 +81,7 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | **Redo** | Ctrl+Shift+Z | Puts it back again. Ctrl+Y works too |
 | **Furniture** | F | Shows or hides the furniture |
 | **Paint** | hold E, on a walk | Lets you paint walls, ceilings and frames |
-| **Rooms** | R | Lists the rooms of the floor on show. Click one to go there |
+| **Rooms** | R | Lists the rooms of the floor on show, with its size. Click one to go there |
 | **Time of day** | | Shows once real sunlight is on. Sets the time, city, date and direction |
 | **Settings** | | Daylight, units and graphics |
 | **Take a photo** | P | Turns the view into a picture |
@@ -106,7 +127,7 @@ While you walk, every floor is there: take the stairs, or use the stack to go st
 
 - `align.ts` finds how the floors sit on top of each other, by matching outside walls and stairs.
 - `join-stairs.ts` joins the two halves of each staircase, because a plan only shows its own side of it. If no stairs are found between two floors, you're told, and the floor stack still gets you there.
-- `roofs.ts` builds the roof over the top floor, and lower roofs over whatever sticks out below it, such as a garage or a porch. The shape, the pitch and the way the ridge runs come from the outside views. Without those it's a guess. You can change all three under **Roof**.
+- `roofs.ts` builds the roof over the top floor, and lower roofs over whatever sticks out below it, such as a garage or a porch. The shape, the pitch and the way the ridge runs come from the outside views. Without those it's a guess. You can change all three under **Roof** in the home menu.
 - `wells.ts` digs out window wells and outside steps for a basement.
 - `walk-house.ts` decides where you can stand, so you can climb stairs but never fall into a stairwell.
 
@@ -122,7 +143,7 @@ The models are Kenney's Furniture Kit, which is in the public domain (CC0). `pub
 
 ## Accounts and Fables
 
-The app opens at the sign-in page, `/login`, and the studio at `/` needs an account. Once signed in, save the floor plan on show as a **Fable**. A Fable keeps the picture of every floor, what Claude read from it, the roof, the furniture, its name, the units and the sun settings. Open it from **Your Fables** in the sidebar, which the account menu and the **Your Fables** link in the top bar jump to, on any device you sign in on. The model comes back as you left it. **Save changes** writes over the open Fable and **Save a copy** makes a second one, handy for trying a different set-up. A copy has its own furniture, so changing it leaves the original alone. You can keep 50, and **Your Fables** shows how many you have used. At 50, delete one before saving another; **Save changes** still works.
+The app opens at the sign-in page, `/login`, and the studio at `/` needs an account. Once signed in, save the floor plan on show as a **Fable**. A Fable keeps the picture of every floor, what Claude read from it, the roof, the furniture, its name, the units and the sun settings. Open it from **Your Fables** in the home menu, on any device you sign in on. The model comes back as you left it. **Save changes** writes over the open Fable and **Save a copy** makes a second one, handy for trying a different set-up. A copy has its own furniture, so changing it leaves the original alone. You can keep 50, and **Your Fables** shows how many you have used. At 50, delete one before saving another; **Save changes** still works.
 
 The furniture is kept as an arrangement (`src/lib/arrangement.ts`): up to 500 pieces, each with its place, its angle and who put it there. A Fable whose furniture nobody has changed keeps none, and the usual rules furnish it each time it opens. The 3D model isn't stored either; it is built again from the plan. Nothing in the app changes the furniture yet.
 
@@ -145,7 +166,7 @@ You can also offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org).
 - If one service's keys are wrong, only its button stops working.
 - There's no account deletion yet.
 
-Signing out goes back to the sign-in page. If your session ends while you work, the floor plan stays on screen with a note to sign in again; signing in then leaves the page, so the plan has to be opened again. Pictures of the screens are in `docs/`.
+Signing out goes back to the sign-in page. If your session ends while you work, the home stays on screen with a note to sign in again; signing in then leaves the page, so the plan has to be opened again. Pictures of the screens are in `docs/`.
 
 `src/server/auth.ts` and `src/server/auth-options.ts` set up Better Auth, `src/server/providers.ts` the other services and `src/server/email.ts` the emails. `requireSignedIn` in `src/server/signed-in-user.ts` guards pages, and `requireUser` in `src/server/requests.ts` guards the API. `src/server/fables.ts` saves Fables, and every query in it includes who owns them, so nobody can open, change or delete another person's.
 
@@ -178,7 +199,7 @@ A home opens as a flat plan, and its walls rise in a wave from left to right ove
 
 Click the view to look around with the mouse, as in a first-person game; the first Esc gives the mouse back and the second leaves. Dragging works too, and is how you look around on a touch screen. Move with W A S D or the arrow keys, and hold Shift to run.
 
-The compass at the top shows north, east, south and west, and the rooms in front of you on the same floor, with the distance to the middle of each. Click one to go there. If names would overlap, the nearer room shows. North follows **Top of the plan faces** in the time panel, even while the sunlight is off, and is the top of the plan until you set it. The name and size of the room you're in are at the bottom left, or up by the compass on a touch screen or in a small window. That keeps the lower corners free for your thumbs. The compass isn't in the Tab order: with the keyboard, press **R** for the list of rooms.
+The compass at the top shows north, east, south and west, and the rooms in front of you on the same floor, with the distance to the middle of each. Click one to go there. If names would overlap, the nearer room shows. North follows **Top of the plan faces** in the time panel, even while the sunlight is off, and is the top of the plan until you set it. The name and size of the room you're in are at the bottom left, or at the top on a touch screen or in a small window. That keeps the lower corners free for your thumbs. The compass isn't in the Tab order: with the keyboard, press **R** for the list of rooms.
 
 `src/components/stage/pose-store.ts` holds where you are, which way you look, and the floor and room you're in. The compass and the room's name follow it, so the rest of the studio isn't drawn again while you move.
 

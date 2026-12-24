@@ -216,7 +216,7 @@
   }
 }
 
-@container stage (max-width: 740px) {
+@media (max-width: 740px) {
   .tool.with-words[aria-expanded] {
     padding: 0;
   }
@@ -227,7 +227,7 @@
   }
 }
 
-@container stage (max-width: 620px) {
+@media (max-width: 620px) {
   .touch-pad {
     bottom: 158px;
   }
@@ -274,7 +274,7 @@
   }
 
   .dock-group:nth-child(n + 3) .tool {
-    width: min(44px, calc((100cqw - 46px) / var(--second-row)));
+    width: min(44px, calc((100vw - 46px) / var(--second-row)));
     min-width: 0;
   }
 }
@@ -292,7 +292,7 @@
     bottom: 76px;
   }
 
-  @container stage (max-width: 620px) {
+  @media (max-width: 620px) {
     .touch-pad,
     .touch-pad:has(~ .paint-in-hand) {
       bottom: 76px;
@@ -322,7 +322,7 @@
 
     .dock-group:nth-child(n) .tool {
       flex: none;
-      width: min(44px, calc((100cqw - 72px) / var(--tools)));
+      width: min(44px, calc((100vw - 72px) / var(--tools)));
       min-width: 0;
       padding: 0;
     }

@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-export function useBorrowedFocus(box: RefObject<HTMLElement | null>, isOpen: boolean): void {
+type Box = RefObject<HTMLElement | null>;
+
+export function useBorrowedFocus(box: Box, isOpen: boolean, usualLender?: Box): void {
   const lender = useRef<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
@@ -18,13 +20,15 @@ export function useBorrowedFocus(box: RefObject<HTMLElement | null>, isOpen: boo
     if (!holdsFocus(borrower)) {
       lender.current = findFocused() ?? lender.current;
     }
+    const usual = usualLender?.current;
     borrower?.focus({ preventScroll: true });
     return () => {
       if (holdsFocus(borrower) || findFocused() === null) {
-        lender.current?.focus({ preventScroll: true });
+        const canReturn = lender.current?.checkVisibility() === true;
+        (canReturn ? lender.current : usual)?.focus({ preventScroll: true });
       }
     };
-  }, [box, isOpen]);
+  }, [box, isOpen, usualLender]);
 }
 
 function findFocused(): HTMLElement | null {

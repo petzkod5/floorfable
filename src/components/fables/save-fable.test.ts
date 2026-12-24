@@ -2,13 +2,19 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { MAX_FABLES } from "../../lib/fable.ts";
 import { SaveFable } from "./SaveFable.tsx";
 
 const nothing = (): void => undefined;
 
 function render(isSaved: boolean, isFull: boolean): string {
-  const props = { title: "Flat", busy: false, onRename: nothing, onSave: nothing };
-  return renderToStaticMarkup(createElement(SaveFable, { ...props, isSaved, isFull }));
+  const fables = Array.from({ length: isFull ? MAX_FABLES : 1 }, (_, index) => ({
+    id: String(index),
+    title: "Flat",
+    updatedAt: 0,
+  }));
+  const saved = { fables, message: null, isWorking: false, save: nothing };
+  return renderToStaticMarkup(createElement(SaveFable, { title: "Flat", busy: false, isSaved, saved }));
 }
 
 function buttonsOff(html: string): string[] {

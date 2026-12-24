@@ -1,8 +1,8 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 
+import { takeFocus } from "../../take-focus.ts";
 import { MAX_PHOTOS } from "./photo-store.ts";
-import { takeFocus } from "./take-focus.ts";
 import { useSavedPhotos } from "./use-saved-photos.ts";
 import type { ShownPhoto } from "./use-saved-photos.ts";
 

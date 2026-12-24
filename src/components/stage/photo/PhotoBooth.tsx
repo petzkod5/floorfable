@@ -2,9 +2,9 @@ import Image from "next/image";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
+import { takeFocus } from "../../take-focus.ts";
 import type { PhotoProgress } from "./develop-photo.ts";
 import { PhotoAlbum } from "./PhotoAlbum.tsx";
-import { takeFocus } from "./take-focus.ts";
 import type { Photo } from "./use-photo.ts";
 
 export function PhotoBooth({ photo }: { photo: Photo }): ReactNode {

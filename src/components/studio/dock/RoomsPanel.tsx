@@ -6,6 +6,7 @@ import { formatArea } from "../../../lib/plan/units.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import { withKeys } from "../../../lib/with-keys.ts";
 import type { Destination } from "../../stage/destination.ts";
+import { describeFloorSize, indoorArea } from "../describe-size.ts";
 import { groundFloor } from "../home.ts";
 import type { Home } from "../home.ts";
 
@@ -28,6 +29,12 @@ export function RoomsPanel({ home, units, onGo }: RoomsPanelProps): ReactNode {
           </li>
         ))}
       </ul>
+      <dl className="floor-size">
+        <dt>{plan.rooms.some(({ kind }) => kind === "garage") ? "Indoor total without garage" : "Indoor total"}</dt>
+        <dd>{formatArea(indoorArea(plan), units)}</dd>
+        <dt>Size</dt>
+        <dd>{describeFloorSize(plan, units)}</dd>
+      </dl>
     </>
   );
 }

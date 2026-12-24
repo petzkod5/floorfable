@@ -1,49 +1,45 @@
 import type { ReactNode } from "react";
 
-import { MAX_FABLES, MAX_TITLE } from "../../lib/fable.ts";
+import { MAX_FABLES } from "../../lib/fable.ts";
+import { FableMessage } from "./FableMessage.tsx";
+import type { SavedFables } from "./use-saved-fables.ts";
 
 type SaveFableProps = {
   title: string;
   isSaved: boolean;
-  isFull: boolean;
+  saved: Pick<SavedFables, "fables" | "message" | "isWorking" | "save">;
   busy: boolean;
-  onRename: (title: string) => void;
-  onSave: (asCopy: boolean) => void;
 };
 
-export function SaveFable({ title, isSaved, isFull, busy, onRename, onSave }: SaveFableProps): ReactNode {
-  const isDisabled = busy || title.trim() === "";
+export function SaveFable({ title, isSaved, saved, busy }: SaveFableProps): ReactNode {
+  const { fables, message, isWorking, save } = saved;
+  const isDisabled = busy || isWorking || title.trim() === "";
+  const isFull = fables.length >= MAX_FABLES;
+  const canAdd = !isDisabled && !isFull;
   return (
     <div className="save">
-      <label htmlFor="fable-name">Name</label>
-      <input
-        id="fable-name"
-        type="text"
-        value={title}
-        maxLength={MAX_TITLE}
-        onChange={(event) => onRename(event.target.value)}
-      />
-      <div className="actions">
-        <button
-          type="button"
-          className="primary"
-          disabled={isDisabled || (isFull && !isSaved)}
-          onClick={() => onSave(false)}
-        >
-          {isSaved ? "Save changes" : "Save as a Fable"}
-        </button>
-        {isSaved && (
-          <button type="button" className="secondary" disabled={isDisabled || isFull} onClick={() => onSave(true)}>
+      {isSaved ? (
+        <div className="actions">
+          <button type="button" className="primary" disabled={isDisabled} onClick={() => save(false)}>
+            Save changes
+          </button>
+          <button type="button" className="secondary" disabled={!canAdd} onClick={() => save(true)}>
             Save a copy
           </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="actions">
+          <button type="button" className="primary" disabled={!canAdd} onClick={() => save(false)}>
+            Save as a Fable
+          </button>
+        </div>
+      )}
       {isFull && (
         <p role="status">
           You&apos;ve used all {MAX_FABLES} Fables. Delete one first to save {isSaved ? "a copy" : "this one"}.
         </p>
       )}
-      <p>Saves the plan, its furniture and paint, the name and your settings: units, and the sun.</p>
+      {message?.about === "saving" && <FableMessage text={message.text} isProblem={message.isProblem} />}
     </div>
   );
 }

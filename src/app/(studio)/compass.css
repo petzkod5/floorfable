@@ -111,9 +111,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-@container stage (max-width: 860px) {
+@media (max-width: 860px) {
   .compass {
-    width: calc(100% - 20px);
+    width: calc(100% - 172px);
   }
 
   .room-here {
@@ -126,27 +126,20 @@
   }
 }
 
-@container stage (max-width: 620px) {
+@media (max-width: 620px) {
   .walk-view {
-    background: linear-gradient(rgb(8 12 16 / 0.5), rgb(8 12 16 / 0.36) 110px, transparent 220px);
+    background: linear-gradient(rgb(8 12 16 / 0.5), rgb(8 12 16 / 0.36) 150px, transparent 240px);
   }
 
-  .room-here,
-  .paint-in-hand ~ .walk-view .room-here {
-    top: 96px;
-    bottom: auto;
-    left: 16px;
-    max-width: calc(100% - 90px);
-  }
-
-  .room-here h2 {
-    font-size: 20px;
+  .compass {
+    top: 60px;
+    width: calc(100% - 20px);
   }
 }
 
 @media (pointer: coarse) {
   .walk-view {
-    background: linear-gradient(rgb(8 12 16 / 0.5), rgb(8 12 16 / 0.36) 110px, transparent 220px);
+    background: linear-gradient(rgb(8 12 16 / 0.5), rgb(8 12 16 / 0.36) 150px, transparent 240px);
   }
 
   .compass-rooms button {
@@ -171,23 +164,35 @@
   }
 }
 
+@media (max-width: 620px) {
+  .room-here,
+  .paint-in-hand ~ .walk-view .room-here {
+    top: 11px;
+    bottom: auto;
+    left: 90px;
+    max-width: calc(100% - 106px);
+  }
+
+  .room-here h2 {
+    overflow: hidden;
+    font-size: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 @media (max-height: 500px) {
   .compass {
+    top: 10px;
     width: calc(100% - 290px);
   }
 
   .room-here,
   .paint-in-hand ~ .walk-view .room-here {
-    top: 12px;
+    top: 62px;
     bottom: auto;
     left: 16px;
     max-width: 125px;
-  }
-
-  @container stage (max-width: 860px) {
-    .compass {
-      width: calc(100% - 290px);
-    }
   }
 }
 

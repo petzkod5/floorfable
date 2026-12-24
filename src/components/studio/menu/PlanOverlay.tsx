@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import type { Pixel, RawPlan } from "../../lib/plan/schema.ts";
-import { withKeys } from "../../lib/with-keys.ts";
+import type { Pixel, RawPlan } from "../../../lib/plan/schema.ts";
+import { withKeys } from "../../../lib/with-keys.ts";
 
 type PlanOverlayProps = { title: string; src: string; width: number; height: number; raw: RawPlan };
 
