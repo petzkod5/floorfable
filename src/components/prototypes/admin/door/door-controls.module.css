@@ -1,0 +1,77 @@
+.controls {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 60;
+  display: grid;
+  gap: 10px;
+  width: 290px;
+  max-height: calc(100dvh - 28px);
+  padding: 14px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.5);
+  color: #16181b;
+  font-size: 13px;
+  overflow: auto;
+}
+
+.controls a {
+  color: inherit;
+}
+
+.controls label {
+  display: grid;
+  gap: 4px;
+}
+
+.controls select {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid #c4c7cc;
+  border-radius: 7px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  color-scheme: light;
+}
+
+.choice {
+  display: flex;
+  gap: 4px;
+}
+
+.choice button {
+  flex: 1;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: #e9eaec;
+}
+
+.choice button[aria-pressed="true"] {
+  background: #16181b;
+  color: #fff;
+}
+
+.controls pre {
+  margin: 6px 0 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.controls summary {
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+
+@media (max-width: 1000px) {
+  .controls {
+    position: static;
+    width: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
+}

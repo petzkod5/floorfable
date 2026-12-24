@@ -1,0 +1,81 @@
+.studio {
+  background: var(--graphite) url("/prototypes/studio.webp") center / cover;
+}
+
+.studio h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alarm {
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--wall);
+  color: var(--ink-dark);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.studio .choice {
+  display: flex;
+  margin: 8px 0;
+}
+
+.choice button {
+  flex: 1;
+  min-height: 34px;
+}
+
+.items {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.items li + li {
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.actions:not(:empty) {
+  margin-top: 8px;
+}
+
+.actions button:not(:global(.link)),
+.stack button {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fill-strong);
+  font-weight: 500;
+}
+
+.stack {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.stack button {
+  min-height: 40px;
+  text-align: left;
+}
+
+.stack button[data-dangerous] {
+  background: var(--problem);
+}
+
+.actions button:not(:global(.link)):hover,
+.stack button:hover {
+  background: var(--ink);
+  color: var(--ink-dark);
+}

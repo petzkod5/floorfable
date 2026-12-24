@@ -1,0 +1,39 @@
+.page {
+  min-height: 100dvh;
+  padding: 20px 20px 120px;
+  background: var(--graphite-deep);
+}
+
+.page > * {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.page main {
+  display: grid;
+  gap: 44px;
+  margin-top: 44px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.top a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.top span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

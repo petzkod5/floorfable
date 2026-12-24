@@ -1,0 +1,89 @@
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 18px 100px;
+  border-left: 1px solid var(--edge);
+  background: var(--sheet);
+  font-size: 14px;
+  overflow: hidden auto;
+}
+
+.details header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
+}
+
+.details header button {
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+}
+
+.details dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.details dl div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.details dt,
+.details p,
+.details small {
+  color: var(--ink-soft);
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.details h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.details p {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.details p + p {
+  margin-top: 8px;
+}
+
+.details small {
+  display: block;
+}
+
+.actions {
+  display: grid;
+  gap: 6px;
+}
+
+.actions button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fill-strong);
+  font-weight: 500;
+  text-align: left;
+}
+
+.actions button[data-dangerous] {
+  background: var(--problem);
+}
+
+.actions button:hover {
+  background: var(--ink);
+  color: var(--ink-dark);
+}

@@ -1,0 +1,35 @@
+.changes {
+  font-size: 14px;
+}
+
+.changes ol {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes li {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 12px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.changes time {
+  font-variant-numeric: tabular-nums;
+}
+
+.changes strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .changes li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
