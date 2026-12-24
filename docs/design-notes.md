@@ -326,6 +326,21 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The even light changes gradually on the way in,** so nothing jumps when you set off.
 - **The hint about skipping is hidden for reduced motion,** because there's no flight to skip.
 
+## The live plan
+
+- **There is one 3D view in all modes** (`src/components/stage/Stage.tsx`). In Plan its frame gets small, and the walker stays as it was, so nothing is loaded or compiled again and the place and direction can't change.
+- **The 3D picture fills its frame at any size** (`.view canvas` in `globals.css`). For a few frames after a change of mode, the canvas still has its old size. Without this it would sit in a corner with nothing around it.
+- **The camera from above asks the page for its size** (`Overview.tsx`), because the canvas still has the size of the small window when you come from the plan.
+- **The marker, the area in view and the names are moved without React** (`use-person.ts`), like the marks of the compass. They lie in layers of their own over the drawing, so 500 pieces aren't drawn again for each step.
+- **A place is only complete with its height,** or you couldn't tell someone on the stairs from someone under them.
+- **Pressing the floor puts you there, but dragging walks you there.** With a walk to every press you'd get stuck at the first wall. Only the first spot is chosen freely, and it's always in the room you pressed.
+- **A walk that is stuck ends early** (`STUCK` in `walk-house.ts`). The pointer can be ten metres behind a wall, and every step of that way would search all walls and furniture again.
+- **The area in view ends where the roof does,** not at outer walls, because walls are sometimes wrongly marked as outer or inner. From outside, only what you see of the inside is lit.
+- **Of two stairs over each other, the lower half of the one going up is drawn,** and then the one going down, as on any floor plan. Otherwise one would cover the other and you couldn't click it.
+- **Outside steps to a basement are only on the plan of the basement.** On the main floor they'd lie in the garden and make the home smaller.
+- **A name keeps clear of you** (`name-places.ts`). It moves to the nearest free spot of its own room, so names can't meet, and goes back to the middle once you're gone.
+- **The plan takes the larger of two places,** beside the window or under it, whichever shows it bigger.
+
 ## Lighting effects
 
 - **`Effects` takes over the film curve and smooth edges from the renderer,** which is why the canvas is flat and has no antialiasing of its own.

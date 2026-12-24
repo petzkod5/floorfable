@@ -11,8 +11,8 @@ import { RiseClock } from "./RiseClock.tsx";
 import type { SceneProps } from "./scene-props.ts";
 import { Viewer } from "./Viewer.tsx";
 
-export function Scene(props: SceneProps): ReactNode {
-  const { house, shown, size, walking, sun, entry } = props;
+export function Scene({ scene }: { scene: SceneProps }): ReactNode {
+  const { house, shown, size, walking, sun, entry } = scene;
   const rise = useRef(notRisen());
   const motion = useRef({ isMoving: false });
   const lift = useRef({ height: 0 });
@@ -34,8 +34,8 @@ export function Scene(props: SceneProps): ReactNode {
         rise={rise}
         lift={lift}
       />
-      <HomeOnGround scene={props} rise={rise} lift={lift} motion={motion} />
-      <Viewer scene={props} rise={rise} lift={lift} />
+      <HomeOnGround scene={scene} rise={rise} lift={lift} motion={motion} />
+      <Viewer scene={scene} rise={rise} lift={lift} />
       <MotionWatch motion={motion} rise={rise} />
       <Effects motion={motion} rise={rise} walking={walking} reach={reach + size * 0.15} />
       <RedrawAfterLoss />

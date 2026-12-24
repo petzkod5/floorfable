@@ -225,6 +225,10 @@
   .tool.with-words[aria-pressed] svg {
     display: none;
   }
+
+  .tool.with-words[aria-pressed] {
+    padding: 0 9px;
+  }
 }
 
 @media (max-width: 620px) {
@@ -276,6 +280,16 @@
   .dock-group:nth-child(n + 3) .tool {
     width: min(44px, calc((100vw - 46px) / var(--second-row)));
     min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .tool.with-words[aria-pressed] {
+    padding: 0;
+  }
+
+  .tool.with-words[aria-pressed] svg {
+    display: none;
   }
 }
 

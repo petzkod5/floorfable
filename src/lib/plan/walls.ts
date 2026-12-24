@@ -28,6 +28,10 @@ export function wallPieces(wall: Wall): WallPiece[] {
   return pieces;
 }
 
+export function solidStretches(wall: Wall): WallPiece[] {
+  return wallPieces(wall).filter(({ bottom, top }) => bottom === 0 && top === WALL_HEIGHT);
+}
+
 export function solidWall(wall: Wall, cuts: number[]): SolidWall {
   const blocks = wallPieces(wall)
     .filter(({ material }) => material === "wall")

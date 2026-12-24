@@ -15,5 +15,6 @@ export type Tool = Command & {
   words?: string;
   heldKey?: string | null;
   isOn?: boolean;
+  whyOff?: string;
   opens?: PanelName;
 };

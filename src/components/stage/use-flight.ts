@@ -9,16 +9,16 @@ import type { Flight, FlightPose, Pose } from "../../lib/plan/flight.ts";
 import type { Block } from "../../lib/plan/wall-gaps.ts";
 import { onTheGround } from "./entry.ts";
 import type { EntryRef } from "./entry.ts";
+import { WALKING_FOV } from "./field-of-view.ts";
 import { asPerspective } from "./perspective.ts";
 import { prefersStillness } from "./prefers-stillness.ts";
 
-type FlightOptions = { blocks: Block[]; arrival: Arrival; entry: EntryRef };
+type FlightOptions = { blocks: Block[]; arrival: Arrival; entry: EntryRef; isWanted: boolean };
 
-const WALKING_FOV = 70;
 const FIRST_FRAME = 1 / 60;
 const LONGEST_FRAME = 0.1;
 
-export function useFlight({ blocks, arrival, entry }: FlightOptions): (delta: number) => boolean {
+export function useFlight({ blocks, arrival, entry, isWanted }: FlightOptions): (delta: number) => boolean {
   const camera = asPerspective(useThree((state) => state.camera));
   const flight = useRef<Flight | null>(null);
   const seconds = useRef(0);
@@ -34,6 +34,12 @@ export function useFlight({ blocks, arrival, entry }: FlightOptions): (delta: nu
       entry.current = onTheGround();
     };
   }, [camera, entry]);
+  useLayoutEffect(() => {
+    if (!isWanted) {
+      entry.current.skip = true;
+      invalidate();
+    }
+  }, [isWanted, entry]);
 
   return (delta) => {
     if (entry.current.progress === 1) {

@@ -72,6 +72,20 @@ describe("walking through a house", () => {
     expect(Math.hypot(at.x - inFeet(...goal).x, at.z - inFeet(...goal).z)).toBeGreaterThan(0.3);
   });
 
+  it("stays on its floor when only that floor is allowed, and still stops at walls", () => {
+    const foot = { ...inFeet(15.8, 26), y: 0 };
+    const top = inFeet(15.8, 9);
+    const hall = { ...inFeet(20, 24), y: 0 };
+    const garage = inFeet(46, 24);
+
+    const onStairs = walk(foot, { x: 0, z: top.z - foot.z }, grounds, main);
+    const inHall = walk(hall, { x: garage.x - hall.x, z: 0 }, grounds, main);
+
+    expect(levelOf(house, onStairs.y, main)).toBe(main);
+    expect(onStairs.y).toBeGreaterThan(1);
+    expect(inHall.x).toBeLessThan(inFeet(22, 24).x);
+  });
+
   it("can't walk through the side of a flight of stairs", () => {
     const at = walkBy([18.6, 21.5], 0, [15.8, 21.5]);
 

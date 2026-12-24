@@ -62,6 +62,16 @@ button {
   height: 100%;
 }
 
+.view {
+  height: 100%;
+}
+
+.view canvas {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+}
+
 .stage canvas {
   cursor: grab;
 }

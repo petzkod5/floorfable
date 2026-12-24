@@ -16,7 +16,7 @@ export function usePainting({ home, mode, edit }: Homes, panel: OpenPanel): Pain
   const [choice, setChoice] = useState<Choice | null>(null);
   const { house, paint: coats } = home;
   const { name: openPanel, close: closePanel } = panel;
-  const canEdit = isOn || mode === "walk";
+  const canEdit = mode === "walk" || (mode === "model" && isOn);
 
   if (openPanel !== null && choice) {
     setChoice(null);

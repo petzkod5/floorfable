@@ -23,10 +23,10 @@ export function stayOrStepAside(grounds: Grounds, { base }: Level, at: Point): P
   return { ...at, y: base };
 }
 
-function heightAt({ house, barriers }: Grounds, spot: Spot, feet: number): number | null {
+export function heightAt({ house, barriers }: Grounds, spot: Spot, feet: number): number | null {
   return isClear(spot, barriersAt(barriers, feet)) ? standAt(house, spot, feet) : null;
 }
 
-function spotsAround(at: Spot, reach: number): Spot[] {
+export function spotsAround(at: Spot, reach: number): Spot[] {
   return Array.from({ length: HEADINGS }, (_, turn) => away(at, forward((turn / HEADINGS) * Math.PI * 2), reach));
 }

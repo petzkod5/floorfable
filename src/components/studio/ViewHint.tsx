@@ -5,18 +5,26 @@ import type { ViewMode } from "../stage/view-mode.ts";
 
 type Hint = { withKeys: string; withTouch: string };
 
+const PLAN: Hint = {
+  withKeys: "Drag to move yourself, drag the white dot to turn, click the stairs to change floors",
+  withTouch: "Drag to move, tap stairs to change floors",
+};
 const LOOKING: Record<ViewMode, Hint> = {
+  plan: PLAN,
   model: { withKeys: "Drag to turn, scroll to zoom", withTouch: "Drag to turn, pinch to zoom" },
   walk: {
-    withKeys: "Click to look around, move with W A S D or the arrow keys, hold Shift to run, hold E to paint",
+    withKeys:
+      "Click to look around, move with W A S D or the arrow keys, hold Shift to run, hold E to paint, press M for the plan",
     withTouch: "Drag to look around, walk with the arrows",
   },
 };
 const CHOOSING: Record<ViewMode, Hint> = {
+  plan: PLAN,
   model: { withKeys: "Click an inside wall to paint it", withTouch: "Tap an inside wall to paint it" },
   walk: { withKeys: "Hold E to choose a color", withTouch: "Tap a wall or ceiling to paint it" },
 };
 const PAINTING: Record<ViewMode, Hint> = {
+  plan: PLAN,
   model: {
     withKeys: "Click any inside wall to paint it. Right-click for actions. Esc puts the paint away.",
     withTouch: "Tap any inside wall to paint it",

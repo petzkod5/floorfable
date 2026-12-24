@@ -3,6 +3,7 @@ import type { Box } from "../plan/box.ts";
 import type { ShownPiece } from "../plan/furniture/catalog.ts";
 import type { Spot } from "../plan/geometry.ts";
 import type { Wall } from "../plan/model.ts";
+import { spanOf } from "../plan/path.ts";
 import type { Point } from "../plan/path.ts";
 import { step } from "../plan/walk.ts";
 import type { Barrier } from "../plan/walk.ts";
@@ -13,9 +14,11 @@ import type { Level } from "./level.ts";
 import { heightOn } from "./ramps.ts";
 
 type TallBarrier = Barrier & { bottom: number; top: number };
+type HopGrounds = { house: House; barriers: Barrier[]; mayStandAt: (feet: number) => boolean };
 export type Grounds = { house: House; barriers: TallBarrier[] };
 
 const LONGEST_HOP = 0.05;
+const STUCK = 1e-6;
 const STEP_UP = 0.45;
 const STEP_DOWN = 0.45;
 const KNEE = 0.3;
@@ -34,12 +37,17 @@ export function groundsOf(house: House, piecesByLevel: ShownPiece[][]): Grounds 
   return { house, barriers: [...walls, ...furniture, ...closedStairs] };
 }
 
-export function walk(from: Point, move: Spot, { house, barriers }: Grounds): Point {
+export function walk(from: Point, move: Spot, { house, barriers }: Grounds, onlyOn?: Level): Point {
   const hops = Math.max(1, Math.ceil(Math.hypot(move.x, move.z) / LONGEST_HOP));
   const hop = { x: move.x / hops, z: move.z / hops };
+  const mayStandAt = (feet: number): boolean => !onlyOn || levelOf(house, feet, onlyOn) === onlyOn;
   let at = from;
   for (let count = 0; count < hops; count++) {
-    at = takeHop(at, hop, { house, barriers: barriersAt(barriers, at.y) });
+    const next = takeHop(at, hop, { house, barriers: barriersAt(barriers, at.y), mayStandAt });
+    if (spanOf(at, next) < STUCK) {
+      return at;
+    }
+    at = next;
   }
   return at;
 }
@@ -68,12 +76,12 @@ export function levelOf(house: House, feet: number, current: Level): Level {
   return climbed < -SWITCH_AT ? (house.levels[index - 1] ?? current) : current;
 }
 
-function takeHop(from: Point, hop: Spot, grounds: { house: House; barriers: Barrier[] }): Point {
+function takeHop(from: Point, hop: Spot, grounds: HopGrounds): Point {
   const ways = [hop, { x: hop.x, z: 0 }, { x: 0, z: hop.z }];
   for (const way of ways) {
     const spot = step(from, way, grounds.barriers);
     const height = standAt(grounds.house, spot, from.y);
-    if (height !== null) {
+    if (height !== null && grounds.mayStandAt(height)) {
       return { ...spot, y: height };
     }
   }

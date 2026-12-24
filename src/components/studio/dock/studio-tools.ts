@@ -4,6 +4,7 @@ import {
   FurnitureIcon,
   ModelIcon,
   PaintIcon,
+  PlanIcon,
   RedoIcon,
   RoomsIcon,
   SettingsIcon,
@@ -31,6 +32,8 @@ type Parts = {
   say: (text: string) => void;
 };
 
+const BACK_AND_FORTH = "M";
+
 export function studioTools(parts: Parts): { tools: Tool[][]; floors: FloorTools } {
   const tools = [viewTools(parts), historyTools(parts), homeTools(parts), photoTools(parts)];
   return { tools, floors: floorTools(parts) };
@@ -43,6 +46,15 @@ function viewTools({ homes: { mode, changeMode }, painting }: Parts): Tool[] {
   };
   return [
     {
+      label: "Plan",
+      words: "Plan",
+      shortcut: "1",
+      ...(mode !== "plan" && { otherShortcut: BACK_AND_FORTH }),
+      Icon: PlanIcon,
+      isOn: mode === "plan",
+      use: show("plan"),
+    },
+    {
       label: "Model",
       words: "Model",
       shortcut: "2",
@@ -54,6 +66,7 @@ function viewTools({ homes: { mode, changeMode }, painting }: Parts): Tool[] {
       label: "Walk",
       words: "Walk",
       shortcut: "3",
+      ...(mode === "plan" && { otherShortcut: BACK_AND_FORTH }),
       Icon: WalkIcon,
       isOn: mode === "walk",
       use: show("walk"),
@@ -114,8 +127,9 @@ function homeTools({ homes, settings, panel, painting }: Parts): Tool[] {
       label: "Paint",
       shortcut: null,
       heldKey: homes.mode === "walk" ? "E" : null,
+      ...(homes.mode === "plan" && { isOff: true, whyOff: "in Model or Walk" }),
       Icon: PaintIcon,
-      isOn: painting.isOn,
+      isOn: painting.isOn && homes.mode !== "plan",
       use: painting.toggle,
     },
     { label: "Rooms", shortcut: "R", Icon: RoomsIcon, ...opening("rooms") },

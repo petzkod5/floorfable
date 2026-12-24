@@ -9,6 +9,7 @@ import { studioTools } from "./dock/studio-tools.ts";
 import { useNotice } from "./dock/use-notice.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
 import { useShortcuts } from "./dock/use-shortcuts.ts";
+import { PlanWindowTools } from "./plan/PlanWindowTools.tsx";
 import { roofOver } from "./roof-over.ts";
 import type { Homes } from "./use-homes.ts";
 import { usePainting } from "./use-painting.ts";
@@ -32,6 +33,12 @@ export function HomeStage({ homes, panel, settings }: HomeStageProps): ReactNode
     homes.goToRoom(next);
   }
 
+  function leaveWalk(): void {
+    if (mode === "walk") {
+      changeMode("model");
+    }
+  }
+
   return (
     <>
       <LazyStage
@@ -45,13 +52,17 @@ export function HomeStage({ homes, panel, settings }: HomeStageProps): ReactNode
         photo={photo}
         decorating={painting.decorating}
         poses={poses}
+        windowTools={
+          <PlanWindowTools home={home} poses={poses} units={settings.units} onWalk={() => changeMode("walk")} />
+        }
         onChangeFloor={changeFloor}
         onGoToRoom={goToRoom}
-        onLeaveWalk={() => changeMode("model")}
+        onLeaveWalk={leaveWalk}
       />
       {mode === "walk" && !photo.isOpen && (
         <WalkView house={home.house} poses={poses} settings={settings} onGoToRoom={goToRoom} />
       )}
+      {mode === "plan" && !photo.isOpen && <p className="plan-note">Furniture changes need a computer</p>}
       {!photo.isOpen && <FloorStack floors={floors} />}
       <DockArea
         homes={homes}
