@@ -14,18 +14,26 @@ type Pixels = Uint8Array<ArrayBuffer>;
 export type SurfacePictures = { pixels: number; color: Pixels; normal: Pixels; average: Paint };
 type Painted = { color: Pixels; heights: Float32Array };
 
-const PATTERNS: Record<SurfaceName, () => Pattern> = {
-  oak: createOak,
-  tile: createTile,
-  concrete: createConcrete,
-  paving: createPaving,
-  plaster: createPlaster,
-};
+const PATTERNS = new Map<SurfaceName, () => Pattern>([
+  ["oak", createOak],
+  ["tile", createTile],
+  ["concrete", createConcrete],
+  ["paving", createPaving],
+  ["plaster", createPlaster],
+]);
 
 export function paintSurface(name: SurfaceName, pixels: number): SurfacePictures {
-  const { color, heights } = paintPattern(PATTERNS[name](), pixels);
+  const { color, heights } = paintPattern(patternOf(name), pixels);
   const metersPerPixel = SURFACES[name].meters / pixels;
   return { pixels, color, normal: findNormals(heights, pixels, metersPerPixel), average: averageOf(color) };
+}
+
+function patternOf(name: SurfaceName): Pattern {
+  const createPattern = PATTERNS.get(name);
+  if (typeof createPattern !== "function") {
+    throw new TypeError(`There is no pattern for ${name}.`);
+  }
+  return createPattern();
 }
 
 function paintPattern(pattern: Pattern, pixels: number): Painted {
