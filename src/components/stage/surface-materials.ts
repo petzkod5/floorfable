@@ -1,21 +1,23 @@
-import { DoubleSide, FrontSide, MeshStandardMaterial, Vector2 } from "three";
-import type { MeshStandardMaterialParameters, Texture } from "three";
+import { DoubleSide, FrontSide, MeshStandardMaterial } from "three";
+import type { MeshStandardMaterialParameters } from "three";
 
-import { floorFor, pictureUrl, SURFACES } from "../../lib/materials.ts";
-import type { PicturePart, SurfaceName } from "../../lib/materials.ts";
+import { floorFor, SURFACES } from "../../lib/materials.ts";
+import type { SurfaceName } from "../../lib/materials.ts";
 import type { RoomKind } from "../../lib/plan/schema.ts";
+import type { SurfacePictures } from "../../lib/textures/paint-surface.ts";
 import { createRoomInFloor, letReflect } from "./reflections/room-in-floor.ts";
 import type { RoomInFloor } from "./reflections/room-in-floor.ts";
 import { drawRisen } from "./rising-walls.ts";
 import { hideRepeats } from "./surface-shader.ts";
-import { createDot, createSurfaceTexture, tintFor } from "./surface-textures.ts";
+import { createDot, createSurfaceTextures } from "./surface-textures.ts";
+import type { SurfaceTextures } from "./surface-textures.ts";
 
-export type LoadPicture = (url: string) => Promise<TexImageSource>;
+export type PaintSurface = (name: SurfaceName) => Promise<SurfacePictures>;
 export type SurfaceMaterials = {
   floor: (kind: RoomKind) => MeshStandardMaterial;
   walls: MeshStandardMaterial;
   ceiling: MeshStandardMaterial;
-  load: (loadPicture: LoadPicture, onArrival: () => void) => () => void;
+  paint: (paintSurface: PaintSurface, onArrival: () => void) => () => void;
   room: RoomInFloor;
   canReflect: boolean;
   reflect: (isOn: boolean) => void;
@@ -25,7 +27,6 @@ export type SurfaceMaterials = {
 type Covering = { name: SurfaceName; plain: string; material: MeshStandardMaterial };
 type Disposable = { dispose: () => void };
 
-const PARTS: PicturePart[] = ["color", "normal"];
 const WHITE = "#ffffff";
 
 export function makeSurfaceMaterials(kinds: RoomKind[]): SurfaceMaterials {
@@ -33,16 +34,14 @@ export function makeSurfaceMaterials(kinds: RoomKind[]): SurfaceMaterials {
   const owned = new Set<Disposable>([flat]);
 
   function cover(name: SurfaceName, plain: string, extra: MeshStandardMaterialParameters): Covering {
-    const { meters, roughness, bumps, variety } = SURFACES[name];
+    const { meters, roughness, variety } = SURFACES[name];
     const white = createDot(255, 255, 255);
     white.repeat.setScalar(1 / meters);
-    const normalScale = new Vector2(bumps, bumps);
     const material = new MeshStandardMaterial({
       color: plain,
       roughness,
       map: white,
       normalMap: flat,
-      normalScale,
       ...extra,
     });
     if (variety !== undefined) {
@@ -74,11 +73,12 @@ export function makeSurfaceMaterials(kinds: RoomKind[]): SurfaceMaterials {
         switchReflection(isOn);
       }
     },
-    load: (loadPicture, onArrival) =>
-      loadTextures(new Set(coverings.map(({ name }) => name)), loadPicture, (name, part, texture) => {
-        owned.add(texture);
+    paint: (paintSurface, onArrival) =>
+      paintAll(new Set(coverings.map(({ name }) => name)), paintSurface, (name, pictures) => {
+        const textures = createSurfaceTextures(pictures, SURFACES[name].meters);
+        owned.add(textures.color).add(textures.normal);
         for (const covering of coverings.filter((candidate) => candidate.name === name)) {
-          applyTexture(covering, part, texture);
+          applyTextures(covering, textures);
         }
         onArrival();
       }),
@@ -98,43 +98,39 @@ function findFloor(floors: Covering[], kind: RoomKind): MeshStandardMaterial {
   return floor.material;
 }
 
-function applyTexture({ name, plain, material }: Covering, part: PicturePart, texture: Texture): void {
-  if (part === "normal") {
-    material.normalMap = texture;
-    return;
-  }
-  material.map = texture;
-  material.color.copy(tintFor(SURFACES[name], plain));
+function applyTextures({ plain, material }: Covering, { color, normal, tintFor }: SurfaceTextures): void {
+  material.map = color;
+  material.normalMap = normal;
+  material.color.copy(tintFor(plain));
 }
 
-function loadTextures(
+function paintAll(
   names: Set<SurfaceName>,
-  loadPicture: LoadPicture,
-  onTexture: (name: SurfaceName, part: PicturePart, texture: Texture) => void,
+  paintSurface: PaintSurface,
+  onPainted: (name: SurfaceName, pictures: SurfacePictures) => void,
 ): () => void {
   let isStopped = false;
 
-  async function loadPart(name: SurfaceName, part: PicturePart): Promise<void> {
-    const picture = await loadOrGiveUp(loadPicture, pictureUrl(name, part));
-    if (picture && !isStopped) {
-      onTexture(name, part, createSurfaceTexture(picture, part, SURFACES[name].meters));
+  async function paintOne(name: SurfaceName): Promise<void> {
+    const pictures = await paintOrGiveUp(paintSurface, name);
+    if (pictures && !isStopped) {
+      onPainted(name, pictures);
     }
   }
 
   for (const name of names) {
-    for (const part of PARTS) {
-      void loadPart(name, part);
-    }
+    void paintOne(name);
   }
   return () => {
     isStopped = true;
   };
 }
 
-async function loadOrGiveUp(loadPicture: LoadPicture, url: string): Promise<TexImageSource | null> {
+async function paintOrGiveUp(paintSurface: PaintSurface, name: SurfaceName): Promise<SurfacePictures | null> {
   try {
-    return await loadPicture(url);
-  } catch {
+    return await paintSurface(name);
+  } catch (error) {
+    console.warn(`The ${name} stays plain, because its texture couldn't be painted.`, error);
     return null;
   }
 }

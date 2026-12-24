@@ -1,6 +1,7 @@
 import type { MeshStandardMaterial } from "three";
 
 import type { Surface } from "../../lib/materials.ts";
+import { SHIFT_PER_ROW } from "../../lib/textures/pieces.ts";
 
 type Variety = NonNullable<Surface["variety"]>;
 
@@ -35,8 +36,13 @@ Spots findSpots( vec2 uv ) {
     #ifdef STAGGERED
       uv.x += pickAt( vec2( floor( uv.y * PIECES.y ), 7.0 ) ).x;
     #endif
-    vec2 other = floor( pickAt( floor( uv * PIECES ) ) * PIECES );
+    vec2 cell = floor( uv * PIECES );
+    vec2 other = floor( pickAt( cell ) * PIECES );
     spots.a = spots.b = uv + other / PIECES;
+    #ifdef STAGGERED
+      spots.a.x += mod( cell.y + other.y, PIECES.y ) * SHIFT_PER_ROW;
+      spots.b = spots.a;
+    #endif
   #endif
   return spots;
 }
@@ -73,7 +79,7 @@ function describeVariety(variety: Variety): Record<string, string> {
   }
   const { columns, rows, staggered } = variety;
   const pieces = { PIECES: `vec2( ${columns.toFixed(1)}, ${rows.toFixed(1)} )` };
-  return staggered ? { ...pieces, STAGGERED: "" } : pieces;
+  return staggered ? { ...pieces, STAGGERED: "", SHIFT_PER_ROW: SHIFT_PER_ROW.toFixed(3) } : pieces;
 }
 
 function addVariety(shader: { fragmentShader: string }): void {
