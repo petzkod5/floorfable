@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. You start at the sign-in page. Drag the sample home to turn it. For everything else, sign in as `dev` with the password `dev`, or create an account and find the link that confirms your email in the terminal. To read your own floor plans, give the app access to Claude and restart it:
+Open http://localhost:3000. You start at the sign-in page. Sign in as `dev` with the password `dev`, or create an account and find the link that confirms your email in the terminal. To read your own floor plans, give the app access to Claude and restart it:
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
@@ -166,7 +166,14 @@ You can also offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org).
 - If one service's keys are wrong, only its button stops working.
 - There's no account deletion yet.
 
-Signing out goes back to the sign-in page. If your session ends while you work, the home stays on screen with a note to sign in again; signing in then leaves the page, so the plan has to be opened again. Pictures of the screens are in `docs/`.
+Signing out goes back to the sign-in page. If your session ends while you work, the home stays on screen with a note to sign in again; signing in then leaves the page, so the plan has to be opened again.
+
+| Sign in | Create an account | On a phone |
+| --- | --- | --- |
+| ![The sign-in page](docs/sign-in.webp) | ![The page to create an account](docs/create-account.webp) | ![The sign-in page on a phone](docs/sign-in-phone.webp) |
+| ![The sign-in page after a wrong password](docs/sign-in-wrong-password.webp) | ![The page that says to check your email](docs/check-email.webp) | |
+
+All account pages show the same room behind one pane. The room is a still picture first, and then a film of 10 seconds that repeats. The film loads after the page, so the form never waits for it, and it plays on while you go from one account page to another. The small button at the bottom right pauses it. If you prefer less motion or save data, the film isn't downloaded and the picture stays. Where the films come from is in [public/sign-in/SOURCES.md](public/sign-in/SOURCES.md).
 
 `src/server/auth.ts` and `src/server/auth-options.ts` set up Better Auth, `src/server/providers.ts` the other services and `src/server/email.ts` the emails. `requireSignedIn` in `src/server/signed-in-user.ts` guards pages, and `requireUser` in `src/server/requests.ts` guards the API. `src/server/fables.ts` saves Fables, and every query in it includes who owns them, so nobody can open, change or delete another person's.
 

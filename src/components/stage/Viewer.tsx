@@ -11,7 +11,7 @@ import { Walker } from "./Walker.tsx";
 type ViewerProps = { scene: SceneProps; rise: RiseRef; lift: LiftRef };
 
 export function Viewer({ scene, rise, lift }: ViewerProps): ReactNode {
-  const { house, shown, size, walking, furniture, held, entry, labels, seenFrom, onReachFloor, onLeaveWalk } = scene;
+  const { house, shown, size, walking, furniture, held, entry, labels, onReachFloor, onLeaveWalk } = scene;
   if (walking) {
     return (
       <Walker
@@ -30,12 +30,12 @@ export function Viewer({ scene, rise, lift }: ViewerProps): ReactNode {
     );
   }
   if (!shown) {
-    return <Overview key="whole" extent={house} size={size} seenFrom={seenFrom ?? FROM_THE_FRONT} />;
+    return <Overview key="whole" extent={house} size={size} seenFrom={FROM_THE_FRONT} />;
   }
   const { width, depth, rooms } = shown.plan;
   return (
     <>
-      <Overview key="floor" extent={{ width, depth, height: 0 }} size={size} seenFrom={seenFrom ?? FROM_ABOVE} />
+      <Overview key="floor" extent={{ width, depth, height: 0 }} size={size} seenFrom={FROM_ABOVE} />
       <LabelTracker rooms={rooms} labels={labels} rise={rise} />
     </>
   );

@@ -188,11 +188,6 @@ ul {
   text-decoration: underline;
 }
 
-.link:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;

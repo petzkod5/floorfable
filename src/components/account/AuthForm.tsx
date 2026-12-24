@@ -28,7 +28,7 @@ export function AuthForm(props: AuthFormProps): ReactNode {
   const { isCreating, next, buttons, testAccount, problem: firstProblem } = props;
   const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [isEmailSent, setIsEmailSent] = useState(false);
-  const { working, problem, attempt } = useAuthAttempt(firstProblem);
+  const { working, problem, problemId, errorIdFor, attempt } = useAuthAttempt(firstProblem);
   const email = emailFor(credentials.email, testAccount);
   const callbackURL = withNext("/login", next);
 
@@ -55,12 +55,18 @@ export function AuthForm(props: AuthFormProps): ReactNode {
 
   return (
     <>
-      <p className="account-lead">
-        {isCreating
-          ? "Create an account to walk through your own floor plans."
-          : "Sign in to walk through your own floor plans."}
-      </p>
-      <AuthProblem problem={problem} />
+      {isCreating && <p>Create an account to walk through your own floor plans.</p>}
+      <TestAccountHint account={testAccount} />
+      <AuthProblem id={problemId} problem={problem} />
+      <CredentialsForm
+        acceptsUsername={testAccount !== null}
+        isCreating={isCreating}
+        working={working}
+        credentials={credentials}
+        errorIdFor={errorIdFor}
+        onChange={setCredentials}
+        onSubmit={submit}
+      />
       <ProviderButtons
         buttons={buttons}
         next={next}
@@ -68,15 +74,6 @@ export function AuthForm(props: AuthFormProps): ReactNode {
         onAttempt={(call) => {
           void attempt(call);
         }}
-      />
-      <TestAccountHint account={testAccount} />
-      <CredentialsForm
-        acceptsUsername={testAccount !== null}
-        isCreating={isCreating}
-        working={working}
-        credentials={credentials}
-        onChange={setCredentials}
-        onSubmit={submit}
       />
       <OtherWayIn isCreating={isCreating} next={next} />
     </>

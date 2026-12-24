@@ -13,6 +13,8 @@ const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=31536000" },
 ];
 
+const KEPT_FOR_A_WEEK = { key: "Cache-Control", value: "public, max-age=604800" };
+
 const MISSING_UNTIL_THREE_188 = {
   path: "**/three-gpu-pathtracer/src/webgpu/PathTracerBackend.js",
   description: /GPUTimer/u,
@@ -26,6 +28,7 @@ const config: NextConfig = {
   headers: () => [
     { source: "/:path*", headers: SECURITY_HEADERS },
     { source: "/((?!api/).*)", headers: [PAGE_POLICY] },
+    { source: "/sign-in/:file*", headers: [KEPT_FOR_A_WEEK] },
   ],
 };
 

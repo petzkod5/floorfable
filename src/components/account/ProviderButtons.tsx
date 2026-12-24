@@ -20,11 +20,13 @@ export function ProviderButtons({ buttons, next, working, onAttempt }: ProviderB
   const places = { callbackURL: next, errorCallbackURL: withNext("/login", next) };
   return (
     <>
+      <p className="or">or</p>
       <div className="providers">
         {buttons.map(({ id, label }) => (
           <button
             key={id}
             type="button"
+            title={`Continue with ${label}`}
             disabled={working}
             onClick={() => onAttempt(async () => authClient.signIn.social({ provider: id, ...places }))}
           >
@@ -33,7 +35,6 @@ export function ProviderButtons({ buttons, next, working, onAttempt }: ProviderB
           </button>
         ))}
       </div>
-      <p className="or">or use your email</p>
     </>
   );
 }

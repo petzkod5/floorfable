@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
 
-import { SampleHome } from "./SampleHome.tsx";
+import { BrandMark } from "./BrandMark.tsx";
+import { Room } from "./room/Room.tsx";
 
 export function AccountFrame({ children }: { children: ReactNode }): ReactNode {
   return (
-    <main className="account-frame">
-      <SampleHome />
-      <section className="account-sheet">
-        <h1>Floorfable</h1>
+    <div className="account-page">
+      <main className="account-pane">
+        <h1>
+          <BrandMark /> Floorfable
+        </h1>
         {children}
-      </section>
-    </main>
+      </main>
+      <Room />
+    </div>
   );
 }
