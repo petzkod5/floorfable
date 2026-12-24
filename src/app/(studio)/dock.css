@@ -85,10 +85,8 @@
   color: var(--accent);
 }
 
-.tool-tip {
+.tip {
   position: absolute;
-  bottom: calc(100% + 16px);
-  left: 50%;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -97,13 +95,19 @@
   background: var(--ink);
   color: var(--ink-dark);
   font-size: 12px;
+  white-space: nowrap;
   opacity: 0;
-  translate: -50%;
   pointer-events: none;
   transition: opacity 0.12s;
 }
 
-.tool-tip kbd {
+.tool-tip {
+  bottom: calc(100% + 16px);
+  left: 50%;
+  translate: -50%;
+}
+
+.tip kbd {
   min-width: 18px;
   padding: 0 5px;
   border-radius: 4px;
@@ -133,44 +137,6 @@
 .touch-pad,
 .hint .with-touch {
   display: none;
-}
-
-.floor-switch {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  z-index: 20;
-  display: grid;
-  gap: 2px;
-  max-width: 190px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--glass);
-  box-shadow: var(--lift);
-  font-size: 13px;
-}
-
-.floor-switch button {
-  min-height: 32px;
-  padding: 0 12px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--ink-soft);
-  font-weight: 500;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.floor-switch button:hover {
-  color: var(--ink);
-}
-
-.floor-switch button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--ink-dark);
 }
 
 @media (pointer: coarse) {
@@ -275,12 +241,6 @@
     width: min(44px, calc((100cqw - 46px) / (var(--tools) - var(--views))));
     min-width: 0;
   }
-
-  .floor-switch {
-    top: 12px;
-    right: 12px;
-    max-width: 150px;
-  }
 }
 
 @media (max-height: 500px) {
@@ -290,11 +250,6 @@
 
   .touch-pad {
     bottom: 76px;
-  }
-
-  .floor-switch {
-    right: auto;
-    left: 16px;
   }
 
   @container stage (max-width: 620px) {
@@ -337,7 +292,7 @@
 @media (prefers-reduced-motion: reduce) {
   .hint,
   .tool,
-  .tool-tip {
+  .tip {
     transition: none;
   }
 }

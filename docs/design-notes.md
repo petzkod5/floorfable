@@ -339,6 +339,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Ambient occlusion comes back at once when a slow machine stops moving.** Fading it in would draw a row of full frames after every step, which `FrameWatch` could take for a slow machine and drop the quality.
 - **Safari on iPhone and iPad can't hold the mouse at all** (`held-mouse.ts`), and calling `exitPointerLock` there throws. So it's only called while the mouse is held.
 - **The dock never takes more than two rows** (`--tools` and `--views` in `Dock.tsx`). Its buttons share the width that's left, so whatever stands above it can count on its height. The rules ask how wide the 3D view is, not the window, because the side panel takes some.
+- **The floor stack keeps room for Outside on a walk too** (`--slots` in `FloorStack.tsx`), so the bar of a floor stays in the same spot in every mode. The bars share the height that's left once the arrows have theirs, so eight floors fit on a phone.
+- **A floor's name shows by itself for two seconds after a change,** because a finger can't point, and the stairs and the keys don't either.
+- **An arrow at the end is only marked as disabled.** A button that is really disabled loses the focus, which would throw out someone who pressed it with the keyboard.
+- **Page Up and Page Down never scroll the page,** also at the last floor and while they're held, or the view would jump away only sometimes. A slider keeps them for itself.
 - **Panels scroll in a box of their own, inside the one with the background.** With both on one box, Chromium left out a strip of the 3D view below it, as if the part that doesn't fit were covering it.
 - **Quality is judged on 40 frames,** enough that a few slow ones after loading can't tip it. Frames over 25 ms, below 40 a second, make turning and walking look jerky.
 

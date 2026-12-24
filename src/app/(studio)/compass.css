@@ -116,10 +116,6 @@
     width: calc(100% - 20px);
   }
 
-  .walk-view ~ .floor-switch {
-    top: 96px;
-  }
-
   .room-here {
     bottom: 122px;
     max-width: calc(100% - 40px);
@@ -140,7 +136,7 @@
     top: 96px;
     bottom: auto;
     left: 16px;
-    max-width: calc(100% - 190px);
+    max-width: calc(100% - 90px);
   }
 
   .room-here h2 {
@@ -167,17 +163,11 @@
     top: 108px;
     bottom: auto;
     left: 16px;
-    max-width: calc(100% - 190px);
+    max-width: calc(100% - 90px);
   }
 
   .room-here h2 {
     font-size: 20px;
-  }
-
-  @container stage (max-width: 860px) {
-    .walk-view ~ .floor-switch {
-      top: 108px;
-    }
   }
 }
 
@@ -186,27 +176,17 @@
     width: calc(100% - 290px);
   }
 
-  .walk-view ~ .floor-switch {
-    top: 12px;
-  }
-
   .room-here,
   .paint-in-hand ~ .walk-view .room-here {
     top: 12px;
-    right: 16px;
     bottom: auto;
-    left: auto;
+    left: 16px;
     max-width: 125px;
-    text-align: right;
   }
 
   @container stage (max-width: 860px) {
     .compass {
       width: calc(100% - 290px);
-    }
-
-    .walk-view ~ .floor-switch {
-      top: 12px;
     }
   }
 }

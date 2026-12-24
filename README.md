@@ -68,7 +68,7 @@ Panels open above the dock, one at a time, and Esc closes them. Keys do nothing 
 
 You can also click a room's name on the home from above, or on the compass while you walk. However you pick a room, a short fade puts you on free floor in it, looking along its longest clear line, without the flight in. If your system asks for reduced motion, there is no fade. While you paint from above, the names can't be clicked, so you can paint next to them. `src/lib/house/place-in-room.ts` finds the spot, and furniture and stairwells count as taken even while the furniture is hidden.
 
-`src/components/studio/dock/studio-tools.ts` is the one list of tools and their keys. `use-open-panel.ts` beside it knows which panel is open, and `goToRoom` in `use-shown-home.ts` is the one way to send someone to a room.
+`src/components/studio/dock/studio-tools.ts` is the one list of tools and their keys, and `floor-tools.ts` beside it lists the floors and the keys that change them. `use-open-panel.ts` knows which panel is open, and `goToRoom` in `use-shown-home.ts` is the one way to send someone to a room.
 
 ## Painting
 
@@ -84,12 +84,16 @@ You paint the floor you're on, so in a house with several floors, switch to a fl
 
 **Build the whole home** reads every floor and joins them into one house. You can also pick floors one at a time; each one you read is added. If a document shows two versions of the same floor, the house uses the one you picked last.
 
-The buttons beside the view switch between floors, basements too, and **Outside** shows the whole house with its roof. While you walk, every floor is there: take the stairs, or use the buttons to go straight to a floor. The buttons follow you as you climb.
+The thin stack at the right edge changes the floor. It has one bar for each floor, basements too, and the bar of the floor you're on is bright. Point at a bar, or move the focus to it, to see its name. On a touchscreen, hold a bar to see its name, or tap it to go there. The name also shows for a moment whenever you change floors.
+
+The arrows at the ends, or Page Up and Page Down, go one floor up or down. In **Model**, the top bar is **Outside**, which shows the whole house with its roof. A home with one floor has **Outside** and **Inside** there, and no stack on a walk.
+
+While you walk, every floor is there: take the stairs, or use the stack to go straight to a floor. It follows you as you climb.
 
 `src/lib/house` puts the house together:
 
 - `align.ts` finds how the floors sit on top of each other, by matching outside walls and stairs.
-- `join-stairs.ts` joins the two halves of each staircase, because a plan only shows its own side of it. If no stairs are found between two floors, you're told, and the buttons still get you there.
+- `join-stairs.ts` joins the two halves of each staircase, because a plan only shows its own side of it. If no stairs are found between two floors, you're told, and the floor stack still gets you there.
 - `roofs.ts` builds the roof over the top floor, and lower roofs over whatever sticks out below it, such as a garage or a porch. The shape, the pitch and the way the ridge runs come from the outside views. Without those it's a guess. You can change all three under **Roof**.
 - `wells.ts` digs out window wells and outside steps for a basement.
 - `walk-house.ts` decides where you can stand, so you can climb stairs but never fall into a stairwell.

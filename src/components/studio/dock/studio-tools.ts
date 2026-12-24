@@ -15,13 +15,15 @@ import { formatClock } from "../../sun/day-format.ts";
 import type { Homes } from "../use-homes.ts";
 import type { Painting } from "../use-painting.ts";
 import type { ViewSettings } from "../view-settings.ts";
+import { floorTools } from "./floor-tools.ts";
+import type { FloorTools } from "./floor-tools.ts";
 import type { Tool } from "./tool.ts";
 import type { OpenPanel, PanelName } from "./use-open-panel.ts";
 
 type Parts = { homes: Homes; settings: ViewSettings; panel: OpenPanel; painting: Painting; photo: Photo };
 
-export function studioTools(parts: Parts): Tool[][] {
-  return [viewTools(parts), homeTools(parts), photoTools(parts)];
+export function studioTools(parts: Parts): { tools: Tool[][]; floors: FloorTools } {
+  return { tools: [viewTools(parts), homeTools(parts), photoTools(parts)], floors: floorTools(parts) };
 }
 
 function viewTools({ homes: { mode, changeMode }, painting }: Parts): Tool[] {

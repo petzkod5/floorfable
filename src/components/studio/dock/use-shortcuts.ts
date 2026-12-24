@@ -5,10 +5,16 @@ import type { Command } from "./tool.ts";
 
 export function useShortcuts(commands: Command[]): void {
   const press = useEffectEvent((event: KeyboardEvent) => {
-    if (event.repeat || hasModifier(event) || isTyping(event)) {
+    if (hasModifier(event) || isTyping(event)) {
       return;
     }
-    commands.find(({ shortcut }) => shortcut !== null && isPressed(shortcut, event))?.use();
+    const command = commands.find(({ shortcut }) => shortcut !== null && isPressed(shortcut, event));
+    if (command) {
+      event.preventDefault();
+      if (!event.repeat) {
+        command.use();
+      }
+    }
   });
 
   useEffect(() => {
@@ -19,5 +25,5 @@ export function useShortcuts(commands: Command[]): void {
 }
 
 function isPressed(shortcut: string, { key, code }: KeyboardEvent): boolean {
-  return key.toUpperCase() === shortcut || code === `Digit${shortcut}`;
+  return key.toUpperCase() === shortcut.toUpperCase() || code === `Digit${shortcut}`;
 }
