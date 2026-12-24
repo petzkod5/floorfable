@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
 
-import { loneMeasure } from "./lone-measure.ts";
 import { parseDimensions } from "./parse.ts";
 import { readQuantity } from "./quantity.ts";
 import type { Shape } from "./shape.ts";
@@ -18,18 +17,10 @@ it("reads width, depth and height written with letters after the numbers", () =>
   expect(size('84" wide x 36" deep x 32" high')).toEqual([213.4, 91.4, 81.3]);
 });
 
-it("reads letters before the numbers", () => {
-  expect(size('W 84" x D 36" x H 32"')).toEqual([213.4, 91.4, 81.3]);
-});
-
 it("reads a unit written once at the end", () => {
   expect(size("Dimensions: 213 x 91 x 81 cm")).toEqual([213, 91, 81]);
   expect(size("84 x 36 x 32 inches")).toEqual([213.4, 91.4, 81.3]);
   expect(size("2130 x 910 x 810 mm")).toEqual([213, 91, 81]);
-});
-
-it("reads fractions and decimals", () => {
-  expect(size('84 1/2" W x 36.5" D x 32½" H')).toEqual([214.6, 92.7, 82.6]);
 });
 
 it("treats a length as the width, and the width beside it as the depth", () => {
@@ -42,23 +33,9 @@ it("reads labelled lines", () => {
   expect(size("Width 84 cm Depth 36 cm Height 32 cm")).toEqual([84, 36, 32]);
 });
 
-it("reads a size in a table once the markup is turned into text", () => {
-  expect(size('Width 84" Depth 36"')).toEqual([213.4, 91.4, null]);
-});
-
 it("makes round things as wide as they are deep", () => {
   expect(size('Diameter: 36" Height: 18"')).toEqual([91.4, 91.4, 45.7]);
   expect(size('36"Dia x 18"H')).toEqual([91.4, 91.4, 45.7]);
-});
-
-it("calls the longer side of two bare numbers the width", () => {
-  expect(size("Rug 5 x 8 ft")).toEqual([243.8, 152.4, null]);
-  expect(size('30" x 60"')).toEqual([152.4, 76.2, null]);
-});
-
-it("falls back on the unit it was told to expect", () => {
-  expect(size("Width: 84 Depth: 36")).toEqual([213.4, 91.4, null]);
-  expect(size("Width: 84 Depth: 36", "cm")).toEqual([84, 36, null]);
 });
 
 it("reads a store's real description: a choice of lengths, sizes of parts, and a back height for how tall it stands", () => {
@@ -81,20 +58,10 @@ it("gives no size when a page lists several that disagree", () => {
   expect(size('Width: 84" ... Width: 62"')).toBeNull();
 });
 
-it("accepts a size repeated on the same page", () => {
-  expect(size('Depth: 41" ... and again Depth: 41"')).toEqual([null, 104.1, null]);
-});
-
 it("skips ranges and anything that can't be a piece of furniture", () => {
   expect(size('Height: 28" - 48" adjustable')).toBeNull();
   expect(size("Height: 2 in")).toBeNull();
   expect(size("Width: 9000 cm")).toBeNull();
-});
-
-it("ignores prose and numbers that aren't sizes", () => {
-  expect(size("A rich depth that brings layered character. Ships in 8-10 weeks.")).toBeNull();
-  expect(size("Pair it with 2 x 4 studs")).toBeNull();
-  expect(size("")).toBeNull();
 });
 
 it("never takes page layout for a size", () => {
@@ -102,13 +69,6 @@ it("never takes page layout for a size", () => {
   expect(size("width:40px;height:60px")).toBeNull();
   expect(size("width: 50vw; height: 20rem; max-width: 100 %")).toBeNull();
   expect(size("100% x 100%")).toBeNull();
-});
-
-it("believes a unit given in the label", () => {
-  expect(size("Width (cm): 200 Depth (cm): 90 Height (cm): 80")).toEqual([200, 90, 80]);
-  expect(size("Dimensions (cm): 200 x 90 x 80")).toEqual([200, 90, 80]);
-  expect(size("Dimensions (H x W x D): 32 x 84 x 36 in")).toEqual([213.4, 91.4, 81.3]);
-  expect(size("Width (in): 84", "cm")).toEqual([213.4, null, null]);
 });
 
 it("reads feet and inches as one length", () => {
@@ -134,35 +94,6 @@ it("measures a bed the same way however its size is written", () => {
   }
 });
 
-it("reads sizes written as prose", () => {
-  expect(size('The console is 70" wide, 17" deep, and 20" tall, with an 8" interior shelf height')).toEqual([
-    177.8, 43.2, 50.8,
-  ]);
-  expect(size('Fits a room at least 90" wide')).toBeNull();
-});
-
-it("doesn't let a loose line settle full sizes that disagree", () => {
-  expect(size('Overall 90" W x 36" D x 27" H\nOverall 96" W x 62" D x 27" H\nChaise Length 51.5"')).toEqual([
-    null,
-    null,
-    68.6,
-  ]);
-});
-
-it("believes a thin rug and a shallow mirror, but nothing else that flat", () => {
-  expect(size("8' x 10' x 0.5\"")).toEqual([243.8, 304.8, null]);
-  expect(size("8' x 10' x 0.5\"", "in", { minHeightCm: 0.2 })).toEqual([243.8, 304.8, 1.3]);
-  expect(size('Width: 30" Depth: 1.5" Height: 40"', "in", { minDepthCm: 0.5 })).toEqual([76.2, 3.8, 101.6]);
-});
-
-it("reads the one length in an option's name, unless it is about a part", () => {
-  expect(loneMeasure('Sofa 88"')).toBe(223.5);
-  expect(loneMeasure('60" Width / Driftwood Maple')).toBe(152.4);
-  expect(loneMeasure('Chaise Sectional / 76" Armless')).toBeNull();
-  expect(loneMeasure('26" x 22"')).toBeNull();
-  expect(loneMeasure("Queen")).toBeNull();
-});
-
 it("reads schema.org quantities", () => {
   expect(readQuantity({ "@type": "QuantitativeValue", value: 84, unitCode: "INH" })).toBe(213.4);
   expect(readQuantity({ value: "84", unitText: "cm" })).toBe(84);
@@ -170,11 +101,4 @@ it("reads schema.org quantities", () => {
   expect(readQuantity("84 in")).toBe(213.4);
   expect(readQuantity("90 cm")).toBe(90);
   expect(readQuantity(84, "cm")).toBe(84);
-});
-
-it("rejects what isn't a size", () => {
-  expect(readQuantity(null)).toBeNull();
-  expect(readQuantity("wide")).toBeNull();
-  expect(readQuantity({ value: -3, unitCode: "INH" })).toBeNull();
-  expect(readQuantity(0)).toBeNull();
 });

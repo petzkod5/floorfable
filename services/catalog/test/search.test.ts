@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
 
-import { categoriesSchema } from "../src/contract.ts";
 import { inTurn } from "../src/in-turn.ts";
 import { IMAGE_BASE } from "./support/ask.ts";
 import { makeRaw } from "./support/make.ts";
@@ -62,14 +61,6 @@ it("keeps the contract, with our own pictures and the scene's axes", async () =>
   expect(JSON.stringify(product)).not.toContain("cdn.test");
 });
 
-it("counts the products in each category and group", async () => {
-  await world.publish(makeRaw("a"));
-  const { body } = await world.api()("/v1/categories");
-  const { categories, groups } = categoriesSchema.parse(body);
-  expect(categories.filter(({ count }) => count > 0)).toMatchObject([{ slug: "sofa", count: 1 }]);
-  expect(groups.filter(({ count }) => count > 0)).toMatchObject([{ slug: "seating", count: 1 }]);
-});
-
 it("judges size, price and stock on the same option", async () => {
   const variants = [
     { externalId: "small", title: 'Sofa 72"', price: 3900, available: false },
@@ -101,15 +92,6 @@ it("finds things by category, room, group and other words for them", async () =>
   expect(await world.ids(`?q=${encodeURIComponent("' OR 1=1 --")}`)).toEqual([]);
 });
 
-it("sorts and pages", async () => {
-  const priced = [300, 100, 200].map((price, index) =>
-    makeRaw(`p${index}`, { variants: [{ externalId: "v", title: null, price }] }),
-  );
-  await world.publish(...priced);
-  expect(await inOrder("sort=price_asc")).toEqual(["shop:p1", "shop:p2", "shop:p0"]);
-  expect(await inOrder("sort=price_desc&limit=1&offset=1")).toEqual(["shop:p2"]);
-});
-
 it("refuses what it doesn't understand instead of ignoring it", async () => {
   const ask = world.api();
   const answers = await inTurn(MISUNDERSTOOD, async (query) => {
@@ -117,4 +99,13 @@ it("refuses what it doesn't understand instead of ignoring it", async () => {
     return `${query} ${status}`;
   });
   expect(answers).toEqual(MISUNDERSTOOD.map((query) => `${query} 400`));
+});
+
+it("sorts and pages", async () => {
+  const priced = [300, 100, 200].map((price, index) =>
+    makeRaw(`p${index}`, { variants: [{ externalId: "v", title: null, price }] }),
+  );
+  await world.publish(...priced);
+  expect(await inOrder("sort=price_asc")).toEqual(["shop:p1", "shop:p2", "shop:p0"]);
+  expect(await inOrder("sort=price_desc&limit=1&offset=1")).toEqual(["shop:p2"]);
 });

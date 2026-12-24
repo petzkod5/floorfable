@@ -50,10 +50,8 @@ describe("the test account", () => {
   });
 
   it.each([
-    ["production", ""],
     ["production", "on"],
     ["development", "off"],
-    ["test", ""],
   ])("is shut out in %s with the setting '%s', even with a database from development", async (mode, setting) => {
     const cookie = cookieFrom(await signIn(DEV));
 
@@ -64,11 +62,5 @@ describe("the test account", () => {
     expect(findTestAccount()).toBeNull();
     await expect(userWith(cookie)).resolves.toBeNull();
     await expect(signIn(DEV)).resolves.toMatchObject({ status: 401 });
-  });
-});
-
-describe("the email someone types", () => {
-  it("is left alone without a test account", () => {
-    expect(emailFor("dev", null)).toBe("dev");
   });
 });

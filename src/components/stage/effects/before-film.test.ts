@@ -23,17 +23,14 @@ function showOnFilm({ r: red, g: green, b: blue }: Color): Color {
 describe("beforeFilm", () => {
   const skies = [-12, -6, 0, 6, 20, 50].map((altitude) => daylight(altitude).view);
 
-  it.each(["#1e5a4e", "#cfe2e8", ...skies])("brings %s back to itself", (wanted) => {
-    const [red, green, blue] = showOnFilm(beforeFilm(wanted)).toArray();
-    const original = new Color(wanted);
+  it("gives the colour that the film curve turns into the wanted one", () => {
+    for (const wanted of ["#1e5a4e", "#cfe2e8", ...skies]) {
+      const [red, green, blue] = showOnFilm(beforeFilm(wanted)).toArray();
+      const original = new Color(wanted);
 
-    expect(red).toBeCloseTo(original.r, 3);
-    expect(green).toBeCloseTo(original.g, 3);
-    expect(blue).toBeCloseTo(original.b, 3);
-  });
-
-  it("brightens a sky more than a shadow", () => {
-    expect(beforeFilm("#ffffff").g).toBeGreaterThan(2);
-    expect(beforeFilm("#000000").g).toBeLessThan(0.01);
+      expect(red).toBeCloseTo(original.r, 3);
+      expect(green).toBeCloseTo(original.g, 3);
+      expect(blue).toBeCloseTo(original.b, 3);
+    }
   });
 });

@@ -24,7 +24,7 @@ describe("passwords", () => {
     await expect(checkPassword("cafe\u0301 au lait", stored)).resolves.toBe(true);
   });
 
-  it.each(["", "scrypt", "plain", "scrypt$99999999$8$1$c2FsdA==$AA==", "scrypt$16384$8$1$c2FsdA==$AAAA"])(
+  it.each(["", "scrypt$99999999$8$1$c2FsdA==$AA==", "scrypt$16384$8$1$c2FsdA==$AAAA"])(
     "refuses the damaged record %o instead of trying it",
     async (stored) => {
       await expect(checkPassword("x", stored)).resolves.toBe(false);

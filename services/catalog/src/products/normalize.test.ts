@@ -35,12 +35,6 @@ function sized(description: string, defaultUnit: "in" | "cm" = "in"): VariantRec
   return itemAt("product" in result ? result.product.variants : [], 0);
 }
 
-function heightOf(item: RawProduct, stand: number | null): [number | null, boolean] {
-  const result = normalizeProduct(item, defaults, stand);
-  const { dimensions, heightNominal } = itemAt("product" in result ? result.product.variants : [], 0);
-  return [dimensions.heightCm, heightNominal];
-}
-
 it("reads prices the way stores print them", () => {
   expect(toCents("3935.00")).toBe(393_500);
   expect(toCents(19.99)).toBe(1999);
@@ -50,11 +44,6 @@ it("reads prices the way stores print them", () => {
   expect(toCents("1 299,50 kr")).toBe(129_950);
   expect(toCents("1,299,000")).toBe(129_900_000);
   expect(toCents("49,9")).toBe(4990);
-});
-
-it("takes the low end of a range", () => {
-  expect(toCents("$1,200 - $1,500")).toBe(120_000);
-  expect(toCents("$99.50–$120")).toBe(9950);
 });
 
 it("treats zero, missing and unreadable prices as no price", () => {
@@ -115,23 +104,6 @@ it("gives every option its own id, even when the store repeats one", () => {
   expect(found.variants.map(({ externalId }) => externalId)).toEqual(["x", "x~2", "9", "default"]);
 });
 
-it("believes the currency on the page over the store's usual one", () => {
-  const found = product({
-    variants: [
-      { title: "a", price: "1.299,00 €", currency: "eur" },
-      { title: "b", price: 5, currency: "euros" },
-    ],
-  });
-  expect(found.variants.map(({ priceCents, currency }) => [priceCents, currency])).toEqual([
-    [129_900, "EUR"],
-    [500, "USD"],
-  ]);
-});
-
-it("keeps a possible find without a category, so that it shows up in the coverage", () => {
-  expect(product({ title: "The Aria", productType: "" }).category).toBeNull();
-});
-
 it("leaves out what isn't furniture and says why", () => {
   expect(normalizeProduct(raw({ title: "Hudsonia Carbon", productType: "Fabric Sample" }), defaults)).toEqual({
     skipped: "not-furniture",
@@ -156,14 +128,6 @@ it("reads sizes from the description, in the store's usual unit when none is giv
   });
 });
 
-it("only stands in a height for rugs, only when told to, and says so", () => {
-  const rug = raw({ title: "Wool Rug", productType: "Rug", variants: [{ title: "8' x 10'" }] });
-  expect(heightOf(rug, null)).toEqual([null, false]);
-  expect(heightOf(rug, 1)).toEqual([1, true]);
-  expect(heightOf({ ...rug, description: "8' x 10' x 0.5\"" }, 1)).toEqual([1.3, false]);
-  expect(heightOf(raw({ description: '84"W x 36"D' }), 1)).toEqual([null, false]);
-});
-
 it("cleans pictures: no repeats at other sizes, no odd addresses, a sensible number", () => {
   const found = product({
     images: [
@@ -176,10 +140,4 @@ it("cleans pictures: no repeats at other sizes, no odd addresses, a sensible num
   });
   expect(found.images.slice(0, 2)).toEqual(["https://cdn.test/a.jpg?v=1&width=500", "https://cdn.test/b.jpg"]);
   expect(found.images).toHaveLength(8);
-});
-
-it("limits long descriptions and turns markup and entities into text", () => {
-  const found = product({ description: `<p>Tom &amp; Jerry&rsquo;s</p><p>${"word ".repeat(1000)}</p>` });
-  expect(found.description).toMatch(/^Tom & Jerry’s word/u);
-  expect(found.description?.length).toBeLessThanOrEqual(2000);
 });

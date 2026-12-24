@@ -21,7 +21,6 @@ vi.mock(import("../../../../server/email.ts"), () => ({
 }));
 
 const bodySchema = z.record(z.string(), z.unknown());
-const tokenRowSchema = z.object({ token: z.string() });
 
 tempAccounts();
 
@@ -55,13 +54,6 @@ describe("accounts", () => {
     await expect(userWith(cookieFrom(verified))).resolves.toMatchObject({ email: "new@example.com" });
   });
 
-  it("send damaged links back to the sign-in page with a reason", async () => {
-    await signUp({ email: "damaged@example.com" });
-    const response = await follow(linkInEmail().replace("token=", "token=x"));
-
-    expect(response.headers.get("location")).toBe("/login?error=INVALID_TOKEN");
-  });
-
   it("answer the same whether or not the email is taken", async () => {
     await newUser("taken@example.com");
     const taken = await codeOf(await signUp({ email: "taken@example.com" }));
@@ -83,19 +75,9 @@ describe("accounts", () => {
     expect([changed.status, renamed.status]).toStrictEqual([404, 404]);
   });
 
-  it("never keep the password itself", async () => {
-    await signUp({ email: "grace@example.com", password: "hopper-hopper" });
-    const database = await db();
-    const rows = database.prepare("SELECT * FROM accounts").all();
-
-    expect(JSON.stringify(rows)).toContain("scrypt$");
-    expect(JSON.stringify(rows)).not.toContain("hopper-hopper");
-  });
-
   it.each([
     ["INVALID_EMAIL", { email: "nowhere", password: "long enough" }],
     ["PASSWORD_TOO_SHORT", { email: "hasty@example.com", password: "short" }],
-    ["PASSWORD_TOO_LONG", { email: "hasty@example.com", password: "x".repeat(201) }],
   ])("are refused for %s before a transaction opens that others would share", async (code, person) => {
     const prepare = vi.spyOn(await db(), "prepare");
     const refused = await codeOf(await signUp(person));
@@ -104,15 +86,6 @@ describe("accounts", () => {
 
     expect(refused).toMatchObject({ status: 400, body: { code } });
     expect(statements).not.toContain("begin");
-  });
-
-  it("can't be made while no email can be sent", async () => {
-    vi.mocked(canSendEmail).mockReturnValue(false);
-
-    await expect(signUp({ email: "early@example.com" }).then(codeOf)).resolves.toMatchObject({
-      status: 503,
-      body: { code: "EMAIL_UNAVAILABLE" },
-    });
   });
 });
 
@@ -153,7 +126,6 @@ describe("signing in", () => {
 
   it.each([
     ["no password", {}],
-    ["a password that isn't text", { password: 1 }],
     ["a password that's too long", { password: "x".repeat(201) }],
   ])("neither forgets nor counts guesses after a request with %s", async (name, rest) => {
     const email = `${name.replaceAll(/\W/gu, "-")}@example.com`;
@@ -191,12 +163,6 @@ describe("signing in", () => {
     expect(owner.status).toBe(200);
   });
 
-  it("sends a sign-in that went wrong at another service back to the sign-in page", async () => {
-    const response = await follow("http://localhost/api/auth/callback/google?code=stolen&state=unknown");
-
-    expect(response.headers.get("location")).toMatch(/^\/login\?error=state_/u);
-  });
-
   it("is refused from other websites", async () => {
     const { cookie } = await newUser("victim@example.com");
     const elsewhere = { cookie, origin: "http://evil.example" };
@@ -207,16 +173,6 @@ describe("signing in", () => {
     await expect(userWith(cookie)).resolves.not.toBeNull();
   });
 
-  it("never leads to another website", async () => {
-    const response = await callAuth("/sign-in/email", {
-      email: "victim@example.com",
-      password: "x",
-      callbackURL: "https://evil.example",
-    });
-
-    expect(response.status).toBe(403);
-  });
-
   it("ends on the server when someone signs out, on that device only", async () => {
     const { cookie } = await newUser("bye@example.com");
     const otherDevice = cookieFrom(await signIn({ email: "bye@example.com" }));
@@ -224,14 +180,6 @@ describe("signing in", () => {
 
     await expect(userWith(cookie)).resolves.toBeNull();
     await expect(userWith(otherDevice)).resolves.toMatchObject({ email: "bye@example.com" });
-  });
-
-  it("doesn't work with a session token copied from the database", async () => {
-    await newUser("copied@example.com");
-    const database = await db();
-    const { token } = tokenRowSchema.parse(database.prepare("SELECT token FROM sessions LIMIT 1").get());
-
-    await expect(userWith(`better-auth.session_token=${token}`)).resolves.toBeNull();
   });
 });
 

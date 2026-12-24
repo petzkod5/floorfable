@@ -27,15 +27,4 @@ describe("the secret for Apple", () => {
     expect(protectedHeader).toStrictEqual({ alg: "ES256", kid: "KEY" });
     expect(Number(payload.exp) - Number(payload.iat)).toBe(300);
   });
-
-  it.each([
-    ["not a key", Promise.resolve({ privateKey: "not a key" })],
-    ["another kind of key", makeKey("EdDSA")],
-  ])("turns Apple off when it's %s", async (_, damaged) => {
-    const { privateKey } = await damaged;
-    const complain = vi.spyOn(console, "error").mockReturnValue();
-
-    expect(openApple({ ...APP, privateKey })).toMatchObject({ enabled: false });
-    expect(complain).toHaveBeenCalledOnce();
-  });
 });

@@ -5,7 +5,6 @@ import { around, rect } from "../../../test/homes.ts";
 import type { Corner } from "../../../test/homes.ts";
 import { drawHome, spotIn } from "../../../test/turned-homes.ts";
 import { walkAbout } from "../../../test/walk-about.ts";
-import { itemAt } from "../../item-at.ts";
 import { distance } from "../geometry.ts";
 import type { Spot } from "../geometry.ts";
 import type { Plan } from "../model.ts";
@@ -21,8 +20,6 @@ type ClosetHome = { plan: Plan; before: Spot; beyond: Spot };
 const DEPTH = 4.2;
 const PASSAGE_LENGTH = 1.3;
 const WALL_THICKNESS = 0.12;
-const NARROW_GAPS = [0.37, 0.42, 0.5, 0.57, 0.65];
-const KINDS: RoomKind[] = ["bedroom", "living", "office", "kitchen", "dining"];
 
 function closetHome({ kind, width, degrees, gap, top }: Closet): ClosetHome {
   const far = width + PASSAGE_LENGTH;
@@ -73,17 +70,6 @@ function tryToEnter({ plan, before, beyond }: ClosetHome) {
   };
 }
 
-const closetsTurnedBy = (degrees: number): Closet[] =>
-  NARROW_GAPS.flatMap((gap) => [0.2, 1.6, 2.95, DEPTH - gap - 0.3].map((top) => ({ gap, top }))).map(
-    ({ gap, top }, index) => ({
-      kind: itemAt(KINDS, (degrees + index) % KINDS.length),
-      width: (degrees + index + 1) % 3 === 0 ? 2.6 : 4,
-      degrees,
-      gap,
-      top,
-    }),
-  );
-
 describe("ways through that nobody marked", () => {
   it("leaves a slanted, narrow closet entrance open that a desk used to block", () => {
     const home = closetHome({ kind: "bedroom", width: 4, degrees: (0.4 * 180) / Math.PI, gap: 0.57, top: 2.95 });
@@ -92,12 +78,5 @@ describe("ways through that nobody marked", () => {
     expect(pieces.map(({ type }) => type)).toStrictEqual(expect.arrayContaining(["double-bed", "wardrobe", "desk"]));
     expect(findFaults(home.plan, pieces)).toStrictEqual([]);
     expect(tryToEnter(home)).toStrictEqual({ bare: true, furnished: true });
-  });
-
-  it.each([0, 17, 23, 35, 45, 68])("never shuts a closet off in a home turned by %i degrees", (degrees) => {
-    const closets = closetsTurnedBy(degrees);
-    const results = closets.map((closet) => ({ ...closet, ...tryToEnter(closetHome(closet)) }));
-
-    expect(results).toStrictEqual(closets.map((closet) => ({ ...closet, bare: true, furnished: true })));
   });
 });

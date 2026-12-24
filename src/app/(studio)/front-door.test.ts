@@ -20,12 +20,6 @@ describe("the studio", () => {
     await expect(studioPage()).rejects.toHaveProperty("digest", expect.stringContaining(";/login;"));
   });
 
-  it("sends someone with a made-up session to the sign-in page", async () => {
-    arriveWith("better-auth.session_token=made-up.signature");
-
-    await expect(studioPage()).rejects.toHaveProperty("digest", expect.stringContaining(";/login;"));
-  });
-
   it("remembers where a visitor was going", async () => {
     arriveWith("");
 

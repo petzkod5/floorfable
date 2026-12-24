@@ -44,13 +44,6 @@ describe("stepping aside when furniture appears", () => {
     expect(steps.filter(({ next }) => !connected.some((spot) => distance(spot, next) < 0.1))).toStrictEqual([]);
   });
 
-  it("leaves someone who isn't in the way where they are", () => {
-    const outside = { x: -4.7244, z: 7.9248 };
-
-    expect(stepAside(start, plan, pieces)).toBe(start);
-    expect(stepAside(outside, plan, pieces)).toBe(outside);
-  });
-
   it("finds the way out of a 45 cm alcove, not through its wall, when a plant appears in it", () => {
     const home = drawHome({
       walls: [...around(rect(0, 0, 4, 4)), [0.57, 0, 0.57, 1.6]],

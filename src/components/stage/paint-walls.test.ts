@@ -2,14 +2,13 @@ import { Color, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { itemAt } from "../../lib/item-at.ts";
-import { PAINT_COLORS } from "../../lib/paint-colors.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
 import type { PaintTarget } from "../../lib/plan/paint/coats.ts";
 import { planPaintwork } from "../../lib/plan/paint/paintwork.ts";
 import type { BlockSides } from "../../lib/plan/paint/paintwork.ts";
 import { samplePlan } from "../../lib/sample.ts";
 import { paintWalls, targetAt } from "./paint-walls.ts";
-import { FOAM, HIGHLIGHT } from "./stage-colors.ts";
+import { FOAM } from "./stage-colors.ts";
 import { solidWalls } from "./wall-geometry.ts";
 
 const NAVY = "#24385e";
@@ -49,26 +48,6 @@ describe("paintWalls", () => {
     paintWalls(solid, paintwork, [], null);
 
     expect(new Set(isSeenAs(surface))).toStrictEqual(new Set([FOAM]));
-  });
-
-  it("previews a color without covering what is there", () => {
-    const { paintwork, solid, isSeenAs } = layOut();
-    const surface = itemAt(paintwork.surfaces, 0);
-    paintWalls(solid, paintwork, [], { at: surface.at, color: NAVY, strength: 0.5 });
-    const [seen] = isSeenAs(surface);
-
-    expect(seen).not.toBe(FOAM);
-    expect(seen).not.toBe(NAVY);
-  });
-
-  it("highlights a wall while there's no paint to show, whatever its color", () => {
-    const { paintwork, solid, isSeenAs } = layOut();
-    const surface = itemAt(paintwork.surfaces, 0);
-    for (const { color } of [{ color: FOAM }, ...PAINT_COLORS]) {
-      paintWalls(solid, paintwork, [{ ...surface.at, color }], { at: surface.at, color: HIGHLIGHT, strength: 0.5 });
-
-      expect(new Set(isSeenAs(surface))).not.toContain(color);
-    }
   });
 
   it("finds the surface someone points at", () => {

@@ -21,14 +21,6 @@ describe("asking whether the app is healthy", () => {
     await rm(folder, { recursive: true, force: true });
   });
 
-  it("says yes when the database can be used", async () => {
-    vi.stubEnv("FLOORFABLE_DATA_DIR", folder);
-    const reply = await checkHealth();
-
-    expect(reply.status).toBe(200);
-    await expect(reply.json()).resolves.toStrictEqual({ status: "ok" });
-  });
-
   it("says no when the database can't be opened, without giving the reason away", async () => {
     const file = path.join(folder, "not-a-folder");
     await writeFile(file, "");

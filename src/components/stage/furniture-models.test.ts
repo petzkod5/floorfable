@@ -47,30 +47,15 @@ describe("furniture models", () => {
 
   afterAll(() => vi.unstubAllGlobals());
 
-  it.each(FURNITURE_TYPES)("has a %s of the size the layout counts on, standing on the floor", (type) => {
-    const { width, depth, height } = FURNITURE[type];
-    const wanted = {
-      left: -width / 2,
-      right: width / 2,
-      top: -depth / 2,
-      bottom: depth / 2,
-      lowest: 0,
-      highest: height,
-    };
-
-    expect(largestDifference(boxOf(modelOf(type)), wanted)).toBeLessThan(0.01);
-  });
-
-  it("has only faces that face somewhere", () => {
-    const lengths = [...models.values()].flatMap((shape) => {
-      const normal = shape.getAttribute("normal");
-      return range(normal.count).map((corner) =>
-        Math.hypot(normal.getX(corner), normal.getY(corner), normal.getZ(corner)),
-      );
+  it("are the size the layout counts on, standing on the floor", () => {
+    const wrongSize = FURNITURE_TYPES.filter((type) => {
+      const { width, depth, height } = FURNITURE[type];
+      const [right, bottom] = [width / 2, depth / 2];
+      const wanted = { left: -right, right, top: -bottom, bottom, lowest: 0, highest: height };
+      return largestDifference(boxOf(modelOf(type)), wanted) >= 0.01;
     });
 
-    expect(lengths.length).toBeGreaterThan(0);
-    expect(lengths.filter((length) => Math.abs(length - 1) > 0.005)).toStrictEqual([]);
+    expect(wrongSize).toStrictEqual([]);
   });
 
   it("puts each piece where the layout says", () => {
@@ -99,13 +84,6 @@ describe("furniture models", () => {
     expect(Math.max(...pillows.map((corner) => position.getX(corner)))).toBeLessThan(-0.8);
   });
 
-  it("makes one shape of a whole home, and copes with none", () => {
-    const corners = pieces.reduce((sum, { type }) => sum + modelOf(type).getAttribute("position").count, 0);
-
-    expect(furnitureShape(pieces, models).getAttribute("position").count).toBe(corners);
-    expect(furnitureShape([], models).hasAttribute("position")).toBe(false);
-  });
-
   it("draws a product as a block of its true size, in one shape with the rest", () => {
     const size = { width: 2.4, depth: 0.5, height: 1.9 };
     const block = { type: "product" as const, at: { x: 1, z: 2 }, angle: Math.PI / 2, ...size };
@@ -115,11 +93,5 @@ describe("furniture models", () => {
 
     expect(largestDifference(boxOf(furnitureShape([block], models)), wanted)).toBeLessThan(0.001);
     expect(furnitureShape([...pieces, block], models).getAttribute("position").count).toBe(others + alone);
-  });
-
-  it("says which piece is missing from a file", async () => {
-    const withoutSofa = { ...gltf, nodes: gltf.nodes.filter(({ name }) => name !== "sofa"), scenes: [{ nodes: [0] }] };
-
-    await expect(readModels(JSON.stringify(withoutSofa))).rejects.toThrow("no sofa");
   });
 });

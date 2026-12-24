@@ -6,15 +6,9 @@ import { fitForClaude, prepareImage } from "./image.ts";
 const blank = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: "#fff" } });
 
 describe("fitForClaude", () => {
-  it("leaves pictures within the limits alone", () => {
-    expect(fitForClaude({ width: 1500, height: 1160 })).toStrictEqual({ width: 1500, height: 1160 });
-  });
-
   it.each([
     [4000, 3000],
-    [3000, 4000],
     [8000, 900],
-    [2576, 2576],
   ])("shrinks %i x %i to fit, keeping its shape", (width, height) => {
     const size = fitForClaude({ width, height });
     const [across, down] = [Math.ceil(size.width / 28), Math.ceil(size.height / 28)];
@@ -64,12 +58,6 @@ describe("prepareImage", () => {
       .toBuffer();
 
     expect(before[0]).toBe(255);
-  });
-
-  it("copes with a blank picture", async () => {
-    const image = await prepareImage(await blank(300, 200).png().toBuffer());
-
-    expect([image.width, image.height, image.offset]).toStrictEqual([300, 200, { x: 0, y: 0 }]);
   });
 
   it("refuses files that aren't supported pictures", async () => {

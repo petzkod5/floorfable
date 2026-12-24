@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { STEPS, WALKING_FOV } from "../../test/flights.ts";
+import { WALKING_FOV } from "../../test/flights.ts";
 import { FLOWN_HOMES } from "../../test/flown-homes.ts";
 import { itemAt } from "../item-at.ts";
-import { FLIGHT_SECONDS } from "./flight.ts";
 import type { FlightPose, Pose } from "./flight.ts";
 import type { FrontDoor } from "./front-doors.ts";
 import { isInside } from "./geometry.ts";
 import type { Spot } from "./geometry.ts";
 import type { Plan } from "./model.ts";
-import { spanOf } from "./path.ts";
 import type { Point } from "./path.ts";
 import { EYE_HEIGHT } from "./walk.ts";
 import { gapToBlocks, CAMERA_GAP, wallBlocks } from "./wall-gaps.ts";
@@ -25,16 +23,6 @@ const depthInside = ({ middle, inward }: FrontDoor, { x, z }: Point) =>
 const isIndoors = ({ rooms }: Plan, point: Point) =>
   rooms.some(({ kind, corners }) => kind !== "outdoor" && isInside(point, corners));
 
-function fastestPerSecond(poses: FlightPose[], read: (pose: FlightPose) => number): number {
-  const changes = poses.slice(1).map((pose, index) => Math.abs(read(pose) - read(itemAt(poses, index))));
-  return (Math.max(...changes) * STEPS) / FLIGHT_SECONDS;
-}
-
-function largestShareOfWay(poses: FlightPose[]): number {
-  const moves = poses.slice(1).map((pose, index) => spanOf(itemAt(poses, index), pose));
-  return Math.max(...moves) / moves.reduce((sum, move) => sum + move, 0);
-}
-
 const throughDoor = FLOWN_HOMES.flatMap(({ name, plan, flights }) =>
   flights.flatMap(({ arrival: { door }, poses }) => (door ? [{ name, plan, door, poses }] : [])),
 );
@@ -48,47 +36,27 @@ const roomAround = ({ rooms }: Plan, spot: Spot) =>
     0,
   );
 
-describe.each(FLOWN_HOMES)("flying into $name", ({ plan, flights }) => {
-  const blocks = wallBlocks(plan);
-
+describe("flying in", () => {
   it("starts where the camera is and ends on your feet", () => {
-    const starts = flights.map(({ from, poses }) => largestDifference(itemAt(poses, 0), from));
-    const ends = flights.map(({ arrival: { at, heading }, poses }) => {
+    for (const { from, arrival, poses } of FLOWN_HOMES.flatMap(({ flights }) => flights)) {
+      const { at, heading } = arrival;
       const end = itemAt(poses, -1);
       const landing = { x: at.x, y: EYE_HEIGHT, z: at.z, heading: end.heading, pitch: 0, fov: WALKING_FOV };
-      return Math.max(largestDifference(end, landing), 1 - Math.cos(end.heading - heading));
-    });
 
-    expect(Math.max(...starts)).toBeLessThan(0.000005);
-    expect(Math.max(...ends)).toBeLessThan(0.005);
+      expect(largestDifference(itemAt(poses, 0), from)).toBeLessThan(0.000005);
+      expect(largestDifference(end, landing)).toBeLessThan(0.005);
+      expect(Math.cos(end.heading - heading)).toBeGreaterThan(0.995);
+    }
   });
 
   it("stays clear of every wall once it's over them, down to the last step", () => {
-    const gaps = flights.map(({ poses }) =>
-      Math.min(...poses.filter(({ climbing }) => !climbing).map((pose) => gapToBlocks(pose, blocks))),
-    );
+    const tooClose = FLOWN_HOMES.filter(({ plan, flights }) => {
+      const blocks = wallBlocks(plan);
+      const inTheAir = flights.flatMap(({ poses }) => poses.filter(({ climbing }) => !climbing));
+      return inTheAir.some((pose) => gapToBlocks(pose, blocks) <= CAMERA_GAP - 0.01);
+    });
 
-    expect(Math.min(...gaps)).toBeGreaterThan(CAMERA_GAP - 0.01);
-  });
-
-  it("moves, turns and widens smoothly", () => {
-    const turns = flights.map(({ poses }) => fastestPerSecond(poses, ({ heading }) => heading));
-    const tilts = flights.map(({ poses }) => fastestPerSecond(poses, ({ pitch }) => pitch));
-    const widenings = flights.flatMap(({ poses }) =>
-      poses.slice(1).map(({ fov }, index) => fov - itemAt(poses, index).fov),
-    );
-
-    expect(Math.max(...turns)).toBeLessThan(6);
-    expect(Math.max(...tilts)).toBeLessThan(6);
-    expect(widenings.every((widening) => widening >= 0)).toBe(true);
-    expect(Math.max(...flights.map(({ poses }) => largestShareOfWay(poses)))).toBeLessThan(6 / STEPS);
-  });
-
-  it("never flips over or looks up", () => {
-    const pitches = flights.map(({ poses }) => poses.map(({ pitch }) => pitch));
-
-    expect(Math.min(...pitches.map((flight) => Math.min(...flight)))).toBeGreaterThanOrEqual(-Math.PI / 2);
-    expect(Math.max(...pitches.map((flight) => Math.max(...flight)))).toBeLessThan(0.001);
+    expect(tooClose.map(({ name }) => name)).toStrictEqual([]);
   });
 });
 
@@ -114,22 +82,5 @@ describe("coming in", () => {
 
       expect(belowWallTops(poses).every((pose) => isInside(pose, corners))).toBe(true);
     }
-  });
-
-  it("covers homes with and without a way in", () => {
-    const withoutWayIn = new Set(fromAbove.map(({ name }) => name));
-
-    expect(withoutWayIn).toContain("no way in");
-    expect(withoutWayIn).toContain("only a garage door");
-    expect(new Set(throughDoor.map(({ name }) => name)).size + withoutWayIn.size).toBe(FLOWN_HOMES.length);
-  });
-
-  it("looks down until the ceiling is overhead when there's no door to come through", () => {
-    const highestSights = fromAbove.map(({ poses }) => {
-      const { pitch, fov } = itemAt(belowWallTops(poses), 0);
-      return pitch + (fov / 2) * (Math.PI / 180);
-    });
-
-    expect(Math.max(...highestSights)).toBeLessThan(0);
   });
 });

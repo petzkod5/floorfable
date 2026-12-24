@@ -31,12 +31,12 @@ async function lookUp(...addresses: readonly string[]): Promise<unknown> {
   return promise;
 }
 
-it.each(PRIVATE)("knows that %s isn't on the open internet", (address) => {
-  expect(isPublicAddress(address)).toBe(false);
+it("knows which addresses aren't on the open internet", () => {
+  expect(PRIVATE.filter((address) => isPublicAddress(address))).toEqual([]);
 });
 
-it.each(["8.8.8.8", "172.15.0.1", "2606:4700:4700::1111"])("knows that %s is on the open internet", (address) => {
-  expect(isPublicAddress(address)).toBe(true);
+it("knows which addresses are on the open internet", () => {
+  expect(["8.8.8.8", "172.15.0.1", "2606:4700:4700::1111"].every((address) => isPublicAddress(address))).toBe(true);
 });
 
 it("refuses names that lead to a private address, even among public ones", async () => {

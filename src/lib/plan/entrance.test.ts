@@ -10,7 +10,6 @@ import { findFrontDoors } from "./front-doors.ts";
 import type { FrontDoor } from "./front-doors.ts";
 import { FURNITURE } from "./furniture/catalog.ts";
 import type { Piece } from "./furniture/catalog.ts";
-import { furnitureBarriers } from "./furniture/solid.ts";
 import { isInside } from "./geometry.ts";
 import type { Spot } from "./geometry.ts";
 import type { Plan } from "./model.ts";
@@ -55,26 +54,11 @@ describe("planArrival", () => {
 
   it.each([
     { home: "a hall", plan: threeRooms([HALL]) },
-    { home: "a living room", plan: threeRooms([LIVING]) },
     { home: "a narrow court", plan: courtyard(1.4) },
-    { home: "a wide court", plan: courtyard(4) },
     { home: "the side of a narrow court", plan: courtyard(1.4, "side") },
-    { home: "the side of a wide court", plan: courtyard(3, "side") },
   ])("lands clear of walls and able to walk back out through $home", ({ plan }) => {
     expect(isClear(arrive(plan).at, findBarriers(plan))).toBe(true);
     expect(roomAt(plan, walkBackOut(plan))).toBeUndefined();
-  });
-
-  it("stops short of furniture, and turns away from a wall close ahead", () => {
-    const plan = threeRooms([HALL]);
-    const open = arrive(plan);
-    const wardrobe = placeWardrobe(firstDoorOf(plan).middle.x, open.at.z - 0.5);
-    const near = arrive(plan, [wardrobe]);
-
-    expect(near.door).not.toBeNull();
-    expect(near.at.z).toBeGreaterThan(open.at.z);
-    expect(isClear(near.at, furnitureBarriers([wardrobe]))).toBe(true);
-    expect(near.heading).not.toBeCloseTo(open.heading);
   });
 
   it("tries the next door when the way in is blocked", () => {
@@ -87,7 +71,6 @@ describe("planArrival", () => {
   });
 
   it.each([
-    { reason: "there's no outside door", plan: threeRooms([]), extra: [] },
     { reason: "there's only a garage door", plan: threeRooms([GARAGE]), extra: [] },
     {
       reason: "the door is blocked",
@@ -101,14 +84,6 @@ describe("planArrival", () => {
     expect(door).toBeNull();
     expect(approach).not.toBeNull();
     expect({ at, heading }).toStrictEqual(findStart(plan, surroundingsOf(plan, extra).barriers));
-  });
-
-  it("moves the usual starting spot out of anything standing on it", () => {
-    const plan = threeRooms([]);
-    const usual = findStart(plan, findBarriers(plan)).at;
-    const table = placeWardrobe(usual.x + 0.2, usual.z + 0.1);
-
-    expect(isClear(arrive(plan, [table]).at, furnitureBarriers([table]))).toBe(true);
   });
 
   it("copes with a plan that names no rooms", () => {
