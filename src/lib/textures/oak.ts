@@ -1,14 +1,18 @@
 import { itemAt } from "../item-at.ts";
 import { OAK_BOARDS, SURFACES } from "../materials.ts";
 import { drawMany } from "./chance.ts";
-import { createCloud, createNoise, mix, rampBetween } from "./noise.ts";
-import { blend, paintFrom, shade } from "./paint.ts";
+import { mix, rampBetween } from "./mix.ts";
+import { readAlongPath } from "./noise-along-path.ts";
+import { createNoise, readRows } from "./noise.ts";
+import { blend, blendIn, coatPieces, paintFrom, shadeBy, splitChannels } from "./paint.ts";
 import type { Pattern } from "./paint.ts";
-import { pieceAt } from "./pieces.ts";
-import type { Piece } from "./pieces.ts";
+import { layPieces } from "./pieces.ts";
+import type { PieceRow } from "./pieces.ts";
+import { valueAt } from "./strips.ts";
+import type { Rows, Strip } from "./strips.ts";
 
 type Log = { heart: number; depth: number; rise: number; light: number; warmth: number };
-type Grain = (x: number, y: number, fromMiddle: Piece["fromMiddle"], log: Log) => number;
+type GrainRows = (row: number, boards: PieceRow) => Strip;
 
 const PALE = paintFrom("#d8b98f");
 const HONEY = paintFrom("#d3a873");
@@ -16,41 +20,80 @@ const DARK = paintFrom("#94683f");
 const GAP = paintFrom("#3d2a1a");
 const RINGS_PER_METER = 95;
 
-export function createOak(): Pattern {
-  const { meters } = SURFACES.oak;
+export function createOak(pixels: number): Pattern {
+  const boards = layPieces(OAK_BOARDS, SURFACES.oak.meters, pixels);
   const logs = drawLogs(OAK_BOARDS.columns * OAK_BOARDS.rows);
-  const findGrain = createGrain();
-  const fibre = createNoise({ columns: 24, rows: 420, seed: 21 });
-  const streak = createCloud({ columns: 3, rows: 64, seed: 22 }, { octaves: 2, fade: 0.5 });
-  const pore = createNoise({ columns: 70, rows: 330, seed: 25 });
-  const scatter = createNoise({ columns: 14, rows: 60, seed: 26 });
+  const paints = splitChannels(logs.map(({ warmth }) => blend(PALE, HONEY, warmth)));
+  const findGrain = createGrain(logs, pixels);
+  const findPores = createPores(pixels);
+  const fibre = readRows(createNoise({ columns: 24, rows: 420, seed: 21 }), pixels);
+  const streak = readRows(createNoise({ columns: 3, rows: 64, seed: 22 }, { octaves: 2, fade: 0.5 }), pixels);
+  const strips = {
+    darkness: new Float64Array(pixels),
+    lights: new Float64Array(pixels),
+    gaps: new Float64Array(pixels),
+  };
 
-  return (x, y) => {
-    const { index, fromMiddle, toEdge } = pieceAt(OAK_BOARDS, meters, x, y);
-    const log = itemAt(logs, index);
-    const grain = findGrain(x, y, fromMiddle, log);
-    const fibres = fibre(x, y);
-    const pores = rampBetween(0.15, 0.7, pore(x, y + scatter(x, y) * 0.006)) * mix(0.35, 1, grain);
-    const darkness = 0.12 + grain * 0.34 + streak(x, y) * 0.3 + fibres * 0.12 + pores * 0.3;
-    const wood = shade(blend(blend(PALE, HONEY, log.warmth), DARK, darkness), log.light);
-    const top = rampBetween(0.0003, 0.0022, toEdge);
-    return {
-      paint: blend(GAP, wood, mix(0.35, 1, top)),
-      height: top * 0.0006 - grain * 0.00004 - pores * 0.00008 + fibres * 0.00002,
-    };
+  return (row, { colors, heights }) => {
+    const laid = boards(row);
+    const noises = { grain: findGrain(row, laid), pore: findPores(row), fibre: fibre(row), streak: streak(row) };
+    for (let column = 0; column < pixels; column++) {
+      const grain = valueAt(noises.grain, column);
+      const fibres = valueAt(noises.fibre, column);
+      const pores = valueAt(noises.pore, column) * mix(0.35, 1, grain);
+      const top = rampBetween(0.0003, 0.0022, valueAt(laid.toEdges, column));
+      strips.darkness[column] =
+        0.12 + grain * 0.34 + valueAt(noises.streak, column) * 0.3 + fibres * 0.12 + pores * 0.3;
+      strips.lights[column] = itemAt(logs, laid.indexes[column] ?? 0).light;
+      strips.gaps[column] = 1 - mix(0.35, 1, top);
+      heights[column] = top * 0.0006 - grain * 0.00004 - pores * 0.00008 + fibres * 0.00002;
+    }
+    coatPieces(colors, paints, laid.indexes);
+    blendIn(colors, DARK, strips.darkness);
+    shadeBy(colors, strips.lights);
+    blendIn(colors, GAP, strips.gaps);
   };
 }
 
-function createGrain(): Grain {
-  const wander = createCloud({ columns: 3, rows: 16, seed: 11 }, { octaves: 3, fade: 0.5 });
-  const swell = createNoise({ columns: 2, rows: 8, seed: 15 });
+function createPores(pixels: number): Rows {
+  const pore = readAlongPath(createNoise({ columns: 70, rows: 330, seed: 25 }), pixels);
+  const scatter = readRows(createNoise({ columns: 14, rows: 60, seed: 26 }), pixels);
+  const scattered = {
+    x: Float64Array.from({ length: pixels }, (_, column) => (column + 0.5) / pixels),
+    y: new Float64Array(pixels),
+  };
+  const pores = new Float64Array(pixels);
+  return (row) => {
+    const scatters = scatter(row);
+    for (let column = 0; column < pixels; column++) {
+      scattered.y[column] = (row + 0.5) / pixels + valueAt(scatters, column) * 0.006;
+    }
+    const strengths = pore(scattered, pixels);
+    for (let column = 0; column < pixels; column++) {
+      pores[column] = rampBetween(0.15, 0.7, valueAt(strengths, column));
+    }
+    return pores;
+  };
+}
 
-  return (x, y, fromMiddle, { heart, depth, rise }) => {
-    const across = fromMiddle.y - heart + wander(x, y) * 0.028;
-    const below = depth + fromMiddle.x * rise + swell(x, y) * 0.04;
-    const ring = Math.hypot(across, below) * RINGS_PER_METER;
-    const age = ring - Math.floor(ring);
-    return age ** 2 * (1 - rampBetween(0.82, 1, age));
+function createGrain(logs: Log[], pixels: number): GrainRows {
+  const wander = readRows(createNoise({ columns: 3, rows: 16, seed: 11 }, { octaves: 3, fade: 0.5 }), pixels);
+  const swell = readRows(createNoise({ columns: 2, rows: 8, seed: 15 }), pixels);
+  const grain = new Float64Array(pixels);
+
+  return (row, { indexes, fromMiddle }) => {
+    const wanders = wander(row);
+    const swells = swell(row);
+    for (let column = 0; column < pixels; column++) {
+      const { heart, depth, rise } = itemAt(logs, indexes[column] ?? 0);
+      const across = fromMiddle.y - heart + valueAt(wanders, column) * 0.028;
+      const below = depth + valueAt(fromMiddle.x, column) * rise + valueAt(swells, column) * 0.04;
+      const squaredDistance = across * across + below * below;
+      const ring = Math.sqrt(squaredDistance) * RINGS_PER_METER;
+      const age = ring - Math.floor(ring);
+      grain[column] = age * age * (1 - rampBetween(0.82, 1, age));
+    }
+    return grain;
   };
 }
 
