@@ -10,6 +10,7 @@ import type { NewFable, StoredPicture } from "./fables.ts";
 import { fail, parseJson, readUpload } from "./requests.ts";
 
 const MAX_PIXELS = 100_000_000;
+const MOST_FULL_PICTURES = 3;
 const MAX_FLOOR_LENGTH = MAX_PLAN_LENGTH + MAX_ARRANGEMENT_LENGTH;
 const NOT_SAVED = "That Fable couldn't be saved.";
 const NOT_A_PICTURE = "That file couldn't be opened. Use a JPG, PNG, WebP or GIF picture.";
@@ -38,7 +39,10 @@ const fieldsSchema = z.object({
 });
 
 export async function readFable(request: Request): Promise<NewFable | Response> {
-  const upload = await readUpload(request, "picture", MAX_FLOOR_LENGTH * MAX_FLOORS);
+  const upload = await readUpload(request, "picture", {
+    extraBytes: MAX_FLOOR_LENGTH * MAX_FLOORS,
+    pictures: MOST_FULL_PICTURES,
+  });
   if (upload instanceof Response) {
     return upload;
   }
