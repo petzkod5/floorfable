@@ -1,7 +1,7 @@
-import { distanceToBox, isNear } from "../box.ts";
+import { isNear, isWithin } from "../box.ts";
 import type { Box } from "../box.ts";
 import type { Spot } from "../geometry.ts";
-import type { Plan, Room } from "../model.ts";
+import type { Plan } from "../model.ts";
 import { barrierBox, BODY_RADIUS, findBarriers } from "../walk.ts";
 import { edgeAround } from "./edge-around.ts";
 import { FloorGrid, SQUARE } from "./floor-grid.ts";
@@ -20,6 +20,7 @@ const NARROW_GAP_CLEARANCE = 0.55;
 const CLEAR_STEP = BODY_RADIUS + SQUARE / 2;
 
 export class Ground {
+  private readonly outdoors: Outdoors;
   private readonly floor: OpenFloor;
   private readonly stretchesOfRooms: number[][];
   private readonly tightSpots: Spot[];
@@ -29,20 +30,21 @@ export class Ground {
   constructor(plan: Plan) {
     const outline = plan.walls.flatMap(({ start, end }) => [start, end]);
     const grid = new FloorGrid([...outline, ...plan.rooms.flatMap(({ corners }) => corners)]);
-    const outdoors = new Outdoors(plan, grid);
+    const squaresByRoom = plan.rooms.map(({ corners }) => grid.squaresIn(corners));
+    this.outdoors = new Outdoors(plan, grid, squaresByRoom);
     const walls = findBarriers(plan).map((barrier) => barrierBox(barrier));
 
     this.narrowGaps = findNarrowGaps(walls);
     this.runs = [
       new Runs(walls, BODY_RADIUS, null),
-      new Runs(walls, BODY_RADIUS, outdoors),
-      new Runs(walls, PASSING_ROOM, outdoors),
+      new Runs(walls, BODY_RADIUS, this.outdoors),
+      new Runs(walls, PASSING_ROOM, this.outdoors),
     ];
-    this.floor = new OpenFloor(grid, outdoors.squares);
+    this.floor = new OpenFloor(grid, this.outdoors.squares);
     this.floor.cover(walls, CLEAR_STEP);
 
     const numbers = this.floor.numberStretches();
-    const stretchesByRoom = plan.rooms.map((room) => splitIntoStretches(room, grid, numbers));
+    const stretchesByRoom = squaresByRoom.map((squares) => splitIntoStretches(squares, numbers));
     this.stretchesOfRooms = stretchesByRoom.flat();
     this.tightSpots = plan.rooms
       .filter((_, index) => stretchesByRoom[index]?.length === 0)
@@ -65,10 +67,11 @@ export class Ground {
     if (this.narrowGaps.some((walls) => walls.every((wall) => isNear(box, wall, NARROW_GAP_CLEARANCE)))) {
       return false;
     }
-    if (this.tightSpots.some((spot) => distanceToBox(spot, box) < PASSING_ROOM)) {
+    if (this.tightSpots.some((spot) => isWithin(PASSING_ROOM, spot, box))) {
       return false;
     }
-    const edge = edgeAround(box, PASSING_ROOM);
+    const spots = edgeAround(box, PASSING_ROOM);
+    const edge = { spots, entersOutdoors: this.outdoors.entriesAlong(spots) };
     if (this.runs.some((runs) => runs.wouldCutOff(box, PASSING_ROOM, edge))) {
       return false;
     }
@@ -86,15 +89,15 @@ function findNarrowGaps(walls: Box[]): NarrowGap[] {
   );
 }
 
-function splitIntoStretches({ corners }: Room, grid: FloorGrid, numbers: Uint16Array): number[][] {
+function splitIntoStretches(room: number[], numbers: Uint16Array): number[][] {
   const stretches = new Map<number, number[]>();
-  grid.visitRoom(corners, (square) => {
+  for (const square of room) {
     const number = numbers[square] ?? 0;
     if (number > 0) {
       const squares = stretches.get(number) ?? [];
       squares.push(square);
       stretches.set(number, squares);
     }
-  });
+  }
   return [...stretches.values()];
 }

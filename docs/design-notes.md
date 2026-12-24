@@ -63,6 +63,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Walls traced in pieces are joined across an opening,** because otherwise the opening has no wall to sit in.
 - **Wall ends move only along their own line** when corners are closed, so walls stay straight.
 - **`findRoof` covers everything the outside walls enclose,** not just the named rooms, which would leave holes over stairs and cupboards. It stops short of the outer faces, because an overhang would shade them like eaves the home may not have.
+- **Rooms are filled in a row at a time** (`fillRoom` in `src/lib/plan/roof.ts`): where a row crosses a room's outline is worked out once, not again for every square. The grid keeps half a metre clear round the walls, so filling in the outside needs no check for its edge.
 - **Walking moves in hops of 5 cm,** so a slow frame can't carry anyone through a thin wall. When the starting view is chosen, a direction with nothing in the way for 15 m is skipped: it looks out through a doorway.
 
 ## Putting floors together
@@ -210,6 +211,11 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Walls are tinted white,** because their corners carry their own colours. The plain colour of `plaster` only sets the ceilings.
 - **Failures are forgotten,** both of painting and of downloading the room's picture, so the next home tries again. Until then the plain colours or the even light stay.
 - **Each picture is painted in a worker of its own** (`src/components/stage/surface-painter`), so several are painted at once and the page never stalls. The worker is stopped afterwards, which frees its memory.
+- **The worker checks the surface's name by hand,** not with a zod schema. The name comes from our own page, and every worker would have to load zod first.
+- **Noise is worked out a row at a time** (`src/lib/textures/lattice.ts`). Along a row, everything that depends on the height is the same, so each corner of the grid is mixed once and every pixel only fills in between two of them. Rows are `Float64Array`s that are used again and again, so nothing has to be made for each of a million pixels.
+- **The turned layer of `weave` is painted once, in half a picture.** Turned by 45 degrees, every pixel lands on whole steps of the grid, and only every other step is ever used. This is why a picture must have an even number of pixels.
+- **Bent noise is read along a path** (`noise-along-path.ts`), because it doesn't follow rows. Tiles skip it wherever no vein shows.
+- **The painter writes square roots out,** because `Math.hypot` is slower and only helps with numbers far larger or smaller than these.
 - **Texture positions are in metres,** from each corner's place in the home and not from its block. Boards are the same width in every room and run on through doorways, and plaster runs unbroken around doors and windows.
 - **The shader hides that a picture repeats** (`src/components/stage/surface-shader.ts`). Boards and tiles are swapped by whole pieces, which leaves the joints where they are. Concrete fades between random parts of the picture.
 - **The shader takes its slopes from the unbroken position.** The jump from one board to the next would otherwise pick a tiny version of the picture and draw a line.
@@ -252,10 +258,13 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **All four corners of a box can be inside an L-shaped room while the room's inner corner pokes into the box,** so `isBoxInside` checks the room's edges too.
 - **A wall that stops just short of another counts as a way through** (`ways-through.ts`), since those are read as passages or not at all. Past a corner it only counts if a wall carries on in the same line. Otherwise it's open floor.
 - **Only eight places are tried for each piece.** Checking that nothing gets cut off is the slow part. Right next to a place that failed, the same would happen again, so those are skipped.
+- **Each room only checks what stands within 1.25 m of it** (`room-to-furnish.ts`). No piece in the room, the space to use it or the chairs around a table reach further.
+- **Distances near a limit are measured again with `Math.hypot`** (`isShorterThan` in `geometry.ts`). Comparing squares is faster, but it rounds differently. Homes have many places that score the same, so one rounding can move a piece.
 
 ## Keeping every room in reach
 
 - **Furniture can't cut off part of a home if it never closes a ring** (`src/lib/plan/furniture/runs.ts`). Seen from the middle of a body, every wall and piece grows by the body's radius, and what's left between them is floor. Things too close together to walk between form one run. A new piece splits the floor just when it touches the same run in two separate places. This follows the edges of the shapes themselves, with a look every 2.5 cm, because squares would miss narrow or slanted passages.
+- **Looks are skipped where nothing can be touched.** Each look tells how far off a run is, so the next ones within that distance needn't be made. Two touches can only be separate where one begins, so only those places are compared.
 - **Three sets of runs are kept.** One lets people walk round outside. One counts the outdoors as a solid, so nobody has to leave the home to get to another room. The last does so with a little more room to pass, so a narrow gap never replaces an easier way.
 - **If it's too close to call whether two touches are one, they count as two,** so the piece is left out rather than a room shut off.
 - **Squares are only used to see that a piece doesn't fill a room.** A square counts as open when the straight step to the next one is clear too. Rooms too tight for squares keep every spot where someone can stand (`tight-spots.ts`).
@@ -374,6 +383,9 @@ These are about `services/catalog`. What it does is in [its README](../services/
 
 ### Answering
 
+- **Counting trusts the publication gate.** A published product always has an option that can be placed, so options are only looked at when a filter asks about them (`src/read/search-sql.ts`).
+- **`OFFSET 0` keeps a narrow search narrow.** It makes Postgres check the options of each product in the category, instead of reading every option in the catalog. Without a category, store or words, reading them all is faster.
+- **A page is chosen by its sort value first,** and only its own products are then read in full.
 - **Kept answers go stale by age alone,** so every copy of the API catches up without being told. `Age` counts the time in our cache towards the caller's two minutes.
 - **Answers are `private`** because they need a token.
 - **Without a token, requests from browsers are refused.** Any website can make a visitor's browser call their own computer.

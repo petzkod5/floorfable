@@ -5,11 +5,11 @@ export type SearchSql = { count: string; countValues: unknown[]; page: string; p
 type Condition = readonly [value: unknown, toSql: (parameter: string) => string];
 
 const ORDER: Readonly<Record<SortOrder, string>> = {
-  relevance: "rank DESC, p.first_seen_at DESC, p.id",
-  newest: "p.first_seen_at DESC, p.id",
-  price_asc: "m.min_price ASC NULLS LAST, p.id",
-  price_desc: "m.max_price DESC NULLS LAST, p.id",
-  name: "lower(p.title), p.id",
+  relevance: "sort_value DESC, p.first_seen_at DESC, p.id",
+  newest: "sort_value DESC, p.id",
+  price_asc: "sort_value ASC NULLS LAST, p.id",
+  price_desc: "sort_value DESC NULLS LAST, p.id",
+  name: "sort_value, p.id",
 };
 
 export function searchSql(query: ProductQuery): SearchSql {
@@ -18,22 +18,44 @@ export function searchSql(query: ProductQuery): SearchSql {
   const toSql = (conditions: readonly Condition[]): string[] =>
     conditions.filter(([value]) => value !== undefined).map(([value, render]) => render(addValue(value)));
 
-  const product = ["p.state = 'published'", ...toSql(productConditions(query))];
-  const variant = ["v.product_id = p.id", "v.active", "v.placeable", ...toSql(variantConditions(query))];
+  const asked = toSql(variantConditions(query));
+  const option = ["v.product_id = p.id", "v.active", "v.placeable", ...asked].join(" AND ");
   const words = query.search === undefined ? null : `websearch_to_tsquery('english', ${addValue(query.search)})`;
-  const matches = words === null ? product : [...product, `p.search @@ ${words}`];
-  const rank = words === null ? "0" : `ts_rank(p.search, ${words})`;
-  const from = `FROM products p JOIN LATERAL (
-      SELECT array_agg(v.id ORDER BY v.position) AS ids, min(v.price_cents) AS min_price, max(v.price_cents) AS max_price
-      FROM product_variants v WHERE ${variant.join(" AND ")}
-    ) m ON m.ids IS NOT NULL WHERE ${matches.join(" AND ")}`;
+  const product = ["p.state = 'published'", ...toSql(productConditions(query)), ...matching(words)].join(" AND ");
+  const checkEachProduct = isNarrow(query) ? " OFFSET 0" : "";
+  const withOption = ` AND EXISTS (SELECT 1 FROM product_variants v WHERE ${option}${checkEachProduct})`;
+  const candidates = `products p WHERE ${product}${asked.length === 0 ? "" : withOption}`;
   const countValues = [...values];
+
+  const order = ORDER[query.sort];
+  const sortValue = sortValues(option, words)[query.sort];
   const paging = `LIMIT ${addValue(query.limit)} OFFSET ${addValue(query.offset)}`;
   return {
-    count: `SELECT count(*)::int AS total ${from}`,
+    count: `SELECT count(*)::int AS total FROM ${candidates}`,
     countValues,
-    page: `SELECT p.id, p.source_id, p.state, p.published, p.first_seen_at, p.updated_at, m.ids, ${rank} AS rank ${from} ORDER BY ${ORDER[query.sort]} ${paging}`,
+    page: `SELECT p.id, p.source_id, p.state, p.published, p.first_seen_at, p.updated_at,
+        (SELECT array_agg(v.id ORDER BY v.position) FROM product_variants v WHERE ${option}) AS ids
+      FROM (SELECT p.id, ${sortValue} AS sort_value FROM ${candidates} ORDER BY ${order} ${paging}) page
+      JOIN products p ON p.id = page.id ORDER BY ${order}`,
     pageValues: values,
+  };
+}
+
+function isNarrow({ categories, sources, search }: ProductQuery): boolean {
+  return categories !== undefined || sources !== undefined || search !== undefined;
+}
+
+function matching(words: string | null): string[] {
+  return words === null ? [] : [`p.search @@ ${words}`];
+}
+
+function sortValues(option: string, words: string | null): Record<SortOrder, string> {
+  return {
+    relevance: words === null ? "0" : `ts_rank(p.search, ${words})`,
+    newest: "p.first_seen_at",
+    price_asc: `(SELECT min(v.price_cents) FROM product_variants v WHERE ${option})`,
+    price_desc: `(SELECT max(v.price_cents) FROM product_variants v WHERE ${option})`,
+    name: "lower(p.title)",
   };
 }
 

@@ -1,4 +1,4 @@
-import { boundsOf, isInside } from "./geometry.ts";
+import { boundsOf, crossingsAt, isBetweenCrossings } from "./geometry.ts";
 import type { Spot } from "./geometry.ts";
 import type { Plan, Room, Wall } from "./model.ts";
 import { distanceToWall } from "./walls.ts";
@@ -7,23 +7,21 @@ export type Slab = { x: number; z: number; width: number; depth: number };
 
 type Grid = { left: number; top: number; columns: number; rows: number };
 type Cell = { column: number; row: number };
-type IsCovered = (cell: Cell) => boolean;
+type Run = { from: number; to: number };
 
 const CELL = 0.1;
 const PADDING_CELLS = 5;
 
 export function findRoof(plan: Plan): Slab[] {
   const grid = makeGrid(plan);
-  const outside = floodFromCorner(grid, markWalls(grid, plan.walls));
-  const outdoorRooms = plan.rooms.filter(({ kind }) => kind === "outdoor");
-  const indoorRooms = plan.rooms.filter(({ kind }) => kind !== "outdoor");
-  return mergeIntoSlabs(grid, (cell) => {
-    const center = centerOf(grid, cell);
-    if (isInAnyRoom(center, outdoorRooms)) {
-      return false;
-    }
-    return isInAnyRoom(center, indoorRooms) || isWellInside(grid, outside, cell);
-  });
+  const covered = findEnclosed(grid, markWalls(grid, plan.walls));
+  for (const room of plan.rooms.filter(({ kind }) => kind !== "outdoor")) {
+    fillRoom(grid, covered, room, 1);
+  }
+  for (const room of plan.rooms.filter(({ kind }) => kind === "outdoor")) {
+    fillRoom(grid, covered, room, 0);
+  }
+  return mergeIntoSlabs(grid, covered);
 }
 
 export function isUnderRoof({ x, z }: Spot, roof: Slab[]): boolean {
@@ -46,25 +44,23 @@ function centerOf(grid: Grid, { column, row }: Cell): Spot {
   return { x: grid.left + (column + 0.5) * CELL, z: grid.top + (row + 0.5) * CELL };
 }
 
-function isInAnyRoom(spot: Spot, rooms: Room[]): boolean {
-  return rooms.some(({ corners }) => isInside(spot, corners));
+function fillRoom(grid: Grid, cells: Uint8Array, { corners }: Room, value: 0 | 1): void {
+  const bounds = boundsOf(corners);
+  const lastRow = Math.min(grid.rows - 1, Math.ceil((bounds.bottom - grid.top) / CELL));
+  const lastColumn = Math.min(grid.columns - 1, Math.ceil((bounds.right - grid.left) / CELL));
+  const firstColumn = Math.max(0, Math.floor((bounds.left - grid.left) / CELL) - 1);
+  for (let row = Math.max(0, Math.floor((bounds.top - grid.top) / CELL) - 1); row <= lastRow; row++) {
+    const crossings = crossingsAt(grid.top + (row + 0.5) * CELL, corners);
+    for (let column = firstColumn; column <= lastColumn; column++) {
+      if (isBetweenCrossings(grid.left + (column + 0.5) * CELL, crossings)) {
+        cells[row * grid.columns + column] = value;
+      }
+    }
+  }
 }
 
 function isOnGrid({ columns, rows }: Grid, { column, row }: Cell): boolean {
   return row >= 0 && column >= 0 && row < rows && column < columns;
-}
-
-function isWellInside(grid: Grid, outside: Uint8Array, { column, row }: Cell): boolean {
-  const cellAndNeighbours = [
-    { column, row },
-    { column: column - 1, row },
-    { column: column + 1, row },
-    { column, row: row - 1 },
-    { column, row: row + 1 },
-  ];
-  return cellAndNeighbours.every(
-    (cell) => isOnGrid(grid, cell) && outside[cell.row * grid.columns + cell.column] === 0,
-  );
 }
 
 function markWalls(grid: Grid, walls: Wall[]): Uint8Array {
@@ -95,39 +91,30 @@ function cellsAround(grid: Grid, wall: Wall, reach: number): Cell[] {
   return cells.filter((cell) => isOnGrid(grid, cell));
 }
 
-function floodFromCorner(grid: Grid, solid: Uint8Array): Uint8Array {
-  const outside = new Uint8Array(solid.length);
-  outside[0] = 1;
-  const queue = [0];
-  for (let cell = queue.pop(); cell !== undefined; cell = queue.pop()) {
-    for (const next of neighboursOf(grid, cell)) {
-      if (outside[next] === 0 && solid[next] === 0) {
-        outside[next] = 1;
-        queue.push(next);
+function findEnclosed({ columns }: Grid, solid: Uint8Array): Uint8Array {
+  const enclosed = new Uint8Array(solid.length).fill(1);
+  const isReached = new Uint8Array(solid.length);
+  const outside = [0];
+  isReached[0] = 1;
+  for (const cell of outside) {
+    enclosed[cell] = 0;
+    for (const next of [cell - columns, cell - 1, cell + 1, cell + columns]) {
+      enclosed[next] = 0;
+      if (isReached[next] === 0 && solid[next] === 0) {
+        isReached[next] = 1;
+        outside.push(next);
       }
     }
   }
-  return outside;
+  return enclosed;
 }
 
-function neighboursOf({ columns, rows }: Grid, cell: number): number[] {
-  const column = cell % columns;
-  const neighbours = [cell - columns, cell + columns];
-  if (column > 0) {
-    neighbours.push(cell - 1);
-  }
-  if (column < columns - 1) {
-    neighbours.push(cell + 1);
-  }
-  return neighbours.filter((next) => next >= 0 && next < columns * rows);
-}
-
-function mergeIntoSlabs(grid: Grid, isCovered: IsCovered): Slab[] {
+function mergeIntoSlabs(grid: Grid, covered: Uint8Array): Slab[] {
   const slabs: Slab[] = [];
   let slabsAbove = new Map<string, Slab>();
   for (let row = 0; row < grid.rows; row++) {
     const slabsHere = new Map<string, Slab>();
-    for (const { from, to } of coveredRuns(grid, row, isCovered)) {
+    for (const { from, to } of coveredRuns(covered.subarray(row * grid.columns, (row + 1) * grid.columns))) {
       const key = `${from}-${to}`;
       const above = slabsAbove.get(key);
       const slab = above ?? {
@@ -147,17 +134,14 @@ function mergeIntoSlabs(grid: Grid, isCovered: IsCovered): Slab[] {
   return slabs;
 }
 
-function coveredRuns(grid: Grid, row: number, isCovered: IsCovered): { from: number; to: number }[] {
-  const runs: { from: number; to: number }[] = [];
-  let from: number | null = null;
-  for (let column = 0; column <= grid.columns; column++) {
-    const covered = column < grid.columns && isCovered({ column, row });
-    if (covered) {
-      from ??= column;
-    } else if (from !== null) {
-      runs.push({ from, to: column });
-      from = null;
-    }
+function coveredRuns(cells: Uint8Array): Run[] {
+  const runs: Run[] = [];
+  let from = cells.indexOf(1);
+  while (from !== -1) {
+    const end = cells.indexOf(0, from);
+    const to = end === -1 ? cells.length : end;
+    runs.push({ from, to });
+    from = cells.indexOf(1, to);
   }
   return runs;
 }

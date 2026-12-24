@@ -45,17 +45,20 @@ export function placesOnOpenFloor(layout: Layout, room: Room, type: FurnitureTyp
   }
   const square = Math.atan2(longest.inward.x, longest.inward.z);
   const [straight = [], turned = []] = [square, square + Math.PI / 2].map((angle) =>
-    gridOfPieces(room, type, angle).filter((piece) => layout.fits(piece, room) && hasSpaceAround(layout, piece, space)),
+    gridOfPieces(room, type, angle).filter(
+      (piece) => hasSpaceAround(layout, room, piece, space) && layout.fits(piece, room),
+    ),
   );
   return turned.length > straight.length ? turned : straight;
 }
 
 function gridOfPieces({ corners }: Room, type: FurnitureType, angle: number): Piece[] {
   const { left, right, top, bottom } = boundsOf(corners);
-  return evenSteps(left, right).flatMap((x) => evenSteps(top, bottom).map((z) => pose(type, { x, z }, angle)));
+  const down = evenSteps(top, bottom);
+  return evenSteps(left, right).flatMap((x) => down.map((z) => pose(type, { x, z }, angle)));
 }
 
-function hasSpaceAround(layout: Layout, piece: Piece, space: number): boolean {
+function hasSpaceAround(layout: Layout, room: Room, piece: Piece, space: number): boolean {
   const box = footprint(piece);
-  return layout.isFree({ ...box, width: box.width + space * 2, depth: box.depth + space * 2 });
+  return layout.isFree({ ...box, width: box.width + space * 2, depth: box.depth + space * 2 }, room);
 }
