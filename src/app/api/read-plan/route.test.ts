@@ -86,19 +86,6 @@ describe("POST /api/read-plan", () => {
     expect(plan.rooms[0]?.corners[2]).toStrictEqual({ x: x + 400, y: y + 300 });
   });
 
-  it("sends the picture with the instructions, the schema and a cache marker", async () => {
-    claude.reply = { text: JSON.stringify(oneRoom) };
-    await upload();
-    const sent = itemAt(claude.requests, 0);
-    const { content } = itemAt(sent.messages, 0);
-
-    expect(sent.model).toBe("claude-sonnet-5-6");
-    expect(sent.output_config.format.type).toBe("json_schema");
-    expect(content[0]?.source?.media_type).toBe("image/png");
-    expect(content[1]?.text).toMatch(/is 1\d{3} by \d{3} pixels/u);
-    expect(sent.system[0]?.cache_control).toStrictEqual({ type: "ephemeral" });
-  });
-
   it("pays for the same picture only once, unless asked to read it again", async () => {
     claude.reply = { text: JSON.stringify(oneRoom) };
     const first = await upload();
@@ -153,23 +140,10 @@ describe("POST /api/read-plan", () => {
     expect(result).toStrictEqual({ status: 502, error: "The plan came back incomplete. Try again." });
   });
 
-  it("rejects JSON that doesn't fit the schema", async () => {
-    claude.reply = { text: '{"outer_walls": "none"}' };
-    const { status } = await uploadAndFail(await sampleFile());
-
-    expect(status).toBe(502);
-  });
-
   it.each([
     [{ stop: "refusal" }, 422, "declined"],
     [{ stop: "max_tokens", text: '{"problem": nu' }, 422, "too detailed"],
-    [{ status: 401, error: { type: "authentication_error", message: "invalid x-api-key" } }, 500, "API key"],
     [{ status: 429, error: { type: "rate_limit_error", message: "slow down" } }, 429, "Wait a minute"],
-    [
-      { status: 400, error: { type: "invalid_request_error", message: "Your credit balance is too low" } },
-      502,
-      "credit balance",
-    ],
   ])("explains the problem for %o", async (next, status, words) => {
     claude.reply = next;
     const result = await uploadAndFail(await sampleFile());

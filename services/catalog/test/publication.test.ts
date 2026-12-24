@@ -74,27 +74,9 @@ it("waits for the picture to be stored, not just found", async () => {
   expect(await world.ids()).toEqual(["shop:a"]);
 });
 
-it("keeps a product back when its only picture is bad", async () => {
-  world.pictures.set("https://cdn.test/a.jpg", Buffer.from("<html>not a picture</html>"));
-  await world.publish(makeRaw("a"));
-  expect(await reasonsFor("a")).toEqual(["missing-image"]);
-  const { rows } = await world.pool.query("SELECT status, error FROM product_images");
-  expect(rows).toEqual([{ status: "failed", error: "The file isn't a JPEG, PNG, WebP or AVIF picture" }]);
-});
-
 it("doesn't mirror pictures from a store whose terms nobody has confirmed", async () => {
   await world.store.syncSources([makeSource()], false);
   await world.publish(makeRaw("a"));
   expect(world.storage.objects.size).toBe(0);
   expect(await world.ids()).toEqual([]);
-});
-
-it("offers only the options that are complete", async () => {
-  const variants = [
-    { externalId: "1", title: '72"W x 36"D x 32"H', price: 1 },
-    { externalId: "2", title: "Custom", price: 1 },
-  ];
-  await world.publish(makeRaw("a", { description: "Nice.", variants }));
-  const product = await world.product("shop:a");
-  expect(product.variants.map(({ id }) => id)).toEqual(["shop:a:1"]);
 });

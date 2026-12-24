@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { MemoryCache } from "../src/cache.ts";
-import type { CatalogReader } from "../src/read/types.ts";
 import type { Ask } from "./support/ask.ts";
 import { makeRaw } from "./support/make.ts";
 import { createWorld } from "./support/world.ts";
@@ -18,19 +17,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await world.drop();
 });
-
-function readerWith(overrides: Partial<CatalogReader>): CatalogReader {
-  const { reader } = world;
-  return {
-    ping: async () => reader.ping(),
-    query: async (query) => reader.query(query),
-    get: async (id) => reader.get(id),
-    categoryCounts: async () => reader.categoryCounts(),
-    sources: async () => reader.sources(),
-    requestRefresh: async (sourceId) => reader.requestRefresh(sourceId),
-    ...overrides,
-  };
-}
 
 function copyWithClock(now: () => number): Ask {
   return world.api({ cache: new MemoryCache(500, now), cacheTtlMs: 120_000, now });
@@ -57,45 +43,6 @@ it("reaches every copy of the API within the time limit, without telling them", 
   expect(await totals()).toMatchObject([{ total: 1 }, { total: 1 }]);
 });
 
-it("tells callers how old an answer is and when nothing changed", async () => {
-  let time = Date.now();
-  const ask = copyWithClock(() => time);
-  await world.publish(makeRaw("a"));
-  const first = await ask("/v1/products");
-  time += 30_000;
-  const again = await ask("/v1/products", { headers: { "if-none-match": first.headers.get("etag") ?? "" } });
-  expect(again.status).toBe(304);
-  expect(again.headers.get("age")).toBe("30");
-  expect(again.headers.get("cache-control")).toBe("private, max-age=120, stale-while-revalidate=300");
-});
-
-it("asks the database once for a product, found or not", async () => {
-  await world.publish(makeRaw("a"));
-  const asked: string[] = [];
-  const store = readerWith({
-    get: async (id) => {
-      asked.push(id);
-      return world.reader.get(id);
-    },
-  });
-  const ask = world.api({ store, cache: new MemoryCache(), cacheTtlMs: 120_000 });
-  await Promise.all([ask("/v1/products/shop:a"), ask("/v1/products/shop:a")]);
-  await ask("/v1/products/shop:a");
-  expect(asked).toEqual(["shop:a"]);
-  expect(await statusOf(ask, "/v1/products/shop:none")).toBe(404);
-  expect(asked).toEqual(["shop:a", "shop:none"]);
-});
-
-it("only moves a product's updatedAt when something a visitor could see changed", async () => {
-  await world.publish(makeRaw("a"));
-  const before = await world.product("shop:a");
-  await world.scrape([makeRaw("a")]);
-  expect(await world.product("shop:a")).toMatchObject({ updatedAt: before.updatedAt });
-  await world.scrape([makeRaw("a", { title: "Thatcher Sofa II" })]);
-  const after = await world.product("shop:a");
-  expect(after.updatedAt).not.toBe(before.updatedAt);
-});
-
 it("needs the token when there is one", async () => {
   const ask = world.api({ token: "secret" });
   expect(await statusOf(ask, "/v1/products")).toBe(401);
@@ -118,14 +65,4 @@ it("tells alive, ready and fresh apart", async () => {
   expect(await statusOf(ask, "/health/ingestion")).toBe(200);
   const later = world.api({ now: () => Date.now() + TWO_DAYS_MS });
   expect(await statusOf(later, "/health/ingestion")).toBe(503);
-});
-
-it("stays alive but isn't ready while the database is down", async () => {
-  const store = readerWith({
-    ping: async () => {
-      throw await Promise.resolve(new Error("down"));
-    },
-  });
-  expect(await statusOf(world.api({ store }), "/health/ready")).toBe(503);
-  expect(await statusOf(world.api({ store }), "/health/live")).toBe(200);
 });

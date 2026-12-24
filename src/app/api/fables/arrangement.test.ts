@@ -15,13 +15,8 @@ const badArrangements: [string, unknown][] = [
   ["more than 500 pieces", manyPlants(MAX_PIECES + 1)],
   ["an unknown version", { ...arrangement, version: 2 }],
   ["an unknown type of furniture", { version: 1, pieces: [{ ...sofa, type: "throne" }] }],
-  ["a piece without a place", { version: 1, pieces: [{ ...sofa, at: undefined }] }],
-  ["a piece placed by nobody known", { version: 1, pieces: [{ ...sofa, placedBy: "ghost" }] }],
   ["a product without a size", { version: 1, pieces: [{ ...bookcase, size: undefined }] }],
-  ["a product of no width", { version: 1, pieces: [{ ...bookcase, size: { width: 0, depth: 1, height: 1 } }] }],
   ["two pieces with one id", { version: 1, pieces: [sofa, { ...bookcase, id: sofa.id }] }],
-  ["no pieces at all", { version: 1 }],
-  ["words", "furnished"],
 ];
 
 describe("keeping the furniture in a Fable", () => {

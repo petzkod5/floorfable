@@ -11,6 +11,16 @@ Run `npm run lint` and `npm run typecheck` before you finish. CI runs both, and 
 
 `npm run lint:fix` fixes what it can.
 
+## Tests
+
+Write few tests. Most changes need none, and a change that adds more test code than product code is almost always wrong. Don't add tests unasked just to show that something works: run it instead.
+
+- **Test what would hurt and go unnoticed.** That means signing in and who may see what, saved data, anything that spends money on Claude, reading input from outside (plans, uploads, store pages), and the geometry that decides walls, doors, walking and furniture. A bug that got through once also earns a test.
+- **Leave the rest untested.** No tests for how things look or feel (colours, textures, shaders, light, easing, camera moves), for constants and settings, for what a type or a library already guarantees, or for whether a file exists. Don't test a helper that a test of its caller already covers.
+- **One test for each behaviour.** Go through the public function or the route, not the steps inside. Before adding a test, look for one to extend.
+- **Don't multiply cases.** Use `it.each` only when each row takes a different path through the code, with about five rows at most. Never cross two lists, or repeat a check for every home, room or piece of furniture: use one test that collects what failed.
+- **Delete freely.** When a test breaks because the code changed and not because something is wrong, remove it or fold it into another. Never add a test for coverage.
+
 ## Pull requests
 
 The title must be a conventional commit, such as `feat: join floors with stairs` or `fix(sky): keep the sun in place`. It becomes the commit on `main`, and release-please works out the next version from it. Don't edit `CHANGELOG.md`, `.release-please-manifest.json` or the version in `package.json` by hand.

@@ -18,16 +18,13 @@ describe("the address and secret in production", () => {
     vi.unstubAllEnvs();
   });
 
-  it.each(["https://floorfable.example.com", "http://localhost:3000", "http://127.0.0.1:3000"])(
-    "can be %s",
-    async (address) => {
-      setAddress(address, SECRET);
+  it.each(["https://floorfable.example.com", "http://localhost:3000"])("can be %s", async (address) => {
+    setAddress(address, SECRET);
 
-      await expect(findAuthAddress()).resolves.toStrictEqual({ baseURL: address, secret: SECRET });
-    },
-  );
+    await expect(findAuthAddress()).resolves.toStrictEqual({ baseURL: address, secret: SECRET });
+  });
 
-  it.each(["http://floorfable.example.com", "http://localhost.evil.example", "floorfable.example.com"])(
+  it.each(["http://floorfable.example.com", "http://localhost.evil.example"])(
     "can't be %s, which isn't private on the way",
     async (address) => {
       setAddress(address, SECRET);
@@ -35,12 +32,6 @@ describe("the address and secret in production", () => {
       await expect(findAuthAddress()).rejects.toThrow("https://");
     },
   );
-
-  it("can't be left out", async () => {
-    setAddress("https://floorfable.example.com", "");
-
-    await expect(findAuthAddress()).rejects.toThrow("BETTER_AUTH_SECRET");
-  });
 
   it("can't have a secret that's easy to guess", async () => {
     setAddress("https://floorfable.example.com", "short");

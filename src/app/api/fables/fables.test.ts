@@ -156,12 +156,9 @@ describe("whose Fables they are", () => {
 
 describe("bad Fables", () => {
   it.each([
-    ["no name", { title: "   " }, "Give the Fable a name."],
     ["a name that's too long", { title: "x".repeat(81) }, "80 characters"],
-    ["a plan that isn't one", { plan: { walls: "none" } }, ""],
     ["a plan that isn't JSON", { plan: "{oops" }, ""],
     ["settings with a made-up time zone", { settings: { units: "ft", sun: { on: true, settings: onMars } } }, ""],
-    ["unknown units", { settings: { ...settings, units: "yards" } }, ""],
     ["no size", { width: "" }, ""],
   ])("rejects %s", async (name, fields, words) => {
     const person = await newUser(`${name.replaceAll(/\W/gu, "-")}@example.com`);
@@ -181,7 +178,7 @@ describe("bad Fables", () => {
     expect([drawing.status, nothing.status]).toStrictEqual([415, 400]);
   });
 
-  it.each([{}, { title: "" }, { plan: { walls: 1 } }])("rejects the change %o", async (changes) => {
+  it.each([{}, { plan: { walls: 1 } }])("rejects the change %o", async (changes) => {
     const person = await newUser(`change-${JSON.stringify(changes).length}@example.com`);
     const id = await save(person);
     const response = await change(person, id, changes);

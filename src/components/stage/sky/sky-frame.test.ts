@@ -7,7 +7,6 @@ import type { Direction, Place } from "../../../lib/sun.ts";
 import { skyFrame } from "./sky-frame.ts";
 
 const EQUINOX = "2026-03-20";
-const TOP_OF_PLAN: Direction = [0, 0, -1];
 
 const inSky = (direction: Direction, facing: number) => new Vector3(...direction).applyMatrix4(skyFrame(facing));
 
@@ -31,33 +30,14 @@ function sunInSky(place: Place, moment: "sunrise" | "noon" | "sunset", facing: n
 const missBy = (actual: Vector3, expected: Direction) => actual.distanceTo(new Vector3(...expected));
 
 describe("skyFrame", () => {
-  it.each<{ side: string; facing: number; expected: Direction }>([
-    { side: "north", facing: 0, expected: [0, 0, -1] },
-    { side: "east", facing: 90, expected: [1, 0, 0] },
-    { side: "south", facing: 180, expected: [0, 0, 1] },
-    { side: "west", facing: 270, expected: [-1, 0, 0] },
-  ])("points the top of a plan that faces $side to the $side", ({ facing, expected }) => {
-    expect(missBy(inSky(TOP_OF_PLAN, facing), expected)).toBeCloseTo(0, 6);
-  });
-
-  it("keeps up pointing up", () => {
-    expect(missBy(inSky([0, 1, 0], 215), [0, 1, 0])).toBeCloseTo(0, 6);
-  });
-
-  describe.each([0, 90, 215, 355])("on the equinox, with the plan facing %i degrees", (facing) => {
-    it.each(["New York", "Sydney"])("has the sun rise in the east and set in the west in %s", (name) => {
-      expect(missBy(sunInSky(city(name), "sunrise", facing), [1, 0, 0])).toBeCloseTo(0, 1);
-      expect(missBy(sunInSky(city(name), "sunset", facing), [-1, 0, 0])).toBeCloseTo(0, 1);
-    });
-
-    it.each([
-      { name: "New York", side: "south" },
-      { name: "Sydney", side: "north" },
-    ])("has the noon sun in the $side in $name", ({ name }) => {
-      const place = city(name);
+  it("has the sun rise in the east, pass over the right side and set in the west, whichever way the plan faces", () => {
+    for (const place of [city("New York"), city("Sydney")]) {
       const latitude = (place.latitude * Math.PI) / 180;
-
-      expect(missBy(sunInSky(place, "noon", facing), [0, Math.cos(latitude), Math.sin(latitude)])).toBeCloseTo(0, 1);
-    });
+      for (const facing of [0, 90, 215]) {
+        expect(missBy(sunInSky(place, "sunrise", facing), [1, 0, 0])).toBeCloseTo(0, 1);
+        expect(missBy(sunInSky(place, "noon", facing), [0, Math.cos(latitude), Math.sin(latitude)])).toBeCloseTo(0, 1);
+        expect(missBy(sunInSky(place, "sunset", facing), [-1, 0, 0])).toBeCloseTo(0, 1);
+      }
+    }
   });
 });

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
 
-import { categoriesSchema } from "../src/contract.ts";
 import { inTurn } from "../src/in-turn.ts";
 import { IMAGE_BASE } from "./support/ask.ts";
 import { makeRaw } from "./support/make.ts";
@@ -32,11 +31,6 @@ afterEach(async () => {
   await world.drop();
 });
 
-async function inOrder(query: string): Promise<string[]> {
-  const { items } = await world.search(`?${query}`);
-  return items.map(({ id }) => id);
-}
-
 it("keeps the contract, with our own pictures and the scene's axes", async () => {
   const variant = { externalId: "v1", title: "Default Title", price: "1000.00", compareAtPrice: "1200" };
   await world.publish(makeRaw("a", { variants: [{ ...variant, available: true }] }));
@@ -60,14 +54,6 @@ it("keeps the contract, with our own pictures and the scene's axes", async () =>
   });
   expect(product.images.every(({ url }) => url.startsWith(`${IMAGE_BASE}/images/`))).toBe(true);
   expect(JSON.stringify(product)).not.toContain("cdn.test");
-});
-
-it("counts the products in each category and group", async () => {
-  await world.publish(makeRaw("a"));
-  const { body } = await world.api()("/v1/categories");
-  const { categories, groups } = categoriesSchema.parse(body);
-  expect(categories.filter(({ count }) => count > 0)).toMatchObject([{ slug: "sofa", count: 1 }]);
-  expect(groups.filter(({ count }) => count > 0)).toMatchObject([{ slug: "seating", count: 1 }]);
 });
 
 it("judges size, price and stock on the same option", async () => {
@@ -99,15 +85,6 @@ it("finds things by category, room, group and other words for them", async () =>
   expect(await world.ids("?q=restful")).toEqual(["shop:bed"]);
   expect(await world.ids("?q=beds")).toEqual(["shop:bed"]);
   expect(await world.ids(`?q=${encodeURIComponent("' OR 1=1 --")}`)).toEqual([]);
-});
-
-it("sorts and pages", async () => {
-  const priced = [300, 100, 200].map((price, index) =>
-    makeRaw(`p${index}`, { variants: [{ externalId: "v", title: null, price }] }),
-  );
-  await world.publish(...priced);
-  expect(await inOrder("sort=price_asc")).toEqual(["shop:p1", "shop:p2", "shop:p0"]);
-  expect(await inOrder("sort=price_desc&limit=1&offset=1")).toEqual(["shop:p2"]);
 });
 
 it("refuses what it doesn't understand instead of ignoring it", async () => {

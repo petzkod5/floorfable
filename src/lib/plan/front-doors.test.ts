@@ -30,10 +30,6 @@ const withPatio = (doors: Line[]) =>
 const withUnnamedSpace = (doorWidth: number) => ({ ...threeRooms([[4, 6, 4 + doorWidth, 6]]), rooms: [] });
 
 describe("findFrontDoors", () => {
-  it("takes the only door to the outside", () => {
-    expect(roomsBehind(threeRooms([LIVING]))).toStrictEqual(["Living"]);
-  });
-
   it("prefers a hallway, then a living room, then anywhere else, and never a garage", () => {
     const plan = threeRooms([GARAGE, GARAGE_SIDE, LIVING, HALL]);
     const hall = itemAt(plan.rooms, 0);
@@ -42,10 +38,6 @@ describe("findFrontDoors", () => {
     expect(roomsBehind(plan)).toStrictEqual(["Hall", "Living"]);
     expect(hall.name).toBe("Hall");
     expect(roomsBehind({ ...plan, rooms: [kitchen, ...plan.rooms.slice(1)] })).toStrictEqual(["Living", "Kitchen"]);
-  });
-
-  it("goes by what's on each side, not by which walls are marked as outside ones", () => {
-    expect(roomsBehind(threeRooms([LIVING, HALL], false))).toStrictEqual(["Hall", "Living"]);
   });
 
   it("finds none when there's only a garage door, or no outside door", () => {

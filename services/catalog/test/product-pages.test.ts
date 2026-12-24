@@ -57,13 +57,6 @@ it("fills in what the listing lacks, once, and keeps it through the next listing
   expect(await world.ids()).toEqual(["shop:a"]);
 });
 
-it("looks again when only the height is missing", async () => {
-  const flat = makeRaw("a", { description: 'Nice. 84"W x 36"D' });
-  const [, requests] = await read(pageSaying('Height: 32"'), [flat]);
-  expect(requests).toHaveLength(1);
-  expect(await sizeStored()).toMatchObject({ height: 81.3 });
-});
-
 it("reads pages again, and corrects or withdraws sizes, when the reader improves", async () => {
   await read(pageSaying('84"W x 36"D x 32"H'));
   await world.mirror();

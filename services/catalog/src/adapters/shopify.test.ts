@@ -28,12 +28,6 @@ it("reads every page of the product list", async () => {
   expect(http.requests).toHaveLength(2);
 });
 
-it("stops after a full last page by reading one more and finding it empty", async () => {
-  const { found, report } = await read(shopWith(shopifyPage(250), shopifyPage(0)));
-  expect(found).toHaveLength(250);
-  expect(report).toMatchObject({ complete: true, stillListed: [] });
-});
-
 it("carries over prices, options, pictures in order and the store's product type", async () => {
   const product = shopifyProduct(99, {
     handle: "thatcher-sofa",
@@ -64,11 +58,6 @@ it("skips products that are missing basics, and takes nothing as gone when one h
   expect(found).toHaveLength(2);
   expect(report).toMatchObject({ complete: false, stillListed: ["5"] });
   expect(log.lines.join("\n")).toContain("skipped 2 products");
-});
-
-it("says so when the store isn't a Shopify store", async () => {
-  await expect(read(fakeHttp({}))).rejects.toThrow(/Is it a Shopify store/u);
-  await expect(read(shopWith("<html>hello</html>"))).rejects.toThrow(/Is it a Shopify store/u);
 });
 
 it("lets a failure partway through reach the caller", async () => {

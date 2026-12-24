@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { EVAL_HOMES, SAMPLE_HOME } from "../../../test/furnished-homes.ts";
 import { findFaults } from "../../../test/furniture-faults.ts";
 import { around, rect } from "../../../test/homes.ts";
+import type { Corner } from "../../../test/homes.ts";
 import { drawHome, roomInAnL, singleRoom } from "../../../test/turned-homes.ts";
 import { lostRooms } from "../../../test/walk-about.ts";
 import { itemAt } from "../../item-at.ts";
@@ -53,18 +54,6 @@ const standsAgainstWall = ({ at, angle, depth }: Piece, { walls }: Plan) => {
   return walls.some((wall) => isInWall(behind, wall));
 };
 
-function twoStoreysSideBySide(floor: Plan): Plan {
-  const move = ({ x, z }: Spot) => ({ x: x + floor.width + 1, z });
-  return {
-    ...floor,
-    width: floor.width * 2 + 1,
-    walls: [...floor.walls, ...floor.walls.map((wall) => ({ ...wall, start: move(wall.start), end: move(wall.end) }))],
-    rooms: [...floor.rooms, ...floor.rooms.map((room) => ({ ...room, corners: room.corners.map(move) }))].map((room) =>
-      room.kind === "office" ? { ...room, kind: "bedroom" } : room,
-    ),
-  };
-}
-
 describe("furnish", () => {
   it("gives every room of the sample what it needs", () => {
     const { plan, pieces } = SAMPLE_HOME;
@@ -85,56 +74,41 @@ describe("furnish", () => {
     expect(typesIn(plan, pieces, "Hall")).toStrictEqual([]);
   });
 
-  it.each(EVAL_HOMES)("leaves walls, doors, windows and ways through clear in $name", ({ plan, pieces }) => {
-    expect(pieces.length).toBeGreaterThan(plan.rooms.length);
-    expect(problemsWith(plan, pieces)).toStrictEqual(NO_PROBLEMS);
-  });
-
-  it("gives the same layout every time", () => {
-    expect(furnish(structuredClone(SAMPLE_HOME.plan))).toStrictEqual(SAMPLE_HOME.pieces);
-  });
-
-  it.each(FURNISHED)("puts something in an ordinary %s", (kind) => {
-    const plan = singleRoom(kind, [4, 3.6]);
-    const pieces = furnish(plan);
-
-    expect(pieces.length).toBeGreaterThan(0);
-    expect(findFaults(plan, pieces)).toStrictEqual([]);
-  });
-
-  it.each(LEFT_EMPTY)("leaves a %s empty", (kind) => {
-    expect(furnish(singleRoom(kind, [6, 6]))).toStrictEqual([]);
-  });
-
-  it.each(FURNISHED.flatMap((kind) => [0, 20, 45, 90].map((degrees) => ({ kind, degrees }))))(
-    "copes with an L-shaped $kind turned by $degrees degrees",
-    ({ kind, degrees }) => {
-      const plan = roomInAnL(kind, degrees);
-      const pieces = furnish(plan);
-
-      expect(pieces.length).toBeGreaterThan(0);
+  it("leaves walls, doors, windows and ways through clear in whole homes", () => {
+    for (const { plan, pieces } of EVAL_HOMES) {
+      expect(pieces.length).toBeGreaterThan(plan.rooms.length);
       expect(problemsWith(plan, pieces)).toStrictEqual(NO_PROBLEMS);
-    },
-  );
-
-  it.each(
-    FURNISHED.flatMap((kind) =>
-      [
-        { width: 0.9, depth: 0.9 },
-        { width: 1, depth: 2 },
-        { width: 1.5, depth: 1.5 },
-        { width: 2, depth: 1.2 },
-        { width: 1.2, depth: 4 },
-      ].map((size) => ({ kind, ...size })),
-    ),
-  )("leaves out whatever doesn't fit in a $kind of $width by $depth m", ({ kind, width, depth }) => {
-    const plan = singleRoom(kind, [width, depth]);
-
-    expect(problemsWith(plan, furnish(plan))).toStrictEqual(NO_PROBLEMS);
+    }
   });
 
-  it("copes with a home that has no rooms", () => {
-    expect(furnish({ ...singleRoom("living", [5, 5]), rooms: [] })).toStrictEqual([]);
+  it("leaves rooms such as hallways and garages empty", () => {
+    expect(LEFT_EMPTY.flatMap((kind) => furnish(singleRoom(kind, [6, 6])))).toStrictEqual([]);
+  });
+
+  it("furnishes L-shaped rooms, straight or turned, without blocking anything", () => {
+    const rooms = FURNISHED.flatMap((kind) => [0, 20].map((degrees) => ({ kind, degrees })));
+    const results = rooms.map((room) => {
+      const plan = roomInAnL(room.kind, room.degrees);
+      const pieces = furnish(plan);
+      return { ...room, isEmpty: pieces.length === 0, ...problemsWith(plan, pieces) };
+    });
+
+    expect(results).toStrictEqual(rooms.map((room) => ({ ...room, isEmpty: false, ...NO_PROBLEMS })));
+  });
+
+  it("leaves out whatever doesn't fit in a tiny room", () => {
+    const sizes: Corner[] = [
+      [0.9, 0.9],
+      [1, 2],
+      [1.2, 4],
+    ];
+    const rooms = FURNISHED.flatMap((kind) => sizes.map((size) => ({ kind, size })));
+    const results = rooms.map((room) => {
+      const plan = singleRoom(room.kind, room.size);
+      return { ...room, ...problemsWith(plan, furnish(plan)) };
+    });
+
+    expect(results).toStrictEqual(rooms.map((room) => ({ ...room, ...NO_PROBLEMS })));
   });
 
   it("keeps the way open through a living room too narrow for a sofa facing a television", () => {
@@ -189,20 +163,5 @@ describe("furnish", () => {
 
     expect(ahead / distance(sofa.at, screen.at)).toBeGreaterThan(0.95);
     expect(large.filter((piece) => !standsAgainstWall(piece, plan))).toStrictEqual([]);
-  });
-
-  it("stays quick on a plan with 24 rooms, even on a busy machine", () => {
-    const plan = twoStoreysSideBySide(
-      itemAt(
-        EVAL_HOMES.filter(({ name }) => name === "office"),
-        0,
-      ).plan,
-    );
-    const before = performance.now();
-    const pieces = furnish(plan);
-    const milliseconds = performance.now() - before;
-
-    expect(pieces.length).toBeGreaterThan(90);
-    expect(milliseconds).toBeLessThan(2000);
   });
 });

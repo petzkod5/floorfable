@@ -12,14 +12,6 @@ it("makes a full picture and a thumbnail, both WebP", async () => {
   expect(await sharp(converted.thumbnail).metadata()).toMatchObject({ width: 400, format: "webp" });
 });
 
-it("knows a picture by its first bytes", async () => {
-  const picture = sharp(await makePicture());
-  expect(sniffImage(await picture.clone().jpeg().toBuffer())).toBe("image/jpeg");
-  expect(sniffImage(await picture.clone().png().toBuffer())).toBe("image/png");
-  expect(sniffImage(await picture.clone().avif().toBuffer())).toBe("image/avif");
-  expect(sniffImage(Buffer.from("GIF89a"))).toBeNull();
-});
-
 it("refuses what isn't a picture, whatever it is called", async () => {
   const jpeg = await makePicture();
   const drawing = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>');

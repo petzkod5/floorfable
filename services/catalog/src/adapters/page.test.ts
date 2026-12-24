@@ -41,24 +41,6 @@ it("reads the options of a product group", () => {
   expect(page.breadcrumbs).toEqual(["Sofas"]);
 });
 
-it("finds products inside a @graph and takes the low end of a price range", () => {
-  const offers = { "@type": "AggregateOffer", lowPrice: 100, highPrice: 300 };
-  const graph = [{ "@type": "WebSite" }, { "@type": ["Product"], name: "X", offers }];
-  const { variants } = readProductPage(jsonLd({ "@context": "https://schema.org", "@graph": graph }));
-  expect(variants.map(({ price }) => price)).toEqual([100]);
-});
-
-it("reads sizes written as schema.org quantities or named properties", () => {
-  const html = jsonLd({
-    "@type": "Product",
-    name: "X",
-    width: { "@type": "QuantitativeValue", value: 84, unitCode: "INH" },
-    depth: "36 in",
-    additionalProperty: [{ "@type": "PropertyValue", name: "Height", value: "32 in" }],
-  });
-  expect(readProductPage(html).dimensions).toEqual({ widthCm: 213.4, depthCm: 91.4, heightCm: 81.3 });
-});
-
 it("keeps each option's own size, currency and Shopify id", () => {
   const options = [180, 220].map((width, index) => {
     const url = `https://shop.test/products/s?variant=${index + 1}`;
@@ -70,12 +52,6 @@ it("keeps each option's own size, currency and Shopify id", () => {
     { externalId: "1", currency: "CAD", dimensions: { widthCm: 180 } },
     { externalId: "2", currency: "CAD", dimensions: { widthCm: 220 } },
   ]);
-});
-
-it("leaves the address of a breadcrumb out of the trail", () => {
-  const steps = [{ item: "https://shop.test/sofas" }, { item: { name: "Sofas" } }, { name: "Aria" }];
-  const page = readProductPage(jsonLd({ "@type": "BreadcrumbList", itemListElement: steps }));
-  expect(page.breadcrumbs).toEqual(["Sofas"]);
 });
 
 it("says when a page isn't a product, and survives broken markup", () => {

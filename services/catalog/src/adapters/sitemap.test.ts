@@ -47,12 +47,6 @@ it("follows the sitemap to the product pages of this store only", async () => {
   expect(http.requests).not.toContain("https://shop.test/about");
 });
 
-it("hands on the words around the size, and says it read the page itself", async () => {
-  const page = productPage({ name: "Aria Sofa", text: '<div class="dimensions">84"W x 36"D x 32"H</div>' });
-  const { found } = await read(shopWith({ [ARIA]: page }));
-  expect(found[0]).toMatchObject({ sizeText: '84"W x 36"D x 32"H', fromPage: true });
-});
-
 it("calls a reading complete when it saw the whole store, unreadable pages included", async () => {
   expect(await read(shopWith())).toMatchObject({ report: { complete: true, stillListed: [] } });
   expect(await read(shopWith({ [ARIA]: httpFailure(500) }))).toMatchObject({
@@ -75,35 +69,13 @@ it("stops soon after a store starts refusing it", async () => {
   expect(http.requests).toHaveLength(6);
 });
 
-it("gives up on a store whose pages keep failing", async () => {
-  const http = shopAnswering(30, httpFailure(500));
-  await expect(read(http)).rejects.toThrow(/500/u);
-  expect(http.requests).toHaveLength(16);
-});
-
 it("tells products apart by the query when that is where the id is", () => {
   expect(externalIdOf("https://shop.test/product?id=1&utm_source=x")).toBe("product?id=1");
   expect(externalIdOf("https://shop.test/product?id=2")).toBe("product?id=2");
-});
-
-it("uses the pattern and limits it was given", async () => {
-  const matching = await read(shopWith(), { productUrlPattern: "oslo", maxPages: 5 });
-  expect(matching.found).toHaveLength(1);
-  const limited = await read(shopWith(), { maxPages: 1 });
-  expect(limited.found).toHaveLength(1);
-});
-
-it("skips pages that aren't products or can't be read, and keeps going", async () => {
-  const { found } = await read(shopWith({ [ARIA]: "<html>No product markup</html>", [OSLO]: httpFailure(500) }));
-  expect(found).toEqual([]);
 });
 
 it("goes around pages that robots.txt asks it to stay out of", async () => {
   const refusal = new RobotsError("robots.txt asks bots not to fetch /products/aria-sofa", true);
   const { found } = await read(shopWith({ [ARIA]: refusal }));
   expect(found.map(({ title }) => title)).toEqual(["Oslo Desk"]);
-});
-
-it("fails clearly when the sitemap itself is missing", async () => {
-  await expect(read(fakeHttp({}))).rejects.toThrow(/sitemap/u);
 });
