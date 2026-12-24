@@ -1,0 +1,138 @@
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field span {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.field input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  color-scheme: dark;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.field input::placeholder {
+  color: rgb(243 244 245 / 0.56);
+}
+
+.field input:hover {
+  border-color: rgb(255 255 255 / 0.2);
+}
+
+.field input:focus-visible {
+  border-color: var(--focus);
+  background: rgb(255 255 255 / 0.09);
+  outline: 1px solid var(--focus);
+  outline-offset: 0;
+}
+
+.field input:autofill {
+  box-shadow: inset 0 0 0 50px #33363b;
+  -webkit-text-fill-color: var(--ink);
+}
+
+.forgot {
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.create {
+  color: var(--soft);
+  font-size: 14px;
+}
+
+.create a {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.main {
+  height: 42px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ink);
+  color: #1f2226;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+
+.main:hover {
+  background: #fff;
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--edge);
+}
+
+.services {
+  display: grid;
+  gap: 8px;
+}
+
+:is(.services[data-layout="row"], .services[data-layout="icons"]) {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.services button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 42px;
+  padding: 0 8px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.05);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+
+.services button:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+@media (max-width: 600px) {
+  .field input {
+    height: 46px;
+    font-size: 16px;
+  }
+
+  .main,
+  .services button {
+    height: 46px;
+  }
+}
