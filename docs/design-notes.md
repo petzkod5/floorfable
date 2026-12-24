@@ -177,7 +177,18 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Paint is saved by its place and whether that's a wall, frame or ceiling,** not by the number of its wall (`coats.ts`). Paint saved without a kind is on a wall. If a later version builds the plan differently, paint whose wall has moved is left out instead of landing on another wall.
 - **Each coat knows its floor** (`storey` in `coats.ts`), because rooms above each other share their places. Places are those of the floor's own plan, so paint stays put when another floor is added and the house lines up differently. Paint saved without a floor is on the main one.
 - **Only the floor you're on can be pointed at.** Pointing goes straight through floors, and would find the walls below your feet.
-- **Coats are kept in order,** so undoing takes off the last one. Only the coats that show are saved.
+- **The last coat on a spot is the one that shows,** and only the coats that show are saved.
+
+## Undoing a change
+
+- **A step keeps the floors, the roof and the paint from before and after it** (`src/components/studio/home-history.ts`), not how to reverse the change. A reading replaces all three at once, and this way nothing can be forgotten. What a step didn't change is shared, so it takes little memory. The house is built again when it's needed.
+- **The pictures of floors in the list stay in memory,** because an undone reading needs its own picture back. They're let go once no step needs them.
+- **Picking a floor that's already in the house only shows it.** It used to put the floor in again as first read, which wiped its paint.
+- **A Fable remembers which floors and roof it was saved with.** Undo can leave a home with fewer floors than the saved one, or without the roof you chose. Sending only the plan then would leave the old floors in the Fable, so everything is sent.
+- **Changing the roof leaves the floors as they are** (`changeRoofs`). Building them again would raise the walls again and look like a new home.
+- **Undo and Redo are only marked as disabled,** like the arrows of the floor stack, so undoing the last step doesn't lose the focus.
+- **Ctrl+Y also redoes,** because many people on Windows are used to it. Cmd+Y doesn't, because it opens the history in browsers on a Mac.
+- **Tips stay hidden while a message shows,** because they'd cover it.
 
 ## Choosing what to paint
 
@@ -338,7 +349,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The half-size depth is written as real depth,** which every graphics card can draw into. Not all of them can draw into a colour buffer precise enough to hold it.
 - **Ambient occlusion comes back at once when a slow machine stops moving.** Fading it in would draw a row of full frames after every step, which `FrameWatch` could take for a slow machine and drop the quality.
 - **Safari on iPhone and iPad can't hold the mouse at all** (`held-mouse.ts`), and calling `exitPointerLock` there throws. So it's only called while the mouse is held.
-- **The dock never takes more than two rows** (`--tools` and `--views` in `Dock.tsx`). Its buttons share the width that's left, so whatever stands above it can count on its height. The rules ask how wide the 3D view is, not the window, because the side panel takes some.
+- **The dock never takes more than two rows** (`--tools` and `--second-row` in `Dock.tsx`). Its buttons share the width that's left, so whatever stands above it can count on its height. The rules ask how wide the 3D view is, not the window, because the side panel takes some.
 - **The floor stack keeps room for Outside on a walk too** (`--slots` in `FloorStack.tsx`), so the bar of a floor stays in the same spot in every mode. The bars share the height that's left once the arrows have theirs, so eight floors fit on a phone.
 - **A floor's name shows by itself for two seconds after a change,** because a finger can't point, and the stairs and the keys don't either.
 - **An arrow at the end is only marked as disabled.** A button that is really disabled loses the focus, which would throw out someone who pressed it with the keyboard.

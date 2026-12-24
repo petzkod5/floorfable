@@ -4,9 +4,11 @@ import {
   FurnitureIcon,
   ModelIcon,
   PaintIcon,
+  RedoIcon,
   RoomsIcon,
   SettingsIcon,
   SunIcon,
+  UndoIcon,
   WalkIcon,
 } from "../../Icons.tsx";
 import type { Photo } from "../../stage/photo/use-photo.ts";
@@ -20,10 +22,18 @@ import type { FloorTools } from "./floor-tools.ts";
 import type { Tool } from "./tool.ts";
 import type { OpenPanel, PanelName } from "./use-open-panel.ts";
 
-type Parts = { homes: Homes; settings: ViewSettings; panel: OpenPanel; painting: Painting; photo: Photo };
+type Parts = {
+  homes: Homes;
+  settings: ViewSettings;
+  panel: OpenPanel;
+  painting: Painting;
+  photo: Photo;
+  say: (text: string) => void;
+};
 
 export function studioTools(parts: Parts): { tools: Tool[][]; floors: FloorTools } {
-  return { tools: [viewTools(parts), homeTools(parts), photoTools(parts)], floors: floorTools(parts) };
+  const tools = [viewTools(parts), historyTools(parts), homeTools(parts), photoTools(parts)];
+  return { tools, floors: floorTools(parts) };
 }
 
 function viewTools({ homes: { mode, changeMode }, painting }: Parts): Tool[] {
@@ -47,6 +57,27 @@ function viewTools({ homes: { mode, changeMode }, painting }: Parts): Tool[] {
       Icon: WalkIcon,
       isOn: mode === "walk",
       use: show("walk"),
+    },
+  ];
+}
+
+function historyTools({ homes, painting, say }: Parts): Tool[] {
+  const step = (take: () => string | null) => (): void => {
+    painting.stopChoosing();
+    const words = take();
+    if (words !== null) {
+      say(words);
+    }
+  };
+  return [
+    { label: "Undo", shortcut: "Command+Z", Icon: UndoIcon, isOff: !homes.canUndo, use: step(homes.undo) },
+    {
+      label: "Redo",
+      shortcut: "Command+Shift+Z",
+      otherShortcut: "Control+Y",
+      Icon: RedoIcon,
+      isOff: !homes.canRedo,
+      use: step(homes.redo),
     },
   ];
 }

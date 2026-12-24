@@ -3,17 +3,16 @@ import type { ReactNode } from "react";
 import { LazyStage } from "../LazyStage.tsx";
 import type { Destination } from "../stage/destination.ts";
 import { usePhoto } from "../stage/photo/use-photo.ts";
-import { Dock } from "./dock/Dock.tsx";
-import { DockPanels } from "./dock/DockPanels.tsx";
+import { DockArea } from "./dock/DockArea.tsx";
 import { FloorStack } from "./dock/FloorStack.tsx";
 import { studioTools } from "./dock/studio-tools.ts";
+import { useNotice } from "./dock/use-notice.ts";
 import { useOpenPanel } from "./dock/use-open-panel.ts";
 import { useShortcuts } from "./dock/use-shortcuts.ts";
 import { roofOver } from "./roof-over.ts";
 import type { Homes } from "./use-homes.ts";
 import { usePainting } from "./use-painting.ts";
 import type { ViewSettings } from "./view-settings.ts";
-import { ViewHint } from "./ViewHint.tsx";
 import { WalkView } from "./walk/WalkView.tsx";
 
 export function HomeStage({ homes, settings }: { homes: Homes; settings: ViewSettings }): ReactNode {
@@ -21,9 +20,10 @@ export function HomeStage({ homes, settings }: { homes: Homes; settings: ViewSet
   const panel = useOpenPanel();
   const painting = usePainting(homes, panel.close);
   const photo = usePhoto(() => roofOver(homes));
-  const { tools, floors } = studioTools({ homes, settings, panel, painting, photo });
-  const { editor, choice } = painting.decorating;
-  useShortcuts(photo.isOpen || choice?.step === "wheel" ? [] : [...tools.flat(), floors.up, floors.down]);
+  const { notice, say } = useNotice();
+  const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, say });
+  const isBusy = photo.isOpen || painting.decorating.choice?.step === "wheel";
+  useShortcuts(isBusy ? [] : [...tools.flat(), floors.up, floors.down]);
 
   function goToRoom(next: Destination): void {
     panel.close();
@@ -52,13 +52,16 @@ export function HomeStage({ homes, settings }: { homes: Homes; settings: ViewSet
         <WalkView house={home.house} poses={poses} settings={settings} onGoToRoom={goToRoom} />
       )}
       {!photo.isOpen && <FloorStack floors={floors} />}
-      <div className="dock-area" hidden={photo.isOpen}>
-        <DockPanels home={home} settings={settings} open={panel.name} onGoToRoom={goToRoom} />
-        {panel.name === null && choice === null && (
-          <ViewHint mode={mode} editor={editor} isOutside={home.shown === null} />
-        )}
-        <Dock tools={tools} open={panel.name} />
-      </div>
+      <DockArea
+        homes={homes}
+        settings={settings}
+        tools={tools}
+        open={panel.name}
+        decorating={painting.decorating}
+        notice={notice}
+        isHidden={photo.isOpen}
+        onGoToRoom={goToRoom}
+      />
     </>
   );
 }

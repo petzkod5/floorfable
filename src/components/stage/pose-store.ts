@@ -14,6 +14,7 @@ export type PoseStore = {
 
 export function createPoseStore(): PoseStore {
   let now: SeenPose | null = null;
+  let seenIn: House | null = null;
   const listeners = new Set<() => void>();
 
   function change(next: SeenPose | null): void {
@@ -25,12 +26,14 @@ export function createPoseStore(): PoseStore {
 
   return {
     get: () => now,
-    moveTo: ({ levels }, pose) => {
-      if (now && isSamePose(now, pose)) {
+    moveTo: (house, pose) => {
+      const isSameHouse = seenIn === house;
+      if (now && isSameHouse && isSamePose(now, pose)) {
         return;
       }
-      const before = now?.floor === pose.floor ? now.room : null;
-      change({ ...pose, room: roomAt(itemAt(levels, pose.floor), pose, before) });
+      seenIn = house;
+      const before = isSameHouse && now?.floor === pose.floor ? now.room : null;
+      change({ ...pose, room: roomAt(itemAt(house.levels, pose.floor), pose, before) });
     },
     clear: () => {
       if (now) {

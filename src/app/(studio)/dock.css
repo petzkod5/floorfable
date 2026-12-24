@@ -62,7 +62,12 @@
   padding: 0 13px 0 11px;
 }
 
-.tool:hover,
+.tool[aria-disabled="true"] {
+  color: rgb(255 255 255 / 0.28);
+  cursor: default;
+}
+
+.tool:not([aria-disabled="true"]):hover,
 .tool[aria-expanded="true"] {
   background: var(--fill);
   color: var(--ink);
@@ -118,6 +123,21 @@
 
 .tool:is(:hover, :focus-visible):not([aria-expanded="true"]) .tool-tip {
   opacity: 1;
+}
+
+.notice p {
+  padding: 6px 13px;
+  border-radius: 9px;
+  background: var(--sheet);
+  box-shadow: var(--lift);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  animation: rise 0.18s ease-out;
+}
+
+.dock-area:has(.notice p) .tool .tool-tip {
+  opacity: 0;
 }
 
 .hint {
@@ -196,6 +216,17 @@
   }
 }
 
+@container stage (max-width: 740px) {
+  .tool.with-words[aria-expanded] {
+    padding: 0;
+  }
+
+  .tool.with-words[aria-expanded] .tool-words,
+  .tool.with-words[aria-pressed] svg {
+    display: none;
+  }
+}
+
 @container stage (max-width: 620px) {
   .touch-pad {
     bottom: 158px;
@@ -205,29 +236,34 @@
     bottom: 210px;
   }
 
-  .tool.with-words[aria-expanded] {
-    padding: 0;
-  }
-
-  .tool.with-words[aria-expanded] .tool-words {
-    display: none;
-  }
-
   .dock {
     flex-wrap: wrap;
     justify-content: center;
     row-gap: 4px;
   }
 
+  .paint-in-hand:not([hidden]) ~ .dock-area .notice {
+    max-width: calc(100% - 88px);
+    margin-bottom: 92px;
+  }
+
+  .tool.with-words[aria-pressed] svg {
+    display: block;
+  }
+
   .dock-group:first-child {
-    flex-basis: 100%;
+    flex: 1 0 calc(100% - 101px);
   }
 
   .dock-group:first-child .tool {
     flex: 1;
   }
 
-  .dock-group:nth-child(2) {
+  .dock-group:nth-child(2) .tool {
+    width: 44px;
+  }
+
+  .dock-group:nth-child(3) {
     margin-left: 0;
     padding-left: 0;
     border-left: 0;
@@ -237,8 +273,8 @@
     gap: 0;
   }
 
-  .dock-group:not(:first-child) .tool {
-    width: min(44px, calc((100cqw - 46px) / (var(--tools) - var(--views))));
+  .dock-group:nth-child(n + 3) .tool {
+    width: min(44px, calc((100cqw - 46px) / var(--second-row)));
     min-width: 0;
   }
 }
@@ -246,6 +282,10 @@
 @media (max-height: 500px) {
   .hint {
     display: none;
+  }
+
+  .paint-in-hand:not([hidden]) ~ .dock-area .notice {
+    margin-bottom: 48px;
   }
 
   .touch-pad {
@@ -263,10 +303,10 @@
     }
 
     .dock-group:first-child {
-      flex-basis: auto;
+      flex: none;
     }
 
-    .dock-group:nth-child(2) {
+    .dock-group:nth-child(3) {
       margin-left: 6px;
       padding-left: 6px;
       border-left: 1px solid var(--edge);
@@ -282,7 +322,7 @@
 
     .dock-group:nth-child(n) .tool {
       flex: none;
-      width: min(44px, calc((100cqw - 60px) / var(--tools)));
+      width: min(44px, calc((100cqw - 72px) / var(--tools)));
       min-width: 0;
       padding: 0;
     }
@@ -294,5 +334,9 @@
   .tool,
   .tip {
     transition: none;
+  }
+
+  .notice p {
+    animation: none;
   }
 }

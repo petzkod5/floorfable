@@ -1,7 +1,7 @@
 import type { FableSettings } from "../../lib/fable.ts";
 import type { User } from "../../lib/user.ts";
 import { changeFable, createFable, replaceFable, requestFable } from "../fables/fables-api.ts";
-import { homeFromFable, isOneFloor, toStoredHome } from "./stored-home.ts";
+import { canSavePlanAlone, homeFromFable, toStoredHome } from "./stored-home.ts";
 import type { Homes } from "./use-homes.ts";
 
 type FablesOptions = {
@@ -19,21 +19,23 @@ type Fables = {
 };
 
 export function useFables({ user, homes, settings, onRestore }: FablesOptions): Fables {
-  const { home, changeHome, openHome } = homes;
+  const { home, changeDetails, openHome } = homes;
   const ownerId = user.id;
   const shownId = home.saved?.ownerId === ownerId ? home.saved.id : null;
 
   async function save(asCopy: boolean): Promise<void> {
+    const { id: homeId, floors, roof } = home;
     const { pictures, ...stored } = await toStoredHome(home);
-    if (shownId === null || asCopy) {
-      const id = await createFable({ ownerId, settings, pictures, ...stored });
-      changeHome(home.id, { saved: { id, ownerId } });
-    } else if (isOneFloor(home)) {
+    let id = shownId;
+    if (id === null || asCopy) {
+      id = await createFable({ ownerId, settings, pictures, ...stored });
+    } else if (canSavePlanAlone(home)) {
       const { title, plan, arrangement } = stored;
-      await changeFable({ id: shownId, ownerId }, { title, plan, arrangement, settings });
+      await changeFable({ id, ownerId }, { title, plan, arrangement, settings });
     } else {
-      await replaceFable(shownId, { ownerId, settings, pictures, ...stored });
+      await replaceFable(id, { ownerId, settings, pictures, ...stored });
     }
+    changeDetails(homeId, { saved: { id, ownerId, floors, roof } });
   }
 
   function open(id: string): void {
@@ -47,7 +49,7 @@ export function useFables({ user, homes, settings, onRestore }: FablesOptions): 
 
   function forget(id: string): void {
     if (id === shownId) {
-      changeHome(home.id, { saved: null });
+      changeDetails(home.id, { saved: null });
     }
   }
 

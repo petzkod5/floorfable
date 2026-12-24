@@ -79,7 +79,7 @@ function ColorStep({ choice, editing: { editor, onChoice }, onClose }: ColorStep
         onTry={(paint) => onChoice({ ...choice, trying: paint })}
         onPick={(paint) => {
           onClose();
-          editor.onPick(paint, place && target ? target.at : null);
+          editor.onPick(paint, place ? target : null);
         }}
       />
     </Popover>

@@ -9,7 +9,7 @@ import type { ShownHome } from "./use-shown-home.ts";
 
 type LoadHome = (signal: AbortSignal, createUrl: ShownHome["createUrl"]) => Promise<Home>;
 
-export type Homes = Omit<ShownHome, "show" | "setBuilding" | "createUrl"> &
+export type Homes = Omit<ShownHome, "editFromAbove" | "openFromAbove" | "setBuilding" | "createUrl"> &
   Pick<LatestJob, "progress" | "problem" | "cancel"> & {
     upload: (file: File) => void;
     pick: (choice: FloorChoice) => void;
@@ -22,7 +22,7 @@ export function useHomes(onSignedOut: () => void): Homes {
   const shownHome = useShownHome();
   const job = useLatestJob(onSignedOut);
   const { read, pick, readAll, readAgain } = useFloorReader(shownHome, job);
-  const { show, setBuilding, createUrl } = shownHome;
+  const { openFromAbove, setBuilding, createUrl } = shownHome;
   const { report, run } = job;
 
   async function open(file: File, signal: AbortSignal): Promise<void> {
@@ -33,7 +33,7 @@ export function useHomes(onSignedOut: () => void): Homes {
     if (onlyFloor && otherFloors.length === 0) {
       report({ task: `Reading ${title}`, patience: PATIENCE, pictures: [onlyFloor.picture] });
       const floor = await read({ ...onlyFloor, again: false, signal });
-      show(() => makeHome({ id, title, floors: [floor], roof, shown: 0, paint: [], saved: null }));
+      openFromAbove(makeHome({ id, title, floors: [floor], roof, shown: 0, paint: [], saved: null }));
       setBuilding(null);
     } else {
       const choices = floors.map((floor) => ({ ...floor, src: createUrl(floor.picture), floor: null }));
@@ -45,7 +45,7 @@ export function useHomes(onSignedOut: () => void): Homes {
     void run(async (signal) => {
       report({ task: "Opening your Fable", patience: "This usually takes a second or two.", pictures: [] });
       const loaded = await load(signal, createUrl);
-      show(() => loaded);
+      openFromAbove(loaded);
       setBuilding(null);
     });
   }

@@ -1,8 +1,9 @@
+import type { Arrangement } from "../../lib/arrangement.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
 import { requestReading } from "./api.ts";
 import { joinFloors, rememberFloor, shownFloor, storeysToRead, withFloor } from "./home.ts";
-import type { Building, FloorChoice, HomeFloor } from "./home.ts";
+import type { Building, FloorChoice, Home, HomeFloor } from "./home.ts";
 import type { LatestJob } from "./use-latest-job.ts";
 import type { ShownHome } from "./use-shown-home.ts";
 
@@ -17,7 +18,7 @@ type FloorReader = {
 export const PATIENCE = "A detailed plan can take a few minutes.";
 
 export function useFloorReader(
-  { home, building, show, setBuilding, createUrl }: ShownHome,
+  { home, building, editFromAbove, setBuilding, createUrl }: ShownHome,
   job: LatestJob,
 ): FloorReader {
   const { report, clearProblem, run } = job;
@@ -30,18 +31,19 @@ export function useFloorReader(
 
   function pick(choice: FloorChoice): void {
     const { name, picture, floor } = choice;
+    const words = `added ${name}`;
     if (!building) {
       return;
     }
     if (floor) {
       clearProblem();
-      show((now) => joinFloors(now, building, [floor]));
+      editFromAbove({ words, storey: null, apply: (now) => joinFloors(now, building, [floor]) });
       return;
     }
     void run(async (signal) => {
       report({ task: `Reading ${name}`, patience: PATIENCE, pictures: [picture] });
       const next = await read({ ...choice, again: false, signal });
-      show((now) => joinFloors(now, building, [next]));
+      editFromAbove({ words, storey: null, apply: (now) => joinFloors(now, building, [next]) });
     });
   }
 
@@ -54,20 +56,32 @@ export function useFloorReader(
       const floors = await Promise.all(
         choices.map(async (choice) => choice.floor ?? read({ ...choice, again: false, signal })),
       );
-      show((now) => ({ ...joinFloors(now, whole, floors), shown: null }));
+      editFromAbove({
+        words: "built the whole home",
+        storey: null,
+        apply: (now) => ({ ...joinFloors(now, whole, floors), shown: null }),
+      });
     });
   }
 
   function readAgain(picture: Blob): void {
-    const { name, storey, arrangement } = shownFloor(home);
+    const { name, storey } = shownFloor(home);
     void run(async (signal) => {
       report({ task: `Reading ${name}`, patience: PATIENCE, pictures: [picture] });
       const next = await read({ name, storey, picture, again: true, signal });
-      show((now) => withFloor(now, { ...next, arrangement }));
+      editFromAbove({
+        words: "read the plan again",
+        storey,
+        apply: (now) => withFloor(now, { ...next, arrangement: arrangementOn(now, storey) }),
+      });
     });
   }
 
   return { read, pick, readAll, readAgain };
+}
+
+function arrangementOn({ floors }: Home, storey: number): Arrangement | null {
+  return floors.find((floor) => floor.storey === storey)?.arrangement ?? null;
 }
 
 async function requestFloor({ name, storey, picture, again, signal }: Reading): Promise<Omit<HomeFloor, "src">> {

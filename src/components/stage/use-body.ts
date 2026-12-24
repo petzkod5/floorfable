@@ -6,6 +6,7 @@ import type { House } from "../../lib/house/house.ts";
 import type { Level } from "../../lib/house/level.ts";
 import { placeInRoom } from "../../lib/house/place-in-room.ts";
 import type { Standpoint } from "../../lib/house/place-in-room.ts";
+import { stayOrStepAside } from "../../lib/house/stay-or-step-aside.ts";
 import { groundsOf, levelOf, walk } from "../../lib/house/walk-house.ts";
 import type { Arrival } from "../../lib/plan/entrance.ts";
 import { stepAside } from "../../lib/plan/furniture/step-aside.ts";
@@ -57,6 +58,7 @@ export function useBody(options: BodyOptions): Body {
 
   const goTo = useEffectEvent((wanted: Level) => {
     if (wanted.base === level.current.base) {
+      at.current = wanted === level.current ? at.current : stayOrStepAside(grounds, wanted, at.current);
       level.current = wanted;
       return;
     }

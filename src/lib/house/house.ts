@@ -51,6 +51,11 @@ export function buildHouse(storeys: StoreyPlan[], roofPlan: RoofPlan | null = nu
   };
 }
 
+export function changeRoofs(house: House, roofPlan: RoofPlan | null): House {
+  const roofs = findRoofs(house.levels, roofPlan);
+  return { ...house, roofs, ...measure(house.levels, roofs) };
+}
+
 function stack(storeys: StoreyPlan[]): Level[] {
   const groundAt = findGroundIndex(storeys);
   const shifts: Spot[] = [{ x: 0, z: 0 }];

@@ -1,16 +1,14 @@
 import type { RefObject } from "react";
 
-import type { Coat, PaintColor, PaintSpot, PaintTarget } from "../../../lib/plan/paint/coats.ts";
+import type { Coat, PaintColor, PaintTarget } from "../../../lib/plan/paint/coats.ts";
 
 export type Paint = { color: PaintColor };
 
 export type Editor = {
   isOn: boolean;
   paint: Paint | null;
-  canUndo: boolean;
-  onPick: (paint: Paint, firstCoatOn: PaintSpot | null) => void;
-  onPaint: (at: PaintSpot) => void;
-  onUndo: () => void;
+  onPick: (paint: Paint, firstCoatOn: PaintTarget | null) => void;
+  onPaint: (target: PaintTarget) => void;
   onPutAway: () => void;
 };
 

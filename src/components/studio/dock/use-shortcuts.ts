@@ -1,17 +1,18 @@
 import { useEffect, useEffectEvent } from "react";
 
-import { hasModifier, isTyping } from "../../keys.ts";
+import { isTyping } from "../../keys.ts";
+import { isPressed } from "./shortcuts.ts";
 import type { Command } from "./tool.ts";
 
 export function useShortcuts(commands: Command[]): void {
   const press = useEffectEvent((event: KeyboardEvent) => {
-    if (hasModifier(event) || isTyping(event)) {
+    if (isTyping(event)) {
       return;
     }
-    const command = commands.find(({ shortcut }) => shortcut !== null && isPressed(shortcut, event));
+    const command = commands.find((one) => isFor(one, event));
     if (command) {
       event.preventDefault();
-      if (!event.repeat) {
+      if (command.isOff !== true && !event.repeat) {
         command.use();
       }
     }
@@ -24,6 +25,6 @@ export function useShortcuts(commands: Command[]): void {
   }, []);
 }
 
-function isPressed(shortcut: string, { key, code }: KeyboardEvent): boolean {
-  return key.toUpperCase() === shortcut.toUpperCase() || code === `Digit${shortcut}`;
+function isFor({ shortcut, otherShortcut }: Command, event: KeyboardEvent): boolean {
+  return [shortcut, otherShortcut].some((keys) => typeof keys === "string" && isPressed(keys, event));
 }
