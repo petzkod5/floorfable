@@ -66,3 +66,13 @@ it("tells alive, ready and fresh apart", async () => {
   const later = world.api({ now: () => Date.now() + TWO_DAYS_MS });
   expect(await statusOf(later, "/health/ingestion")).toBe(503);
 });
+
+it("only moves a product's updatedAt when something a visitor could see changed", async () => {
+  await world.publish(makeRaw("a"));
+  const before = await world.product("shop:a");
+  await world.scrape([makeRaw("a")]);
+  expect(await world.product("shop:a")).toMatchObject({ updatedAt: before.updatedAt });
+  await world.scrape([makeRaw("a", { title: "Thatcher Sofa II" })]);
+  const after = await world.product("shop:a");
+  expect(after.updatedAt).not.toBe(before.updatedAt);
+});

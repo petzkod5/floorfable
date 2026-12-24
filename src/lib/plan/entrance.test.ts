@@ -85,4 +85,10 @@ describe("planArrival", () => {
     expect(approach).not.toBeNull();
     expect({ at, heading }).toStrictEqual(findStart(plan, surroundingsOf(plan, extra).barriers));
   });
+
+  it("copes with a plan that names no rooms", () => {
+    const plan = { ...threeRooms([]), rooms: [] };
+
+    expect(isClear(arrive(plan).at, findBarriers(plan))).toBe(true);
+  });
 });

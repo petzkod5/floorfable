@@ -15,3 +15,7 @@ it("accepts the list that ships with the service", async () => {
   expect(sources.length).toBeGreaterThan(0);
   expect(sources.some(({ imageRightsConfirmed }) => imageRightsConfirmed)).toBe(false);
 });
+
+it("turns away two stores with one id", () => {
+  expect(() => parseSources([GOOD, GOOD])).toThrow(/share the id "a"/u);
+});
