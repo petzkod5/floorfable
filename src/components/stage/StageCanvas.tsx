@@ -2,7 +2,8 @@ import { Canvas } from "@react-three/fiber";
 import type { RootState } from "@react-three/fiber";
 import type { ReactNode, RefObject } from "react";
 
-import { useRedrawOnResume } from "./use-redraw-on-resume.ts";
+import { ShowHome } from "./first-frame/show-home.ts";
+import { useFrameloop } from "./first-frame/use-frameloop.ts";
 
 type StageCanvasProps = {
   live: RefObject<RootState | null> | null;
@@ -12,14 +13,14 @@ type StageCanvasProps = {
 };
 
 export function StageCanvas({ live, size, isPaused, children }: StageCanvasProps): ReactNode {
-  useRedrawOnResume(isPaused);
+  const { frameloop, showHome } = useFrameloop(isPaused);
   return (
     <Canvas
       flat
       gl={{ antialias: false }}
       shadows="percentage"
       dpr={[1, 2]}
-      frameloop={isPaused ? "never" : "demand"}
+      frameloop={frameloop}
       onCreated={(state) => {
         if (live) {
           live.current = state;
@@ -27,7 +28,7 @@ export function StageCanvas({ live, size, isPaused, children }: StageCanvasProps
       }}
       camera={{ fov: 40, near: 0.05, far: size * 12 }}
     >
-      {children}
+      <ShowHome value={showHome}>{children}</ShowHome>
     </Canvas>
   );
 }

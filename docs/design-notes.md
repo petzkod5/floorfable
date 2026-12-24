@@ -139,6 +139,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 ## Drawing the home
 
 - **Frames are only drawn when something changes.** Anything that starts a movement calls `invalidate()` to ask for the first one, and `Walker` asks for the next while a key is held.
+- **No frame is drawn until every shader is ready** (`src/components/stage/first-frame`). Three.js asks about a shader the moment it first draws with it, which waits for the graphics card. One after another, that held the page up for most of a second on a first visit. Handed over all at once, the graphics card works on them side by side and the page goes on.
+- **Shaders are only made together where the browser offers `KHR_parallel_shader_compile`.** Elsewhere there's nothing to gain, and in Chromium on Vulkan, NVIDIA's driver 620.85 crashed when it was handed all of them at once.
+- **The first frame also waits for the room's picture,** for half a second at most. Materials need other shaders once it's there, so without it everything would be made twice.
+- **Shaders for effects are found by looking through each step** (`find-materials.ts`), because the packages don't list them. One that's missed is only made later, as before.
 - **The first step after standing still counts as one ordinary frame.** The time since the last frame covers the whole pause and would make you jump. Taking no step would lose a quick tap.
 - **Shadows are only redrawn when `Sunlight` renders or while the walls rise.** They depend on the sun and the home, not on where you look from, and drawing them for every frame of a walk doubled its cost.
 - **The browser can take the graphics card away,** for example during sleep. Nothing else asks for a frame or for shadows once it's back, so `useContextRestored` does.
