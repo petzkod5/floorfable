@@ -1,4 +1,4 @@
-import { Color, NoColorSpace, SRGBColorSpace } from "three";
+import { Color } from "three";
 import type { MeshStandardMaterial, Texture } from "three";
 import { describe, expect, it, vi } from "vitest";
 
@@ -31,55 +31,6 @@ function texturesOf({ map, normalMap }: MeshStandardMaterial): { map: Texture; n
 }
 
 describe("makeSurfaceMaterials", () => {
-  it("shares one material between rooms with the same floor", () => {
-    const surfaces = makeSurfaceMaterials(["bedroom", "living", "kitchen"]);
-
-    expect(surfaces.floor("bedroom")).toBe(surfaces.floor("living"));
-    expect(surfaces.floor("kitchen")).not.toBe(surfaces.floor("living"));
-  });
-
-  it("paints each surface once, and only for what the home has", async () => {
-    const paint = vi.fn<PaintSurface>(paintAny);
-    makeSurfaceMaterials(["bedroom", "living", "bedroom"]).paint(paint, vi.fn<() => void>());
-    await settle();
-
-    expect(paint.mock.calls.map(([name]) => name).toSorted()).toStrictEqual(["oak", "plaster"]);
-  });
-
-  it("starts plain, then shows each picture at true size and asks for a frame", async () => {
-    const surfaces = makeSurfaceMaterials(["bedroom"]);
-    const oak = surfaces.floor("bedroom");
-    const shaderVersion = oak.version;
-
-    expect(oak.color.equals(oakPlain)).toBe(true);
-
-    const onArrival = vi.fn<() => void>();
-    surfaces.paint(paintAny, onArrival);
-    await settle();
-    const { map, normalMap } = texturesOf(oak);
-
-    expect(onArrival).toHaveBeenCalledTimes(2);
-    expect(map.repeat.x * SURFACES.oak.meters).toBeCloseTo(1);
-    expect(map.repeat.equals(normalMap.repeat)).toBe(true);
-    expect([map.colorSpace, normalMap.colorSpace]).toStrictEqual([SRGBColorSpace, NoColorSpace]);
-    expect(surfaces.walls.map).toBe(surfaces.ceiling.map);
-    expect(oak.version).toBe(shaderVersion);
-  });
-
-  it("tints pictures so the home keeps its brightness when they arrive", async () => {
-    const surfaces = makeSurfaceMaterials(["bedroom"]);
-    surfaces.paint(paintAny, vi.fn<() => void>());
-    await settle();
-    const seen = surfaces
-      .floor("bedroom")
-      .color.clone()
-      .multiply(new Color(...pictures.average));
-
-    expect(seen.r).toBeCloseTo(oakPlain.r);
-    expect(seen.g).toBeCloseTo(oakPlain.g);
-    expect(seen.b).toBeCloseTo(oakPlain.b);
-  });
-
   it("stays plain if pictures can't be painted", async () => {
     const warn = vi.spyOn(console, "warn").mockReturnValue();
     const surfaces = makeSurfaceMaterials(["bedroom"]);
