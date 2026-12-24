@@ -8,8 +8,10 @@ import {
 } from "../../lib/fable.ts";
 import type { ChangedFable, Fable, FableSummary, NewFableStamp, ReplacedFableStamp } from "../../lib/fable.ts";
 import { AppError } from "../app-error.ts";
+import { RefusedError } from "../refused-error.ts";
 import { request } from "../request.ts";
 import { SignedOutError } from "../signed-out-error.ts";
+import { forgetLastView } from "./last-views.ts";
 
 export type StoredHome = Pick<Fable, "title" | "plan" | "arrangement" | "house" | "width" | "height"> & {
   pictures: Blob[];
@@ -34,7 +36,7 @@ export async function requireRoom(ownerId: string, signal: AbortSignal): Promise
 }
 
 export async function requestFable({ id, ownerId }: SavedFable, signal: AbortSignal): Promise<Fable> {
-  return fableSchema.parse(await request(`/api/fables/${id}`, { signal, headers: ownedBy(ownerId) }));
+  return fableSchema.parse(await requestOne(id, { signal, headers: ownedBy(ownerId) }));
 }
 
 export async function requestSavedPicture(
@@ -57,7 +59,8 @@ export async function requestPicture(address: string, init: RequestInit = {}): P
 }
 
 export async function createFable(ownerId: string, stamp: NewFableStamp, fable: WholeFable): Promise<number> {
-  return sendWhole("/api/fables", { method: "POST", ownerId, body: formOf(stamp, fable) });
+  const reply = await request("/api/fables", wholeOf({ method: "POST", ownerId, body: formOf(stamp, fable) }));
+  return savedFableReplySchema.parse(reply).revision;
 }
 
 export async function replaceFable(
@@ -65,13 +68,14 @@ export async function replaceFable(
   stamp: ReplacedFableStamp,
   fable: WholeFable,
 ): Promise<number> {
-  return sendWhole(`/api/fables/${id}`, { method: "PUT", ownerId, body: formOf(stamp, fable) });
+  const reply = await requestOne(id, wholeOf({ method: "PUT", ownerId, body: formOf(stamp, fable) }));
+  return savedFableReplySchema.parse(reply).revision;
 }
 
 export async function changeFable({ id, ownerId }: SavedFable, changed: ChangedFable): Promise<number> {
   const body = new Blob([JSON.stringify(changed)]);
   const isSmall = body.size <= MOST_KEPT_ALIVE_BYTES;
-  const reply = await request(`/api/fables/${id}`, {
+  const reply = await requestOne(id, {
     method: "PATCH",
     body,
     headers: { "content-type": "application/json", ...ownedBy(ownerId) },
@@ -82,7 +86,19 @@ export async function changeFable({ id, ownerId }: SavedFable, changed: ChangedF
 }
 
 export async function deleteFable({ id, ownerId }: SavedFable): Promise<void> {
-  await request(`/api/fables/${id}`, { method: "DELETE", headers: ownedBy(ownerId) });
+  await requestOne(id, { method: "DELETE", headers: ownedBy(ownerId) });
+  forgetLastView(id);
+}
+
+async function requestOne(id: string, init: RequestInit): Promise<unknown> {
+  try {
+    return await request(`/api/fables/${id}`, init);
+  } catch (error) {
+    if (error instanceof RefusedError && error.reason === "gone") {
+      forgetLastView(id);
+    }
+    throw error;
+  }
 }
 
 function ownedBy(ownerId: string): Record<string, string> {
@@ -91,10 +107,8 @@ function ownedBy(ownerId: string): Record<string, string> {
 
 type Whole = { method: "POST" | "PUT"; ownerId: string; body: FormData };
 
-async function sendWhole(address: string, { method, ownerId, body }: Whole): Promise<number> {
-  const signal = AbortSignal.timeout(PATIENCE_WITH_MUCH_MS);
-  const reply = await request(address, { method, body, signal, headers: ownedBy(ownerId) });
-  return savedFableReplySchema.parse(reply).revision;
+function wholeOf({ method, ownerId, body }: Whole): RequestInit {
+  return { method, body, signal: AbortSignal.timeout(PATIENCE_WITH_MUCH_MS), headers: ownedBy(ownerId) };
 }
 
 function formOf(stamp: NewFableStamp | ReplacedFableStamp, { title, pictures, ...parts }: WholeFable): FormData {

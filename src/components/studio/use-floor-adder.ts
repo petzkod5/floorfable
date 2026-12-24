@@ -12,7 +12,7 @@ type FloorAdder = {
 };
 
 export function useFloorAdder({ ownerId, shownHome, leaveHome }: FloorAdderOptions): FloorAdder {
-  const { latest, idForReading, editFromAbove, openFromAbove } = shownHome;
+  const { latest, idForReading, editFromAbove, openHome } = shownHome;
 
   return {
     findReader: async (homeId, signal) => {
@@ -26,7 +26,7 @@ export function useFloorAdder({ ownerId, shownHome, leaveHome }: FloorAdderOptio
       if (latest().id === source.id) {
         editFromAbove({ words, storey: null, apply: join });
       } else if ((await leaveHome(signal)) !== "stay") {
-        openFromAbove({ home: join(latest()), saved: null });
+        openHome({ home: join(latest()), saved: null });
       }
     },
   };
