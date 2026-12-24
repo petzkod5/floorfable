@@ -5,24 +5,30 @@ import type { Effect, EffectComposer as Composer } from "postprocessing";
 import { useEffect, useMemo } from "react";
 import type { ReactNode, Ref } from "react";
 
+import type { OcclusionLevel } from "../../../lib/quality.ts";
 import { asPerspective } from "../perspective.ts";
 import { FilmColor } from "./film-color.ts";
 import { HomeFocus } from "./home-focus.ts";
 import { WindowGlow } from "./window-glow.ts";
 
-type PictureProps = { ref: Ref<Composer>; isHigh: boolean; focusReach: number | null };
+type PictureProps = { ref: Ref<Composer>; isHigh: boolean; occlusion: OcclusionLevel; focusReach: number | null };
 type CornerShadows = { autoDetectTransparency: boolean; configuration: { transparencyAware: boolean } };
 
-export function Picture({ ref, isHigh, focusReach }: PictureProps): ReactNode {
+const LOW_OCCLUSION = { radius: 0.9, intensity: 2.4, samples: 8, smoothing: 4 };
+const HIGH_OCCLUSION = { radius: 1.2, intensity: 3.2, samples: 32, smoothing: 8 };
+
+export function Picture({ ref, isHigh, occlusion, focusReach }: PictureProps): ReactNode {
+  const { radius, intensity, samples, smoothing } = occlusion === "high" ? HIGH_OCCLUSION : LOW_OCCLUSION;
   return (
     <EffectComposer ref={ref} multisampling={4}>
       <N8AO
         ref={ignoreGlass}
-        aoRadius={0.7}
+        enabled={occlusion !== "off"}
+        aoRadius={radius}
         distanceFalloff={0.5}
-        intensity={1.9}
-        aoSamples={isHigh ? 32 : 16}
-        denoiseSamples={8}
+        intensity={intensity}
+        aoSamples={samples}
+        denoiseSamples={smoothing}
         denoiseRadius={12}
         halfRes
       />

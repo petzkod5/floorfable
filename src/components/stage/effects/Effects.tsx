@@ -3,6 +3,7 @@ import { memo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { isWorthSoftening } from "../../../lib/pixel-budget.ts";
+import { useAmbientOcclusion } from "../../quality/use-ambient-occlusion.ts";
 import { useQuality } from "../../quality/use-quality.ts";
 import type { MotionRef } from "../motion.ts";
 import type { RiseRef } from "../rise.ts";
@@ -18,6 +19,7 @@ export const Effects = memo<EffectsProps>(EffectsView);
 
 function EffectsView({ motion, rise, walking, reach }: EffectsProps): ReactNode {
   const isHigh = useQuality() === "high";
+  const occlusion = useAmbientOcclusion();
   const isSofter = useThree(({ size, viewport }) => isWorthSoftening(size, viewport.dpr));
   const [hasBeenSofter, setHasBeenSofter] = useState(isSofter);
   if (isSofter && !hasBeenSofter) {
@@ -27,8 +29,8 @@ function EffectsView({ motion, rise, walking, reach }: EffectsProps): ReactNode 
   const focusReach = isHigh && !walking ? reach : null;
   return (
     <>
-      <Picture ref={sharp} isHigh={isHigh} focusReach={focusReach} />
-      {hasBeenSofter && <Picture ref={soft} isHigh={isHigh} focusReach={focusReach} />}
+      <Picture ref={sharp} isHigh={isHigh} occlusion={occlusion} focusReach={focusReach} />
+      {hasBeenSofter && <Picture ref={soft} isHigh={isHigh} occlusion={occlusion} focusReach={focusReach} />}
       <PlainMotion motion={motion} />
       <PaceWatch motion={motion} rise={rise} />
       <FrameWatch motion={motion} />

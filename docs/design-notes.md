@@ -308,6 +308,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The mat's lines are faint** so distant ones don't shimmer, write no depth so they catch no corner shadows, and are drawn before the glass so it covers them.
 - **The quality is kept outside React** (`src/components/quality/use-quality.ts`), so the page and the 3D view, which React draws separately, always agree. The server can't know the device, so it answers High.
 - **Only a frame that came right after another is timed.** A gap usually means nothing moved. If nothing is drawn for two screen refreshes, the view has gone quiet and the next frame doesn't count.
+- **Closing the settings menu hides it and keeps it mounted,** so a day that is playing carries on while you watch. Clicking the view doesn't close it either, because you turn the home while you set the light.
+- **Switching ambient occlusion off keeps its pass and skips it.** A skipped pass costs nothing per frame, and `N8AO` doesn't free all it made, so making it anew at every switch would add up.
+- **Ambient occlusion comes back at once when a slow machine stops moving.** Fading it in would draw a row of full frames after every step, which `FrameWatch` could take for a slow machine and drop the quality.
+- **The settings scroll in a box of their own, inside the one with the background.** With both on one box, Chromium left out a strip of the 3D view below it, as if the settings that don't fit were covering it.
 - **Quality is judged on 40 frames,** enough that a few slow ones after loading can't tip it. Frames over 25 ms, below 40 a second, make turning and walking look jerky.
 
 ## Taking a photo
