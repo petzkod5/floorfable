@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. You start at the sign-in page. Drag the sample home to turn it, or open http://localhost:3000/sample to walk through it without an account. For everything else, sign in as `dev` with the password `dev`, or create an account and find the link that confirms your email in the terminal. To read your own floor plans, give the app access to Claude and restart it:
+Open http://localhost:3000. You start at the sign-in page. Drag the sample home to turn it. For everything else, sign in as `dev` with the password `dev`, or create an account and find the link that confirms your email in the terminal. To read your own floor plans, give the app access to Claude and restart it:
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
@@ -34,7 +34,7 @@ docker run --detach --name floorfable --publish 127.0.0.1:3000:3000 \
 
 Accounts, Fables and saved readings are kept in the `floorfable` volume, so they survive a new version. Back it up, and run only one container on it at a time. `/api/health` says whether the app can use its database.
 
-The image runs as if it were online, so the list under [Before putting it online](#before-putting-it-online) applies: signing up with an email is refused, and people need Google, GitHub, Apple or Pocket ID to sign in. The sample home works without any of that.
+The image runs as if it were online, so the list under [Before putting it online](#before-putting-it-online) applies: signing up with an email is refused, and people need Google, GitHub, Apple or Pocket ID to sign in.
 
 To check that an image was built by this repo, run `gh attestation verify oci://ghcr.io/petzkod5/floorfable:latest --repo petzkod5/floorfable`. To build your own, run `docker build --tag floorfable .`.
 
@@ -61,8 +61,6 @@ The models are Kenney's Furniture Kit, which is in the public domain (CC0). `pub
 The app opens at the sign-in page, `/login`, and the studio at `/` needs an account. Once signed in, save the floor plan on show as a **Fable**. A Fable keeps the picture you uploaded, what Claude read from it, the furniture, its name, the units and the sun settings. Open it from **Your Fables** in the sidebar, which the account menu and the **Your Fables** link in the top bar jump to, on any device you sign in on. The model comes back as you left it. **Save changes** writes over the open Fable and **Save a copy** makes a second one, handy for trying a different set-up. A copy has its own furniture, so changing it leaves the original alone. You can keep 50, and **Your Fables** shows how many you have used. At 50, delete one before saving another; **Save changes** still works.
 
 The furniture is kept as an arrangement (`src/lib/arrangement.ts`): up to 500 pieces, each with its place, its angle and who put it there. A Fable whose furniture nobody has changed keeps none, and the usual rules furnish it each time it opens. The 3D model isn't stored either; it is built again from the plan. Nothing in the app changes the furniture yet.
-
-The sample apartment, at `/sample`, is open to everyone. Reading your own floor plan needs an account.
 
 Everything is kept in one SQLite file, `.data/floorfable.db`, which is created on first use. Set `FLOORFABLE_DATA_DIR` to keep it somewhere else. Back that file up, because it is the only copy; deleting it deletes every account and Fable. If you ran an earlier version of accounts, delete `.data/` once before starting this one.
 

@@ -7,8 +7,8 @@ const bob = { id: "bob", email: "bob@example.com" };
 
 describe("the studio when someone else signs in", () => {
   it("starts afresh, so nothing stays open for the next person", () => {
-    const frames = [ann, bob, null, { ...ann }].map((user) => frameFor({ user }));
+    const frames = [ann, bob, { ...ann }].map((user) => frameFor({ user }));
 
-    expect(frames).toMatchObject([{ key: "ann" }, { key: "bob" }, { key: "visitor" }, { key: "ann" }]);
+    expect(frames).toMatchObject([{ key: "ann" }, { key: "bob" }, { key: "ann" }]);
   });
 });

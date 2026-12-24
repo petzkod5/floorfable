@@ -134,9 +134,9 @@ jobs:
       - name: Wait until it is healthy
         timeout-minutes: 1
         run: until [ "$(docker inspect --format '{{.State.Health.Status}}' floorfable)" = healthy ]; do sleep 1; done
-      - name: Open the sample home
+      - name: Open the sign-in page
         run: |
-          page=$(curl --fail --silent --show-error http://127.0.0.1:3000/sample)
+          page=$(curl --fail --silent --show-error http://127.0.0.1:3000/login)
           [[ $page =~ /_next/static/[^\"]+\.js ]]
           curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:3000${BASH_REMATCH[0]}"
           curl --fail --silent --show-error --output /dev/null http://127.0.0.1:3000/pdfjs/pdf.worker.min.mjs

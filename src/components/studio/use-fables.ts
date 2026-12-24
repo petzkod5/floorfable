@@ -5,7 +5,7 @@ import { changeFable, createFable, requestFable, requestPicture, requestSavedPic
 import type { Homes } from "./use-homes.ts";
 
 type FablesOptions = {
-  user: User | null;
+  user: User;
   homes: Homes;
   settings: FableSettings;
   onRestore: (settings: FableSettings) => void;
@@ -20,7 +20,7 @@ type Fables = {
 
 export function useFables({ user, homes, settings, onRestore }: FablesOptions): Fables {
   const { home, changeHome, openHome } = homes;
-  const ownerId = user?.id ?? "";
+  const ownerId = user.id;
   const shownId = home.saved?.ownerId === ownerId ? home.saved.id : null;
 
   async function save(asCopy: boolean): Promise<void> {
