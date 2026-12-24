@@ -11,8 +11,8 @@ export type FurnitureState = { pieces: ShownPiece[][]; models: FurnitureModels |
 const MODELS_URL = "/furniture/models.json";
 let loading: Promise<FurnitureModels> | null = null;
 
-export function useFurniture(house: House, isWanted: boolean): FurnitureState {
-  const pieces = useMemo(() => furnishHouse(house), [house]);
+export function useFurniture({ levels, stairs }: House, isWanted: boolean): FurnitureState {
+  const pieces = useMemo(() => furnishHouse({ levels, stairs }), [levels, stairs]);
   const [models, setModels] = useState<FurnitureModels | null>(null);
 
   useEffect(() => {

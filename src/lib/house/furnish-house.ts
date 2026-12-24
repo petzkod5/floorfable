@@ -6,11 +6,13 @@ import type { Level } from "./level.ts";
 import { movePieces } from "./move-plan.ts";
 import { clearOfStairs } from "./stairs.ts";
 
-export function furnishHouse(house: House): ShownPiece[][] {
+type Unfurnished = Pick<House, "levels" | "stairs">;
+
+export function furnishHouse(house: Unfurnished): ShownPiece[][] {
   return house.levels.map((level) => furnishLevel(house, level));
 }
 
-function furnishLevel({ stairs }: House, { plan, placed, shift, base, arrangement }: Level): ShownPiece[] {
+function furnishLevel({ stairs }: Unfurnished, { plan, placed, shift, base, arrangement }: Level): ShownPiece[] {
   return arrangement
     ? movePieces(piecesInHome(plan, arrangement), shift)
     : furnish(placed, clearOfStairs(stairs, base));
