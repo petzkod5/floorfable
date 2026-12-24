@@ -16,12 +16,9 @@ export class OpenFloor {
   }
 
   cover(boxes: Box[], reach: number): Undo {
-    const covered: number[] = [];
-    for (const box of boxes) {
-      this.grid.visitNear(box, reach, (square) => {
-        this.change(square, 1);
-        covered.push(square);
-      });
+    const covered = boxes.flatMap((box) => this.grid.squaresNear(box, reach));
+    for (const square of covered) {
+      this.change(square, 1);
     }
     return () => {
       for (const square of covered) {
@@ -43,10 +40,12 @@ export class OpenFloor {
   }
 
   private fillStretch(numbers: Uint16Array, first: number, stretch: number): void {
-    numbers[first] = stretch;
+    const { neighbors } = this.grid;
     const reached = [first];
+    numbers[first] = stretch;
     for (const square of reached) {
-      for (const next of this.grid.neighborsOf(square)) {
+      for (const away of neighbors) {
+        const next = square + away;
         if (this.isOpen(next) && numbers[next] === 0) {
           numbers[next] = stretch;
           reached.push(next);

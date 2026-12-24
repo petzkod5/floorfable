@@ -12,7 +12,8 @@ export const SIDES: Side[] = [-1, 1];
 export const FINGER_WIDTH = 0.02;
 
 export function pose(type: FurnitureType, at: Spot, angle: number): Piece {
-  return { type, at, angle, ...FURNITURE[type] };
+  const { width, depth, height } = FURNITURE[type];
+  return { type, at, angle, width, depth, height };
 }
 
 export function against({ origin, along, inward }: WallFace, reach: number, type: FurnitureType): Piece {
