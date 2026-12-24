@@ -23,6 +23,8 @@ const UNCHECKED_EXTENSIONS = new Set([
   ".jpg",
   ".jpeg",
   ".webp",
+  ".webm",
+  ".mp4",
   ".gif",
   ".ico",
   ".pdf",
