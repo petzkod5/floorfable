@@ -62,6 +62,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Walls traced in pieces are joined across an opening,** because otherwise the opening has no wall to sit in.
 - **Wall ends move only along their own line** when corners are closed, so walls stay straight.
 - **`findRoof` covers everything the outside walls enclose,** not just the named rooms, which would leave holes over stairs and cupboards. It stops short of the outer faces, because an overhang would shade them like eaves the home may not have.
+- **Rooms are filled in a row at a time** (`fillRoom` in `src/lib/plan/roof.ts`): where a row crosses a room's outline is worked out once, not again for every square. The grid keeps half a metre clear round the walls, so filling in the outside needs no check for its edge.
 - **Walking moves in hops of 5 cm,** so a slow frame can't carry anyone through a thin wall. When the starting view is chosen, a direction with nothing in the way for 15 m is skipped: it looks out through a doorway.
 
 ## Putting floors together
