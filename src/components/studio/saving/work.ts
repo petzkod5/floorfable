@@ -1,0 +1,84 @@
+import { MAX_TITLE } from "../../../lib/fable.ts";
+import type { FableChanges, FableSettings, FloorChanges } from "../../../lib/fable.ts";
+import { visibleCoats } from "../../../lib/plan/paint/coats.ts";
+import type { Home, HomeFloor } from "../home.ts";
+import type { Scope } from "./desk.ts";
+
+export type View = Omit<FableSettings, "paint">;
+export type Work = { home: Home; view: View };
+
+const UNNAMED = "Home without a name";
+const SETTLED_SUN_PARTS = ["place", "date", "facing"] as const;
+const ALL_SUN_PARTS = [...SETTLED_SUN_PARTS, "minutes"] as const;
+const COPY = /^(?<name>.*?) copy(?: (?<number>\d+))?$/su;
+
+export function titleOf({ title }: Pick<Home, "title">): string {
+  return title.trim().slice(0, MAX_TITLE).trim() || UNNAMED;
+}
+
+export function settingsOf({ home, view }: Work): FableSettings {
+  return { ...view, paint: visibleCoats(home.paint) };
+}
+
+export function differs(before: Work, after: Work, scope: Scope): boolean {
+  return (
+    titleOf(before.home) !== titleOf(after.home) ||
+    before.home.roof !== after.home.roof ||
+    before.home.paint !== after.home.paint ||
+    haveOtherDrawings(before.home, after.home) ||
+    changedFloors(before.home, after.home).length > 0 ||
+    (scope !== "home" && !isSameView(before.view, after.view, scope))
+  );
+}
+
+export function changesBetween(before: Work, after: Work): FableChanges | null {
+  if (haveOtherDrawings(before.home, after.home)) {
+    return null;
+  }
+  const title = titleOf(after.home);
+  const { roof, paint } = after.home;
+  const floors = changedFloors(before.home, after.home);
+  const isPainted = paint !== before.home.paint;
+  return {
+    ...(title !== titleOf(before.home) && { title }),
+    ...(roof !== before.home.roof && { roof }),
+    ...(floors.length > 0 && { floors }),
+    ...((isPainted || !isSameView(before.view, after.view, "all")) && { settings: settingsOf(after) }),
+  };
+}
+
+export function asCopy(work: Work): Work {
+  const title = titleOf(work.home);
+  const { name = title, number = "1" } = COPY.exec(title)?.groups ?? {};
+  const ending = title === name ? " copy" : ` copy ${Number(number) + 1}`;
+  return { ...work, home: { ...work.home, title: `${name.slice(0, MAX_TITLE - ending.length)}${ending}` } };
+}
+
+function isSameView(before: View, after: View, scope: Scope): boolean {
+  const parts = scope === "settled" ? SETTLED_SUN_PARTS : ALL_SUN_PARTS;
+  const isSameSun = parts.every((part) => before.sun.settings?.[part] === after.sun.settings?.[part]);
+  return before.units === after.units && before.sun.on === after.sun.on && isSameSun;
+}
+
+function haveOtherDrawings({ floors: before }: Home, { floors: after }: Home): boolean {
+  return before.length !== after.length || after.some((floor, index) => !isSameDrawing(floor, before[index]));
+}
+
+function isSameDrawing(floor: HomeFloor, other: HomeFloor | undefined): boolean {
+  return (
+    other !== undefined &&
+    floor.storey === other.storey &&
+    floor.name === other.name &&
+    floor.width === other.width &&
+    floor.height === other.height &&
+    (floor.uploadedPicture ?? floor.src) === (other.uploadedPicture ?? other.src)
+  );
+}
+
+function changedFloors({ floors: before }: Home, { floors: after }: Home): FloorChanges[] {
+  return after.flatMap(({ storey, raw, arrangement }, index) => {
+    const isRead = raw !== before[index]?.raw;
+    const isArranged = arrangement !== before[index]?.arrangement;
+    return isRead || isArranged ? [{ storey, ...(isRead && { plan: raw }), ...(isArranged && { arrangement }) }] : [];
+  });
+}

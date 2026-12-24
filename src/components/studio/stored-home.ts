@@ -1,13 +1,16 @@
+import { MAX_FLOOR_NAME } from "../../lib/fable.ts";
 import type { Fable, FableHouse } from "../../lib/fable.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
-import { requestPicture, requestSavedPicture } from "../fables/fables-api.ts";
+import { requestFable, requestPicture, requestSavedPicture } from "../fables/fables-api.ts";
 import type { StoredHome } from "../fables/fables-api.ts";
 import { groundFloor, makeHome } from "./home.ts";
 import type { Home, HomeFloor } from "./home.ts";
+import { titleOf } from "./saving/work.ts";
+import type { View } from "./saving/work.ts";
 
 type SavedFloor = Omit<HomeFloor, "src" | "uploadedPicture" | "plan">;
-type LoadOptions = { ownerId: string; signal: AbortSignal; createUrl: (picture: Blob) => string };
+export type LoadedFable = { fable: Fable; pictures: Blob[] };
 
 export async function toStoredHome(home: Home): Promise<StoredHome> {
   const main = itemAt(home.floors, groundFloor(home));
@@ -15,7 +18,7 @@ export async function toStoredHome(home: Home): Promise<StoredHome> {
   const pictures = await Promise.all([main, ...others].map(async (floor) => pictureOf(floor)));
   const { raw: plan, arrangement, width, height } = main;
   return {
-    title: home.title.trim(),
+    title: titleOf(home),
     plan,
     arrangement,
     width,
@@ -25,41 +28,36 @@ export async function toStoredHome(home: Home): Promise<StoredHome> {
   };
 }
 
-export function canSavePlanAlone(home: Home): boolean {
-  const { floors, saved } = home;
-  return (
-    saved !== null &&
-    isOneFloor(home) &&
-    isOneFloor(saved) &&
-    floors[0]?.uploadedPicture === saved.floors[0]?.uploadedPicture
+export async function loadFable(id: string, ownerId: string, signal: AbortSignal): Promise<LoadedFable> {
+  const fable = await requestFable({ id, ownerId }, signal);
+  const pictures = await Promise.all(
+    savedFloorsOf(fable).map(async (_, floor) => requestSavedPicture({ id, ownerId }, floor, signal)),
   );
+  signal.throwIfAborted();
+  return { fable, pictures };
 }
 
-export async function homeFromFable(fable: Fable, { ownerId, signal, createUrl }: LoadOptions): Promise<Home> {
-  const { id, title, house } = fable;
-  const load = async (floor: SavedFloor, index: number): Promise<HomeFloor> => {
-    const uploadedPicture = await requestSavedPicture({ id, ownerId }, index, signal);
+export function homeFromFable({ fable, pictures }: LoadedFable, createUrl: (picture: Blob) => string): Home {
+  const { id, title, house, settings } = fable;
+  const floors = savedFloorsOf(fable).map((floor, index): HomeFloor => {
+    const uploadedPicture = itemAt(pictures, index);
     return { ...floor, plan: buildPlan(floor.raw), uploadedPicture, src: createUrl(uploadedPicture) };
-  };
-  const floors = await Promise.all(savedFloorsOf(fable).map(async (floor, index) => load(floor, index)));
-  signal.throwIfAborted();
-  const roof = house?.roof ?? null;
-  const saved = { id, ownerId, floors, roof };
-  const home = makeHome({ id, title, floors, roof, paint: fable.settings.paint, saved, shown: null });
+  });
+  const home = makeHome({ id, title, floors, roof: house?.roof ?? null, paint: settings.paint, shown: null });
   return { ...home, shown: groundFloor(home) };
 }
 
-function isOneFloor({ floors, roof }: Pick<Home, "floors" | "roof">): boolean {
-  return floors.length === 1 && roof === null;
+export function viewFromFable({ settings: { units, sun } }: Fable): View {
+  return { units, sun: { on: sun.on && sun.settings !== null, settings: sun.settings } };
 }
 
 function describeHouse({ roof }: Home, main: HomeFloor, others: HomeFloor[]): FableHouse {
   return {
-    name: main.name,
+    name: main.name.slice(0, MAX_FLOOR_NAME),
     storey: main.storey,
     roof,
     otherFloors: others.map(({ name, storey, raw: plan, arrangement, width, height }) => ({
-      name,
+      name: name.slice(0, MAX_FLOOR_NAME),
       storey,
       plan,
       arrangement,

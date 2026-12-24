@@ -11,6 +11,7 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
     () => ({
       wasSignedOut: hasEnded,
       noteSignedOut: () => setHasEnded(true),
+      noteSignedIn: () => setHasEnded(false),
     }),
     [hasEnded],
   );

@@ -1,0 +1,109 @@
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
+
+import { NO_ROOM } from "../../../lib/fable.ts";
+import type { Autosave } from "../saving/autosave.ts";
+import { useSaveState } from "../saving/use-save-state.ts";
+import { asCopy } from "../saving/work.ts";
+import type { Work } from "../saving/work.ts";
+
+type SaveNoteProps = {
+  autosave: Autosave<Work>;
+  onLoadNewer: (fableId: string) => void;
+  onSeeFables: () => void;
+};
+
+const COPY_NOTE_MS = 8000;
+
+export function SaveNote({ autosave, onLoadNewer, onSeeFables }: SaveNoteProps): ReactNode {
+  const { status, fableId, why, isNewCopy } = useSaveState(autosave, (state) => state);
+  if (status === "outdated") {
+    return <OutdatedNote autosave={autosave} onLoadNewer={onLoadNewer} onSeeFables={onSeeFables} />;
+  }
+  if (status === "gone") {
+    return (
+      <div className="note problem choices">
+        <p role="alert">
+          This Fable was deleted in another tab or on another device.
+          <small>What you see here isn&apos;t saved any more.</small>
+        </p>
+        <button type="button" onClick={() => autosave.startAgain()}>
+          Save it as a new Fable
+        </button>
+      </div>
+    );
+  }
+  if (status === "full") {
+    return (
+      <div className="note problem choices">
+        <p role="alert">
+          This home isn&apos;t saved. {NO_ROOM}
+          <small>It&apos;s saved by itself once there&apos;s room.</small>
+        </p>
+        <SeeFables onClick={onSeeFables} />
+      </div>
+    );
+  }
+  if (status === "refused") {
+    return (
+      <div className="note problem">
+        <p role="alert">
+          This home can&apos;t be saved as it is.
+          <small>{why}</small>
+        </p>
+      </div>
+    );
+  }
+  return isNewCopy ? <CopyNote key={fableId} /> : null;
+}
+
+function OutdatedNote({ autosave, onLoadNewer, onSeeFables }: SaveNoteProps): ReactNode {
+  const { fableId, why, copyStop } = useSaveState(autosave, (state) => state);
+  return (
+    <div className="note problem choices">
+      <p role="alert">
+        This Fable was changed in another tab or on another device.
+        <small>What you see here isn&apos;t saved any more. Which one do you want to go on with?</small>
+        {copyStop && <small>{copyStop === "full" ? NO_ROOM : why}</small>}
+      </p>
+      {fableId !== null && (
+        <button type="button" onClick={() => onLoadNewer(fableId)}>
+          Load the newer version
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => {
+          void autosave.copy(asCopy);
+        }}
+      >
+        Keep this one as a duplicate
+      </button>
+      {copyStop === "full" && <SeeFables onClick={onSeeFables} />}
+    </div>
+  );
+}
+
+function SeeFables({ onClick }: { onClick: () => void }): ReactNode {
+  return (
+    <button type="button" onClick={onClick}>
+      Your Fables
+    </button>
+  );
+}
+
+function CopyNote(): ReactNode {
+  const [isOver, setIsOver] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsOver(true), COPY_NOTE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return isOver ? null : (
+    <div className="note">
+      <p role="status">
+        You&apos;re in the duplicate now.
+        <small>The other one is in Your Fables, and stays as it is.</small>
+      </p>
+    </div>
+  );
+}

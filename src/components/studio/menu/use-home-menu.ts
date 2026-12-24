@@ -10,6 +10,7 @@ export type HomeMenuControl = Place & {
   toggle: () => void;
   close: () => void;
   offerFloors: () => void;
+  offerFables: () => void;
   goTo: (page: MenuPage) => void;
   goBack: () => void;
 };
@@ -18,6 +19,12 @@ const START: Place = { page: "start", cameFrom: null };
 
 export function useHomeMenu(panel: OpenPanel): HomeMenuControl {
   const [place, setPlace] = useState(START);
+
+  function openAt(page: MenuPage): void {
+    setPlace({ page, cameFrom: null });
+    panel.open("home");
+  }
+
   return {
     ...place,
     isOpen: panel.name === "home",
@@ -26,10 +33,8 @@ export function useHomeMenu(panel: OpenPanel): HomeMenuControl {
       panel.toggle("home");
     },
     close: panel.close,
-    offerFloors: () => {
-      setPlace({ page: "floors", cameFrom: null });
-      panel.open("home");
-    },
+    offerFloors: () => openAt("floors"),
+    offerFables: () => openAt("fables"),
     goTo: (page) => setPlace({ page, cameFrom: null }),
     goBack: () => setPlace({ page: "start", cameFrom: place.page }),
   };

@@ -13,7 +13,11 @@ export const MAX_FABLES = 50;
 
 export const MAX_FLOORS = 8;
 
-const MAX_FLOOR_NAME = 200;
+export const MAX_FLOOR_NAME = 200;
+
+export const NO_ROOM = `You have ${MAX_FABLES} Fables, which is the most there's room for. Delete one first.`;
+
+const OLD_PAGE = "This page is from an older version of Floorfable. Reload it to go on.";
 
 const sunSettingsSchema = z.object({
   place: z.object({
@@ -42,15 +46,35 @@ export const fableTitleSchema = z
   .min(1, "Give the Fable a name.")
   .max(MAX_TITLE, `Use a name of ${MAX_TITLE} characters or fewer.`);
 
-export const fableChangesSchema = z
+const saveIdSchema = z.uuid({ error: OLD_PAGE });
+const revisionSchema = z.int({ error: OLD_PAGE }).min(1);
+
+const floorChangesSchema = z.object({
+  storey: z.int(),
+  plan: rawPlanSchema.optional(),
+  arrangement: arrangementSchema.nullable().optional(),
+});
+
+const fableChangesSchema = z
   .object({
     title: fableTitleSchema,
-    plan: rawPlanSchema,
-    arrangement: arrangementSchema.nullable(),
     settings: fableSettingsSchema,
+    roof: roofPlanSchema.nullable(),
+    floors: z.array(floorChangesSchema).min(1).max(MAX_FLOORS),
   })
   .partial()
   .refine((changes) => Object.keys(changes).length > 0, "There was nothing to change.");
+
+export const changedFableSchema = z.object({
+  revision: revisionSchema,
+  saveId: saveIdSchema,
+  changes: fableChangesSchema,
+});
+export const newFableStampSchema = z.object({ id: z.uuid({ error: OLD_PAGE }), saveId: saveIdSchema });
+export const replacedFableStampSchema = z.object({
+  revision: z.coerce.number({ error: OLD_PAGE }).pipe(revisionSchema),
+  saveId: saveIdSchema,
+});
 
 const floorLabelSchema = z.object({ name: z.string().max(MAX_FLOOR_NAME), storey: z.int().min(-9).max(99) });
 
@@ -65,12 +89,13 @@ export const fableHouseSchema = floorLabelSchema.extend({
         height: z.number().positive(),
       }),
     )
-    .max(MAX_FLOORS - 1),
+    .max(MAX_FLOORS - 1, `A Fable has room for ${MAX_FLOORS} floors.`),
 });
 
 const fableSummarySchema = z.object({ id: z.string(), title: z.string(), updatedAt: z.number() });
 
 export const fableSchema = fableSummarySchema.extend({
+  revision: revisionSchema,
   plan: rawPlanSchema,
   arrangement: arrangementSchema.nullable(),
   house: fableHouseSchema.nullable(),
@@ -80,10 +105,14 @@ export const fableSchema = fableSummarySchema.extend({
 });
 
 export const fableListReplySchema = z.object({ fables: z.array(fableSummarySchema) });
-export const savedFableReplySchema = z.object({ id: z.string() });
+export const savedFableReplySchema = z.object({ id: z.string(), revision: revisionSchema });
 
 export type FableSettings = z.infer<typeof fableSettingsSchema>;
 export type FableChanges = z.infer<typeof fableChangesSchema>;
+export type FloorChanges = z.infer<typeof floorChangesSchema>;
+export type ChangedFable = z.infer<typeof changedFableSchema>;
+export type NewFableStamp = z.infer<typeof newFableStampSchema>;
+export type ReplacedFableStamp = z.infer<typeof replacedFableStampSchema>;
 export type FableHouse = z.infer<typeof fableHouseSchema>;
 export type FableSummary = z.infer<typeof fableSummarySchema>;
 export type Fable = z.infer<typeof fableSchema>;

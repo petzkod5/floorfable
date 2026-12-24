@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { setTimeout as pause } from "node:timers/promises";
 
 import { z } from "zod";
 
@@ -98,7 +99,13 @@ const MIGRATIONS = [
     PRIMARY KEY (fable_id, floor)
   );
   `,
+  `
+  ALTER TABLE fables ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE fables ADD COLUMN last_save TEXT;
+  `,
 ];
+
+const OTHER_TRANSACTION_MS = 5;
 
 const versionSchema = z.object({ user_version: z.number() });
 const openDatabases = new Map<string, Promise<DatabaseSync>>();
@@ -113,6 +120,15 @@ export async function db(): Promise<DatabaseSync> {
     openDatabases.delete(folder);
     throw error;
   }
+}
+
+export async function writeAlone<Result>(write: (database: DatabaseSync) => Result): Promise<Result> {
+  const database = await db();
+  if (!database.isTransaction) {
+    return write(database);
+  }
+  await pause(OTHER_TRANSACTION_MS);
+  return writeAlone(write);
 }
 
 export async function closeDatabases(): Promise<void> {

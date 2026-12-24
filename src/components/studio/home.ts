@@ -22,12 +22,10 @@ export type HomeFloor = {
   uploadedPicture: Blob | null;
 };
 export type HomeContent = { floors: HomeFloor[]; roof: RoofPlan | null; paint: Coat[] };
-export type SavedFable = { id: string; ownerId: string } & Omit<HomeContent, "paint">;
 type HomeParts = HomeContent & {
   id: string;
   title: string;
   shown: number | null;
-  saved: SavedFable | null;
 };
 export type Home = HomeParts & { house: House };
 
@@ -47,7 +45,7 @@ export function createSampleHome(): Home {
     arrangement: null,
     uploadedPicture: null,
   }));
-  return makeHome({ id: "sample", title: "Sample house", floors, roof: SAMPLE_ROOF, shown: 1, paint: [], saved: null });
+  return makeHome({ id: "sample", title: "Sample house", floors, roof: SAMPLE_ROOF, shown: 1, paint: [] });
 }
 
 export function makeHome(parts: HomeParts): Home {
@@ -59,9 +57,7 @@ export function joinFloors(home: Home, building: Building, floors: HomeFloor[]):
   const { id, title, roof } = building;
   let joined = home.id === id ? home : null;
   for (const floor of floors) {
-    joined = joined
-      ? withFloor(joined, floor)
-      : makeHome({ id, title, roof, floors: [floor], shown: 0, paint: [], saved: null });
+    joined = joined ? withFloor(joined, floor) : makeHome({ id, title, roof, floors: [floor], shown: 0, paint: [] });
   }
   return joined ?? home;
 }

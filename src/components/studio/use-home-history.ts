@@ -1,44 +1,70 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { describeStep, editHome, openHome, redoStep, undoStep } from "./home-history.ts";
 import type { HomeEdit, HomeHistory } from "./home-history.ts";
-import { createSampleHome } from "./home.ts";
 import type { Home } from "./home.ts";
+import type { Autosave } from "./saving/autosave.ts";
+import type { View, Work } from "./saving/work.ts";
 
-export type HomeDetails = Partial<Pick<Home, "title" | "saved" | "shown">>;
+type HomeDetails = Partial<Pick<Home, "title" | "shown">>;
+export type OpenedHome = { home: Home; saved: { id: string; revision: number; view: View } | null };
 export type HistoryControl = {
   history: HomeHistory;
+  latest: () => Home;
   edit: (edit: HomeEdit) => void;
   adjust: (change: (now: Home) => HomeDetails) => void;
-  open: (home: Home) => void;
+  open: (opened: OpenedHome) => void;
   undo: () => string | null;
   redo: () => string | null;
 };
 
-export function useHomeHistory(): HistoryControl {
-  const [history, setHistory] = useState(() => openHome(createSampleHome()));
-  const { home, past, future } = history;
+export function useHomeHistory(autosave: Autosave<Work>): HistoryControl {
+  const [history, setHistory] = useState(() => openHome(autosave.work.home));
+  const latest = useRef(history);
 
-  const edit = useCallback((next: HomeEdit) => setHistory((now) => editHome(now, next)), []);
+  const show = useCallback(
+    (next: HomeHistory) => {
+      latest.current = next;
+      setHistory(next);
+      autosave.change({ ...autosave.work, home: next.home });
+    },
+    [autosave],
+  );
+
+  const edit = useCallback((next: HomeEdit) => show(editHome(latest.current, next)), [show]);
+  const adjust = useCallback(
+    (change: (now: Home) => HomeDetails) => {
+      const { home } = latest.current;
+      show({ ...latest.current, home: { ...home, ...change(home) } });
+    },
+    [show],
+  );
+
+  useEffect(() => autosave.whenCopied(({ home: { title } }) => adjust(() => ({ title }))), [autosave, adjust]);
+
+  function open({ home, saved }: OpenedHome): void {
+    latest.current = openHome(home);
+    setHistory(latest.current);
+    if (saved) {
+      autosave.openSaved({ home, view: saved.view }, { id: saved.id, revision: saved.revision });
+    } else {
+      autosave.openNew({ home, view: autosave.work.view });
+    }
+  }
 
   function undo(): string | null {
+    const { home, past } = latest.current;
     const step = past.at(-1);
-    setHistory(undoStep);
+    show(undoStep(latest.current));
     return step ? `Undone: ${describeStep(step, home)}` : null;
   }
 
   function redo(): string | null {
+    const { home, future } = latest.current;
     const step = future.at(-1);
-    setHistory(redoStep);
+    show(redoStep(latest.current));
     return step ? `Redone: ${describeStep(step, home)}` : null;
   }
 
-  return {
-    history,
-    edit,
-    adjust: (change) => setHistory((now) => ({ ...now, home: { ...now.home, ...change(now.home) } })),
-    open: (opened) => setHistory(openHome(opened)),
-    undo,
-    redo,
-  };
+  return { history, latest: () => latest.current.home, edit, adjust, open, undo, redo };
 }

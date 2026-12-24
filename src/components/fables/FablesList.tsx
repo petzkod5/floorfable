@@ -13,16 +13,16 @@ type FablesListProps = {
 };
 
 export function FablesList({ saved, shownId, busy, onOpen }: FablesListProps): ReactNode {
-  const { status, fables, message, isWorking, discard } = saved;
+  const { status, fables, message, isWorking, isUpdating, discard } = saved;
   return (
-    <div className="fables">
-      {message?.about === "deleting" && <FableMessage text={message.text} isProblem={message.isProblem} />}
+    <div className="fables" aria-busy={isUpdating}>
+      {message && <FableMessage text={message.text} isProblem={message.isProblem} />}
       {status === "failed" && (
-        <FableMessage text="Your saved Fables couldn't be loaded. Reload the page to try again." isProblem />
+        <FableMessage text="Your Fables couldn't be loaded. Open this menu again to retry." isProblem />
       )}
-      {status === "loading" && <p aria-busy="true">Loading your Fables…</p>}
+      {status === "loading" && <p>Loading your Fables…</p>}
       {status === "ready" && fables.length === 0 && (
-        <p>Nothing saved yet. Save this plan and it will be here next time you sign in.</p>
+        <p>Nothing here yet. A floor plan you upload is saved here by itself.</p>
       )}
       <ul className="fable-list">
         {fables.map((fable) => (

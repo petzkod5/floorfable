@@ -1,0 +1,79 @@
+import type { Refusal } from "../../../lib/api-replies.ts";
+import { itemAt } from "../../../lib/item-at.ts";
+
+export type SavedAs = { id: string; revision: number };
+export type Save<Work> = {
+  saveId: string;
+  id: string;
+  revision: number | null;
+  before: Work | null;
+  work: Work;
+};
+export type Scope = "home" | "settled" | "all";
+export type Stop = Refusal | "signed-out" | "refused";
+export type Outcome = { kind: "saved"; revision: number } | { kind: "unsure" } | { kind: Stop; why?: string };
+export type SaveStatus = "unkept" | "saving" | "saved" | "retrying" | Stop;
+export type SaveState = {
+  status: SaveStatus;
+  fableId: string | null;
+  why: string | null;
+  copyStop: Stop | null;
+  isNewCopy: boolean;
+};
+
+type Place<Work> = { id: string; revision: number | null; kept: Work | null; stop: Stop | null };
+export type Desk<Work> = Place<Work> & {
+  now: Work;
+  save: Save<Work> | null;
+  sending: Promise<void> | null;
+  copiedFrom: Place<Work> | null;
+  why: string | null;
+  isHeld: boolean;
+  copyStop: Stop | null;
+  isNewCopy: boolean;
+  failures: number;
+  retryAt: number;
+  changedAt: number;
+  waitingSince: number | null;
+};
+type FirstWork<Work> = Pick<Desk<Work>, "now" | "kept"> & Partial<SavedAs>;
+
+const PAUSES_MS = [2000, 4000, 8000, 16_000, 30_000, 60_000];
+
+export function newDesk<Work>(first: FirstWork<Work>): Desk<Work> {
+  return {
+    id: crypto.randomUUID(),
+    revision: null,
+    stop: null,
+    save: null,
+    sending: null,
+    copiedFrom: null,
+    why: null,
+    isHeld: false,
+    copyStop: null,
+    isNewCopy: false,
+    failures: 0,
+    retryAt: 0,
+    changedAt: -Infinity,
+    waitingSince: null,
+    ...first,
+  };
+}
+
+export function revise<Work>(desk: Desk<Work>, changes: Partial<Desk<Work>>): void {
+  Object.assign(desk, changes);
+}
+
+export function isSameState(first: SaveState, second: SaveState): boolean {
+  return (
+    first.status === second.status &&
+    first.fableId === second.fableId &&
+    first.why === second.why &&
+    first.copyStop === second.copyStop &&
+    first.isNewCopy === second.isNewCopy
+  );
+}
+
+export function pauseAfter(failures: number): number {
+  return itemAt(PAUSES_MS, Math.min(failures, PAUSES_MS.length) - 1);
+}

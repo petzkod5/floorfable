@@ -2,18 +2,20 @@ import type { Floor, FoundHome } from "../../lib/floors.ts";
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { requestFloors } from "./api.ts";
+import type { Reader } from "./api.ts";
 import { openDocument } from "./document.ts";
 import type { OpenDocument } from "./document.ts";
 
 export type CutFloor = { name: string; storey: number; picture: Blob };
 type FloorSearch = { isPdf: boolean; floors: CutFloor[]; roof: RoofPlan | null; note: string | null };
 
-export async function findFloorsInFile(file: File, signal: AbortSignal): Promise<FloorSearch> {
+export async function findFloorsInFile(file: File, reader: Reader): Promise<FloorSearch> {
+  const { signal } = reader;
   const opened = await openDocument(file);
   try {
     signal.throwIfAborted();
     const overviews = await Array.fromAsync(opened.pages, async (page) => page.overview());
-    const found = await searchPages(opened, overviews, signal);
+    const found = await searchPages(opened, overviews, reader);
     const floors = await cutOut(opened, found.floors);
     signal.throwIfAborted();
     return { isPdf: opened.isPdf, floors, roof: found.roof, note: describeSkippedPages(opened) };
@@ -22,11 +24,11 @@ export async function findFloorsInFile(file: File, signal: AbortSignal): Promise
   }
 }
 
-async function searchPages({ isPdf }: OpenDocument, overviews: Blob[], signal: AbortSignal): Promise<FoundHome> {
+async function searchPages({ isPdf }: OpenDocument, overviews: Blob[], reader: Reader): Promise<FoundHome> {
   try {
-    return await requestFloors(overviews, signal);
+    return await requestFloors(overviews, reader);
   } catch (error) {
-    const canBeReadWhole = !isPdf && !signal.aborted;
+    const canBeReadWhole = !isPdf && !reader.signal.aborted;
     if (canBeReadWhole) {
       return { floors: [], roof: null };
     }

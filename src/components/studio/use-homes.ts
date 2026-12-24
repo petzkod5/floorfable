@@ -1,67 +1,72 @@
+import { itemAt } from "../../lib/item-at.ts";
+import { requireRoom } from "../fables/fables-api.ts";
+import type { CutFloor } from "./find-floors-in-file.ts";
+import { readFloor } from "./floor-reading.ts";
 import { makeHome } from "./home.ts";
-import type { Building, FloorChoice, Home } from "./home.ts";
+import type { Building, FloorChoice } from "./home.ts";
 import { openFile } from "./open-file.ts";
+import type { Saving } from "./saving/use-saving.ts";
 import { PATIENCE, useFloorReader } from "./use-floor-reader.ts";
 import { useLatestJob } from "./use-latest-job.ts";
 import type { LatestJob } from "./use-latest-job.ts";
+import { useLeaveHome } from "./use-leave-home.ts";
 import { useShownHome } from "./use-shown-home.ts";
 import type { ShownHome } from "./use-shown-home.ts";
 
-type LoadHome = (signal: AbortSignal, createUrl: ShownHome["createUrl"]) => Promise<Home>;
-
-export type Homes = Omit<ShownHome, "editFromAbove" | "openFromAbove" | "setBuilding" | "createUrl"> &
+export type Homes = Omit<ShownHome, "editFromAbove" | "setBuilding" | "createUrl" | "latest" | "idForReading"> &
   Pick<LatestJob, "progress" | "problem" | "cancel" | "clearProblem"> & {
     upload: (file: File) => void;
     pick: (choice: FloorChoice) => void;
     readAll: (building: Building) => void;
     readAgain: (picture: Blob) => void;
-    openHome: (load: LoadHome) => void;
   };
 
-type HomesOptions = { onSignedOut: () => void; onFloorsFound: () => void };
+type HomesOptions = { ownerId: string; saving: Saving; onSignedOut: () => void; onFloorsFound: () => void };
+type Upload = Omit<Building, "floors">;
+export type HomesControl = { homes: Homes; shownHome: ShownHome; job: LatestJob };
 
-export function useHomes({ onSignedOut, onFloorsFound }: HomesOptions): Homes {
-  const shownHome = useShownHome();
+export function useHomes({ ownerId, saving, onSignedOut, onFloorsFound }: HomesOptions): HomesControl {
+  const shownHome = useShownHome(saving.autosave);
   const job = useLatestJob(onSignedOut);
-  const { read, pick, readAll, readAgain } = useFloorReader(shownHome, job);
+  const leaveHome = useLeaveHome(saving, job);
+  const floorReader = useFloorReader({ ownerId, shownHome, job, leaveHome });
   const { openFromAbove, setBuilding, createUrl } = shownHome;
   const { report, run } = job;
 
-  async function open(file: File, signal: AbortSignal): Promise<void> {
-    report({ task: `Looking for floors in ${file.name}`, patience: "Usually under 15 seconds.", pictures: [] });
-    const { title, note, floors, roof } = await openFile(file, signal);
-    const id = createUrl(file);
-    const [onlyFloor, ...otherFloors] = floors;
-    if (onlyFloor && otherFloors.length === 0) {
-      report({ task: `Reading ${title}`, patience: PATIENCE, pictures: [onlyFloor.picture] });
-      const floor = await read({ ...onlyFloor, again: false, signal });
-      openFromAbove(makeHome({ id, title, floors: [floor], roof, shown: 0, paint: [], saved: null }));
-      setBuilding(null);
+  async function openOnlyFloor(upload: Upload, cut: CutFloor, signal: AbortSignal): Promise<void> {
+    const { id, title, roof } = upload;
+    report({ task: `Reading ${title}`, patience: PATIENCE, pictures: [cut.picture] });
+    const read = await readFloor(cut, { ownerId, fableId: null, signal });
+    const leaving = await leaveHome(signal);
+    const floor = { ...read, src: createUrl(cut.picture) };
+    if (leaving === "stay") {
+      setBuilding({ ...upload, floors: [{ ...cut, src: floor.src, floor }] });
     } else {
-      const choices = floors.map((floor) => ({ ...floor, src: createUrl(floor.picture), floor: null }));
-      setBuilding({ id, title, note, roof, floors: choices });
-      onFloorsFound();
+      openFromAbove({ home: makeHome({ id, title, floors: [floor], roof, shown: 0, paint: [] }), saved: null });
+      setBuilding(null);
     }
   }
 
-  function openHome(load: LoadHome): void {
-    void run(async (signal) => {
-      report({ task: "Opening your Fable", patience: "This usually takes a second or two.", pictures: [] });
-      const loaded = await load(signal, createUrl);
-      openFromAbove(loaded);
-      setBuilding(null);
-    });
+  async function open(file: File, signal: AbortSignal): Promise<void> {
+    report({ task: `Looking for floors in ${file.name}`, patience: "Usually under 15 seconds.", pictures: [] });
+    await requireRoom(ownerId, signal);
+    const { floors, ...found } = await openFile(file, { ownerId, signal });
+    const upload = { id: crypto.randomUUID(), ...found };
+    if (floors.length === 1) {
+      await openOnlyFloor(upload, itemAt(floors, 0), signal);
+      return;
+    }
+    setBuilding({ ...upload, floors: floors.map((cut) => ({ ...cut, src: createUrl(cut.picture), floor: null })) });
+    onFloorsFound();
   }
 
-  return {
+  const homes = {
     ...shownHome,
     ...job,
-    upload: (file) => {
+    ...floorReader,
+    upload: (file: File) => {
       void run(async (signal) => open(file, signal));
     },
-    pick,
-    readAll,
-    readAgain,
-    openHome,
   };
+  return { homes, shownHome, job };
 }

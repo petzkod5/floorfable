@@ -21,6 +21,7 @@
 }
 
 .home-button {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -52,13 +53,24 @@
   flex: none;
 }
 
-.home-button > svg:last-child {
+.home-button .not-saved {
+  position: absolute;
+  top: 2px;
+  left: 27px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--graphite-deep);
+  border-radius: 50%;
+  background: var(--wall);
+}
+
+.home-button > svg:last-of-type {
   width: 14px;
   height: 14px;
   color: var(--ink-soft);
 }
 
-.home-button[aria-expanded="true"] > svg:last-child {
+.home-button[aria-expanded="true"] > svg:last-of-type {
   rotate: 180deg;
 }
 
@@ -107,32 +119,55 @@
   font-variant-numeric: tabular-nums;
 }
 
-.save {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.save .actions {
+.save-line {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 36px;
+  margin-top: 10px;
 }
 
-.save .actions button {
+.save-line .status {
   flex: 1;
-  min-height: 40px;
+  min-width: 0;
+  color: var(--ink-soft);
+}
+
+.save-line .status.failing {
+  color: var(--ink);
+}
+
+.save-line .status.failing::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--wall);
+}
+
+.save-line .full {
+  flex-basis: 100%;
+  color: var(--ink-soft);
+}
+
+.save-line button {
+  min-height: 36px;
   padding: 0 12px;
-  font-size: 14px;
-}
-
-.secondary {
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--fill-strong);
-  font-weight: 600;
+  font-weight: 500;
 }
 
-.save button:disabled {
+.save-line button:hover:enabled {
+  background: var(--ink);
+  color: var(--ink-dark);
+}
+
+.save-line button:disabled {
   opacity: 0.55;
   cursor: default;
 }
@@ -337,7 +372,7 @@
   }
 
   .home-name input,
-  .save .actions button,
+  .save-line button,
   .account-row button,
   .visitor-note a {
     min-height: 44px;

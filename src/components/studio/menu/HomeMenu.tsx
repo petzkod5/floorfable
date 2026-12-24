@@ -3,26 +3,28 @@ import type { ReactNode } from "react";
 import type { Units } from "../../../lib/plan/units.ts";
 import type { User } from "../../../lib/user.ts";
 import { FablesList } from "../../fables/FablesList.tsx";
-import type { SavedFables } from "../../fables/use-saved-fables.ts";
 import { FloorPicker } from "../FloorPicker.tsx";
 import { shownFloor } from "../home.ts";
+import type { Saving } from "../saving/use-saving.ts";
 import type { Homes } from "../use-homes.ts";
 import { MenuStart } from "./MenuStart.tsx";
 import { MenuView } from "./MenuView.tsx";
 import { PlanView } from "./PlanView.tsx";
 import { RoofView } from "./RoofView.tsx";
 import type { HomeMenuControl } from "./use-home-menu.ts";
+import type { Shelf } from "./use-shelf.ts";
 
-export type MenuFables = SavedFables & { shownId: string | null; open: (id: string) => void };
 export type HomeMenuProps = {
   user: User | null;
   homes: Homes;
   units: Units;
+  saving: Saving;
   menu: HomeMenuControl;
-  fables: MenuFables;
+  shelf: Shelf;
 };
 
-export function HomeMenu({ user, homes, units, menu, fables }: HomeMenuProps): ReactNode {
+export function HomeMenu(props: HomeMenuProps & { onOpen: (id: string) => void }): ReactNode {
+  const { user, homes, units, saving, menu, shelf, onOpen } = props;
   const { page, close, goBack } = menu;
   const { home, building, progress, pick, readAll, readAgain, changeRoof } = homes;
 
@@ -43,7 +45,7 @@ export function HomeMenu({ user, homes, units, menu, fables }: HomeMenuProps): R
   if (page === "fables" && user) {
     return (
       <MenuView title="Your Fables" onBack={goBack}>
-        <FablesList saved={fables} shownId={fables.shownId} busy={progress !== null} onOpen={thenClose(fables.open)} />
+        <FablesList saved={shelf} shownId={shelf.shownId} busy={progress !== null} onOpen={thenClose(onOpen)} />
       </MenuView>
     );
   }
@@ -61,5 +63,5 @@ export function HomeMenu({ user, homes, units, menu, fables }: HomeMenuProps): R
       </MenuView>
     );
   }
-  return <MenuStart user={user} homes={homes} units={units} menu={menu} fables={fables} />;
+  return <MenuStart user={user} homes={homes} units={units} saving={saving} menu={menu} shelf={shelf} />;
 }

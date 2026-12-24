@@ -2,7 +2,7 @@
 
 Upload a floor plan, explore your home in 3D, and get it furnished to your style and budget.
 
-> **Status:** early prototype. You can turn a floor plan, as a PDF or a picture, into a 3D model and walk through it. If a document has several floors, basements included, they become one house with stairs and a roof. You can create an account and save floor plans as **Fables** to come back to. Room photos, the style questionnaire and furniture search aren't built yet.
+> **Status:** early prototype. You can turn a floor plan, as a PDF or a picture, into a 3D model and walk through it. If a document has several floors, basements included, they become one house with stairs and a roof. Everything you do is saved by itself as a **Fable** in your account, to come back to. Room photos, the style questionnaire and furniture search aren't built yet.
 
 ## Run it
 
@@ -55,7 +55,7 @@ The home fills the window. The button at the top left, with the name of the home
 | In the menu | What it does |
 | --- | --- |
 | **Name** | Changes the name. The size of the home is below it |
-| **Save as a Fable**, **Save changes**, **Save a copy** | See [Accounts and Fables](#accounts-and-fables) |
+| **Saved** and **Duplicate** | Whether your work is saved, and a second Fable to try something else in. See [Accounts and Fables](#accounts-and-fables) |
 | **Choose floors** | Shows after you upload a document with several floors. Pick a floor, or **Build the whole home** |
 | **Upload a floor plan** | Opens a PDF or a picture. You can also drop a file anywhere on the page |
 | **Your Fables** | Lists what you saved, to open or delete |
@@ -63,9 +63,9 @@ The home fills the window. The button at the top left, with the name of the home
 | **Roof** | The shape, the ridge and the pitch of the roof |
 | **Sign out** | Below your email |
 
-What Claude is doing shows under the button in every mode, also while the menu is closed, with **Cancel**. Problems show in the same place. When a document has several floors, the list of floors opens by itself. If you close it, a note keeps offering it until you pick one.
+What Claude is doing shows under the button in every mode, also while the menu is closed, with **Cancel**. Problems show in the same place, and a red dot on the button means that your last changes aren't saved. When a document has several floors, the list of floors opens by itself. If you close it, a note keeps offering it until you pick one.
 
-The menu counts as one of the panels of the dock: opening one closes the other, and Esc closes it. The code is in `src/components/studio/menu`. `use-home-menu.ts` knows which page of the menu is open, and `SaveFable.tsx` in `src/components/fables` is everything about saving on the first page.
+The menu counts as one of the panels of the dock: opening one closes the other, and Esc closes it. The code is in `src/components/studio/menu`. `use-home-menu.ts` knows which page of the menu is open, and `SaveLine.tsx` is everything about saving on the first page.
 
 ![The home menu](docs/home-menu.png)
 
@@ -130,7 +130,7 @@ Press **Paint** in the dock and choose a color. You can paint inside walls, ceil
 - **On a walk:** you don't need the button. Hold **E**, push the mouse toward **Paint** and let go. Choose a color, and a click paints whatever you're looking at. Hold **E** again for another color. Ceilings can only be painted here, because they're hidden from above.
 - **On a touchscreen:** press **Paint**, choose a color and tap a wall.
 
-You paint the floor you're on, so in a house with several floors, switch to a floor or walk there first. You paint one side of a wall up to the next corner, so each room keeps its own colors. **Done** or Esc puts the paint away and switches **Paint** off. Saving a Fable saves its paint. **Read this plan again** starts with bare walls, because the walls may move. **Undo** brings the paint back.
+You paint the floor you're on, so in a house with several floors, switch to a floor or walk there first. You paint one side of a wall up to the next corner, so each room keeps its own colors. **Done** or Esc puts the paint away and switches **Paint** off. **Read this plan again** starts with bare walls, because the walls may move. **Undo** brings the paint back.
 
 ## Homes with several floors
 
@@ -162,7 +162,18 @@ The models are Kenney's Furniture Kit, which is in the public domain (CC0). `pub
 
 ## Accounts and Fables
 
-The app opens at the sign-in page, `/login`, and the studio at `/` needs an account. Once signed in, save the floor plan on show as a **Fable**. A Fable keeps the picture of every floor, what Claude read from it, the roof, the furniture, its name, the units and the sun settings. Open it from **Your Fables** in the home menu, on any device you sign in on. The model comes back as you left it. **Save changes** writes over the open Fable and **Save a copy** makes a second one, handy for trying a different set-up. A copy has its own furniture, so changing it leaves the original alone. You can keep 50, and **Your Fables** shows how many you have used. At 50, delete one before saving another; **Save changes** still works.
+The app opens at the sign-in page, `/login`, and the studio at `/` needs an account. Your work there is kept as a **Fable**: the picture of every floor, what Claude read from it, the roof, the furniture, the paint, its name, the units and the sun settings. Open it from **Your Fables** in the home menu, on any device you sign in on.
+
+There's no save button. A floor plan becomes a Fable as soon as it's read, and the sample home once you paint it, rename it or change its roof. Looking around, the units and the light don't count. After that, each change is saved about a second later, undo and redo too. The menu says **Saved**, **Saving** or **Not saved, trying again**.
+
+- **If the app can't be reached,** your work stays on screen and is tried again, with growing pauses and as soon as the network is back. Opening another home, signing out or closing the tab asks first.
+- **If the Fable was changed in another tab or on another device,** nothing is written over. Saving stops, and you choose: load the newer version, or keep yours as a duplicate.
+- **If it was deleted somewhere else,** you can save what you see as a new Fable.
+- **If your session ends,** sign in again in another tab. Saving then goes on by itself, but only for the same person.
+- **Duplicate** saves your last changes, makes a second Fable with its own furniture, paint and roof, and goes on in that one. Its name ends in "copy".
+- **Deleting the Fable on show** leaves the home on screen. It becomes a new Fable if you change it again.
+
+You can keep 50. At 50, a new floor plan is refused before anything is sent to Claude, even if it was read before, because there'd be no place to keep it. Reading a floor of a Fable you already have still works.
 
 The furniture is kept as an arrangement (`src/lib/arrangement.ts`): up to 500 pieces, each with its place, its angle and who put it there. A Fable whose furniture nobody has changed keeps none, and the usual rules furnish it each time it opens. The 3D model isn't stored either; it is built again from the plan. Nothing in the app changes the furniture yet.
 
@@ -185,7 +196,7 @@ You can also offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org).
 - If one service's keys are wrong, only its button stops working.
 - There's no account deletion yet.
 
-Signing out goes back to the sign-in page. If your session ends while you work, the home stays on screen with a note to sign in again; signing in then leaves the page, so the plan has to be opened again.
+Signing out goes back to the sign-in page. If your session ends while you work, the home stays on screen with a note. Its link opens the sign-in page in a new tab, so nothing is lost.
 
 | Sign in | Create an account | On a phone |
 | --- | --- | --- |
@@ -194,7 +205,7 @@ Signing out goes back to the sign-in page. If your session ends while you work, 
 
 All account pages show the same room behind one pane. The room is a still picture first, and then a film of 10 seconds that repeats. The film loads after the page, so the form never waits for it, and it plays on while you go from one account page to another. The small button at the bottom right pauses it. If you prefer less motion or save data, the film isn't downloaded and the picture stays. Where the films come from is in [public/sign-in/SOURCES.md](public/sign-in/SOURCES.md).
 
-`src/server/auth.ts` and `src/server/auth-options.ts` set up Better Auth, `src/server/providers.ts` the other services and `src/server/email.ts` the emails. `requireSignedIn` in `src/server/signed-in-user.ts` guards pages, and `requireUser` in `src/server/requests.ts` guards the API. `src/server/fables.ts` saves Fables, and every query in it includes who owns them, so nobody can open, change or delete another person's.
+`src/server/auth.ts` and `src/server/auth-options.ts` set up Better Auth, `src/server/providers.ts` the other services and `src/server/email.ts` the emails. `requireSignedIn` in `src/server/signed-in-user.ts` guards pages, and `requireUser` in `src/server/requests.ts` guards the API. `src/server/fables.ts` reads Fables and `src/server/save-fable.ts` saves them. Every query includes who owns them, so nobody can open, change or delete another person's. In the browser, `src/components/studio/saving/autosave.ts` decides when to save. The cases it covers are in [docs/design-notes.md](docs/design-notes.md#saving-by-itself).
 
 ### Before putting it online
 

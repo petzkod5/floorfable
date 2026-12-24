@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { errorReplySchema } from "../../../lib/api-replies.ts";
-import { fableSchema, MAX_FABLES, OWNER_HEADER } from "../../../lib/fable.ts";
+import { MAX_FABLES, OWNER_HEADER } from "../../../lib/fable.ts";
 import { SAMPLE_IMAGE, samplePlan } from "../../../lib/sample.ts";
 import { db } from "../../../server/db.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
@@ -77,7 +77,8 @@ describe("saving and opening Fables", () => {
     const changes = { title: "Renamed", settings: { ...settings, units: "ft" } };
     const changed = await change(person, id, changes);
 
-    expect(fableSchema.parse(await changed.json())).toMatchObject({ ...changes, plan: samplePlan });
+    await expect(changed.json()).resolves.toStrictEqual({ id, revision: 2 });
+    await expect(open(person, id)).resolves.toMatchObject({ ...changes, plan: samplePlan, revision: 2 });
     await expect(titles(person)).resolves.toStrictEqual(["Renamed", "Second"]);
   });
 
@@ -178,7 +179,7 @@ describe("bad Fables", () => {
     expect([drawing.status, nothing.status]).toStrictEqual([415, 400]);
   });
 
-  it.each([{}, { plan: { walls: 1 } }])("rejects the change %o", async (changes) => {
+  it.each([{}, { floors: [{ storey: 0, plan: { walls: 1 } }] }])("rejects the change %o", async (changes) => {
     const person = await newUser(`change-${JSON.stringify(changes).length}@example.com`);
     const id = await save(person);
     const response = await change(person, id, changes);
@@ -186,15 +187,14 @@ describe("bad Fables", () => {
     expect(response.status).toBe(400);
   });
 
-  it(`stops at ${MAX_FABLES} Fables`, async () => {
+  it(`stops at ${MAX_FABLES} Fables, also when the last ones arrive together`, async () => {
     const person = await newUser("hoarder@example.com");
-    await Promise.all(
-      Array.from({ length: MAX_FABLES }, async (_, index) => save(person, { title: `Fable ${index}` })),
-    );
-    const response = await post(person);
-    const { error } = errorReplySchema.parse(await response.json());
+    const responses = await Promise.all(Array.from({ length: MAX_FABLES + 2 }, async () => post(person)));
+    const refused = responses.filter(({ status }) => status !== 201);
+    const replies = await Promise.all(refused.map(async (response) => errorReplySchema.parse(await response.json())));
 
-    expect(response.status).toBe(409);
-    expect(error).toContain("Delete one");
+    expect(refused.map(({ status }) => status)).toStrictEqual([409, 409]);
+    expect(replies).toMatchObject([{ reason: "full" }, { reason: "full" }]);
+    await expect(titles(person)).resolves.toHaveLength(MAX_FABLES);
   });
 });

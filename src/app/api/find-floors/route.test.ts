@@ -5,6 +5,7 @@ import { errorReplySchema, findFloorsReplySchema } from "../../../lib/api-replie
 import { MAX_PAGES } from "../../../lib/floors.ts";
 import { itemAt } from "../../../lib/item-at.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
+import { fillAllRoom } from "../../../test/fables.ts";
 import { fakeClaude } from "../../../test/fake-claude.ts";
 import { POST } from "./route.ts";
 
@@ -130,8 +131,10 @@ describe("POST /api/find-floors", () => {
     expect(claude.requests).toHaveLength(1);
   });
 
-  it("never calls Claude for bad uploads, visitors or requests from other sites", async () => {
+  it("never calls Claude for bad uploads, visitors, requests from other sites or a 51st Fable", async () => {
     const one = await page();
+    const full = await newUser("full@example.com");
+    await fillAllRoom(full);
 
     await expectRefusal(400, []);
     await expectRefusal(415, [new File(["hello"], "page.png")]);
@@ -141,6 +144,7 @@ describe("POST /api/find-floors", () => {
     );
     await expectRefusal(401, [one], { cookie: "" });
     await expectRefusal(403, [one], { "sec-fetch-site": "cross-site" });
+    await expectRefusal(409, [one], full);
 
     expect(claude.requests).toHaveLength(0);
   });

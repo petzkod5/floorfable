@@ -2,6 +2,8 @@ import type { FindFloorsReply } from "../../../lib/api-replies.ts";
 import { foundHomeSchema, MAX_PAGES } from "../../../lib/floors.ts";
 import type { FoundHome } from "../../../lib/floors.ts";
 import { describeCost } from "../../../server/claude-cost.ts";
+import { failFull } from "../../../server/fable-replies.ts";
+import { hasRoomToRead } from "../../../server/fables.ts";
 import { FINDER, findFloors, floorsKey, PAGE_TILES } from "../../../server/find-floors.ts";
 import { prepareImage } from "../../../server/image.ts";
 import type { PreparedImage } from "../../../server/image.ts";
@@ -15,6 +17,9 @@ export async function POST(request: Request): Promise<Response> {
   const user = await requireUserOnThisSite(request);
   if (user instanceof Response) {
     return user;
+  }
+  if (!(await hasRoomToRead(user.id, null))) {
+    return failFull();
   }
   const upload = await readUpload(request, "page");
   if (upload instanceof Response) {

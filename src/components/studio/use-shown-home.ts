@@ -7,30 +7,33 @@ import { picturesIn } from "./home-history.ts";
 import type { HomeEdit, HomeHistory } from "./home-history.ts";
 import { withRoof } from "./home.ts";
 import type { Building, Home } from "./home.ts";
+import type { Autosave } from "./saving/autosave.ts";
+import type { Work } from "./saving/work.ts";
 import { useHomeHistory } from "./use-home-history.ts";
-import type { HistoryControl, HomeDetails } from "./use-home-history.ts";
+import type { HistoryControl, OpenedHome } from "./use-home-history.ts";
 import { useObjectUrls } from "./use-object-urls.ts";
 import { useViewMode } from "./use-view-mode.ts";
 import type { ViewModeControl } from "./use-view-mode.ts";
 
 type InView = Omit<ViewModeControl, "lookFromAbove">;
-export type ShownHome = Pick<HistoryControl, "edit" | "undo" | "redo"> &
+export type ShownHome = Pick<HistoryControl, "latest" | "edit" | "undo" | "redo"> &
   InView & {
     home: Home;
     canUndo: boolean;
     canRedo: boolean;
     building: Building | null;
+    idForReading: () => string | null;
     changeFloor: (floor: number | null) => void;
     changeRoof: (roof: RoofPlan) => void;
-    changeDetails: (id: string, details: Pick<HomeDetails, "title" | "saved">) => void;
+    rename: (title: string) => void;
     editFromAbove: (edit: HomeEdit) => void;
-    openFromAbove: (home: Home) => void;
+    openFromAbove: (opened: OpenedHome) => void;
     setBuilding: Dispatch<SetStateAction<Building | null>>;
     createUrl: (picture: Blob) => string;
   };
 
-export function useShownHome(): ShownHome {
-  const { history, edit, adjust, open, undo, redo } = useHomeHistory();
+export function useShownHome(autosave: Autosave<Work>): ShownHome {
+  const { history, latest, edit, adjust, open, undo, redo } = useHomeHistory(autosave);
   const { home } = history;
   const [building, setBuilding] = useState<Building | null>(null);
   const { lookFromAbove, ...inView } = useViewMode(home, (shown) => adjust(() => ({ shown })));
@@ -42,13 +45,15 @@ export function useShownHome(): ShownHome {
     canRedo: history.future.length > 0,
     building,
     ...inView,
+    latest,
+    idForReading: () => autosave.idForReading,
     edit,
     undo,
     redo,
     changeFloor: (shown) => adjust(() => ({ shown })),
     changeRoof: (roof) =>
       edit({ words: describeRoofChange(home.roof, roof), storey: null, apply: (now) => withRoof(now, roof) }),
-    changeDetails: (id, details) => adjust((now) => (now.id === id ? details : {})),
+    rename: (title) => adjust(() => ({ title })),
     editFromAbove: (next) => {
       edit(next);
       lookFromAbove();

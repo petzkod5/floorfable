@@ -47,8 +47,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Better Auth only answers the paths the app uses** (`IN_USE` in `src/server/auth-guards.ts`). It offers more, such as changing a password, that would each need the same care.
 - **A password is checked once more after signing in** (`src/server/replaced-passwords.ts`). Checking takes a moment, and a reset in between only ends the sessions that exist by then. The second check comes after the session is saved, so either it notices the new password or the reset ends the session.
 - **Resetting a password confirms the email,** because the link was in the mailbox. The moment an email is confirmed, either way, other services and sessions the account already had are removed. Accounts made before unconfirmed addresses were refused may hold a stranger's. A reset also uses up every other reset link, so an older email can't undo it.
-- **Better Auth and Fables also share transactions.** A Fable or a password try written while a sign-up is being saved is undone if that sign-up fails. Anyone could make one fail with a short password, so `auth-guards.ts` refuses those before the transaction opens. What's left is rare and over within a moment: a service that hasn't confirmed an email, one reset link used twice at once, or a failure of the database itself.
-- **A Fable on show remembers who saved it** (`ownerId`). A session that ends keeps it on screen, so nothing is lost, and the next person to sign in must not save over it.
+- **Better Auth and Fables also share transactions.** A password try written while a sign-up is being saved is undone if that sign-up fails. A Fable isn't, because `writeAlone` in `src/server/db.ts` waits until no other transaction is open: once the app says "Saved", it has to stay saved. Anyone could make one fail with a short password, so `auth-guards.ts` refuses those before the transaction opens. What's left is rare and over within a moment: a service that hasn't confirmed an email, one reset link used twice at once, or a failure of the database itself.
 - **Requests for Fables say who they're for** (`OWNER_HEADER`). Someone else may have signed in from another tab, and the browser would send their session with a request from this one.
 - **The studio starts afresh for each person** (`src/components/studio/StudioFrame.tsx`). Following a link to the same page brings the new person's details to the plan the last one had open. It sits in the page, not the layout, because Next.js keeps a layout as it was.
 - **Signing out loads the sign-in page afresh,** so nothing of the last person is left in the browser's memory for the Back button to show.
@@ -191,11 +190,47 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **A step keeps the floors, the roof and the paint from before and after it** (`src/components/studio/home-history.ts`), not how to reverse the change. A reading replaces all three at once, and this way nothing can be forgotten. What a step didn't change is shared, so it takes little memory. The house is built again when it's needed.
 - **The pictures of floors in the list stay in memory,** because an undone reading needs its own picture back. They're let go once no step needs them.
 - **Picking a floor that's already in the house only shows it.** It used to put the floor in again as first read, which wiped its paint.
-- **A Fable remembers which floors and roof it was saved with.** Undo can leave a home with fewer floors than the saved one, or without the roof you chose. Sending only the plan then would leave the old floors in the Fable, so everything is sent.
 - **Changing the roof leaves the floors as they are** (`changeRoofs`). Building them again would raise the walls again and look like a new home.
 - **Undo and Redo are only marked as disabled,** like the arrows of the floor stack, so undoing the last step doesn't lose the focus.
 - **Ctrl+Y also redoes,** because many people on Windows are used to it. Cmd+Y doesn't, because it opens the history in browsers on a Mac.
 - **Tips stay hidden while a message shows,** because they'd cover it.
+
+## Saving by itself
+
+`src/components/studio/saving/autosave.ts` holds the rules. It knows nothing of React, the network or floor plans: it's given a way to send and a way to compare. What the home on show needs for saving is in one object, its desk (`desk.ts`): the Fable's id and revision, what the server has, and what's on screen.
+
+| While a save waits, runs or fails | What happens |
+| --- | --- |
+| You change more | It goes in the next save. Only one save runs at a time |
+| You undo back to what was saved | Nothing is sent, unless a save is running. Then the undo is sent next |
+| The tab is hidden | The save starts at once |
+| You close the tab | The browser asks, and the save starts meanwhile |
+| You open another Fable, or a new plan is ready | Your changes are saved first. If they can't be, you're asked. If you stay, a plan that was read is offered again |
+| You sign out | The same |
+| The other Fable can't be opened after all | The home stays, and so do its changes |
+| You delete the Fable on show | A running save ends first, and no other starts. If deleting fails, saving goes on |
+| You duplicate it | It's saved first. If the duplicate is refused, you're back in the first one |
+| The session ends | Saving stops. It goes on once the same person is back |
+| Someone else signs in | Saving stays stopped, because each request names its owner |
+| The reply is lost | The same save is sent again, and the server recognizes it |
+| Another tab saved first | Saving stops until you choose |
+| Another tab deleted the Fable | Saving stops until you save it as a new one |
+| There's no room for a new Fable | Saving stops until there is |
+| The server says it can never be saved | It says why, and tries again only after another change |
+
+- **Another home gets another desk.** A late reply still belongs to the old desk, so it can't touch the new home.
+- **A save without a reply is repeated exactly as it was,** even if there are newer changes. Nobody knows if it arrived. Each save has an id, and the Fable keeps the id of its last one, so a repeated save is recognized instead of looking like a conflict with yourself. The newer changes go in the next save.
+- **The browser picks the id of a new Fable,** for the same reason: a repeated request can't make a second one. It also lets a second floor be read for a Fable that is still being made.
+- **The revision is checked in the `UPDATE` itself** (`src/server/save-fable.ts`), so two saves can't both pass the check. The limit of 50 is part of the `INSERT` in the same way.
+- **Changes are found by comparing references.** Every edit makes new objects and shares the rest, so this costs nothing, also while the day plays.
+- **Edits reach the saving code at once,** not after React has rendered (`use-home-history.ts`). A home could otherwise be replaced between a change and the render that shows it.
+- **Constant changes are saved every five seconds.** Otherwise painting without a pause would never be saved.
+- **While the day plays, the time isn't waited for** when you leave a home, because it would never stop changing.
+- **Only a small save outlives its tab.** Browsers allow 64 KB for that, so the question before closing is what protects your work.
+- **A refusal has a reason the code can read** (`reason` in `src/lib/api-replies.ts`). An old revision, 50 Fables and a deleted one need different answers, and the text may change.
+- **At 50 Fables a saved reading is refused too,** though it costs nothing. The home it makes would have no place, and one rule is easier to understand than two.
+- **A reading names the Fable it's for.** The server checks that it exists and belongs to the reader. Otherwise the limit applies.
+- **Deleting has no revision.** You're asked first, and it's meant to win over whatever else was changed.
 
 ## Choosing what to paint
 
