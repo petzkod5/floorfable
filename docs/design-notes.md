@@ -33,6 +33,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The lockout counts wrong passwords per email,** next to Better Auth's limit per address, because guesses can come from many addresses. Emails without an account are counted too, so a lockout doesn't reveal who has one. Only a fingerprint of the email is kept, because people mistype other people's.
 - **Sign-up is refused up front when email can't be sent.** Otherwise it would leave an account nobody can confirm.
 - **In development the secret is made once and kept in `.data/`,** so restarting doesn't sign you out.
+- **The test account needs `NODE_ENV` to be `development`** (`src/server/test-account.ts`), not just anything but production, so a missing setting leaves it out. Everywhere else, starting the app removes its password and sessions, in case the database came from someone's computer. Its Fables stay. Its email ends in `.test`, which nobody can own.
 - **Apple's secret is signed each time it's used** (`src/server/apple-keys.ts`). It's a token that runs out, and Better Auth reads it only when it asks Apple something, so a getter always gives it a fresh one. Making `auth()` again now and then would also work, but two of them would open transactions on the one database connection at the same time, which fails.
 - **The first start waits for Pocket ID.** If it's down, the app starts without it and tries again when someone uses it. If it answers nothing at all, the first sign-in page takes as long as the connection does to give up.
 - **Emails are sent without making the reply wait** (`src/server/background.ts`). Otherwise a slow or failed one would reveal that an email has an account.
@@ -196,6 +197,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 ## Drawing furniture
 
+- **A saved arrangement is drawn as it is,** without checking it against the rules, so nothing a person placed is moved or dropped. An empty one leaves the home empty; only a missing one brings back the rules.
+- **An arrangement is measured from the middle of the plan,** where `buildPlan` puts it. A change that moves the walls would leave saved furniture behind, so `src/lib/plan/furniture/pieces-in-home.test.ts` holds both to fixed distances.
+- **Reading a plan again keeps its arrangement.** Some pieces may end up in the wrong place if the walls move, but that's easier to put right than furniture that is gone.
+- **Products are plain blocks of their true size** (`src/components/stage/product-block.ts`) until they have models. Their colours are stored just as the models' are, or the two couldn't be merged into one shape.
 - **The models are glTF saved as `.json`,** with the shapes inside as text. The check for comments refuses `.glb`, and this costs about 14 KB more to download.
 - **Colours sit on the corners of the models,** so all the furniture in a home is one shape with one material and takes one draw.
 - **Faces without any area are dropped.** They face nowhere, so a pixel of one has no colour that can be worked out, and the window glow then turns the whole picture black.

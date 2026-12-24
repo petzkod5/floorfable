@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { currentUser } from "../../../../server/auth.ts";
-import { closeDatabases, db } from "../../../../server/db.ts";
+import { db } from "../../../../server/db.ts";
 import { newUser, tempAccounts } from "../../../../test/accounts.ts";
+import { goBackToVersion } from "../../../../test/older-database.ts";
 
 tempAccounts();
 
@@ -15,8 +16,8 @@ describe("upgrading a database from before emails had to be confirmed", () => {
     const confirmed = await newUser("confirmed@example.com");
     const legacy = await newUser("legacy@example.com");
     const before = await db();
-    before.exec("UPDATE users SET emailVerified = 0 WHERE email = 'legacy@example.com'; PRAGMA user_version = 2;");
-    await closeDatabases();
+    before.exec("UPDATE users SET emailVerified = 0 WHERE email = 'legacy@example.com'");
+    await goBackToVersion(2);
     const after = await db();
     after.exec("UPDATE users SET emailVerified = 1");
 

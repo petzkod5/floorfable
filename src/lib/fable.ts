@@ -1,10 +1,13 @@
 import { z } from "zod";
 
+import { arrangementSchema } from "./arrangement.ts";
 import { rawPlanSchema } from "./plan/schema.ts";
 
 export const OWNER_HEADER = "x-fable-owner";
 
 export const MAX_TITLE = 80;
+
+export const MAX_FABLES = 50;
 
 const sunSettingsSchema = z.object({
   place: z.object({
@@ -33,7 +36,12 @@ export const fableTitleSchema = z
   .max(MAX_TITLE, `Use a name of ${MAX_TITLE} characters or fewer.`);
 
 export const fableChangesSchema = z
-  .object({ title: fableTitleSchema, plan: rawPlanSchema, settings: fableSettingsSchema })
+  .object({
+    title: fableTitleSchema,
+    plan: rawPlanSchema,
+    arrangement: arrangementSchema.nullable(),
+    settings: fableSettingsSchema,
+  })
   .partial()
   .refine((changes) => Object.keys(changes).length > 0, "There was nothing to change.");
 
@@ -41,6 +49,7 @@ const fableSummarySchema = z.object({ id: z.string(), title: z.string(), updated
 
 export const fableSchema = fableSummarySchema.extend({
   plan: rawPlanSchema,
+  arrangement: arrangementSchema.nullable(),
   settings: fableSettingsSchema,
   width: z.number(),
   height: z.number(),

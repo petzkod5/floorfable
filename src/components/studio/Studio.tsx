@@ -7,12 +7,11 @@ import type { FableSettings } from "../../lib/fable.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { User } from "../../lib/user.ts";
 import { useSession } from "../account/use-session.ts";
-import { LazyStage } from "../LazyStage.tsx";
 import { SunPanel } from "../sun/SunPanel.tsx";
 import { FablesSection } from "./FablesSection.tsx";
 import { FloorPicker } from "./FloorPicker.tsx";
 import { PlanDetails } from "./PlanDetails.tsx";
-import { StageBar } from "./StageBar.tsx";
+import { StageSection } from "./StageSection.tsx";
 import { UploadBox } from "./UploadBox.tsx";
 import { useFileDrop } from "./use-file-drop.ts";
 import { useHomes } from "./use-homes.ts";
@@ -23,7 +22,6 @@ export function Studio({ user }: { user: User }): ReactNode {
   const { wasSignedOut, noteSignedOut } = useSession();
   const homes = useHomes(noteSignedOut);
   const { home, building, mode, progress, problem, changeMode, upload, pick, readAgain, cancel } = homes;
-  const [furnished, setFurnished] = useState(true);
   const { isOn, sun, timesRestored, toggle, change, restore } = useSun();
   const { target, isDropping } = useFileDrop<HTMLElement>(upload);
 
@@ -34,19 +32,7 @@ export function Studio({ user }: { user: User }): ReactNode {
 
   return (
     <main ref={target} className="studio">
-      <section className="stage" aria-label={`3D model of ${home.title}`}>
-        <LazyStage
-          key={home.src}
-          plan={home.plan}
-          mode={mode}
-          units={units}
-          sun={isOn ? sun : null}
-          furnished={furnished}
-          canTakePhotos
-          onLeaveWalk={() => changeMode("model")}
-        />
-        <StageBar mode={mode} units={units} furnished={furnished} onChange={changeMode} onFurnish={setFurnished} />
-      </section>
+      <StageSection home={home} mode={mode} units={units} sun={isOn ? sun : null} onChangeMode={changeMode} />
 
       <SunPanel key={timesRestored} on={isOn} sun={sun} onToggle={toggle} onChange={change} />
 

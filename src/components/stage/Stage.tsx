@@ -5,6 +5,7 @@ import type { RootState } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
+import type { Arrangement } from "../../lib/arrangement.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { SunSettings } from "../../lib/sun.ts";
@@ -22,6 +23,7 @@ import type { WalkAction } from "./walk-actions.ts";
 
 type StageProps = {
   plan: Plan;
+  arrangement?: Arrangement | null;
   mode: ViewMode;
   units: Units;
   sun: SunSettings | null;
@@ -34,13 +36,14 @@ type StageProps = {
 const SMALLEST_STAGE = 4;
 
 export function Stage(props: StageProps): ReactNode {
-  const { plan, mode, units, sun, furnished, canTakePhotos = false, seenFrom = FROM_ABOVE, onLeaveWalk } = props;
+  const { plan, arrangement = null, mode, units, sun, furnished, onLeaveWalk } = props;
+  const { canTakePhotos = false, seenFrom = FROM_ABOVE } = props;
   const size = Math.max(plan.width, plan.depth, SMALLEST_STAGE);
   const walking = mode === "walk";
   const held = useRef(new Set<WalkAction>());
   const labels = useRef<HTMLDivElement>(null);
   const entry = useRef(onTheGround());
-  const furniture = useFurniture(plan, furnished);
+  const furniture = useFurniture(plan, arrangement, furnished);
   const live = useRef<RootState>(null);
   const photo = usePhoto(live, plan);
   const isPaused = photo.state.step !== "waiting";

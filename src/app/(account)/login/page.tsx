@@ -8,6 +8,7 @@ import { firstValue, safeNext } from "../../../lib/redirect.ts";
 import type { SearchParam } from "../../../lib/redirect.ts";
 import { signInButtons } from "../../../server/providers.ts";
 import { signedInUser } from "../../../server/signed-in-user.ts";
+import { findTestAccount } from "../../../server/test-account.ts";
 
 type PageProps = { searchParams: Promise<Record<string, SearchParam>> };
 
@@ -20,6 +21,12 @@ export default async function LoginPage({ searchParams }: PageProps): Promise<Re
     redirect(next);
   }
   return (
-    <AuthForm isCreating={false} next={next} buttons={signInButtons()} problem={explainErrorCode(firstValue(error))} />
+    <AuthForm
+      isCreating={false}
+      next={next}
+      buttons={signInButtons()}
+      testAccount={findTestAccount()}
+      problem={explainErrorCode(firstValue(error))}
+    />
   );
 }
