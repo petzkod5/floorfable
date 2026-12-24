@@ -5,10 +5,10 @@ import type { Destination } from "../stage/destination.ts";
 import { usePhoto } from "../stage/photo/use-photo.ts";
 import { Dock } from "./dock/Dock.tsx";
 import { DockPanels } from "./dock/DockPanels.tsx";
+import { FloorStack } from "./dock/FloorStack.tsx";
 import { studioTools } from "./dock/studio-tools.ts";
 import { useOpenPanel } from "./dock/use-open-panel.ts";
 import { useShortcuts } from "./dock/use-shortcuts.ts";
-import { FloorSwitch } from "./FloorSwitch.tsx";
 import { roofOver } from "./roof-over.ts";
 import type { Homes } from "./use-homes.ts";
 import { usePainting } from "./use-painting.ts";
@@ -21,9 +21,9 @@ export function HomeStage({ homes, settings }: { homes: Homes; settings: ViewSet
   const panel = useOpenPanel();
   const painting = usePainting(homes, panel.close);
   const photo = usePhoto(() => roofOver(homes));
-  const tools = studioTools({ homes, settings, panel, painting, photo });
+  const { tools, floors } = studioTools({ homes, settings, panel, painting, photo });
   const { editor, choice } = painting.decorating;
-  useShortcuts(photo.isOpen || choice?.step === "wheel" ? [] : tools.flat());
+  useShortcuts(photo.isOpen || choice?.step === "wheel" ? [] : [...tools.flat(), floors.up, floors.down]);
 
   function goToRoom(next: Destination): void {
     panel.close();
@@ -51,7 +51,7 @@ export function HomeStage({ homes, settings }: { homes: Homes; settings: ViewSet
       {mode === "walk" && !photo.isOpen && (
         <WalkView house={home.house} poses={poses} settings={settings} onGoToRoom={goToRoom} />
       )}
-      <FloorSwitch home={home} walking={mode === "walk"} onChange={changeFloor} />
+      {!photo.isOpen && <FloorStack floors={floors} />}
       <div className="dock-area" hidden={photo.isOpen}>
         <DockPanels home={home} settings={settings} open={panel.name} onGoToRoom={goToRoom} />
         {panel.name === null && choice === null && (

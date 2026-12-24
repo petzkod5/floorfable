@@ -18,7 +18,7 @@ export function ToolButton({ tool, isOpen }: { tool: Tool; isOpen: boolean }): R
     >
       <Icon />
       {words !== undefined && <span className="tool-words">{words}</span>}
-      <span className="tool-tip" aria-hidden="true">
+      <span className="tip tool-tip" aria-hidden="true">
         {label}
         {shortcut !== null && <kbd>{shortcut}</kbd>}
         {typeof heldKey === "string" && (
