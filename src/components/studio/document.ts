@@ -1,11 +1,14 @@
-import type { PDFPageProxy } from "pdfjs-dist";
+import type { OPS, PDFPageProxy } from "pdfjs-dist";
 
 import { MAX_PAGES } from "../../lib/floors.ts";
 import type { Box } from "../../lib/floors.ts";
+import { itemAt } from "../../lib/item-at.ts";
 
 type Page = { overview: () => Promise<Blob>; cut: (box: Box) => Promise<Blob> };
 type PictureType = "image/jpeg" | "image/png";
 type DrawRequest = { box: Box; longestEdge: number; type: PictureType };
+type Steps = typeof OPS;
+type StepFilter = NonNullable<Parameters<PDFPageProxy["render"]>[0]["operationsFilter"]>;
 type Surface = { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D };
 
 export type OpenDocument = { isPdf: boolean; pages: Page[]; pageCount: number; close: () => void };
@@ -49,7 +52,7 @@ async function openPdf(file: File): Promise<OpenDocument> {
     const pdf = await loading.promise;
     const numbers = Array.from({ length: Math.min(pdf.numPages, MAX_PAGES) }, (_, index) => index + 1);
     const pages = await Promise.all(numbers.map(async (number) => pdf.getPage(number)));
-    return { isPdf: true, pageCount: pdf.numPages, pages: pages.map((page) => toPdfPage(page)), close };
+    return { isPdf: true, pageCount: pdf.numPages, pages: pages.map((page) => toPdfPage(page, pdfjs.OPS)), close };
   } catch (error) {
     close();
     if (error instanceof pdfjs.PasswordException) {
@@ -63,26 +66,37 @@ async function openPdf(file: File): Promise<OpenDocument> {
   }
 }
 
-function toPdfPage(page: PDFPageProxy): Page {
+function toPdfPage(page: PDFPageProxy, steps: Steps): Page {
+  const draw = async (request: DrawRequest): Promise<Blob> => drawPdfPage(page, steps, request);
   return {
-    overview: async () => drawPdfPage(page, { box: WHOLE, longestEdge: OVERVIEW_EDGE, type: "image/jpeg" }),
-    cut: async (box) => drawPdfPage(page, { box, longestEdge: PDF_FLOOR_EDGE, type: "image/png" }),
+    overview: async () => draw({ box: WHOLE, longestEdge: OVERVIEW_EDGE, type: "image/jpeg" }),
+    cut: async (box) => draw({ box, longestEdge: PDF_FLOOR_EDGE, type: "image/png" }),
   };
 }
 
-async function drawPdfPage(page: PDFPageProxy, { box, longestEdge, type }: DrawRequest): Promise<Blob> {
+async function drawPdfPage(page: PDFPageProxy, steps: Steps, { box, longestEdge, type }: DrawRequest): Promise<Blob> {
   const full = page.getViewport({ scale: 1 });
   const width = (box.right - box.left) * full.width;
   const height = (box.bottom - box.top) * full.height;
   const scale = longestEdge / Math.max(width, height);
-  const { canvas } = createReproducibleSurface(width * scale, height * scale);
+  const { canvas, context } = createReproducibleSurface(width * scale, height * scale);
   const viewport = page.getViewport({
     scale,
     offsetX: -box.left * full.width * scale,
     offsetY: -box.top * full.height * scale,
   });
-  await page.render({ canvas, viewport }).promise;
+  await page.render({ canvas, viewport, operationsFilter: finishEachStep(context, steps) }).promise;
   return savePicture(canvas, type);
+}
+
+function finishEachStep(context: CanvasRenderingContext2D, steps: Steps): StepFilter {
+  const drawsNothing = new Set([steps.setGState, steps.setStrokeRGBColor, steps.setFillRGBColor, steps.moveText]);
+  return (index, { fnArray }) => {
+    if (!drawsNothing.has(itemAt(fnArray, index))) {
+      context.getImageData(0, 0, 1, 1);
+    }
+    return true;
+  };
 }
 
 async function openPicture(file: File): Promise<OpenDocument> {
