@@ -7,7 +7,7 @@ import { DockArea } from "./dock/DockArea.tsx";
 import { FloorStack } from "./dock/FloorStack.tsx";
 import { studioTools } from "./dock/studio-tools.ts";
 import { useNotice } from "./dock/use-notice.ts";
-import { useOpenPanel } from "./dock/use-open-panel.ts";
+import type { OpenPanel } from "./dock/use-open-panel.ts";
 import { useShortcuts } from "./dock/use-shortcuts.ts";
 import { roofOver } from "./roof-over.ts";
 import type { Homes } from "./use-homes.ts";
@@ -15,10 +15,11 @@ import { usePainting } from "./use-painting.ts";
 import type { ViewSettings } from "./view-settings.ts";
 import { WalkView } from "./walk/WalkView.tsx";
 
-export function HomeStage({ homes, settings }: { homes: Homes; settings: ViewSettings }): ReactNode {
+type HomeStageProps = { homes: Homes; panel: OpenPanel; settings: ViewSettings };
+
+export function HomeStage({ homes, panel, settings }: HomeStageProps): ReactNode {
   const { home, mode, destination, poses, changeMode, changeFloor } = homes;
-  const panel = useOpenPanel();
-  const painting = usePainting(homes, panel.close);
+  const painting = usePainting(homes, panel);
   const photo = usePhoto(() => roofOver(homes));
   const { notice, say } = useNotice();
   const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, say });

@@ -5,7 +5,7 @@ import { SignedOutError } from "../signed-out-error.ts";
 import { requestFables } from "./fables-api.ts";
 
 type LoadedFables = { status: "ready"; fables: FableSummary[] } | { status: "failed" | "signed-out"; fables: [] };
-type FableList = { status: "loading" | "ready" | "failed"; fables: FableSummary[]; reload: () => Promise<void> };
+export type FableList = { status: "loading" | "ready" | "failed"; fables: FableSummary[]; reload: () => Promise<void> };
 
 export function useFableList(ownerId: string, onSignedOut: () => void): FableList {
   const [list, setList] = useState<Pick<FableList, "status" | "fables">>({ status: "loading", fables: [] });

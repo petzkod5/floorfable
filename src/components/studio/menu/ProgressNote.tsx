@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
-import type { Progress } from "./use-latest-job.ts";
+import type { Progress } from "../use-latest-job.ts";
 
 type ProgressNoteProps = { progress: Progress; onCancel: () => void };
 
@@ -12,17 +12,17 @@ export function ProgressNote({ progress, onCancel }: ProgressNoteProps): ReactNo
     return () => clearInterval(timer);
   }, []);
   return (
-    <div className="progress">
-      <p role="status">{progress.task}</p>
-      <div className="tape" aria-hidden="true" />
+    <div className="note">
       <p>
-        <span>
+        {progress.task}
+        <small>
           {seconds} s so far. {progress.patience}
-        </span>
-        <button type="button" onClick={onCancel}>
-          Cancel
-        </button>
+        </small>
       </p>
+      <button type="button" onClick={onCancel}>
+        Cancel
+      </button>
+      <div className="tape" aria-hidden="true" />
     </div>
   );
 }

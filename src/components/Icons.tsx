@@ -161,10 +161,42 @@ export function FablesIcon(): ReactNode {
   );
 }
 
-export function SignOutIcon(): ReactNode {
+export function CloseIcon(): ReactNode {
   return (
     <Icon>
-      <path d="M10 4.5H7A2.5 2.5 0 0 0 4.5 7v10A2.5 2.5 0 0 0 7 19.5h3M15 8l4 4-4 4M19 12H9.5" />
+      <path d="m6.5 6.5 11 11M17.5 6.5l-11 11" />
+    </Icon>
+  );
+}
+
+export function UploadIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M12 15.5V4.5M7.5 8.5l4.5-4 4.5 4M4.5 15.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2" />
+    </Icon>
+  );
+}
+
+export function FloorsIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="m12 3.5 8.5 4.5L12 12.5 3.5 8 12 3.5ZM3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5" />
+    </Icon>
+  );
+}
+
+export function PlanIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M13 19.5h6.5v-15h-15v15H8M12 4.5v7h3M4.5 13H8" />
+    </Icon>
+  );
+}
+
+export function RoofIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="m3 12.5 9-7.5 9 7.5M6 10.5v8.5h12v-8.5" />
     </Icon>
   );
 }

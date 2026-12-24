@@ -10,7 +10,7 @@ import type { ShownHome } from "./use-shown-home.ts";
 type LoadHome = (signal: AbortSignal, createUrl: ShownHome["createUrl"]) => Promise<Home>;
 
 export type Homes = Omit<ShownHome, "editFromAbove" | "openFromAbove" | "setBuilding" | "createUrl"> &
-  Pick<LatestJob, "progress" | "problem" | "cancel"> & {
+  Pick<LatestJob, "progress" | "problem" | "cancel" | "clearProblem"> & {
     upload: (file: File) => void;
     pick: (choice: FloorChoice) => void;
     readAll: (building: Building) => void;
@@ -18,7 +18,9 @@ export type Homes = Omit<ShownHome, "editFromAbove" | "openFromAbove" | "setBuil
     openHome: (load: LoadHome) => void;
   };
 
-export function useHomes(onSignedOut: () => void): Homes {
+type HomesOptions = { onSignedOut: () => void; onFloorsFound: () => void };
+
+export function useHomes({ onSignedOut, onFloorsFound }: HomesOptions): Homes {
   const shownHome = useShownHome();
   const job = useLatestJob(onSignedOut);
   const { read, pick, readAll, readAgain } = useFloorReader(shownHome, job);
@@ -38,6 +40,7 @@ export function useHomes(onSignedOut: () => void): Homes {
     } else {
       const choices = floors.map((floor) => ({ ...floor, src: createUrl(floor.picture), floor: null }));
       setBuilding({ id, title, note, roof, floors: choices });
+      onFloorsFound();
     }
   }
 

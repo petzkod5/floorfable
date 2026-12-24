@@ -8,24 +8,23 @@ import { visibleCoats } from "../../lib/plan/paint/coats.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { User } from "../../lib/user.ts";
 import { useSession } from "../account/use-session.ts";
-import { FablesSection } from "./FablesSection.tsx";
-import { FloorPicker } from "./FloorPicker.tsx";
-import { PlanDetails } from "./PlanDetails.tsx";
+import { useOpenPanel } from "./dock/use-open-panel.ts";
+import { HomeCorner } from "./menu/HomeCorner.tsx";
+import { useHomeMenu } from "./menu/use-home-menu.ts";
 import { StageSection } from "./StageSection.tsx";
-import { UploadBox } from "./UploadBox.tsx";
 import { useFileDrop } from "./use-file-drop.ts";
 import { useHomes } from "./use-homes.ts";
 import { useSun } from "./use-sun.ts";
 
 export function Studio({ user }: { user: User }): ReactNode {
   const [units, setUnits] = useState<Units>("ft");
-  const { wasSignedOut, noteSignedOut } = useSession();
-  const homes = useHomes(noteSignedOut);
-  const { home, building, progress, problem, upload, cancel } = homes;
-  const { pick, readAll, readAgain, changeRoof } = homes;
+  const { noteSignedOut } = useSession();
+  const panel = useOpenPanel();
+  const menu = useHomeMenu(panel);
+  const homes = useHomes({ onSignedOut: noteSignedOut, onFloorsFound: menu.offerFloors });
   const daylight = useSun();
   const { isOn, sun, restore } = daylight;
-  const { target, isDropping } = useFileDrop<HTMLElement>(upload);
+  const { target, isDropping } = useFileDrop<HTMLElement>(homes.upload);
 
   function restoreSettings(settings: FableSettings): void {
     setUnits(settings.units);
@@ -34,33 +33,15 @@ export function Studio({ user }: { user: User }): ReactNode {
 
   return (
     <main ref={target} className="studio">
-      <StageSection homes={homes} units={units} changeUnits={setUnits} daylight={daylight} />
-
-      <aside className="sheet">
-        <header>
-          <h1>Upload a floor plan and walk through it in 3D.</h1>
-        </header>
-        <UploadBox isSignedIn={!wasSignedOut} progress={progress} problem={problem} onFile={upload} onCancel={cancel} />
-        <FablesSection
-          user={user}
-          wasSignedOut={wasSignedOut}
-          homes={homes}
-          settings={{ units, sun: { on: isOn, settings: sun }, paint: visibleCoats(home.paint) }}
-          onRestore={restoreSettings}
-          onSignedOut={noteSignedOut}
-        />
-        {building && (
-          <FloorPicker building={building} home={home} progress={progress} onPick={pick} onReadAll={readAll} />
-        )}
-        <PlanDetails
-          home={home}
-          units={units}
-          busy={progress !== null}
-          onReadAgain={readAgain}
-          onChangeRoof={changeRoof}
-        />
-      </aside>
-
+      <HomeCorner
+        user={user}
+        homes={homes}
+        settings={{ units, sun: { on: isOn, settings: sun }, paint: visibleCoats(homes.home.paint) }}
+        menu={menu}
+        openPanel={panel.name}
+        onRestore={restoreSettings}
+      />
+      <StageSection homes={homes} panel={panel} units={units} changeUnits={setUnits} daylight={daylight} />
       {isDropping && <div className="drop">Drop the floor plan to upload it</div>}
     </main>
   );

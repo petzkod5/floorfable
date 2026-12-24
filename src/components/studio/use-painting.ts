@@ -5,16 +5,22 @@ import type { PaintColor, PaintTarget } from "../../lib/plan/paint/coats.ts";
 import { describeCoat } from "../../lib/plan/paint/describe-coat.ts";
 import { CHOOSING_COLOR } from "../stage/edit/editing.ts";
 import type { Choice, Decorating, Editor, Paint } from "../stage/edit/editing.ts";
+import type { OpenPanel } from "./dock/use-open-panel.ts";
 import type { Homes } from "./use-homes.ts";
 
 export type Painting = { isOn: boolean; decorating: Decorating; toggle: () => void; stopChoosing: () => void };
 
-export function usePainting({ home, mode, edit }: Homes, onChoosing: () => void): Painting {
+export function usePainting({ home, mode, edit }: Homes, panel: OpenPanel): Painting {
   const [isOn, setIsOn] = useState(false);
   const [paint, setPaint] = useState<Paint | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
   const { house, paint: coats } = home;
+  const { name: openPanel, close: closePanel } = panel;
   const canEdit = isOn || mode === "walk";
+
+  if (openPanel !== null && choice) {
+    setChoice(null);
+  }
 
   const editor = useMemo<Editor>(() => {
     const layCoat = (target: PaintTarget, color: PaintColor): void => {
@@ -52,11 +58,11 @@ export function usePainting({ home, mode, edit }: Homes, onChoosing: () => void)
     const onChoice = (next: Choice | null): void => {
       setChoice(next);
       if (next) {
-        onChoosing();
+        closePanel();
       }
     };
     return { coats, editor: canEdit ? editor : null, choice, onChoice };
-  }, [coats, canEdit, editor, choice, onChoosing]);
+  }, [coats, canEdit, editor, choice, closePanel]);
 
   function toggle(): void {
     setIsOn(!isOn);

@@ -4,7 +4,7 @@
   --tallest: 28px;
   --above: 16px;
   --below: 16px;
-  --slot: min(var(--tallest), (var(--stage-height) - var(--above) - var(--below) - 2 * var(--arrow)) / var(--slots));
+  --slot: min(var(--tallest), (100dvh - var(--above) - var(--below) - 2 * var(--arrow)) / var(--slots));
   position: absolute;
   top: var(--above);
   right: 12px;
@@ -146,14 +146,15 @@
   }
 }
 
-@container stage (max-width: 860px) {
+@media (max-width: 860px) {
   .floor-stack {
     --above: 104px;
   }
 }
 
-@container stage (max-width: 620px) {
+@media (max-width: 620px) {
   .floor-stack {
+    --above: 160px;
     --below: 158px;
   }
 
@@ -170,7 +171,7 @@
     --below: 76px;
   }
 
-  @container stage (min-width: 760px) {
+  @media (min-width: 760px) {
     .floor-stack {
       --below: 8px;
     }

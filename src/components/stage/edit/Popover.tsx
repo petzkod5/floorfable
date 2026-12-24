@@ -7,7 +7,7 @@ import type { Place } from "./editing.ts";
 type PopoverProps = { label: string; place: Place | null; onClose: () => void; children: ReactNode };
 
 export function Popover({ label, place, onClose, children }: PopoverProps): ReactNode {
-  const { box } = useDismiss(true, onClose);
+  const box = useDismiss(true, onClose);
   useBorrowedFocus(box, true);
   return (
     <div className="popover-layer">

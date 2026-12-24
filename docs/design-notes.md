@@ -50,7 +50,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Better Auth and Fables also share transactions.** A Fable or a password try written while a sign-up is being saved is undone if that sign-up fails. Anyone could make one fail with a short password, so `auth-guards.ts` refuses those before the transaction opens. What's left is rare and over within a moment: a service that hasn't confirmed an email, one reset link used twice at once, or a failure of the database itself.
 - **A Fable on show remembers who saved it** (`ownerId`). A session that ends keeps it on screen, so nothing is lost, and the next person to sign in must not save over it.
 - **Requests for Fables say who they're for** (`OWNER_HEADER`). Someone else may have signed in from another tab, and the browser would send their session with a request from this one.
-- **The studio and the top bar start afresh for each person** (`src/components/studio/StudioFrame.tsx`). Following a link to the same page brings the new person's details to the plan the last one had open. Both sit in the page, not the layout, because Next.js keeps a layout as it was.
+- **The studio starts afresh for each person** (`src/components/studio/StudioFrame.tsx`). Following a link to the same page brings the new person's details to the plan the last one had open. It sits in the page, not the layout, because Next.js keeps a layout as it was.
 - **Signing out loads the sign-in page afresh,** so nothing of the last person is left in the browser's memory for the Back button to show.
 - **The page policy in `next.config.ts` leaves out `/api`,** because headers set there replace a route's own, and saved pictures have a stricter one.
 - **The home on the sign-in page has no furniture or labels.** It opens faster, and the labels would compete with the form.
@@ -349,7 +349,12 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The half-size depth is written as real depth,** which every graphics card can draw into. Not all of them can draw into a colour buffer precise enough to hold it.
 - **Ambient occlusion comes back at once when a slow machine stops moving.** Fading it in would draw a row of full frames after every step, which `FrameWatch` could take for a slow machine and drop the quality.
 - **Safari on iPhone and iPad can't hold the mouse at all** (`held-mouse.ts`), and calling `exitPointerLock` there throws. So it's only called while the mouse is held.
-- **The dock never takes more than two rows** (`--tools` and `--second-row` in `Dock.tsx`). Its buttons share the width that's left, so whatever stands above it can count on its height. The rules ask how wide the 3D view is, not the window, because the side panel takes some.
+- **The home menu stays open when you click the view,** like the panels of the dock, because you turn the home while you try a roof or compare it with the plan. It stays through a change of home too, so you can read the floors of a document one by one.
+- **The focus goes back to the home button when nothing lent it.** The list of floors opens by itself, so there may have been no focus, or the note that opened it is gone (`use-borrowed-focus.ts`).
+- **Esc skips a panel you can't see** (`use-open-panel.ts`). The list of floors can open behind a photo, and Esc then has to leave the photo.
+- **The progress is announced by a line that is always there,** apart from the note you see. A screen reader can miss a line that appears together with its text, and would read out the seconds of the note.
+- **On a walk in a small window, the home button shows only its mark,** so the name of the room fits beside it and the compass below. Notes go below the compass.
+- **The dock never takes more than two rows** (`--tools` and `--second-row` in `Dock.tsx`). Its buttons share the width that's left, so whatever stands above it can count on its height.
 - **The floor stack keeps room for Outside on a walk too** (`--slots` in `FloorStack.tsx`), so the bar of a floor stays in the same spot in every mode. The bars share the height that's left once the arrows have theirs, so eight floors fit on a phone.
 - **A floor's name shows by itself for two seconds after a change,** because a finger can't point, and the stairs and the keys don't either.
 - **An arrow at the end is only marked as disabled.** A button that is really disabled loses the focus, which would throw out someone who pressed it with the keyboard.

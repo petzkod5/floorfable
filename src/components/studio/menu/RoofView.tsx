@@ -1,17 +1,14 @@
 import type { ReactNode } from "react";
 
-import { USUAL_ROOF } from "../../lib/house/roof-plan.ts";
-import type { RoofPlan, RoofShape } from "../../lib/house/roof-plan.ts";
-import { Switch } from "../Switch.tsx";
+import { ROOF_SHAPES, USUAL_ROOF } from "../../../lib/house/roof-plan.ts";
+import type { RoofPlan } from "../../../lib/house/roof-plan.ts";
+import { Switch } from "../../Switch.tsx";
+import { ROOF_NAMES } from "./describe-roof.ts";
 
-type RoofSectionProps = { roof: RoofPlan | null; onChange: (roof: RoofPlan) => void };
+type RoofViewProps = { roof: RoofPlan | null; onChange: (roof: RoofPlan) => void };
 type Ridge = NonNullable<RoofPlan["ridge"]> | "auto";
 
-const SHAPES: { value: RoofShape; label: string }[] = [
-  { value: "gable", label: "Gable" },
-  { value: "hip", label: "Hip" },
-  { value: "flat", label: "Flat" },
-];
+const SHAPES = ROOF_SHAPES.map((shape) => ({ value: shape, label: ROOF_NAMES[shape] }));
 const RIDGE_CHOICES: { value: Ridge; label: string }[] = [
   { value: "auto", label: "Longest side" },
   { value: "across", label: "Side to side" },
@@ -20,11 +17,10 @@ const RIDGE_CHOICES: { value: Ridge; label: string }[] = [
 
 const USUAL_PITCHES = [4, 6, 8, 12];
 
-export function RoofSection({ roof, onChange }: RoofSectionProps): ReactNode {
+export function RoofView({ roof, onChange }: RoofViewProps): ReactNode {
   const shown = roof ?? USUAL_ROOF;
   return (
-    <section className="roof-choices">
-      <h2>Roof</h2>
+    <div className="roof-choices">
       <Switch
         label="Roof shape"
         options={SHAPES}
@@ -52,7 +48,7 @@ export function RoofSection({ roof, onChange }: RoofSectionProps): ReactNode {
           ? "The document didn't show the roof, so this is a guess. Choose Outside to see it."
           : "Choose Outside to see it."}
       </p>
-    </section>
+    </div>
   );
 }
 

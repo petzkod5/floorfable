@@ -29,7 +29,7 @@
 }
 
 .panel-scroll {
-  max-height: calc(var(--stage-height) - 86px);
+  max-height: calc(100dvh - 146px);
   padding: 14px;
   overflow-y: auto;
 }
@@ -75,6 +75,25 @@
   font-variant-numeric: tabular-nums;
   font-weight: 400;
   white-space: nowrap;
+}
+
+.floor-size {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 14px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--edge);
+}
+
+.floor-size dt {
+  color: var(--ink-soft);
+}
+
+.floor-size dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .settings-section + .settings-section {
@@ -262,15 +281,15 @@
   }
 }
 
-@container stage (max-width: 620px) {
+@media (max-width: 620px) {
   .panel-scroll {
-    max-height: calc(var(--stage-height) - 138px);
+    max-height: calc(100dvh - 198px);
   }
 }
 
 @media (max-height: 500px) {
   .panel-scroll {
-    max-height: calc(var(--stage-height) - 86px);
+    max-height: calc(100dvh - 146px);
   }
 }
 

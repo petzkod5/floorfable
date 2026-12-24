@@ -1,11 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-type Dismissable = { box: RefObject<HTMLDivElement | null>; toggle: RefObject<HTMLButtonElement | null> };
-
-export function useDismiss(isOpen: boolean, onDismiss: () => void): Dismissable {
+export function useDismiss(isOpen: boolean, onDismiss: () => void): RefObject<HTMLDivElement | null> {
   const box = useRef<HTMLDivElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -20,7 +17,6 @@ export function useDismiss(isOpen: boolean, onDismiss: () => void): Dismissable 
       if (event.key === "Escape") {
         event.stopPropagation();
         onDismiss();
-        toggle.current?.focus();
       }
     }
     document.addEventListener("pointerdown", dismissOutside);
@@ -31,5 +27,5 @@ export function useDismiss(isOpen: boolean, onDismiss: () => void): Dismissable 
     };
   }, [isOpen, onDismiss]);
 
-  return { box, toggle };
+  return box;
 }
