@@ -18,7 +18,7 @@ const RUN_UP = 0.2;
 const LONGEST_VIEW = 8;
 const VIEW_STEP = 0.1;
 const SHORT_VIEW = 2;
-const SMALL_TURNS = [0, 20, -20, 40, -40];
+const SMALL_TURNS = [20, -20, 40, -40];
 const LARGE_TURNS = [65, -65, 90, -90];
 const WORTH_TURNING_FOR = 0.5;
 
@@ -59,12 +59,15 @@ export function findLanding({ wall, middle, inward, into }: FrontDoor, barriers:
 function faceIn(at: Spot, inward: Spot, barriers: Barrier[]): number {
   const ahead = headingOf(inward);
   const viewOf = (heading: number): number => measureView(at, forward(heading), barriers);
-  const turns = viewOf(ahead) < SHORT_VIEW ? [...SMALL_TURNS, ...LARGE_TURNS] : SMALL_TURNS;
+  let longest = viewOf(ahead);
+  const turns = longest < SHORT_VIEW ? [...SMALL_TURNS, ...LARGE_TURNS] : SMALL_TURNS;
   let best = ahead;
   for (const turn of turns) {
     const heading = ahead + (turn * Math.PI) / 180;
-    if (viewOf(heading) > viewOf(best) + WORTH_TURNING_FOR) {
+    const view = viewOf(heading);
+    if (view > longest + WORTH_TURNING_FOR) {
       best = heading;
+      longest = view;
     }
   }
   return best;
