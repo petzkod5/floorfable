@@ -62,7 +62,12 @@ function pushOut(spot: Spot, barrier: Barrier): Spot {
   const across = -(spot.x - start.x) * unit.z + (spot.z - start.z) * unit.x;
   const nearAlong = clamp(along, 0, length);
   const nearAcross = clamp(across, -halfThickness, halfThickness);
-  const gap = Math.hypot(along - nearAlong, across - nearAcross);
+  const beyondEnd = along - nearAlong;
+  const beyondFace = across - nearAcross;
+  if (Math.abs(beyondEnd) >= BODY_RADIUS || Math.abs(beyondFace) >= BODY_RADIUS) {
+    return spot;
+  }
+  const gap = Math.hypot(beyondEnd, beyondFace);
   if (gap >= BODY_RADIUS) {
     return spot;
   }
@@ -70,8 +75,8 @@ function pushOut(spot: Spot, barrier: Barrier): Spot {
   const outward =
     gap > 0
       ? {
-          along: nearAlong + ((along - nearAlong) / gap) * BODY_RADIUS,
-          across: nearAcross + ((across - nearAcross) / gap) * BODY_RADIUS,
+          along: nearAlong + (beyondEnd / gap) * BODY_RADIUS,
+          across: nearAcross + (beyondFace / gap) * BODY_RADIUS,
         }
       : { along, across: (across < 0 ? -1 : 1) * (halfThickness + BODY_RADIUS) };
   return {
@@ -110,9 +115,10 @@ function mostOpenSpot(corners: Spot[], plan: Plan, barriers: Barrier[]): Spot {
     if (!isInside(spot, corners)) {
       continue;
     }
+    const gapToBoxes = nearestGap(boxes, bestGap, (box) => distanceToBox(spot, box));
     const gap = Math.min(
-      ...plan.walls.map((wall) => distanceToWall(spot, wall)),
-      ...boxes.map((box) => distanceToBox(spot, box)),
+      gapToBoxes,
+      nearestGap(plan.walls, bestGap, (wall) => distanceToWall(spot, wall)),
     );
     if (gap > bestGap) {
       best = spot;
@@ -120,6 +126,17 @@ function mostOpenSpot(corners: Spot[], plan: Plan, barriers: Barrier[]): Spot {
     }
   }
   return best;
+}
+
+function nearestGap<Thing>(things: Thing[], beaten: number, gapTo: (thing: Thing) => number): number {
+  let nearest = Infinity;
+  for (const thing of things) {
+    nearest = Math.min(nearest, gapTo(thing));
+    if (nearest <= beaten) {
+      return nearest;
+    }
+  }
+  return nearest;
 }
 
 function gridOver(corners: Spot[]): Spot[] {
@@ -141,11 +158,16 @@ export function forward(heading: number): Spot {
   return { x: -Math.sin(heading), z: -Math.cos(heading) };
 }
 
+function isMovedBy(spot: Spot, barrier: Barrier): boolean {
+  const pushed = pushOut(spot, barrier);
+  return pushed !== spot && distance(spot, pushed) > 0;
+}
+
 function clearDistance(from: Spot, heading: number, barriers: Barrier[]): number {
   const direction = forward(heading);
   for (let reach = LOOK_STEP; reach < LOOK_LIMIT; reach += LOOK_STEP) {
     const spot = { x: from.x + direction.x * reach, z: from.z + direction.z * reach };
-    if (barriers.some((barrier) => distance(spot, pushOut(spot, barrier)) > 0)) {
+    if (barriers.some((barrier) => isMovedBy(spot, barrier))) {
       return reach;
     }
   }
