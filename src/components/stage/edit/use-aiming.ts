@@ -91,7 +91,7 @@ function act(
 ): void {
   const isPlainClick = hit.button === 0 && !hit.ctrlKey && !wasChoosing;
   if (isPlainClick && editor.paint) {
-    editor.onPaint(target.at);
+    editor.onPaint(target);
   } else if (!isMouseHeld && (asksForMenu(hit) || (isPlainClick && opensOnPlainClick(hit, walking)))) {
     const { offsetX: left, offsetY: top } = hit.nativeEvent;
     onChoice({ step: "menu", target, place: { left, top } });

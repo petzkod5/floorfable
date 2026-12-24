@@ -9,9 +9,6 @@ export function useEditKeys({ editor, choice, aimedAt, onChoice }: Editing, walk
   const press = useEffectEvent((event: KeyboardEvent) => {
     if (event.key === "Escape" && !walking && editor.paint) {
       editor.onPutAway();
-    } else if (isUndo(event) && editor.canUndo) {
-      event.preventDefault();
-      editor.onUndo();
     } else if (isWheelKey(event) && walking && choice?.step !== "wheel") {
       onChoice({ step: "wheel", target: aimedAt.current });
     }
@@ -22,11 +19,6 @@ export function useEditKeys({ editor, choice, aimedAt, onChoice }: Editing, walk
     globalThis.addEventListener("keydown", (event) => press(event), { signal: listeners.signal });
     return () => listeners.abort();
   }, []);
-}
-
-function isUndo(event: KeyboardEvent): boolean {
-  const { key, metaKey, ctrlKey, shiftKey } = event;
-  return key.toLowerCase() === "z" && (metaKey || ctrlKey) && !shiftKey && !isTyping(event);
 }
 
 function isWheelKey(event: KeyboardEvent): boolean {

@@ -56,6 +56,8 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | --- | --- | --- |
 | **Model** | 2 | Shows the home from above |
 | **Walk** | 3 | Takes you inside, at eye level |
+| **Undo** | Ctrl+Z | Takes back your last change |
+| **Redo** | Ctrl+Shift+Z | Puts it back again. Ctrl+Y works too |
 | **Furniture** | F | Shows or hides the furniture |
 | **Paint** | hold E, on a walk | Lets you paint walls, ceilings and frames |
 | **Rooms** | R | Lists the rooms of the floor on show. Click one to go there |
@@ -64,11 +66,21 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | **Take a photo** | P | Turns the view into a picture |
 | **Saved photos** | | Opens the pictures kept in this browser |
 
-Panels open above the dock, one at a time, and Esc closes them. Keys do nothing while you type.
+Panels open above the dock, one at a time, and Esc closes them. Keys do nothing while you type. On a Mac, use Cmd in place of Ctrl.
 
 You can also click a room's name on the home from above, or on the compass while you walk. However you pick a room, a short fade puts you on free floor in it, looking along its longest clear line, without the flight in. If your system asks for reduced motion, there is no fade. While you paint from above, the names can't be clicked, so you can paint next to them. `src/lib/house/place-in-room.ts` finds the spot, and furniture and stairwells count as taken even while the furniture is hidden.
 
 `src/components/studio/dock/studio-tools.ts` is the one list of tools and their keys, and `floor-tools.ts` beside it lists the floors and the keys that change them. `use-open-panel.ts` knows which panel is open, and `goToRoom` in `use-shown-home.ts` is the one way to send someone to a room.
+
+## Undo and redo
+
+One list holds your changes to the paint and the roof, and what a new reading of the plan changed. One coat of paint is one step, and so is one reading, however much it changed: undo **Read this plan again** and the old walls, rooms, furniture and paint are back together. The same goes for a floor you added and for **Build the whole home**.
+
+A short message above the dock says what was undone, and on which floor if you're on another one. You stay where you are. If you stand where a wall comes back, you move just beside it. If the floor you're on goes away, you see the ground floor. Undo never reads a plan, so it costs nothing, and it doesn't stop a reading that is under way.
+
+The list keeps your last 100 changes and empties when you open another home. The name, the light, the units, the floor and your place aren't in it. While you type, Ctrl+Z belongs to the field you type in.
+
+`src/components/studio/home-history.ts` holds the list. `edit` in `use-home-history.ts` is the one way to make a change that can be undone, and `adjust` beside it the one way to make a change that can't. `dock/use-notice.ts` shows the message.
 
 ## Painting
 
@@ -78,7 +90,7 @@ Press **Paint** in the dock and choose a color. You can paint inside walls, ceil
 - **On a walk:** you don't need the button. Hold **E**, push the mouse toward **Paint** and let go. Choose a color, and a click paints whatever you're looking at. Hold **E** again for another color. Ceilings can only be painted here, because they're hidden from above.
 - **On a touchscreen:** press **Paint**, choose a color and tap a wall.
 
-You paint the floor you're on, so in a house with several floors, switch to a floor or walk there first. You paint one side of a wall up to the next corner, so each room keeps its own colors. **Undo**, or Ctrl+Z, takes off the last coat, and **Done** or Esc puts the paint away and switches **Paint** off. Saving a Fable saves its paint. **Read this plan again** starts with bare walls, because the walls may move.
+You paint the floor you're on, so in a house with several floors, switch to a floor or walk there first. You paint one side of a wall up to the next corner, so each room keeps its own colors. **Done** or Esc puts the paint away and switches **Paint** off. Saving a Fable saves its paint. **Read this plan again** starts with bare walls, because the walls may move. **Undo** brings the paint back.
 
 ## Homes with several floors
 

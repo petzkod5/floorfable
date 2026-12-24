@@ -119,6 +119,22 @@ export function FurnitureIcon(): ReactNode {
   );
 }
 
+export function UndoIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M8.5 5 4.5 9l4 4M4.5 9h9.75a5.25 5.25 0 0 1 0 10.5H10" />
+    </Icon>
+  );
+}
+
+export function RedoIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="m15.5 5 4 4-4 4M19.5 9H9.75a5.25 5.25 0 0 0 0 10.5H14" />
+    </Icon>
+  );
+}
+
 export function RoomsIcon(): ReactNode {
   return (
     <Icon>

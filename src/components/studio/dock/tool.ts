@@ -2,7 +2,12 @@ import type { ReactNode } from "react";
 
 import type { PanelName } from "./use-open-panel.ts";
 
-export type Command = { shortcut: string | null; use: () => void };
+export type Command = {
+  shortcut: string | null;
+  otherShortcut?: string;
+  isOff?: boolean;
+  use: () => void;
+};
 
 export type Tool = Command & {
   label: string;

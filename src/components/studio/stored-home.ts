@@ -25,8 +25,14 @@ export async function toStoredHome(home: Home): Promise<StoredHome> {
   };
 }
 
-export function isOneFloor({ floors, roof }: Home): boolean {
-  return floors.length === 1 && roof === null;
+export function canSavePlanAlone(home: Home): boolean {
+  const { floors, saved } = home;
+  return (
+    saved !== null &&
+    isOneFloor(home) &&
+    isOneFloor(saved) &&
+    floors[0]?.uploadedPicture === saved.floors[0]?.uploadedPicture
+  );
 }
 
 export async function homeFromFable(fable: Fable, { ownerId, signal, createUrl }: LoadOptions): Promise<Home> {
@@ -37,9 +43,14 @@ export async function homeFromFable(fable: Fable, { ownerId, signal, createUrl }
   };
   const floors = await Promise.all(savedFloorsOf(fable).map(async (floor, index) => load(floor, index)));
   signal.throwIfAborted();
-  const parts = { id, title, floors, roof: house?.roof ?? null, paint: fable.settings.paint, saved: { id, ownerId } };
-  const home = makeHome({ ...parts, shown: null });
+  const roof = house?.roof ?? null;
+  const saved = { id, ownerId, floors, roof };
+  const home = makeHome({ id, title, floors, roof, paint: fable.settings.paint, saved, shown: null });
   return { ...home, shown: groundFloor(home) };
+}
+
+function isOneFloor({ floors, roof }: Pick<Home, "floors" | "roof">): boolean {
+  return floors.length === 1 && roof === null;
 }
 
 function describeHouse({ roof }: Home, main: HomeFloor, others: HomeFloor[]): FableHouse {

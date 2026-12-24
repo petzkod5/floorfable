@@ -1,6 +1,7 @@
 import type { Arrangement } from "../../lib/arrangement.ts";
-import { buildHouse } from "../../lib/house/house.ts";
+import { buildHouse, changeRoofs } from "../../lib/house/house.ts";
 import type { House } from "../../lib/house/house.ts";
+import { USUAL_ROOF } from "../../lib/house/roof-plan.ts";
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
@@ -20,14 +21,12 @@ export type HomeFloor = {
   arrangement: Arrangement | null;
   uploadedPicture: Blob | null;
 };
-export type SavedFable = { id: string; ownerId: string };
-type HomeParts = {
+export type HomeContent = { floors: HomeFloor[]; roof: RoofPlan | null; paint: Coat[] };
+export type SavedFable = { id: string; ownerId: string } & Omit<HomeContent, "paint">;
+type HomeParts = HomeContent & {
   id: string;
   title: string;
-  floors: HomeFloor[];
-  roof: RoofPlan | null;
   shown: number | null;
-  paint: Coat[];
   saved: SavedFable | null;
 };
 export type Home = HomeParts & { house: House };
@@ -75,15 +74,43 @@ export function rememberFloor(building: Building, floor: HomeFloor): Building {
 }
 
 export function withFloor(home: Home, floor: HomeFloor): Home {
+  const alreadyAt = home.floors.findIndex(({ src }) => src === floor.src);
+  if (alreadyAt !== -1) {
+    return { ...home, shown: alreadyAt };
+  }
   const others = home.floors.filter(({ storey }) => storey !== floor.storey);
-  const replacesOnlyFloor = others.length === 0 && home.floors[0]?.uploadedPicture !== floor.uploadedPicture;
   const next = makeHome({
     ...home,
     floors: [...others, floor],
-    paint: home.floors.includes(floor) ? home.paint : home.paint.filter(({ storey = 0 }) => storey !== floor.storey),
-    saved: replacesOnlyFloor ? null : home.saved,
+    paint: home.paint.filter(({ storey = 0 }) => storey !== floor.storey),
   });
   return { ...next, shown: next.floors.indexOf(floor) };
+}
+
+export function withRoof(home: Home, roof: RoofPlan): Home {
+  const { shape, pitch, ridge } = home.roof ?? USUAL_ROOF;
+  const isSame = roof.shape === shape && roof.pitch === pitch && roof.ridge === ridge;
+  return isSame ? home : withContent(home, { ...home, roof });
+}
+
+export function withContent(home: Home, { floors, roof, paint }: HomeContent): Home {
+  if (haveSameFloors(home, { floors })) {
+    const house = roof === home.roof ? home.house : changeRoofs(home.house, roof);
+    return { ...home, roof, paint, house };
+  }
+  const next = makeHome({ ...home, floors, roof, paint });
+  return { ...next, shown: home.shown === null ? null : findFloorLike(next, shownFloor(home)) };
+}
+
+export function haveSameFloors(first: Pick<Home, "floors">, second: Pick<Home, "floors">): boolean {
+  return (
+    first.floors.length === second.floors.length && first.floors.every((floor, index) => floor === second.floors[index])
+  );
+}
+
+function findFloorLike(home: Home, { storey }: HomeFloor): number {
+  const index = home.floors.findIndex((floor) => floor.storey === storey);
+  return index === -1 ? groundFloor(home) : index;
 }
 
 export function groundFloor({ house }: Home): number {

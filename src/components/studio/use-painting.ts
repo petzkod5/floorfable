@@ -1,27 +1,34 @@
 import { useMemo, useState } from "react";
 
 import { addCoat } from "../../lib/plan/paint/coats.ts";
-import type { PaintColor, PaintSpot } from "../../lib/plan/paint/coats.ts";
+import type { PaintColor, PaintTarget } from "../../lib/plan/paint/coats.ts";
+import { describeCoat } from "../../lib/plan/paint/describe-coat.ts";
 import { CHOOSING_COLOR } from "../stage/edit/editing.ts";
 import type { Choice, Decorating, Editor, Paint } from "../stage/edit/editing.ts";
 import type { Homes } from "./use-homes.ts";
 
 export type Painting = { isOn: boolean; decorating: Decorating; toggle: () => void; stopChoosing: () => void };
 
-export function usePainting({ home, mode, changeHome }: Homes, onChoosing: () => void): Painting {
+export function usePainting({ home, mode, edit }: Homes, onChoosing: () => void): Painting {
   const [isOn, setIsOn] = useState(false);
   const [paint, setPaint] = useState<Paint | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
-  const { id, paint: coats } = home;
+  const { house, paint: coats } = home;
   const canEdit = isOn || mode === "walk";
 
   const editor = useMemo<Editor>(() => {
-    const layCoat = (at: PaintSpot, color: PaintColor): void =>
-      changeHome(id, { paint: addCoat(coats, { ...at, color }) });
+    const layCoat = (target: PaintTarget, color: PaintColor): void => {
+      const storey = target.at.storey ?? 0;
+      const plan = house.levels.find((level) => level.storey === storey)?.plan ?? house.ground.plan;
+      edit({
+        words: describeCoat(target, color, plan),
+        storey,
+        apply: (now) => ({ ...now, paint: addCoat(now.paint, { ...target.at, color }) }),
+      });
+    };
     return {
       isOn,
       paint,
-      canUndo: coats.length > 0,
       onPick: (picked, firstCoatOn) => {
         setIsOn(true);
         setPaint(picked);
@@ -29,18 +36,17 @@ export function usePainting({ home, mode, changeHome }: Homes, onChoosing: () =>
           layCoat(firstCoatOn, picked.color);
         }
       },
-      onPaint: (at) => {
+      onPaint: (target) => {
         if (paint) {
-          layCoat(at, paint.color);
+          layCoat(target, paint.color);
         }
       },
-      onUndo: () => changeHome(id, { paint: coats.slice(0, -1) }),
       onPutAway: () => {
         setIsOn(false);
         setPaint(null);
       },
     };
-  }, [id, coats, isOn, paint, changeHome]);
+  }, [house, isOn, paint, edit]);
 
   const decorating = useMemo<Decorating>(() => {
     const onChoice = (next: Choice | null): void => {
