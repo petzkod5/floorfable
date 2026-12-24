@@ -1,12 +1,18 @@
 import { fableChangesSchema } from "../../../../lib/fable.ts";
-import { deleteFable, getFable, updateFable } from "../../../../server/fables.ts";
+import {
+  deleteFable,
+  getFable,
+  MAX_ARRANGEMENT_LENGTH,
+  MAX_PLAN_LENGTH,
+  updateFable,
+} from "../../../../server/fables.ts";
 import { fail, readJson, requireUser, requireUserOnThisSite } from "../../../../server/requests.ts";
 
 export const runtime = "nodejs";
 
 type Context = { params: Promise<{ id: string }> };
 
-const MAX_CHANGES_LENGTH = 2_000_000;
+const MAX_CHANGES_LENGTH = MAX_PLAN_LENGTH + MAX_ARRANGEMENT_LENGTH;
 const NOT_FOUND = "That Fable isn't saved any more.";
 
 export async function GET(request: Request, { params }: Context): Promise<Response> {

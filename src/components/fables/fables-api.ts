@@ -4,7 +4,10 @@ import { AppError } from "../app-error.ts";
 import { request } from "../request.ts";
 import { SignedOutError } from "../signed-out-error.ts";
 
-type NewFable = Pick<Fable, "title" | "plan" | "settings" | "width" | "height"> & { ownerId: string; picture: Blob };
+type NewFable = Pick<Fable, "title" | "plan" | "arrangement" | "settings" | "width" | "height"> & {
+  ownerId: string;
+  picture: Blob;
+};
 
 type SavedFable = { id: string; ownerId: string };
 
@@ -32,10 +35,11 @@ export async function requestPicture(address: string, init: RequestInit = {}): P
 }
 
 export async function createFable(fable: NewFable): Promise<string> {
-  const { ownerId, title, plan, settings, picture, width, height } = fable;
+  const { ownerId, title, plan, arrangement, settings, picture, width, height } = fable;
   const body = new FormData();
   body.set("title", title);
   body.set("plan", JSON.stringify(plan));
+  body.set("arrangement", JSON.stringify(arrangement));
   body.set("settings", JSON.stringify(settings));
   body.set("picture", picture);
   body.set("width", String(width));

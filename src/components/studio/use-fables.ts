@@ -24,14 +24,14 @@ export function useFables({ user, homes, settings, onRestore }: FablesOptions): 
   const shownId = home.saved?.ownerId === ownerId ? home.saved.id : null;
 
   async function save(asCopy: boolean): Promise<void> {
-    const { src, raw: plan, width, height, uploadedPicture } = home;
+    const { src, raw: plan, arrangement, width, height, uploadedPicture } = home;
     const title = home.title.trim();
     if (shownId !== null && !asCopy) {
-      await changeFable({ id: shownId, ownerId }, { title, plan, settings });
+      await changeFable({ id: shownId, ownerId }, { title, plan, arrangement, settings });
       return;
     }
     const picture = uploadedPicture ?? (await requestPicture(src));
-    const id = await createFable({ ownerId, title, plan, settings, picture, width, height });
+    const id = await createFable({ ownerId, title, plan, arrangement, settings, picture, width, height });
     changeHome(src, { saved: { id, ownerId } });
   }
 
@@ -39,12 +39,12 @@ export function useFables({ user, homes, settings, onRestore }: FablesOptions): 
     openHome(async (signal) => {
       const fable = await requestFable({ id, ownerId }, signal);
       const uploadedPicture = await requestSavedPicture({ id, ownerId }, signal);
-      const { title, width, height, plan: raw } = fable;
+      const { title, width, height, plan: raw, arrangement } = fable;
       const plan = buildPlan(raw);
       signal.throwIfAborted();
       onRestore(fable.settings);
       const { paint } = fable.settings;
-      return { title, width, height, raw, plan, paint, uploadedPicture, saved: { id, ownerId } };
+      return { title, width, height, raw, plan, arrangement, paint, uploadedPicture, saved: { id, ownerId } };
     });
   }
 

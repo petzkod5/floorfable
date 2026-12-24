@@ -1,25 +1,20 @@
-import { readFile } from "node:fs/promises";
-
 import { describe, expect, it } from "vitest";
 
 import { errorReplySchema } from "../../../lib/api-replies.ts";
-import { fableListReplySchema, fableSchema, OWNER_HEADER, savedFableReplySchema } from "../../../lib/fable.ts";
+import { fableSchema, MAX_FABLES, OWNER_HEADER } from "../../../lib/fable.ts";
 import { SAMPLE_IMAGE, samplePlan } from "../../../lib/sample.ts";
 import { db } from "../../../server/db.ts";
-import { MAX_FABLES } from "../../../server/fables.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
+import { change, open, post, read, readSample, save, settings, titles, withId } from "../../../test/fables.ts";
 import { GET as getPicture } from "./[id]/picture/route.ts";
-import { DELETE as deleteFable, GET as getFable, PATCH as changeFable } from "./[id]/route.ts";
-import { GET as list, POST } from "./route.ts";
+import { DELETE as deleteFable, GET as getFable } from "./[id]/route.ts";
+import { GET as list } from "./route.ts";
 
 tempAccounts();
 
 type Headers = Record<string, string>;
-type Fields = Record<string, unknown>;
-
 const ADDRESS = "http://localhost/api/fables";
 const CROSS_SITE = { "sec-fetch-site": "cross-site" };
-const settings = { units: "m", sun: { on: false, settings: null } };
 const sunSettings = {
   place: { name: "London", latitude: 51.5, longitude: -0.12, zone: "Europe/London" },
   date: "2026-06-21",
@@ -28,52 +23,12 @@ const sunSettings = {
 };
 const onMars = { ...sunSettings, place: { ...sunSettings.place, zone: "Mars/Olympus" } };
 
-async function readSample() {
-  const picture = await readFile(`public${SAMPLE_IMAGE.src}`);
-  return new Uint8Array(picture);
-}
-
-async function post(headers: Headers, fields: Fields = {}, file?: File | null) {
-  const body = new FormData();
-  const { width, height } = SAMPLE_IMAGE;
-  const all: Fields = { title: "Flat", plan: samplePlan, settings, width, height, ...fields };
-  for (const [name, value] of Object.entries(all)) {
-    body.set(name, typeof value === "string" ? value : JSON.stringify(value));
-  }
-  const picture = file === undefined ? new File([await readSample()], "plan.png", { type: "image/png" }) : file;
-  if (picture) {
-    body.set("picture", picture);
-  }
-  return POST(new Request(ADDRESS, { method: "POST", body, headers }));
-}
-
-async function save(headers: Headers, fields: Fields = {}) {
-  const response = await post(headers, fields);
-  return savedFableReplySchema.parse(await response.json()).id;
-}
-
-const read = (headers: Headers) => new Request(ADDRESS, { headers });
 const remove = (headers: Headers) => new Request(ADDRESS, { method: "DELETE", headers });
-const change = (headers: Headers, body: object) =>
-  new Request(ADDRESS, { method: "PATCH", body: JSON.stringify(body), headers });
-const withId = (id: string) => ({ params: Promise.resolve({ id }) });
-
-async function titles(headers: Headers) {
-  const response = await list(read(headers));
-  const { fables } = fableListReplySchema.parse(await response.json());
-  return fables.map(({ title }) => title);
-}
-
-async function open(headers: Headers, id: string) {
-  const response = await getFable(read(headers), withId(id));
-  return fableSchema.parse(await response.json());
-}
-
 async function statusesFor(headers: Headers, id: string) {
   const responses = [
     await getFable(read(headers), withId(id)),
     await getPicture(read(headers), withId(id)),
-    await changeFable(change(headers, { title: "Mine now" }), withId(id)),
+    await change(headers, id, { title: "Mine now" }),
     await deleteFable(remove(headers), withId(id)),
   ];
   return responses.map(({ status }) => status);
@@ -120,7 +75,7 @@ describe("saving and opening Fables", () => {
     await expect(titles(person)).resolves.toStrictEqual(["Second", "First"]);
 
     const changes = { title: "Renamed", settings: { ...settings, units: "ft" } };
-    const changed = await changeFable(change(person, changes), withId(id));
+    const changed = await change(person, id, changes);
 
     expect(fableSchema.parse(await changed.json())).toMatchObject({ ...changes, plan: samplePlan });
     await expect(titles(person)).resolves.toStrictEqual(["Renamed", "Second"]);
@@ -189,7 +144,7 @@ describe("whose Fables they are", () => {
     const responses = [
       await post(elsewhere),
       await deleteFable(remove(elsewhere), withId(id)),
-      await changeFable(change(elsewhere, { title: "x" }), withId(id)),
+      await change(elsewhere, id, { title: "x" }),
       await deleteFable(remove(oldBrowser), withId(id)),
       await deleteFable(remove({ ...oldBrowser, origin: "null" }), withId(id)),
     ];
@@ -229,7 +184,7 @@ describe("bad Fables", () => {
   it.each([{}, { title: "" }, { plan: { walls: 1 } }])("rejects the change %o", async (changes) => {
     const person = await newUser(`change-${JSON.stringify(changes).length}@example.com`);
     const id = await save(person);
-    const response = await changeFable(change(person, changes), withId(id));
+    const response = await change(person, id, changes);
 
     expect(response.status).toBe(400);
   });

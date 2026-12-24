@@ -1,0 +1,49 @@
+import { z } from "zod";
+
+import { FURNITURE_TYPES } from "./plan/furniture/catalog.ts";
+
+export const MAX_PIECES = 500;
+
+const MAX_PIECE_ID = 64;
+const MAX_CATALOG_ID = 300;
+const MAX_PRODUCT_TITLE = 500;
+const FARTHEST = 10_000;
+const LONGEST_SIDE = 20;
+
+const metersSchema = z.number().min(-FARTHEST).max(FARTHEST);
+const sideSchema = z.number().positive().max(LONGEST_SIDE);
+const catalogIdSchema = z.string().min(1).max(MAX_CATALOG_ID);
+
+const placementSchema = z.object({
+  id: z.string().min(1).max(MAX_PIECE_ID),
+  at: z.object({ x: metersSchema, z: metersSchema }),
+  angle: z.number(),
+  placedBy: z.enum(["rules", "person", "designer"]),
+});
+
+const simplePieceSchema = placementSchema.extend({ kind: z.literal("simple"), type: z.enum(FURNITURE_TYPES) });
+
+const productPieceSchema = placementSchema.extend({
+  kind: z.literal("product"),
+  productId: catalogIdSchema,
+  optionId: catalogIdSchema,
+  title: z.string().min(1).max(MAX_PRODUCT_TITLE),
+  size: z.object({ width: sideSchema, depth: sideSchema, height: sideSchema }),
+});
+
+const arrangedPieceSchema = z.discriminatedUnion("kind", [simplePieceSchema, productPieceSchema]);
+
+export const arrangementSchema = z.object({
+  version: z.literal(1),
+  pieces: z
+    .array(arrangedPieceSchema)
+    .max(MAX_PIECES, `A home can hold ${MAX_PIECES} pieces of furniture.`)
+    .refine(haveOwnIds, "Two pieces of furniture have the same id."),
+});
+
+export type ArrangedPiece = z.infer<typeof arrangedPieceSchema>;
+export type Arrangement = z.infer<typeof arrangementSchema>;
+
+function haveOwnIds(pieces: { id: string }[]): boolean {
+  return new Set(pieces.map(({ id }) => id)).size === pieces.length;
+}

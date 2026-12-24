@@ -10,9 +10,9 @@ import { StageBar } from "./StageBar.tsx";
 import { useEditor } from "./use-editor.ts";
 import type { Homes } from "./use-homes.ts";
 
-type HomeStageProps = { homes: Homes; units: Units; sun: SunSettings | null };
+type StageSectionProps = { homes: Homes; units: Units; sun: SunSettings | null };
 
-export function HomeStage({ homes, units, sun }: HomeStageProps): ReactNode {
+export function StageSection({ homes, units, sun }: StageSectionProps): ReactNode {
   const { home, mode, changeMode } = homes;
   const [furnished, setFurnished] = useState(true);
   const { decorating, toggle } = useEditor(homes);
@@ -22,6 +22,7 @@ export function HomeStage({ homes, units, sun }: HomeStageProps): ReactNode {
       <LazyStage
         key={home.src}
         plan={home.plan}
+        arrangement={home.arrangement}
         mode={mode}
         units={units}
         sun={sun}

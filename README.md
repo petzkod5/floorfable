@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. You start at the sign-in page. **Look around the sample home** works without an account; for everything else, create one, and find the link that confirms your email in the terminal. To read your own floor plans, give the app access to Claude and restart it:
+Open http://localhost:3000. You start at the sign-in page. Drag the sample home to turn it, or open http://localhost:3000/sample to walk through it without an account. For everything else, create one, and find the link that confirms your email in the terminal. To read your own floor plans, give the app access to Claude and restart it:
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
@@ -45,7 +45,7 @@ To check that an image was built by this repo, run `gh attestation verify oci://
 3. `src/server/image.ts` turns the picture of that floor the right way up, cuts off blank borders and resizes it, so the positions Claude reports match its pixels.
 4. `src/server/read-plan.ts` sends it to Claude, which returns walls, doors, windows, rooms and printed measurements in the compact format set by `src/server/reply.ts`.
 5. `src/lib/plan/build.ts` works out the real-world scale, squares up the walls, closes the corners and cuts the openings.
-6. `src/lib/plan/furniture/furnish.ts` chooses furniture for each room.
+6. `src/lib/plan/furniture/furnish.ts` chooses furniture for each room, unless the Fable has an arrangement of its own.
 7. `src/components/stage/Stage.tsx` draws the result. `src/lib/plan/walk.ts` stops you walking through walls and furniture.
 
 ## Editing and painting
@@ -68,7 +68,9 @@ The models are Kenney's Furniture Kit, which is in the public domain (CC0). `pub
 
 ## Accounts and Fables
 
-The app opens at the sign-in page, `/login`, and the studio at `/` needs an account. Once signed in, save the floor plan on show as a **Fable**. A Fable keeps the picture you uploaded, what Claude read from it, its name, the units and the sun settings. Open it from **Your Fables** in the sidebar, which the account menu and the **Your Fables** link in the top bar jump to, on any device you sign in on. The model comes back as you left it. **Save changes** writes over the open Fable and **Save a copy** makes a second one, handy for trying a different set-up. You can keep 50.
+The app opens at the sign-in page, `/login`, and the studio at `/` needs an account. Once signed in, save the floor plan on show as a **Fable**. A Fable keeps the picture you uploaded, what Claude read from it, the furniture, its name, the units and the sun settings. Open it from **Your Fables** in the sidebar, which the account menu and the **Your Fables** link in the top bar jump to, on any device you sign in on. The model comes back as you left it. **Save changes** writes over the open Fable and **Save a copy** makes a second one, handy for trying a different set-up. A copy has its own furniture, so changing it leaves the original alone. You can keep 50, and **Your Fables** shows how many you have used. At 50, delete one before saving another; **Save changes** still works.
+
+The furniture is kept as an arrangement (`src/lib/arrangement.ts`): up to 500 pieces, each with its place, its angle and who put it there. A Fable whose furniture nobody has changed keeps none, and the usual rules furnish it each time it opens. The 3D model isn't stored either; it is built again from the plan. Nothing in the app changes the furniture yet.
 
 The sample apartment, at `/sample`, is open to everyone. Reading your own floor plan needs an account.
 

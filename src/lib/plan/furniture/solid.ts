@@ -1,9 +1,9 @@
 import { footprint } from "../box.ts";
 import type { Barrier } from "../walk.ts";
 import type { Block } from "../wall-gaps.ts";
-import type { Piece } from "./catalog.ts";
+import type { Standing } from "./catalog.ts";
 
-export function furnitureBarriers(pieces: Piece[]): Barrier[] {
+export function furnitureBarriers(pieces: Standing[]): Barrier[] {
   return pieces.map((piece) => {
     const { at, along, width, depth } = footprint(piece);
     const x = (along.x * width) / 2;
@@ -17,7 +17,7 @@ export function furnitureBarriers(pieces: Piece[]): Barrier[] {
   });
 }
 
-export function furnitureBlocks(pieces: Piece[]): Block[] {
+export function furnitureBlocks(pieces: Standing[]): Block[] {
   return pieces.map((piece) => {
     const { at, along, width, depth } = footprint(piece);
     return {

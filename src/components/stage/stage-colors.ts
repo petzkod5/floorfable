@@ -5,3 +5,4 @@ export const SKY = "#cfe2e8";
 export const FOAM = "#f4f6f1";
 export const HIGHLIGHT = "#f2b632";
 export const CUT_EDGE = "#12302a";
+export const PRODUCT_BLOCK = "#c8b89c";

@@ -11,8 +11,8 @@ import { useSession } from "../account/use-session.ts";
 import { SunPanel } from "../sun/SunPanel.tsx";
 import { FablesSection } from "./FablesSection.tsx";
 import { FloorPicker } from "./FloorPicker.tsx";
-import { HomeStage } from "./HomeStage.tsx";
 import { PlanDetails } from "./PlanDetails.tsx";
+import { StageSection } from "./StageSection.tsx";
 import { UploadBox } from "./UploadBox.tsx";
 import { useFileDrop } from "./use-file-drop.ts";
 import { useHomes } from "./use-homes.ts";
@@ -33,7 +33,7 @@ export function Studio({ user }: { user: User | null }): ReactNode {
 
   return (
     <main ref={target} className="studio">
-      <HomeStage homes={homes} units={units} sun={isOn ? sun : null} />
+      <StageSection homes={homes} units={units} sun={isOn ? sun : null} />
 
       <SunPanel key={timesRestored} on={isOn} sun={sun} onToggle={toggle} onChange={change} />
 

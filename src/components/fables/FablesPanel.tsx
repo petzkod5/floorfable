@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { MAX_FABLES } from "../../lib/fable.ts";
 import { AppError } from "../app-error.ts";
 import { SignedOutError } from "../signed-out-error.ts";
 import { FableItem } from "./FableItem.tsx";
@@ -51,6 +52,7 @@ export function FablesPanel(props: FablesPanelProps): ReactNode {
       <SaveFable
         title={title}
         isSaved={shownId !== null}
+        isFull={fables.length >= MAX_FABLES}
         busy={isBusy}
         onRename={onRename}
         onSave={(asCopy) => {
@@ -61,6 +63,7 @@ export function FablesPanel(props: FablesPanelProps): ReactNode {
       {status === "failed" && (
         <PanelMessage text="Your saved Fables couldn't be loaded. Reload the page to try again." isProblem />
       )}
+      {status === "ready" && <FablesUsed count={fables.length} />}
       {status === "loading" && <p aria-busy="true">Loading your Fables…</p>}
       {status === "ready" && fables.length === 0 && (
         <p>Nothing saved yet. Save this plan and it will be here next time you sign in.</p>
@@ -80,6 +83,14 @@ export function FablesPanel(props: FablesPanelProps): ReactNode {
         ))}
       </ul>
     </section>
+  );
+}
+
+function FablesUsed({ count }: { count: number }): ReactNode {
+  return (
+    <p>
+      {count} of {MAX_FABLES} Fables used.
+    </p>
   );
 }
 

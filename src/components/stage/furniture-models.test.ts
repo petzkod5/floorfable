@@ -106,6 +106,17 @@ describe("furniture models", () => {
     expect(furnitureShape([], models).hasAttribute("position")).toBe(false);
   });
 
+  it("draws a product as a block of its true size, in one shape with the rest", () => {
+    const size = { width: 2.4, depth: 0.5, height: 1.9 };
+    const block = { type: "product" as const, at: { x: 1, z: 2 }, angle: Math.PI / 2, ...size };
+    const wanted = { left: 0.75, right: 1.25, top: 0.8, bottom: 3.2, lowest: 0, highest: 1.9 };
+    const alone = furnitureShape([block], models).getAttribute("position").count;
+    const others = furnitureShape(pieces, models).getAttribute("position").count;
+
+    expect(largestDifference(boxOf(furnitureShape([block], models)), wanted)).toBeLessThan(0.001);
+    expect(furnitureShape([...pieces, block], models).getAttribute("position").count).toBe(others + alone);
+  });
+
   it("says which piece is missing from a file", async () => {
     const withoutSofa = { ...gltf, nodes: gltf.nodes.filter(({ name }) => name !== "sofa"), scenes: [{ nodes: [0] }] };
 
