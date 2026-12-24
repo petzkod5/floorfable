@@ -1,10 +1,10 @@
 import type { Client, Pool } from "../database.ts";
 import { PARSER_VERSION } from "../dimensions/parse.ts";
-import { inTurn } from "../in-turn.ts";
 import { applyGate } from "../publish/gate.ts";
 import type { ProductRecord } from "../types.ts";
 import { whileLeased } from "./leases.ts";
 import { saveImages } from "./save-images.ts";
+import { saveListings } from "./save-listings.ts";
 import type { Lease } from "./types.ts";
 
 const KEEPS_PAGE_SIZE =
@@ -18,9 +18,17 @@ const SIZE_COLUMNS = [
   "from_page",
   "parser_version",
 ];
-const UPDATED_SIZES = SIZE_COLUMNS.map(
-  (column) => `${column} = CASE WHEN ${KEEPS_PAGE_SIZE} THEN product_variants.${column} ELSE excluded.${column} END`,
-).join(", ");
+const OPTION_COLUMNS = ["position", "title", "sku", "price_cents", "compare_at_cents", "currency", "in_stock"];
+const NEXT_VALUES = new Map([
+  ...OPTION_COLUMNS.map((column) => [column, `excluded.${column}`] as const),
+  ...SIZE_COLUMNS.map(
+    (column) =>
+      [column, `CASE WHEN ${KEEPS_PAGE_SIZE} THEN product_variants.${column} ELSE excluded.${column} END`] as const,
+  ),
+  ["active", "true"] as const,
+]);
+const UPDATED_COLUMNS = [...NEXT_VALUES].map(([column, value]) => `${column} = ${value}`).join(", ");
+const HAS_CHANGED = `(${[...NEXT_VALUES.keys()].map((column) => `product_variants.${column}`).join(", ")}) IS DISTINCT FROM (${[...NEXT_VALUES.values()].join(", ")})`;
 
 export async function saveProducts(pool: Pool, lease: Lease, records: readonly ProductRecord[]): Promise<void> {
   const products = eachOnceInOrder(records);
@@ -28,11 +36,11 @@ export async function saveProducts(pool: Pool, lease: Lease, records: readonly P
     return;
   }
   await whileLeased(pool, lease, async (client) => {
-    await upsertProducts(client, lease, products);
+    await saveListings(client, lease, products);
     await upsertVariants(client, products);
-    await inTurn(
+    await saveImages(
+      client,
       products.filter(({ images }) => images.length > 0),
-      async ({ id, images }) => saveImages(client, id, images),
     );
     await applyGate(
       client,
@@ -46,23 +54,6 @@ function eachOnceInOrder(records: readonly ProductRecord[]): ProductRecord[] {
   return [...byId.values()].toSorted((one, other) => (one.id < other.id ? -1 : 1));
 }
 
-async function upsertProducts(client: Client, lease: Lease, products: readonly ProductRecord[]): Promise<void> {
-  await client.query(
-    `INSERT INTO products (id, source_id, external_id, url, title, brand, description, category, search_terms, last_seen_run, detail_checked_at, detail_parser_version)
-     SELECT r.id, $2, r."externalId", r.url, r.title, r.brand, r.description, r.category, r."searchTerms", $3,
-       CASE WHEN r."fromPage" THEN now() END, CASE WHEN r."fromPage" THEN $4::int END
-     FROM jsonb_to_recordset($1::jsonb) AS r(id text, "externalId" text, url text, title text, brand text, description text, category text, "searchTerms" text, "fromPage" boolean)
-     ORDER BY r.id
-     ON CONFLICT (id) DO UPDATE SET url = excluded.url, title = excluded.title, brand = excluded.brand,
-       description = coalesce(excluded.description, products.description),
-       category = excluded.category, search_terms = excluded.search_terms, last_seen_run = excluded.last_seen_run, last_seen_at = now(),
-       detail_checked_at = coalesce(excluded.detail_checked_at, products.detail_checked_at),
-       detail_parser_version = coalesce(excluded.detail_parser_version, products.detail_parser_version),
-       state = CASE WHEN products.state = 'archived' THEN 'staged' ELSE products.state END`,
-    [JSON.stringify(products), lease.sourceId, lease.runId, PARSER_VERSION],
-  );
-}
-
 async function upsertVariants(client: Client, products: readonly ProductRecord[]): Promise<void> {
   const variants = products.flatMap((product) =>
     product.variants.map((variant, position) => ({
@@ -73,10 +64,10 @@ async function upsertVariants(client: Client, products: readonly ProductRecord[]
       fromPage: product.fromPage && variant.dimensionsSource !== null,
     })),
   );
-  await client.query("UPDATE product_variants SET active = false WHERE product_id = ANY($1) AND NOT id = ANY($2)", [
-    products.map(({ id }) => id),
-    variants.map(({ id }) => id),
-  ]);
+  await client.query(
+    "UPDATE product_variants SET active = false WHERE product_id = ANY($1) AND active AND NOT id = ANY($2)",
+    [products.map(({ id }) => id), variants.map(({ id }) => id)],
+  );
   await client.query(
     `INSERT INTO product_variants (id, product_id, external_id, position, title, sku, price_cents, compare_at_cents, currency, in_stock,
        width_cm, depth_cm, height_cm, height_nominal, dimensions_source, from_page, parser_version)
@@ -84,9 +75,7 @@ async function upsertVariants(client: Client, products: readonly ProductRecord[]
        v."widthCm", v."depthCm", v."heightCm", v."heightNominal", v."dimensionsSource", v."fromPage", $2
      FROM jsonb_to_recordset($1::jsonb) AS v(id text, "productId" text, "externalId" text, position int, title text, sku text, "priceCents" bigint, "compareAtCents" bigint,
        currency text, "inStock" boolean, "widthCm" float8, "depthCm" float8, "heightCm" float8, "heightNominal" boolean, "dimensionsSource" text, "fromPage" boolean)
-     ON CONFLICT (id) DO UPDATE SET position = excluded.position, title = excluded.title, sku = excluded.sku, price_cents = excluded.price_cents,
-       compare_at_cents = excluded.compare_at_cents, currency = excluded.currency, in_stock = excluded.in_stock, active = true,
-       ${UPDATED_SIZES}`,
+     ON CONFLICT (id) DO UPDATE SET ${UPDATED_COLUMNS} WHERE ${HAS_CHANGED}`,
     [JSON.stringify(variants), PARSER_VERSION],
   );
 }
