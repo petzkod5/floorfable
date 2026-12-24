@@ -51,7 +51,7 @@ describe.each(VIEWS)("aimMirror, $name", ({ position, target, fov }) => {
       const thing = drawn(bounce(spot, 3));
 
       expect((thing.x + 1) / 2).toBeCloseTo(x);
-      expect((thing.y + 1) / 2).toBeCloseTo(y);
+      expect((1 - thing.y) / 2).toBeCloseTo(y);
     }
   });
 });

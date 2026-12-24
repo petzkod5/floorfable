@@ -268,7 +268,9 @@ The view has two quality levels, set under **Quality** in **Settings**:
 
 Tile reflects windows and walls more clearly than oak, concrete barely does, and paving not at all; `reflects` in `src/lib/materials.ts` sets how much. All floors share one extra drawing of the home per frame, however many rooms there are (`src/components/stage/reflections/room-reflection.ts`). From above, floors only reflect the walls, a little more strongly than real ones would. The sky counts as brighter in a floor than it's drawn, or windows would hardly stand out from white walls.
 
-`src/lib/quality.ts` holds these rules, `src/components/quality/use-quality.ts` the level in use, and `use-ambient-occlusion.ts` beside it the one for ambient occlusion; anything that should differ between levels calls `useQuality()`. `src/components/stage/effects/Effects.tsx` sets up the effects, which draw only when the view does. `three` stays below 0.188 because `postprocessing` needs it to.
+`src/lib/quality.ts` holds these rules, `src/components/quality/use-quality.ts` the level in use, and `use-ambient-occlusion.ts` beside it the one for ambient occlusion; anything that should differ between levels calls `useQuality()`. `src/components/stage/effects/Effects.tsx` sets up the effects, which draw only when the view does. `three` stays below 0.188 because `postprocessing`, which the sky's package asks for, needs it to.
+
+The 3D view draws with WebGPU, and with WebGL 2 in browsers or on graphics cards without it. Both look the same. `src/components/stage/create-renderer.ts` picks one, and the shaders are written once for both, in three.js's shading language.
 
 Reloading the page goes back to the sample. Readings are kept in `.cache/readings`, so uploading the same picture again is instant and free. Delete that folder to clear them.
 

@@ -1,58 +1,49 @@
-import { BlendFunction, Effect, EffectAttribute, MipmapBlurPass } from "postprocessing";
-import { HalfFloatType, Uniform, WebGLRenderTarget } from "three";
-import type { Texture, WebGLRenderer } from "three";
+import { dot, float, Fn as shader, min, screenUV, select, smoothstep, texture, uv, vec3, vec4 } from "three/tsl";
+import type { Node, TextureNode, WebGPURenderer } from "three/webgpu";
 
-import { createPictureStep, halfSize } from "./picture-step.ts";
+import { lastOf, load, thisPixel } from "./lens.ts";
+import type { Lens } from "./lens.ts";
+import { halfSize, PictureStep } from "./picture-step.ts";
+import { createLightPicture, SoftBlur } from "./soft-blur.ts";
 
-const PICK_BRIGHT_WINDOWS = `
-void main() {
-  vec4 color = texture2D( inputBuffer, vUv );
-  float brightness = dot( color.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
-  bool isSky = texture2D( depthBuffer, vUv ).r == 1.0;
-  float glow = isSky ? smoothstep( 0.2, 0.5, brightness ) : smoothstep( 1.1, 2.0, brightness );
-  float glass = 1.0 - color.a;
-  gl_FragColor = vec4( color.rgb * glass * glow, 1.0 );
-}
-`;
+const STRENGTH = 0.8;
 
-const ADD_GLOW = `
-uniform mediump sampler2D glow;
-void mainImage( const in vec4 inputColor, const in vec2 uv, out vec4 outputColor ) {
-  outputColor = vec4( inputColor.rgb + texture2D( glow, uv ).rgb * 0.8, inputColor.a );
-}
-`;
+export class WindowGlow {
+  readonly light: Node<"vec3">;
+  private readonly bright = createLightPicture();
+  private readonly soft = new SoftBlur(this.bright);
+  private readonly pick: PictureStep;
 
-export class WindowGlow extends Effect {
-  private readonly bright = new WebGLRenderTarget(1, 1, { depthBuffer: false, type: HalfFloatType });
-  private readonly blur = new MipmapBlurPass();
-  private readonly pick;
-  private readonly depth;
-
-  constructor() {
-    super("WindowGlow", ADD_GLOW, { attributes: EffectAttribute.DEPTH, blendFunction: BlendFunction.SRC });
-    const { pass, depth } = createPictureStep(PICK_BRIGHT_WINDOWS);
-    this.pick = pass;
-    this.depth = depth;
-    this.blur.levels = 7;
-    this.blur.radius = 0.85;
-    this.uniforms.set("glow", new Uniform(this.blur.texture));
+  constructor(lens: Lens, picture: TextureNode) {
+    this.pick = new PictureStep(pickBrightWindows(lens, picture));
+    this.light = texture(this.soft.picture.texture, screenUV).rgb.mul(STRENGTH);
   }
 
-  override setDepthTexture(depth: Texture): void {
-    this.depth.value = depth;
+  draw(renderer: WebGPURenderer): void {
+    this.pick.draw(renderer, this.bright);
+    this.soft.draw(renderer);
   }
 
-  override update(renderer: WebGLRenderer, inputBuffer: WebGLRenderTarget): void {
-    this.pick.render(renderer, inputBuffer, this.bright);
-    this.blur.render(renderer, this.bright, null);
-  }
-
-  override setSize(width: number, height: number): void {
+  setSize(width: number, height: number): void {
     this.bright.setSize(halfSize(width), halfSize(height));
-    this.blur.setSize(halfSize(width), halfSize(height));
+    this.soft.setSize(halfSize(width), halfSize(height));
   }
 
-  override initialize(renderer: WebGLRenderer, alpha: boolean, frameBufferType: number): void {
-    this.blur.initialize(renderer, alpha, frameBufferType);
+  dispose(): void {
+    for (const part of [this.bright, this.soft, this.pick]) {
+      part.dispose();
+    }
   }
+}
+
+function pickBrightWindows(lens: Lens, picture: TextureNode): Node<"vec4"> {
+  return shader(() => {
+    const color = picture.sample(uv()).toVar();
+    const brightness = dot(color.rgb, vec3(0.2126, 0.7152, 0.0722)).toVar();
+    const pixel = min(thisPixel().mul(2).add(1), lastOf(lens));
+    const isSky = load(lens.depth, pixel).r.greaterThanEqual(1);
+    const glow = select(isSky, smoothstep(0.2, 0.5, brightness), smoothstep(1.1, 2, brightness));
+    const glass = float(1).sub(color.a);
+    return vec4(color.rgb.mul(glass).mul(glow), 1);
+  })();
 }

@@ -10,8 +10,6 @@ import type { RiseRef } from "../rise.ts";
 import { FrameWatch } from "./FrameWatch.tsx";
 import { PaceWatch } from "./PaceWatch.tsx";
 import { Picture } from "./Picture.tsx";
-import { PlainMotion } from "./PlainMotion.tsx";
-import { useTwoPictures } from "./use-two-pictures.ts";
 
 type EffectsProps = { motion: MotionRef; rise: RiseRef; walking: boolean; reach: number };
 
@@ -25,13 +23,14 @@ function EffectsView({ motion, rise, walking, reach }: EffectsProps): ReactNode 
   if (isSofter && !hasBeenSofter) {
     setHasBeenSofter(true);
   }
-  const { sharp, soft } = useTwoPictures(motion);
-  const focusReach = isHigh && !walking ? reach : null;
   return (
     <>
-      <Picture ref={sharp} isHigh={isHigh} occlusion={occlusion} focusReach={focusReach} />
-      {hasBeenSofter && <Picture ref={soft} isHigh={isHigh} occlusion={occlusion} focusReach={focusReach} />}
-      <PlainMotion motion={motion} />
+      <Picture
+        motion={motion}
+        looks={{ isHigh, occlusion }}
+        focusReach={isHigh && !walking ? reach : null}
+        hasSoft={hasBeenSofter}
+      />
       <PaceWatch motion={motion} rise={rise} />
       <FrameWatch motion={motion} />
     </>

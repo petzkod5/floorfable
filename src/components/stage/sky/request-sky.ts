@@ -1,8 +1,9 @@
-import type { Camera, WebGLRenderer } from "three";
+import type { Camera } from "three";
+import type { WebGPURenderer } from "three/webgpu";
 
 import type { Sky } from "./sky.ts";
 
-type SkyRequest = { gl: WebGLRenderer; camera: Camera; signal: AbortSignal };
+type SkyRequest = { gl: WebGPURenderer; camera: Camera; signal: AbortSignal };
 
 export async function requestSky({ gl, camera, signal }: SkyRequest): Promise<Sky | null> {
   try {

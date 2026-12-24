@@ -1,63 +1,107 @@
-export const FIND_REFLECTION = `
-uniform sampler2D roomPicture;
-uniform mat4 toRoomPicture;
-uniform float indoors;
-uniform bool isSeen;
+import {
+  abs,
+  cameraPosition,
+  cameraViewMatrix,
+  cross,
+  dot,
+  float,
+  Fn as shader,
+  If as when,
+  length,
+  log2,
+  max,
+  min,
+  mix,
+  normalize,
+  normalView,
+  positionView,
+  positionViewDirection,
+  pow,
+  reflect,
+  roughness,
+  sqrt,
+  vec3,
+  vec4,
+} from "three/tsl";
+import type { Node } from "three/webgpu";
 
-vec2 inRoomPicture( vec3 at ) {
-  vec4 found = toRoomPicture * vec4( at, 1.0 );
-  return found.xy / found.w;
+import type { FloorMirror, RoomInFloor } from "./room-in-floor.ts";
+
+type Direction = Node<"vec3">;
+export type LightOnFloor = Record<"directDiffuse" | "indirectDiffuse" | "indirectSpecular", Direction>;
+
+type Smear = Record<"center" | "tall" | "wide", Node<"vec2">>;
+
+const NEARLY_FLOOR_LEVEL = 0.03;
+const TAPS = [-1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8].flatMap((up) =>
+  [-0.9, 0, 0.9].map((aside) => ({ up, aside, share: Math.exp(-0.5 * (up ** 2 + aside ** 2)) })),
+);
+
+function roomInFloor(room: RoomInFloor, up: Direction, rise: Node<"float">): Direction {
+  return shader(() => {
+    const ray = reflect(positionViewDirection.negate(), up).toVar();
+    const across = normalize(cross(ray, up)).toVar();
+    const along = cross(across, ray).toVar();
+    const seen = inPicture(room, positionView).toVar();
+    const far = distanceBeyond(room, seen).toVar();
+    const hit = positionView.add(ray.mul(far)).toVar();
+    const scatter = roughness.mul(roughness).mul(0.3).toVar();
+    const lowest = rise.div(sqrt(min(rise.mul(rise), 0.99).oneMinus())).toVar();
+    const tallest = min(scatter, lowest.mul(0.6));
+    const base = inPicture(room, hit).toVar();
+    const tall = inPicture(room, hit.add(along.mul(far).mul(tallest))).sub(base);
+    const wide = inPicture(room, hit.add(across.mul(far).mul(scatter).mul(rise))).sub(base);
+    const higher = inPicture(room, positionView.add(along.mul(length(positionView)).mul(0.01)));
+    const center = inPicture(room, hit.add(bumpAlong(ray, up).mul(far).mul(min(1, lowest))));
+    return softened(room, {
+      center: center.add(normalize(higher.sub(seen).mul(room.size)).div(room.size)).toVar(),
+      tall: tall.toVar(),
+      wide: wide.toVar(),
+    });
+  })();
 }
 
-vec3 roomInFloor( vec3 at, vec3 toEye, vec3 up, vec3 bumps, float rough ) {
-  float rise = dot( toEye, up );
-  vec3 ray = reflect( - toEye, up );
-  vec3 across = normalize( cross( ray, up ) );
-  vec3 along = cross( across, ray );
+function inPicture({ toPicture }: RoomInFloor, at: Direction): Node<"vec2"> {
+  const found = toPicture.mul(vec4(at, 1)).toVar();
+  return found.xy.div(found.w);
+}
 
-  vec2 seen = inRoomPicture( at );
-  float gradual = textureLod( roomPicture, seen, 2.0 ).a;
-  float sharp = textureLod( roomPicture, seen, 0.0 ).a;
-  float beyond = min( min( gradual, sharp ), 0.9 );
-  float far = length( at ) * beyond / ( 1.0 - beyond );
-  vec3 hit = at + ray * far;
+function distanceBeyond({ picture }: RoomInFloor, seen: Node<"vec2">): Node<"float"> {
+  const gradual = picture.sample(seen).level(float(2)).a;
+  const sharp = picture.sample(seen).level(float(0)).a;
+  const beyond = min(min(gradual, sharp), 0.9).toVar();
+  return length(positionView).mul(beyond).div(beyond.oneMinus());
+}
 
-  float scatter = rough * rough * 0.3;
-  float lowest = rise / sqrt( 1.0 - min( rise * rise, 0.99 ) );
-  vec3 tilt = ( bumps - up * dot( bumps, up ) ) * 0.25;
-  vec2 center = inRoomPicture( hit + ( tilt - ray * dot( tilt, ray ) ) * far * min( 1.0, lowest ) );
-  vec2 base = inRoomPicture( hit );
-  vec2 tall = inRoomPicture( hit + along * far * min( scatter, lowest * 0.6 ) ) - base;
-  vec2 wide = inRoomPicture( hit + across * far * scatter * rise ) - base;
+function bumpAlong(ray: Direction, up: Direction): Direction {
+  const tilt = normalView
+    .sub(up.mul(dot(normalView, up)))
+    .mul(0.25)
+    .toVar();
+  return tilt.sub(ray.mul(dot(tilt, ray)));
+}
 
-  vec2 size = vec2( textureSize( roomPicture, 0 ) );
-  vec2 higher = ( inRoomPicture( at + along * length( at ) * 0.01 ) - seen ) * size;
-  center += normalize( higher ) / size;
-
-  float level = log2( max( 1.0, max( length( tall * size ) * 0.6, length( wide * size ) * 0.8 ) ) );
-  vec3 sum = vec3( 0.0 );
-  float total = 0.0;
-  for ( int i = - 3; i <= 3; i ++ ) {
-    for ( int j = - 1; j <= 1; j ++ ) {
-      vec2 offset = vec2( i, j ) * vec2( 0.6, 0.9 );
-      float share = exp( - 0.5 * dot( offset, offset ) );
-      sum += textureLod( roomPicture, center + tall * offset.x + wide * offset.y, level ).rgb * share;
-      total += share;
-    }
+function softened({ picture, size }: RoomInFloor, { center, tall, wide }: Smear): Direction {
+  const spread = max(length(tall.mul(size)).mul(0.6), length(wide.mul(size)).mul(0.8));
+  const level = log2(max(1, spread)).toVar();
+  const sum = vec4(0).toVar();
+  for (const { up, aside, share } of TAPS) {
+    const spot = center.add(tall.mul(up)).add(wide.mul(aside));
+    sum.addAssign(vec4(picture.sample(spot).level(level).rgb, 1).mul(share));
   }
-  return sum / total;
+  return sum.rgb.div(sum.a);
 }
-`;
 
-export const ADD_REFLECTION = `
-vec3 floorUp = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
-float floorRise = dot( geometryViewDir, floorUp );
-bool isUnderfoot = abs( cameraPosition.y + dot( geometryPosition, floorUp ) ) < 0.03;
-if ( isSeen && isUnderfoot && floorRise > 0.0 ) {
-  float mirrored = REFLECTS * mix( mix( 0.3, 0.12, indoors ), 1.0, pow( 1.0 - floorRise, 3.0 ) );
-  vec3 room = roomInFloor( geometryPosition, geometryViewDir, floorUp, geometryNormal, roughness );
-  reflectedLight.indirectSpecular = room * mirrored;
-  reflectedLight.indirectDiffuse *= 1.0 - mirrored * indoors;
-  reflectedLight.directDiffuse *= 1.0 - mirrored * indoors;
+export function addReflection({ room, strongest }: FloorMirror, light: LightOnFloor): void {
+  const up = normalize(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz).toVar();
+  const rise = dot(positionViewDirection, up).toVar();
+  const isUnderfoot = abs(cameraPosition.y.add(dot(positionView, up))).lessThan(NEARLY_FLOOR_LEVEL);
+  when(room.isSeen.and(isUnderfoot).and(rise.greaterThan(0)), () => {
+    const straightDown = mix(float(0.3), float(0.12), room.indoors);
+    const mirrored = mix(straightDown, float(1), pow(rise.oneMinus(), 3)).mul(strongest).toVar();
+    const kept = mirrored.mul(room.indoors).oneMinus().toVar();
+    light.indirectSpecular.assign(vec3(roomInFloor(room, up, rise)).mul(mirrored));
+    light.indirectDiffuse.mulAssign(kept);
+    light.directDiffuse.mulAssign(kept);
+  });
 }
-`;

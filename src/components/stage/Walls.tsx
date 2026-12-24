@@ -29,7 +29,7 @@ type WallsProps = {
 
 export function Walls({ plan, storey, material, rise, coats, aiming }: WallsProps): ReactNode {
   const paintwork = useMemo(() => planPaintwork(plan, storey), [plan, storey]);
-  const { solid, shadow, outline, panesByWall } = useRisingWalls(paintwork.walls, rise);
+  const { solid, outline, panesByWall } = useRisingWalls(paintwork.walls, rise);
   const { preview, pointAt } = aiming;
   useLayoutEffect(() => {
     paintWalls(solid, paintwork, coats, preview);
@@ -38,7 +38,7 @@ export function Walls({ plan, storey, material, rise, coats, aiming }: WallsProp
   return (
     <>
       <mesh geometry={solid} material={outline} renderOrder={WALL_OUTLINES_FIRST} />
-      <mesh geometry={solid} material={material} customDepthMaterial={shadow} castShadow receiveShadow />
+      <mesh geometry={solid} material={material} castShadow receiveShadow />
       {pointAt && (
         <Touchable
           geometry={solid}

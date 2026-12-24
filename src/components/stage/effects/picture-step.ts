@@ -1,35 +1,32 @@
-import { ShaderPass } from "postprocessing";
-import { NoBlending, ShaderMaterial, Uniform } from "three";
-import type { Texture } from "three";
+import { NoBlending } from "three";
+import type { RenderTarget } from "three";
+import { mrt } from "three/tsl";
+import { NodeMaterial, QuadMesh } from "three/webgpu";
+import type { Node, WebGPURenderer } from "three/webgpu";
 
-type Uniforms = Record<string, Uniform>;
-type PictureStep = { pass: ShaderPass; depth: Uniform<Texture | null> };
+type NamedOutputs = Record<string, Node>;
 
-const VERTEX_SHADER = `
-varying vec2 vUv;
-void main() {
-  vUv = position.xy * 0.5 + 0.5;
-  gl_Position = vec4( position.xy, 1.0, 1.0 );
-}
-`;
+export class PictureStep {
+  private readonly sheet: QuadMesh;
+  private readonly material = new NodeMaterial();
 
-const FRAGMENT_INPUTS = `
-uniform sampler2D inputBuffer;
-uniform highp sampler2D depthBuffer;
-varying vec2 vUv;
-`;
+  constructor(output: Node | null, outputs?: NamedOutputs) {
+    this.material.fragmentNode = output;
+    this.material.mrtNode = outputs ? mrt(outputs) : null;
+    this.material.blending = NoBlending;
+    this.material.depthTest = false;
+    this.material.depthWrite = false;
+    this.sheet = new QuadMesh(this.material);
+  }
 
-export function createPictureStep(fragmentShader: string, uniforms: Uniforms = {}): PictureStep {
-  const depth = new Uniform<Texture | null>(null);
-  const material = new ShaderMaterial({
-    uniforms: { inputBuffer: new Uniform(null), depthBuffer: depth, ...uniforms },
-    depthTest: false,
-    depthWrite: false,
-    blending: NoBlending,
-    vertexShader: VERTEX_SHADER,
-    fragmentShader: FRAGMENT_INPUTS + fragmentShader,
-  });
-  return { pass: new ShaderPass(material), depth };
+  draw(renderer: WebGPURenderer, target: RenderTarget): void {
+    renderer.setRenderTarget(target);
+    this.sheet.render(renderer);
+  }
+
+  dispose(): void {
+    this.material.dispose();
+  }
 }
 
 export function halfSize(size: number): number {

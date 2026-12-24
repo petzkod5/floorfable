@@ -4,6 +4,7 @@ import type { RefObject } from "react";
 
 import type { Slab } from "../../../lib/plan/roof.ts";
 import { freeMouse } from "../../held-mouse.ts";
+import { asWebGpu } from "../create-renderer.ts";
 import type { PhotoProgress } from "./develop-photo.ts";
 import { savePhoto } from "./photo-store.ts";
 import { requestGpu } from "./request-gpu.ts";
@@ -108,7 +109,7 @@ async function develop({ view, roof, canvas, session, onProgress }: Order): Prom
   }
   try {
     const { takePhoto } = await import("./take-photo.ts");
-    const picture = await takePhoto(view, roof, {
+    const picture = await takePhoto({ ...view, gl: asWebGpu(view.gl) }, roof, {
       device,
       canvas,
       view: { ...view.size, ratio: view.viewport.dpr * timesItFits(view) },

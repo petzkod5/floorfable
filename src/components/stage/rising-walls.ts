@@ -1,5 +1,8 @@
-import { BufferAttribute, DynamicDrawUsage, MeshDepthMaterial } from "three";
-import type { BufferGeometry, Material } from "three";
+import { BufferAttribute, DynamicDrawUsage } from "three";
+import type { BufferGeometry } from "three";
+import { abs, attribute, normalLocal, positionLocal, select, uv, varying, vec2, vec3 } from "three/tsl";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import type { Node, NodeMaterial } from "three/webgpu";
 
 import { itemAt } from "../../lib/item-at.ts";
 import { drawnHeight, placesInWave, riseAt } from "../../lib/plan/rise.ts";
@@ -7,37 +10,23 @@ import type { SolidWall } from "../../lib/plan/walls.ts";
 
 export type DrawRise = (seconds: number) => void;
 
-const KEEP_TEXTURE_STILL = `
-vec3 risenUv = vec3( uv.x, abs( normal.y ) > 0.5 ? uv.y : uv.y * risen, 1.0 );
-#ifdef USE_MAP
-  vMapUv = ( mapTransform * risenUv ).xy;
-#endif
-#ifdef USE_NORMALMAP
-  vNormalMapUv = ( normalMapTransform * risenUv ).xy;
-#endif
-`;
-
-export function drawRisen(material: Material): void {
-  const changeShaderFirst = material.onBeforeCompile.bind(material);
-  const earlierKey = material.customProgramCacheKey();
-  material.onBeforeCompile = (shader, renderer) => {
-    changeShaderFirst(shader, renderer);
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute float risen;")
-      .replace("#include <uv_vertex>", `#include <uv_vertex>\n${KEEP_TEXTURE_STILL}`)
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y *= risen;");
-  };
-  material.customProgramCacheKey = () => `${earlierKey} risen`;
+export function drawRisen(material: NodeMaterial): void {
+  material.positionNode = vec3(positionLocal.x, positionLocal.y.mul(risenShare()), positionLocal.z);
 }
 
-export function createRisenShadow(): MeshDepthMaterial {
-  const shadow = new MeshDepthMaterial();
-  drawRisen(shadow);
-  return shadow;
+export function risenUv(): Node<"vec2"> {
+  const at = uv();
+  const isFlat = abs(normalLocal.y).greaterThan(0.5);
+  const height = at.y.mul(risenShare());
+  return varying(vec2(at.x, select(isFlat, at.y, height)));
 }
 
-export function createRisenOutline(): MeshDepthMaterial {
-  const outline = new MeshDepthMaterial({
+function risenShare(): Node<"float"> {
+  return attribute<"float">("risen", "float");
+}
+
+export function createRisenOutline(): NodeMaterial {
+  const outline = new MeshBasicNodeMaterial({
     colorWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: 1,

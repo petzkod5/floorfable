@@ -1,90 +1,88 @@
-import type { MeshStandardMaterial } from "three";
+import type { Texture } from "three";
+import {
+  dFdx,
+  dFdy,
+  dot,
+  float,
+  floor,
+  Fn as shader,
+  fract,
+  mix,
+  mod,
+  smoothstep,
+  texture,
+  vec2,
+  vec3,
+} from "three/tsl";
+import type { Node, TextureNode } from "three/webgpu";
 
 import type { Surface } from "../../lib/materials.ts";
 import { SHIFT_PER_ROW } from "../../lib/textures/pieces.ts";
 
 type Variety = NonNullable<Surface["variety"]>;
+type Spot = Node<"vec2">;
+type Spots = { first: Spot; second: Spot; share: Node<"float"> };
+type Slopes = { across: Spot; down: Spot };
+export type SamplePicture = (picture: TextureNode) => Node<"vec4">;
 
-const VARIETY = `
-struct Spots { vec2 a; vec2 b; float share; vec2 dx; vec2 dy; };
+const PATCH_SIZE = 2.3;
+const PATCH_STEPS = 8;
 
-vec2 pickAt( vec2 cell ) {
-  vec3 p = fract( cell.xyx * vec3( 0.1031, 0.1030, 0.0973 ) );
-  p += dot( p, p.yzx + 33.33 );
-  return fract( ( p.xx + p.yz ) * p.zy );
+const pickAt = shader(([cell]: [Spot]) => {
+  const mixed = fract(vec3(cell.x, cell.y, cell.x).mul(vec3(0.1031, 0.103, 0.0973))).toVar();
+  mixed.addAssign(dot(mixed, mixed.yzx.add(33.33)));
+  return fract(mixed.xx.add(mixed.yz).mul(mixed.zy));
+});
+
+const cloud = shader(([at]: [Spot]) => {
+  const cell = floor(at).toVar();
+  const share = smoothstep(0, 1, at.sub(cell)).toVar();
+  const corner = (x: number, y: number): Node<"float"> => pickAt(cell.add(vec2(x, y))).x;
+  return mix(mix(corner(0, 0), corner(1, 0), share.x), mix(corner(0, 1), corner(1, 1), share.x), share.y);
+});
+
+export function pictureNode(picture: Texture): TextureNode {
+  return texture(picture);
 }
 
-#ifdef BLEND
-  float cloud( vec2 at ) {
-    vec2 cell = floor( at );
-    vec2 t = smoothstep( 0.0, 1.0, at - cell );
-    return mix(
-      mix( pickAt( cell ).x, pickAt( cell + vec2( 1.0, 0.0 ) ).x, t.x ),
-      mix( pickAt( cell + vec2( 0.0, 1.0 ) ).x, pickAt( cell + 1.0 ).x, t.x ),
-      t.y );
-  }
-#endif
-
-Spots findSpots( vec2 uv ) {
-  Spots spots = Spots( uv, uv, 0.0, dFdx( uv ), dFdy( uv ) );
-  #ifdef BLEND
-    float patchAt = cloud( uv * 2.3 ) * 8.0;
-    spots.a += pickAt( vec2( floor( patchAt ), 3.0 ) );
-    spots.b += pickAt( vec2( floor( patchAt ) + 1.0, 3.0 ) );
-    spots.share = smoothstep( 0.2, 0.8, fract( patchAt ) );
-  #else
-    #ifdef STAGGERED
-      uv.x += pickAt( vec2( floor( uv.y * PIECES.y ), 7.0 ) ).x;
-    #endif
-    vec2 cell = floor( uv * PIECES );
-    vec2 other = floor( pickAt( cell ) * PIECES );
-    spots.a = spots.b = uv + other / PIECES;
-    #ifdef STAGGERED
-      spots.a.x += mod( cell.y + other.y, PIECES.y ) * SHIFT_PER_ROW;
-      spots.b = spots.a;
-    #endif
-  #endif
-  return spots;
+export function samplePlain(at: Spot): SamplePicture {
+  return (picture) => {
+    const sampled = picture.sample(at);
+    sampled.updateMatrix = false;
+    return sampled;
+  };
 }
 
-vec4 sampleSpots( sampler2D picture, Spots spots ) {
-  vec4 a = textureGrad( picture, spots.a, spots.dx, spots.dy );
-  #ifdef BLEND
-    return mix( a, textureGrad( picture, spots.b, spots.dx, spots.dy ), spots.share );
-  #else
-    return a;
-  #endif
-}
-`;
-
-const VARIED_COLOR = `
-Spots spots = findSpots( vMapUv );
-diffuseColor *= sampleSpots( map, spots );
-`;
-
-const VARIED_BUMPS = `
-vec3 mapN = sampleSpots( normalMap, spots ).xyz * 2.0 - 1.0;
-mapN.xy *= normalScale;
-normal = normalize( tbn * mapN );
-`;
-
-export function hideRepeats(material: MeshStandardMaterial, variety: Variety): void {
-  material.defines = { ...material.defines, ...describeVariety(variety) };
-  material.onBeforeCompile = addVariety;
+export function sampleVaried(at: Spot, variety: Variety): SamplePicture {
+  const spots = variety === "blend" ? blendPatches(at) : dealPieces(at, variety);
+  const slopes = { across: dFdx(at).toVar(), down: dFdy(at).toVar() };
+  return (picture) => {
+    const first = sampleAt(picture, spots.first, slopes);
+    return variety === "blend" ? mix(first, sampleAt(picture, spots.second, slopes), spots.share) : first;
+  };
 }
 
-function describeVariety(variety: Variety): Record<string, string> {
-  if (variety === "blend") {
-    return { BLEND: "" };
-  }
-  const { columns, rows, staggered } = variety;
-  const pieces = { PIECES: `vec2( ${columns.toFixed(1)}, ${rows.toFixed(1)} )` };
-  return staggered ? { ...pieces, STAGGERED: "", SHIFT_PER_ROW: SHIFT_PER_ROW.toFixed(3) } : pieces;
+function sampleAt(picture: TextureNode, spot: Spot, { across, down }: Slopes): Node<"vec4"> {
+  return picture.sample(spot).grad(across, down);
 }
 
-function addVariety(shader: { fragmentShader: string }): void {
-  shader.fragmentShader = shader.fragmentShader
-    .replace("#include <common>", `#include <common>\n${VARIETY}`)
-    .replace("#include <map_fragment>", VARIED_COLOR)
-    .replace("#include <normal_fragment_maps>", VARIED_BUMPS);
+function blendPatches(at: Spot): Spots {
+  const patch = cloud(at.mul(PATCH_SIZE)).mul(PATCH_STEPS).toVar();
+  const patchSpot = (index: Node<"float">): Spot => at.add(pickAt(vec2(index, 3)));
+  return {
+    first: patchSpot(floor(patch)).toVar(),
+    second: patchSpot(floor(patch).add(1)).toVar(),
+    share: smoothstep(0.2, 0.8, fract(patch)).toVar(),
+  };
+}
+
+function dealPieces(at: Spot, { columns, rows, staggered }: Exclude<Variety, "blend">): Spots {
+  const pieces = vec2(columns, rows);
+  const row = floor(at.y.mul(rows));
+  const start = staggered ? at.add(vec2(pickAt(vec2(row, 7)).x, 0)).toVar() : at;
+  const cell = floor(start.mul(pieces)).toVar();
+  const other = floor(pickAt(cell).mul(pieces)).toVar();
+  const shift = staggered ? mod(cell.y.add(other.y), rows).mul(SHIFT_PER_ROW) : float(0);
+  const spot = start.add(other.div(pieces)).add(vec2(shift, 0)).toVar();
+  return { first: spot, second: spot, share: float(0) };
 }

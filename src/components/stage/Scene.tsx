@@ -5,7 +5,6 @@ import { Effects } from "./effects/Effects.tsx";
 import { HomeOnGround } from "./house/HomeOnGround.tsx";
 import { Lighting } from "./Lighting.tsx";
 import { MotionWatch } from "./MotionWatch.tsx";
-import { RedrawAfterLoss } from "./RedrawAfterLoss.tsx";
 import { notRisen } from "./rise.ts";
 import { RiseClock } from "./RiseClock.tsx";
 import type { SceneProps } from "./scene-props.ts";
@@ -37,8 +36,7 @@ export function Scene({ scene }: { scene: SceneProps }): ReactNode {
       <HomeOnGround scene={scene} rise={rise} lift={lift} motion={motion} />
       <Viewer scene={scene} rise={rise} lift={lift} />
       <MotionWatch motion={motion} rise={rise} />
-      <Effects motion={motion} rise={rise} walking={walking} reach={reach + size * 0.15} />
-      <RedrawAfterLoss />
+      <Effects motion={motion} rise={rise} walking={walking} reach={reach} />
     </>
   );
 }

@@ -9,15 +9,19 @@ import { cosDegrees, sinDegrees } from "../../../lib/sun.ts";
 type Table = { numbers: Uint16Array; rows: number };
 type Spot = { color: Vector3; redHaze: number };
 
-const AIR = AtmosphereParameters.DEFAULT;
-const THICKNESS = AIR.topRadius - AIR.bottomRadius;
-const LONGEST = Math.sqrt(AIR.topRadius ** 2 - AIR.bottomRadius ** 2);
+export const AIR = AtmosphereParameters.DEFAULT;
+export const RAY = {
+  bottom: AIR.bottomRadius,
+  thickness: AIR.topRadius - AIR.bottomRadius,
+  longest: Math.sqrt(AIR.topRadius ** 2 - AIR.bottomRadius ** 2),
+};
 const LOWEST_SUN = airAhead(AIR.muSMin);
-const HAZE_FADE = AIR.rayleighScattering.clone().divideScalar(AIR.rayleighScattering.x);
-const HAZE_FOCUS = AIR.miePhaseFunctionG;
-const VIEW_ANGLES = 8;
-const SUN_HEIGHTS = SKY_COLUMNS / VIEW_ANGLES;
-const NO_LIGHT = 1e-5;
+export const HAZE_FADE = AIR.rayleighScattering.clone().divideScalar(AIR.rayleighScattering.x);
+export const HAZE_FOCUS = AIR.miePhaseFunctionG;
+export const HAZE_SCALE = ((3 / (8 * Math.PI)) * (1 - HAZE_FOCUS ** 2)) / (2 + HAZE_FOCUS ** 2);
+export const VIEW_ANGLES = 8;
+export const SUN_HEIGHTS = SKY_COLUMNS / VIEW_ANGLES;
+export const NO_LIGHT = 1e-5;
 
 export function skyRadiance({ scattering }: SkyData, sunAltitude: number, up: number, aside: number): Vector3 {
   const cosine =
@@ -52,11 +56,11 @@ export function sunRadiance({ sunlight }: SkyData, altitude: number): Vector3 {
 }
 
 function airAhead(up: number): number {
-  const rise = AIR.bottomRadius * up;
-  return (Math.hypot(rise, LONGEST) - rise - THICKNESS) / (LONGEST - THICKNESS);
+  const rise = RAY.bottom * up;
+  return (Math.hypot(rise, RAY.longest) - rise - RAY.thickness) / (RAY.longest - RAY.thickness);
 }
 
-function sunColumn(altitude: number): number {
+export function sunColumn(altitude: number): number {
   const air = airAhead(sinDegrees(altitude));
   return (Math.max(1 - air / LOWEST_SUN, 0) / (1 + air)) * (SUN_HEIGHTS - 1);
 }
@@ -83,6 +87,5 @@ function airPhase(cosine: number): number {
 }
 
 function hazePhase(cosine: number): number {
-  const scale = ((3 / (8 * Math.PI)) * (1 - HAZE_FOCUS ** 2)) / (2 + HAZE_FOCUS ** 2);
-  return (scale * (1 + cosine ** 2)) / (1 + HAZE_FOCUS ** 2 - 2 * HAZE_FOCUS * cosine) ** 1.5;
+  return (HAZE_SCALE * (1 + cosine ** 2)) / (1 + HAZE_FOCUS ** 2 - 2 * HAZE_FOCUS * cosine) ** 1.5;
 }

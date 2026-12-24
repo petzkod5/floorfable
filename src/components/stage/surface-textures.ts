@@ -15,8 +15,18 @@ export type SurfaceTextures = { color: DataTexture; normal: DataTexture; tintFor
 
 export function createDot(red: number, green: number, blue: number): DataTexture {
   const texture = new DataTexture(new Uint8Array([red, green, blue, 255]), 1, 1);
+  sampleSmoothly(texture);
   texture.needsUpdate = true;
   return texture;
+}
+
+function sampleSmoothly(texture: DataTexture): void {
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 8;
 }
 
 export function createSurfaceTextures(pictures: SurfacePictures, meters: number): SurfaceTextures {
@@ -25,13 +35,8 @@ export function createSurfaceTextures(pictures: SurfacePictures, meters: number)
   function createTexture(picture: SurfacePictures["color"], colorSpace: ColorSpace): DataTexture {
     const texture = new DataTexture(picture, pixels, pixels);
     texture.colorSpace = colorSpace;
-    texture.wrapS = RepeatWrapping;
-    texture.wrapT = RepeatWrapping;
+    sampleSmoothly(texture);
     texture.repeat.setScalar(1 / meters);
-    texture.magFilter = LinearFilter;
-    texture.minFilter = LinearMipmapLinearFilter;
-    texture.generateMipmaps = true;
-    texture.anisotropy = 8;
     texture.needsUpdate = true;
     return texture;
   }

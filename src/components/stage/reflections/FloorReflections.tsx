@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { useQuality } from "../../quality/use-quality.ts";
+import { asWebGpu } from "../create-renderer.ts";
 import type { EntryRef } from "../entry.ts";
 import type { MotionRef } from "../motion.ts";
 import { isDrawnPlainly } from "../pace-in-use.ts";
@@ -37,7 +38,7 @@ function ReflectedRoom({ surfaces, walking, entry, motion }: FloorReflectionsPro
     const isSeen = !isDrawnPlainly(motion);
     surfaces.room.isSeen.value = isSeen;
     if (isSeen) {
-      reflection.draw(gl, scene, camera, walking ? entry.current.progress : 0);
+      reflection.draw(asWebGpu(gl), scene, camera, walking ? entry.current.progress : 0);
     }
   }, JUST_BEFORE_EFFECTS);
   return null;

@@ -2,6 +2,10 @@ import { BoxGeometry, Color, HemisphereLight, Mesh, MeshStandardMaterial, Raycas
 import type { Material, Object3D } from "three";
 import { describe, expect, it } from "vitest";
 
+import { SURFACES } from "../../../lib/materials.ts";
+import { createRoomInFloor } from "../reflections/room-in-floor.ts";
+import { SurfaceMaterial } from "../surface-material.ts";
+import { createDot } from "../surface-textures.ts";
 import { prepareScene } from "./prepare-scene.ts";
 import type { PhotoScene } from "./prepare-scene.ts";
 
@@ -52,14 +56,15 @@ describe("the photo's roof", () => {
 
 describe("the photo's materials", () => {
   it("swaps a reflecting floor for an ordinary glossy one and leaves the live one alone", () => {
-    const floor = new MeshStandardMaterial({ color: "#aa8866", roughness: 0.8 });
-    floor.defines = { ...floor.defines, REFLECTS: "0.5" };
+    const dots = { color: createDot(255, 255, 255), normal: createDot(128, 128, 255) };
+    const floor = new SurfaceMaterial(dots, SURFACES.oak);
+    floor.setValues({ color: "#aa8866", roughness: 0.8 });
+    floor.reflect({ room: createRoomInFloor(), strongest: 0.5 });
     const copy = onlyMaterial(photograph(block(floor)));
 
-    expect(copy).not.toBe(floor);
+    expect(copy.map).toBe(dots.color);
     expect(copy.color).toStrictEqual(new Color("#aa8866"));
     expect(copy.roughness).toBeCloseTo(0.45);
-    expect(copy.defines).not.toHaveProperty("REFLECTS");
     expect(floor.roughness).toBe(0.8);
   });
 });
