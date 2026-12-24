@@ -5,6 +5,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 ## Reading a plan
 
 - **Pictures are resized before they are sent** (`src/server/image.ts`). Claude shrinks anything over 2576 pixels or 4784 tiles, which would shift every position it reports. Each 28 by 28 tile costs one token, so blank borders are cut off too. See [vision coordinates](https://platform.claude.com/docs/en/build-with-claude/vision-coordinates).
+- **Blank borders are found by our own code** (`src/server/content-edges.ts`), because sharp's `trim` smooths the whole picture first, which took most of the time. Ours smooths only where a dot differs from the background, looking inwards from the edges. The test compares it with `trim`: a border cut one pixel differently would change what's sent to Claude, and saved readings wouldn't be recognised. Pictures under 3 pixels across are refused, as `trim` did.
 - **PDF pages and pictures are drawn on the processor** (`willReadFrequently` and `isOffscreenCanvasSupported: false` in `src/components/studio/document.ts`). The graphics card can give slightly different bytes each time, and then an answer that was already paid for isn't recognised.
 - **PDFs are recognised by searching the first 1024 bytes,** because some have stray bytes before the marker.
 - **A picture of a single floor is read as it was uploaded,** not from a redrawn copy. If the search for floors fails on a picture, it is still read whole; that also reports what's wrong if Claude can't be reached.

@@ -2,6 +2,8 @@ import sharp from "sharp";
 import type { Sharp } from "sharp";
 
 import type { Pixel } from "../lib/plan/schema.ts";
+import { findContentEdges } from "./content-edges.ts";
+import type { Pixels } from "./content-edges.ts";
 
 type Size = { width: number; height: number };
 type Crop = Size & { left: number; top: number };
@@ -21,6 +23,7 @@ const MAX_INPUT_PIXELS = 100_000_000;
 const JPEG_QUALITY = 88;
 const TRIM_THRESHOLD = 20;
 const SMALLEST_CONTENT = 50;
+const SMALLEST_SIDE = 3;
 const SUPPORTED_FORMATS = new Set(["jpeg", "png", "webp", "gif"]);
 
 export class UnreadableImageError extends Error {
@@ -57,15 +60,15 @@ function shrinkTo({ width, height }: Size, longestEdge: number): Size {
 
 export async function prepareImage(bytes: Uint8Array, maxTiles?: number): Promise<PreparedImage> {
   try {
-    const { whole, full } = await decodeUpright(bytes);
-    const crop = await findContent(whole.clone(), full);
+    const pixels = await decodeUpright(bytes);
+    const crop = findContent(pixels);
     const size = fitForClaude({ width: crop.width, height: crop.height }, maxTiles);
     const zoom = size.width / crop.width;
-    const image = whole.clone().extract(crop).resize({ width: size.width, height: size.height, fit: "fill" });
+    const image = toSharp(pixels).extract(crop).resize({ width: size.width, height: size.height, fit: "fill" });
     return {
       ...(await encode(image)),
       ...size,
-      full: { width: Math.round(full.width * zoom), height: Math.round(full.height * zoom) },
+      full: { width: Math.round(pixels.width * zoom), height: Math.round(pixels.height * zoom) },
       offset: { x: Math.round(crop.left * zoom), y: Math.round(crop.top * zoom) },
     };
   } catch (error) {
@@ -75,7 +78,7 @@ export async function prepareImage(bytes: Uint8Array, maxTiles?: number): Promis
   }
 }
 
-async function decodeUpright(bytes: Uint8Array): Promise<{ whole: Sharp; full: Size }> {
+async function decodeUpright(bytes: Uint8Array): Promise<Pixels> {
   const source = sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS });
   const { format } = await source.metadata();
   if (!SUPPORTED_FORMATS.has(format)) {
@@ -88,7 +91,14 @@ async function decodeUpright(bytes: Uint8Array): Promise<{ whole: Sharp; full: S
     .raw()
     .toBuffer({ resolveWithObject: true });
   const { width, height, channels } = info;
-  return { whole: sharp(data, { raw: { width, height, channels } }), full: { width, height } };
+  if (Math.min(width, height) < SMALLEST_SIDE) {
+    throw new RangeError("That picture is too small to hold a plan.");
+  }
+  return { data, width, height, channels };
+}
+
+function toSharp({ data, width, height, channels }: Pixels): Sharp {
+  return sharp(data, { raw: { width, height, channels } });
 }
 
 async function encode(image: Sharp): Promise<Pick<PreparedImage, "data" | "mediaType">> {
@@ -100,20 +110,20 @@ async function encode(image: Sharp): Promise<Pick<PreparedImage, "data" | "media
   return { data: jpeg.toString("base64"), mediaType: "image/jpeg" };
 }
 
-async function findContent(image: Sharp, full: Size): Promise<Crop> {
-  const { info } = await image.trim({ threshold: TRIM_THRESHOLD }).toBuffer({ resolveWithObject: true });
-  if (info.width < SMALLEST_CONTENT || info.height < SMALLEST_CONTENT) {
-    return { left: 0, top: 0, ...full };
+function findContent(pixels: Pixels): Crop {
+  const { width, height } = pixels;
+  const edges = findContentEdges(pixels, TRIM_THRESHOLD);
+  if (!edges || edges.right - edges.left + 1 < SMALLEST_CONTENT || edges.bottom - edges.top + 1 < SMALLEST_CONTENT) {
+    return { left: 0, top: 0, width, height };
   }
-  const margin = Math.round(Math.max(info.width, info.height) * 0.01) + 4;
-  const contentLeft = -(info.trimOffsetLeft ?? 0);
-  const contentTop = -(info.trimOffsetTop ?? 0);
-  const left = Math.max(0, contentLeft - margin);
-  const top = Math.max(0, contentTop - margin);
+  const longestEdge = Math.max(edges.right - edges.left, edges.bottom - edges.top) + 1;
+  const margin = Math.round(longestEdge * 0.01) + 4;
+  const left = Math.max(0, edges.left - margin);
+  const top = Math.max(0, edges.top - margin);
   return {
     left,
     top,
-    width: Math.min(full.width, contentLeft + info.width + margin) - left,
-    height: Math.min(full.height, contentTop + info.height + margin) - top,
+    width: Math.min(width, edges.right + 1 + margin) - left,
+    height: Math.min(height, edges.bottom + 1 + margin) - top,
   };
 }
