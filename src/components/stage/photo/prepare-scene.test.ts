@@ -90,6 +90,19 @@ describe("the photo's roof", () => {
     expect(ceiling).toHaveProperty("emissive.r", expect.closeTo(0.15 / Math.PI, 2));
     expect(closed).toHaveProperty("emissive.r", 0);
   });
+
+  it("lets a painted ceiling glow in its own color", () => {
+    const group = ceilings();
+    for (const ceiling of group.children.filter(isMesh)) {
+      const corners = ceiling.geometry.getAttribute("position").count;
+      const red = Array.from({ length: corners }, () => [1, 0, 0]).flat();
+      ceiling.geometry.setAttribute("color", new BufferAttribute(new Float32Array(red), 3));
+    }
+    const [ceiling] = shapesIn(photograph(group).scene).map(({ material }) => material);
+
+    expect(ceiling).toHaveProperty("emissive.r", expect.closeTo(0.15 / Math.PI, 2));
+    expect(ceiling).toHaveProperty("emissive.g", 0);
+  });
 });
 
 describe("the photo's materials", () => {

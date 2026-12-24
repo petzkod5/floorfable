@@ -2,9 +2,10 @@ import { useRef } from "react";
 import type { ReactNode, RefObject } from "react";
 
 import type { Plan } from "../../lib/plan/model.ts";
+import type { Coat } from "../../lib/plan/paint/coats.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { SunSettings } from "../../lib/sun.ts";
-import type { Decorating } from "./decorating.ts";
+import type { Editing } from "./edit/editing.ts";
 import { Effects } from "./effects/Effects.tsx";
 import type { EntryRef } from "./entry.ts";
 import { Furniture } from "./Furniture.tsx";
@@ -32,12 +33,14 @@ type SceneProps = {
   entry: EntryRef;
   labels: RefObject<HTMLDivElement | null>;
   seenFrom: Direction;
-  decorating: Decorating;
+  coats: Coat[];
+  editing: Editing | null;
   onLeaveWalk: () => void;
 };
 
 export function Scene(props: SceneProps): ReactNode {
-  const { plan, size, walking, units, sun, furniture, held, entry, labels, seenFrom, decorating, onLeaveWalk } = props;
+  const { plan, size, walking, units, sun, furniture, held, entry } = props;
+  const { labels, seenFrom, coats, editing, onLeaveWalk } = props;
   const rise = useRef(notRisen());
   const motion = useRef({ isMoving: false });
   return (
@@ -45,7 +48,15 @@ export function Scene(props: SceneProps): ReactNode {
       <RiseClock plan={plan} rise={rise} walking={walking} />
       <Lighting sun={sun} plan={plan} size={size} walking={walking} entry={entry} rise={rise} />
       <Ground plan={plan} size={size} units={units} arrowFacing={sun && !walking ? sun.facing : null} />
-      <HomeModel plan={plan} walking={walking} entry={entry} rise={rise} motion={motion} decorating={decorating} />
+      <HomeModel
+        plan={plan}
+        walking={walking}
+        entry={entry}
+        rise={rise}
+        motion={motion}
+        coats={coats}
+        editing={editing}
+      />
       {furniture.models && <Furniture pieces={furniture.pieces} models={furniture.models} rise={rise} />}
       {walking ? (
         <Walker
@@ -53,7 +64,7 @@ export function Scene(props: SceneProps): ReactNode {
           furniture={furniture}
           held={held}
           entry={entry}
-          isPainting={decorating.painter !== null}
+          paint={editing?.editor.paint ?? null}
           onLeave={onLeaveWalk}
         />
       ) : (

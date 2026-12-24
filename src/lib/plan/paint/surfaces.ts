@@ -1,13 +1,15 @@
 import { itemAt } from "../../item-at.ts";
+import { isInside } from "../geometry.ts";
 import type { Spot } from "../geometry.ts";
-import type { Plan, Wall } from "../model.ts";
+import type { Plan, Room, Wall } from "../model.ts";
 import { findRoof, isUnderRoof } from "../roof.ts";
 import type { Slab } from "../roof.ts";
 import { distanceAlongWall } from "../walls.ts";
+import type { PaintTarget } from "./coats.ts";
 import { heightOver, outwardFrom, spotOnFace, stretchesOf, wallsMeeting } from "./stretches.ts";
 import type { Stretch } from "./stretches.ts";
 
-export type Surface = { at: Spot; stretches: Stretch[] };
+export type Surface = PaintTarget & { stretches: Stretch[] };
 
 const SAME_PLANE = 0.02;
 const SAME_FACING = 0.99;
@@ -23,7 +25,7 @@ export function findSurfaces(plan: Plan): Surface[] {
   ]);
   return joinStretches(stretches, plan.walls)
     .filter((joined) => isIndoors(joined, roof))
-    .map((joined) => ({ at: middleOfLongest(joined), stretches: joined }));
+    .map((joined) => ({ ...describe(joined, plan.rooms), stretches: joined }));
 }
 
 export function isOnStretch(spot: Spot, facing: Spot, stretch: Stretch): boolean {
@@ -75,12 +77,15 @@ function isIndoors(stretches: Stretch[], roof: Slab[]): boolean {
   return looks.filter(Boolean).length > looks.length / 2;
 }
 
-function middleOfLongest(stretches: Stretch[]): Spot {
+function describe(stretches: Stretch[], rooms: Room[]): PaintTarget {
   const longest = itemAt(
     stretches.toSorted((first, second) => lengthOf(second) - lengthOf(first)),
     0,
   );
-  return spotOnFace(longest, (longest.from + longest.to) / 2);
+  const middle = (longest.from + longest.to) / 2;
+  const inFront = spotOnFace(longest, middle, LOOK_DISTANCE);
+  const room = rooms.find(({ corners }) => isInside(inFront, corners));
+  return { at: { ...spotOnFace(longest, middle), part: "wall" }, name: room ? `${room.name} wall` : "Wall" };
 }
 
 function lengthOf({ from, to }: Stretch): number {

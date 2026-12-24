@@ -1,18 +1,25 @@
-import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { invalidate, useFrame } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
+import { BufferAttribute, Color, ShapeGeometry } from "three";
 import type { Group, Material } from "three";
 
 import type { Room } from "../../lib/plan/model.ts";
+import { ceilingOf } from "../../lib/plan/paint/ceilings.ts";
+import type { Coat } from "../../lib/plan/paint/coats.ts";
 import { WALL_HEIGHT } from "../../lib/plan/walls.ts";
 import { withKeys } from "../../lib/with-keys.ts";
+import { mixPaint } from "./edit/preview.ts";
+import { Touchable } from "./edit/Touchable.tsx";
+import type { Aiming } from "./edit/use-aiming.ts";
 import type { EntryRef } from "./entry.ts";
 import { CEILINGS } from "./photo/scene-parts.ts";
 import { useRoomShape } from "./use-room-shape.ts";
 
-type CeilingsProps = { rooms: Room[]; material: Material; entry: EntryRef };
+type CeilingProps = { material: Material; coats: Coat[]; aiming: Aiming };
+type CeilingsProps = CeilingProps & { rooms: Room[]; entry: EntryRef };
 
-export function Ceilings({ rooms, material, entry }: CeilingsProps): ReactNode {
+export function Ceilings({ rooms, entry, material, coats, aiming }: CeilingsProps): ReactNode {
   const all = useRef<Group>(null);
   const indoorRooms = rooms.filter(({ kind }) => kind !== "outdoor");
   useFrame(() => {
@@ -23,17 +30,34 @@ export function Ceilings({ rooms, material, entry }: CeilingsProps): ReactNode {
   return (
     <group ref={all} name={CEILINGS}>
       {withKeys(indoorRooms, ({ name }) => name).map(({ key, item: room }) => (
-        <Ceiling key={key} room={room} material={material} />
+        <Ceiling key={key} room={room} material={material} coats={coats} aiming={aiming} />
       ))}
     </group>
   );
 }
 
-function Ceiling({ room, material }: { room: Room; material: Material }): ReactNode {
+function Ceiling({ room, material, coats, aiming }: CeilingProps & { room: Room }): ReactNode {
+  const { preview, pointAt } = aiming;
   const shape = useRoomShape(room);
+  const geometry = useMemo(() => new ShapeGeometry(shape), [shape]);
+  const target = useMemo(() => ceilingOf(room), [room]);
+  const color = mixPaint(target.at, coats, preview).getHex();
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useLayoutEffect(() => {
+    paintAllOver(geometry, new Color(color));
+    invalidate();
+  }, [geometry, color]);
+
   return (
-    <mesh rotation-x={Math.PI / 2} position-y={WALL_HEIGHT} material={material}>
-      <shapeGeometry args={[shape]} />
+    <mesh rotation-x={Math.PI / 2} position-y={WALL_HEIGHT} geometry={geometry} material={material}>
+      {pointAt && <Touchable geometry={geometry} pointAt={pointAt} find={() => target} />}
     </mesh>
   );
+}
+
+function paintAllOver(geometry: ShapeGeometry, { r: red, g: green, b: blue }: Color): void {
+  const corners = geometry.getAttribute("position").count;
+  const colors = Array.from({ length: corners }, () => [red, green, blue]).flat();
+  geometry.setAttribute("color", new BufferAttribute(new Float32Array(colors), 3));
 }

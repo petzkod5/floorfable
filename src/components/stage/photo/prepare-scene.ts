@@ -1,4 +1,4 @@
-import { BufferGeometry, GridHelper, Material, Mesh, MeshStandardMaterial, Scene } from "three";
+import { BufferGeometry, Color, GridHelper, Material, Mesh, MeshStandardMaterial, Scene } from "three";
 import type { DirectionalLight, Object3D, Vector3 } from "three";
 
 import type { Slab } from "../../../lib/plan/roof.ts";
@@ -37,7 +37,7 @@ export function prepareScene(live: Scene, { roof, eye, fade }: Setting): PhotoSc
     scene.add(copy);
     if (thing.parent?.name === CEILINGS) {
       isIndoors = true;
-      copy.material.emissive.copy(fromAbove).multiplyScalar(CEILING_GLOW);
+      copy.material.emissive.copy(fromAbove).multiplyScalar(CEILING_GLOW).multiply(paintOn(copy));
     }
     if (fade && thing.name === GROUND) {
       fadeOut(copy, eye, fade);
@@ -48,6 +48,11 @@ export function prepareScene(live: Scene, { roof, eye, fade }: Setting): PhotoSc
     scene.add(isIndoors ? createClosedRoof(roof) : createOneWayRoof(roof, fromAbove));
   }
   return { scene, isIndoors, dispose: () => disposeOf(scene) };
+}
+
+function paintOn({ geometry }: Shape): Color {
+  const paint = new Color();
+  return geometry.hasAttribute("color") ? paint.fromBufferAttribute(geometry.getAttribute("color"), 0) : paint;
 }
 
 function copySun(sun: DirectionalLight): DirectionalLight {

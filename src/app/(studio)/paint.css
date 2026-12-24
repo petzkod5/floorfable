@@ -1,10 +1,29 @@
-.paint-tray {
+.color-chip {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(18 48 42 / 0.25);
+}
+
+.color-chip.bare,
+.paint-color.bare {
+  background: linear-gradient(135deg, transparent 47.5%, var(--wall) 47.5% 52.5%, transparent 52.5%), #fff;
+}
+
+.paint-picker {
   display: grid;
-  gap: 10px;
-  width: 232px;
-  padding: 14px;
-  border-radius: 8px;
-  background: var(--paper);
+  gap: 14px;
+  width: 260px;
+  padding: 10px;
+}
+
+.paint-picker header {
+  display: grid;
+}
+
+.paint-picker p {
+  color: var(--ink-soft);
   font-size: 14px;
 }
 
@@ -15,15 +34,20 @@
 }
 
 .paint-color {
-  aspect-ratio: 1;
-  min-height: 44px;
+  height: 48px;
   padding: 0;
-  border: 1px solid rgb(18 48 42 / 0.25);
-  border-radius: 6px;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgb(18 48 42 / 0.18);
+  transition: scale 0.12s;
+}
+
+.paint-color:hover {
+  scale: 1.08;
 }
 
 .paint-color[aria-pressed="true"] {
-  outline: 3px solid var(--ink);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -32,18 +56,13 @@
   outline-offset: 2px;
 }
 
-.paint-color.bare {
-  background: linear-gradient(135deg, transparent 48.5%, var(--wall) 48.5% 51.5%, transparent 51.5%), #f4f6f1;
-}
-
-.paint-in-hand {
-  font-weight: 650;
-}
-
 .paint-mix {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--paper-shade);
+  cursor: pointer;
 }
 
 .paint-mix input {
@@ -51,53 +70,51 @@
   height: 36px;
   padding: 2px;
   border: 1px solid var(--ink-soft);
-  border-radius: 5px;
+  border-radius: 6px;
   background: #fff;
   cursor: pointer;
 }
 
-.paint-undo {
-  min-height: 40px;
-  border: 1px solid var(--ink-soft);
-  border-radius: 5px;
+.paint-in-hand {
+  position: absolute;
+  bottom: 132px;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 8px 28px rgb(12 34 29 / 0.3);
+  translate: -50%;
+  white-space: nowrap;
+}
+
+.paint-in-hand > * {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
   background: none;
 }
 
-.paint-undo:disabled {
-  cursor: default;
-  opacity: 0.55;
+.paint-in-hand > :first-child {
+  font-weight: 650;
 }
 
-@media (max-width: 860px) {
-  .paint-tray {
-    grid-column: 1 / -1;
-    grid-template-columns: 1fr auto auto;
-    align-items: center;
-    gap: 6px 10px;
-    width: 100%;
-    max-width: 420px;
-    padding: 6px 10px;
-  }
+.paint-in-hand button:hover:enabled {
+  background: var(--paper-shade);
+}
 
-  .paint-colors {
-    grid-area: 2 / 1 / auto / -1;
-    grid-auto-columns: 44px;
-    grid-auto-flow: column;
-    grid-template-columns: none;
-    margin: -5px;
-    padding: 5px;
-    overflow-x: auto;
-  }
+.paint-in-hand button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
 
-  .paint-mix span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .paint-undo {
-    padding: 0 14px;
+@media (max-width: 600px) {
+  .paint-in-hand {
+    bottom: 140px;
   }
 }

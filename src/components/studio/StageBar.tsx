@@ -1,18 +1,19 @@
 import type { ReactNode } from "react";
 
 import type { Units } from "../../lib/plan/units.ts";
+import type { Editor } from "../stage/edit/editing.ts";
 import type { ViewMode } from "../stage/view-mode.ts";
 import { Switch } from "../Switch.tsx";
-import { PaintHint } from "./PaintHint.tsx";
+import { EditHint } from "./EditHint.tsx";
 
 type StageBarProps = {
   mode: ViewMode;
   units: Units;
-  isPainting: boolean;
+  editor: Editor | null;
   onChange: (mode: ViewMode) => void;
 };
 
-export function StageBar({ mode, units, isPainting, onChange }: StageBarProps): ReactNode {
+export function StageBar({ mode, units, editor, onChange }: StageBarProps): ReactNode {
   return (
     <div className="stage-bar">
       <Switch
@@ -24,7 +25,9 @@ export function StageBar({ mode, units, isPainting, onChange }: StageBarProps): 
         value={mode}
         onChange={onChange}
       />
-      <p className="hint">{isPainting ? <PaintHint mode={mode} /> : <ViewHint mode={mode} units={units} />}</p>
+      <p className="hint">
+        {editor ? <EditHint mode={mode} isPainting={editor.paint !== null} /> : <ViewHint mode={mode} units={units} />}
+      </p>
     </div>
   );
 }

@@ -1,53 +1,61 @@
 import { Color } from "three";
 import type { BufferGeometry } from "three";
 
-import { colorAt } from "../../lib/plan/paint/coats.ts";
-import type { Coat, PaintColor } from "../../lib/plan/paint/coats.ts";
-import type { BlockSides, Paintwork } from "../../lib/plan/paint/paintwork.ts";
-import type { Surface } from "../../lib/plan/paint/surfaces.ts";
-import { FOAM } from "./stage-colors.ts";
+import type { Spot } from "../../lib/plan/geometry.ts";
+import { isSameSpot } from "../../lib/plan/paint/coats.ts";
+import type { Coat, PaintTarget } from "../../lib/plan/paint/coats.ts";
+import type { BlockSide, BlockSides, Paintwork } from "../../lib/plan/paint/paintwork.ts";
+import { heightOver } from "../../lib/plan/paint/stretches.ts";
+import { mixPaint } from "./edit/preview.ts";
+import type { Preview } from "./edit/preview.ts";
+import { CUT_EDGE, FOAM } from "./stage-colors.ts";
 
-export type Preview = { surface: Surface; color: PaintColor };
-
-const PREVIEW_STRENGTH = 0.55;
+const BOX_ORDER: BlockSide[] = ["end", "start", "top", "bottom", "right", "left"];
 const CORNERS_PER_SIDE = 4;
 const TRIANGLES_PER_SIDE = 2;
-const SIDES_PER_BLOCK = 6;
+const EDGE_STRENGTH = 0.9;
 
-export function paintWalls(
-  solid: BufferGeometry,
-  { surfaces, sides }: Paintwork,
-  coats: Coat[],
-  preview: Preview | null,
-): void {
+export function paintWalls(solid: BufferGeometry, { sides }: Paintwork, coats: Coat[], preview: Preview | null): void {
+  if (sides.length === 0) {
+    return;
+  }
   const colors = solid.getAttribute("color");
-  const paints = new Map(surfaces.map((surface) => [surface, mixPaint(surface, coats, preview)]));
-  for (const [index, surface] of sides.flatMap((block) => inBoxOrder(block)).entries()) {
-    const paint = surface && paints.get(surface);
-    if (!paint) {
-      continue;
-    }
+  const paints = sides.flatMap((block) => BOX_ORDER.map((side) => colorOf(block, side, coats, preview)));
+  for (const [index, { r: red, g: green, b: blue }] of paints.entries()) {
     const first = index * CORNERS_PER_SIDE;
     for (let corner = first; corner < first + CORNERS_PER_SIDE; corner++) {
-      colors.setXYZ(corner, paint.r, paint.g, paint.b);
+      colors.setXYZ(corner, red, green, blue);
     }
   }
-  if (sides.length > 0) {
-    colors.needsUpdate = true;
+  colors.needsUpdate = true;
+}
+
+export function targetAt({ sides }: Paintwork, triangle: number, point: Spot): PaintTarget | null {
+  const index = Math.floor(triangle / TRIANGLES_PER_SIDE);
+  const block = sides[Math.floor(index / BOX_ORDER.length)];
+  const side = BOX_ORDER[index % BOX_ORDER.length];
+  if (!block || !side) {
+    return null;
   }
+  return side === "top" ? (block.top ?? sideBelow(block, point)) : block[side];
 }
 
-export function surfaceAt({ sides }: Paintwork, triangle: number): Surface | null {
-  const side = Math.floor(triangle / TRIANGLES_PER_SIDE);
-  const block = sides[Math.floor(side / SIDES_PER_BLOCK)];
-  return (block && inBoxOrder(block)[side % SIDES_PER_BLOCK]) ?? null;
+function sideBelow({ wall, right, left }: BlockSides, point: Spot): PaintTarget | null {
+  const isOnRight = heightOver(point, wall, 1) > -wall.thickness / 2;
+  return isOnRight ? (right ?? left) : (left ?? right);
 }
 
-function mixPaint(surface: Surface, coats: Coat[], preview: Preview | null): Color {
-  const color = new Color(colorAt(coats, surface.at) ?? FOAM);
-  return preview?.surface === surface ? color.lerp(new Color(preview.color ?? FOAM), PREVIEW_STRENGTH) : color;
+function colorOf(block: BlockSides, side: BlockSide, coats: Coat[], preview: Preview | null): Color {
+  const target = block[side];
+  if (target) {
+    return mixPaint(target.at, coats, preview);
+  }
+  return side === "top" ? edgeOf(block, preview) : new Color(FOAM);
 }
 
-function inBoxOrder({ start, end, right, left }: BlockSides): (Surface | null)[] {
-  return [end, start, null, null, right, left];
+function edgeOf({ right, left }: BlockSides, preview: Preview | null): Color {
+  const edge = new Color(CUT_EDGE);
+  const isPreviewed = (target: PaintTarget | null): boolean =>
+    target !== null && preview !== null && isSameSpot(target.at, preview.at);
+  return isPreviewed(right) || isPreviewed(left) ? edge.lerp(new Color(preview?.color ?? FOAM), EDGE_STRENGTH) : edge;
 }

@@ -7,10 +7,6 @@
   gap: 10px;
 }
 
-.stage:has(.paint-tray) .photo-buttons {
-  right: 262px;
-}
-
 .photo-buttons button {
   display: grid;
   place-items: center;
@@ -155,8 +151,7 @@
 }
 
 @media (max-width: 860px) {
-  .photo-buttons,
-  .stage:has(.paint-tray) .photo-buttons {
+  .photo-buttons {
     inset: 12px 12px auto auto;
     grid-auto-flow: column;
   }
@@ -165,9 +160,5 @@
 @media (max-width: 600px) {
   .photo-buttons {
     inset: 68px auto auto 12px;
-  }
-
-  .stage:has(.paint-tray) .photo-buttons {
-    inset: 192px auto auto 12px;
   }
 }

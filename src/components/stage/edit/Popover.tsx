@@ -1,0 +1,30 @@
+import { useEffect } from "react";
+import type { ReactNode } from "react";
+
+import { useDismiss } from "../../use-dismiss.ts";
+import type { Place } from "./editing.ts";
+
+type PopoverProps = { label: string; place: Place | null; onClose: () => void; children: ReactNode };
+
+export function Popover({ label, place, onClose, children }: PopoverProps): ReactNode {
+  const { box } = useDismiss(true, onClose);
+  useEffect(() => box.current?.focus({ preventScroll: true }), [box]);
+  return (
+    <div className="popover-layer">
+      <div
+        ref={box}
+        className={place ? "popover" : "popover centered"}
+        role="dialog"
+        aria-label={label}
+        tabIndex={-1}
+        style={place ? { translate: `${keepIn(place.left, "100cqw")} ${keepIn(place.top, "100cqh")}` } : undefined}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function keepIn(at: number, all: string): string {
+  return `clamp(8px, ${at + 4}px, calc(${all} - 100% - 8px))`;
+}

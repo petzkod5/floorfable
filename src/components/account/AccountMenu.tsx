@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 
 import type { User } from "../../lib/user.ts";
 import { ChevronIcon } from "../Icons.tsx";
+import { useDismiss } from "../use-dismiss.ts";
 import { AccountPanel } from "./AccountPanel.tsx";
-import { useDismiss } from "./use-dismiss.ts";
 
 export function AccountMenu({ user }: { user: User }): ReactNode {
   const id = useId();

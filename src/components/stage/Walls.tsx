@@ -1,36 +1,48 @@
-import { useMemo } from "react";
+import { invalidate } from "@react-three/fiber";
+import { useLayoutEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import { CustomBlending, ZeroFactor } from "three";
 import type { Material } from "three";
 
 import type { Plan, Wall } from "../../lib/plan/model.ts";
+import type { Coat } from "../../lib/plan/paint/coats.ts";
 import { planPaintwork } from "../../lib/plan/paint/paintwork.ts";
 import { GLASS_THICKNESS, wallPieces } from "../../lib/plan/walls.ts";
 import type { WallPiece } from "../../lib/plan/walls.ts";
 import { withKeys } from "../../lib/with-keys.ts";
-import type { Decorating } from "./decorating.ts";
+import { Touchable } from "./edit/Touchable.tsx";
+import type { Aiming } from "./edit/use-aiming.ts";
+import { paintWalls, targetAt } from "./paint-walls.ts";
 import type { RiseRef } from "./rise.ts";
-import { usePaintedWalls } from "./use-painted-walls.ts";
 import { useRisingWalls } from "./use-rising-walls.ts";
 import { placePiece } from "./wall-geometry.ts";
 
-type WallsProps = { plan: Plan; material: Material; rise: RiseRef; decorating: Decorating };
+type WallsProps = {
+  plan: Plan;
+  material: Material;
+  rise: RiseRef;
+  coats: Coat[];
+  aiming: Aiming;
+};
 
-export function Walls({ plan, material, rise, decorating }: WallsProps): ReactNode {
+export function Walls({ plan, material, rise, coats, aiming }: WallsProps): ReactNode {
   const paintwork = useMemo(() => planPaintwork(plan), [plan]);
   const { solid, shadow, panesByWall } = useRisingWalls(paintwork.walls, rise);
-  const { point, paint } = usePaintedWalls(solid, paintwork, decorating);
+  const { preview, pointAt } = aiming;
+  useLayoutEffect(() => {
+    paintWalls(solid, paintwork, coats, preview);
+    invalidate();
+  }, [solid, paintwork, coats, preview]);
   return (
     <>
       <mesh geometry={solid} material={material} customDepthMaterial={shadow} castShadow receiveShadow />
-      {decorating.painter && (
-        <mesh
+      {pointAt && (
+        <Touchable
           geometry={solid}
-          visible={false}
-          dispose={null}
-          onPointerMove={point}
-          onPointerOut={() => point(null)}
-          onClick={paint}
+          pointAt={pointAt}
+          find={({ faceIndex, point }) =>
+            typeof faceIndex === "number" ? targetAt(paintwork, faceIndex, point) : null
+          }
         />
       )}
       <group ref={panesByWall}>

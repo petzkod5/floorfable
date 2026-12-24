@@ -11,6 +11,7 @@ import type { WallPiece } from "../walls.ts";
 import { planPaintwork } from "./paintwork.ts";
 import { isOnStretch } from "./surfaces.ts";
 
+const SIDES_OF_FRAME = { window: 4, door: 3, passage: 3 };
 const CENTER = { x: 5, z: 3 };
 
 function surfaceSeenAt(plan: Plan, [x, z]: [number, number], [facingX, facingZ]: [number, number]) {
@@ -92,6 +93,26 @@ describe("planPaintwork", () => {
 
     expect(tips).toContainEqual(surfaceSeenAt(closet, [3.06, 1], [1, 0])?.at);
     expect(tips).toContainEqual(surfaceSeenAt(closet, [1, 2.06], [0, 1])?.at);
+  });
+
+  it("names what is painted after its room", () => {
+    expect(surfaceSeenAt(rooms, [2, 2.94], [0, -1])?.name).toBe("Study wall");
+    expect(surfaceSeenAt(rooms, [2, 3.06], [0, 1])?.name).toBe("Living wall");
+  });
+
+  it("gives every opening one frame, on all the sides that face into it", () => {
+    const plan = buildPlan(samplePlan);
+    const { sides } = planPaintwork(plan);
+    for (const wall of plan.walls) {
+      const frames = sides
+        .filter((block) => block.wall === wall)
+        .flatMap(({ start, end, top, bottom }) => [start, end, top, bottom])
+        .filter((target) => target?.at.part === "frame");
+      const sidesOf = wall.openings.map(({ kind }) => SIDES_OF_FRAME[kind]);
+
+      expect(new Set(frames.map((target) => JSON.stringify(target?.at))).size).toBe(wall.openings.length);
+      expect(frames).toHaveLength(sidesOf.reduce((sum, count) => sum + count, 0));
+    }
   });
 
   it("keeps every wall whole and gives each block its sides", () => {

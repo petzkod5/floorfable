@@ -64,6 +64,16 @@ export function AlbumIcon(): ReactNode {
   );
 }
 
+export function PaintIcon(): ReactNode {
+  return (
+    <Icon>
+      <rect x="4" y="3.5" width="13.5" height="6" rx="1.5" />
+      <path d="M17.5 6.5H20v5.5h-8v3" />
+      <rect x="10.25" y="15" width="3.5" height="6" rx="1" />
+    </Icon>
+  );
+}
+
 export function ChevronIcon(): ReactNode {
   return (
     <Icon>

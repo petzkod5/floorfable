@@ -48,9 +48,15 @@ To check that an image was built by this repo, run `gh attestation verify oci://
 6. `src/lib/plan/furniture/furnish.ts` chooses furniture for each room.
 7. `src/components/stage/Stage.tsx` draws the result. `src/lib/plan/walk.ts` stops you walking through walls and furniture.
 
-## Painting
+## Editing and painting
 
-Switch on **Paint walls**, pick a color or mix your own, and click an inside wall, from above or while you walk. Pointing at a wall shows how the color would look. You paint one side of a wall up to the next corner, so each room keeps its own colors. **Undo** takes off the last coat. Saving a Fable saves its paint. **Read this plan again** starts with bare walls, because the walls may move.
+Switch on **Edit mode** and point at something to highlight it. You can paint inside walls, ceilings, and the frames of doors, windows and passages.
+
+- **From above:** click a wall, or its top edge, and choose **Paint**. The colors open beside it, and pointing at one shows it on the wall. The one you choose goes on that wall, and then a click paints any other. Right-clicking opens the menu at any time.
+- **On a walk:** hold **E**, push the mouse toward **Paint** and let go. Choose a color, and a click paints whatever you're looking at. Hold **E** again for another color. Ceilings can only be painted here, because they're hidden from above.
+- **On a touchscreen:** tap a wall to open the menu.
+
+You paint one side of a wall up to the next corner, so each room keeps its own colors. **Undo**, or Ctrl+Z, takes off the last coat, and **Done** or Esc puts the paint away. Saving a Fable saves its paint. **Read this plan again** starts with bare walls, because the walls may move.
 
 ## Furniture
 

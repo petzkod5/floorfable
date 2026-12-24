@@ -1,14 +1,16 @@
 import { z } from "zod";
 
 import { distance } from "../geometry.ts";
-import type { Spot } from "../geometry.ts";
 
 const MOST_COATS = 2000;
-const SAME_WALL = 0.03;
+const SAME_PLACE = 0.03;
 
-const coatSchema = z.object({
+const paintSpotSchema = z.object({
   x: z.number(),
   z: z.number(),
+  part: z.enum(["wall", "frame", "ceiling"]).default("wall"),
+});
+const coatSchema = paintSpotSchema.extend({
   color: z
     .string()
     .regex(/^#[\da-f]{6}$/u)
@@ -17,11 +19,17 @@ const coatSchema = z.object({
 
 export const coatsSchema = z.array(coatSchema).max(MOST_COATS);
 
+export type PaintSpot = z.infer<typeof paintSpotSchema>;
+export type PaintTarget = { at: PaintSpot; name: string };
 export type Coat = z.infer<typeof coatSchema>;
 export type PaintColor = Coat["color"];
 
-export function colorAt(coats: Coat[], spot: Spot): PaintColor {
-  return coats.findLast((coat) => distance(coat, spot) < SAME_WALL)?.color ?? null;
+export function isSameSpot(first: PaintSpot, second: PaintSpot): boolean {
+  return first.part === second.part && distance(first, second) < SAME_PLACE;
+}
+
+export function colorAt(coats: Coat[], spot: PaintSpot): PaintColor {
+  return coats.findLast((coat) => isSameSpot(coat, spot))?.color ?? null;
 }
 
 export function addCoat(coats: Coat[], coat: Coat): Coat[] {
@@ -30,6 +38,6 @@ export function addCoat(coats: Coat[], coat: Coat): Coat[] {
 
 export function visibleCoats(coats: Coat[]): Coat[] {
   return coats.filter(
-    (coat, index) => coat.color !== null && !coats.slice(index + 1).some((later) => distance(coat, later) < SAME_WALL),
+    (coat, index) => coat.color !== null && !coats.slice(index + 1).some((later) => isSameSpot(coat, later)),
   );
 }

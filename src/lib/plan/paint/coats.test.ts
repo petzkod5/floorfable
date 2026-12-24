@@ -4,8 +4,8 @@ import { addCoat, coatsSchema, colorAt, visibleCoats } from "./coats.ts";
 
 const RED = "#aa0000";
 const BLUE = "#0000aa";
-const wall = { x: 1, z: 2 };
-const behind = { x: 1, z: 2.08 };
+const wall = { x: 1, z: 2, part: "wall" } as const;
+const behind = { x: 1, z: 2.08, part: "wall" } as const;
 
 describe("coats of paint", () => {
   it("shows the last coat, and only on its own side of the thinnest wall", () => {
@@ -32,6 +32,18 @@ describe("coats of paint", () => {
     ];
 
     expect(visibleCoats(coats)).toStrictEqual([{ ...wall, color: BLUE }]);
+  });
+
+  it("keeps a wall, a frame and a ceiling in the same place apart", () => {
+    const coats = addCoat([], { ...wall, part: "ceiling", color: RED });
+
+    expect(colorAt(coats, { ...wall, part: "ceiling" })).toBe(RED);
+    expect(colorAt(coats, wall)).toBeNull();
+    expect(colorAt(coats, { ...wall, part: "frame" })).toBeNull();
+  });
+
+  it("reads paint saved before ceilings could be painted as paint on walls", () => {
+    expect(coatsSchema.parse([{ x: 1, z: 2, color: RED }])).toStrictEqual([{ ...wall, color: RED }]);
   });
 
   it("refuses anything but a plain color", () => {

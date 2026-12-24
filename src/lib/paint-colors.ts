@@ -1,3 +1,5 @@
+import type { PaintColor } from "./plan/paint/coats.ts";
+
 export type NamedPaint = { name: string; color: string };
 
 export const PAINT_COLORS: NamedPaint[] = [
@@ -15,3 +17,10 @@ export const PAINT_COLORS: NamedPaint[] = [
 ];
 
 export const FIRST_PAINT = "#9fb08c";
+
+export function paintName(color: PaintColor): string {
+  if (color === null) {
+    return "No paint";
+  }
+  return PAINT_COLORS.find((paint) => paint.color === color)?.name ?? "Your own mix";
+}

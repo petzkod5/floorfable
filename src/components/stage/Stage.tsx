@@ -2,23 +2,24 @@
 
 import { Canvas, invalidate } from "@react-three/fiber";
 import type { RootState } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { Plan } from "../../lib/plan/model.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { SunSettings } from "../../lib/sun.ts";
-import { UNDECORATED } from "./decorating.ts";
-import type { Decorating } from "./decorating.ts";
+import { UNDECORATED } from "./edit/editing.ts";
+import type { Decorating, Editing } from "./edit/editing.ts";
+import { useChoice } from "./edit/use-choice.ts";
 import { onTheGround } from "./entry.ts";
 import { PhotoBooth } from "./photo/PhotoBooth.tsx";
 import { usePhoto } from "./photo/use-photo.ts";
-import { RoomLabels } from "./RoomLabels.tsx";
 import { Scene } from "./Scene.tsx";
 import { FROM_ABOVE } from "./seen-from.ts";
 import type { Direction } from "./seen-from.ts";
-import { TouchPad } from "./TouchPad.tsx";
+import { StageOverlay } from "./StageOverlay.tsx";
 import { useFurniture } from "./use-furniture.ts";
+import { useRedrawOnResume } from "./use-redraw-on-resume.ts";
 import type { ViewMode } from "./view-mode.ts";
 import type { WalkAction } from "./walk-actions.ts";
 
@@ -48,19 +49,9 @@ export function Stage(props: StageProps): ReactNode {
   const live = useRef<RootState>(null);
   const photo = usePhoto(live, plan);
   const isPaused = photo.state.step !== "waiting";
+  const editing = useChoice(isPaused ? null : decorating.editor);
 
-  useEffect(() => {
-    if (!isPaused) {
-      invalidate();
-    }
-  }, [isPaused]);
-
-  function leaveWalk(): void {
-    if (!isPaused) {
-      onLeaveWalk?.();
-    }
-  }
-
+  useRedrawOnResume(isPaused);
   return (
     <>
       <Canvas
@@ -85,12 +76,34 @@ export function Stage(props: StageProps): ReactNode {
           entry={entry}
           labels={labels}
           seenFrom={seenFrom}
-          decorating={decorating}
-          onLeaveWalk={leaveWalk}
+          coats={decorating.coats}
+          editing={editing}
+          onLeaveWalk={isPaused ? stay : () => stepBack(editing, onLeaveWalk)}
         />
       </Canvas>
-      {walking ? <TouchPad held={held} entry={entry} /> : <RoomLabels ref={labels} rooms={plan.rooms} units={units} />}
+      <StageOverlay
+        plan={plan}
+        units={units}
+        walking={walking}
+        held={held}
+        entry={entry}
+        labels={labels}
+        coats={decorating.coats}
+        editing={editing}
+      />
       {canTakePhotos && <PhotoBooth photo={photo} />}
     </>
   );
+}
+
+function stay(): void {
+  invalidate();
+}
+
+function stepBack(editing: Editing | null, onLeaveWalk?: () => void): void {
+  if (editing?.editor.paint) {
+    editing.editor.onPutAway();
+  } else {
+    onLeaveWalk?.();
+  }
 }
