@@ -1,14 +1,13 @@
-import { BufferGeometry, Color, GridHelper, Material, Mesh, MeshStandardMaterial, Scene } from "three";
-import type { DirectionalLight, Object3D, Vector3 } from "three";
+import { BufferGeometry, Color, Material, Mesh, Scene } from "three";
+import type { DirectionalLight, MeshStandardMaterial, Object3D, Vector3 } from "three";
 
 import type { Slab } from "../../../lib/plan/roof.ts";
-import { MAT_LINE } from "../stage-colors.ts";
-import { fadingGround, linesAsStrips } from "./photo-ground.ts";
+import { fadingGround } from "./photo-ground.ts";
 import type { Fade } from "./photo-ground.ts";
 import { isSun, surroundingLight } from "./photo-light.ts";
 import { letsSunThrough, toPhotoMaterial } from "./photo-materials.ts";
 import { createOneWayRoof } from "./photo-roof.ts";
-import { CEILINGS, GROUND } from "./scene-parts.ts";
+import { CEILINGS, CONTACT_SHADOW, GROUND } from "./scene-parts.ts";
 
 type Shape = Mesh<BufferGeometry, MeshStandardMaterial>;
 type Setting = { roof: Slab[]; eye: Vector3; fade: Fade | null };
@@ -64,11 +63,7 @@ function copySun(sun: DirectionalLight): DirectionalLight {
 }
 
 function copyShape(thing: Object3D): Shape | null {
-  if (thing instanceof GridHelper) {
-    const paint = { color: MAT_LINE, transparent: true, opacity: 0.5, depthWrite: false, roughness: 1 };
-    return place(linesAsStrips(thing), new MeshStandardMaterial(paint), thing);
-  }
-  if (!isPlainMesh(thing) || !thing.geometry.hasAttribute("position")) {
+  if (!isPlainMesh(thing) || thing.name === CONTACT_SHADOW || !thing.geometry.hasAttribute("position")) {
     return null;
   }
   const material = toPhotoMaterial(thing.material);

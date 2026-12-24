@@ -1,21 +1,20 @@
 "use client";
 
 import { invalidate } from "@react-three/fiber";
-import type { RootState } from "@react-three/fiber";
 import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { House } from "../../lib/house/house.ts";
 import type { Level } from "../../lib/house/level.ts";
-import { findRoof } from "../../lib/plan/roof.ts";
+import type { Coat } from "../../lib/plan/paint/coats.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { SunSettings } from "../../lib/sun.ts";
-import { UNDECORATED } from "./edit/editing.ts";
+import type { Destination } from "./destination.ts";
 import type { Decorating, Editing } from "./edit/editing.ts";
-import { useChoice } from "./edit/use-choice.ts";
+import { useEditing } from "./edit/use-editing.ts";
 import { onTheGround } from "./entry.ts";
 import { PhotoBooth } from "./photo/PhotoBooth.tsx";
-import { usePhoto } from "./photo/use-photo.ts";
+import type { Photo } from "./photo/use-photo.ts";
 import { Scene } from "./Scene.tsx";
 import type { Direction } from "./seen-from.ts";
 import { StageCanvas } from "./StageCanvas.tsx";
@@ -31,7 +30,8 @@ type StageProps = {
   units: Units;
   sun: SunSettings | null;
   furnished: boolean;
-  canTakePhotos?: boolean;
+  destination?: Destination | null;
+  photo?: Photo;
   seenFrom?: Direction;
   decorating?: Decorating;
   onChangeFloor?: (floor: number) => void;
@@ -39,9 +39,10 @@ type StageProps = {
 };
 
 const SMALLEST_STAGE = 4;
+const UNPAINTED: Coat[] = [];
 
 export function Stage(props: StageProps): ReactNode {
-  const { house, floor, mode, units, sun, furnished, decorating = UNDECORATED, onLeaveWalk } = props;
+  const { house, floor, mode, units, sun, furnished, decorating, photo, onLeaveWalk } = props;
   const shown = levelOn(house, floor);
   const size = Math.max(house.width, house.depth, SMALLEST_STAGE);
   const walking = mode === "walk";
@@ -49,30 +50,29 @@ export function Stage(props: StageProps): ReactNode {
   const labels = useRef<HTMLDivElement>(null);
   const entry = useRef(onTheGround());
   const furniture = useFurniture(house, furnished);
-  const live = useRef<RootState>(null);
-  const photo = usePhoto(live, () => (shown && !walking ? findRoof(shown.plan) : []));
-  const isPaused = photo.state.step !== "waiting";
-  const editing = useChoice(isPaused ? null : decorating.editor);
+  const isPaused = photo?.isOpen === true;
+  const editing = useEditing(decorating, isPaused);
+  const coats = decorating?.coats ?? UNPAINTED;
 
   return (
     <>
-      <StageCanvas live={live} size={size} isPaused={isPaused}>
+      <StageCanvas live={photo?.live ?? null} size={size} isPaused={isPaused}>
         <Scene
           house={house}
           shown={shown}
           size={size}
           walking={walking}
-          units={units}
+          destination={props.destination ?? null}
           sun={sun}
           furniture={furniture}
           held={held}
           entry={entry}
           labels={labels}
           seenFrom={props.seenFrom ?? null}
-          coats={decorating.coats}
+          coats={coats}
           editing={editing}
           onReachFloor={(level) => props.onChangeFloor?.(house.levels.indexOf(level))}
-          onLeaveWalk={isPaused ? stay : () => stepBack(editing, onLeaveWalk)}
+          onLeaveWalk={() => stepBack(editing, isPaused ? stay : onLeaveWalk)}
         />
       </StageCanvas>
       <StageOverlay
@@ -82,10 +82,10 @@ export function Stage(props: StageProps): ReactNode {
         held={held}
         entry={entry}
         labels={labels}
-        coats={decorating.coats}
+        coats={coats}
         editing={editing}
       />
-      {props.canTakePhotos === true && <PhotoBooth photo={photo} />}
+      {photo && <PhotoBooth photo={photo} />}
     </>
   );
 }

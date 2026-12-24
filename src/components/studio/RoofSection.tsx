@@ -27,7 +27,6 @@ export function RoofSection({ roof, onChange }: RoofSectionProps): ReactNode {
       <h2>Roof</h2>
       <Switch
         label="Roof shape"
-        isSmall
         options={SHAPES}
         value={shown.shape}
         onChange={(shape) => onChange({ ...shown, shape })}
@@ -35,7 +34,6 @@ export function RoofSection({ roof, onChange }: RoofSectionProps): ReactNode {
       {shown.shape === "gable" && (
         <Switch
           label="Which way the ridge runs"
-          isSmall
           options={RIDGE_CHOICES}
           value={shown.ridge ?? "auto"}
           onChange={(ridge) => onChange({ ...shown, ridge: ridge === "auto" ? null : ridge })}
@@ -44,7 +42,6 @@ export function RoofSection({ roof, onChange }: RoofSectionProps): ReactNode {
       {shown.shape !== "flat" && (
         <Switch
           label="How steep the roof is"
-          isSmall
           options={pitchChoices(shown.pitch)}
           value={String(shown.pitch)}
           onChange={(pitch) => onChange({ ...shown, pitch: Number(pitch) })}

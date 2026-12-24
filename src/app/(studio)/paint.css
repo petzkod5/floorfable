@@ -3,7 +3,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(18 48 42 / 0.25);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
 }
 
 .color-chip.bare,
@@ -14,7 +14,7 @@
 .paint-picker {
   display: grid;
   gap: 14px;
-  width: 260px;
+  width: 240px;
   padding: 10px;
 }
 
@@ -34,11 +34,11 @@
 }
 
 .paint-color {
-  height: 48px;
+  height: 40px;
   padding: 0;
   border: 0;
   border-radius: 8px;
-  box-shadow: inset 0 0 0 1px rgb(18 48 42 / 0.18);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
   transition: scale 0.12s;
 }
 
@@ -52,7 +52,7 @@
 }
 
 .paint-color:focus-visible {
-  outline: 3px solid var(--pencil);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -61,7 +61,7 @@
   justify-content: space-between;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid var(--paper-shade);
+  border-top: 1px solid var(--edge);
   cursor: pointer;
 }
 
@@ -69,22 +69,23 @@
   width: 56px;
   height: 36px;
   padding: 2px;
-  border: 1px solid var(--ink-soft);
+  border: 1px solid var(--edge);
   border-radius: 6px;
-  background: #fff;
+  background: var(--fill);
   cursor: pointer;
 }
 
 .paint-in-hand {
   position: absolute;
-  bottom: 132px;
+  bottom: 112px;
   left: 50%;
   z-index: 20;
   display: flex;
   padding: 4px;
-  border-radius: 10px;
-  background: var(--paper);
-  box-shadow: 0 8px 28px rgb(12 34 29 / 0.3);
+  border-radius: 12px;
+  background: var(--glass);
+  box-shadow: var(--lift);
+  font-size: 13px;
   translate: -50%;
   white-space: nowrap;
 }
@@ -93,19 +94,19 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 36px;
   padding: 0 12px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: none;
 }
 
 .paint-in-hand > :first-child {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .paint-in-hand button:hover:enabled {
-  background: var(--paper-shade);
+  background: var(--fill);
 }
 
 .paint-in-hand button:disabled {
@@ -115,6 +116,6 @@
 
 @media (max-width: 600px) {
   .paint-in-hand {
-    bottom: 140px;
+    bottom: 158px;
   }
 }

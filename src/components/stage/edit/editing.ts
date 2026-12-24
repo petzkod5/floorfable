@@ -5,6 +5,7 @@ import type { Coat, PaintColor, PaintSpot, PaintTarget } from "../../../lib/plan
 export type Paint = { color: PaintColor };
 
 export type Editor = {
+  isOn: boolean;
   paint: Paint | null;
   canUndo: boolean;
   onPick: (paint: Paint, firstCoatOn: PaintSpot | null) => void;
@@ -12,7 +13,6 @@ export type Editor = {
   onUndo: () => void;
   onPutAway: () => void;
 };
-export type Decorating = { coats: Coat[]; editor: Editor | null };
 
 export type Place = { left: number; top: number };
 export type ChoosingColor = {
@@ -25,11 +25,12 @@ export type Choice =
   | { step: "menu"; target: PaintTarget; place: Place }
   | { step: "wheel"; target: PaintTarget | null }
   | ChoosingColor;
-export type Editing = {
-  editor: Editor;
-  choice: Choice | null;
-  aimedAt: RefObject<PaintTarget | null>;
-  onChoice: (choice: Choice | null) => void;
-};
+type Choosing = { choice: Choice | null; onChoice: (choice: Choice | null) => void };
+export type Decorating = Choosing & { coats: Coat[]; editor: Editor | null };
+export type Editing = Choosing & { editor: Editor; aimedAt: RefObject<PaintTarget | null> };
 
-export const UNDECORATED: Decorating = { coats: [], editor: null };
+export const CHOOSING_COLOR: ChoosingColor = { step: "colors", target: null, place: null, trying: null };
+
+export function isPointing({ editor, choice }: Editing): boolean {
+  return editor.isOn || choice !== null;
+}

@@ -5,8 +5,8 @@ import { treadsOf } from "../../../lib/house/ramps.ts";
 import type { Ramp } from "../../../lib/house/ramps.ts";
 import type { HouseStair } from "../../../lib/house/stairs.ts";
 
-const NEAR = new Color("#8d9490");
-const DEEP = new Color("#1d2f2a");
+const NEAR = new Color("#8c8f94");
+const DEEP = new Color("#1a1c1f");
 const JUST_ABOVE_FLOOR = 0.008;
 const GAP = 0.03;
 

@@ -22,42 +22,45 @@ export function SunSetup({ id, sun, onChange }: SunSetupProps): ReactNode {
   }
 
   return (
-    <details>
-      <summary>Set date, place and direction</summary>
-      <label htmlFor={`${id}-date`}>Date</label>
-      <input
-        id={`${id}-date`}
-        type="date"
-        value={date}
-        min="1950-01-01"
-        max="2050-12-31"
-        required
-        onChange={(event) => {
-          if (event.target.validity.valid) {
-            onChange({ date: event.target.value });
-          }
-        }}
-      />
-
-      <label htmlFor={`${id}-place`}>Nearest city</label>
-      <CitySelect id={`${id}-place`} place={place} onChange={(next) => onChange({ place: next })} />
-      <button type="button" className="sun-locate" onClick={locateMe}>
+    <div className="sun-setup">
+      <div className="sun-field">
+        <label htmlFor={`${id}-place`}>Nearest city</label>
+        <CitySelect id={`${id}-place`} place={place} onChange={(next) => onChange({ place: next })} />
+      </div>
+      <div className="sun-field">
+        <label htmlFor={`${id}-date`}>Date</label>
+        <input
+          id={`${id}-date`}
+          type="date"
+          value={date}
+          min="1950-01-01"
+          max="2050-12-31"
+          required
+          onChange={(event) => {
+            if (event.target.validity.valid) {
+              onChange({ date: event.target.value });
+            }
+          }}
+        />
+      </div>
+      <button type="button" onClick={locateMe}>
         Use my location
       </button>
       {problem !== null && <p role="alert">{problem}</p>}
-
-      <label htmlFor={`${id}-facing`}>
-        Top of the plan faces {BEARINGS[Math.round(facing / 45) % BEARINGS.length]} ({facing}°)
-      </label>
-      <input
-        id={`${id}-facing`}
-        type="range"
-        min={0}
-        max={355}
-        step={5}
-        value={facing}
-        onChange={(event) => onChange({ facing: Number(event.target.value) })}
-      />
-    </details>
+      <div className="sun-field wide">
+        <label htmlFor={`${id}-facing`}>
+          Top of the plan faces {BEARINGS[Math.round(facing / 45) % BEARINGS.length]} ({facing}°)
+        </label>
+        <input
+          id={`${id}-facing`}
+          type="range"
+          min={0}
+          max={355}
+          step={5}
+          value={facing}
+          onChange={(event) => onChange({ facing: Number(event.target.value) })}
+        />
+      </div>
+    </div>
   );
 }

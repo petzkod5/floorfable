@@ -7,7 +7,6 @@ import type { PhotoProgress } from "./develop-photo.ts";
 import { savePhoto } from "./photo-store.ts";
 import { requestGpu } from "./request-gpu.ts";
 
-export type LiveRef = RefObject<RootState | null>;
 export type PhotoState =
   | { step: "waiting" }
   | { step: "album" }
@@ -15,7 +14,9 @@ export type PhotoState =
   | { step: "ready"; url: string; isSaved: boolean }
   | { step: "failed"; reason: string };
 export type Photo = {
+  live: RefObject<RootState | null>;
   state: PhotoState;
+  isOpen: boolean;
   onTake: () => void;
   onOpenAlbum: () => void;
   onFinish: () => void;
@@ -30,7 +31,8 @@ const UNSUPPORTED =
   "This device can't take photos. They're drawn with WebGPU, which needs an up-to-date browser, such as Chrome, Edge or Safari, and a graphics card it can use. Everything else still works.";
 const FAILED = "The photo couldn't be finished. Check your connection and try again, or make the window smaller.";
 
-export function usePhoto(live: LiveRef, findRoof: FindRoof): Photo {
+export function usePhoto(findRoof: FindRoof): Photo {
+  const live = useRef<RootState | null>(null);
   const [state, setState] = useState<PhotoState>(WAITING);
   const session = useRef<Session | null>(null);
 
@@ -64,6 +66,7 @@ export function usePhoto(live: LiveRef, findRoof: FindRoof): Photo {
   }
 
   function onTake(): void {
+    document.exitPointerLock();
     void take();
   }
 
@@ -74,7 +77,9 @@ export function usePhoto(live: LiveRef, findRoof: FindRoof): Photo {
   }
 
   return {
+    live,
     state,
+    isOpen: state.step !== "waiting",
     onTake,
     onOpenAlbum: () => setState({ step: "album" }),
     onFinish: () => session.current?.finish.abort(),

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import type { Plan } from "../../lib/plan/model.ts";
 import { createCanvasTexture } from "./canvas-texture.ts";
+import { HIGHLIGHT } from "./stage-colors.ts";
 
 export function NorthArrow({ plan, facing }: { plan: Plan; facing: number }): ReactNode {
   const texture = useMemo(() => createCanvasTexture(drawArrow), []);
@@ -19,14 +20,14 @@ export function NorthArrow({ plan, facing }: { plan: Plan; facing: number }): Re
 }
 
 function drawArrow(context: CanvasRenderingContext2D): void {
-  context.fillStyle = "#f2b632";
+  context.fillStyle = HIGHLIGHT;
   context.beginPath();
   context.moveTo(128, 8);
   context.lineTo(176, 112);
   context.lineTo(128, 88);
   context.lineTo(80, 112);
   context.fill();
-  context.font = "700 120px 'Bricolage Grotesque Variable', sans-serif";
+  context.font = "600 120px 'Geist Variable', sans-serif";
   context.textAlign = "center";
   context.fillText("N", 128, 236);
 }

@@ -16,7 +16,7 @@ export function daylightGradient({ sunrise, sunset }: SunTimes, startsLight: boo
   const bands = starts.map((start, index) => {
     const isLight = startsLight === (index % 2 === 0);
     const end = ends[index] ?? LAST_MINUTE;
-    return `${isLight ? "var(--pencil)" : "var(--night)"} ${toPercent(start)} ${toPercent(end)}`;
+    return `${isLight ? "var(--accent)" : "var(--night)"} ${toPercent(start)} ${toPercent(end)}`;
   });
   return `linear-gradient(90deg, ${bands.join(", ")})`;
 }

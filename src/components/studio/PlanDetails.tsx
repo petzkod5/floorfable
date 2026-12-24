@@ -13,23 +13,15 @@ type PlanDetailsProps = {
   home: Home;
   units: Units;
   busy: boolean;
-  onChangeUnits: (units: Units) => void;
   onReadAgain: (picture: Blob) => void;
   onChangeRoof: (roof: RoofPlan) => void;
 };
 
-export function PlanDetails({
-  home,
-  units,
-  busy,
-  onChangeUnits,
-  onReadAgain,
-  onChangeRoof,
-}: PlanDetailsProps): ReactNode {
+export function PlanDetails({ home, units, busy, onReadAgain, onChangeRoof }: PlanDetailsProps): ReactNode {
   const floor = shownFloor(home);
   return (
     <>
-      <PlanSection floor={floor} units={units} busy={busy} onChangeUnits={onChangeUnits} onReadAgain={onReadAgain} />
+      <PlanSection floor={floor} busy={busy} onReadAgain={onReadAgain} />
       <RoomTable plan={floor.plan} units={units} />
       <RoofSection roof={home.roof} onChange={onChangeRoof} />
       <Warnings warnings={[...floor.plan.warnings, ...home.house.warnings]} />

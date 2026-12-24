@@ -1,0 +1,281 @@
+.dock-panel {
+  width: min(340px, 100%);
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--glass);
+  box-shadow: var(--lift);
+  font-size: 13px;
+  backdrop-filter: blur(24px) saturate(1.3);
+  animation: rise 0.18s ease-out;
+  pointer-events: auto;
+}
+
+.dock-panel[hidden] {
+  display: none;
+}
+
+.dock-panel:focus {
+  outline: none;
+}
+
+.dock-panel.rooms {
+  width: min(420px, 100%);
+}
+
+.dock-panel h2 {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.panel-scroll {
+  max-height: calc(100dvh - var(--masthead) - 110px);
+  padding: 14px;
+  overflow-y: auto;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+.room-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 2px;
+  margin: 8px -8px -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.room-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+}
+
+.room-list button:hover {
+  background: var(--fill);
+}
+
+.room-list span {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.settings-section + .settings-section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--edge);
+}
+
+.setting,
+.sun-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 500;
+}
+
+.setting-note {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.sun-toggle::after {
+  content: "";
+  flex: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  background: radial-gradient(circle at 11px 11px, var(--ink) 7.5px, transparent 8px), var(--fill-strong);
+}
+
+.sun-toggle[aria-checked="true"]::after {
+  background: radial-gradient(circle at 27px 11px, var(--ink-dark) 7.5px, transparent 8px), var(--accent);
+}
+
+.switch {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border-radius: 9px;
+  background: rgb(0 0 0 / 0.28);
+  font-size: 13px;
+}
+
+.switch button {
+  min-height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink-soft);
+}
+
+.switch button:hover {
+  color: var(--ink);
+}
+
+.switch button[aria-pressed="true"] {
+  background: var(--fill-strong);
+  color: var(--ink);
+}
+
+.sun-controls {
+  display: grid;
+  gap: 8px;
+}
+
+.sun-controls p {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.sun-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sun-time label {
+  flex: 1;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sun-time strong {
+  font-weight: 550;
+}
+
+.sun-controls button {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fill-strong);
+  white-space: nowrap;
+}
+
+.sun-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+
+.sun-setup label {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.sun-setup .sun-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sun-setup .wide,
+.sun-setup [role="alert"] {
+  grid-column: 1 / -1;
+}
+
+.sun-controls select,
+.sun-controls input[type="date"] {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fill);
+  color: inherit;
+  font: inherit;
+}
+
+.sun-controls option,
+.sun-controls optgroup {
+  background: var(--sheet);
+}
+
+.sun-controls input[type="range"] {
+  width: 100%;
+  height: 8px;
+  margin: 8px 0;
+  border-radius: 4px;
+  background: var(--fill-strong);
+  appearance: none;
+}
+
+.sun-controls input[type="range"]::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+  appearance: none;
+}
+
+.sun-controls input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+}
+
+@media (pointer: coarse) {
+  .room-list button,
+  .setting,
+  .sun-toggle {
+    min-height: 44px;
+  }
+
+  .switch button,
+  .sun-controls button,
+  .sun-controls select,
+  .sun-controls input[type="date"] {
+    min-height: 38px;
+  }
+}
+
+@media (max-width: 860px) {
+  .panel-scroll {
+    max-height: calc(74dvh - 90px);
+  }
+}
+
+@media (max-width: 600px) {
+  .panel-scroll {
+    max-height: calc(74dvh - 142px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-panel {
+    animation: none;
+  }
+}

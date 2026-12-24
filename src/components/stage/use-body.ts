@@ -1,24 +1,28 @@
-import { invalidate, useThree } from "@react-three/fiber";
+import { invalidate } from "@react-three/fiber";
 import { useEffectEvent, useLayoutEffect, useMemo, useRef } from "react";
 import type { RefObject } from "react";
 
 import type { House } from "../../lib/house/house.ts";
 import type { Level } from "../../lib/house/level.ts";
+import { placeInRoom } from "../../lib/house/place-in-room.ts";
+import type { Standpoint } from "../../lib/house/place-in-room.ts";
 import { groundsOf, levelOf, walk } from "../../lib/house/walk-house.ts";
 import type { Arrival } from "../../lib/plan/entrance.ts";
 import { stepAside } from "../../lib/plan/furniture/step-aside.ts";
 import type { Spot } from "../../lib/plan/geometry.ts";
 import type { Point } from "../../lib/plan/path.ts";
 import { findBarriers, findStart, step } from "../../lib/plan/walk.ts";
+import type { Destination } from "./destination.ts";
 import type { EntryRef } from "./entry.ts";
 import type { LiftRef } from "./lift.ts";
 import type { Look } from "./look.ts";
-import { redrawShadows } from "./redraw-shadows.ts";
 import type { FurnitureState } from "./use-furniture.ts";
+import { useLevel } from "./use-level.ts";
 
 type BodyOptions = {
   house: House;
   floor: Level;
+  destination: Destination | null;
   furniture: FurnitureState;
   arrival: Arrival;
   look: RefObject<Look>;
@@ -31,30 +35,36 @@ type Body = { at: RefObject<Point>; move: (by: Spot) => void };
 const STANDING_STILL: Spot = { x: 0, z: 0 };
 
 export function useBody(options: BodyOptions): Body {
-  const { house, floor, arrival, look, lift, entry, onReachFloor } = options;
+  const { house, floor, destination, arrival, look, lift, entry, onReachFloor } = options;
   const { pieces, models } = options.furniture;
   const isFurnished = models !== null;
-  const get = useThree((state) => state.get);
   const at = useRef<Point>({ ...arrival.at, y: 0 });
-  const level = useRef(house.ground);
+  const { level, settleOn } = useLevel(house, lift);
   const grounds = useMemo(() => groundsOf(house, isFurnished ? pieces : []), [house, isFurnished, pieces]);
 
-  function settleOn(next: Level): void {
-    level.current = next;
-    lift.current.height = -next.base;
-    redrawShadows(get().scene);
+  function land(on: Level, { at: spot, heading }: Standpoint): void {
+    at.current = { ...spot, y: on.base };
+    look.current = { heading, pitch: 0 };
+    entry.current.skip = true;
+    settleOn(on);
+    invalidate();
   }
 
   const goTo = useEffectEvent((wanted: Level) => {
     if (wanted.base === level.current.base) {
       return;
     }
-    const start = wanted.base === 0 ? arrival : findOpenSpot(wanted);
-    const spot = start.at;
-    at.current = { ...(isFurnished ? besideFurniture(options, wanted, spot) : spot), y: wanted.base };
-    look.current = { heading: start.heading, pitch: 0 };
-    entry.current.skip = true;
-    settleOn(wanted);
+    const { at: spot, heading } = wanted.base === 0 ? arrival : findOpenSpot(wanted);
+    land(wanted, { at: isFurnished ? besideFurniture(options, wanted, spot) : spot, heading });
+  });
+
+  const goToRoom = useEffectEvent((wanted: Destination) => {
+    const on = house.levels[wanted.floor];
+    const room = on?.placed.rooms[wanted.room];
+    const place = on && room && placeInRoom(groundsOf(house, pieces), on, room);
+    if (place) {
+      land(on, place);
+    }
   });
 
   const makeRoom = useEffectEvent(() => {
@@ -62,18 +72,17 @@ export function useBody(options: BodyOptions): Body {
     invalidate();
   });
 
-  const comeDown = useEffectEvent(() => {
-    level.current = house.ground;
-    lift.current.height = 0;
-  });
-
   useLayoutEffect(() => goTo(floor), [floor]);
+  useLayoutEffect(() => {
+    if (destination) {
+      goToRoom(destination);
+    }
+  }, [destination]);
   useLayoutEffect(() => {
     if (isFurnished) {
       makeRoom();
     }
   }, [isFurnished]);
-  useLayoutEffect(() => () => comeDown(), []);
 
   return {
     at,
@@ -88,7 +97,7 @@ export function useBody(options: BodyOptions): Body {
   };
 }
 
-function findOpenSpot({ placed }: Level): { at: Spot; heading: number } {
+function findOpenSpot({ placed }: Level): Standpoint {
   const barriers = findBarriers(placed);
   const { at, heading } = findStart(placed, barriers);
   return { at: step(at, STANDING_STILL, barriers), heading };

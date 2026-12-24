@@ -6,6 +6,7 @@ import type { Coat, PaintTarget } from "../../../lib/plan/paint/coats.ts";
 import { ActionMenu } from "./ActionMenu.tsx";
 import type { Action } from "./actions.ts";
 import { ActionWheel } from "./ActionWheel.tsx";
+import { CHOOSING_COLOR, isPointing } from "./editing.ts";
 import type { ChoosingColor, Editing, Paint, Place } from "./editing.ts";
 import { PaintInHand } from "./PaintInHand.tsx";
 import { PaintPicker } from "./PaintPicker.tsx";
@@ -15,10 +16,8 @@ import { useMouseHeld } from "./use-mouse-held.ts";
 
 type ActionPickerProps = { coats: Coat[]; editing: Editing; walking: boolean };
 
-const CHANGING_COLOR: ChoosingColor = { step: "colors", target: null, place: null, trying: null };
-
 export function ActionPicker({ coats, editing, walking }: ActionPickerProps): ReactNode {
-  const { editor, choice, onChoice } = editing;
+  const { editor, choice, aimedAt, onChoice } = editing;
   const close = useCallback(() => onChoice(null), [onChoice]);
   useEditKeys(editing, walking);
 
@@ -30,7 +29,7 @@ export function ActionPicker({ coats, editing, walking }: ActionPickerProps): Re
   }
 
   if (choice?.step === "wheel") {
-    return <ActionWheel onLetGo={(action) => begin(action, choice.target, null)} />;
+    return <ActionWheel onLetGo={(action) => begin(action, choice.target ?? aimedAt.current, null)} />;
   }
   if (choice?.step === "menu") {
     const { target, place } = choice;
@@ -49,9 +48,9 @@ export function ActionPicker({ coats, editing, walking }: ActionPickerProps): Re
   }
   return (
     <>
-      <Crosshair paint={editor.paint} />
+      {isPointing(editing) && <Crosshair paint={editor.paint} />}
       {editor.paint && (
-        <PaintInHand paint={editor.paint} editor={editor} onChange={walking ? null : () => onChoice(CHANGING_COLOR)} />
+        <PaintInHand paint={editor.paint} editor={editor} onChange={walking ? null : () => onChoice(CHOOSING_COLOR)} />
       )}
     </>
   );

@@ -7,6 +7,7 @@ import type { Level } from "../../lib/house/level.ts";
 import { planArrival } from "../../lib/plan/entrance.ts";
 import { surroundingsOf } from "../../lib/plan/surroundings.ts";
 import { EYE_HEIGHT } from "../../lib/plan/walk.ts";
+import type { Destination } from "./destination.ts";
 import type { Paint } from "./edit/editing.ts";
 import type { EntryRef } from "./entry.ts";
 import type { LiftRef } from "./lift.ts";
@@ -22,6 +23,7 @@ import type { HeldActions } from "./walk-actions.ts";
 type WalkerProps = {
   house: House;
   floor: Level;
+  destination: Destination | null;
   furniture: FurnitureState;
   held: HeldActions;
   entry: EntryRef;
@@ -34,7 +36,7 @@ type WalkerProps = {
 const BEFORE_OTHERS = -1;
 
 export function Walker(props: WalkerProps): ReactNode {
-  const { house, floor, furniture, held, entry, lift, paint, onReachFloor, onLeave } = props;
+  const { house, floor, destination, furniture, held, entry, lift, paint, onReachFloor, onLeave } = props;
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
   const { ground } = house;
@@ -46,7 +48,17 @@ export function Walker(props: WalkerProps): ReactNode {
   const arrival = useMemo(() => planArrival(surroundings), [surroundings]);
   const fly = useFlight({ blocks: surroundings.blocks, arrival, entry });
   const look = useRef<Look>({ heading: arrival.heading, pitch: 0 });
-  const { at, move: moveBody } = useBody({ house, floor, furniture, arrival, look, lift, entry, onReachFloor });
+  const { at, move: moveBody } = useBody({
+    house,
+    floor,
+    destination,
+    furniture,
+    arrival,
+    look,
+    lift,
+    entry,
+    onReachFloor,
+  });
   const takeStride = useStride(held);
 
   useWalkKeys(held, entry, onLeave);

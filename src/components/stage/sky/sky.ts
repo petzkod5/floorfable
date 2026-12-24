@@ -15,6 +15,7 @@ import { SKY_COLUMNS, SKY_ROWS } from "../../../lib/sky-data.ts";
 import type { SkyData } from "../../../lib/sky-data.ts";
 import { sunDirection } from "../../../lib/sun.ts";
 import type { SunPosition } from "../../../lib/sun.ts";
+import { THEN_THE_SKY } from "../draw-order.ts";
 import { skyFrame } from "./sky-frame.ts";
 import { LOWEST_DRAWN, skyLight } from "./sky-light.ts";
 import type { SkyLight } from "./sky-light.ts";
@@ -24,7 +25,6 @@ export type Fade = [near: number, far: number];
 
 const SUN_DISC = 24;
 const FULL_DISC_ALTITUDE = 2;
-const BETWEEN_LINES_AND_GLASS = -0.5;
 
 export class Sky {
   readonly dome: Mesh<BoxGeometry, SkyMaterial>;
@@ -53,7 +53,7 @@ export class Sky {
 
     this.dome = alwaysDrawn(new Mesh(new BoxGeometry(2, 2, 2), sky));
     this.haze = alwaysDrawn(new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), haze));
-    this.haze.renderOrder = BETWEEN_LINES_AND_GLASS;
+    this.haze.renderOrder = THEN_THE_SKY;
   }
 
   lightAt(altitude: number): SkyLight {
@@ -70,8 +70,11 @@ export class Sky {
     this.uniforms.disc.value.set(light.sun.color).multiplyScalar(SUN_DISC * strength);
   }
 
-  setFlat(color: Color, fade: Fade): void {
+  setFlat(color: Color): void {
     this.uniforms.flatSky.value.copy(color);
+  }
+
+  setFade(fade: Fade): void {
     this.uniforms.fade.value.set(...fade);
   }
 

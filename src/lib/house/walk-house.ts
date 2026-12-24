@@ -39,11 +39,13 @@ export function walk(from: Point, move: Spot, { house, barriers }: Grounds): Poi
   const hop = { x: move.x / hops, z: move.z / hops };
   let at = from;
   for (let count = 0; count < hops; count++) {
-    const feet = at.y;
-    const inTheWay = barriers.filter(({ bottom, top }) => bottom < feet + HEAD && top > feet + KNEE);
-    at = takeHop(at, hop, { house, barriers: inTheWay });
+    at = takeHop(at, hop, { house, barriers: barriersAt(barriers, at.y) });
   }
   return at;
+}
+
+export function barriersAt(barriers: TallBarrier[], feet: number): Barrier[] {
+  return barriers.filter(({ bottom, top }) => bottom < feet + HEAD && top > feet + KNEE);
 }
 
 export function standAt({ levels, stairs }: House, spot: Spot, feet: number): number | null {

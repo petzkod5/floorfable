@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;
   min-height: 100dvh;
-  background: var(--paper);
+  background: var(--sheet);
 }
 
 .sample-home {
@@ -10,7 +10,7 @@
   top: 0;
   height: 100dvh;
   overflow: hidden;
-  background: var(--mat);
+  background: var(--graphite);
 }
 
 .sample-home canvas {
@@ -34,11 +34,7 @@
 }
 
 .account-sheet :focus-visible {
-  outline-color: var(--ink);
-}
-
-.account-sheet h1 {
-  font-stretch: 100%;
+  outline-color: var(--accent);
 }
 
 .account-sheet h2 {
@@ -58,7 +54,7 @@
   background: none;
   color: inherit;
   font-size: inherit;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -74,9 +70,9 @@
   align-items: center;
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid #8fa39c;
-  border-radius: 6px;
-  background: #fff;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--fill);
   font-weight: 550;
 }
 
@@ -107,7 +103,7 @@
 .or::before,
 .or::after {
   height: 1px;
-  background: #c9d3cc;
+  background: var(--edge);
   content: "";
 }
 
@@ -123,7 +119,7 @@
 
 .field label {
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .label-row {
@@ -145,9 +141,9 @@
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--ink-soft);
-  border-radius: 6px;
-  background: #fff;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--fill);
   color: inherit;
   font: inherit;
 }
@@ -178,7 +174,7 @@
 }
 
 .reveal:hover {
-  background: var(--paper-shade);
+  background: var(--fill);
   color: var(--ink);
 }
 
@@ -194,15 +190,15 @@
 }
 
 .account-form .primary:disabled {
-  background: var(--paper-shade);
+  background: var(--fill);
   cursor: progress;
 }
 
 .spinner {
   width: 18px;
   height: 18px;
-  border: 2.5px solid rgb(18 48 42 / 0.25);
-  border-top-color: var(--ink);
+  border: 2.5px solid rgb(26 28 31 / 0.3);
+  border-top-color: var(--ink-dark);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
@@ -210,7 +206,7 @@
 .account-error {
   padding: 10px 12px;
   border-left: 4px solid var(--wall);
-  background: #fbe9ed;
+  background: var(--problem);
   font-size: 14px;
 }
 

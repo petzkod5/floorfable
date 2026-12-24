@@ -1,0 +1,54 @@
+import type { ReactNode } from "react";
+
+import type { Editor } from "../stage/edit/editing.ts";
+import type { ViewMode } from "../stage/view-mode.ts";
+
+type Hint = { withKeys: string; withTouch: string };
+
+const LOOKING: Record<ViewMode, Hint> = {
+  model: { withKeys: "Drag to turn, scroll to zoom", withTouch: "Drag to turn, pinch to zoom" },
+  walk: {
+    withKeys: "Click to look around, move with W A S D or the arrow keys, hold Shift to run, hold E to paint",
+    withTouch: "Drag to look around, walk with the arrows",
+  },
+};
+const CHOOSING: Record<ViewMode, Hint> = {
+  model: { withKeys: "Click an inside wall to paint it", withTouch: "Tap an inside wall to paint it" },
+  walk: { withKeys: "Hold E to choose a color", withTouch: "Tap a wall or ceiling to paint it" },
+};
+const PAINTING: Record<ViewMode, Hint> = {
+  model: {
+    withKeys: "Click any inside wall to paint it. Right-click for actions. Esc puts the paint away.",
+    withTouch: "Tap any inside wall to paint it",
+  },
+  walk: {
+    withKeys: "Click to paint what you're looking at. Hold E for another color. Esc frees the mouse.",
+    withTouch: "Tap a wall, ceiling or frame to paint it",
+  },
+};
+const OUTSIDE = "Pick a floor to paint its walls";
+
+type ViewHintProps = { mode: ViewMode; editor: Editor | null; isOutside: boolean };
+
+export function ViewHint({ mode, editor, isOutside }: ViewHintProps): ReactNode {
+  const { withKeys, withTouch } = hintsFor(editor)[mode];
+  return (
+    <p className="hint">
+      {isOutside && editor?.isOn === true ? (
+        OUTSIDE
+      ) : (
+        <>
+          <span className="with-keys">{withKeys}</span>
+          <span className="with-touch">{withTouch}</span>
+        </>
+      )}
+    </p>
+  );
+}
+
+function hintsFor(editor: Editor | null): Record<ViewMode, Hint> {
+  if (editor?.isOn !== true) {
+    return LOOKING;
+  }
+  return editor.paint ? PAINTING : CHOOSING;
+}

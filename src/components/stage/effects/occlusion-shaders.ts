@@ -56,6 +56,7 @@ void main() {
 
 export const FIND_OCCLUSION = `
 ${HALF_PLACES}
+#define SAME_SURFACE 0.002
 uniform float radius;
 uniform float falloff;
 
@@ -91,7 +92,7 @@ void main() {
     if ( at.z < - range.x && all( equal( uv, clamp( uv, 0.0, 1.0 ) ) ) ) {
       ivec2 there = min( ivec2( uv * vec2( textureSize( depthBuffer, 0 ) ) * 0.5 + 0.25 ), size - 1 );
       float gap = - at.z - aheadOf( texelFetch( halfDepth, there, 0 ).r );
-      hidden += there != here && gap > 0.0 ? smoothstep( 0.0, 1.0, falloff / gap ) : 0.0;
+      hidden += there != here && gap > SAME_SURFACE * ahead ? smoothstep( 0.0, 1.0, falloff / gap ) : 0.0;
       seen += 1.0;
     }
   }

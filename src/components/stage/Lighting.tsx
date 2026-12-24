@@ -1,13 +1,12 @@
-import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import type { ReactNode } from "react";
-import type { Color } from "three";
 
 import { daylight } from "../../lib/daylight.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import { sunAt, sunDirection } from "../../lib/sun.ts";
 import type { SunSettings } from "../../lib/sun.ts";
 import { Ambient } from "./Ambient.tsx";
+import { Backdrop } from "./Backdrop.tsx";
 import { beforeFilm } from "./effects/before-film.ts";
 import type { EntryRef } from "./entry.ts";
 import type { LiftRef } from "./lift.ts";
@@ -16,10 +15,9 @@ import { RoomLight } from "./RoomLight.tsx";
 import { RealSky } from "./sky/RealSky.tsx";
 import type { Fade } from "./sky/sky.ts";
 import { useRealSky } from "./sky/use-real-sky.ts";
-import { MAT, SKY } from "./stage-colors.ts";
+import { SKY } from "./stage-colors.ts";
 import { SunLamp } from "./SunLamp.tsx";
 
-const ABOVE = beforeFilm(MAT);
 const INSIDE = beforeFilm(SKY);
 const OUT_OF_SIGHT: Fade = [1e6, 2e6];
 const INDOOR_LIGHT = { color: "#ffffff", bounce: "#f1ede4", intensity: 2.3 };
@@ -52,21 +50,23 @@ export function Lighting({ sun, plan, reach, size, walking, entry, rise, lift }:
           lift={lift}
         />
       ) : (
-        <EvenLight walking={walking} entry={entry} />
+        <EvenLight size={size} walking={walking} entry={entry} />
       )}
     </RoomLight>
   );
 }
 
-function EvenLight({ walking, entry }: { walking: boolean; entry: EntryRef }): ReactNode {
-  const view = useRef<Color>(null);
+function EvenLight({ size, walking, entry }: Pick<LightingProps, "size" | "walking" | "entry">): ReactNode {
   const progress = (): number => (walking ? entry.current.progress : 0);
-  useFrame(() => {
-    view.current?.lerpColors(ABOVE, INSIDE, progress());
-  });
   return (
     <>
-      <color ref={view} attach="background" args={[ABOVE]} />
+      <Backdrop
+        outdoors={INSIDE}
+        fade={outOfReach(size)}
+        fadeOutdoors={[size, size * 6]}
+        walking={walking}
+        entry={entry}
+      />
       <Ambient light={INDOOR_LIGHT} from={TABLE_LIGHT} progress={progress} corners={0.8} />
     </>
   );
@@ -78,22 +78,20 @@ function Sunlight({ sun, plan, reach, size, walking, entry, rise, lift }: Sunlig
   const view = useMemo(() => beforeFilm(light.view), [light.view]);
   const real = useRealSky(position.altitude);
   const outside = real.light?.light ?? light;
-  const fade: Fade = [size * 6, size * 11];
-  const shown = (): number => (walking ? real.arrival() * entry.current.progress : 0);
+  const fade = outOfReach(size);
+  const progress = (): number => (walking ? entry.current.progress : 0);
 
   return (
     <>
-      <color attach="background" args={[view]} />
-      <fog attach="fog" args={[view, ...(real.sky ? OUT_OF_SIGHT : fade)]} />
+      <Backdrop outdoors={view} fade={real.sky ? OUT_OF_SIGHT : fade} walking={walking} entry={entry} />
       {real.sky && real.light && (
         <RealSky
           sky={real.sky}
           light={real.light}
           position={position}
           facing={sun.facing}
-          flat={view}
           fade={fade}
-          shown={shown}
+          shown={() => real.arrival() * progress()}
           lift={lift}
         />
       )}
@@ -111,4 +109,8 @@ function Sunlight({ sun, plan, reach, size, walking, entry, rise, lift }: Sunlig
       />
     </>
   );
+}
+
+function outOfReach(size: number): Fade {
+  return [size * 6, size * 11];
 }

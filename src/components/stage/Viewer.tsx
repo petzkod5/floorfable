@@ -17,6 +17,7 @@ export function Viewer({ scene, rise, lift }: ViewerProps): ReactNode {
       <Walker
         house={house}
         floor={shown ?? house.ground}
+        destination={scene.destination}
         furniture={furniture}
         held={held}
         entry={entry}
