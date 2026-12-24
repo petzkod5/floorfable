@@ -7,7 +7,7 @@ import type { Arrival } from "../../lib/plan/entrance.ts";
 import { FLIGHT_SECONDS, planFlight } from "../../lib/plan/flight.ts";
 import type { Flight, FlightPose, Pose } from "../../lib/plan/flight.ts";
 import type { Block } from "../../lib/plan/wall-gaps.ts";
-import { onTheGround } from "./entry.ts";
+import { inTheAir, onTheGround } from "./entry.ts";
 import type { EntryRef } from "./entry.ts";
 import { asPerspective } from "./perspective.ts";
 import { prefersStillness } from "./prefers-stillness.ts";
@@ -25,7 +25,7 @@ export function useFlight({ blocks, arrival, entry }: FlightOptions): (delta: nu
 
   useLayoutEffect(() => {
     const overviewFov = camera.fov;
-    entry.current = { progress: 0, climbing: false, isUnderRoof: false, skip: prefersStillness() };
+    entry.current = { ...inTheAir(), skip: prefersStillness() };
     flight.current = null;
     seconds.current = 0;
     invalidate();

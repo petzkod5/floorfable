@@ -297,6 +297,9 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The models are glTF saved as `.json`,** with the shapes inside as text. The check for comments refuses `.glb`, and this costs about 14 KB more to download.
 - **Colours sit on the corners of the models,** so all the furniture in a home is one shape with one material and takes one draw.
 - **Faces without any area are dropped.** They face nowhere, so a pixel of one has no colour that can be worked out, and the window glow then turns the whole picture black.
+- **Places are worked out in a worker** (`src/components/stage/furniture-placer`), because that takes long enough to hold up the page. If the worker fails, the page does the work itself.
+- **Places are kept for as long as what they depend on stays the same** (`bareHouse` in `src/lib/house/furnish-house.ts`). A new roof makes a new house, and without this the furniture would blink.
+- **The flight in waits for the places,** because it avoids furniture even while it's hidden (`src/components/stage/BeforeWalk.tsx`). The view holds still until then. A walk under way carries on when the home changes, as when a reading is undone, and the furniture is gone until it has its new places.
 - **Until the models arrive nothing is solid,** since there's nothing to see. A failed download is forgotten, so switching furniture off and on tries again.
 - **`Furniture` asks for new shadows when it appears and when it goes,** because nothing else would.
 - **It rises with the last of the walls,** so no piece stands higher than the wall behind it. It isn't drawn before that: pressed flat, a blanket and its mattress lie too close together to tell which is on top, and stripes show.

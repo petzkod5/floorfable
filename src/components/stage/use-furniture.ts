@@ -1,18 +1,24 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { furnishHouse } from "../../lib/house/furnish-house.ts";
 import type { House } from "../../lib/house/house.ts";
 import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { readModels } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
+import { usePieces } from "./use-pieces.ts";
 
-export type FurnitureState = { pieces: ShownPiece[][]; models: FurnitureModels | null };
+export type FurnitureState = { pieces: ShownPiece[][]; models: FurnitureModels | null; isPlaced: boolean };
 
+const NOT_YET: ShownPiece[][] = [];
 const MODELS_URL = "/furniture/models.json";
 let loading: Promise<FurnitureModels> | null = null;
 
 export function useFurniture(house: House, isWanted: boolean): FurnitureState {
-  const pieces = useMemo(() => furnishHouse(house), [house]);
+  const pieces = usePieces(house);
+  const models = useModels(isWanted);
+  return pieces ? { pieces, models, isPlaced: true } : { pieces: NOT_YET, models: null, isPlaced: false };
+}
+
+function useModels(isWanted: boolean): FurnitureModels | null {
   const [models, setModels] = useState<FurnitureModels | null>(null);
 
   useEffect(() => {
@@ -32,7 +38,7 @@ export function useFurniture(house: House, isWanted: boolean): FurnitureState {
     };
   }, [isWanted, models]);
 
-  return { pieces, models: isWanted ? models : null };
+  return isWanted ? models : null;
 }
 
 async function loadOrStayEmpty(): Promise<FurnitureModels | null> {

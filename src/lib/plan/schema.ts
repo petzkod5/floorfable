@@ -17,9 +17,10 @@ const ROOM_KINDS = [
 
 const pixelSchema = z.object({ x: z.number(), y: z.number() });
 export const roomKindSchema = z.enum(ROOM_KINDS);
-const openingKindSchema = z.enum(["door", "window", "passage"]);
+export const openingKindSchema = z.enum(["door", "window", "passage"]);
 
-const rawStairSchema = z.object({ way: z.enum(["up", "down"]), path: z.array(pixelSchema), width: z.number() });
+export const stairWaySchema = z.enum(["up", "down"]);
+const rawStairSchema = z.object({ way: stairWaySchema, path: z.array(pixelSchema), width: z.number() });
 
 export const rawPlanSchema = z.object({
   problem: z.string().nullable(),

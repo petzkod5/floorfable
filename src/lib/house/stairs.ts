@@ -9,6 +9,7 @@ import { directionFrom, partOf, rampsAlong } from "./ramps.ts";
 import type { Leg, Ramp } from "./ramps.ts";
 
 export type HouseStair = { ramps: Ramp[]; bottom: number; top: number; isOpen: boolean; startsOutside: boolean };
+export type StairWay = Pick<HouseStair, "ramps" | "bottom" | "top">;
 
 const HEADROOM = 2.2;
 const NEXT_STEP = 0.3;
@@ -42,7 +43,7 @@ export function stairwell({ ramps, top }: HouseStair): Hole[] {
   });
 }
 
-export function clearOfStairs(stairs: HouseStair[], base: number): Box[] {
+export function clearOfStairs(stairs: StairWay[], base: number): Box[] {
   return stairs.flatMap(({ ramps, bottom, top }) => {
     if (bottom === base) {
       return ramps.map(({ box }, index) => (index === 0 ? partOf(box, -CLEARANCE / box.width, 1) : box));
