@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, use } from "react";
 import type { ReactNode } from "react";
 
 import type { Plan } from "../../lib/plan/model.ts";
@@ -12,6 +12,8 @@ import { Floor } from "./Floor.tsx";
 import type { MotionRef } from "./motion.ts";
 import { FloorReflections } from "./reflections/FloorReflections.tsx";
 import type { RiseRef } from "./rise.ts";
+import { StageLookContext } from "./stage-look.ts";
+import { useClay } from "./use-clay.ts";
 import { useSurfaces } from "./use-surfaces.ts";
 import { Walls } from "./Walls.tsx";
 
@@ -28,18 +30,19 @@ type HomeModelProps = {
 export const HomeModel = memo<HomeModelProps>(HomeModelView);
 
 function HomeModelView({ plan, walking, entry, rise, motion, coats, editing }: HomeModelProps): ReactNode {
+  const clay = useClay(use(StageLookContext).clay);
   const surfaces = useSurfaces(plan.rooms);
   const aiming = useAiming(editing, walking);
   return (
     <>
       {withKeys(plan.rooms, ({ name }) => name).map(({ key, item: room }) => (
-        <Floor key={key} room={room} material={surfaces.floor(room.kind)} />
+        <Floor key={key} room={room} material={clay ?? surfaces.floor(room.kind)} />
       ))}
       {walking && (
         <Ceilings rooms={plan.rooms} material={surfaces.ceiling} entry={entry} coats={coats} aiming={aiming} />
       )}
       <Walls plan={plan} material={surfaces.walls} rise={rise} coats={coats} aiming={aiming} />
-      <FloorReflections surfaces={surfaces} walking={walking} entry={entry} motion={motion} />
+      {!clay && <FloorReflections surfaces={surfaces} walking={walking} entry={entry} motion={motion} />}
     </>
   );
 }

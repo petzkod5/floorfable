@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo } from "react";
+import { use, useMemo } from "react";
 import type { ReactNode } from "react";
 import { Color } from "three";
 
@@ -8,6 +8,7 @@ import type { Plan } from "../../lib/plan/model.ts";
 import type { Direction } from "../../lib/sun.ts";
 import type { RiseRef } from "./rise.ts";
 import { Roof } from "./Roof.tsx";
+import { StageLookContext } from "./stage-look.ts";
 import { useSunShadows } from "./use-sun-shadows.ts";
 
 const SHADOW_PIXELS = 4096;
@@ -29,6 +30,7 @@ export function SunLamp({ plan, size, direction, light, from, progress, rise }: 
   const away = reach * 2;
   const far = away + size * 12;
   const texel = (reach * 2) / SHADOW_PIXELS;
+  const { isRoofed } = use(StageLookContext);
   const { lamp, roof } = useSunShadows(rise);
   const goal = useMemo(() => new Color(), []);
 
@@ -54,9 +56,7 @@ export function SunLamp({ plan, size, direction, light, from, progress, rise }: 
         shadow-camera-near={0.1}
         shadow-camera-far={far}
       />
-      <group ref={roof}>
-        <Roof plan={plan} />
-      </group>
+      <group ref={roof}>{isRoofed && <Roof plan={plan} />}</group>
     </>
   );
 }

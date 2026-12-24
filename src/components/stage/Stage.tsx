@@ -3,17 +3,19 @@
 import { Canvas, invalidate } from "@react-three/fiber";
 import type { RootState } from "@react-three/fiber";
 import { useRef } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import type { Arrangement } from "../../lib/arrangement.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { SunSettings } from "../../lib/sun.ts";
+import type { StageDirection } from "./direction.ts";
 import { UNDECORATED } from "./edit/editing.ts";
 import type { Decorating, Editing } from "./edit/editing.ts";
 import { useChoice } from "./edit/use-choice.ts";
 import { onTheGround } from "./entry.ts";
 import { PhotoBooth } from "./photo/PhotoBooth.tsx";
+import type { Booth } from "./photo/PhotoBooth.tsx";
 import { usePhoto } from "./photo/use-photo.ts";
 import { Scene } from "./Scene.tsx";
 import { FROM_ABOVE } from "./seen-from.ts";
@@ -34,6 +36,8 @@ type StageProps = {
   canTakePhotos?: boolean;
   seenFrom?: Direction;
   decorating?: Decorating;
+  direction?: StageDirection;
+  booth?: Ref<Booth>;
   onLeaveWalk?: () => void;
 };
 
@@ -42,6 +46,7 @@ const SMALLEST_STAGE = 4;
 export function Stage(props: StageProps): ReactNode {
   const { plan, arrangement = null, mode, units, sun, furnished, onLeaveWalk } = props;
   const { canTakePhotos = false, seenFrom = FROM_ABOVE, decorating = UNDECORATED } = props;
+  const { direction, booth } = props;
   const size = Math.max(plan.width, plan.depth, SMALLEST_STAGE);
   const walking = mode === "walk";
   const held = useRef(new Set<WalkAction>());
@@ -80,6 +85,7 @@ export function Stage(props: StageProps): ReactNode {
           seenFrom={seenFrom}
           coats={decorating.coats}
           editing={editing}
+          direction={direction}
           onLeaveWalk={isPaused ? stay : () => stepBack(editing, onLeaveWalk)}
         />
       </Canvas>
@@ -92,8 +98,9 @@ export function Stage(props: StageProps): ReactNode {
         labels={labels}
         coats={decorating.coats}
         editing={editing}
+        direction={direction}
       />
-      {canTakePhotos && <PhotoBooth photo={photo} />}
+      {canTakePhotos && <PhotoBooth photo={photo} booth={booth} />}
     </>
   );
 }

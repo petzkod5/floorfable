@@ -1,5 +1,5 @@
 import { invalidate } from "@react-three/fiber";
-import { useLayoutEffect, useMemo } from "react";
+import { use, useLayoutEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import { CustomBlending, ZeroFactor } from "three";
 import type { Material } from "three";
@@ -14,6 +14,7 @@ import { Touchable } from "./edit/Touchable.tsx";
 import type { Aiming } from "./edit/use-aiming.ts";
 import { paintWalls, targetAt } from "./paint-walls.ts";
 import type { RiseRef } from "./rise.ts";
+import { StageLookContext } from "./stage-look.ts";
 import { useRisingWalls } from "./use-rising-walls.ts";
 import { placePiece } from "./wall-geometry.ts";
 
@@ -26,13 +27,14 @@ type WallsProps = {
 };
 
 export function Walls({ plan, material, rise, coats, aiming }: WallsProps): ReactNode {
+  const { cutEdge } = use(StageLookContext);
   const paintwork = useMemo(() => planPaintwork(plan), [plan]);
   const { solid, shadow, panesByWall } = useRisingWalls(paintwork.walls, rise);
   const { preview, pointAt } = aiming;
   useLayoutEffect(() => {
-    paintWalls(solid, paintwork, coats, preview);
+    paintWalls(solid, { sides: paintwork.sides, cutEdge }, coats, preview);
     invalidate();
-  }, [solid, paintwork, coats, preview]);
+  }, [solid, paintwork, cutEdge, coats, preview]);
   return (
     <>
       <mesh geometry={solid} material={material} customDepthMaterial={shadow} castShadow receiveShadow />

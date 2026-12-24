@@ -1,0 +1,292 @@
+.root {
+  --face: var(--font-inside);
+  --back: #1b2126;
+  --ink: #fff;
+  --hover: rgb(255 255 255 / 0.14);
+  --focus: #ffd24a;
+  --wheel: #ffd24a;
+  --sheet: rgb(22 27 31 / 0.92);
+  --sheet-ink: #f1f4f5;
+  --sheet-hover: rgb(255 255 255 / 0.11);
+  --lift: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 48px rgb(0 0 0 / 0.45);
+  --label-back: rgb(12 15 18 / 0.7);
+  --label: #fff;
+  --label-hover: #ffd24a;
+  --label-hover-ink: #1b2126;
+  --pad: rgb(12 15 18 / 0.55);
+  --pad-ink: #fff;
+  --in-hand-bottom: 24px;
+  --shadow: 0 0 1px rgb(0 0 0 / 0.7), 0 1px 5px rgb(0 0 0 / 0.65);
+  --plan-floor: #39434a;
+  --plan-tile: #424d55;
+  --plan-lit: #55636c;
+  --plan-wall: #fff;
+  --plan-piece: #4d5a63;
+  --plan-piece-line: #7f8d96;
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(8 12 16 / 0.42), transparent 118px),
+    linear-gradient(transparent calc(100% - 190px), rgb(8 12 16 / 0.42));
+  pointer-events: none;
+}
+
+.root h1 {
+  text-shadow: var(--shadow);
+}
+
+.compass {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 20;
+  width: min(620px, 46vw);
+  height: 74px;
+  translate: -50%;
+  mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+.compass::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  border: 5px solid transparent;
+  border-bottom-color: #ffd24a;
+  translate: -50%;
+}
+
+.ticks {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 22px;
+}
+
+.ticks i,
+.ticks b {
+  position: absolute;
+  translate: -50%;
+}
+
+.ticks i {
+  top: 8px;
+  width: 1.5px;
+  height: 7px;
+  background: rgb(255 255 255 / 0.65);
+}
+
+.ticks b {
+  top: 1px;
+  padding: 0 5px;
+  font-size: 15px;
+  font-weight: 650;
+  text-shadow: var(--shadow);
+}
+
+.ticks b + b {
+  z-index: 1;
+}
+
+.compass button {
+  position: absolute;
+  top: 34px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow: var(--shadow);
+  translate: -50%;
+}
+
+.compass button[data-row="1"] {
+  top: 54px;
+}
+
+.compass button:hover {
+  background: #ffd24a;
+  color: #1b2126;
+  text-shadow: none;
+}
+
+.compass small {
+  margin-left: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.here {
+  position: absolute;
+  bottom: 18px;
+  left: 20px;
+  z-index: 20;
+  text-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+.here h2 {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.here p {
+  opacity: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.here .keys {
+  margin-top: 9px;
+  font-size: 12px;
+}
+
+.root kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.2);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-shadow: none;
+}
+
+.keys kbd:not(:first-child) {
+  margin-left: 9px;
+}
+
+.legend {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+}
+
+.legend button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 5px 0 9px;
+  border-radius: 7px;
+  font-weight: 500;
+  text-shadow: var(--shadow);
+}
+
+.legend button:hover {
+  background: var(--hover);
+}
+
+.legend kbd {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+}
+
+.legend button[aria-pressed="true"] kbd {
+  background: #ffd24a;
+  color: #1b2126;
+}
+
+.hour {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(440px, 100% - 28px);
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--sheet);
+  box-shadow: var(--lift);
+  translate: -50%;
+}
+
+.hour output {
+  flex: none;
+  width: 66px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  padding: clamp(16px, 9vmin, 90px);
+  background: rgb(14 18 21 / 0.66);
+  cursor: crosshair;
+  backdrop-filter: blur(18px);
+  animation: unfold 0.2s ease-out;
+}
+
+.map text {
+  fill: #fff;
+  font-weight: 600;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: rgb(20 25 29 / 0.5);
+  stroke-width: 0.06;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.map tspan {
+  font-weight: 500;
+}
+
+.map path[d^="M0 -0.42"] {
+  fill: #ffd24a;
+  stroke: #1b2126;
+  stroke-width: 0.05;
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0;
+    scale: 1.03;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map {
+    animation: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .compass {
+    top: 52px;
+    width: calc(100% - 20px);
+  }
+
+  .here .keys,
+  .legend kbd {
+    display: none;
+  }
+
+  .legend button {
+    height: 34px;
+  }
+
+  .hour {
+    bottom: 210px;
+  }
+
+  .root {
+    --pad-bottom: 200px;
+  }
+}

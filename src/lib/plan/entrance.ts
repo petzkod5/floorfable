@@ -6,7 +6,7 @@ import { isInside } from "./geometry.ts";
 import type { Spot } from "./geometry.ts";
 import { away, headingOf } from "./path.ts";
 import type { Surroundings } from "./surroundings.ts";
-import { findStart, forward, isClear, step } from "./walk.ts";
+import { findBroadestView, findStart, forward, isClear, step } from "./walk.ts";
 import type { Barrier } from "./walk.ts";
 
 type NoApproach = { approach: null; doorstep: number };
@@ -37,6 +37,14 @@ export function planArrival(surroundings: Surroundings): Arrival {
   const inward = forward(start.heading);
   const descent = findDescent(at, inward, surroundings) ?? { approach: null, doorstep: 0 };
   return { at, heading: start.heading, door: null, inward, ...descent };
+}
+
+export function planLanding(landing: { at: Spot; heading?: number }, surroundings: Surroundings): Arrival {
+  const at = step(landing.at, { x: 0, z: 0 }, surroundings.barriers);
+  const heading = landing.heading ?? findBroadestView(at, surroundings.barriers);
+  const inward = forward(heading);
+  const descent = findDescent(at, inward, surroundings) ?? { approach: null, doorstep: 0 };
+  return { at, heading, door: null, inward, ...descent };
 }
 
 export function findLanding({ wall, middle, inward, into }: FrontDoor, barriers: Barrier[]): Spot | null {

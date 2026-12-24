@@ -17,6 +17,8 @@ const HEADINGS = 24;
 const GRID_STEPS = 20;
 const LOOK_STEP = 0.2;
 const LOOK_LIMIT = 15;
+const BROAD_VIEW_LIMIT = 6;
+const BROAD_VIEW_TURNS = [-2, -1, 0, 1, 2];
 
 export function findBarriers(plan: Plan): Barrier[] {
   return plan.walls.flatMap((wall) =>
@@ -102,7 +104,16 @@ function findLongestView(at: Spot, barriers: Barrier[]): number {
   return bestHeading;
 }
 
-function mostOpenSpot(corners: Spot[], plan: Plan, barriers: Barrier[]): Spot {
+export function findBroadestView(at: Spot, barriers: Barrier[]): number {
+  const headings = Array.from({ length: HEADINGS }, (_, turn) => (turn / HEADINGS) * Math.PI * 2);
+  const reaches = headings.map((heading) => Math.min(clearDistance(at, heading, barriers), BROAD_VIEW_LIMIT));
+  const views = reaches.map((_, turn) =>
+    BROAD_VIEW_TURNS.reduce((sum, aside) => sum + (reaches.at((turn + aside) % HEADINGS) ?? 0), 0),
+  );
+  return itemAt(headings, views.indexOf(Math.max(...views)));
+}
+
+export function mostOpenSpot(corners: Spot[], plan: Plan, barriers: Barrier[]): Spot {
   const boxes = barriers.map((barrier) => barrierBox(barrier));
   let best = itemAt(corners, 0);
   let bestGap = -1;

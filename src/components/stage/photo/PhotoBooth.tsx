@@ -1,6 +1,6 @@
 import Image from "next/image";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
-import type { ReactNode } from "react";
+import { useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { AlbumIcon, CameraIcon } from "../../Icons.tsx";
 import type { PhotoProgress } from "./develop-photo.ts";
@@ -8,8 +8,14 @@ import { PhotoAlbum } from "./PhotoAlbum.tsx";
 import { takeFocus } from "./take-focus.ts";
 import type { Photo } from "./use-photo.ts";
 
-export function PhotoBooth({ photo }: { photo: Photo }): ReactNode {
+export type Booth = { takePhoto: () => void; openAlbum: () => void };
+
+export function PhotoBooth({ photo, booth }: { photo: Photo; booth: Ref<Booth> | undefined }): ReactNode {
   const { state, onTake, onOpenAlbum } = photo;
+  useImperativeHandle(booth, () => ({ takePhoto: onTake, openAlbum: onOpenAlbum }));
+  if (state.step === "waiting" && booth) {
+    return null;
+  }
   if (state.step === "waiting") {
     return (
       <div className="photo-buttons">

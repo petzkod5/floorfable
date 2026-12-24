@@ -1,0 +1,51 @@
+.switcher {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  height: var(--switcher);
+  background: #000;
+  color: #a3a3a3;
+  font:
+    500 12px/1 system-ui,
+    sans-serif;
+}
+
+.switcher span {
+  margin-right: 8px;
+  color: #6f6f6f;
+}
+
+.switcher a {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.switcher a:hover {
+  color: #fff;
+}
+
+.switcher a[aria-current="page"] {
+  background: #2b2b2b;
+  color: #fff;
+}
+
+.switcher a:focus-visible {
+  outline: 2px solid #fff;
+}
+
+@media (max-width: 600px) {
+  .switcher span {
+    display: none;
+  }
+
+  .switcher a {
+    padding: 6px 7px;
+  }
+}

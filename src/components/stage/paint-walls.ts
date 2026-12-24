@@ -15,12 +15,27 @@ const CORNERS_PER_SIDE = 4;
 const TRIANGLES_PER_SIDE = 2;
 const EDGE_STRENGTH = 0.9;
 
-export function paintWalls(solid: BufferGeometry, { sides }: Paintwork, coats: Coat[], preview: Preview | null): void {
+export type Trimmed = Pick<Paintwork, "sides"> & { cutEdge?: string };
+
+export function paintWalls(
+  solid: BufferGeometry,
+  { sides, cutEdge = CUT_EDGE }: Trimmed,
+  coats: Coat[],
+  preview: Preview | null,
+): void {
   if (sides.length === 0) {
     return;
   }
   const colors = solid.getAttribute("color");
-  const paints = sides.flatMap((block) => BOX_ORDER.map((side) => colorOf(block, side, coats, preview)));
+  const paints = sides.flatMap((block) =>
+    BOX_ORDER.map((side) => {
+      const target = block[side];
+      if (target) {
+        return mixPaint(target.at, coats, preview);
+      }
+      return side === "top" ? edgeOf(block, cutEdge, preview) : new Color(FOAM);
+    }),
+  );
   for (const [index, { r: red, g: green, b: blue }] of paints.entries()) {
     const first = index * CORNERS_PER_SIDE;
     for (let corner = first; corner < first + CORNERS_PER_SIDE; corner++) {
@@ -45,16 +60,8 @@ function sideBelow({ wall, right, left }: BlockSides, point: Spot): PaintTarget 
   return isOnRight ? (right ?? left) : (left ?? right);
 }
 
-function colorOf(block: BlockSides, side: BlockSide, coats: Coat[], preview: Preview | null): Color {
-  const target = block[side];
-  if (target) {
-    return mixPaint(target.at, coats, preview);
-  }
-  return side === "top" ? edgeOf(block, preview) : new Color(FOAM);
-}
-
-function edgeOf({ right, left }: BlockSides, preview: Preview | null): Color {
-  const edge = new Color(CUT_EDGE);
+function edgeOf({ right, left }: BlockSides, cutEdge: string, preview: Preview | null): Color {
+  const edge = new Color(cutEdge);
   const isPreviewed = (target: PaintTarget | null): boolean =>
     target !== null && preview !== null && isSameSpot(target.at, preview.at);
   return isPreviewed(right) || isPreviewed(left) ? edge.lerp(new Color(preview?.color ?? FOAM), EDGE_STRENGTH) : edge;

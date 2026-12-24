@@ -1,0 +1,196 @@
+.root {
+  --home-back: rgb(238 241 251 / 0.8);
+  --home-blur: blur(14px);
+  --face: var(--font-one-line);
+  --back: #8592b5;
+  --ink: #111629;
+  --hover: rgb(17 22 41 / 0.1);
+  --focus: #fff;
+  --sheet: #121729;
+  --sheet-ink: #eef1fb;
+  --sheet-hover: #262d47;
+  --lift: 0 2px 4px rgb(10 14 30 / 0.2), 0 20px 50px rgb(10 14 30 / 0.35);
+  --label-back: rgb(18 23 41 / 0.72);
+  --label: #eef1fb;
+  --label-hover: #fff;
+  --label-hover-ink: #121729;
+  --pad: rgb(18 23 41 / 0.8);
+  --pad-ink: #eef1fb;
+  --in-hand-bottom: 122px;
+  --pad-bottom: 126px;
+}
+
+.bar {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  z-index: 30;
+  width: min(600px, 100% - 28px);
+  border-radius: 16px;
+  background: var(--sheet);
+  color: var(--sheet-ink);
+  box-shadow: var(--lift);
+  translate: -50%;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 52px;
+  padding: 0 12px 0 16px;
+}
+
+.field > svg,
+.field > span {
+  color: #98a2c4;
+}
+
+.field span {
+  flex: none;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15.5px;
+  caret-color: #ff9d6c;
+  text-overflow: ellipsis;
+}
+
+.field input:focus-visible {
+  outline: none;
+}
+
+.field input::placeholder {
+  color: #7a85a8;
+}
+
+.field kbd {
+  flex: none;
+  min-width: 22px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--sheet-hover);
+  color: #b9c1dc;
+  font: inherit;
+  font-size: 11.5px;
+  text-align: center;
+}
+
+.list {
+  display: grid;
+  max-height: 222px;
+  padding: 6px;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--sheet-hover);
+  scrollbar-width: thin;
+  scrollbar-color: #3a4364 transparent;
+}
+
+.list button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  text-align: left;
+}
+
+.list button[aria-selected="true"] {
+  background: var(--sheet-hover);
+}
+
+.list svg {
+  color: #98a2c4;
+}
+
+.list small {
+  margin-left: auto;
+  color: #7a85a8;
+  font-size: 12px;
+}
+
+.list p {
+  padding: 12px 10px;
+  color: #98a2c4;
+}
+
+.list i,
+.suggestions i {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+.suggestions {
+  position: absolute;
+  bottom: 86px;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  translate: -50%;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+
+.suggestions button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 14px;
+  background: rgb(238 241 251 / 0.42);
+  color: #111629;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+.suggestions button:hover {
+  background: #fff;
+}
+
+.suggestions i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.root:has(.list) .suggestions {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.root:has(.list) .suggestions button {
+  pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  .field > span,
+  .suggestions button:nth-child(n + 4) {
+    display: none;
+  }
+
+  .field input {
+    font-size: 16px;
+  }
+}

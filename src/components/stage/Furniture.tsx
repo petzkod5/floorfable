@@ -1,5 +1,5 @@
 import { invalidate, useFrame, useThree } from "@react-three/fiber";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { memo, use, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import { DirectionalLight } from "three";
 import type { Mesh, Scene } from "three";
@@ -9,12 +9,14 @@ import { drawnHeight, lowestRise } from "../../lib/plan/rise.ts";
 import { furnitureShape } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
 import type { RiseRef } from "./rise.ts";
+import { StageLookContext } from "./stage-look.ts";
 
 type FurnitureProps = { pieces: ShownPiece[]; models: FurnitureModels; rise: RiseRef };
 
 export const Furniture = memo<FurnitureProps>(FurnitureView);
 
 function FurnitureView({ pieces, models, rise }: FurnitureProps): ReactNode {
+  const { clay } = use(StageLookContext);
   const scene = useThree((state) => state.scene);
   const shape = useMemo(() => furnitureShape(pieces, models), [pieces, models]);
   const mesh = useRef<Mesh>(null);
@@ -36,7 +38,12 @@ function FurnitureView({ pieces, models, rise }: FurnitureProps): ReactNode {
 
   return (
     <mesh ref={mesh} geometry={shape} castShadow receiveShadow>
-      <meshStandardMaterial vertexColors roughness={0.9} />
+      <meshStandardMaterial
+        key={clay ?? "colored"}
+        color={clay ?? "#ffffff"}
+        vertexColors={clay === null}
+        roughness={0.9}
+      />
     </mesh>
   );
 }

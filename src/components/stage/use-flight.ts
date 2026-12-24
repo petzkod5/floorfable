@@ -15,15 +15,18 @@ const WALKING_FOV = 70;
 const FIRST_FRAME = 1 / 60;
 const LONGEST_FRAME = 0.1;
 
-export function useFlight(blocks: Block[], arrival: Arrival, entry: EntryRef): (delta: number) => boolean {
+type FlyOn = (delta: number) => boolean;
+
+export function useFlight(blocks: Block[], arrival: Arrival, entry: EntryRef, isInstant = false): FlyOn {
   const camera = asPerspective(useThree((state) => state.camera));
   const flight = useRef<Flight | null>(null);
   const seconds = useRef(0);
+  const startsInside = useRef(isInstant);
 
   useLayoutEffect(() => {
     const overviewFov = camera.fov;
     const prefersStillness = globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    entry.current = { progress: 0, climbing: false, skip: prefersStillness };
+    entry.current = { progress: 0, climbing: false, skip: prefersStillness || startsInside.current };
     flight.current = null;
     seconds.current = 0;
     invalidate();

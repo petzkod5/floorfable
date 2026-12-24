@@ -1,7 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-import type { Color } from "three";
+import type { Color, Fog } from "three";
 
 import { daylight } from "../../lib/daylight.ts";
 import type { Plan } from "../../lib/plan/model.ts";
@@ -15,10 +15,10 @@ import { RoomLight } from "./RoomLight.tsx";
 import { RealSky } from "./sky/RealSky.tsx";
 import type { Fade } from "./sky/sky.ts";
 import { useRealSky } from "./sky/use-real-sky.ts";
-import { MAT, SKY } from "./stage-colors.ts";
+import { SKY } from "./stage-colors.ts";
 import { SunLamp } from "./SunLamp.tsx";
+import { useBackdrop } from "./use-backdrop.ts";
 
-const ABOVE = beforeFilm(MAT);
 const INSIDE = beforeFilm(SKY);
 const OUT_OF_SIGHT: Fade = [1e6, 2e6];
 const INDOOR_LIGHT = { color: "#ffffff", bounce: "#f1ede4", intensity: 2.3 };
@@ -47,14 +47,15 @@ export function Lighting({ sun, plan, size, walking, entry, rise }: LightingProp
 }
 
 function EvenLight({ walking, entry }: { walking: boolean; entry: EntryRef }): ReactNode {
+  const { above, easing } = useBackdrop(null);
   const view = useRef<Color>(null);
   const progress = (): number => (walking ? entry.current.progress : 0);
   useFrame(() => {
-    view.current?.lerpColors(ABOVE, INSIDE, progress());
+    view.current?.lerpColors(easing.current, INSIDE, progress());
   });
   return (
     <>
-      <color ref={view} attach="background" args={[ABOVE]} />
+      <color ref={view} attach="background" args={[above]} />
       <Ambient light={INDOOR_LIGHT} from={TABLE_LIGHT} progress={progress} corners={0.8} />
     </>
   );
@@ -64,15 +65,25 @@ function Sunlight({ sun, plan, size, walking, entry, rise }: SunlightProps): Rea
   const position = sunAt(sun);
   const light = daylight(position.altitude);
   const view = useMemo(() => beforeFilm(light.view), [light.view]);
+  const { above, easing } = useBackdrop(view);
+  const surround = useRef<Color>(null);
+  const haze = useRef<Fog>(null);
   const real = useRealSky(position.altitude);
   const outside = real.light?.light ?? light;
   const fade: Fade = [size * 6, size * 11];
   const shown = (): number => (walking ? real.arrival() * entry.current.progress : 0);
 
+  useFrame(() => {
+    const now = surround.current?.lerpColors(easing.current, view, walking ? entry.current.progress : 0);
+    if (now) {
+      haze.current?.color.copy(now);
+    }
+  });
+
   return (
     <>
-      <color attach="background" args={[view]} />
-      <fog attach="fog" args={[view, ...(real.sky ? OUT_OF_SIGHT : fade)]} />
+      <color ref={surround} attach="background" args={[above]} />
+      <fog ref={haze} attach="fog" args={[above, ...(real.sky ? OUT_OF_SIGHT : fade)]} />
       {real.sky && real.light && (
         <RealSky
           sky={real.sky}

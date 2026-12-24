@@ -5,6 +5,7 @@ import type { Plan } from "../../lib/plan/model.ts";
 import type { Coat } from "../../lib/plan/paint/coats.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { SunSettings } from "../../lib/sun.ts";
+import type { StageDirection } from "./direction.ts";
 import type { Editing } from "./edit/editing.ts";
 import { Effects } from "./effects/Effects.tsx";
 import type { EntryRef } from "./entry.ts";
@@ -35,19 +36,27 @@ type SceneProps = {
   seenFrom: Direction;
   coats: Coat[];
   editing: Editing | null;
+  direction: StageDirection | undefined;
   onLeaveWalk: () => void;
 };
 
 export function Scene(props: SceneProps): ReactNode {
   const { plan, size, walking, units, sun, furniture, held, entry } = props;
-  const { labels, seenFrom, coats, editing, onLeaveWalk } = props;
+  const { labels, seenFrom, coats, editing, direction, onLeaveWalk } = props;
   const rise = useRef(notRisen());
   const motion = useRef({ isMoving: false });
   return (
     <>
       <RiseClock plan={plan} rise={rise} walking={walking} />
       <Lighting sun={sun} plan={plan} size={size} walking={walking} entry={entry} rise={rise} />
-      <Ground plan={plan} size={size} units={units} arrowFacing={sun && !walking ? sun.facing : null} />
+      <Ground
+        plan={plan}
+        size={size}
+        units={units}
+        arrowFacing={sun && !walking ? sun.facing : null}
+        walking={walking}
+        entry={entry}
+      />
       <HomeModel
         plan={plan}
         walking={walking}
@@ -65,11 +74,13 @@ export function Scene(props: SceneProps): ReactNode {
           held={held}
           entry={entry}
           paint={editing?.editor.paint ?? null}
+          direction={direction}
           onLeave={onLeaveWalk}
         />
       ) : (
         <Overview plan={plan} size={size} labels={labels} rise={rise} seenFrom={seenFrom} />
       )}
+      {direction?.extras}
       <MotionWatch motion={motion} rise={rise} />
       <Effects
         motion={motion}
