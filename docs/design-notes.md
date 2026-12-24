@@ -382,6 +382,9 @@ These are about `services/catalog`. What it does is in [its README](../services/
 
 ### Answering
 
+- **Counting trusts the publication gate.** A published product always has an option that can be placed, so options are only looked at when a filter asks about them (`src/read/search-sql.ts`).
+- **`OFFSET 0` keeps a narrow search narrow.** It makes Postgres check the options of each product in the category, instead of reading every option in the catalog. Without a category, store or words, reading them all is faster.
+- **A page is chosen by its sort value first,** and only its own products are then read in full.
 - **Kept answers go stale by age alone,** so every copy of the API catches up without being told. `Age` counts the time in our cache towards the caller's two minutes.
 - **Answers are `private`** because they need a token.
 - **Without a token, requests from browsers are refused.** Any website can make a visitor's browser call their own computer.
