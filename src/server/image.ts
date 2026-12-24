@@ -61,7 +61,7 @@ function shrinkTo({ width, height }: Size, longestEdge: number): Size {
 export async function prepareImage(bytes: Uint8Array, maxTiles?: number): Promise<PreparedImage> {
   try {
     const pixels = await decodeUpright(bytes);
-    const crop = findContent(pixels);
+    const crop = await findContent(pixels);
     const size = fitForClaude({ width: crop.width, height: crop.height }, maxTiles);
     const zoom = size.width / crop.width;
     const image = toSharp(pixels).extract(crop).resize({ width: size.width, height: size.height, fit: "fill" });
@@ -110,10 +110,10 @@ async function encode(image: Sharp): Promise<Pick<PreparedImage, "data" | "media
   return { data: jpeg.toString("base64"), mediaType: "image/jpeg" };
 }
 
-function findContent(pixels: Pixels): Crop {
+async function findContent(pixels: Pixels): Promise<Crop> {
   const { width, height } = pixels;
-  const edges = findContentEdges(pixels, TRIM_THRESHOLD);
-  if (!edges || edges.right - edges.left + 1 < SMALLEST_CONTENT || edges.bottom - edges.top + 1 < SMALLEST_CONTENT) {
+  const edges = await findContentEdges(pixels, TRIM_THRESHOLD);
+  if (edges.right - edges.left + 1 < SMALLEST_CONTENT || edges.bottom - edges.top + 1 < SMALLEST_CONTENT) {
     return { left: 0, top: 0, width, height };
   }
   const longestEdge = Math.max(edges.right - edges.left, edges.bottom - edges.top) + 1;
