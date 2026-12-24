@@ -10,6 +10,7 @@ import type { Block } from "../../lib/plan/wall-gaps.ts";
 import { onTheGround } from "./entry.ts";
 import type { EntryRef } from "./entry.ts";
 import { asPerspective } from "./perspective.ts";
+import { prefersStillness } from "./prefers-stillness.ts";
 
 type FlightOptions = { blocks: Block[]; arrival: Arrival; entry: EntryRef };
 
@@ -24,8 +25,7 @@ export function useFlight({ blocks, arrival, entry }: FlightOptions): (delta: nu
 
   useLayoutEffect(() => {
     const overviewFov = camera.fov;
-    const prefersStillness = globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    entry.current = { progress: 0, climbing: false, isUnderRoof: false, skip: prefersStillness };
+    entry.current = { progress: 0, climbing: false, isUnderRoof: false, skip: prefersStillness() };
     flight.current = null;
     seconds.current = 0;
     invalidate();

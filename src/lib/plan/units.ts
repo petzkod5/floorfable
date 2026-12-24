@@ -11,6 +11,10 @@ export function formatLength(meters: number, units: Units): string {
   return rest > 0 ? `${Math.floor(inches / 12)} ft ${rest} in` : `${inches / 12} ft`;
 }
 
+export function formatDistance(meters: number, units: Units): string {
+  return units === "m" ? formatLength(meters, units) : `${Math.round(meters * FEET_PER_METER)} ft`;
+}
+
 export function formatArea(squareMeters: number, units: Units): string {
   return units === "m"
     ? `${squareMeters.toFixed(1)} m²`

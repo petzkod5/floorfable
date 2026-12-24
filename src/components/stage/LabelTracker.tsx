@@ -8,12 +8,14 @@ import type { Room } from "../../lib/plan/model.ts";
 import { lowestRise } from "../../lib/plan/rise.ts";
 import { WALL_HEIGHT } from "../../lib/plan/walls.ts";
 import type { RiseRef } from "./rise.ts";
+import { useLabelPicking } from "./use-label-picking.ts";
 
 type LabelTrackerProps = { rooms: Room[]; labels: RefObject<HTMLDivElement | null>; rise: RiseRef };
 
 export function LabelTracker({ rooms, labels, rise }: LabelTrackerProps): ReactNode {
   const spots = useMemo(() => rooms.map(({ corners }) => centroidOf(corners)), [rooms]);
   const point = useMemo(() => new Vector3(), []);
+  useLabelPicking(labels);
   useFrame(({ camera, size }) => {
     camera.updateMatrixWorld();
     labels.current?.classList.toggle("rising", lowestRise(rise.current.seconds) < 1);

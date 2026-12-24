@@ -303,6 +303,9 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Ceilings are one-sided,** so from above you look and fly straight through them. They're hidden while the camera climbs out of a room, where they would be in the way.
 - **Zooming in or panning can leave the camera among the walls,** so `src/lib/plan/climb.ts` gets it out over them first. It steps aside from door and window tops, and where it's too tight to climb with room to spare it takes the first way that touches nothing.
 - **How far in you are is kept outside React** (`src/components/stage/entry.ts`), because it changes every frame. `Walker` moves the camera before anything that depends on where it is.
+- **Where you are is kept outside React too** (`src/components/stage/pose-store.ts`), and it is empty until you've arrived, so the compass stays away during the flight. The compass moves its own marks and names without React, because it needs their real widths to keep them apart.
+- **In a doorway you're still in the room you came from** (`src/lib/house/room-at.ts`). Rooms may be traced along the faces of their walls, and then a doorway belongs to none.
+- **A room's name on the home from above lets the mouse through** (`use-label-picking.ts`), and the view finds the name under a click itself. On a phone the names cover much of the home, and turning or zooming has to work from there too.
 - **The first frame of a flight counts as one ordinary frame,** because the time since the last one covers the whole pause before you set off.
 - **The even light changes gradually on the way in,** so nothing jumps when you set off.
 - **The hint about skipping is hidden for reduced motion,** because there's no flight to skip.

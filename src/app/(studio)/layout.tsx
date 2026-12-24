@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import "./dock-panel.css";
 import "./dock.css";
+import "./compass.css";
 import "./edit.css";
 import "./masthead.css";
 import "./paint.css";

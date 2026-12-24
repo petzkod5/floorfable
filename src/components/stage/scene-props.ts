@@ -7,6 +7,7 @@ import type { SunSettings } from "../../lib/sun.ts";
 import type { Destination } from "./destination.ts";
 import type { Editing } from "./edit/editing.ts";
 import type { EntryRef } from "./entry.ts";
+import type { PoseStore } from "./pose-store.ts";
 import type { Direction } from "./seen-from.ts";
 import type { FurnitureState } from "./use-furniture.ts";
 import type { HeldActions } from "./walk-actions.ts";
@@ -25,6 +26,7 @@ export type SceneProps = {
   seenFrom: Direction | null;
   coats: Coat[];
   editing: Editing | null;
+  poses: PoseStore | undefined;
   onReachFloor: (level: Level) => void;
   onLeaveWalk: () => void;
 };

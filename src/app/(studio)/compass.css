@@ -1,0 +1,218 @@
+.walk-view {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background:
+    linear-gradient(rgb(8 12 16 / 0.5), rgb(8 12 16 / 0.36) 70px, transparent 180px),
+    radial-gradient(420px 170px at 0 100%, rgb(8 12 16 / 0.5), transparent);
+  text-shadow:
+    0 0 1px rgb(0 0 0 / 0.7),
+    0 1px 5px rgb(0 0 0 / 0.65);
+  pointer-events: none;
+  animation: appear 0.2s ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.compass {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: min(620px, 100% - 420px);
+  height: 78px;
+  translate: -50%;
+}
+
+.compass-marks {
+  height: 24px;
+  mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+.compass::before {
+  position: absolute;
+  top: 23px;
+  left: 50%;
+  border: 5px solid transparent;
+  border-bottom-color: var(--accent);
+  content: "";
+  translate: -50%;
+}
+
+.compass-marks span,
+.compass-rooms button {
+  position: absolute;
+  left: 0;
+  visibility: hidden;
+}
+
+.compass-marks span {
+  top: 1px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.compass-marks span:empty {
+  top: 8px;
+  width: 1.5px;
+  height: 7px;
+  background: rgb(255 255 255 / 0.65);
+}
+
+.compass-rooms button {
+  top: 34px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  text-shadow: inherit;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.compass-rooms button[data-row="1"] {
+  top: 56px;
+}
+
+.compass-rooms button:hover {
+  background: var(--ink);
+  color: var(--ink-dark);
+  text-shadow: none;
+}
+
+.compass-rooms small {
+  margin-left: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.room-here {
+  position: absolute;
+  bottom: 18px;
+  left: 20px;
+  max-width: calc(50% - 285px);
+}
+
+.room-here h2 {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.room-here p {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+@container stage (max-width: 860px) {
+  .compass {
+    width: calc(100% - 20px);
+  }
+
+  .walk-view ~ .floor-switch {
+    top: 96px;
+  }
+
+  .room-here {
+    bottom: 122px;
+    max-width: calc(100% - 40px);
+  }
+
+  .paint-in-hand ~ .walk-view .room-here {
+    bottom: 164px;
+  }
+}
+
+@container stage (max-width: 620px) {
+  .walk-view {
+    background: linear-gradient(rgb(8 12 16 / 0.5), rgb(8 12 16 / 0.36) 110px, transparent 220px);
+  }
+
+  .room-here,
+  .paint-in-hand ~ .walk-view .room-here {
+    top: 96px;
+    bottom: auto;
+    left: 16px;
+    max-width: calc(100% - 190px);
+  }
+
+  .room-here h2 {
+    font-size: 20px;
+  }
+}
+
+@media (pointer: coarse) {
+  .walk-view {
+    background: linear-gradient(rgb(8 12 16 / 0.5), rgb(8 12 16 / 0.36) 110px, transparent 220px);
+  }
+
+  .compass-rooms button {
+    top: 31px;
+    height: 32px;
+  }
+
+  .compass-rooms button[data-row="1"] {
+    top: 63px;
+  }
+
+  .room-here,
+  .paint-in-hand ~ .walk-view .room-here {
+    top: 108px;
+    bottom: auto;
+    left: 16px;
+    max-width: calc(100% - 190px);
+  }
+
+  .room-here h2 {
+    font-size: 20px;
+  }
+
+  @container stage (max-width: 860px) {
+    .walk-view ~ .floor-switch {
+      top: 108px;
+    }
+  }
+}
+
+@media (max-height: 500px) {
+  .compass {
+    width: calc(100% - 290px);
+  }
+
+  .walk-view ~ .floor-switch {
+    top: 12px;
+  }
+
+  .room-here,
+  .paint-in-hand ~ .walk-view .room-here {
+    top: 12px;
+    right: 16px;
+    bottom: auto;
+    left: auto;
+    max-width: 125px;
+    text-align: right;
+  }
+
+  @container stage (max-width: 860px) {
+    .compass {
+      width: calc(100% - 290px);
+    }
+
+    .walk-view ~ .floor-switch {
+      top: 12px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .walk-view {
+    animation: none;
+  }
+}

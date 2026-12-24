@@ -66,7 +66,7 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 
 Panels open above the dock, one at a time, and Esc closes them. Keys do nothing while you type.
 
-A room you pick puts you on free floor in it, looking along its longest clear line. That works from above and on a walk, without the flight in. `src/lib/house/place-in-room.ts` finds the spot, and furniture and stairwells count as taken even while the furniture is hidden.
+You can also click a room's name on the home from above, or on the compass while you walk. However you pick a room, a short fade puts you on free floor in it, looking along its longest clear line, without the flight in. If your system asks for reduced motion, there is no fade. While you paint from above, the names can't be clicked, so you can paint next to them. `src/lib/house/place-in-room.ts` finds the spot, and furniture and stairwells count as taken even while the furniture is hidden.
 
 `src/components/studio/dock/studio-tools.ts` is the one list of tools and their keys. `use-open-panel.ts` beside it knows which panel is open, and `goToRoom` in `use-shown-home.ts` is the one way to send someone to a room.
 
@@ -161,6 +161,10 @@ A home opens as a flat plan, and its walls rise in a wave from left to right ove
 **Walk** flies you down from above and in through the front door, which takes about three seconds. A drag, a tap or any walking key skips to the end, and Esc takes you back above. If your system asks for reduced motion, you start at eye level straight away.
 
 Click the view to look around with the mouse, as in a first-person game; the first Esc gives the mouse back and the second leaves. Dragging works too, and is how you look around on a touch screen. Move with W A S D or the arrow keys, and hold Shift to run.
+
+The compass at the top shows north, east, south and west, and the rooms in front of you on the same floor, with the distance to the middle of each. Click one to go there. If names would overlap, the nearer room shows. North follows **Top of the plan faces** in the time panel, even while the sunlight is off, and is the top of the plan until you set it. The name and size of the room you're in are at the bottom left, or up by the compass on a touch screen or in a small window. That keeps the lower corners free for your thumbs. The compass isn't in the Tab order: with the keyboard, press **R** for the list of rooms.
+
+`src/components/stage/pose-store.ts` holds where you are, which way you look, and the floor and room you're in. The compass and the room's name follow it, so the rest of the studio isn't drawn again while you move.
 
 While you move, in either view, large and very sharp screens get a slightly softer picture that is quicker to draw. If frames still come slower than 60 a second, the moving picture also gives up ambient occlusion, reflections and glow, and then as much sharpness as it takes. This holds at both quality levels, until the page is reloaded. A fifth of a second after the view comes to rest, the full picture is back. `src/lib/pixel-budget.ts` lists the steps and `src/lib/pace.ts` picks one.
 

@@ -3,6 +3,8 @@ import type { Dispatch, SetStateAction } from "react";
 
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import type { Destination } from "../stage/destination.ts";
+import { createPoseStore } from "../stage/pose-store.ts";
+import type { PoseStore } from "../stage/pose-store.ts";
 import type { ViewMode } from "../stage/view-mode.ts";
 import { createSampleHome, groundFloor, makeHome } from "./home.ts";
 import type { Building, Home } from "./home.ts";
@@ -14,6 +16,7 @@ export type ShownHome = {
   building: Building | null;
   mode: ViewMode;
   destination: Destination | null;
+  poses: PoseStore;
   changeMode: (mode: ViewMode) => void;
   goToRoom: (destination: Destination) => void;
   changeFloor: (floor: number | null) => void;
@@ -29,12 +32,14 @@ export function useShownHome(): ShownHome {
   const [building, setBuilding] = useState<Building | null>(null);
   const [mode, setMode] = useState<ViewMode>("model");
   const [destination, setDestination] = useState<Destination | null>(null);
+  const poses = useMemo(() => createPoseStore(), []);
   const createUrl = useObjectUrls(useMemo(() => findUrlsInUse(home, building), [home, building]));
 
   function show(next: (now: Home) => Home): void {
     setHome(next);
     setMode("model");
     setDestination(null);
+    poses.clear();
   }
 
   function changeMode(next: ViewMode): void {
@@ -56,6 +61,7 @@ export function useShownHome(): ShownHome {
     building,
     mode,
     destination,
+    poses,
     changeMode,
     goToRoom,
     changeFloor: (shown) => setHome((now) => ({ ...now, shown })),
