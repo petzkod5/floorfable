@@ -29,12 +29,42 @@ export function boundsOf(spots: Spot[]): Bounds {
   };
 }
 
-export function isInside(spot: Spot, corners: Spot[]): boolean {
-  const crossed = edgesOf(corners).filter(({ start, end }) => {
-    const straddles = end.z > spot.z !== start.z > spot.z;
-    return straddles && spot.x < ((start.x - end.x) * (spot.z - end.z)) / (start.z - end.z) + end.x;
-  });
-  return crossed.length % 2 === 1;
+export function isInside({ x, z }: Spot, corners: Spot[]): boolean {
+  let isIn = false;
+  let start = corners.at(-1);
+  for (const end of corners) {
+    if (start && end.z > z !== start.z > z && x < crossingAt(z, start, end)) {
+      isIn = !isIn;
+    }
+    start = end;
+  }
+  return isIn;
+}
+
+export function crossingsAt(z: number, corners: Spot[]): number[] {
+  const crossings: number[] = [];
+  let start = corners.at(-1);
+  for (const end of corners) {
+    if (start && end.z > z !== start.z > z) {
+      crossings.push(crossingAt(z, start, end));
+    }
+    start = end;
+  }
+  return crossings;
+}
+
+export function isBetweenCrossings(x: number, crossings: number[]): boolean {
+  let isIn = false;
+  for (const crossing of crossings) {
+    if (x < crossing) {
+      isIn = !isIn;
+    }
+  }
+  return isIn;
+}
+
+function crossingAt(z: number, start: Spot, end: Spot): number {
+  return ((start.x - end.x) * (z - end.z)) / (start.z - end.z) + end.x;
 }
 
 export function polygonArea(corners: Spot[]): number {
