@@ -230,24 +230,12 @@
   }
 }
 
-@media (pointer: coarse) and (max-height: 500px) {
-  .touch-pad {
-    bottom: 16px;
-  }
-}
-
-@media (max-height: 500px) {
-  .hint {
-    display: none;
-  }
-}
-
-@media (max-width: 600px) {
+@container stage (max-width: 620px) {
   .touch-pad {
     bottom: 158px;
   }
 
-  .stage:has(.paint-in-hand) .touch-pad {
+  .touch-pad:has(~ .paint-in-hand) {
     bottom: 210px;
   }
 
@@ -279,10 +267,70 @@
     border-left: 0;
   }
 
+  .dock-group:not(:first-child) {
+    gap: 0;
+  }
+
+  .dock-group:not(:first-child) .tool {
+    width: min(44px, calc((100cqw - 46px) / (var(--tools) - var(--views))));
+    min-width: 0;
+  }
+
   .floor-switch {
     top: 12px;
     right: 12px;
     max-width: 150px;
+  }
+}
+
+@media (max-height: 500px) {
+  .hint {
+    display: none;
+  }
+
+  .touch-pad {
+    bottom: 76px;
+  }
+
+  .floor-switch {
+    right: auto;
+    left: 16px;
+  }
+
+  @container stage (max-width: 620px) {
+    .touch-pad,
+    .touch-pad:has(~ .paint-in-hand) {
+      bottom: 76px;
+    }
+
+    .dock {
+      flex-wrap: nowrap;
+    }
+
+    .dock-group:first-child {
+      flex-basis: auto;
+    }
+
+    .dock-group:nth-child(2) {
+      margin-left: 6px;
+      padding-left: 6px;
+      border-left: 1px solid var(--edge);
+    }
+
+    .dock-group .tool-words {
+      display: none;
+    }
+
+    .dock-group:nth-child(n) {
+      gap: 0;
+    }
+
+    .dock-group:nth-child(n) .tool {
+      flex: none;
+      width: min(44px, calc((100cqw - 60px) / var(--tools)));
+      min-width: 0;
+      padding: 0;
+    }
   }
 }
 

@@ -1,6 +1,6 @@
-import { useEffect } from "react";
 import type { ReactNode } from "react";
 
+import { useBorrowedFocus } from "../../use-borrowed-focus.ts";
 import { useDismiss } from "../../use-dismiss.ts";
 import type { Place } from "./editing.ts";
 
@@ -8,7 +8,7 @@ type PopoverProps = { label: string; place: Place | null; onClose: () => void; c
 
 export function Popover({ label, place, onClose, children }: PopoverProps): ReactNode {
   const { box } = useDismiss(true, onClose);
-  useEffect(() => box.current?.focus({ preventScroll: true }), [box]);
+  useBorrowedFocus(box, true);
   return (
     <div className="popover-layer">
       <div

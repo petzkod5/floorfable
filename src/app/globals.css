@@ -56,10 +56,12 @@ button {
 .studio {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;
-  height: calc(100dvh - var(--masthead));
+  --stage-height: calc(100dvh - var(--masthead));
+  height: var(--stage-height);
 }
 
 .stage {
+  container: stage / inline-size;
   grid-area: 1 / 1;
   position: relative;
   min-height: 0;
@@ -445,7 +447,8 @@ ul {
 @media (max-width: 860px) {
   .studio {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: max(74dvh, 300px) auto;
+    --stage-height: max(74dvh, 300px);
+    grid-template-rows: var(--stage-height) auto;
     height: auto;
   }
 

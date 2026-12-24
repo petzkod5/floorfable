@@ -29,7 +29,7 @@
 }
 
 .panel-scroll {
-  max-height: calc(100dvh - var(--masthead) - 110px);
+  max-height: calc(var(--stage-height) - 86px);
   padding: 14px;
   overflow-y: auto;
 }
@@ -262,15 +262,15 @@
   }
 }
 
-@media (max-width: 860px) {
+@container stage (max-width: 620px) {
   .panel-scroll {
-    max-height: calc(74dvh - 90px);
+    max-height: calc(var(--stage-height) - 138px);
   }
 }
 
-@media (max-width: 600px) {
+@media (max-height: 500px) {
   .panel-scroll {
-    max-height: calc(74dvh - 142px);
+    max-height: calc(var(--stage-height) - 86px);
   }
 }
 

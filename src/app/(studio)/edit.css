@@ -244,9 +244,17 @@
   pointer-events: none;
 }
 
-@media (max-width: 600px) {
+@container stage (max-width: 620px) {
   .popover.centered {
     bottom: 126px;
+  }
+}
+
+@media (max-height: 500px) {
+  .popover.centered {
+    bottom: 8px;
+    max-height: calc(100cqh - 16px);
+    overflow-y: auto;
   }
 }
 

@@ -2,6 +2,7 @@ import { invalidate } from "@react-three/fiber";
 import { useEffect } from "react";
 import type { RefObject } from "react";
 
+import { freeMouse } from "../held-mouse.ts";
 import { turnLook } from "./look.ts";
 import type { Look } from "./look.ts";
 
@@ -36,7 +37,7 @@ export function useMouseLook(canvas: HTMLCanvasElement, look: RefObject<Look>): 
     return () => {
       listeners.abort();
       if (isHeldBy(canvas)) {
-        document.exitPointerLock();
+        freeMouse();
       }
     };
   }, [canvas, look]);
@@ -61,7 +62,7 @@ function letGoIfLeft(canvas: HTMLCanvasElement, leaving: AbortSignal): AbortCont
   const hearAnswer = (): void => {
     answer.abort();
     if (leaving.aborted && isHeldBy(canvas)) {
-      document.exitPointerLock();
+      freeMouse();
     }
   };
   document.addEventListener("pointerlockchange", hearAnswer, { signal: answer.signal });

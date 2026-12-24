@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import type { Slab } from "../../../lib/plan/roof.ts";
+import { freeMouse } from "../../held-mouse.ts";
 import type { PhotoProgress } from "./develop-photo.ts";
 import { savePhoto } from "./photo-store.ts";
 import { requestGpu } from "./request-gpu.ts";
@@ -66,7 +67,7 @@ export function usePhoto(findRoof: FindRoof): Photo {
   }
 
   function onTake(): void {
-    document.exitPointerLock();
+    freeMouse();
     void take();
   }
 

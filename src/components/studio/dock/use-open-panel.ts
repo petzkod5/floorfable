@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { freeMouse } from "../../held-mouse.ts";
+
 export type PanelName = "rooms" | "time" | "settings";
 export type OpenPanel = { name: PanelName | null; toggle: (name: PanelName) => void; close: () => void };
 
 export function useOpenPanel(): OpenPanel {
   const [name, setName] = useState<PanelName | null>(null);
   const close = useCallback(() => setName(null), []);
-  const isOpen = name !== null;
 
   useEffect(() => {
-    if (!isOpen) {
+    if (name === null) {
       return;
     }
-    document.exitPointerLock();
+    freeMouse();
     function closeOnEscape(event: KeyboardEvent): void {
       if (event.key === "Escape") {
         event.stopPropagation();
@@ -21,7 +22,7 @@ export function useOpenPanel(): OpenPanel {
     }
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [isOpen, close]);
+  }, [name, close]);
 
   return { name, toggle: (wanted) => setName((now) => (now === wanted ? null : wanted)), close };
 }
