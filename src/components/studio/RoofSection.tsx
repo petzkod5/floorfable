@@ -18,6 +18,8 @@ const RIDGE_CHOICES: { value: Ridge; label: string }[] = [
   { value: "down", label: "Front to back" },
 ];
 
+const USUAL_PITCHES = [4, 6, 8, 12];
+
 export function RoofSection({ roof, onChange }: RoofSectionProps): ReactNode {
   const shown = roof ?? USUAL_ROOF;
   return (
@@ -39,6 +41,15 @@ export function RoofSection({ roof, onChange }: RoofSectionProps): ReactNode {
           onChange={(ridge) => onChange({ ...shown, ridge: ridge === "auto" ? null : ridge })}
         />
       )}
+      {shown.shape !== "flat" && (
+        <Switch
+          label="How steep the roof is"
+          isSmall
+          options={pitchChoices(shown.pitch)}
+          value={String(shown.pitch)}
+          onChange={(pitch) => onChange({ ...shown, pitch: Number(pitch) })}
+        />
+      )}
       <p>
         {roof === null
           ? "The document didn't show the roof, so this is a guess. Choose Outside to see it."
@@ -46,4 +57,9 @@ export function RoofSection({ roof, onChange }: RoofSectionProps): ReactNode {
       </p>
     </section>
   );
+}
+
+function pitchChoices(current: number): { value: string; label: string }[] {
+  const pitches = [...new Set([...USUAL_PITCHES, current])].toSorted((first, second) => first - second);
+  return pitches.map((pitch) => ({ value: String(pitch), label: `${pitch}:12` }));
 }

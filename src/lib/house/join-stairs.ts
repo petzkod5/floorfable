@@ -88,10 +88,9 @@ function carryOn(leg: Leg, others: Leg[]): Leg {
     if (segment !== -1 && distance(top, topOf(path)) > SAME_END / 2) {
       const rest = path.slice(segment + 1);
       const meet = onLine(top, path.slice(segment, segment + 2));
-      return {
-        ...leg,
-        path: [...leg.path.slice(0, -1), meet, ...rest].filter((spot, index, all) => isApartFromLast(spot, index, all)),
-      };
+      const isStraightOn = isStraight([...leg.path.slice(-2), itemAt(rest, 0)]);
+      const joined = [...leg.path.slice(0, -1), ...(isStraightOn ? [] : [meet]), ...rest];
+      return { ...leg, path: joined.filter((spot, index, all) => isApartFromLast(spot, index, all)) };
     }
   }
   return leg;

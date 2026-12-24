@@ -68,7 +68,7 @@ The buttons beside the view switch between floors, basements too, and **Outside*
 
 - `align.ts` finds how the floors sit on top of each other, by matching outside walls and stairs.
 - `join-stairs.ts` joins the two halves of each staircase, because a plan only shows its own side of it. If no stairs are found between two floors, you're told, and the buttons still get you there.
-- `roofs.ts` builds the roof over the top floor, and lower roofs over whatever sticks out below it, such as a garage or a porch. The shape, the pitch and the way the ridge runs come from the outside views. Without those it's a guess, which you can change under **Roof**.
+- `roofs.ts` builds the roof over the top floor, and lower roofs over whatever sticks out below it, such as a garage or a porch. The shape, the pitch and the way the ridge runs come from the outside views. Without those it's a guess. You can change all three under **Roof**.
 - `wells.ts` digs out window wells and outside steps for a basement.
 - `walk-house.ts` decides where you can stand, so you can climb stairs but never fall into a stairwell.
 
@@ -183,10 +183,10 @@ Reloading the page goes back to the sample. Readings are kept in `.cache/reading
 
 ## What a reading costs
 
-About 1 to 2 cents for a simple plan and about 3 for each floor of a detailed one, such as a builder's brochure. These choices keep it there:
+About 1 to 2 cents for a simple plan and about 5 for each floor of a detailed one, such as a set of construction drawings. These choices keep it there:
 
 - **Claude Sonnet 5.6 reads every plan.** Claude Opus 5.6 costs about twice as much, so it steps in only when more than a tenth of the doors and windows match no wall, when no model can be built, or when someone presses "Read this plan again".
-- **Claude Haiku 5.5 finds the floors,** for less than a tenth of a cent on a two-page brochure. Only the floors you pick are read in detail.
+- **Claude Haiku 5.5 finds the floors,** for less than a tenth of a cent on a two-page brochure and under half a cent on 18 pages of construction drawings. Only the floors you pick are read in detail.
 - **Replies are bare lists of numbers.** The length of the reply is a large part of the price.
 - **The instructions are cached,** which makes plans read within five minutes of each other cheaper.
 - **The same picture is never paid for twice,** unless someone asks for a new reading.

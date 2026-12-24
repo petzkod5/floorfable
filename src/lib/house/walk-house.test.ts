@@ -29,6 +29,17 @@ describe("walking through a house", () => {
     expect(walkBy([15.8, 9], STOREY_HEIGHT, [15.8, 26], [19.7, 26]).y).toBe(0);
   });
 
+  it("isn't stopped by stairs to a loft nobody drew, read into the same stairwell", () => {
+    const misread = upstairs.plan.stairs.map((stair) => ({ storey: 1, stair: { ...stair, way: "up" as const } }));
+    const withLoft = sampleHouse((plan, storey) => ({
+      ...plan,
+      stairs: [...plan.stairs, ...misread.filter((one) => one.storey === storey).map(({ stair }) => stair)],
+    }));
+    const start = { ...inFeet(15.8, 26), y: 0 };
+
+    expect(walk(start, { x: 0, z: inFeet(0, 9).z - start.z }, groundsOf(withLoft, [])).y).toBe(STOREY_HEIGHT);
+  });
+
   it("goes down to the basement and out of its back door to the garden", () => {
     const down = walkBy([15.8, 8], 0, [15.8, 25]);
 

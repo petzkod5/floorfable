@@ -47,7 +47,7 @@ async function expectRefusal(status: number, pages: File[], headers: Record<stri
   expect(reply.error).not.toBe("");
 }
 
-const roof = { shape: "gable", rise: 8, ridge: "across" };
+const roof = { shape: "gable", small_gable_rise: 12, rise: 8, seen_from_front: "shingles" };
 const found = (floors: object[], shownRoof: object = roof) => ({
   text: JSON.stringify({ floors: floors.map((floor) => ({ storey: 0, ...floor })), roof: shownRoof }),
 });
@@ -112,10 +112,10 @@ describe("POST /api/find-floors", () => {
   it.each([
     [roof, { shape: "gable", pitch: 8, ridge: "across" }],
     [
-      { shape: "hip", rise: 0, ridge: "unknown" },
+      { shape: "hip", small_gable_rise: 0, rise: 0, seen_from_front: "unknown" },
       { shape: "hip", pitch: 6, ridge: null },
     ],
-    [{ shape: "unknown", rise: 0, ridge: "unknown" }, null],
+    [{ shape: "unknown", small_gable_rise: 0, rise: 0, seen_from_front: "unknown" }, null],
   ])("reads the roof %o", async (shown, expected) => {
     claude.reply = found([{ name: "Main level", page: 1, box: [8, 8, 408, 408] }], shown);
 

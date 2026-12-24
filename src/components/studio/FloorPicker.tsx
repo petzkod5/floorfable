@@ -12,7 +12,7 @@ type FloorPickerProps = {
   onReadAll: (building: Building) => void;
 };
 
-const CENTS_PER_FLOOR = 3;
+const CENTS_PER_FLOOR = 5;
 
 export function FloorPicker({ building, home, progress, onPick, onReadAll }: FloorPickerProps): ReactNode {
   const storeys = storeysToRead(building, home);

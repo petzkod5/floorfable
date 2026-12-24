@@ -68,6 +68,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Walls are matched to within 15 cm,** because upper floors often have thinner walls than the basement.
 - **A plan cuts its stairs off at a zigzag line,** so neither floor shows all of them. The bottom comes from the lower plan and the top from the upper one.
 - **Two flights that meet at a landing are two stairs that share their upper part.** Someone walking stands on whichever is highest, and both are within a step of each other there.
+- **A stair to a floor nobody drew is left out if it starts over another stairwell.** Notes such as "optional loft, up" sit on the drawing of the stairs below, and get read as stairs of their own. They would close the way up.
 - **The hole above a stair stops where 2.2 m of headroom is left,** as in a real house. A hole over the whole flight would take floor away from the hall.
 - **The main floor is always at height 0 with its middle on the origin,** so flights, sunlight and everything else that knew about one floor still hold.
 - **Someone who walks isn't lifted; the house is lowered** (`src/components/stage/Lifted.tsx`). Whatever floor you're on lies at height 0, which floor reflections and fog rely on. Floors below then count as underfoot and are left out of reflections by themselves.
@@ -90,6 +91,9 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 - **Construction sets repeat every floor** as framing, foundation and bracing plans. They have the right outline but no doors or rooms, so the finder is told to skip them.
 - **Of two drawings of a storey, one three times larger wins.** The small one is a thumbnail from a cover sheet. Drawings of similar size are kept as versions.
+- **The finder is asked what the front view shows, not which way the ridge runs** (`seen_from_front`). Asked for the direction it often got it wrong. Turning the answer into a direction assumes the front is at the bottom of the plans, as it almost always is.
+- **It's asked for the slope of the small gables too,** though nothing uses it. Decorative gables are often marked in the front view, and without a place of their own their slope ended up on the main roof.
+- **The finder thinks harder than it needs to for finding floors,** because the roof's marks are tiny on a whole page. It costs a twentieth of a cent more.
 - **At most 20 pages are searched.** With more pictures in one request, Claude accepts only smaller ones.
 
 ## Sunlight

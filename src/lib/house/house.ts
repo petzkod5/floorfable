@@ -1,4 +1,5 @@
 import { itemAt } from "../item-at.ts";
+import { overlaps } from "../plan/box.ts";
 import { boundsOf } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
 import { findRoof } from "../plan/roof.ts";
@@ -28,7 +29,7 @@ export type House = Size & {
 
 export function buildHouse(storeys: StoreyPlan[], roofPlan: RoofPlan | null = null): House {
   const stacked = stack(storeys.toSorted((first, second) => first.storey - second.storey));
-  const stairs = findStairs(stacked);
+  const stairs = withoutBlockedWells(findStairs(stacked));
   const wells = findWells(stacked, stairs);
   const levels = stacked.map((level, index) => ({
     ...level,
@@ -85,6 +86,16 @@ function findStairs(levels: Level[]): HouseStair[] {
     return legs.map((leg) => ({ ...placeStair(leg, level, above), top: above?.base ?? level.base + STOREY_HEIGHT }));
   });
   return [...leadingNowhere, ...between];
+}
+
+function withoutBlockedWells(stairs: HouseStair[]): HouseStair[] {
+  const open = stairs.filter(({ isOpen }) => isOpen);
+  return stairs.filter((stair) => stair.isOpen || !open.some((other) => arrivesUnder(stair, other)));
+}
+
+function arrivesUnder(stair: HouseStair, other: HouseStair): boolean {
+  const boxes = other.ramps.map(({ box }) => box);
+  return other.top === stair.bottom && stair.ramps.some(({ box }) => boxes.some((well) => overlaps(box, well)));
 }
 
 function findVoids({ placed }: Level): Hole[] {

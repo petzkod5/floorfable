@@ -43,6 +43,19 @@ describe("joinStairs", () => {
     ]);
   });
 
+  it("carries a stair on past its landing without another one where the plan cuts it off", () => {
+    const joined = joinStairs(
+      [leg([0, 5], [0, 2.5], [0, 1.2]), leg([4, 2.5], [0, 2.5], [0, 1.2])],
+      [leg([4, 2.5], [0, 2.5], [0, 0])],
+    );
+
+    expect(corners(joined)).toContainEqual([
+      [0, 5],
+      [0, 2.5],
+      [0, 0],
+    ]);
+  });
+
   it("keeps stairs apart that have nothing to do with each other", () => {
     expect(joinStairs([leg([0, 4], [0, 0])], [leg([9, 4], [9, 0])])).toHaveLength(2);
   });
