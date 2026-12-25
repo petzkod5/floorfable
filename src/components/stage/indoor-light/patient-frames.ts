@@ -13,8 +13,12 @@ export class PatientFrames {
     this.changedAt = performance.now();
   }
 
+  get isWaiting(): boolean {
+    return this.restsIn() > 0;
+  }
+
   ask(): void {
-    const wait = this.changedAt + RESTS_AFTER - performance.now();
+    const wait = this.restsIn();
     if (wait <= 0) {
       this.draw();
       return;
@@ -29,5 +33,9 @@ export class PatientFrames {
     if (this.timer !== null) {
       clearTimeout(this.timer);
     }
+  }
+
+  private restsIn(): number {
+    return this.changedAt + RESTS_AFTER - performance.now();
   }
 }

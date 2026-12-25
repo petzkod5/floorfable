@@ -6,9 +6,10 @@ import type { Shot } from "./wall-reflection.ts";
 import { findWallsInView } from "./walls-in-view.ts";
 import type { Storey } from "./walls-in-view.ts";
 
-type Surroundings = { storey: Storey; darkness: number; delta: number };
+type Surroundings = { storey: Storey; darkness: number; delta: number; isMoving: boolean };
 
 const DARK_ENOUGH = 0.02;
+const SHARE_WHILE_MOVING = 0.7;
 
 export class WallMirroring {
   private readonly choice = new WallChoice();
@@ -22,7 +23,7 @@ export class WallMirroring {
     this.reflection.blend(0, 0);
   }
 
-  update(shot: Shot, { storey, darkness, delta }: Surroundings): { isSettled: boolean } {
+  update(shot: Shot, { storey, darkness, delta, isMoving }: Surroundings): { isSettled: boolean } {
     const { choice, reflection } = this;
     shot.scene.updateMatrixWorld();
     shot.camera.updateMatrixWorld();
@@ -32,7 +33,7 @@ export class WallMirroring {
     }
     const progress = choice.follow(findWallsInView(panes, shot.camera, storey), delta);
     if (choice.wall && choice.strength > 0) {
-      reflection.draw(shot, choice.wall);
+      reflection.draw(shot, choice.wall, isMoving ? SHARE_WHILE_MOVING : 1);
       reflection.blend(choice.strength, darkness);
     } else {
       reflection.showOn([]);

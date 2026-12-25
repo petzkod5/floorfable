@@ -6,16 +6,19 @@ import { Color, Object3D } from "three";
 import type { Daylight } from "../../lib/daylight.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import type { Direction } from "../../lib/sun.ts";
+import { useQuality } from "../quality/use-quality.ts";
 import type { LiftRef } from "./lift.ts";
 import { Lifted } from "./Lifted.tsx";
 import type { RiseRef } from "./rise.ts";
 import { Roof } from "./Roof.tsx";
+import { useIsTurning } from "./sun/use-is-turning.ts";
 import { useShadowKind } from "./sun/use-shadow-kind.ts";
 import { useSunShadows } from "./use-sun-shadows.ts";
 import { SEEN_BY_THE_SUN } from "./view-layers.ts";
 
 const NEAR = 0.1;
 const SHADOW_MARGIN = 2;
+const WIDER_WHILE_TURNING = 2;
 
 type SunLampProps = {
   plan: Plan;
@@ -35,8 +38,11 @@ export function SunLamp(props: SunLampProps): ReactNode {
   const reach = props.reach + SHADOW_MARGIN;
   const away = reach * 2;
   const far = away + size * 12;
-  const { quality, pixels, filter } = useShadowKind({ across: reach * 2, depth: far - NEAR, direction });
-  const texel = (reach * 2) / pixels;
+  const isHigh = useQuality() === "high";
+  const isTurning = useIsTurning(direction);
+  const edge = isHigh && isTurning ? reach * WIDER_WHILE_TURNING : reach;
+  const { quality, pixels, filter } = useShadowKind({ across: edge * 2, depth: far - NEAR, direction });
+  const texel = (edge * 2) / pixels;
   const { lamp, roof } = useSunShadows(rise);
   const goal = useMemo(() => new Color(), []);
   const target = useMemo(() => new Object3D(), []);
@@ -60,10 +66,10 @@ export function SunLamp(props: SunLampProps): ReactNode {
         shadow-filterNode={filter}
         shadow-bias={-0.01 / far}
         shadow-normalBias={texel * 1.5}
-        shadow-camera-left={-reach}
-        shadow-camera-right={reach}
-        shadow-camera-top={reach}
-        shadow-camera-bottom={-reach}
+        shadow-camera-left={-edge}
+        shadow-camera-right={edge}
+        shadow-camera-top={edge}
+        shadow-camera-bottom={-edge}
         shadow-camera-near={NEAR}
         shadow-camera-far={far}
         shadow-camera-layers-mask={SEEN_BY_THE_SUN}

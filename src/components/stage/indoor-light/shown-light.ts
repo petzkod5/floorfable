@@ -7,7 +7,6 @@ import { lampAtlas, lampColor, lightAtlas } from "./light-atlas.ts";
 
 export const FIRST_FADE_SECONDS = 1.2;
 const FADE_SECONDS = 0.3;
-const LONGEST_FRAME = 1 / 30;
 const NUMBERS = SPOTS * 4;
 
 export class ShownLight {
@@ -42,11 +41,12 @@ export class ShownLight {
     this.now = moved;
   }
 
-  step(seconds: number): boolean {
-    if (this.share === 1) {
-      return false;
-    }
-    this.share = Math.min(1, this.share + Math.min(seconds, LONGEST_FRAME) / this.seconds);
+  get isFading(): boolean {
+    return this.share < 1;
+  }
+
+  step(seconds: number): void {
+    this.share = Math.min(1, this.share + seconds / this.seconds);
     const { before, now, goal, share, used } = this;
     for (let index = 0; index < used; index++) {
       const value = (before[index] ?? 0) * (1 - share) + (goal[index] ?? 0) * share;
@@ -55,7 +55,6 @@ export class ShownLight {
     }
     lampColor.value.lerpColors(this.lampsBefore, this.lampsGoal, share);
     lightAtlas.picture.needsUpdate = true;
-    return true;
   }
 
   clear(): void {

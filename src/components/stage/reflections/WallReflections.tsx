@@ -56,6 +56,7 @@ function ReflectedWall({ level, sun, floors, lift, motion }: WallReflectionsProp
         storey: { blocks, height: level.base + lift.current.height },
         darkness: isIndoors ? darkness : 0,
         delta,
+        isMoving: motion.current.isMoving,
       },
     );
     if (!isSettled) {
