@@ -12,7 +12,7 @@ const ACCESS: Record<Answer<SignInRefusal>, string> = {
   yes: "Can sign in",
   UNCONFIRMED: "Hasn't confirmed the address",
   BLOCKED: "Blocked",
-  PAUSED: "Can't sign in while it's off",
+  PAUSED: "Can't sign in right now",
 };
 
 const SERVICES = new Map([

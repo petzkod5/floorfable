@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { ReactNode } from "react";
 
 import { NEW_ACCOUNTS_NAMES } from "../../lib/access-rules.ts";
@@ -12,13 +13,13 @@ export function SettingsNow({ settings: { newAccounts, isSignInOn } }: { setting
   return (
     <>
       {shown.map(([title, value, meaning]) => (
-        <section key={title} aria-label={title}>
+        <Fragment key={title}>
           <h2>{title}</h2>
           <p>
             <strong>{value}</strong>
           </p>
           <p>{meaning}</p>
-        </section>
+        </Fragment>
       ))}
       <p>Only a super admin can change these.</p>
     </>

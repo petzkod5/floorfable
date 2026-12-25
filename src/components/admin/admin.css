@@ -75,20 +75,15 @@
   background: var(--problem);
 }
 
-.desk-access h2 {
+.desk-access > h2 {
   font-size: 13px;
 }
 
-.desk-access p + h2 {
+.desk-access > p + h2 {
   margin-top: 8px;
 }
 
-.desk-access > section {
-  display: grid;
-  gap: 8px;
-}
-
-.desk-access p {
+.desk-access > p {
   color: var(--ink-soft);
   font-size: 13px;
 }

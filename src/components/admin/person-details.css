@@ -52,7 +52,7 @@
 
 .desk-details dl div {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-columns: 112px minmax(0, 1fr);
   gap: 8px;
 }
 
