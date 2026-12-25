@@ -15,7 +15,7 @@ export function Desk({ me, settings: savedSettings }: DeskProps): ReactNode {
   const [section, setSection] = useState(SECTIONS[0]);
   return (
     <div className="desk">
-      <Rail section={section} settings={settings} onGo={setSection} onSettings={setSettings} />
+      <Rail me={me} section={section} settings={settings} onGo={setSection} onSettings={setSettings} />
       <section.Page me={me} settings={settings} />
     </div>
   );

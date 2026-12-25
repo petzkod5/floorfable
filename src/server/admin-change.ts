@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 
+import { mayOpenPanel } from "../lib/access-rules.ts";
 import type { AuditAction } from "../lib/audit.ts";
 import type { User } from "../lib/user.ts";
 import { transactAlone } from "./db.ts";
@@ -17,8 +18,8 @@ export type AdminChange<Result> = {
   apply: (database: DatabaseSync, admin: User) => { result: Result; entry: AuditEntry | null };
 };
 
-export class SessionEndedError extends Error {
-  override name = "SessionEndedError";
+export class NoLongerAdminError extends Error {
+  override name = "NoLongerAdminError";
 }
 
 export async function changeAsAdmin<Result>(
@@ -26,9 +27,9 @@ export async function changeAsAdmin<Result>(
   { isAllowed, apply }: AdminChange<Result>,
 ): Promise<Result | "not-allowed"> {
   return transactAlone((database) => {
-    const admin = findStillSignedIn(database, asked);
+    const admin = findStillAdmin(database, asked);
     if (!admin) {
-      throw new SessionEndedError();
+      throw new NoLongerAdminError();
     }
     if (!isAllowed(admin, database)) {
       return "not-allowed";
@@ -41,12 +42,12 @@ export async function changeAsAdmin<Result>(
   });
 }
 
-function findStillSignedIn(database: DatabaseSync, { id, sessionId }: Admin): User | null {
+function findStillAdmin(database: DatabaseSync, { id, sessionId }: Admin): User | null {
   const session = database
     .prepare("SELECT 1 FROM sessions WHERE id = ? AND userId = ? AND expiresAt > ?")
     .get(sessionId, id, new Date().toISOString());
   const user = session ? letIn(database, id) : "NO_ACCOUNT";
-  return typeof user === "string" ? null : user;
+  return typeof user !== "string" && mayOpenPanel(user.role) ? user : null;
 }
 
 function saveEntry(database: DatabaseSync, admin: string, { action, about, before, after }: AuditEntry): void {

@@ -55,6 +55,10 @@ export async function loadHistory(id: string): Promise<AuditEntry[]> {
   return entries;
 }
 
+export async function setAdmin(id: string, isAdmin: boolean): Promise<void> {
+  await ask("/api/admin/people/admin", change("PUT", { id, isAdmin }));
+}
+
 export async function setBlocked(id: string, isBlocked: boolean): Promise<void> {
   await ask("/api/admin/people/blocked", change("PUT", { id, isBlocked }));
 }
@@ -72,7 +76,9 @@ async function ask(url: string, init: RequestInit): Promise<unknown> {
     return await request(url, init);
   } catch (error) {
     if (error instanceof RefusedError && error.status === NOT_FOUND) {
-      throw new SignedOutError("You're not signed in as an admin any more. Sign in again.", { cause: error });
+      throw new SignedOutError("You can't use Admin any more. You're signed out or no longer an admin.", {
+        cause: error,
+      });
     }
     throw error;
   }

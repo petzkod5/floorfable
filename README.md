@@ -61,7 +61,7 @@ The home fills the window. The button at the top left, with the name of the home
 | **Your Fables** | Lists what you saved, to open or delete |
 | **Plan picture** | The picture of the floor on show, with the walls, doors, windows and stairs that were found, and anything worth checking. **Read this plan again** is here too |
 | **Roof** | The shape, the ridge and the pitch of the roof |
-| **Admin** | Shows for super admins only. Opens the page to see and manage [people](#managing-people), to choose [who can create an account](#who-can-create-an-account), to [invite people](#inviting-someone) and to read what admins did, in a new tab |
+| **Admin** | Shows for admins only. Opens the page to see and manage [people](#managing-people), to choose [who can create an account](#who-can-create-an-account), to [invite people](#inviting-someone) and to read what admins did, in a new tab |
 | **Sign out** | Below your email |
 
 What Claude is doing shows under the button in every mode, also while the menu is closed, with **Cancel**. Problems show in the same place, and a red dot on the button means that your last changes aren't saved. When a document has several floors, the list of floors opens by itself. If you close it, a note keeps offering it until you pick one.
@@ -280,7 +280,7 @@ All account pages show the same room behind one pane. The room is a still pictur
 
 ### Who can create an account
 
-Floorfable is invite-only from the first start, in development too. To change it, open **Admin** from the home menu, or go to `/admin`, and choose under **New accounts**:
+Floorfable is invite-only from the first start, in development too. To change it, open **Admin** from the home menu, or go to `/admin`, and choose under **New accounts**. Only a [super admin](#admins) can change it:
 
 | New accounts | Who can create an account |
 | --- | --- |
@@ -320,16 +320,33 @@ The list shows every invite, who sent it, when, and whether it's waiting, expire
 
 `src/server/invites.ts` stores invites, `src/server/invite-changes.ts` sends and cancels them, and `src/server/invite-link.ts` makes and checks the links.
 
+### Admins
+
+There are three roles. A **super admin** is set on the server, with `ADMIN_EMAILS`. A super admin can make any other person an **admin**: under **Admin**, open **People**, choose the person, then **Make admin** or **Remove as admin**. Everyone else is a **user**. A new role counts from the person's next request, without signing in again.
+
+| | User | Admin | Super admin |
+| --- | --- | --- | --- |
+| Invite people, send invites again, cancel them and copy links | | yes | yes |
+| Block, unblock and delete | | users | users and admins |
+| Make or remove an admin | | | yes |
+| Change **New accounts** | | sees it | yes |
+| Read the audit log | | yes | yes |
+
+- **You can only act on someone with a lower role,** so nobody can act on a super admin or on themselves. The panel leaves out the buttons you can't use, and the server refuses the same things.
+- **Take an address out of `ADMIN_EMAILS`** and restart, and that person has the role they had before: admin if someone made them one, otherwise user.
+- **A blocked admin can do nothing.** They're an admin again once a super admin unblocks them. If an admin is deleted and joins again, they're a user.
+- **The invites of an admin who is removed, blocked or deleted** keep working until they expire.
+
 ### Managing people
 
 Under **Admin**, **People** lists everyone with a confirmed account: their address, role, status and number of Fables. Search by email, or show only admins or blocked people. Choose someone to see when they joined and were last seen, how they sign in, who invited them and what admins did about their address. Admins see how many Fables someone has, never the Fables themselves.
 
 - **Block** signs someone out everywhere at once. They can't sign in until you choose **Unblock**, and a new password doesn't change that. Their Fables are kept. They read that the account is blocked only after the right password, or after signing in with another service, so strangers can't find out.
 - **Delete account** asks you to type the address. The account, its sessions, its ways to sign in and its Fables are removed at once, and this can't be undone. The invite they used and the audit log keep the address. They can join again if new accounts allow it, with a fresh account.
-- **Nobody can block or delete a super admin, or themselves.** If you add a blocked person's address to `ADMIN_EMAILS`, they can sign in again.
+- **`ADMIN_EMAILS` wins over a block.** If you add a blocked person's address to `ADMIN_EMAILS`, they can sign in again.
 - **Last seen** is saved at most once an hour, when the studio or the panel asks the app for something.
 
-`letIn` in `src/server/people.ts` is the one place that decides whether someone may be signed in. It's asked when a session starts and on every request. `changePerson` in `src/server/managed-people.ts` checks who may act on whom. To add an action to the panel, add it to `src/components/admin/person-actions.ts`.
+`letIn` in `src/server/people.ts` is the one place that decides whether someone may be signed in. It's asked when a session starts and on every request. `changePerson` in `src/server/managed-people.ts` applies the rules for who may act on whom. To add an action to the panel, add it to `src/components/admin/person-actions.ts`.
 
 ### Sending email
 

@@ -80,6 +80,10 @@
   font-size: 13px;
 }
 
+.desk-access strong {
+  color: var(--ink);
+}
+
 .desk .desk-problem {
   padding: 8px 10px;
   border-radius: 8px;
