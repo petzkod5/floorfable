@@ -10,6 +10,7 @@ import { afterAuth, beforeAuth } from "./auth-guards.ts";
 import { advanced, emailAndPassword, emailVerification, tables } from "./auth-options.ts";
 import { db } from "./db.ts";
 import { findProviders, trustedOrigins } from "./providers.ts";
+import { checkSmtpSettings } from "./smtp-settings.ts";
 import { prepareTestAccount } from "./test-account.ts";
 import { answerSignUpAgain, prepareConfirmation, sendConfirmation } from "./unconfirmed-accounts.ts";
 
@@ -37,6 +38,7 @@ export async function currentUser(headers: Headers): Promise<User | null> {
 }
 
 async function createAuth(database: DatabaseSync): Promise<Auth> {
+  checkSmtpSettings();
   await prepareTestAccount(database);
   const providers = findProviders();
   const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};

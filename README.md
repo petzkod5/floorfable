@@ -34,7 +34,7 @@ docker run --detach --name floorfable --publish 127.0.0.1:3000:3000 \
 
 Accounts, Fables and saved readings are kept in the `floorfable` volume, so they survive a new version. Back it up, and run only one container on it at a time. `/api/health` says whether the app can use its database.
 
-The image runs as if it were online, so the list under [Before putting it online](#before-putting-it-online) applies: signing up with an email is refused, and people need Google, GitHub, Apple or Pocket ID to sign in.
+The image runs as if it were online, so the list under [Before putting it online](#before-putting-it-online) applies. Without an [email service](#sending-email), signing up with an email is refused, and people need Google, GitHub, Apple or Pocket ID to sign in.
 
 To check that an image was built by this repo, run `gh attestation verify oci://ghcr.io/petzkod5/floorfable:latest --repo petzkod5/floorfable`. To build your own, run `docker build --tag floorfable .`.
 
@@ -183,7 +183,7 @@ Everything is kept in one SQLite file, `.data/floorfable.db`, which is created o
 
 ### Signing in
 
-[Better Auth](https://better-auth.com) handles sign-in. Signing up with an email and password sends a link to confirm the address, and you can't sign in until you've opened it. Open it in the browser you signed up in, or try to sign in first; anywhere else you're asked to choose a new password, in case someone else used your address. **Forgot password?** sends a link to choose a new one, which also signs you out everywhere. No email service is connected yet, so `npm run dev` prints these emails, links included, in the terminal.
+[Better Auth](https://better-auth.com) handles sign-in. Signing up with an email and password sends a link to confirm the address, and you can't sign in until you've opened it. Open it in the browser you signed up in, or try to sign in first; anywhere else you're asked to choose a new password, in case someone else used your address. **Forgot password?** sends a link to choose a new one, which also signs you out everywhere. Until you set up an [email service](#sending-email), `npm run dev` prints these emails, links included, in the terminal.
 
 `npm run dev` also comes with a test account: type `dev` as the email and `dev` as the password. It only works in development, never with `npm start` or the Docker image. To do without it there too, put `FLOORFABLE_TEST_ACCOUNT=off` in `.env.local` and restart.
 
@@ -207,16 +207,25 @@ Signing out goes back to the sign-in page. If your session ends while you work, 
 
 All account pages show the same room behind one pane. The room is a still picture first, and then a film of 10 seconds that repeats. The film loads after the page, so the form never waits for it, and it plays on while you go from one account page to another. The small button at the bottom right pauses it. If you prefer less motion or save data, the film isn't downloaded and the picture stays. Where the films come from is in [public/sign-in/SOURCES.md](public/sign-in/SOURCES.md).
 
-`src/server/auth.ts` and `src/server/auth-options.ts` set up Better Auth, `src/server/providers.ts` the other services and `src/server/email.ts` the emails. `requireSignedIn` in `src/server/signed-in-user.ts` guards pages, and `requireUser` in `src/server/requests.ts` guards the API. `src/server/fables.ts` reads Fables and `src/server/save-fable.ts` saves them. Every query includes who owns them, so nobody can open, change or delete another person's. In the browser, `src/components/studio/saving/autosave.ts` decides when to save. The cases it covers are in [docs/design-notes.md](docs/design-notes.md#saving-by-itself).
+`src/server/auth.ts` and `src/server/auth-options.ts` set up Better Auth, and `src/server/providers.ts` the other services. `src/server/email.ts` sends the emails and `src/server/smtp-settings.ts` checks the settings for it. `requireSignedIn` in `src/server/signed-in-user.ts` guards pages, and `requireUser` in `src/server/requests.ts` guards the API. `src/server/fables.ts` reads Fables and `src/server/save-fable.ts` saves them. Every query includes who owns them, so nobody can open, change or delete another person's. In the browser, `src/components/studio/saving/autosave.ts` decides when to save. The cases it covers are in [docs/design-notes.md](docs/design-notes.md#saving-by-itself).
+
+### Sending email
+
+Emails go out through any SMTP service once `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM` are set, in development too. `SMTP_PORT` is 587 if left empty. `EMAIL_FROM` is an address, or a name and an address: `Floorfable <no-reply@example.com>`. If only some of them are set, or one can't be right, nobody can sign in and the terminal says which.
+
+- The connection is always encrypted, and the service has to prove who it is with a valid certificate. Port 465 is encrypted from the start. On any other port the service has to offer STARTTLS. If it doesn't, nothing is sent, not even the password.
+- A service that doesn't answer is given up on within 15 seconds. The app doesn't wait for it, so pages stay as quick as ever. The email isn't tried again; people can ask for another one.
+- The terminal says why an email wasn't sent, without the password, the person's address or the text of the email.
+
+Without these settings, `npm run dev` prints emails in the terminal, and `npm start` and the Docker image refuse whatever needs one: signing up and resetting a password.
 
 ### Before putting it online
 
 `npm start` needs `BETTER_AUTH_URL`, which must be https unless it's your own computer, and a `BETTER_AUTH_SECRET` of at least 32 characters. Nobody can sign in until both are right; the terminal says what's wrong. Set `TRUSTED_PROXIES` to the address of your proxy, so limits count each visitor separately and nobody can fake their address. It takes IP addresses and ranges, separated by commas.
 
-These are still missing:
+Set up an [email service](#sending-email) too, or nobody can sign up or reset a password with an email.
 
-- an email service in `src/server/email.ts`. Until then, signing up and resetting a password with an email are refused in production
-- a limit on how many plans each person can have read
+A limit on how many plans each person can have read is still missing.
 
 ## Materials
 
