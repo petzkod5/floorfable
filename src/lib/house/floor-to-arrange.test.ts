@@ -36,7 +36,7 @@ function arranged(floor: FloorToArrange, edit: FurnitureEdit): Arrangement {
 
 function wordsAt(floor: FloorToArrange, type: FurnitureType, at: Spot, angle = 0): string | null {
   const piece = firstOf(type, floor);
-  const refusal = refusalAt(floor, piece.id, { at, angle });
+  const refusal = refusalAt(floor, piece, { at, angle });
   return refusal && describeRefusal(refusal, piece);
 }
 
@@ -87,6 +87,22 @@ describe("arranging the furniture of a floor", () => {
     );
   });
 
+  it("adds a new piece after the others, as placed by a person, and refuses it where it can't stand", () => {
+    const floor = slantedRoom([simple("sofa", 2.5, 1)]);
+    const addAt = (x: number, z: number): FurnitureEdit => ({
+      kind: "add",
+      piece: simple("plant", 0, 0),
+      at: placeOf(simple("plant", x, z), floor).at,
+      angle: 1,
+    });
+
+    expect(arranged(floor, addAt(4, 3)).pieces).toMatchObject([
+      simple("sofa", 2.5, 1),
+      { id: "plant 0", at: simple("plant", 4, 3).at, angle: 1, placedBy: "person" },
+    ]);
+    expect(arrange(floor, addAt(2.5, 1)).refusal).toMatchObject({ because: "piece" });
+  });
+
   it.each([
     ["a wall", main, inFeet(56, 20), "That overlaps a wall"],
     ["another piece", main, inFeet(3, 20), "That overlaps the sofa"],
@@ -100,7 +116,7 @@ describe("arranging the furniture of a floor", () => {
   it("allows doorways, windows, the porch, and pieces side by side along a slanted wall", () => {
     const ground = floorToArrange(house, main);
     const slanted = slantedRoom([simple("sofa", 2.5, 1), simple("counter", 1, 2.5), simple("fridge", 1.65, 2.5)]);
-    const { at, angle } = snapToWall(slanted, "sofa 2.5", placeOf(simple("sofa", 2.5, 0.8), slanted));
+    const { at, angle } = snapToWall(slanted, firstOf("sofa", slanted), placeOf(simple("sofa", 2.5, 0.8), slanted));
 
     expect([
       wordsAt(ground, "plant", inFeet(8, 14)),
@@ -141,8 +157,12 @@ describe("arranging the furniture of a floor", () => {
   it("never makes an arrangement that is too big to save", () => {
     const { pieces } = manyPlants(502);
 
+    const full = slantedRoom(pieces.slice(0, 500));
+    const oneMore = { kind: "add", ...placeOf(itemAt(pieces, 0), full), piece: itemAt(pieces, 501) } as const;
+
     expect(arrange(slantedRoom(pieces), { kind: "remove", id: "plant 0" }).refusal).toStrictEqual({
       because: "too-many",
     });
+    expect(arrange(full, oneMore).refusal).toStrictEqual({ because: "too-many" });
   });
 });
