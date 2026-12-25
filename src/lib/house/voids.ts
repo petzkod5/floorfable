@@ -6,5 +6,5 @@ export function findVoids({ placed }: Level): Hole[] {
   return placed.rooms
     .filter((room) => isOpenBelow(room))
     .flatMap(({ corners }) => triangulate(corners))
-    .map((corners) => ({ corners, exit: null, hasRail: true }));
+    .map((corners) => ({ corners, exit: null, hasRail: true, walledSides: [] }));
 }

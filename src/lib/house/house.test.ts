@@ -10,6 +10,7 @@ import { furnishHouse } from "./furnish-house.ts";
 import { changeRoofs } from "./house.ts";
 import { isFloorAt, STOREY_HEIGHT } from "./level.ts";
 import { heightOn } from "./ramps.ts";
+import { rimOf } from "./shell.ts";
 
 const house = sampleHouse();
 const { basement, main, upstairs } = levelsOf(house);
@@ -61,6 +62,12 @@ describe("buildHouse", () => {
   it("leaves a gap where a room is open to the one below", () => {
     expect(isFloorAt(levelsOf(openedUp).upstairs, inFeet(7, 21))).toBe(false);
     expect(isFloorAt(upstairs, inFeet(7, 21))).toBe(true);
+  });
+
+  it("lets no wall or porch beam reach the surface of the floor above", () => {
+    const underneath = [...rimOf(main), ...house.roofs.trim];
+
+    expect(underneath.filter((face) => face.every(({ y }) => y === upstairs.base))).toStrictEqual([]);
   });
 
   it("covers every room and the porch with a roof or the floor above", () => {

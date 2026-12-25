@@ -7,11 +7,13 @@ import type { Slab } from "../plan/roof.ts";
 import { WALL_HEIGHT } from "../plan/walls.ts";
 
 export type StoreyPlan = { name: string; storey: number; plan: Plan; arrangement?: Arrangement | null };
-export type Hole = { corners: Spot[]; exit: number | null; hasRail: boolean };
+export type Hole = { corners: Spot[]; exit: number | null; hasRail: boolean; walledSides: number[] };
 export type Level = StoreyPlan & { placed: Plan; shift: Spot; base: number; cover: Slab[]; holes: Hole[] };
 
 export const FLOOR_THICKNESS = 0.3;
 export const STOREY_HEIGHT = WALL_HEIGHT + FLOOR_THICKNESS;
+export const JUST_BELOW_FLOOR = 0.006;
+export const GROUND_HEIGHT = -0.03;
 const OPEN_BELOW = /\bopen (?:to )?below\b|\bvoid\b/iu;
 const COVERED = /\b(?:porch|portico|veranda|lanai|carport|covered)\b/iu;
 

@@ -9,7 +9,7 @@ import { isUnderRoof } from "../plan/roof.ts";
 import { pointOnWall } from "../plan/walls.ts";
 import { facingUp, upright } from "./faces.ts";
 import type { Face } from "./faces.ts";
-import { isFloorAt, STOREY_HEIGHT } from "./level.ts";
+import { GROUND_HEIGHT, isFloorAt, JUST_BELOW_FLOOR, STOREY_HEIGHT } from "./level.ts";
 import type { Hole, Level } from "./level.ts";
 import type { HouseStair } from "./stairs.ts";
 
@@ -21,6 +21,7 @@ const WINDOW_WELL_FLOOR = 0.7;
 const PROBE = 0.3;
 const KERB = 0.06;
 const SHORTEST_OPENING = 0.3;
+const ALL_BUT_THE_HOUSE = [0, 1, 2];
 
 export function findWells(levels: Level[], stairs: HouseStair[]): Well[] {
   const basement = levels.find(({ base }) => base === -STOREY_HEIGHT);
@@ -51,6 +52,7 @@ export function wellHoles(wells: Well[]): Hole[] {
       corners: cornersOf(box),
       exit: isAreaway ? 1 : null,
       hasRail: isAreaway,
+      walledSides: ALL_BUT_THE_HOUSE,
     }));
 }
 
@@ -59,11 +61,12 @@ export function wellFaces({ box, floor }: Well): Face[] {
   if (!nearLeft || !farLeft || !farRight || !nearRight) {
     return [];
   }
-  const heights = { bottom: floor, top: KERB };
+  const bottom = floor - JUST_BELOW_FLOOR;
+  const heights = { bottom, top: KERB };
   return [
-    facingUp(cornersOf(box), floor),
+    facingUp(cornersOf(box), bottom),
     upright({ start: nearLeft, end: farLeft }, heights),
-    upright({ start: farLeft, end: farRight }, { bottom: floor, top: -KERB }),
+    upright({ start: farLeft, end: farRight }, { bottom, top: GROUND_HEIGHT }),
     upright({ start: farRight, end: nearRight }, heights),
   ];
 }

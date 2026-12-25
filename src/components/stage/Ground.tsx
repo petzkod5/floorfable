@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Color } from "three";
 
 import { sunStrength } from "../../lib/daylight.ts";
+import { GROUND_HEIGHT } from "../../lib/house/level.ts";
 import type { Level } from "../../lib/house/level.ts";
 import type { Spot } from "../../lib/plan/geometry.ts";
 import { sunAt } from "../../lib/sun.ts";
@@ -25,7 +26,6 @@ type GroundProps = {
   entry: EntryRef;
 };
 
-const HEIGHT = -0.03;
 const SUN_SHADOW_HEIGHT = -0.025;
 const CONTACT_SHADOW_HEIGHT = -0.02;
 const DARKEST_SUN_SHADOW = 0.4;
@@ -47,7 +47,7 @@ export function Ground({ level, size, sun, holes, walking, entry }: GroundProps)
   return (
     <>
       <group rotation-x={-Math.PI / 2} scale-y={-1}>
-        <mesh name={holes.length === 0 ? GROUND : ""} position-z={HEIGHT} material={material}>
+        <mesh name={holes.length === 0 ? GROUND : ""} position-z={GROUND_HEIGHT} material={material}>
           <shapeGeometry args={[shapes]} />
         </mesh>
         {shade > 0 && (
