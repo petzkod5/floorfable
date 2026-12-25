@@ -108,13 +108,35 @@ You can also click a room's name on the home from above, or on the compass while
 
 The first time, you start in the largest room of the floor, or on the main floor if you come from **Outside**. A garage only counts if there's no other room. After that you're where you were last. If you change to another floor from above, you start in its largest room again.
 
-You can't paint here, so **Paint** is off. A photo shows what's in the window, at the size of the whole view. Names that don't fit in a small room are left out, but the window always says which room you're in. On a touchscreen a note says that changing furniture needs a computer; that isn't built yet.
+You can't paint here, so **Paint** is off. A photo shows what's in the window, at the size of the whole view. Names that don't fit in a small room are left out, but the window always says which room you're in. On a touchscreen a note says that changing furniture needs a computer.
 
 `src/components/stage/plan` draws the plan and follows the pointer. `src/lib/house/sight.ts` works out the area in view, and `walk` in `src/lib/house/walk-house.ts` moves you, as on a walk.
 
+### Changing the furniture
+
+![Moving an armchair on the plan](docs/plan-furniture.webp)
+
+In **Plan**, with the furniture shown, you can make the home agree with your own.
+
+- **Move:** drag a piece. The window follows.
+- **Turn:** click a piece and press **,** or **.** to turn it by 45 degrees, or drag its round handle to any angle. The keys work while you drag too.
+- **Line up with a wall:** hold **Alt** while you drag. A wall within half a meter takes the piece, with its back to the wall. Nothing else pulls at it.
+- **Remove:** press **Delete**, or the button beside the piece.
+- **Let go:** click an empty place, or press Esc. Esc during a drag puts the piece back.
+
+A piece you hold is green where it can stand and red where it can't. It can't stand in a wall, in another piece, on the stairs, over their opening, or off the floor. Everything else is up to you: doorways, windows, and ways you can't walk any more. Porches, patios and balconies on the plan are floor too, and in an outer door up to half of a piece may stick out. If you let go where it's red, the piece goes back to where it was, and a message says why. In the window, it waits at its last good place. If you put a piece on yourself, you step aside.
+
+A piece can be in a bad place already, for example after a new reading of the plan. It stays there in red until you move or remove it, and you can change everything else meanwhile.
+
+**Put it all back**, below the window, brings back the automatic layout of that floor. It only shows once you've changed something. Each change can be undone.
+
+You need a mouse or a pen for this. A finger on a piece moves you, not the piece.
+
+`src/lib/plan/furniture/arrange.ts` holds the rules: a floor and one edit go in, and a new arrangement or a refusal comes out. `src/lib/house/floor-to-arrange.ts` finds the walls, stairs and floor for it.
+
 ## Undo and redo
 
-One list holds your changes to the paint and the roof, and what a new reading of the plan changed. One coat of paint is one step, and so is one reading, however much it changed: undo **Read this plan again** and the old walls, rooms, furniture and paint are back together. The same goes for a floor you added and for **Build the whole home**.
+One list holds your changes to the paint, the furniture and the roof, and what a new reading of the plan changed. One coat of paint is one step, and so is one piece moved, turned or removed. So is one reading, however much it changed: undo **Read this plan again** and the old walls, rooms, furniture and paint are back together. The same goes for a floor you added and for **Build the whole home**.
 
 A short message above the dock says what was undone, and on which floor if you're on another one. You stay where you are. If you stand where a wall comes back, you move just beside it. If the floor you're on goes away, you see the ground floor. Undo never reads a plan, so it costs nothing, and it doesn't stop a reading that is under way.
 
@@ -154,7 +176,7 @@ Every floor is 2.5 m high with 30 cm between floors, whatever the drawings say. 
 
 ## Furniture
 
-Living rooms, dining rooms, kitchens, bedrooms, bathrooms, laundries and offices get simple furniture at real sizes. Other rooms stay empty. **Furniture** in the dock hides it, and then you can walk where it stood.
+Living rooms, dining rooms, kitchens, bedrooms, bathrooms, laundries and offices get simple furniture at real sizes. Other rooms stay empty. **Furniture** in the dock hides it, and then you can walk where it stood. You can [change it on the plan](#changing-the-furniture).
 
 Fixed rules in the browser place it, so it costs nothing and the same plan always looks the same. Large pieces stand against walls, 80 cm stays clear on both sides of every door and passage, and nothing taller than 1 m stands in front of a window. `src/lib/plan/furniture/ground.ts` checks that every room can still be reached on foot. Whatever doesn't fit is left out, so a small or oddly shaped room may stay nearly empty. These are ordinary pieces for judging space, not products you can buy.
 
@@ -177,7 +199,7 @@ You can keep 50. At 50, a new floor plan is refused before anything is sent to C
 
 A Fable has room for 8 floors. If a document has more, pick up to 8 of them, one at a time.
 
-The furniture is kept as an arrangement (`src/lib/arrangement.ts`): up to 500 pieces, each with its place, its angle and who put it there. A Fable whose furniture nobody has changed keeps none, and the usual rules furnish it each time it opens. The 3D model isn't stored either; it is built again from the plan. Nothing in the app changes the furniture yet.
+The furniture is kept as an arrangement (`src/lib/arrangement.ts`): up to 500 pieces, each with its place, its angle and who put it there. A Fable whose furniture nobody has changed keeps none, and the usual rules furnish it each time it opens. The 3D model isn't stored either; it is built again from the plan.
 
 Everything is kept in one SQLite file, `.data/floorfable.db`, which is created on first use. Set `FLOORFABLE_DATA_DIR` to keep it somewhere else. Back that file up, because it is the only copy; deleting it deletes every account and Fable. If you ran an earlier version of accounts, delete `.data/` once before starting this one.
 

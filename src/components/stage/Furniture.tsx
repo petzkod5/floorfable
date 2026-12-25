@@ -1,20 +1,27 @@
-import { useFrame, useThree } from "@react-three/fiber";
+import { invalidate, useFrame, useThree } from "@react-three/fiber";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import type { Mesh } from "three";
 
 import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { drawnHeight, lowestRise } from "../../lib/plan/rise.ts";
-import { furnitureShape } from "./furniture-models.ts";
+import { furnitureShape, movePiece } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
+import type { PieceMoves } from "./piece-moves.ts";
 import { redrawShadows } from "./redraw-shadows.ts";
 import type { RiseRef } from "./rise.ts";
 
-type FurnitureProps = { pieces: ShownPiece[]; models: FurnitureModels; rise: RiseRef };
+type FurnitureProps = {
+  pieces: ShownPiece[];
+  models: FurnitureModels;
+  rise: RiseRef;
+  floor?: number;
+  moves?: PieceMoves;
+};
 
 export const Furniture = memo<FurnitureProps>(FurnitureView);
 
-function FurnitureView({ pieces, models, rise }: FurnitureProps): ReactNode {
+function FurnitureView({ pieces, models, rise, floor, moves }: FurnitureProps): ReactNode {
   const scene = useThree((state) => state.scene);
   const shape = useMemo(() => furnitureShape(pieces, models), [pieces, models]);
   const mesh = useRef<Mesh>(null);
@@ -25,6 +32,17 @@ function FurnitureView({ pieces, models, rise }: FurnitureProps): ReactNode {
     redrawShadows(scene);
     return () => redrawShadows(scene);
   });
+
+  useEffect(
+    () =>
+      moves?.subscribe((move) => {
+        if (move.floor === floor) {
+          movePiece(shape, { pieces, models }, move);
+          invalidate();
+        }
+      }),
+    [moves, floor, shape, pieces, models],
+  );
 
   useFrame(() => {
     const share = lowestRise(rise.current.seconds);

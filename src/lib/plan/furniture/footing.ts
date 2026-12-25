@@ -1,0 +1,66 @@
+import { cornersOf, distanceToBox, footprint, overlaps } from "../box.ts";
+import type { Box } from "../box.ts";
+import { boundsOf, isInside } from "../geometry.ts";
+import type { Bounds, Spot } from "../geometry.ts";
+import type { Standing } from "./catalog.ts";
+import { edgeAround } from "./edge-around.ts";
+
+export type Patch = { corners: Spot[]; bounds: Bounds };
+export type Ground = { floors: Patch[]; fringes: Patch[]; holes: Patch[]; voids: Patch[] };
+export type Footing = Ground & { walls: Box[]; stairs: Box[]; stairOpenings: Box[] };
+export type BadFooting = "wall" | "stairs" | "stair-opening" | "no-floor";
+
+const MAY_OVERLAP_BY = 0.02;
+
+export function patchOf(corners: Spot[]): Patch {
+  return { corners, bounds: boundsOf(corners) };
+}
+
+export function spaceTakenBy(piece: Standing): Box {
+  const box = footprint(piece);
+  return { ...box, width: withoutEdges(box.width), depth: withoutEdges(box.depth) };
+}
+
+export function badFootingOf(space: Box, { walls, stairs, stairOpenings, ...ground }: Footing): BadFooting | null {
+  const isOver = (box: Box): boolean => overlaps(space, box);
+  if (walls.some((box) => isOver(box))) {
+    return "wall";
+  }
+  if (stairs.some((box) => isOver(box))) {
+    return "stairs";
+  }
+  if (stairOpenings.some((box) => isOver(box))) {
+    return "stair-opening";
+  }
+  return isOnGround(space, ground) ? null : "no-floor";
+}
+
+function withoutEdges(side: number): number {
+  return Math.max(side - MAY_OVERLAP_BY * 2, side / 2);
+}
+
+function isOnGround(space: Box, ground: Ground): boolean {
+  const { floors, fringes, holes, voids } = groundNear(space, ground);
+  const isFloor = (spot: Spot): boolean => isIn(spot, floors) && !isIn(spot, holes) && !isIn(spot, voids);
+  const isReachable = (spot: Spot): boolean => isFloor(spot) || (isIn(spot, fringes) && !isIn(spot, voids));
+  const cornersBelow = [...holes, ...voids]
+    .flatMap(({ corners }) => corners)
+    .filter((corner) => distanceToBox(corner, space) === 0);
+  return isFloor(space.at) && [...edgeAround(space, 0), ...cornersBelow].every((spot) => isReachable(spot));
+}
+
+function groundNear(space: Box, { floors, fringes, holes, voids }: Ground): Ground {
+  const bounds = boundsOf(cornersOf(space));
+  const near = (patches: Patch[]): Patch[] => patches.filter((patch) => meet(patch.bounds, bounds));
+  return { floors: near(floors), fringes: near(fringes), holes: near(holes), voids: near(voids) };
+}
+
+function isIn(spot: Spot, patches: Patch[]): boolean {
+  return patches.some(({ corners }) => isInside(spot, corners));
+}
+
+function meet(first: Bounds, second: Bounds): boolean {
+  return (
+    first.left <= second.right && second.left <= first.right && first.top <= second.bottom && second.top <= first.bottom
+  );
+}

@@ -1,0 +1,176 @@
+.stage {
+  --good: #4fd58a;
+  --refused: #ff5f5f;
+}
+
+.plan-board:focus-visible {
+  outline: none;
+}
+
+:is(.plan-walls, .plan-paint, .plan-glass, .plan-swing) {
+  pointer-events: none;
+}
+
+.plan-piece[data-piece] {
+  cursor: grab;
+}
+
+.plan-piece[data-piece]:hover {
+  stroke: var(--ink);
+}
+
+.plan-piece.misplaced {
+  fill: rgb(255 95 95 / 0.32);
+  stroke: var(--refused);
+}
+
+.plan-piece[data-lifted] {
+  opacity: 0.35;
+}
+
+.plan-held > g {
+  --held: var(--accent);
+}
+
+.plan-held [data-verdict="good"] {
+  --held: var(--good);
+}
+
+.plan-held [data-verdict="refused"] {
+  --held: var(--refused);
+}
+
+.plan-held .plan-piece {
+  display: none;
+}
+
+.plan-held [data-verdict]:not([data-verdict=""]) .plan-piece {
+  display: inline;
+}
+
+.plan-held > g > :is(rect, line, circle) {
+  vector-effect: non-scaling-stroke;
+}
+
+.plan-held > g > rect {
+  fill: none;
+  stroke: var(--held);
+  stroke-linejoin: round;
+  stroke-width: 2.5px;
+}
+
+.plan-held > [data-verdict]:not([data-verdict=""]) > rect {
+  fill: color-mix(in srgb, var(--held) 40%, transparent);
+}
+
+.plan-held > g > line {
+  stroke: var(--held);
+  stroke-width: 2.5px;
+}
+
+.plan-held > g > circle {
+  fill: var(--held);
+  stroke: var(--graphite-deep);
+  stroke-width: 2px;
+}
+
+.plan-held > g > .plan-turn {
+  fill: transparent;
+  stroke: none;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.plan-board:active :is(.plan-piece[data-piece], .plan-turn) {
+  cursor: grabbing;
+}
+
+.plan-board > .plan-tools {
+  inset: 0 auto auto 0;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--glass);
+  box-shadow: var(--lift);
+  cursor: default;
+  backdrop-filter: blur(24px) saturate(1.3);
+}
+
+.plan-tools[data-away] {
+  visibility: hidden;
+}
+
+.plan-tools button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+  transition: background-color 0.15s;
+}
+
+.plan-board .plan-tools svg {
+  width: 19px;
+  height: 19px;
+}
+
+.plan-tools button:hover {
+  background: var(--fill-strong);
+}
+
+.plan-tools .tip {
+  bottom: calc(100% + 9px);
+  left: 50%;
+  translate: -50%;
+}
+
+.plan-tools button:is(:hover, :focus-visible) .tip {
+  opacity: 1;
+}
+
+.put-back {
+  position: absolute;
+  top: calc(var(--window-top) + var(--window-width) * 0.625 + 8px);
+  right: var(--window-right);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.put-back:hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+
+@media (pointer: coarse) {
+  .put-back {
+    display: none;
+  }
+
+  .plan-piece[data-piece] {
+    cursor: inherit;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-tools button,
+  .put-back {
+    transition: none;
+  }
+}

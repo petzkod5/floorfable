@@ -32,14 +32,20 @@ export function placeStair(leg: Leg, level: Level, above?: Level): HouseStair {
   };
 }
 
-export function stairwell({ ramps, top }: HouseStair): Hole[] {
+export function stairwell(stair: HouseStair): Hole[] {
+  const boxes = stairOpening(stair);
+  return boxes.map((box, index) => ({
+    corners: cornersOf(box),
+    exit: index === boxes.length - 1 ? 1 : null,
+    hasRail: true,
+  }));
+}
+
+export function stairOpening({ ramps, top }: HouseStair): Box[] {
   const lowest = top - HEADROOM;
-  const needsRoom = ramps.filter(({ high }) => high > lowest);
-  return needsRoom.map(({ box, low, high }, index) => {
-    const from = high > low ? Math.max(0, (lowest - low) / (high - low)) : 0;
-    const isLast = index === needsRoom.length - 1;
-    return { corners: cornersOf(partOf(box, from, 1)), exit: isLast ? 1 : null, hasRail: true };
-  });
+  return ramps
+    .filter(({ high }) => high > lowest)
+    .map(({ box, low, high }) => partOf(box, high > low ? Math.max(0, (lowest - low) / (high - low)) : 0, 1));
 }
 
 export function clearOfStairs(stairs: HouseStair[], base: number): Box[] {

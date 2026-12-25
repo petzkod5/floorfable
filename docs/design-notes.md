@@ -403,6 +403,22 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The camera from above isn't kept.** A home seen from too close or from behind is a poor start, and one drag brings a view back.
 - **Any reply that a Fable is gone deletes its view** (`requestOne` in `fables-api.ts`), so it doesn't matter where it was deleted. Views of Fables that this browser never asks for again go once there are more than 100.
 
+## Changing the furniture
+
+- **The first change copies the furniture on show** (`floor-to-arrange.ts`), because the rules might place the rest differently around the changed piece. The copy goes back into the floor's own coordinates, which don't change when a floor below it is added.
+- **Only the piece that is changed is checked.** Otherwise one piece in a bad place, as after a new reading, would stop all other changes. It has to end in a good place, so it can't go from one bad place to another, and turning it where it is only works if that makes it fit.
+- **Pieces may overlap by 2 cm** (`footing.ts`). Kitchen rows stand flush, and rounding must not turn them red.
+- **The middle of a piece has to be on the floor or inside a wall's gap** (`footing.ts`). The rest may reach out through an outer door by up to a meter, over the garden or a window well, whatever the thickness of the wall. So a doorway always takes a piece, but nothing stands mostly outside where there's no floor. Nothing ever reaches over a room that is open to below.
+- **A little floor lies along both sides of every wall and around every room** (`floor-to-arrange.ts`). Rooms may be traced along the faces of their walls or their middles, which leaves gaps that aren't there in the home.
+- **What the rules make is kept for as long as the walls are** (`furnish-house.ts`), so another floor isn't furnished again after each change and putting it all back is instant.
+- **A change of furniture keeps the house and replaces one floor of it** (`rearrange` in `house.ts`). The materials hang on the kinds of rooms and not on the floors, or every change would paint all textures again.
+- **During a drag React does nothing** (`take-hold.ts`). The marks on the plan are moved directly, and the 3D view overwrites the corners of that one piece in the shape that holds all furniture (`movePiece` in `furniture-models.ts`). The shape is made again when you let go, and the shadows with it.
+- **A turn that doesn't fit waits for 0.9 seconds before it goes back.** Most furniture stands against a wall, where 45 degrees never fits but 90 often does. So the piece shows red and the next press turns it on from there. Turns that fit count at once, each as its own step. A drag that starts meanwhile takes the turn along.
+- **Walls let the pointer through on the plan,** so a piece that ended up in a wall can still be taken out.
+- **A finger never changes furniture, a mouse and a pen always can,** whatever the device. A finger needs the pieces as floor to move the person, and would cover a small piece.
+- **A click beside a chosen piece only lets it go.** It doesn't move you as well, or you'd lose your place each time.
+- **You step aside within the room you're in** if there is space (`stay-or-step-aside.ts`). The nearest free spot is often on the other side of the wall.
+
 ## Lighting effects
 
 - **`Effects` takes over the film curve and smooth edges from the renderer,** which is why the canvas is flat and has no antialiasing or depth of its own.

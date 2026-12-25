@@ -1,11 +1,14 @@
 import type { Arrangement } from "../../lib/arrangement.ts";
 import { MAX_FLOORS } from "../../lib/fable.ts";
-import { buildHouse, changeRoofs } from "../../lib/house/house.ts";
+import { floorToArrange } from "../../lib/house/floor-to-arrange.ts";
+import { buildHouse, changeRoofs, rearrange } from "../../lib/house/house.ts";
 import type { House } from "../../lib/house/house.ts";
 import { USUAL_ROOF } from "../../lib/house/roof-plan.ts";
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
+import { arrange } from "../../lib/plan/furniture/arrange.ts";
+import type { FurnitureEdit } from "../../lib/plan/furniture/arrange.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import type { Coat } from "../../lib/plan/paint/coats.ts";
 import type { RawPlan } from "../../lib/plan/schema.ts";
@@ -90,10 +93,24 @@ export function withRoof(home: Home, roof: RoofPlan): Home {
   return isSame ? home : withContent(home, { ...home, roof });
 }
 
+export function withFurniture(home: Home, storey: number, edit: FurnitureEdit): Home {
+  const index = home.floors.findIndex((floor) => floor.storey === storey);
+  const floor = home.floors[index];
+  const level = home.house.levels[index];
+  const arranged = level && arrange(floorToArrange(home.house, level), edit);
+  if (!floor || !arranged || arranged.refusal || arranged.arrangement === floor.arrangement) {
+    return home;
+  }
+  return withContent(home, {
+    ...home,
+    floors: home.floors.with(index, { ...floor, arrangement: arranged.arrangement }),
+  });
+}
+
 export function withContent(home: Home, { floors, roof, paint }: HomeContent): Home {
-  if (haveSameFloors(home, { floors })) {
-    const house = roof === home.roof ? home.house : changeRoofs(home.house, roof);
-    return { ...home, roof, paint, house };
+  if (haveSamePlans(home, { floors })) {
+    const house = haveSameFloors(home, { floors }) ? home.house : rearrange(home.house, floors);
+    return { ...home, floors, roof, paint, house: roof === home.roof ? house : changeRoofs(house, roof) };
   }
   const next = makeHome({ ...home, floors, roof, paint });
   return { ...next, shown: home.shown === null ? null : findFloorLike(next, shownFloor(home)) };
@@ -102,6 +119,15 @@ export function withContent(home: Home, { floors, roof, paint }: HomeContent): H
 export function haveSameFloors(first: Pick<Home, "floors">, second: Pick<Home, "floors">): boolean {
   return (
     first.floors.length === second.floors.length && first.floors.every((floor, index) => floor === second.floors[index])
+  );
+}
+
+function haveSamePlans(first: Pick<Home, "floors">, second: Pick<Home, "floors">): boolean {
+  return (
+    first.floors.length === second.floors.length &&
+    first.floors.every(
+      ({ plan, src }, index) => plan === second.floors[index]?.plan && src === second.floors[index].src,
+    )
   );
 }
 
