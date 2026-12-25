@@ -4,6 +4,7 @@ import { min, screenUV, texture, uniform } from "three/tsl";
 import type { WebGPURenderer } from "three/webgpu";
 
 import { ratioWhileMoving } from "../../../lib/pixel-budget.ts";
+import { filmed, onScreen } from "./film-color.ts";
 import { FinishedPicture } from "./finished-picture.ts";
 import { createSmoothTarget } from "./light-target.ts";
 
@@ -21,7 +22,7 @@ export class PlainPicture {
     this.renderer = renderer;
     this.target = createSmoothTarget({ type: HalfFloatType });
     const light = texture(this.target.texture, min(screenUV.mul(this.corner), this.edge)).rgb;
-    this.finish = new FinishedPicture(renderer, light);
+    this.finish = new FinishedPicture(renderer, onScreen(filmed(light)));
   }
 
   draw(scene: Scene, camera: PerspectiveCamera, step: number): void {

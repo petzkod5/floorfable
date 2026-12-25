@@ -6,6 +6,7 @@ import type { Node, WebGPURenderer } from "three/webgpu";
 import type { OcclusionLevel } from "../../../lib/quality.ts";
 import { CornerShade } from "./corner-shade.ts";
 import type { Shade } from "./corner-shade.ts";
+import { filmed, onScreen } from "./film-color.ts";
 import { FinishedPicture } from "./finished-picture.ts";
 import { HomeFocus } from "./home-focus.ts";
 import { aimLens, createLens } from "./lens.ts";
@@ -13,7 +14,7 @@ import { createSmoothTargetWithDepth } from "./light-target.ts";
 import { WindowGlow } from "./window-glow.ts";
 
 export type Looks = { isHigh: boolean; occlusion: OcclusionLevel };
-type Shot = { scene: Scene; camera: PerspectiveCamera; ratio: number; focusReach: number | null };
+export type Shot = { scene: Scene; camera: PerspectiveCamera; ratio: number; focusReach: number | null };
 
 const SHADES: Record<OcclusionLevel, Shade | null> = {
   off: null,
@@ -22,6 +23,7 @@ const SHADES: Record<OcclusionLevel, Shade | null> = {
 };
 
 export class LivePicture {
+  readonly light: Node<"vec3">;
   private readonly renderer: WebGPURenderer;
   private readonly view = new Vector2();
   private readonly target;
@@ -40,19 +42,24 @@ export class LivePicture {
     this.corners = shade && new CornerShade(this.lens, shade);
     this.focus = isHigh ? new HomeFocus(this.lens) : null;
     this.glow = isHigh ? new WindowGlow(this.lens, texture(target.texture)) : null;
-    this.finish = new FinishedPicture(renderer, this.gatherLight());
+    this.light = this.gatherLight();
+    this.finish = new FinishedPicture(renderer, onScreen(filmed(this.light)));
   }
 
-  draw({ scene, camera, ratio, focusReach }: Shot): void {
+  draw(shot: Shot): void {
+    this.drawLight(shot);
+    this.finish.draw();
+  }
+
+  drawLight({ scene, camera, ratio, focusReach }: Shot, sample = 0): void {
     const { renderer, corners, focus, glow } = this;
     this.fitTo(ratio);
     aimLens(this.lens, camera);
     renderer.setRenderTarget(this.target);
     renderer.render(scene, camera);
-    corners?.draw(renderer);
+    corners?.draw(renderer, sample);
     focus?.draw(renderer, camera, focusReach);
     glow?.draw(renderer);
-    this.finish.draw();
   }
 
   dispose(): void {
