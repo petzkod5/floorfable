@@ -103,6 +103,8 @@ async function refuseProfile({ id, email, emailVerified }: Profile, action: Acti
   return answer === "yes" ? null : answer;
 }
 
-async function sendPasswordLink({ api, user, headers }: Recipient): Promise<void> {
+async function sendPasswordLink({ api, user, headers: received }: Recipient): Promise<void> {
+  const headers = new Headers(received);
+  headers.delete("cookie");
   await api.requestPasswordReset({ body: { email: user.email, redirectTo: "/reset-password" }, headers });
 }

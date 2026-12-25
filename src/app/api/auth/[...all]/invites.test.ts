@@ -116,7 +116,7 @@ describe("an invite", () => {
     await expect(confirmed("late")).resolves.toStrictEqual([]);
   });
 
-  it("isn't lost when a stranger signs up with the same address, before and after, and then with another", async () => {
+  it("isn't lost to a stranger who signs up with the same address, or whose own link is opened with it", async () => {
     const stranger = await invite("stranger@example.com");
     const owner = await invite("owner@example.com");
     await signUp({ email: "owner@example.com", cookie: stranger });
@@ -126,7 +126,10 @@ describe("an invite", () => {
     vi.mocked(sendEmail).mockClear();
     await signUp({ email: "owner@example.com", cookie: stranger });
     await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
-    await signUp({ email: "stranger@example.com", cookie: stranger });
+    const strangers = await signUpWith(stranger, "stranger@example.com");
+    await open({ link: strangers.link, cookie: owner });
+    await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
+    await open(strangers);
     const chosen = await callAuth("/reset-password", { token, newPassword: "set from the mailbox" });
 
     expect(chosen.status).toBe(200);
