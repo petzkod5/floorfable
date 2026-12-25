@@ -84,7 +84,8 @@ export function usePlanKeys(board: RefObject<HTMLElement | null>, plan: PlanKeys
 
 function stopAfter(event: KeyboardEvent, { hand, person, tour }: PlanKeys): string | null | undefined {
   const { piece } = partUnder(event);
-  if (hand.isAdding || (piece === undefined && event.target !== person.current)) {
+  const isOnFloor = event.target === person.current || event.target === event.currentTarget;
+  if (hand.isAdding || (piece === undefined && !isOnFloor)) {
     return undefined;
   }
   const stops = [null, ...tour()];

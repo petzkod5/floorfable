@@ -38,7 +38,7 @@ export function PlanBoard(props: PlanBoardProps): ReactNode {
   const bounds = useMemo(() => boundsAround(level.placed, climbs), [level, climbs]);
   const scale = useMemo(() => room && fitBeside(room.board, room.view, bounds), [room, bounds]);
   return (
-    <div ref={board} className={arranging?.coming ? "plan-board adding" : "plan-board"}>
+    <div ref={board} className={arranging?.coming ? "plan-board adding" : "plan-board"} tabIndex={-1}>
       {room && scale && (
         <PlanMarks
           onPlan={props}

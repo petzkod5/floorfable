@@ -256,7 +256,7 @@
   pointer-events: none;
 }
 
-:is(.person, .plan-piece, .plan-stairs):focus-visible {
+:is(.plan-board, .person, .plan-piece, .plan-stairs):focus-visible {
   outline: none;
 }
 
