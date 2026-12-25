@@ -110,6 +110,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **A step that ends over a drop is refused** (`standAt`), which does the work of railings. The railings themselves are only drawn.
 - **Upper floors and the roof stay hidden during the flight in,** because it comes down through where they'd be. They appear at the door, with the camera already looking inside.
 - **The ground lies inside the floor of the main storey,** 3 cm below its surface. That's why it hides no basement and needs holes only for stairs and window wells.
+- **Nothing may lie at exactly the height of a floor,** or the two flicker through each other as you move. The tops of the walls below stop 6 mm short (`blockUnderFloor`), while their sides go all the way up, so no line shows between storeys outside. A well's concrete replaces the white edge of the floor beside it (`walledSides`) for the same reason.
 - **An unseen sheet under the ground keeps the sun out of the basement.** The ground itself doesn't cast shadows, because it would shade itself in stripes.
 - **The ground isn't faded in photos of a home with a basement.** The faded ground is one round sheet, which would close the stairwell.
 
