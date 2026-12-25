@@ -40,7 +40,7 @@ export function Scene({ scene }: { scene: SceneProps }): ReactNode {
       <IndoorLight scene={scene} home={home} />
       <Viewer scene={scene} rise={rise} lift={lift} />
       <MotionWatch motion={motion} rise={rise} />
-      <Effects motion={motion} rise={rise} walking={walking} reach={reach} />
+      <Effects motion={motion} rise={rise} entry={entry} walking={walking} reach={reach} />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { HalfFloatType, RenderTarget, Vector2 } from "three";
-import { all, clamp, float, Fn as shader, mix, select, texture, uniform, uv, vec2, vec4 } from "three/tsl";
+import { all, clamp, float, Fn as shader, max, mix, select, texture, uniform, uv, vec2, vec4 } from "three/tsl";
 import type { Node, TextureNode, UniformNode, WebGPURenderer } from "three/webgpu";
 
 import { itemAt } from "../../../lib/item-at.ts";
@@ -11,6 +11,7 @@ type Step = { step: PictureStep; into: RenderTarget; from: RenderTarget; dot: Un
 
 const LEVELS = 7;
 const SPREAD = 0.85;
+const CALM = 0.25;
 const INNER = 0.125;
 const OUTER = 0.05556;
 const SMALLER: Tap[] = [
@@ -30,7 +31,9 @@ export class SoftBlur {
     this.larger = Array.from({ length: LEVELS - 1 }, createLightPicture);
     this.picture = itemAt(this.larger, 0);
     this.steps = [
-      ...this.smaller.map((into, level) => shrink(itemAt([sharp, ...this.smaller], level), into)),
+      ...this.smaller.map((into, level) =>
+        level === 0 ? shrinkSteadily(sharp, into) : shrink(itemAt(this.smaller, level - 1), into),
+      ),
       ...this.larger
         .map((into, level) => {
           const from = itemAt([...this.larger, itemAt(this.smaller, LEVELS - 1)], level + 1);
@@ -75,6 +78,28 @@ function shrink(from: RenderTarget, into: RenderTarget): Step {
   return { step: new PictureStep(color), into, from, dot: input.dot };
 }
 
+function shrinkSteadily(from: RenderTarget, into: RenderTarget): Step {
+  const input = inputFrom(from);
+  const color = shader(() => {
+    const sum = vec4(0).toVar();
+    const total = float(0).toVar();
+    for (const { x, y, share } of SMALLER) {
+      const at = spotOf(input, { x, y });
+      const seen = input.picture
+        .sample(at)
+        .mul(select(isInside(at), float(1), float(0)))
+        .toVar();
+      const weight = float(share)
+        .div(max(seen.r, seen.g, seen.b).mul(CALM).add(1))
+        .toVar();
+      sum.addAssign(seen.mul(weight));
+      total.addAssign(weight);
+    }
+    return sum.div(total);
+  })();
+  return { step: new PictureStep(color), into, from, dot: input.dot };
+}
+
 function grow({ from, into, detail }: { from: RenderTarget; into: RenderTarget; detail: RenderTarget }): Step {
   const input = inputFrom(from);
   const color = shader(() =>
@@ -91,15 +116,19 @@ function inputFrom({ texture: picture }: RenderTarget): Input {
   return { picture: texture(picture), dot: uniform(new Vector2()) };
 }
 
-function blend({ picture, dot }: Input, taps: Tap[], shown: (at: Node<"vec2">) => Node<"float">): Node<"vec4"> {
+function blend(input: Input, taps: Tap[], shown: (at: Node<"vec2">) => Node<"float">): Node<"vec4"> {
   const sum = vec4(0).toVar();
   for (const { x, y, share } of taps) {
-    const at = uv()
-      .add(dot.mul(vec2(x, y)))
-      .toVar();
-    sum.addAssign(picture.sample(at).mul(shown(at).mul(share)));
+    const at = spotOf(input, { x, y });
+    sum.addAssign(input.picture.sample(at).mul(shown(at).mul(share)));
   }
   return sum;
+}
+
+function spotOf({ dot }: Input, { x, y }: { x: number; y: number }): Node<"vec2"> {
+  return uv()
+    .add(dot.mul(vec2(x, y)))
+    .toVar();
 }
 
 function grid(steps: number[]): { x: number; y: number }[] {

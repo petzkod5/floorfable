@@ -60,7 +60,7 @@ export function besidePoint(chart: Chart, at: Triple, sideways: number, upwards:
   return along(along(at, across, aside), up, above);
 }
 
-function offTheEdge(index: number, count: number, step: number): number {
+export function offTheEdge(index: number, count: number, step: number): number {
   return count > 1 ? clamp(index * step, OFF_THE_EDGE, (count - 1) * step - OFF_THE_EDGE) : 0;
 }
 

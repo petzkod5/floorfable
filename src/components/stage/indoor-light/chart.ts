@@ -10,6 +10,8 @@ export const surfaceSchema = z.object({
   isAlwaysLit: z.boolean(),
 });
 
+export const lampSchema = z.object({ at: triple, radius: z.number().positive(), strength: z.number().positive() });
+
 export const chartSchema = z.object({
   start: triple,
   across: triple,
@@ -25,6 +27,7 @@ export const chartSchema = z.object({
 
 export type Triple = z.infer<typeof triple>;
 export type Surface = z.infer<typeof surfaceSchema>;
+export type PlacedLamp = z.infer<typeof lampSchema>;
 export type Chart = z.infer<typeof chartSchema>;
 
 export const ATLAS_SIZE = 256;

@@ -3,13 +3,13 @@ import type { Object3D, Scene } from "three";
 import { CEILING_GLOW } from "../photo/indoors.ts";
 import { totalFromAbove } from "../photo/photo-light.ts";
 import type { SceneProps } from "../scene-props.ts";
-import type { Chart } from "./chart.ts";
+import type { Chart, Triple } from "./chart.ts";
 import { daylightNow, skyColors } from "./daylight-now.ts";
 import { LightWorkers } from "./light-workers.ts";
 import type { Light } from "./messages.ts";
 import type { Patch } from "./patches.ts";
 import { PatientFrames } from "./patient-frames.ts";
-import { ShownLight } from "./shown-light.ts";
+import { showLampSheet, ShownLight } from "./shown-light.ts";
 import { colorsOf, glowsOf, pointToAtlas, surveyHome } from "./survey-home.ts";
 import type { Survey } from "./survey-home.ts";
 
@@ -23,6 +23,7 @@ export class LightKeeper {
   private shownIn: Survey | null = null;
   private isWaiting = false;
   private day = "";
+  private lamps: Triple = [0, 0, 0];
   private seen: Shown | null = null;
 
   constructor(draw: () => void) {
@@ -69,25 +70,27 @@ export class LightKeeper {
     if (!this.measured || this.isWaiting) {
       return;
     }
-    const { name, ambient, sun } = daylightNow(scene);
+    const { name, ambient, sun, lamps } = daylightNow(scene);
     if (name === this.day) {
       return;
     }
     const { survey, workers, colors } = this.measured;
     const glows = glowsOf(survey, totalFromAbove(ambient).multiplyScalar(CEILING_GLOW));
     this.day = name;
+    this.lamps = lamps;
     this.frames.noteChange();
     this.isWaiting = true;
-    workers.ask({ kind: "day", sky: skyColors(ambient), sun, colors, glows });
+    workers.ask({ kind: "day", sky: skyColors(ambient), sun, lamps, colors, glows });
   }
 
-  private receive(survey: Survey, { light, charts }: Light): void {
+  private receive(survey: Survey, { light, home }: Light): void {
     this.isWaiting = false;
-    if (charts) {
-      survey.charts = charts;
+    if (home) {
+      survey.charts = home.charts;
+      showLampSheet(home.lampSheet);
       this.settleIn(survey);
     }
-    this.shown.fadeTo(light);
+    this.shown.fadeTo(light, this.lamps);
     this.frames.ask();
   }
 

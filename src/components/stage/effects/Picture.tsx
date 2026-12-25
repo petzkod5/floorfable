@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { ratioWhileMoving } from "../../../lib/pixel-budget.ts";
 import { asWebGpu } from "../create-renderer.ts";
+import type { EntryRef } from "../entry.ts";
 import type { MotionRef } from "../motion.ts";
 import { isDrawnPlainly, stepInUse } from "../pace-in-use.ts";
 import { asPerspective } from "../perspective.ts";
@@ -12,11 +13,18 @@ import type { Looks } from "./live-picture.ts";
 import { PlainPicture } from "./plain-picture.ts";
 import { useSteadyPicture } from "./use-steady-picture.ts";
 
-type PictureProps = { motion: MotionRef; looks: Looks; focusReach: number | null; hasSoft: boolean };
+type PictureProps = {
+  motion: MotionRef;
+  entry: EntryRef;
+  walking: boolean;
+  looks: Looks;
+  focusReach: number | null;
+  hasSoft: boolean;
+};
 
 const INSTEAD_OF_FIBER = 1;
 
-export function Picture({ motion, looks, focusReach, hasSoft }: PictureProps): ReactNode {
+export function Picture({ motion, entry, walking, looks, focusReach, hasSoft }: PictureProps): ReactNode {
   const sharp = useLivePicture(looks);
   const soft = useLivePicture(looks);
   const plain = usePlainPicture();
@@ -26,13 +34,14 @@ export function Picture({ motion, looks, focusReach, hasSoft }: PictureProps): R
     steady.stop();
     const { scene, size, gl } = state;
     const camera = asPerspective(state.camera);
+    const openSky = walking ? entry.current.progress : 0;
     const sharpest = gl.getPixelRatio();
     if (isDrawnPlainly(motion)) {
       plain.draw(scene, camera, stepInUse());
     } else if (hasSoft && motion.current.isMoving) {
-      soft.draw({ scene, camera, focusReach, ratio: ratioWhileMoving(size, sharpest) });
+      soft.draw({ scene, camera, focusReach, openSky, ratio: ratioWhileMoving(size, sharpest) });
     } else {
-      const shot = { scene, camera, focusReach, ratio: sharpest };
+      const shot = { scene, camera, focusReach, openSky, ratio: sharpest };
       sharp.draw(shot);
       if (!motion.current.isMoving) {
         steady.sharpen(shot);

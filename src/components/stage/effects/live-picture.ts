@@ -12,11 +12,17 @@ import { filmed, onScreen } from "./film-color.ts";
 import { FinishedPicture } from "./finished-picture.ts";
 import { HomeFocus } from "./home-focus.ts";
 import { aimLens, createLens } from "./lens.ts";
+import { LightGlow } from "./light-glow.ts";
 import { createSmoothTargetWithDepth } from "./light-target.ts";
-import { WindowGlow } from "./window-glow.ts";
 
 export type Looks = { isHigh: boolean; occlusion: OcclusionLevel };
-export type Shot = { scene: Scene; camera: PerspectiveCamera; ratio: number; focusReach: number | null };
+export type Shot = {
+  scene: Scene;
+  camera: PerspectiveCamera;
+  ratio: number;
+  focusReach: number | null;
+  openSky: number;
+};
 
 const SHADES: Record<OcclusionLevel, Shade | null> = {
   off: null,
@@ -32,7 +38,7 @@ export class LivePicture {
   private readonly lens;
   private readonly corners: CornerShade | null;
   private readonly focus: HomeFocus | null;
-  private readonly glow: WindowGlow | null;
+  private readonly glow: LightGlow | null;
   private readonly finish: FinishedPicture;
 
   constructor(renderer: WebGPURenderer, { isHigh, occlusion }: Looks) {
@@ -43,7 +49,7 @@ export class LivePicture {
     const shade = SHADES[occlusion];
     this.corners = shade && new CornerShade(this.lens, shade);
     this.focus = isHigh ? new HomeFocus(this.lens) : null;
-    this.glow = isHigh ? new WindowGlow(this.lens, texture(target.texture)) : null;
+    this.glow = isHigh ? new LightGlow(this.lens, texture(target.texture)) : null;
     this.light = this.gatherLight();
     this.finish = new FinishedPicture(renderer, onScreen(filmed(this.light)));
   }
@@ -53,7 +59,7 @@ export class LivePicture {
     this.finish.draw();
   }
 
-  drawLight({ scene, camera, ratio, focusReach }: Shot, sample = 0): void {
+  drawLight({ scene, camera, ratio, focusReach, openSky }: Shot, sample = 0): void {
     const { renderer, corners, focus, glow } = this;
     this.fitTo(ratio);
     aimLens(this.lens, camera);
@@ -63,7 +69,7 @@ export class LivePicture {
     renderer.render(scene, camera);
     corners?.draw(renderer, sample);
     focus?.draw(renderer, camera, focusReach);
-    glow?.draw(renderer);
+    glow?.draw(renderer, openSky);
   }
 
   dispose(): void {
@@ -78,7 +84,7 @@ export class LivePicture {
     const plain = picture.sample(screenUV).rgb;
     const shaded = corners ? plain.mul(corners.light()) : plain;
     const focused = focus ? focus.blur(shaded, picture) : shaded;
-    return glow ? focused.add(glow.light) : focused;
+    return glow ? glow.over(focused) : focused;
   }
 
   private fitTo(ratio: number): void {

@@ -1,19 +1,22 @@
 import { Color, Vector3 } from "three";
 import type { DirectionalLight, Scene } from "three";
 
+import { LAMP_COLOR, lampLight } from "../lamps.ts";
 import { isSun, lightFrom, readAmbient } from "../photo/photo-light.ts";
 import type { Ambient } from "../photo/photo-light.ts";
 import { SKY_AROUND, SKY_PARTS, SKY_UPWARD } from "./chart.ts";
+import type { Triple } from "./chart.ts";
 import type { Sun } from "./light-solver.ts";
 
-export type Daylight = { name: string; ambient: Ambient; sun: Sun };
+export type Daylight = { name: string; ambient: Ambient; sun: Sun; lamps: Triple };
 
 const NO_SUN: Sun = { toward: [0, 1, 0], color: [0, 0, 0] };
 
 export function daylightNow(scene: Scene): Daylight {
   const ambient = readAmbient(scene);
   const sun = findSun(scene);
-  return { name: nameOf(ambient, sun), ambient, sun };
+  const { r: red, g: green, b: blue } = LAMP_COLOR.clone().multiplyScalar(lampLight.value);
+  return { name: `${nameOf(ambient, sun)} ${lampLight.value.toFixed(3)}`, ambient, sun, lamps: [red, green, blue] };
 }
 
 function nameOf({ above, below, glows }: Ambient, { toward, color }: Sun): string {

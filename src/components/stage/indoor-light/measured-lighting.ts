@@ -1,9 +1,9 @@
 import { Light } from "three";
-import { attribute, float, luminance, max, min, varying, vec4 } from "three/tsl";
+import { attribute, float, luminance, max, min, mix, varying, vec3, vec4 } from "three/tsl";
 import { AnalyticLightNode, PhysicalLightingModel } from "three/webgpu";
 import type { Node, NodeBuilder } from "three/webgpu";
 
-import { evenShare, lightAtlas, measuredShare, readsAtlas } from "./light-atlas.ts";
+import { evenShare, lampAtlas, lampColor, lightAtlas, measuredShare, readsAtlas } from "./light-atlas.ts";
 import { LIGHT_SPOT } from "./patches.ts";
 
 type DirectInput = Parameters<PhysicalLightingModel["direct"]>[0];
@@ -39,9 +39,9 @@ export class MeasuredLighting extends PhysicalLightingModel {
 
 function lightHere({ geometry }: NodeBuilder): LightHere {
   const spot = varying(attribute<"vec2">(LIGHT_SPOT, "vec2"));
-  const measured = geometry.hasAttribute(LIGHT_SPOT)
-    ? lightAtlas.node.sample(spot).mul(measuredShare).toVar()
-    : vec4(0);
+  const hasSpot = geometry.hasAttribute(LIGHT_SPOT);
+  const lamps = hasSpot ? lampColor.mul(lampAtlas.node.sample(spot).r).toVar() : vec3(0);
+  const measured = hasSpot ? lightAtlas.node.sample(spot).add(vec4(lamps, 0)).mul(measuredShare).toVar() : vec4(0);
   return { measured, even: float(1).sub(measured.a).mul(evenShare).toVar() };
 }
 
@@ -50,7 +50,9 @@ function swapLight({ irradiance, iblIrradiance, radiance }: IndirectLight, { mea
   const sheen = min(luminance(measured.rgb).div(usual), BRIGHTEST_SHEEN).toVar();
   irradiance.assign(irradiance.mul(even).add(measured.rgb));
   iblIrradiance.mulAssign(even);
-  radiance.mulAssign(even.add(sheen));
+  const roomTint = measured.rgb.div(max(luminance(measured.rgb), DARKEST));
+  const fromRoom = roomTint.mul(luminance(radiance));
+  radiance.assign(mix(radiance, fromRoom, min(lampColor.r, 1).mul(measured.a)).mul(even.add(sheen)));
 }
 
 function castsShadow(node: Node): boolean {

@@ -18,7 +18,7 @@ export class LightWorkers {
         if (answer.kind === "light") {
           onLight(answer);
         } else {
-          give(this.solver, answer, [answer.seen.buffer]);
+          give(this.solver, answer, [answer.seen.buffer, answer.lamplit.buffer, answer.lampSheet.buffer]);
           worker.terminate();
         }
       });

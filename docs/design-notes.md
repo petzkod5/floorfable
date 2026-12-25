@@ -517,6 +517,12 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Corners are shaded less in measured light,** which already darkens them.
 - **Outdoors the points lie further apart,** because little changes there from one step to the next.
 
+- **Lamps have a finer sheet of their own** (`lamp-sheet.ts`), with four dots for every point each way. Daylight is soft enough for points 40 cm apart that are smoothed afterwards. The shadow of a plant beside a lamp disappears in both. The finer sheet has the same layout, so shapes need no second set of places, and it holds only how much lamplight arrives. The colour and the hour are a uniform.
+- **Only the lamps' own light is that fine.** What bounces off the walls is added up with the daylight.
+- **Four corners decide whether a lamp can reach a point's dots.** Most lamps stand behind a wall. Asking for every dot made the light take 10 seconds instead of 4.
+- **Close to a lamp the light levels off** (`NEAREST` in `lamps-on-points.ts`). By the true law the wall behind a shade gets as bright as the shade, which then can't be seen.
+- **In lamplight, what surfaces reflect takes the colour of the light in the room.** The picture they reflect is the sky, so lamp stands were bright blue at night.
+
 ## The plan with the keyboard and a screen reader
 
 - **The plan is an `application`** (`PlanKeys.tsx`). NVDA and JAWS keep arrows, letters and commas for reading the page, unless the focus is in an application or a field. In any other role the piece would never get the arrow keys. What can only be read, such as the names of the rooms, stays outside it, because those readers can't browse inside.
@@ -544,7 +550,12 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The softer and the plain picture get no extra samples,** and neither does Low or a slow machine.
 - **The camera is shifted in shares of the view, not in pixels.** `setViewOffset` also sets the camera's proportions, and a size from before the window changed would leave them wrong.
 - **Corner shade looks in other directions for every sample,** so its grain is averaged away too.
-- **Glass clears the picture's opacity,** which nothing else uses. A white wall can be brighter than the sky outside, so brightness alone can't pick out the windows. Only what's seen through that mark may glow, and the last step sets the opacity back so the page can't show through.
+- **Only what gives off light may glow** (`light-glow.ts`): the sky, lit lampshades and bright things behind glass. A white wall can be brighter than the sky outside, so brightness alone can't pick them out. The sky is known by its depth, the others by a mark in the picture's opacity. The last step sets the opacity back so the page can't show through.
+- **Glass clears the opacity to 0 and a lit lampshade raises it to 2.** Everything else is 1. Smoothing mixes the marks along edges, and with one on either side of 1, the edge of a window can't be taken for a lamp.
+- **The open sky only glows as far as you've come in.** From above, the plain backdrop has the same depth as the sky.
+- **The glow takes the place of some of the light it falls on.** Only adding it made bright windows and the walls beside them wash out. It never darkens anything, so a sunny wall beside a dim sky stays as it is.
+- **Bright dots count for less in the first step of the blur** (`shrinkSteadily` in `soft-blur.ts`). The sun covers few pixels, so its glow would flicker as it moves across them.
+- **Lamps come on as the sun sets** (`lampsAt` in `src/lib/daylight.ts`), from 3° above the horizon to 1° below. On a walk on High they light the room (see "Daylight in the rooms"). From above and on Low they only look lit, because the light on the surfaces isn't worked out there.
 - **Glass writes no depth,** so corner shadows and the distance blur work on what's behind it and the panes never look smudged.
 - **Nothing is drawn as far off as the sky,** so a depth of exactly 1 means sky. The limits for everything else start above a white wall in even light.
 - **The glow and the amount of blur are worked out at half size,** because they end up blurred or barely show.
@@ -594,6 +605,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Hemisphere and shadowless lights become a small picture of the sky,** because the tracer ignores the first, and the second would cast hard shadows that the live view doesn't have.
 - **The ground gets a colour of its own in photos** (`inPhotos` in `ground-material.ts`), because there it's lit like everything else. The soft shadow is left out: real light makes one.
 - **Mirrors become perfectly smooth metal,** and window glass is left to the tracer.
+- **Each lit lamp becomes a point of light** of the same strength as in the live view, and the tracer follows it. A shade lets that light through, or its own lamp would sit in the dark. The small glowing shade alone would light the room too, but far too grainily.
 - **Reflective floors become smoother floors.** The live reflection is a trick of the shader; the tracer reflects for real. The shader that varies repeated floor boards isn't copied either, so a pattern can repeat.
 - **Photos and the live view share `film-color.ts`.** Photos leave the last turn into the screen's colours to their renderer, the live view does it itself.
 - **Finished photos are kept in IndexedDB, not `localStorage`,** which holds about 5 MB of text and would fill after a few pictures. If saving fails, the photo is still shown and can be downloaded.

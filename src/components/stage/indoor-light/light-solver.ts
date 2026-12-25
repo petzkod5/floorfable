@@ -1,19 +1,28 @@
 import { dot, FIRST_SKY, SPOTS } from "./chart.ts";
-import type { Chart, Triple } from "./chart.ts";
+import type { Chart, PlacedLamp, Triple } from "./chart.ts";
 import { besidePoint, findPoints } from "./find-points.ts";
 import type { Point, Points } from "./find-points.ts";
 import { gatherSeen, RAYS } from "./gather.ts";
 import { HomeTracer } from "./home-tracer.ts";
 import type { Shapes } from "./home-tracer.ts";
+import { addLampSheet, traceLampSheet } from "./lamp-sheet.ts";
+import type { LampSheet } from "./lamp-sheet.ts";
+import { lampsOnPoint } from "./lamps-on-points.ts";
 import { layOutCharts } from "./lay-out-charts.ts";
 import type { Outline } from "./lay-out-charts.ts";
 import { litOutlines } from "./lit-outlines.ts";
 import { fillGaps, smoothLight, spotsOf } from "./smooth.ts";
 
 export type Sun = { toward: Triple; color: Triple };
-export type Daylit = { sky: Float32Array; sun: Sun; colors: Float32Array; glows: Float32Array };
+export type Daylit = { sky: Float32Array; sun: Sun; lamps: Triple; colors: Float32Array; glows: Float32Array };
+export type Traced = {
+  seen: Uint16Array<ArrayBuffer>;
+  lamplit: Float32Array<ArrayBuffer>;
+  lampSheet: LampSheet;
+};
 
 const BOUNCES = 6;
+const NO_LAMPS: Triple = [0, 0, 0];
 const COLORS = [0, 1, 2] as const;
 const SUN_SPOTS = [
   [-0.25, -0.25],
@@ -24,18 +33,23 @@ const SUN_SPOTS = [
 
 export class LightSolver {
   readonly charts: (Chart | null)[];
+  lampSheet: LampSheet = new Uint16Array(0);
   private readonly tracer: HomeTracer;
   private readonly points: Points;
   private readonly seen: Uint16Array;
+  private readonly lamps: PlacedLamp[];
+  private readonly lamplit: Float32Array;
   private readonly waitingFor: Set<number>;
   private readonly parts: number;
   private sunlit = { toward: "", shares: new Float32Array(0) };
 
-  constructor({ parts, ...shapes }: Shapes & { parts: number }) {
+  constructor({ parts, lamps, ...shapes }: Shapes & { parts: number; lamps: PlacedLamp[] }) {
     this.tracer = new HomeTracer(shapes);
     this.charts = chartsInRooms(shapes, this.tracer);
     this.points = findPoints(this.charts, this.tracer);
     this.seen = new Uint16Array(this.points.list.length * RAYS);
+    this.lamps = lamps;
+    this.lamplit = new Float32Array(this.points.list.length);
     this.parts = parts;
     this.waitingFor = new Set(Array.from({ length: parts }, (_, part) => part));
   }
@@ -44,16 +58,30 @@ export class LightSolver {
     return this.waitingFor.size === 0;
   }
 
-  trace(part: number): Uint16Array<ArrayBuffer> {
+  trace(part: number): Traced {
     const points = this.points.list.slice(this.firstOf(part), this.firstOf(part + 1));
-    const seen = gatherSeen(points, this.charts, this.tracer);
-    this.take(part, seen);
-    return seen;
+    const traced = {
+      seen: gatherSeen(points, this.charts, this.tracer),
+      lamplit: Float32Array.from(points, (point) => lampsOnPoint(point, this.lamps, this.tracer)),
+      lampSheet: traceLampSheet(this.charts, this.lamps, this.tracer, { part, parts: this.parts }),
+    };
+    this.take(part, traced);
+    return traced;
   }
 
-  take(part: number, seen: Uint16Array): void {
+  take(part: number, { seen, lamplit, lampSheet }: Traced): void {
     this.seen.set(seen, this.firstOf(part) * RAYS);
+    this.lamplit.set(lamplit, this.firstOf(part));
+    this.addToSheet(lampSheet);
     this.waitingFor.delete(part);
+  }
+
+  private addToSheet(part: LampSheet): void {
+    if (this.lampSheet.length === 0) {
+      this.lampSheet = new Uint16Array(part);
+    } else {
+      addLampSheet(this.lampSheet, part);
+    }
   }
 
   private firstOf(part: number): number {
@@ -68,7 +96,7 @@ export class LightSolver {
     const sunlit = this.sunOnPoints(day.sun.toward);
     for (let bounce = 0; bounce < BOUNCES; bounce++) {
       sendOut({ points: points.list, sunlit, day }, arriving, leaving);
-      this.collect(leaving, arriving);
+      this.collect(leaving, arriving, bounce < BOUNCES - 1 ? day.lamps : NO_LAMPS);
     }
     const smoothed = smoothLight(arriving, points);
     fillGaps(
@@ -79,8 +107,8 @@ export class LightSolver {
     return finish(smoothed, charts, day.glows);
   }
 
-  private collect(leaving: Float32Array, arriving: Float32Array): void {
-    const { points, seen } = this;
+  private collect(leaving: Float32Array, arriving: Float32Array, lamps: Triple): void {
+    const { points, seen, lamplit } = this;
     for (const [index, { spot }] of points.list.entries()) {
       let [red, green, blue] = [0, 0, 0];
       for (let ray = index * RAYS; ray < (index + 1) * RAYS; ray++) {
@@ -89,9 +117,10 @@ export class LightSolver {
         green += leaving[from + 1] ?? 0;
         blue += leaving[from + 2] ?? 0;
       }
-      arriving[spot * 4] = (red * Math.PI) / RAYS;
-      arriving[spot * 4 + 1] = (green * Math.PI) / RAYS;
-      arriving[spot * 4 + 2] = (blue * Math.PI) / RAYS;
+      const share = lamplit[index] ?? 0;
+      arriving[spot * 4] = (red * Math.PI) / RAYS + share * lamps[0];
+      arriving[spot * 4 + 1] = (green * Math.PI) / RAYS + share * lamps[1];
+      arriving[spot * 4 + 2] = (blue * Math.PI) / RAYS + share * lamps[2];
     }
   }
 

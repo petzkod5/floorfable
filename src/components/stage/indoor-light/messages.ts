@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { chartSchema, surfaceSchema } from "./chart.ts";
+import { chartSchema, lampSchema, surfaceSchema } from "./chart.ts";
 
 const numbers = z.instanceof(Float32Array<ArrayBuffer>);
 const spots = z.instanceof(Uint16Array<ArrayBuffer>);
@@ -11,6 +11,7 @@ const homeSchema = z.object({
   corners: numbers,
   surfaceOf: spots,
   surfaces: z.array(surfaceSchema),
+  lamps: z.array(lampSchema),
   part: z.int().nonnegative(),
   parts: z.int().positive(),
 });
@@ -18,14 +19,21 @@ const daySchema = z.object({
   kind: z.literal("day"),
   sky: numbers,
   sun: z.object({ toward: triple, color: triple }),
+  lamps: triple,
   colors: numbers,
   glows: numbers,
 });
-const seenSchema = z.object({ kind: z.literal("seen"), part: z.int().nonnegative(), seen: spots });
+const seenSchema = z.object({
+  kind: z.literal("seen"),
+  part: z.int().nonnegative(),
+  seen: spots,
+  lamplit: numbers,
+  lampSheet: spots,
+});
 const lightSchema = z.object({
   kind: z.literal("light"),
   light: numbers,
-  charts: z.array(chartSchema.nullable()).nullable(),
+  home: z.object({ charts: z.array(chartSchema.nullable()), lampSheet: spots }).nullable(),
 });
 
 export const orderSchema = z.discriminatedUnion("kind", [homeSchema, daySchema, seenSchema]);

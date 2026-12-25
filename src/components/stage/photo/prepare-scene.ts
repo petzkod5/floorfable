@@ -4,7 +4,7 @@ import type { DirectionalLight, MeshStandardMaterial, Object3D, Vector3 } from "
 import type { Slab } from "../../../lib/plan/roof.ts";
 import { FurnitureMaterial } from "../furniture-material.ts";
 import { CEILING_GLOW } from "./indoors.ts";
-import { splitByFinish } from "./photo-furniture.ts";
+import { photoLamps, splitByFinish } from "./photo-furniture.ts";
 import { fadingGround } from "./photo-ground.ts";
 import type { Fade } from "./photo-ground.ts";
 import { isSun, surroundingLight } from "./photo-light.ts";
@@ -29,6 +29,9 @@ export function prepareScene(live: Scene, { roof, eye, fade }: Setting): PhotoSc
       const sun = copySun(thing);
       scene.add(sun, sun.target);
       return;
+    }
+    if (isPlainMesh(thing) && thing.material instanceof FurnitureMaterial) {
+      scene.add(...photoLamps(thing));
     }
     for (const copy of copyShapes(thing)) {
       scene.add(copy);
@@ -66,9 +69,11 @@ function copyShapes(thing: Object3D): Shape[] {
     return [];
   }
   if (thing.material instanceof FurnitureMaterial) {
-    return splitByFinish(thing.geometry, thing.material.relief).map(({ geometry, material }) =>
-      place(geometry, material, thing),
-    );
+    return splitByFinish(thing.geometry, thing.material.relief).map(({ geometry, material, hidesLight }) => {
+      const shape = place(geometry, material, thing);
+      shape.visibleToShadowRays = hidesLight;
+      return shape;
+    });
   }
   const material = toPhotoMaterial(thing.material);
   return material ? [place(standUp(thing.geometry.clone()), material, thing)] : [];

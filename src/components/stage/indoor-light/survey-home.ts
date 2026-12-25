@@ -2,9 +2,10 @@ import { Color, Matrix4, Mesh, Vector3 } from "three";
 import type { BufferGeometry, Object3D } from "three";
 
 import { GroundMaterial } from "../ground-material.ts";
+import { lampsOf } from "../lamps.ts";
 import { SurfaceMaterial } from "../surface-material.ts";
 import { ATLAS_SIZE, dot, unit } from "./chart.ts";
-import type { Chart, Surface, Triple } from "./chart.ts";
+import type { Chart, PlacedLamp, Surface, Triple } from "./chart.ts";
 import { MeasuredMaterial } from "./measured-material.ts";
 import type { HomeOrder } from "./messages.ts";
 import { cornersOf, LIGHT_SPOT, patchesOf } from "./patches.ts";
@@ -17,11 +18,13 @@ const EVEN_SCALE = new Vector3(1, 1, 1);
 
 export function surveyHome(root: Object3D): Survey {
   const patches: PlacedPatch[] = [];
+  const lamps: PlacedLamp[] = [];
   root.updateWorldMatrix(true, true);
   const toRoot = root.matrixWorld.clone().invert();
   root.traverse((thing) => {
     if (isPartOfHome(thing)) {
       const placed = placeInRoot(thing, toRoot);
+      lamps.push(...placedLamps(thing, placed));
       patches.push(
         ...patchesOf(thing.geometry).map((patch) => ({ mesh: thing, patch, ...placedSurface(patch, thing, placed) })),
       );
@@ -30,7 +33,7 @@ export function surveyHome(root: Object3D): Survey {
   const corners = new Float32Array(patches.flatMap(({ corners: own }) => own.flat()));
   const surfaceOf = new Uint16Array(patches.flatMap(({ patch }, index) => patch.triangles.map(() => index)));
   const surfaces = patches.map(({ surface }) => surface);
-  return { patches, order: { kind: "home", corners, surfaceOf, surfaces }, charts: [] };
+  return { patches, order: { kind: "home", corners, surfaceOf, surfaces, lamps }, charts: [] };
 }
 
 function isPartOfHome(thing: Object3D): thing is Mesh {
@@ -42,6 +45,10 @@ function isPartOfHome(thing: Object3D): thing is Mesh {
 function placeInRoot({ position, quaternion, parent }: Mesh, toRoot: Matrix4): Matrix4 {
   const own = new Matrix4().compose(position, quaternion, EVEN_SCALE);
   return parent ? own.premultiply(parent.matrixWorld).premultiply(toRoot) : own;
+}
+
+function placedLamps({ geometry }: Mesh, placed: Matrix4): PlacedLamp[] {
+  return lampsOf(geometry).map((lamp) => ({ ...lamp, at: lamp.at.clone().applyMatrix4(placed).toArray() }));
 }
 
 function placedSurface(

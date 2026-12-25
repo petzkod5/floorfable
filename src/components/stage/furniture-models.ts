@@ -8,6 +8,7 @@ import { FURNITURE_TYPES } from "../../lib/plan/furniture/catalog.ts";
 import type { FurnitureType, ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { furniturePatches } from "./indoor-light/furniture-patches.ts";
 import { setPatches } from "./indoor-light/patches.ts";
+import { findLamps } from "./lamps.ts";
 import { layTexture } from "./lay-texture.ts";
 import type { PieceMove } from "./piece-moves.ts";
 import { CORNERS_OF_BLOCK, productBlock } from "./product-block.ts";
@@ -45,6 +46,7 @@ export function furnitureShape(pieces: ShownPiece[], models: FurnitureModels): B
     shape.dispose();
   }
   const placings = pieces.map((piece) => ({ angle: piece.angle, corners: cornersIn(piece, models) }));
+  findLamps(merged, placings);
   return setPatches(merged, furniturePatches(merged, placings));
 }
 
