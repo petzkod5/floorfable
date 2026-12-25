@@ -43,7 +43,7 @@ export function SunLamp(props: SunLampProps): ReactNode {
   const edge = isHigh && isTurning ? reach * WIDER_WHILE_TURNING : reach;
   const { quality, pixels, filter } = useShadowKind({ across: edge * 2, depth: far - NEAR, direction });
   const texel = (edge * 2) / pixels;
-  const { lamp, roof } = useSunShadows(rise);
+  const { lamp, roof } = useSunShadows(rise, { direction, texel });
   const goal = useMemo(() => new Color(), []);
   const target = useMemo(() => new Object3D(), []);
 
