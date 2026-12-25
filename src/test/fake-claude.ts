@@ -26,10 +26,10 @@ const sentRequestSchema = z.object({
 
 type SentRequest = z.infer<typeof sentRequestSchema>;
 type FakeReply = { status?: number; error?: { type: string; message: string }; text?: string; stop?: string };
-type FakeClaude = { requests: SentRequest[]; reply: FakeReply };
+type FakeClaude = { requests: SentRequest[]; reply: FakeReply; whileAsked: (() => void) | null };
 
 export function fakeClaude(): FakeClaude {
-  const claude: FakeClaude = { requests: [], reply: {} };
+  const claude: FakeClaude = { requests: [], reply: {}, whileAsked: null };
   const api = createServer((request, response) => {
     void answer(claude, request, response);
   });
@@ -49,6 +49,7 @@ export function fakeClaude(): FakeClaude {
     vi.stubEnv("FLOORFABLE_CACHE_DIR", cacheFolder);
     claude.requests = [];
     claude.reply = {};
+    claude.whileAsked = null;
   });
 
   afterEach(async () => rm(cacheFolder, { recursive: true }));
@@ -65,6 +66,7 @@ export function fakeClaude(): FakeClaude {
 async function answer(claude: FakeClaude, request: IncomingMessage, response: ServerResponse): Promise<void> {
   const body = await text(request);
   claude.requests.push(sentRequestSchema.parse(JSON.parse(body)));
+  claude.whileAsked?.();
   const { status, error } = claude.reply;
   if (status === undefined) {
     response.writeHead(200, { "content-type": "text/event-stream" });

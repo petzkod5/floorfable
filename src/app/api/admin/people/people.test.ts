@@ -139,7 +139,7 @@ describe("managing people", () => {
     );
     const database = await db();
     database.exec("UPDATE users SET emailVerified = 0 WHERE email = 'unconfirmed@example.com'");
-    const everyone = database.prepare("SELECT email, is_admin, is_blocked FROM users");
+    const everyone = database.prepare("SELECT email, is_admin, is_blocked, is_exception FROM users");
     const before = everyone.all();
     const refused = {
       superOnSuper: await tryEverything(OTHER_BOSS),
@@ -158,21 +158,26 @@ describe("managing people", () => {
     };
 
     expect(refused).toStrictEqual({
-      superOnSuper: [200, 403, 403, 403],
-      superOnSelf: [200, 403, 403, 403],
-      superOnUnconfirmed: [410, 410, 410, 410],
-      adminOnSuper: [200, 403, 403, 403],
-      adminOnAdmin: [200, 403, 403, 403],
-      adminOnSelf: [200, 403, 403, 403],
-      userOnUser: [404, 404, 404, 404],
+      superOnSuper: [200, 403, 403, 403, 403],
+      superOnSelf: [200, 403, 403, 403, 403],
+      superOnUnconfirmed: [410, 410, 410, 410, 410],
+      adminOnSuper: [200, 403, 403, 403, 403],
+      adminOnAdmin: [200, 403, 403, 403, 403],
+      adminOnSelf: [200, 403, 403, 403, 403],
+      userOnUser: [404, 404, 404, 404, 404],
     });
     expect(after).toStrictEqual(before);
     expect(allowed).toStrictEqual({
-      adminOnUser: [200, 403, 204, 204],
-      superOnAdmin: [200, 204, 204, 204],
-      superOnUser: [200, 204, 204, 204],
+      adminOnUser: [200, 403, 403, 204, 204],
+      superOnAdmin: [200, 204, 204, 204, 204],
+      superOnUser: [200, 204, 204, 204, 204],
     });
-    await expect(actionsAbout("last@example.com")).resolves.toStrictEqual(["made-admin", "blocked", "deleted"]);
+    await expect(actionsAbout("last@example.com")).resolves.toStrictEqual([
+      "made-admin",
+      "made-exception",
+      "blocked",
+      "deleted",
+    ]);
   });
 
   it("refuses what an admin asked for when they're removed as admin before it's done", async () => {

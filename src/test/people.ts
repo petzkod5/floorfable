@@ -3,6 +3,7 @@ import { beforeAll, vi } from "vitest";
 import { PUT as changeAdmin } from "../app/api/admin/people/admin/route.ts";
 import { PUT as changeBlock } from "../app/api/admin/people/blocked/route.ts";
 import { POST as deleteAccount } from "../app/api/admin/people/delete/route.ts";
+import { PUT as changeException } from "../app/api/admin/people/exception/route.ts";
 import { GET as readHistory } from "../app/api/admin/people/history/route.ts";
 import type { Role } from "../lib/access-rules.ts";
 import { currentUser } from "../server/auth.ts";
@@ -18,12 +19,12 @@ type SlowBlock = { blocking: Promise<Response>; reading: Promise<null>; arrive: 
 export const BOSS = "boss@example.com";
 export const OTHER_BOSS = "other-boss@example.com";
 const ADDRESS = "http://localhost/api/admin/people";
-let boss: Visitor = { cookie: "" };
+export const boss: Visitor = { cookie: "" };
 
 export function offerPeople(): void {
   beforeAll(async () => {
     vi.stubEnv("ADMIN_EMAILS", `${BOSS}, ${OTHER_BOSS}`);
-    boss = await newUser(BOSS);
+    Object.assign(boss, await newUser(BOSS));
   });
 }
 
@@ -34,6 +35,10 @@ export async function idOf(email: string): Promise<string> {
 
 export async function setAdmin(id: string, isAdmin: boolean, headers = boss): Promise<Response> {
   return changeAdmin(new Request(ADDRESS, { method: "PUT", headers, body: JSON.stringify({ id, isAdmin }) }));
+}
+
+export async function setException(id: string, isException: boolean, headers = boss): Promise<Response> {
+  return changeException(new Request(ADDRESS, { method: "PUT", headers, body: JSON.stringify({ id, isException }) }));
 }
 
 export async function newAdmin(email: string): Promise<Visitor> {
@@ -61,9 +66,10 @@ export async function tryEverything(email: string, visitor = boss): Promise<numb
   const id = await idOf(email);
   const history = await readHistory(new Request(`${ADDRESS}/history?id=${id}`, { headers: visitor }));
   const promoted = await setAdmin(id, true, visitor);
+  const spared = await setException(id, true, visitor);
   const blocked = await setBlocked(id, true, visitor);
   const deleted = await remove(id, email, visitor);
-  return [history, promoted, blocked, deleted].map(({ status }) => status);
+  return [history, promoted, spared, blocked, deleted].map(({ status }) => status);
 }
 
 export async function isSignedIn({ cookie }: Visitor): Promise<boolean[]> {
