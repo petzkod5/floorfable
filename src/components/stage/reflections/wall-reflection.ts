@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, HalfFloatType, Light, MathUtils, Mesh, PerspectiveCamera, Vector2 } from "three";
+import { BoxGeometry, Group, HalfFloatType, Light, MathUtils, Matrix4, Mesh, PerspectiveCamera, Vector2 } from "three";
 import type { Box2, Camera, Material, Scene } from "three";
 import type { WebGPURenderer } from "three/webgpu";
 
@@ -53,11 +53,11 @@ export class WallReflection {
     }
   }
 
-  draw(shot: Shot, { plane, panes, bounds }: WallInView): void {
+  draw(shot: Shot, { plane, panes, bounds }: WallInView, share: number): void {
     this.showOn(panes);
     aimMirror(this.lens, shot.camera, { plane, margin: NO_MARGIN }, this.room.toPicture.value);
     this.fitTo(shot.renderer);
-    this.cropTo(bounds);
+    this.cropTo(bounds, this.useCorner(share));
     drawWithout(panes, () => this.takePicture(shot, this.lens));
   }
 
@@ -98,9 +98,17 @@ export class WallReflection {
     this.target.setSize(Math.floor(width * ratio), Math.floor(height * ratio));
   }
 
-  private cropTo({ min, max }: Box2): void {
-    const { target } = this;
+  private useCorner(share: number): Vector2 {
+    const { target, room } = this;
     const { width, height } = target;
+    const corner = new Vector2(width, height).multiplyScalar(share).floor();
+    target.viewport.set(0, 0, corner.x, corner.y);
+    room.toPicture.value.premultiply(new Matrix4().makeScale(corner.x / width, corner.y / height, 1));
+    return corner;
+  }
+
+  private cropTo({ min, max }: Box2, { x: width, y: height }: Vector2): void {
+    const { target } = this;
     const left = toPixel(min.x, width, -SPARE_PIXELS);
     const top = toPixel(min.y, height, -SPARE_PIXELS);
     const right = toPixel(max.x, width, SPARE_PIXELS);

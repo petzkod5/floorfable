@@ -13,7 +13,10 @@ export function useSunShadows(rise: RiseRef): SunShadows {
   const roof = useRef<Group>(null);
   const drawnSeconds = useRef<number>(null);
 
-  useLayoutEffect(() => redrawShadows(lamp.current));
+  useLayoutEffect(() => {
+    lamp.current?.shadow.camera.updateProjectionMatrix();
+    redrawShadows(lamp.current);
+  });
 
   useFrame(() => {
     const { seconds } = rise.current;

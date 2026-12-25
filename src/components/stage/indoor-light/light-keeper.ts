@@ -16,12 +16,16 @@ import type { Survey } from "./survey-home.ts";
 export type Shown = Pick<SceneProps, "house" | "furniture" | "coats">;
 type Measured = { survey: Survey; workers: LightWorkers; colors: Float32Array<ArrayBuffer> };
 
+const LONGEST_FRAME = 1 / 30;
+const BETWEEN_STEPS = 0.05;
+
 export class LightKeeper {
   private readonly shown = new ShownLight();
   private readonly frames: PatientFrames;
   private measured: Measured | null = null;
   private shownIn: Survey | null = null;
   private isWaiting = false;
+  private sinceStep = 0;
   private day = "";
   private lamps: Triple = [0, 0, 0];
   private seen: Shown | null = null;
@@ -46,9 +50,16 @@ export class LightKeeper {
   }
 
   step(seconds: number): void {
-    if (this.shown.step(seconds)) {
-      this.frames.ask();
+    if (!this.shown.isFading) {
+      this.sinceStep = 0;
+      return;
     }
+    this.sinceStep += Math.min(seconds, LONGEST_FRAME);
+    if (!this.frames.isWaiting || this.sinceStep >= BETWEEN_STEPS) {
+      this.shown.step(this.sinceStep);
+      this.sinceStep = 0;
+    }
+    this.frames.ask();
   }
 
   dispose(): void {

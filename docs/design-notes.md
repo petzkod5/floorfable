@@ -201,6 +201,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Each look-up allows for the slope of the surface,** more the further it is from the middle. Without that, a wide blur makes stripes on surfaces the sun hardly grazes. Allowing the same everywhere would let light in along the foot of a wall.
 - **The filter is set on the lamp** (`shadow.filterNode`), so everything that receives shadows gets it. Three.js reads that property but doesn't document it. If an upgrade drops it, shadows go back to the same edge everywhere, without an error.
 - **The filter turns off comparing on the shadow map,** because it needs the distances themselves. Low keeps the comparing kind, which smooths for free, on a map with a quarter of the pixels. A lamp can't change its map, so changing the quality makes a new one.
+- **While the sun moves on High, its shadow map covers twice the width** (`use-is-turning.ts`), so the home fills a quarter of it. Filling the whole map for every step took 9 ms on an integrated Radeon, and this takes 3. Shadows are half as sharp until the sun has rested for a moment. Nothing is made again, because the map keeps its size.
 - **Each extra sample of a still view turns the shadow's look-ups further,** like those of the corner shade, so their grain is averaged away.
 - **The plain picture and the floors' mirror use a small blur** (`sun-softness.ts`). It's a value and not another shader, so a slow machine isn't held up when it changes to the plain picture.
 - **Window panes stay separate,** so the ones further away are drawn first and show through the nearer ones.
@@ -374,6 +375,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Only the chosen panes get a material that shows the picture** (`room-mirror-material.ts`, `room-glass-material.ts`). They're hidden while it's drawn, and a graphics card can't read a picture it's drawing. All the others keep the material they have on Low.
 - **Those shaders are made as soon as there's a pane that could need them,** and again when the lamps or the picture of a room change. The first mirror held up a frame by 30 ms without that. The buffers are filled once early for the same reason, so a single frame after loading draws the home once more.
 - **The picture is as large as the softer view and has smooth edges,** because nothing blurs it. Only the part the panes cover is drawn. Its buffer is of the same kind as the view's, so both share their shaders.
+- **While you move, the picture fills only a corner of its buffer,** with half the pixels. At night, a window that reflects the room cost an integrated card 5 ms. Once you stop, it's drawn in full.
 - **Floors show no mirrored room in mirrors and mirrors show none in floors.** Either would be the view from the wrong place.
 - **From above, no wall gets a picture.** You're rarely within 8 m there and look along the walls.
 - **Windows only reflect while you're under the roof.** From outside, the bright side of the glass is the other one.
@@ -526,6 +528,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Only the floor you stand on decides whether you're indoors.** On a porch, the room above it is no roof.
 - **The first light takes 1.2 seconds to arrive,** like eyes getting used to a room. It's usually ready just after you've come in through the door, and a quick change there looked like a lamp going out. Later changes take 0.3 seconds.
 - **While the sun moves, the fade asks for no frames of its own** (`patient-frames.ts`). Every step of the sun draws one anyway, and more between them made an integrated card fall behind. The fade finishes once the sun has rested for a moment.
+- **While the sun moves, the fade is shown 20 times a second at most** (`light-keeper.ts`). Handing the light to an integrated card takes over 3 ms each time, and the steps are too small to see.
 - **Corners are shaded less in measured light,** which already darkens them.
 - **Outdoors the points lie further apart,** because little changes there from one step to the next.
 
