@@ -52,7 +52,12 @@ export function refusalToAdd({ onShow }: FloorToArrange): Refusal | null {
 }
 
 export function refusalAt(floor: FloorToArrange, piece: ArrangedPiece, place: Place): Refusal | null {
-  return findRefusal(placed(piece, place, floor), othersOn(floor), floor);
+  return checkerFor(floor, piece)(place);
+}
+
+export function checkerFor(floor: FloorToArrange, piece: ArrangedPiece): (place: Place) => Refusal | null {
+  const others = othersOn(floor);
+  return (place) => findRefusal(placed(piece, place, floor), others, floor);
 }
 
 export function misplacedOn(floor: FloorToArrange): Set<string> {

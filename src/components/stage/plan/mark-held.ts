@@ -20,10 +20,13 @@ export const TO_TURN_HANDLE = 24;
 const PAST_THE_HANDLE = 40;
 const HALF_TOOLS = { width: 81, height: 20 };
 
+export function markOf(board: HeldMarks["board"], id: string): SVGElement | null {
+  return board.current?.querySelector<SVGElement>(`[data-piece="${CSS.escape(id)}"]`) ?? null;
+}
+
 export function markHeld({ board, outline, tools }: HeldMarks, held: Held, scale: PlanScale): void {
   const { id, size, place, verdict, isDragged } = held;
-  const original = board.current?.querySelector(`[data-piece="${CSS.escape(id)}"]`);
-  original?.toggleAttribute("data-lifted", verdict !== null);
+  markOf(board, id)?.toggleAttribute("data-lifted", verdict !== null);
   if (outline.current) {
     outline.current.setAttribute("transform", transformOf(place));
     outline.current.dataset["verdict"] = verdict ?? "";

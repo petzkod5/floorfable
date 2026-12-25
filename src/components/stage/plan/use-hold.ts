@@ -23,6 +23,7 @@ export type HoldOptions = {
 };
 export type HoldControl = {
   hold: RefObject<Hold | null>;
+  isDragging: () => boolean;
   take: (piece: ArrangedPiece, grip: Grip) => Hold;
   drop: () => void;
   dropSoon: () => void;
@@ -37,9 +38,11 @@ export function useHold({ floor, index, scale, moves, marks, piece, arranging }:
   const hold = useRef<Hold | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  const isDragging = (): boolean => hold.current?.grip === "body" || hold.current?.grip === "handle";
+
   function mark(held: ArrangedPiece, place: Place, verdict: Verdict | null): void {
-    const isDragged = verdict !== null && hold.current?.grip !== "keys";
-    markHeld(marks, { id: held.id, size: asShown(held, floor), place, verdict, isDragged }, scale);
+    const size = asShown(held, floor);
+    markHeld(marks, { id: held.id, size, place, verdict, isDragged: verdict !== null && isDragging() }, scale);
   }
 
   function take(taken: ArrangedPiece, grip: Grip): Hold {
@@ -78,6 +81,7 @@ export function useHold({ floor, index, scale, moves, marks, piece, arranging }:
 
   return {
     hold,
+    isDragging,
     take,
     drop,
     dropSoon: () => {

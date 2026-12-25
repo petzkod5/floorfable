@@ -5,9 +5,10 @@ import type { FurnitureType } from "../../../lib/plan/furniture/catalog.ts";
 import { nameOfType } from "../../../lib/plan/furniture/describe-arranging.ts";
 import { formatSides } from "../../../lib/plan/units.ts";
 import type { Units } from "../../../lib/plan/units.ts";
+import { isPointed } from "../../keys.ts";
 import { PieceShape } from "../../stage/plan/PieceMark.tsx";
 
-type PieceTileProps = { type: FurnitureType; units: Units; isInHand: boolean; onPick: () => void };
+type PieceTileProps = { type: FurnitureType; units: Units; isInHand: boolean; onPick: (isPointed: boolean) => void };
 
 const SMALLEST_VIEW = 1;
 const MARGIN = 0.1;
@@ -16,7 +17,12 @@ export function PieceTile({ type, units, isInHand, onPick }: PieceTileProps): Re
   const { width, depth } = FURNITURE[type];
   const side = Math.max(width, depth, SMALLEST_VIEW) + MARGIN;
   return (
-    <button type="button" className="piece-tile" aria-current={isInHand} onClick={onPick}>
+    <button
+      type="button"
+      className="piece-tile"
+      aria-current={isInHand}
+      onClick={({ nativeEvent }) => onPick(isPointed(nativeEvent))}
+    >
       <svg viewBox={`${-side / 2} ${-side / 2} ${side} ${side}`} aria-hidden="true">
         <g className="plan-piece">
           <PieceShape type={type} width={width} depth={depth} />

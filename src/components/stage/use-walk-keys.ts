@@ -33,7 +33,7 @@ export function useWalkKeys(held: HeldActions, entry: EntryRef, onLeave: () => v
         return;
       }
       const action = KEY_ACTIONS.get(event.code);
-      if (!action || isInFormControl(event) || hasModifier(event)) {
+      if (!action || event.defaultPrevented || isInFormControl(event) || hasModifier(event)) {
         return;
       }
       if (action !== "run") {

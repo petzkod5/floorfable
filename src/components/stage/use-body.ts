@@ -35,6 +35,7 @@ type BodyOptions = {
   entry: EntryRef;
   poses: PoseStore | undefined;
   canvas: HTMLCanvasElement;
+  mayChangeFloor: boolean;
   onReachFloor: (level: Level) => void;
 };
 type Body = { at: RefObject<Point>; move: (by: Spot) => void };
@@ -100,7 +101,7 @@ export function useBody(options: BodyOptions): Body {
   return {
     at,
     move: (by) => {
-      at.current = walk(at.current, by, grounds);
+      at.current = walk(at.current, by, grounds, options.mayChangeFloor ? undefined : level.current);
       const reached = levelOf(house, at.current.y, level.current);
       if (reached !== level.current) {
         reach(reached);

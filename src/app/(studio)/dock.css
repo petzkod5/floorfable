@@ -155,8 +155,19 @@
 }
 
 .touch-pad,
-.hint .with-touch {
+.hint .with-touch,
+.hint :is(.on-you, .on-piece, .on-tiles) {
   display: none;
+}
+
+.studio:has(:is(.person, .plan-piece, .piece-tile):focus-visible) .hint :is(.with-keys, .with-touch) {
+  display: none;
+}
+
+.studio:has(.person:focus-visible) .on-you,
+.studio:has(.plan-piece:focus-visible) .on-piece,
+.studio:has(.piece-tile:focus-visible) .on-tiles {
+  display: inline;
 }
 
 @media (pointer: coarse) {

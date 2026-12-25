@@ -3,8 +3,7 @@ import type { ReactNode } from "react";
 
 import { UndoIcon } from "../../Icons.tsx";
 import type { Arranging } from "../../stage/plan/arranging.ts";
-import { useFocusHeir } from "../../use-focus-heir.ts";
-import { MODE_IN_USE } from "../dock/tool.ts";
+import { MODE_IN_USE, useFocusHeir } from "../../use-focus-heir.ts";
 import { shownFloor } from "../home.ts";
 import type { Home } from "../home.ts";
 

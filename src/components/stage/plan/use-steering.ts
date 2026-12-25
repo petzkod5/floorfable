@@ -13,10 +13,11 @@ import type { PoseStore } from "../pose-store.ts";
 import type { PieceDrag } from "./drag-piece.ts";
 import { spotUnder } from "./plan-scale.ts";
 import type { PlanScale } from "./plan-scale.ts";
+import { partUnder } from "./shapes.ts";
 import type { Hand } from "./use-hand.ts";
 import { canArrange, isPlainPress } from "./use-pointer-over.ts";
 
-type Steering = {
+export type Steering = {
   poses: PoseStore;
   house: House;
   level: Level;
@@ -36,7 +37,6 @@ type Held = { pointer: number; press: Press | null; drag: Drag | null };
 
 const LONGEST_TAP = 5;
 const LOOKING_UP = 0;
-const PARTS = "[data-grab], [data-climb], [data-piece]";
 
 export function useSteering(board: RefObject<HTMLElement | null>, steering: Steering): void {
   const held = useRef<Held | null>(null);
@@ -120,11 +120,6 @@ function grab(steering: Steering, spot: Spot, event: PointerEvent): Omit<Held, "
   return { press: null, drag: handle === "person" ? walkFrom(steering, spot) : standOn(steering, spot) };
 }
 
-function partUnder({ target }: PointerEvent): DOMStringMap {
-  const part = target instanceof Element ? target.closest<HTMLElement | SVGElement>(PARTS) : null;
-  return part?.dataset ?? {};
-}
-
 function reachForFurniture(steering: Steering, spot: Spot, event: PointerEvent): Reach | null {
   const { piece, reachFor } = steering.hand;
   const part = partUnder(event);
@@ -187,7 +182,7 @@ function walkTo({ poses, house, level, grounds }: Steering, goal: Spot): void {
   }
 }
 
-function takeStairs({ poses, house, grounds, onChangeFloor }: Steering, climb: Climb): void {
+export function takeStairs({ poses, house, grounds, onChangeFloor }: Steering, climb: Climb): void {
   if (!climb.to) {
     return;
   }

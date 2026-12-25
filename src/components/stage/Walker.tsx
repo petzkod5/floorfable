@@ -61,6 +61,7 @@ export function Walker(props: WalkerProps): ReactNode {
     entry,
     poses: props.poses,
     canvas,
+    mayChangeFloor: !isInWindow,
     onReachFloor,
   });
   const takeStride = useStride(held);

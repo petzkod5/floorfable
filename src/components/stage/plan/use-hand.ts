@@ -2,43 +2,55 @@ import { useMemo, useRef } from "react";
 import type { RefObject } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
+import type { Level } from "../../../lib/house/level.ts";
 import { pieceOn } from "../../../lib/plan/furniture/arrange.ts";
-import { copyOf } from "../../../lib/plan/furniture/new-piece.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
+import type { Units } from "../../../lib/plan/units.ts";
 import { dragPiece } from "./drag-piece.ts";
 import type { PieceDrag } from "./drag-piece.ts";
 import type { HeldMarks } from "./mark-held.ts";
+import { useChanges } from "./use-changes.ts";
+import type { Changes } from "./use-changes.ts";
 import { useChosen } from "./use-chosen.ts";
 import { useHandKeys } from "./use-hand-keys.ts";
 import { useHold } from "./use-hold.ts";
 import type { HoldOptions } from "./use-hold.ts";
 import { useNewPiece } from "./use-new-piece.ts";
 import type { NewPiece } from "./use-new-piece.ts";
+import { useNudge } from "./use-nudge.ts";
 
 export type Grasp = { id: string; grip: "body" | "handle" };
-export type Hand = {
+export type Hand = Changes & {
   piece: ArrangedPiece | null;
   newPiece: NewPiece;
   isAdding: boolean;
   marks: HeldMarks;
+  choose: (id: string) => void;
   reachFor: (part: DOMStringMap) => Grasp | null;
   drag: (grasp: Grasp, from: Spot) => PieceDrag | null;
-  turn: (by: number) => void;
-  remove: () => void;
-  duplicate: () => void;
   letGo: () => void;
 };
-type HandOptions = Omit<HoldOptions, "marks" | "piece"> & { board: RefObject<HTMLElement | null> };
+type HandOptions = Omit<HoldOptions, "marks" | "piece"> & {
+  board: RefObject<HTMLElement | null>;
+  level: Level;
+  units: Units;
+};
 
-export function useHand({ board, ...options }: HandOptions): Hand {
+export function useHand({ board, level, units, ...options }: HandOptions): Hand {
   const { floor, arranging } = options;
   const outline = useRef<SVGGElement>(null);
   const tools = useRef<HTMLDivElement>(null);
   const marks = useMemo(() => ({ board, outline, tools }), [board]);
   const { piece, choose } = useChosen(options);
   const control = useHold({ ...options, marks, piece });
-  const { hold, take, drop, dropSoon, putBack, snap } = control;
   const newPiece = useNewPiece({ ...options, board, coming: options.moves.coming });
+
+  function chooseNext(id: string | null): void {
+    if (id !== piece?.id) {
+      control.putBack();
+      choose(id);
+    }
+  }
 
   function reachFor({ grab, piece: id }: DOMStringMap): Grasp | null {
     const isHandle = grab === "turn-piece";
@@ -46,53 +58,33 @@ export function useHand({ board, ...options }: HandOptions): Hand {
     if (!arranging || !target) {
       return null;
     }
-    if (target !== piece) {
-      putBack();
-      choose(target.id);
-    }
+    chooseNext(target.id);
     return { id: target.id, grip: isHandle ? "handle" : "body" };
   }
 
-  function drag({ id, grip }: Grasp, from: Spot): PieceDrag | null {
-    return piece?.id === id ? dragPiece(control, piece, grip, from) : null;
-  }
-
-  function turn(by: number): void {
-    const held = hold.current ?? (piece && take(piece, "keys"));
-    held?.show({ angle: held.wanted().angle + by });
-    if (held?.grip === "keys") {
-      (held.isGood() ? drop : dropSoon)();
-    }
-  }
-
   function letGo(): void {
-    putBack();
+    control.putBack();
     choose(null);
   }
 
-  function remove(): void {
-    letGo();
-    if (piece) {
-      arranging?.onArrange({ kind: "remove", id: piece.id });
-    }
-  }
-
-  useHandKeys(piece !== null, { snap, turn, remove, escape: () => (hold.current ? putBack() : letGo()) });
+  const changes = useChanges({ control, piece, arranging, letGo });
+  useNudge({ control, piece, level, units, arranging });
+  useHandKeys(piece !== null, {
+    snap: control.snap,
+    turn: (by) => changes.turn(by, false),
+    remove: () => changes.remove(false),
+    escape: () => (control.hold.current ? control.putBack() : letGo()),
+  });
 
   return {
+    ...changes,
     piece,
     newPiece,
     isAdding: newPiece.shown !== null,
     marks,
+    choose: chooseNext,
     reachFor,
-    drag,
-    turn,
-    remove,
-    duplicate: () => {
-      if (piece) {
-        arranging?.onPickUp(copyOf(piece));
-      }
-    },
+    drag: ({ id, grip }, from) => (piece?.id === id ? dragPiece(control, piece, grip, from) : null),
     letGo,
   };
 }

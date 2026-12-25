@@ -487,6 +487,23 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **With Shift held, comma and period go by the key and not by what it types** (`use-hand-keys.ts`), because Shift turns them into other characters.
 - **You step aside within the room you're in** if there is space (`stay-or-step-aside.ts`). The nearest free spot is often on the other side of the wall.
 
+## The plan with the keyboard and a screen reader
+
+- **The plan is an `application`** (`PlanKeys.tsx`). NVDA and JAWS keep arrows, letters and commas for reading the page, unless the focus is in an application or a field. In any other role the piece would never get the arrow keys. What can only be read, such as the names of the rooms, stays outside it, because those readers can't browse inside.
+- **The real focus moves to each piece,** and only one of them or the person can be reached with Tab from outside. `aria-activedescendant` would keep one focus and only point at the piece. Screen readers follow a real focus more evenly, and a list promises that its arrow keys choose, but here they move.
+- **Esc and then Tab leaves the plan.** Tab belongs to the furniture here, and with 500 pieces that would be a trap. Code editors use the same two keys. The description of the person and the line above the dock say so. Any other key in between makes Tab go through the furniture again.
+- **The stairs are ordinary buttons before the person,** so Tab reaches them without going through the furniture, and they don't come between two pieces.
+- **Forward is where the person looks, not up on the plan** (`use-stride.ts`). The window shows that view, the white dot shows the direction on the plan, and the same keys do the same after a change to Walk. A piece has no view of its own, so its arrow keys go by the plan.
+- **W A S D always walk,** also with a piece chosen. That's the only way to look at a piece from another side without letting it go.
+- **The order of the pieces depends on the room you're in and not on your exact place** (`tour.ts`). Otherwise it would change with every step. Rooms follow by distance, and the pieces of a room go around it clockwise.
+- **Steps up to a pause of 0.6 seconds are one change** (`use-nudge.ts`). A change for each hold would still make twenty out of twenty taps. Any other key or a click ends the pause at once, so Undo right after a step takes that step back.
+- **A refusal is said once while a key is held,** and again for a new press, which is a question of its own. It also says how far the piece came, so there's no second message.
+- **A piece in a bad place may step through other bad places.** With steps of 10 cm it could never get out of a wall otherwise. It gets twice the time before it goes back.
+- **A click counts as one of the mouse only if a pointer made it** (`isPointed` in `keys.ts`). Enter, and a screen reader that presses a button, send a click without a pointer, and must not leave a piece hanging on a mouse that nobody uses.
+- **The nearest free place prefers what's in front of you** by up to half a meter (`nearest-place.ts`), so the new piece is more often in view. It tries at most about 3,000 spots, in quarter turns along the longest wall. That takes under 0.1 seconds in a full room.
+- **A new piece borrows the focus from the panel** (`use-plan-focus.ts`), and Esc gives it back, so you can add a set of chairs without finding the panel again.
+- **In forced colors the plan keeps its own** (`plan.css`). Its floors are drawn and stay dark, and the system's highlight can be dark too.
+
 ## Lighting effects
 
 - **`Effects` takes over the film curve and smooth edges from the renderer,** which is why the canvas is flat and has no antialiasing or depth of its own.

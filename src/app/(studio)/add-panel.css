@@ -183,7 +183,7 @@
 
 @media (max-width: 620px) and (not (pointer: coarse)) {
   .stage {
-    --add-bottom: 152px;
+    --add-bottom: 164px;
   }
 
   .stage > .dock-panel.add {

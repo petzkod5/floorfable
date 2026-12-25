@@ -1,5 +1,10 @@
 import { MAX_PIECES } from "../../arrangement.ts";
 import type { ArrangedPiece } from "../../arrangement.ts";
+import { facing } from "../box.ts";
+import type { Spot } from "../geometry.ts";
+import { formatStep } from "../units.ts";
+import type { Units } from "../units.ts";
+import { wayOf } from "../ways.ts";
 import { pieceOn } from "./arrange.ts";
 import type { FloorToArrange, FurnitureEdit, Refusal } from "./arrange.ts";
 import type { FurnitureType } from "./catalog.ts";
@@ -11,6 +16,7 @@ const REASONS: Record<Exclude<Refusal["because"], "piece">, string> = {
   "no-floor": "There's no floor there",
   "too-many": `A floor can hold ${MAX_PIECES} pieces of furniture`,
 };
+const NO_MOVE = 0.005;
 const DONE = { move: "moved", turn: "turned", remove: "removed" };
 
 export function nameOf(piece: ArrangedPiece): string {
@@ -32,6 +38,21 @@ export function describeEdit(edit: FurnitureEdit, floor: FloorToArrange): string
   return `${DONE[edit.kind]} ${piece ? `the ${nameOf(piece)}` : "furniture"}`;
 }
 
+export function describeMove(piece: ArrangedPiece, by: Spot, units: Units): string {
+  const parts = [
+    { reach: Math.abs(by.x), way: by.x > 0 ? "right" : "left" },
+    { reach: Math.abs(by.z), way: by.z > 0 ? "down" : "up" },
+  ];
+  const words = parts
+    .filter(({ reach }) => reach >= NO_MOVE)
+    .map(({ reach, way }) => `${formatStep(reach, units)} ${way}`);
+  return `Moved the ${nameOf(piece)} ${words.join(" and ")}`;
+}
+
+export function describeTurn(piece: ArrangedPiece, angle: number): string {
+  return `The ${nameOf(piece)} faces ${wayOf(facing(angle))}`;
+}
+
 export function describeRefusal(refusal: Refusal, moved: ArrangedPiece | null): string {
   if (refusal.because !== "piece") {
     return REASONS[refusal.because];
@@ -41,7 +62,7 @@ export function describeRefusal(refusal: Refusal, moved: ArrangedPiece | null): 
   return `That overlaps ${isAlike ? "another" : "the"} ${name}`;
 }
 
-function oneOf(name: string): string {
+export function oneOf(name: string): string {
   if (name === nameOfType("drawers")) {
     return name;
   }

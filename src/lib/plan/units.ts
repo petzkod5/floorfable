@@ -11,6 +11,14 @@ export function formatLength(meters: number, units: Units): string {
   return rest > 0 ? `${Math.floor(inches / 12)} ft ${rest} in` : `${inches / 12} ft`;
 }
 
+export function formatStep(meters: number, units: Units): string {
+  const small = units === "m" ? Math.round(meters * 100) : Math.round(meters * FEET_PER_METER * 12);
+  if (small >= (units === "m" ? 100 : 12)) {
+    return formatLength(meters, units);
+  }
+  return `${small} ${units === "m" ? "cm" : "in"}`;
+}
+
 export function formatDistance(meters: number, units: Units): string {
   return units === "m" ? formatLength(meters, units) : `${Math.round(meters * FEET_PER_METER)} ft`;
 }
