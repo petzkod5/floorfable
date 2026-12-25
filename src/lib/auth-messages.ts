@@ -32,6 +32,10 @@ export const JOIN_REFUSALS: Record<JoinRefusal, { title: string; text: string }>
     title: "There's a newer invite for you",
     text: "This one doesn't work any more. Open the link in the newest email.",
   },
+  INVITE_CANCELLED: {
+    title: "This invite was cancelled",
+    text: "It doesn't work any more. Ask the person who invited you for a new one.",
+  },
   CLOSED: {
     title: "Floorfable isn't taking new accounts right now",
     text: "If you already have an account, you can still sign in.",

@@ -30,6 +30,7 @@ const ACTIONS = {
   },
   "sent-invite": { group: "invites", describe: ({ about }) => `sent an invite to ${about}` },
   "sent-invite-again": { group: "invites", describe: ({ about }) => `sent a new invite to ${about}` },
+  "cancelled-invite": { group: "invites", describe: ({ about }) => `cancelled the invite to ${about}` },
   "copied-invite-link": { group: "invites", describe: ({ about }) => `copied the invite link of ${about}` },
   blocked: { group: "people", describe: ({ about }) => `blocked ${about}` },
   unblocked: { group: "people", describe: ({ about }) => `unblocked ${about}` },

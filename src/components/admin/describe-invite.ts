@@ -11,6 +11,7 @@ export function describeState({ state, expiresAt }: Invite, now: number): string
     expired: `Expired ${describeAgo(expiresAt, now)}`,
     used: "Used",
     replaced: "Replaced",
+    cancelled: "Cancelled",
   };
   return words[state];
 }

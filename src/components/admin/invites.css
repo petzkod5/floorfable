@@ -44,20 +44,42 @@
 }
 
 .desk-invite p {
-  flex: 1;
   color: var(--ink-soft);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
 
-.desk-invite .desk-problem p {
-  color: var(--ink);
+.desk-invite-notes {
+  display: grid;
+  gap: 8px;
+  max-width: 480px;
+  margin: -10px 0 22px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
-.desk-main > .desk-problem {
-  margin-bottom: 14px;
-  font-size: 14px;
-  overflow-wrap: anywhere;
+.desk-invite-notes:empty {
+  margin: 0;
+}
+
+.desk-invite-notes:focus {
+  outline: none;
+}
+
+.desk-sent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.desk-sent p {
+  flex: 1;
+}
+
+.desk-invite-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .desk-action {
@@ -70,6 +92,11 @@
   color: var(--ink);
   font-size: 13px;
   white-space: nowrap;
+}
+
+.desk-action[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
 }
 
 .desk-action:hover {
@@ -93,11 +120,18 @@
   color: var(--ink-soft);
 }
 
-@media (max-width: 820px) {
+.desk .desk-invites :is(td:nth-child(2), td:nth-child(3)) {
+  white-space: nowrap;
+}
+
+.desk .desk-invites td:nth-child(4) {
+  min-width: 210px;
+}
+
+@media (max-width: 1180px) {
   .desk .desk-invites tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 12px;
+    gap: 2px;
     padding: 12px 0;
     border-bottom: 1px solid var(--edge);
   }
@@ -111,7 +145,6 @@
   }
 
   .desk .desk-invites td {
-    grid-column: 1;
     height: auto;
     padding: 0;
     border: 0;
@@ -131,10 +164,15 @@
   }
 
   .desk .desk-invites td:last-child {
-    grid-row: 1 / span 4;
-    grid-column: 2;
-    align-self: center;
     padding: 0;
+  }
+
+  .desk .desk-invite-actions {
+    justify-content: flex-start;
+  }
+
+  .desk .desk-invite-actions:not(:empty) {
+    padding-top: 8px;
   }
 }
 

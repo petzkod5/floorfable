@@ -1,9 +1,16 @@
 import { z } from "zod";
 
 export const newAccountsSchema = z.enum(["open", "invited", "closed"]);
-export const joinRefusalSchema = z.enum(["INVITE_ONLY", "INVITE_EXPIRED", "INVITE_USED", "INVITE_REPLACED", "CLOSED"]);
+export const joinRefusalSchema = z.enum([
+  "INVITE_ONLY",
+  "INVITE_EXPIRED",
+  "INVITE_USED",
+  "INVITE_REPLACED",
+  "INVITE_CANCELLED",
+  "CLOSED",
+]);
 export const roleSchema = z.enum(["super", "user"]);
-export const inviteOutcomeSchema = z.enum(["used", "replaced"]);
+export const inviteOutcomeSchema = z.enum(["used", "replaced", "cancelled"]);
 export const inviteStateSchema = z.enum(["waiting", "expired", ...inviteOutcomeSchema.options]);
 export const INVITE_LASTS_MS = 24 * 60 * 60_000;
 
@@ -14,6 +21,8 @@ export type Person = { email: string; isConfirmed: boolean; isBlocked: boolean }
 export type Account = Person & { id: string; role: Role };
 export type InviteState = z.infer<typeof inviteStateSchema>;
 export type InviteStanding = { expiresAt: number; outcome: z.infer<typeof inviteOutcomeSchema> | null };
+export type SentInvite = { state: InviteState; hasAccount: boolean };
+export type InviteRefusal = "has-account" | Exclude<InviteState, "waiting">;
 export type Newcomer = { isSuperAdmin: boolean; invite: InviteState | null };
 export type JoinRefusal = z.infer<typeof joinRefusalSchema>;
 export type SignInRefusal = "UNCONFIRMED" | "BLOCKED";
@@ -32,6 +41,7 @@ const INVITE_ANSWERS: Record<InviteState, Answer<JoinRefusal>> = {
   expired: "INVITE_EXPIRED",
   used: "INVITE_USED",
   replaced: "INVITE_REPLACED",
+  cancelled: "INVITE_CANCELLED",
 };
 
 export function answerJoin(settings: AccessSettings, { isSuperAdmin, invite }: Newcomer): Answer<JoinRefusal> {
@@ -54,6 +64,17 @@ export function stateOfInvite({ expiresAt, outcome }: InviteStanding, now: numbe
 
 export function hasLinkToCopy(state: InviteState): boolean {
   return state === "waiting";
+}
+
+export function answerSendAgain({ state, hasAccount }: SentInvite): Answer<InviteRefusal> {
+  if (state === "used" || state === "replaced") {
+    return state;
+  }
+  return hasAccount ? "has-account" : "yes";
+}
+
+export function answerCancel({ state }: SentInvite): Answer<InviteRefusal> {
+  return state === "waiting" ? "yes" : state;
 }
 
 export function answerSignIn({ isConfirmed, isBlocked, role }: Account): Answer<SignInRefusal> {

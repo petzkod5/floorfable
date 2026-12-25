@@ -8,7 +8,8 @@ import type { Invite } from "../lib/invites.ts";
 
 type Account = { id: string | null; isNew: boolean };
 
-const COLUMNS = "id, email, sent_by AS sentBy, sent_at AS sentAt, expires_at AS expiresAt, outcome";
+const COLUMNS = `id, email, sent_by AS sentBy, sent_at AS sentAt, expires_at AS expiresAt, outcome,
+  EXISTS (SELECT 1 FROM users WHERE users.email = invites.email AND emailVerified = 1) AS hasAccount`;
 
 const inviteRowSchema = z
   .object({
@@ -18,9 +19,11 @@ const inviteRowSchema = z
     sentAt: z.number(),
     expiresAt: z.number(),
     outcome: inviteOutcomeSchema.nullable(),
+    hasAccount: z.number(),
   })
-  .transform(({ outcome, ...invite }): Invite => ({
+  .transform(({ outcome, hasAccount, ...invite }): Invite => ({
     ...invite,
+    hasAccount: hasAccount === 1,
     state: stateOfInvite({ outcome, expiresAt: invite.expiresAt }, Date.now()),
   }));
 
@@ -46,9 +49,13 @@ export function findSavedInvite(database: DatabaseSync, accountId: string): Invi
 
 export function replaceUnusedInvite(database: DatabaseSync, email: string): boolean {
   const { changes } = database
-    .prepare("UPDATE invites SET outcome = 'replaced' WHERE email = ? AND outcome IS NULL")
+    .prepare("UPDATE invites SET outcome = 'replaced' WHERE email = ? AND (outcome IS NULL OR outcome = 'cancelled')")
     .run(email);
   return changes > 0;
+}
+
+export function endInvite(database: DatabaseSync, id: string): void {
+  database.prepare("UPDATE invites SET outcome = 'cancelled' WHERE id = ? AND outcome IS NULL").run(id);
 }
 
 export function addInvite(database: DatabaseSync, email: string, sentBy: string): Invite {

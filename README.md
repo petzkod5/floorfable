@@ -302,16 +302,23 @@ The rules are in `src/lib/access-rules.ts`, which the server and the browser sha
 
 Under **Admin**, open **Invites**, type an email address and choose **Send invite**. Floorfable emails a link that works once, within 24 hours. Whoever opens it can create an account with any email address, or with one of the other services.
 
-The list shows every invite, who sent it, when, and whether it's waiting, expired or used. **Copy link** gives you the link of a waiting invite, to send it yourself. If the email can't be sent, the invite still works, and you're told to copy the link.
+The list shows every invite, who sent it, when, and whether it's waiting, expired, used or cancelled. If the email can't be sent, the invite still works, and you're told to copy the link.
+
+| Button | What it does | Shows for |
+| --- | --- | --- |
+| **Copy link** | Gives you the link, to send it yourself | Waiting invites |
+| **Send again** | Emails a new link that works for another 24 hours. The old link stops working | Waiting, expired and cancelled invites, unless the address has an account by now |
+| **Cancel** | Ends the invite right away | Waiting invites |
 
 - **The invite is used up when the person has joined:** with an email address, once it's confirmed. Until then the same link works again, so a mistyped address costs nothing. Only the address that was typed last counts.
 - **The invite must still work when the address is confirmed.** Someone who's too late needs a new one.
-- **Inviting the same address again** ends the first invite, unless it was used. An address that already has an account can't be invited.
+- **Whoever signed up but hasn't confirmed their email yet** can't join any more once the invite is cancelled or sent again. With the new link they can sign up again, with the same address too.
+- **Inviting the same address again** is the same as **Send again**, so an address never has two links that work. An address that already has an account can't be invited.
 - **While new accounts are Closed,** invites don't work. They work again if you change it back within their 24 hours.
-- **An expired, used or replaced link** says which of these it is. Someone who's signed in goes straight to the studio, and the invite stays unused.
+- **An expired, used, cancelled or replaced link** says which of these it is. Someone who's signed in goes straight to the studio, and the invite stays unused.
 - The database doesn't hold the links, only what's needed to check them together with `BETTER_AUTH_SECRET`. Changing that secret ends every invite.
 
-`src/server/invites.ts` stores invites, and `src/server/invite-link.ts` makes and checks the links.
+`src/server/invites.ts` stores invites, `src/server/invite-changes.ts` sends and cancels them, and `src/server/invite-link.ts` makes and checks the links.
 
 ### Managing people
 

@@ -3,17 +3,19 @@ import type { ReactNode } from "react";
 
 import type { SentInviteReply } from "../../lib/invites.ts";
 import { sendInvite } from "./admin-api.ts";
-import { CopyLink } from "./CopyLink.tsx";
 import { explainProblem } from "./explain-problem.ts";
 
-type InviteFormProps = { doInvitesWork: boolean; onSent: () => void };
+type InviteFormProps = {
+  doInvitesWork: boolean;
+  onStart: () => void;
+  onSent: (sent: SentInviteReply) => void;
+};
 
-export function InviteForm({ doInvitesWork, onSent }: InviteFormProps): ReactNode {
+export function InviteForm({ doInvitesWork, onStart, onSent }: InviteFormProps): ReactNode {
   const id = useId();
   const [email, setEmail] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [sent, setSent] = useState<SentInviteReply | null>(null);
 
   async function send(): Promise<void> {
     if (isSending) {
@@ -21,11 +23,10 @@ export function InviteForm({ doInvitesWork, onSent }: InviteFormProps): ReactNod
     }
     setIsSending(true);
     setProblem(null);
-    setSent(null);
+    onStart();
     try {
-      setSent(await sendInvite(email));
+      onSent(await sendInvite(email));
       setEmail("");
-      onSent();
     } catch (error) {
       setProblem(explainProblem(error));
     }
@@ -63,22 +64,6 @@ export function InviteForm({ doInvitesWork, onSent }: InviteFormProps): ReactNod
           {problem}
         </p>
       )}
-      {sent && <SentNote sent={sent} onProblem={setProblem} />}
     </form>
-  );
-}
-
-type SentNoteProps = { sent: SentInviteReply; onProblem: (problem: string | null) => void };
-
-function SentNote({ sent: { invite, wasEmailed }, onProblem }: SentNoteProps): ReactNode {
-  return (
-    <div className={wasEmailed ? undefined : "desk-problem"} role={wasEmailed ? "status" : "alert"}>
-      <p>
-        {wasEmailed
-          ? `Invite sent to ${invite.email}. It works once, within 24 hours.`
-          : `The email to ${invite.email} couldn't be sent. The invite works, so copy the link and send it yourself.`}
-      </p>
-      <CopyLink invite={invite} onProblem={onProblem} />
-    </div>
   );
 }

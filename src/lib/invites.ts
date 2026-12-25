@@ -9,6 +9,7 @@ const inviteSchema = z.object({
   sentAt: z.number(),
   expiresAt: z.number(),
   state: inviteStateSchema,
+  hasAccount: z.boolean(),
 });
 
 export const invitesReplySchema = z.object({ invites: z.array(inviteSchema) });
