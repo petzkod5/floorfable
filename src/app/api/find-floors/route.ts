@@ -2,12 +2,13 @@ import type { FindFloorsReply } from "../../../lib/api-replies.ts";
 import { foundHomeSchema, MAX_PAGES } from "../../../lib/floors.ts";
 import type { FoundHome } from "../../../lib/floors.ts";
 import { describeCost } from "../../../server/claude-cost.ts";
+import type { Asker } from "../../../server/claude.ts";
 import { failFull } from "../../../server/fable-replies.ts";
 import { hasRoomToRead } from "../../../server/fables.ts";
 import { FINDER, findFloors, floorsKey, PAGE_TILES } from "../../../server/find-floors.ts";
 import { prepareImage } from "../../../server/image.ts";
 import type { PreparedImage } from "../../../server/image.ts";
-import { explainFailure, fail, readUpload, requireUserOnThisSite } from "../../../server/requests.ts";
+import { askerOf, explainFailure, fail, readUpload, requireUserOnThisSite } from "../../../server/requests.ts";
 import { findReading, saveReading } from "../../../server/saved-readings.ts";
 
 export const runtime = "nodejs";
@@ -31,7 +32,7 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const pages = await Promise.all(upload.files.map(async (file) => preparePage(file)));
-    const found = await findOnce(pages, request.signal);
+    const found = await findOnce(pages, askerOf(request));
     return Response.json(found satisfies FindFloorsReply);
   } catch (error) {
     return explainFailure(request, error);
@@ -43,14 +44,14 @@ async function preparePage(file: File): Promise<PreparedImage> {
   return prepareImage(new Uint8Array(bytes), PAGE_TILES);
 }
 
-async function findOnce(pages: PreparedImage[], signal: AbortSignal): Promise<FoundHome> {
+async function findOnce(pages: PreparedImage[], asker: Asker): Promise<FoundHome> {
   const key = floorsKey(pages);
   const saved = await findReading(key, foundHomeSchema);
   if (saved) {
     console.info("Used a saved list of floors: $0");
     return saved;
   }
-  const { floors, roof, ...cost } = await findFloors(pages, signal);
+  const { floors, roof, ...cost } = await findFloors(pages, asker);
   console.info(`Looked for floors with ${describeCost(FINDER, cost)}`);
   const found = { floors, roof };
   await saveReading(key, found);

@@ -11,7 +11,7 @@ import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import { clamp } from "../lib/plan/geometry.ts";
 import type { Cost } from "./claude-cost.ts";
 import { askClaude, toImageBlock } from "./claude.ts";
-import type { Settings } from "./claude.ts";
+import type { Asker, Settings } from "./claude.ts";
 import type { PreparedImage } from "./image.ts";
 
 export const FINDER: Settings = { model: "claude-haiku-5-5", effort: "high" };
@@ -81,7 +81,7 @@ export function floorsKey(pages: PreparedImage[], settings = FINDER): string {
 
 export async function findFloors(
   pages: PreparedImage[],
-  signal?: AbortSignal,
+  asker: Asker | null,
   settings = FINDER,
 ): Promise<Cost & FoundHome> {
   const { answer, ...cost } = await askClaude({
@@ -92,7 +92,7 @@ export async function findFloors(
       ...pages.flatMap((page, index) => introducePage(page, index + 1)),
       { type: "text", text: "Find the complete floors." },
     ],
-    signal,
+    asker,
   });
   const floors = answer.floors.flatMap((found) => placeOnPage(found, pages[found.page - 1]));
   return { floors: addMargins(keepBestDrawings(floors)), roof: toRoofPlan(answer.roof), ...cost };

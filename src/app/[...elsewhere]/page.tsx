@@ -20,10 +20,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function ElsewherePage({ params }: PageProps): Promise<ReactNode> {
-  if (!(await findAdminAt(params))) {
+  const admin = await findAdminAt(params);
+  if (!admin) {
     notFound();
   }
-  return <LazyDesk settings={readSettings(await db())} />;
+  return <LazyDesk me={admin} settings={readSettings(await db())} />;
 }
 
 async function findAdminAt(params: PageProps["params"]): Promise<User | null> {

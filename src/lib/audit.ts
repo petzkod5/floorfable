@@ -31,6 +31,9 @@ const ACTIONS = {
   "sent-invite": { group: "invites", describe: ({ about }) => `sent an invite to ${about}` },
   "sent-invite-again": { group: "invites", describe: ({ about }) => `sent a new invite to ${about}` },
   "copied-invite-link": { group: "invites", describe: ({ about }) => `copied the invite link of ${about}` },
+  blocked: { group: "people", describe: ({ about }) => `blocked ${about}` },
+  unblocked: { group: "people", describe: ({ about }) => `unblocked ${about}` },
+  deleted: { group: "people", describe: ({ about }) => `deleted the account of ${about}` },
 } satisfies Record<string, ActionWords>;
 
 const knownActions = new Map<string, ActionWords>(Object.entries(ACTIONS));

@@ -2,19 +2,21 @@ import { z } from "zod";
 
 export const newAccountsSchema = z.enum(["open", "invited", "closed"]);
 export const joinRefusalSchema = z.enum(["INVITE_ONLY", "INVITE_EXPIRED", "INVITE_USED", "INVITE_REPLACED", "CLOSED"]);
+export const roleSchema = z.enum(["super", "user"]);
 export const inviteOutcomeSchema = z.enum(["used", "replaced"]);
 export const inviteStateSchema = z.enum(["waiting", "expired", ...inviteOutcomeSchema.options]);
 export const INVITE_LASTS_MS = 24 * 60 * 60_000;
 
 export type NewAccounts = z.infer<typeof newAccountsSchema>;
 export type AccessSettings = { newAccounts: NewAccounts };
-export type Role = "super" | "user";
-export type Person = { email: string; isConfirmed: boolean };
+export type Role = z.infer<typeof roleSchema>;
+export type Person = { email: string; isConfirmed: boolean; isBlocked: boolean };
+export type Account = Person & { id: string; role: Role };
 export type InviteState = z.infer<typeof inviteStateSchema>;
 export type InviteStanding = { expiresAt: number; outcome: z.infer<typeof inviteOutcomeSchema> | null };
 export type Newcomer = { isSuperAdmin: boolean; invite: InviteState | null };
 export type JoinRefusal = z.infer<typeof joinRefusalSchema>;
-export type SignInRefusal = "UNCONFIRMED";
+export type SignInRefusal = "UNCONFIRMED" | "BLOCKED";
 export type Answer<Refusal extends string> = "yes" | Refusal;
 
 export const NEW_ACCOUNTS_NAMES: Record<NewAccounts, string> = {
@@ -54,15 +56,18 @@ export function hasLinkToCopy(state: InviteState): boolean {
   return state === "waiting";
 }
 
-export function answerSignIn({ isConfirmed }: Person): Answer<SignInRefusal> {
-  return isConfirmed ? "yes" : "UNCONFIRMED";
+export function answerSignIn({ isConfirmed, isBlocked, role }: Account): Answer<SignInRefusal> {
+  if (!isConfirmed) {
+    return "UNCONFIRMED";
+  }
+  return isBlocked && role !== "super" ? "BLOCKED" : "yes";
 }
 
 export function isListed(email: string, superAdmins: string[]): boolean {
   return superAdmins.includes(email.toLowerCase());
 }
 
-export function roleOf({ email, isConfirmed }: Person, superAdmins: string[]): Role {
+export function roleOf({ email, isConfirmed }: Omit<Person, "isBlocked">, superAdmins: string[]): Role {
   return isConfirmed && isListed(email, superAdmins) ? "super" : "user";
 }
 
@@ -76,4 +81,8 @@ export function mayChangeSettings(role: Role): boolean {
 
 export function mayInvite(role: Role): boolean {
   return role === "super";
+}
+
+export function mayManage(admin: Pick<Account, "id" | "role">, person: Pick<Account, "id" | "role">): boolean {
+  return admin.role === "super" && person.role !== "super" && person.id !== admin.id;
 }

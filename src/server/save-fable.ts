@@ -8,7 +8,7 @@ import { MAX_FABLES } from "../lib/fable.ts";
 import type { ChangedFable, FableHouse, FableSettings, NewFableStamp, ReplacedFableStamp } from "../lib/fable.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
 import { changeFloors } from "./change-floors.ts";
-import { writeAlone } from "./db.ts";
+import { writeWhileLetIn } from "./people.ts";
 
 export type StoredPicture = { picture: Uint8Array; pictureType: string };
 export type NewFable = StoredPicture & {
@@ -21,7 +21,7 @@ export type NewFable = StoredPicture & {
   house: FableHouse | null;
   floorPictures: StoredPicture[];
 };
-export type SaveResult = { id: string; revision: number } | Refusal | "misfit";
+export type SaveResult = { id: string; revision: number } | Refusal | "misfit" | "signed-out";
 type Address = { userId: string; id: string };
 
 const stampRowSchema = z.object({ revision: z.number(), last_save: z.string().nullable() });
@@ -30,7 +30,7 @@ const floorsRowSchema = z.object({ title: z.string(), house: z.string().nullable
 export async function createFable(userId: string, stamp: NewFableStamp, fable: NewFable): Promise<SaveResult> {
   const { id, saveId } = stamp;
   const now = Date.now();
-  return writeAlone((database) =>
+  return writeWhileLetIn(userId, (database) =>
     allOrNothing(database, () => {
       const { changes } = database
         .prepare(
@@ -54,13 +54,13 @@ export async function replaceFable(
   { revision, saveId }: ReplacedFableStamp,
   fable: NewFable,
 ): Promise<SaveResult> {
-  return writeAlone((database) =>
+  return writeWhileLetIn(address.userId, (database) =>
     allOrNothing(database, () => writeFable(database, address, { revision, saveId, fable })),
   );
 }
 
 export async function changeFable(address: Address, changed: ChangedFable): Promise<SaveResult> {
-  return writeAlone((database) => writeChanges(database, address, changed));
+  return writeWhileLetIn(address.userId, (database) => writeChanges(database, address, changed));
 }
 
 function writeChanges(database: DatabaseSync, { userId, id }: Address, changed: ChangedFable): SaveResult {

@@ -43,9 +43,8 @@ export async function currentSession(headers: Headers): Promise<SignedIn | null>
   if (!session) {
     return null;
   }
-  const { id, email, emailVerified: isConfirmed } = session.user;
-  const user = letIn(id, { email, isConfirmed });
-  return user && { user, sessionId: session.session.id };
+  const user = letIn(await db(), session.user.id);
+  return typeof user === "string" ? null : { user, sessionId: session.session.id };
 }
 
 async function createAuth(database: DatabaseSync): Promise<Auth> {

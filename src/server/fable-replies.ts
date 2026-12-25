@@ -1,5 +1,5 @@
 import { NO_ROOM } from "../lib/fable.ts";
-import { fail } from "./requests.ts";
+import { fail, failSignedOut } from "./requests.ts";
 import type { SaveResult } from "./save-fable.ts";
 
 const CHANGED_ELSEWHERE = "This Fable was changed in another tab or on another device.";
@@ -18,6 +18,9 @@ export function replyToSave(result: SaveResult, status = 200): Response {
   }
   if (result === "gone") {
     return failGone();
+  }
+  if (result === "signed-out") {
+    return failSignedOut();
   }
   if (result === "full") {
     return failFull();

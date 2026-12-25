@@ -3,14 +3,15 @@ import type { ReactNode } from "react";
 
 import { doInvitesWork } from "../../lib/access-rules.ts";
 import type { AccessSettings } from "../../lib/access-rules.ts";
+import { loadInvites } from "./admin-api.ts";
 import { InviteForm } from "./InviteForm.tsx";
 import { InvitesTable } from "./InvitesTable.tsx";
-import { useInvites } from "./use-invites.ts";
+import { useLoaded } from "./use-loaded.ts";
 
 import "./invites.css";
 
 export function Invites({ settings }: { settings: AccessSettings }): ReactNode {
-  const { loaded, loadProblem, reload } = useInvites();
+  const { loaded, loadProblem, reload } = useLoaded(loadInvites);
   const [copyProblem, setCopyProblem] = useState<string | null>(null);
   const problem = copyProblem ?? loadProblem;
 
@@ -22,7 +23,7 @@ export function Invites({ settings }: { settings: AccessSettings }): ReactNode {
   }
 
   return (
-    <>
+    <main className="desk-main">
       <header className="desk-head">
         <h1>Invites</h1>
       </header>
@@ -32,7 +33,7 @@ export function Invites({ settings }: { settings: AccessSettings }): ReactNode {
           {problem}
         </p>
       )}
-      {loaded && <InvitesTable invites={loaded.invites} loadedAt={loaded.loadedAt} onProblem={showCopyProblem} />}
-    </>
+      {loaded && <InvitesTable invites={loaded.data} loadedAt={loaded.loadedAt} onProblem={showCopyProblem} />}
+    </main>
   );
 }

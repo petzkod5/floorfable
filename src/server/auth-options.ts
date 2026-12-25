@@ -7,6 +7,7 @@ import { admitNewUser } from "./join-guards.ts";
 import { forgetPasswordTries } from "./lockout.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
 import { dropResetLinks } from "./replaced-passwords.ts";
+import { admitToSignIn } from "./sign-in-guard.ts";
 import { checkProfile } from "./unconfirmed-accounts.ts";
 import { findVisitorAddress } from "./visitor-address.ts";
 
@@ -18,7 +19,10 @@ export const tables = {
   verification: { modelName: "verifications" },
   account: { modelName: "accounts", encryptOAuthTokens: true },
   rateLimit: { enabled: true, storage: "database", modelName: "rate_limits" },
-  databaseHooks: { user: { create: { before: admitNewUser } } },
+  databaseHooks: {
+    user: { create: { before: admitNewUser } },
+    session: { create: { before: admitToSignIn } },
+  },
 } satisfies BetterAuthOptions;
 
 export const emailAndPassword = {
