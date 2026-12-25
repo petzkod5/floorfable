@@ -5,7 +5,6 @@ import type { DirectionalLight, Group } from "three";
 
 import { drawnHeight, lowestRise } from "../../lib/plan/rise.ts";
 import type { RiseRef } from "./rise.ts";
-import { useContextRestored } from "./use-context-restored.ts";
 
 type SunShadows = { lamp: RefObject<DirectionalLight | null>; roof: RefObject<Group | null> };
 
@@ -15,7 +14,6 @@ export function useSunShadows(rise: RiseRef): SunShadows {
   const drawnSeconds = useRef<number>(null);
 
   useLayoutEffect(() => redrawShadows(lamp.current));
-  useContextRestored(() => redrawShadows(lamp.current));
 
   useFrame(() => {
     const { seconds } = rise.current;

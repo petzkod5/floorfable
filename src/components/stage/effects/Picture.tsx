@@ -1,63 +1,51 @@
-import { useThree } from "@react-three/fiber";
-import { EffectComposer, ToneMapping } from "@react-three/postprocessing";
-import { ToneMappingMode } from "postprocessing";
-import type { Effect, EffectComposer as Composer } from "postprocessing";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 
-import type { OcclusionLevel } from "../../../lib/quality.ts";
+import { ratioWhileMoving } from "../../../lib/pixel-budget.ts";
+import { asWebGpu } from "../create-renderer.ts";
+import type { MotionRef } from "../motion.ts";
+import { isDrawnPlainly, stepInUse } from "../pace-in-use.ts";
 import { asPerspective } from "../perspective.ts";
-import { CornerShade } from "./corner-shade.ts";
-import type { Shade } from "./corner-shade.ts";
-import { FilmColor } from "./film-color.ts";
-import { HomeFocus } from "./home-focus.ts";
-import { WindowGlow } from "./window-glow.ts";
+import { LivePicture } from "./live-picture.ts";
+import type { Looks } from "./live-picture.ts";
+import { PlainPicture } from "./plain-picture.ts";
 
-type PictureProps = { ref: Ref<Composer>; isHigh: boolean; occlusion: OcclusionLevel; focusReach: number | null };
+type PictureProps = { motion: MotionRef; looks: Looks; focusReach: number | null; hasSoft: boolean };
 
-const SHADES: Record<OcclusionLevel, Shade | null> = {
-  off: null,
-  low: { radius: 0.9, strength: 2.4, samples: 12 },
-  high: { radius: 1.2, strength: 3.2, samples: 24 },
-};
+const INSTEAD_OF_FIBER = 1;
 
-export function Picture({ ref, isHigh, occlusion, focusReach }: PictureProps): ReactNode {
-  const shade = SHADES[occlusion];
-  const buffers = isHigh || shade ? "with-depth" : "color-only";
-  return (
-    <EffectComposer key={buffers} ref={ref} multisampling={4}>
-      {shade && <Corners shade={shade} />}
-      {focusReach !== null && <Focus reach={focusReach} />}
-      {isHigh && <Glow />}
-      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      <Film />
-    </EffectComposer>
-  );
+export function Picture({ motion, looks, focusReach, hasSoft }: PictureProps): ReactNode {
+  const sharp = useLivePicture(looks);
+  const soft = useLivePicture(looks);
+  const plain = usePlainPicture();
+
+  useFrame((state) => {
+    const { scene, size, gl } = state;
+    const camera = asPerspective(state.camera);
+    const sharpest = gl.getPixelRatio();
+    if (isDrawnPlainly(motion)) {
+      plain.draw(scene, camera, stepInUse());
+    } else if (hasSoft && motion.current.isMoving) {
+      soft.draw({ scene, camera, focusReach, ratio: ratioWhileMoving(size, sharpest) });
+    } else {
+      sharp.draw({ scene, camera, focusReach, ratio: sharpest });
+    }
+  }, INSTEAD_OF_FIBER);
+
+  return null;
 }
 
-function Corners({ shade }: { shade: Shade }): ReactNode {
-  const camera = asPerspective(useThree((state) => state.camera));
-  const effect = useMemo(() => new CornerShade(camera, shade), [camera, shade]);
-  return <OwnedEffect effect={effect} />;
+function useLivePicture({ isHigh, occlusion }: Looks): LivePicture {
+  const gl = useThree((state) => state.gl);
+  const picture = useMemo(() => new LivePicture(asWebGpu(gl), { isHigh, occlusion }), [gl, isHigh, occlusion]);
+  useEffect(() => () => picture.dispose(), [picture]);
+  return picture;
 }
 
-function Focus({ reach }: { reach: number }): ReactNode {
-  const camera = asPerspective(useThree((state) => state.camera));
-  const effect = useMemo(() => new HomeFocus(camera, reach), [camera, reach]);
-  return <OwnedEffect effect={effect} />;
-}
-
-function Glow(): ReactNode {
-  const effect = useMemo(() => new WindowGlow(), []);
-  return <OwnedEffect effect={effect} />;
-}
-
-function Film(): ReactNode {
-  const effect = useMemo(() => new FilmColor(), []);
-  return <OwnedEffect effect={effect} />;
-}
-
-function OwnedEffect({ effect }: { effect: Effect }): ReactNode {
-  useEffect(() => () => effect.dispose(), [effect]);
-  return <primitive object={effect} />;
+function usePlainPicture(): PlainPicture {
+  const gl = useThree((state) => state.gl);
+  const picture = useMemo(() => new PlainPicture(asWebGpu(gl)), [gl]);
+  useEffect(() => () => picture.dispose(), [picture]);
+  return picture;
 }

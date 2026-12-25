@@ -1,25 +1,25 @@
-import { DoubleSide, FrontSide, MeshStandardMaterial } from "three";
-import type { MeshStandardMaterialParameters } from "three";
+import { DoubleSide, FrontSide } from "three";
+import type { Node, MeshStandardNodeMaterialParameters } from "three/webgpu";
 
 import { floorFor, SURFACES } from "../../lib/materials.ts";
 import type { SurfaceName } from "../../lib/materials.ts";
 import type { RoomKind } from "../../lib/plan/schema.ts";
 import type { SurfacePictures } from "../../lib/textures/paint-surface.ts";
-import { createRoomInFloor, letReflect } from "./reflections/room-in-floor.ts";
+import { createRoomInFloor } from "./reflections/room-in-floor.ts";
 import type { RoomInFloor } from "./reflections/room-in-floor.ts";
-import { drawRisen } from "./rising-walls.ts";
-import { hideRepeats } from "./surface-shader.ts";
+import { drawRisen, risenUv } from "./rising-walls.ts";
+import { SurfaceMaterial } from "./surface-material.ts";
 import { createDot, createSurfaceTextures } from "./surface-textures.ts";
 import type { SurfaceTextures } from "./surface-textures.ts";
 
 export type PaintSurface = (name: SurfaceName) => Promise<SurfacePictures>;
 export type SurfaceMaterials = {
-  floor: (kind: RoomKind) => MeshStandardMaterial;
-  walls: MeshStandardMaterial;
-  ceiling: MeshStandardMaterial;
-  trim: MeshStandardMaterial;
-  concrete: MeshStandardMaterial;
-  roof: MeshStandardMaterial;
+  floor: (kind: RoomKind) => SurfaceMaterial;
+  walls: SurfaceMaterial;
+  ceiling: SurfaceMaterial;
+  trim: SurfaceMaterial;
+  concrete: SurfaceMaterial;
+  roof: SurfaceMaterial;
   paint: (paintSurface: PaintSurface, onArrival: () => void) => () => void;
   room: RoomInFloor;
   canReflect: boolean;
@@ -27,7 +27,7 @@ export type SurfaceMaterials = {
   dispose: () => void;
 };
 
-type Covering = { name: SurfaceName; plain: string; material: MeshStandardMaterial };
+type Covering = { name: SurfaceName; plain: string; material: SurfaceMaterial };
 type Disposable = { dispose: () => void };
 
 const WHITE = "#ffffff";
@@ -36,20 +36,15 @@ export function makeSurfaceMaterials(kinds: RoomKind[], isWhole = false): Surfac
   const flat = createDot(128, 128, 255);
   const owned = new Set<Disposable>([flat]);
 
-  function cover(name: SurfaceName, plain: string, extra: MeshStandardMaterialParameters): Covering {
-    const { meters, roughness, variety } = SURFACES[name];
+  function cover(
+    name: SurfaceName,
+    plain: string,
+    extra: MeshStandardNodeMaterialParameters,
+    at?: Node<"vec2">,
+  ): Covering {
     const white = createDot(255, 255, 255);
-    white.repeat.setScalar(1 / meters);
-    const material = new MeshStandardMaterial({
-      color: plain,
-      roughness,
-      map: white,
-      normalMap: flat,
-      ...extra,
-    });
-    if (variety !== undefined) {
-      hideRepeats(material, variety);
-    }
+    const material = new SurfaceMaterial({ color: white, normal: flat }, SURFACES[name], at);
+    material.setValues({ color: plain, roughness: SURFACES[name].roughness, ...extra });
     owned.add(white).add(material);
     return { name, plain, material };
   }
@@ -57,7 +52,7 @@ export function makeSurfaceMaterials(kinds: RoomKind[], isWhole = false): Surfac
   const floorNames = [...new Set(kinds.map((kind) => floorFor(kind)))];
   const floors = floorNames.map((name) => cover(name, SURFACES[name].plain, { side: DoubleSide }));
   const ceiling = cover("plaster", WHITE, { side: FrontSide, vertexColors: true });
-  const walls = cover("plaster", WHITE, { vertexColors: true, shadowSide: DoubleSide });
+  const walls = cover("plaster", WHITE, { vertexColors: true, shadowSide: DoubleSide }, risenUv());
   drawRisen(walls.material);
   const trim = cover("plaster", SURFACES.plaster.plain, { side: DoubleSide });
   const roof = cover("shingles", SURFACES.shingles.plain, { side: DoubleSide });
@@ -92,20 +87,18 @@ export function makeSurfaceMaterials(kinds: RoomKind[], isWhole = false): Surfac
 }
 
 function letFloorsReflect(floors: Covering[], room: RoomInFloor): Pick<SurfaceMaterials, "canReflect" | "reflect"> {
-  const switches = floors
-    .filter(({ name }) => SURFACES[name].reflects > 0)
-    .map(({ name, material }) => letReflect(material, SURFACES[name].reflects, room));
+  const polished = floors.filter(({ name }) => SURFACES[name].reflects > 0);
   return {
-    canReflect: switches.length > 0,
+    canReflect: polished.length > 0,
     reflect: (isOn) => {
-      for (const switchReflection of switches) {
-        switchReflection(isOn);
+      for (const { name, material } of polished) {
+        material.reflect(isOn ? { room, strongest: SURFACES[name].reflects } : null);
       }
     },
   };
 }
 
-function findFloor(floors: Covering[], kind: RoomKind): MeshStandardMaterial {
+function findFloor(floors: Covering[], kind: RoomKind): SurfaceMaterial {
   const floor = floors.find(({ name }) => name === floorFor(kind));
   if (!floor) {
     throw new Error(`These materials were made for a home with no ${kind}.`);
@@ -114,8 +107,7 @@ function findFloor(floors: Covering[], kind: RoomKind): MeshStandardMaterial {
 }
 
 function applyTextures({ plain, material }: Covering, { color, normal, tintFor }: SurfaceTextures): void {
-  material.map = color;
-  material.normalMap = normal;
+  material.show({ color, normal });
   material.color.copy(tintFor(plain));
 }
 

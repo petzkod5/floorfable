@@ -1,14 +1,4 @@
-import {
-  BoxGeometry,
-  Data3DTexture,
-  DataTexture,
-  DoubleSide,
-  HalfFloatType,
-  LinearFilter,
-  Mesh,
-  PlaneGeometry,
-} from "three";
-import type { Color, Texture } from "three";
+import { BoxGeometry, Color, DataTexture, HalfFloatType, LinearFilter, Mesh, PlaneGeometry } from "three";
 
 import { sunStrength } from "../../../lib/daylight.ts";
 import { SKY_COLUMNS, SKY_ROWS } from "../../../lib/sky-data.ts";
@@ -16,10 +6,12 @@ import type { SkyData } from "../../../lib/sky-data.ts";
 import { sunDirection } from "../../../lib/sun.ts";
 import type { SunPosition } from "../../../lib/sun.ts";
 import { THEN_THE_SKY } from "../draw-order.ts";
+import { sunColumn } from "./air.ts";
 import { skyFrame } from "./sky-frame.ts";
 import { LOWEST_DRAWN, skyLight } from "./sky-light.ts";
 import type { SkyLight } from "./sky-light.ts";
-import { createSkyUniforms, SkyMaterial } from "./sky-material.ts";
+import { createDome, createHaze, createSkyInputs } from "./sky-material.ts";
+import type { SkyMaterial } from "./sky-material.ts";
 
 export type Fade = [near: number, far: number];
 
@@ -30,29 +22,15 @@ export class Sky {
   readonly dome: Mesh<BoxGeometry, SkyMaterial>;
   readonly haze: Mesh<PlaneGeometry, SkyMaterial>;
   private readonly data: SkyData;
-  private readonly uniforms = createSkyUniforms();
-  private readonly textures: Texture[];
+  private readonly inputs = createSkyInputs();
+  private readonly scattering: DataTexture;
 
   constructor(data: SkyData) {
     this.data = data;
-    const scattering = smoothly(new Data3DTexture(withViewsDown(data.scattering), SKY_COLUMNS, SKY_ROWS * 2, 1));
-    const sunlight = smoothly(new DataTexture(data.sunlight, SKY_COLUMNS, 1));
-    this.textures = [scattering, sunlight];
-
-    const sky = new SkyMaterial(this.uniforms, { side: DoubleSide });
-    sky.scatteringTexture = scattering;
-    sky.transmittanceTexture = sunlight;
-    const haze = new SkyMaterial(this.uniforms, {
-      transparent: true,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-      defines: { HAZE: "1" },
-    });
-    haze.uniforms = sky.uniforms;
-
-    this.dome = alwaysDrawn(new Mesh(new BoxGeometry(2, 2, 2), sky));
-    this.haze = alwaysDrawn(new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), haze));
+    this.scattering = smoothly(new DataTexture(data.scattering, SKY_COLUMNS, SKY_ROWS));
+    const source = { inputs: this.inputs, scattering: this.scattering };
+    this.dome = alwaysDrawn(new Mesh(new BoxGeometry(2, 2, 2), createDome(source)));
+    this.haze = alwaysDrawn(new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), createHaze(source)));
     this.haze.renderOrder = THEN_THE_SKY;
   }
 
@@ -61,31 +39,31 @@ export class Sky {
   }
 
   setSun({ altitude, azimuth }: SunPosition, facing: number, { light, exposure, night }: SkyLight): void {
-    const { sunDirection: sun, worldToECEFMatrix: frame } = this.dome.material;
-    frame.copy(skyFrame(facing));
-    sun.set(...sunDirection({ altitude: Math.max(altitude, LOWEST_DRAWN), azimuth }, facing)).transformDirection(frame);
-    this.uniforms.exposure.value.copy(exposure);
-    this.uniforms.night.value = night;
+    const { inputs } = this;
+    const drawn = Math.max(altitude, LOWEST_DRAWN);
+    const frame = inputs.frame.value.copy(skyFrame(facing));
+    inputs.sun.value.set(...sunDirection({ altitude: drawn, azimuth }, facing)).transformDirection(frame);
+    inputs.sunColumn.value = sunColumn(drawn);
+    inputs.exposure.value.copy(exposure);
+    inputs.night.value = night;
     const strength = Math.min(1, sunStrength(altitude) / sunStrength(FULL_DISC_ALTITUDE));
-    this.uniforms.disc.value.set(light.sun.color).multiplyScalar(SUN_DISC * strength);
+    inputs.disc.value.setFromColor(new Color(light.sun.color)).multiplyScalar(SUN_DISC * strength);
   }
 
   setFlat(color: Color): void {
-    this.uniforms.flatSky.value.copy(color);
+    this.inputs.flatSky.value.setFromColor(color);
   }
 
   setFade(fade: Fade): void {
-    this.uniforms.fade.value.set(...fade);
+    this.inputs.fade.value.set(...fade);
   }
 
   setShown(shown: number): void {
-    this.uniforms.shown.value = shown;
+    this.inputs.shown.value = shown;
   }
 
   dispose(): void {
-    for (const texture of this.textures) {
-      texture.dispose();
-    }
+    this.scattering.dispose();
     for (const mesh of [this.dome, this.haze]) {
       mesh.geometry.dispose();
       mesh.material.dispose();
@@ -93,13 +71,7 @@ export class Sky {
   }
 }
 
-function withViewsDown(viewsUp: Uint16Array): Uint16Array<ArrayBuffer> {
-  const all = new Uint16Array(viewsUp.length * 2);
-  all.set(viewsUp, viewsUp.length);
-  return all;
-}
-
-function smoothly<Kind extends Texture>(texture: Kind): Kind {
+function smoothly(texture: DataTexture): DataTexture {
   texture.type = HalfFloatType;
   texture.minFilter = LinearFilter;
   texture.magFilter = LinearFilter;

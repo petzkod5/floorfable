@@ -2,6 +2,7 @@ import { invalidate, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useQuality } from "../../quality/use-quality.ts";
+import { asWebGpu } from "../create-renderer.ts";
 import { requestSky } from "./request-sky.ts";
 import type { SkyLight } from "./sky-light.ts";
 import type { Sky } from "./sky.ts";
@@ -32,7 +33,7 @@ function useLoadedSky(isWanted: boolean): Sky | null {
     const leaving = new AbortController();
 
     async function load(): Promise<void> {
-      const loaded = await requestSky({ gl, camera, signal: leaving.signal });
+      const loaded = await requestSky({ gl: asWebGpu(gl), camera, signal: leaving.signal });
       if (loaded) {
         setSky(loaded);
         invalidate();

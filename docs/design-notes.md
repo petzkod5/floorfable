@@ -119,7 +119,8 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 ## The real sky
 
 - **One function turns the plan's directions into the sky's** (`src/components/stage/sky/sky-frame.ts`): x east, y up and z south, turned by the way the plan faces. The sun comes from `src/lib/sun.ts`, like the shadows, never from the package's own calendar.
-- **The data is only the view from sea level, looking up.** The package keeps views down at the ground in the first half of its table. Those are never read, so `Sky` leaves that half empty. Below the horizon, the horizon's colour goes on.
+- **The data is only the view from sea level, looking up.** The package keeps views down at the ground in the first half of its table, and those are left out. Below the horizon, the horizon's colour goes on.
+- **The table is a flat picture,** not the solid one of the package. The shader finds the two columns around the angle to the sun and mixes them, which is all a solid picture did for it.
 - **The data is base64 inside JSON,** because the comment check refuses `.bin` files. It holds the same numbers, and the server compresses it to less than the plain file.
 - **Each spot in the table holds red, green, blue and the red of the haze around the sun.** The haze's other colours follow from its red, as in the package's `GetExtrapolatedSingleMieScattering`.
 - **`air.ts` reads the table the way the graphics card does,** so the light in the home matches the sky that's drawn.
@@ -133,7 +134,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **A sheet over the ground fades it into the sky,** the way fog does with a flat one. It's drawn over the shadows on the ground and behind the glass (`draw-order.ts`), so there's no haze over the home.
 - **The fog moves out of sight instead of going away,** because without any, every material would have to be made again.
 - **From above the sky stays flat,** and it fades in with the flight down. It also fades in over 0.8 seconds once it has loaded.
-- **The shaders are ready before the sky is shown,** so its first frame isn't held up. If anything fails, the flat sky simply stays.
+- **The shaders are ready before the sky is shown,** so its first frame isn't held up. A shader belongs to the kind of buffer it draws into, so they're made for the view and for the floors' mirror (`load-sky.ts`). If anything fails, the flat sky simply stays.
 - **The sky's data must match checksums kept in the code** (`src/lib/sky-data.ts`). Data damaged without a change in size would otherwise draw a sky in the wrong colours instead of leaving the flat one.
 - **A little noise hides the steps between dark colours,** which would show as bands at dusk.
 
@@ -142,7 +143,9 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Frames are only drawn when something changes.** Anything that starts a movement calls `invalidate()` to ask for the first one, and `Walker` asks for the next while a key is held.
 - **The first step after standing still counts as one ordinary frame.** The time since the last frame covers the whole pause and would make you jump. Taking no step would lose a quick tap.
 - **Shadows are only redrawn when `Sunlight` renders or while the walls rise.** They depend on the sun and the home, not on where you look from, and drawing them for every frame of a walk doubled its cost.
-- **The browser can take the graphics card away,** for example during sleep. Nothing else asks for a frame or for shadows once it's back, so `useContextRestored` does.
+- **The browser can take the graphics card away,** for example during sleep. A `WebGPURenderer` can't go on after that, so `StageCanvas` starts a new canvas with a new renderer. Someone who was walking carries on from where a walk starts.
+- **`create-renderer.ts` looks for a graphics card itself** and otherwise asks for WebGL 2. A slow software stand-in for WebGPU counts as none, because WebGL 2 on the real card is far quicker.
+- **Shaders are written in three.js's own language, TSL,** which it turns into WGSL for WebGPU and GLSL for WebGL 2. `Fn`, `If`, `Loop` and `Discard` are renamed where they're imported, because the lint rules want functions to start with a small letter.
 - **All solid walls are one shape** (`src/components/stage/wall-geometry.ts`). As separate blocks with a material per side they took hundreds of draws. Corners 8 to 11 of a three.js box are its top side.
 - **The walls are drawn twice, first as distances alone** (`createRisenOutline`). Three.js draws by material, not from near to far, and on a walk most rooms on every floor are behind a wall. Knowing where the walls are first, the graphics card skips the costly colours of everything they hide. The outline lies a hair further back, so the walls themselves always pass. Doing the same for floors, ceilings and furniture didn't help.
 - **Two extra lamps shade walls by the way they face,** and cast no shadows. Without them the corners between white walls can't be seen.
@@ -151,9 +154,8 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 ## Moving like a game
 
-- **While you move, a second, softer picture is drawn** (`src/components/stage/effects/two-pictures.ts`). Nearly all the cost of a frame is in its pixels, and in motion nobody can count them. Both pictures keep their own buffers, because changing the size of one set, or of the canvas, held everything up for 0.2 to 1.4 seconds each time.
-- **The last step of the softer picture draws on the full canvas,** which is what scales it up.
-- **The composer's copy of the depth isn't in its types,** so it's looked up and checked. If it kept another size, the depth couldn't be copied into it.
+- **While you move, a second, softer picture is drawn** (`soft` in `src/components/stage/effects/Picture.tsx`). Nearly all the cost of a frame is in its pixels, and in motion nobody can count them. Both pictures keep their own buffers, because changing the size of one set, or of the canvas, held everything up for 0.2 to 1.4 seconds each time.
+- **The last step of the softer picture draws on the full canvas,** which is what scales it up. So that step has to look things up by their share of the view (`screenUV`). A pixel of the canvas is another one in the picture, which put the corner shadows in the wrong place.
 - **`MotionWatch` compares where the camera is, not which keys are held,** so it covers the flight, the mouse and touch alike. Rising walls count as moving too. A move under a millimetre doesn't count, because a turn seen from above fades away without ever quite ending. The size is the one the orbit controls use themselves.
 - **Frames keep coming while the view counts as moving,** even between two events of a slow mouse. Otherwise the wait for the mouse would look like a slow machine.
 - **A slow machine gets a third, plain picture** (`src/components/stage/effects/plain-picture.ts`): the home and the film colours, nothing else. Per pixel that's a little under half of the work on High. It draws into a corner of one buffer, so its sharpness can change without anything being made again.
@@ -163,7 +165,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The pace isn't judged while the walls rise,** because the page is still loading then.
 - **Quality drops to Low only once you stand still,** because the shaders it makes would hold up a walk. It also waits until the plainer picture has proved quicker, since Low isn't undone.
 - **The softer picture stays once it has been needed.** Making its buffers and shaders anew at every change of the window's size would hold everything up.
-- **The plain picture uses half-size colours** where the graphics card can draw them, and ordinary ones elsewhere.
+- **The plain picture keeps its opacity,** though nothing reads it. Without it, three.js makes no opacity for the shaders of see-through things, and WebGPU refuses to draw them.
 - **Floors ask `isSeen` before they look for reflections.** Making other shaders for it would stall the first plain frame.
 - **The picture for floor reflections always has the softer size.** It ends up blurred, and one size means nothing is made again when you stop.
 - **Leaving can come before the browser hands over the mouse,** so the answer is awaited as an event. Older Firefox versions return no promise.
@@ -217,14 +219,13 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Flat walls are drawn 2.5 cm high,** so they lie on the floor like the lines of a drawing, and the plan stays flat for a moment so it can be recognised.
 - **The clock starts with the first frame drawn,** not when React sets up the view, and that frame is always flat. A stall counts for no more than a tenth of a second, so it can't use up the animation.
 - **Every corner's height is scaled in the shader** (`src/components/stage/rising-walls.ts`). Only heights change, so sides stay upright, tops stay flat and the way they face stays right. Sides carry their height as their texture position, so that shrinks with them or the texture would stretch.
-- **The shader's name is set by hand.** Three.js tells shaders apart by the text of `onBeforeCompile`, which would be the same whatever the material did before.
 - **A wall shape and what raises it are made together,** because React may run a memo twice and keep either result.
 - **The unseen roof rests on the lowest wall.** Any higher and the sun would get in under it, or it would shade the flat plan from the air.
 - **Room names are see-through while the walls rise,** not hidden, so screen readers can still read them out. They fade in but never out.
 
 ## Materials
 
-- **Every material starts with single-dot pictures.** Swapping one picture for another needs no new shader, so nothing is recompiled when the real ones arrive.
+- **Every material starts with single-dot pictures.** Swapping one picture for another needs no new shader, so nothing is recompiled when the real ones arrive. The dots are read with the same settings as the real pictures (`sampleSmoothly`), because three.js settles in the shader how a picture is read.
 - **Materials are painted by code, on the processor** (`src/lib/textures`). Shaders alone would be faster, but a photo is drawn by a different renderer on its own graphics device, so it needs real pictures. The same seeds give the same picture everywhere, which lets the tests check them.
 - **Pictures are tinted to the plain colour** using their measured average, so the home keeps its brightness when they arrive and a recipe can mix any colours it likes.
 - **Walls are tinted white,** because their corners carry their own colours. The plain colour of `plaster` only sets the ceilings.
@@ -238,7 +239,8 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Texture positions are in metres,** from each corner's place in the home and not from its block. Boards are the same width in every room and run on through doorways, and plaster runs unbroken around doors and windows.
 - **The shader hides that a picture repeats** (`src/components/stage/surface-shader.ts`). Boards and tiles are swapped by whole pieces, which leaves the joints where they are. Concrete fades between random parts of the picture.
 - **The shader takes its slopes from the unbroken position.** The jump from one board to the next would otherwise pick a tiny version of the picture and draw a line.
-- **What varies is set with defines,** which three.js uses to tell shaders apart, so materials that need different code never share one.
+- **`SurfaceMaterial` keeps its pictures twice,** in the shader and as `map` and `normalMap`, where photos find them.
+- **The shader ignores a picture's own `repeat`** (`updateMatrix`), because it has already divided by the size of the picture. Photos do use it.
 - **The picture of a room and the sky share the light** (`src/components/stage/room-light.ts`). Together they're as bright as the sky alone, so the picture never lights up a night or washes out the sun. The picture's light averages 1 from every direction, and a surface gathers pi times that. Its share is scaled by the sky's tone, because a dark blue sky gives less light than a white one of the same strength.
 - **Every board and tile starts at a joint** (`src/lib/textures/pieces.ts`), which lets the shader deal them out one by one.
 - **Each row of boards in the picture starts further along than the last,** by `SHIFT_PER_ROW`. Photos don't use the shader, so without this the board ends would form one straight line across the room. The shader adds the same shift to land on the start of a board.
@@ -262,7 +264,8 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Low angles smear the room along the view far more than across it,** which makes a floor look polished and not frosted. No ray may end up under the floor.
 - **The reflection replaces the sheen from the picture of a made-up room,** which would otherwise be there twice. What a floor reflects it no longer shows of its own colour. Like varnish, it reflects little from straight above and much more at a low angle; `reflects` in `src/lib/materials.ts` is the most it ever does.
 - **From above, floors reflect only the walls and furniture.** There's no ceiling, and behind the home is plain graphite. You only look steeply down, where real floors reflect little, so the walls add a stronger glow and the floor keeps all of its own colour. The sky and ceilings appear bit by bit on the way in.
-- **The floors' shaders hold the room even when reflections are off** (`src/components/stage/reflections/room-in-floor.ts`). When you switch back, three.js reuses the shader it made before but gives it the values of the last one it made. Without the room in there, floors would show an old picture.
+- **The floors' shaders hold the room even when reflections are off** (`src/components/stage/reflections/room-in-floor.ts`), so switching back can't leave them with an old picture.
+- **The reflection is added where three.js sums up a floor's light** (`floor-lighting.ts`), the only place where its own sheen can still be taken away.
 
 ## Placing furniture
 
@@ -347,15 +350,16 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 ## Lighting effects
 
-- **`Effects` takes over the film curve and smooth edges from the renderer,** which is why the canvas is flat and has no antialiasing of its own.
-- **Only the first of the two buffers is smoothed.** The home is always drawn into that one. The second passes finished pictures along, and smoothing it too would waste about a sixth of every frame.
-- **Glass clears the picture's opacity,** which nothing else uses. A white wall can be brighter than the sky outside, so brightness alone can't pick out the windows. Only what's seen through that mark may glow, and `FilmColor` sets the opacity back so the page can't show through.
+- **`Effects` takes over the film curve and smooth edges from the renderer,** which is why the canvas is flat and has no antialiasing or depth of its own.
+- **The last step uses `RenderPipeline` with its colours left alone.** A sheet drawn on the canvas in any other way gets its colours turned into the screen's a second time.
+- **Only the buffer the home is drawn into is smoothed.** The others hold finished pictures, and smoothing them too would be wasted.
+- **Glass clears the picture's opacity,** which nothing else uses. A white wall can be brighter than the sky outside, so brightness alone can't pick out the windows. Only what's seen through that mark may glow, and the last step sets the opacity back so the page can't show through.
 - **Glass writes no depth,** so corner shadows and the distance blur work on what's behind it and the panes never look smudged.
 - **Nothing is drawn as far off as the sky,** so a depth of exactly 1 means sky. The limits for everything else start above a white wall in even light.
 - **The glow and the amount of blur are worked out at half size,** because they end up blurred or barely show.
 - **The distance blur is only for the view from above.** While walking it would blur the things people want to see. It follows the camera, so the whole home stays sharp at any zoom. The home stands on the origin.
 - **The blur takes the least of a few neighbours,** which keeps the home's own edges out of it, and things in focus don't smear onto what's around them.
-- **`FilmColor` works on brightness as the eye sees it,** not as light adds up.
+- **`film-color.ts` works on brightness as the eye sees it,** not as light adds up.
 - **Skies and backgrounds are brightened first** (`src/components/stage/effects/before-film.ts`). The film curve changes every colour, so one meant to look a certain way is run through the curve backwards. Three.js divides by 0.6 before its curve. The test reads the numbers from three.js's own shader, so an upgrade can't drift from ours.
 - **The ground isn't lit; it has the colour of the background** (`ground-material.ts`), so from above there's no horizon at any hour or quality. The sun's shadows and the soft one around the walls are sheets of their own on top. They write no depth, so they catch no corner shadows.
 - **On a walk the ground turns to earth as bright as the sky.** It takes a little of the sky's colour, and a dark sky darkens it less than it should, or you'd stand in front of a black hole at night.
@@ -366,11 +370,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The quality is kept outside React** (`src/components/quality/use-quality.ts`), so the page and the 3D view, which React draws separately, always agree. The server can't know the device, so it answers High.
 - **Only a frame that came right after another is timed.** A gap usually means nothing moved. If nothing is drawn for two screen refreshes, the view has gone quiet and the next frame doesn't count.
 - **Closing a panel of the dock hides it and keeps it mounted,** so a day that is playing carries on while you watch. Clicking the view doesn't close it either, because you turn the home while you set the light.
-- **Ambient occlusion is our own effect** (`src/components/stage/effects/corner-shade.ts`) and not `N8AO`, which looks the same but cost about three times as much on an integrated graphics card. It worked the shade out at half size as we do, but then needed three more full-size passes, one of them into the smoothed buffer. Ours is applied in the last pass, which is drawn anyway. An effect that needs a pass of its own brings that cost back.
-- **`Picture` starts afresh when nothing needs depth any more, or something does again.** Otherwise the composer takes the depth away from buffers that are in use, their formats no longer match, and the view freezes.
+- **Ambient occlusion is our own effect** (`src/components/stage/effects/corner-shade.ts`) and not `N8AO`, which looks the same but cost about three times as much on an integrated graphics card. It worked the shade out at half size as we do, but then needed three more full-size passes. Ours is applied in the last pass, which is drawn anyway. An effect that needs a pass of its own brings that cost back.
 - **An open panel takes the focus,** so Tab goes to its first control however it was opened. Closing gives it back, unless you've already moved on. It's noted before the page is drawn again, because a button that hides meanwhile has lost it by then (`use-borrowed-focus.ts`). The mouse is let go too, or a walk would keep it.
 - **Every dot takes its samples in other directions, and smoothing evens them out.** A pattern that repeats every few dots makes the same mistake along a whole wall, which shows as stripes. The smoothing follows the surface, so shade doesn't leak around edges.
-- **The half-size depth is written as real depth,** which every graphics card can draw into. Not all of them can draw into a colour buffer precise enough to hold it.
+- **The half-size picture holds distances in 16 bits,** not depth. Reading 32-bit depth 24 times for every dot made WebGPU slower than WebGL on an integrated Radeon. It's written together with the way surfaces face, in one step.
 - **Ambient occlusion comes back at once when a slow machine stops moving.** Fading it in would draw a row of full frames after every step, which `FrameWatch` could take for a slow machine and drop the quality.
 - **Safari on iPhone and iPad can't hold the mouse at all** (`held-mouse.ts`), and calling `exitPointerLock` there throws. So it's only called while the mouse is held.
 - **The home menu stays open when you click the view,** like the panels of the dock, because you turn the home while you try a roof or compare it with the plan. It stays through a change of home too, so you can read the floors of a document one by one.
@@ -398,7 +401,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Hemisphere and shadowless lights become a small picture of the sky,** because the tracer ignores the first, and the second would cast hard shadows that the live view doesn't have.
 - **The ground gets a colour of its own in photos** (`inPhotos` in `ground-material.ts`), because there it's lit like everything else. The soft shadow is left out: real light makes one.
 - **Reflective floors become smoother floors.** The live reflection is a trick of the shader; the tracer reflects for real. The shader that varies repeated floor boards isn't copied either, so a pattern can repeat.
-- **`film-look.ts` repeats `FilmColor` in WebGPU's language.** Change both together.
+- **Photos and the live view share `film-color.ts`.** Photos leave the last turn into the screen's colours to their renderer, the live view does it itself.
 - **Finished photos are kept in IndexedDB, not `localStorage`,** which holds about 5 MB of text and would fill after a few pictures. If saving fails, the photo is still shown and can be downloaded.
 - **Each photo gets its own graphics device, destroyed afterwards.** Disposing of the renderer alone leaves its memory in use.
 
@@ -464,4 +467,4 @@ These are about `services/catalog`. What it does is in [its README](../services/
 - **Each architecture is built on its own kind of machine and joined afterwards,** because emulating ARM is many times slower.
 - **Actions and base images are pinned by checksum,** so a moved tag can't change what runs. Dependabot updates them.
 - **Tests may take 30 seconds each.** The ones that fly through every furnished home pass 5 seconds on a busy machine.
-- **Dependabot leaves `three` below 0.188** because `postprocessing` needs it to.
+- **Dependabot leaves `three` below 0.188** because `postprocessing` needs it to. We no longer use that package, but `@takram/three-atmosphere` asks for it.

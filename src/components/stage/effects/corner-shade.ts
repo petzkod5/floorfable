@@ -1,89 +1,76 @@
-import { BlendFunction, Effect, EffectAttribute } from "postprocessing";
-import {
-  AlwaysDepth,
-  DepthTexture,
-  HalfFloatType,
-  MathUtils,
-  RGFormat,
-  Uniform,
-  UnsignedIntType,
-  Vector2,
-  WebGLRenderTarget,
-} from "three";
-import type { Material, PerspectiveCamera, Texture, WebGLRenderer } from "three";
+import { HalfFloatType, RedFormat, RenderTarget, RGFormat } from "three";
+import { texture } from "three/tsl";
+import type { Node, WebGPURenderer } from "three/webgpu";
 
-import { DARKEN_CORNERS, FIND_OCCLUSION, HALVE_DEPTH, SMOOTH_OCCLUSION } from "./occlusion-shaders.ts";
-import { createPictureStep, halfSize } from "./picture-step.ts";
+import { itemAt } from "../../../lib/item-at.ts";
+import type { Lens } from "./lens.ts";
+import { findOcclusion, halveView, lightInCorners, smoothOcclusion } from "./occlusion-shaders.ts";
+import { halfSize, PictureStep } from "./picture-step.ts";
 
 export type Shade = { radius: number; strength: number; samples: number };
+type Step = { step: PictureStep; into: RenderTarget };
 
 const FALLOFF = 0.1;
-const ACROSS = new Vector2(1, 0);
-const UPWARDS = new Vector2(0, 1);
+const ACROSS = { x: 1, y: 0 };
+const DOWN = { x: 0, y: 1 };
 
-export class CornerShade extends Effect {
-  private readonly lens: PerspectiveCamera;
-  private readonly depthBuffer = new Uniform<Texture | null>(null);
-  private readonly view = new Uniform(new Vector2());
-  private readonly range = new Uniform(new Vector2());
-  private readonly along = new Uniform(ACROSS);
-  private readonly half = new WebGLRenderTarget(1, 1, { depthTexture: new DepthTexture(1, 1, UnsignedIntType) });
+export class CornerShade {
+  private readonly lens: Lens;
+  private readonly strength: number;
   private readonly shade = createShadeTarget();
-  private readonly spare = createShadeTarget();
-  private readonly halve;
-  private readonly find;
-  private readonly smooth;
+  private readonly targets: RenderTarget[];
+  private readonly steps: Step[];
 
-  constructor(lens: PerspectiveCamera, { radius, strength, samples }: Shade) {
-    super("CornerShade", DARKEN_CORNERS, { attributes: EffectAttribute.DEPTH, blendFunction: BlendFunction.SRC });
+  constructor(lens: Lens, { radius, strength, samples }: Shade) {
+    const half = createHalfTarget();
+    const { shade } = this;
+    const spare = createShadeTarget();
+    const [facing, ahead] = [itemAt(half.textures, 0), itemAt(half.textures, 1)];
+    const nearby = { ...lens, halfAhead: texture(ahead), facing: texture(facing), falloff: radius * FALLOFF };
+    this.targets = [half, shade, spare];
     this.lens = lens;
-    this.uniforms.set("occlusion", new Uniform(this.shade.texture));
-    this.uniforms.set("strength", new Uniform(strength));
-    const { depthBuffer, view, range, along, half } = this;
-    const places = { depthBuffer, view, range };
-    const nearby = {
-      ...places,
-      halfDepth: new Uniform(half.depthTexture),
-      facing: new Uniform(half.texture),
-      falloff: new Uniform(radius * FALLOFF),
-    };
-    this.halve = createPictureStep(HALVE_DEPTH, places).pass;
-    replaceDepth(this.halve.fullscreenMaterial);
-    const count = `#define SAMPLES ${samples}\n`;
-    this.find = createPictureStep(count + FIND_OCCLUSION, { ...nearby, radius: new Uniform(radius) }).pass;
-    this.smooth = createPictureStep(SMOOTH_OCCLUSION, { ...nearby, along }).pass;
+    this.strength = strength;
+    this.steps = [
+      { step: new PictureStep(null, halveView(lens)), into: half },
+      { step: new PictureStep(findOcclusion(nearby, radius, samples)), into: shade },
+      { step: new PictureStep(smoothOcclusion(nearby, texture(shade.texture), ACROSS)), into: spare },
+      { step: new PictureStep(smoothOcclusion(nearby, texture(spare.texture), DOWN)), into: shade },
+    ];
   }
 
-  override setDepthTexture(depth: Texture): void {
-    this.depthBuffer.value = depth;
+  light(): Node<"float"> {
+    return lightInCorners(this.lens, texture(this.shade.texture), this.strength);
   }
 
-  override update(renderer: WebGLRenderer): void {
-    const { lens, half, shade, spare } = this;
-    const halfHeight = Math.tan(MathUtils.degToRad(lens.fov) / 2);
-    this.view.value.set(halfHeight * lens.aspect, halfHeight);
-    this.range.value.set(lens.near, lens.far);
-    this.halve.render(renderer, null, half);
-    this.find.render(renderer, null, shade);
-    this.along.value = ACROSS;
-    this.smooth.render(renderer, shade, spare);
-    this.along.value = UPWARDS;
-    this.smooth.render(renderer, spare, shade);
+  draw(renderer: WebGPURenderer): void {
+    for (const { step, into } of this.steps) {
+      step.draw(renderer, into);
+    }
   }
 
-  override setSize(width: number, height: number): void {
-    for (const target of [this.half, this.shade, this.spare]) {
+  setSize(width: number, height: number): void {
+    for (const target of this.targets) {
       target.setSize(halfSize(width), halfSize(height));
+    }
+  }
+
+  dispose(): void {
+    for (const part of [...this.targets, ...this.steps.map(({ step }) => step)]) {
+      part.dispose();
     }
   }
 }
 
-function createShadeTarget(): WebGLRenderTarget {
-  return new WebGLRenderTarget(1, 1, { depthBuffer: false, format: RGFormat, type: HalfFloatType });
+function createShadeTarget(): RenderTarget {
+  return new RenderTarget(1, 1, { depthBuffer: false, format: RGFormat, type: HalfFloatType });
 }
 
-function replaceDepth(material: Material): void {
-  material.depthTest = true;
-  material.depthWrite = true;
-  material.depthFunc = AlwaysDepth;
+function createHalfTarget(): RenderTarget {
+  const target = new RenderTarget(1, 1, { depthBuffer: false, count: 2 });
+  const [facing, ahead] = [itemAt(target.textures, 0), itemAt(target.textures, 1)];
+  facing.name = "facing";
+  ahead.name = "ahead";
+  ahead.format = RedFormat;
+  ahead.type = HalfFloatType;
+  return target;
 }

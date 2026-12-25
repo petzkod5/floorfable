@@ -2,6 +2,7 @@ import { MathUtils, MeshBasicMaterial, MeshStandardMaterial } from "three";
 import type { Material } from "three";
 
 import { GroundMaterial } from "../ground-material.ts";
+import { SurfaceMaterial } from "../surface-material.ts";
 
 const SMOOTHEST = 0.1;
 
@@ -9,8 +10,11 @@ export function toPhotoMaterial(material: Material): MeshStandardMaterial | null
   if (!material.colorWrite) {
     return null;
   }
+  if (material instanceof SurfaceMaterial) {
+    return copySurface(material);
+  }
   if (material instanceof MeshStandardMaterial) {
-    return makeGlossy(new MeshStandardMaterial().copy(material), reflectionOf(material));
+    return new MeshStandardMaterial().copy(material);
   }
   if (material instanceof GroundMaterial) {
     return new MeshStandardMaterial({ color: material.inPhotos, roughness: 1 });
@@ -26,11 +30,15 @@ export function letsSunThrough({ transparent, depthWrite }: Material): boolean {
   return transparent && !depthWrite;
 }
 
-function reflectionOf({ defines }: MeshStandardMaterial): number {
-  return Number(defines?.["REFLECTS"] ?? 0);
-}
-
-function makeGlossy(material: MeshStandardMaterial, reflects: number): MeshStandardMaterial {
-  material.roughness = MathUtils.lerp(material.roughness, SMOOTHEST, reflects);
-  return material;
+function copySurface({
+  color,
+  map,
+  normalMap,
+  roughness,
+  side,
+  vertexColors,
+  reflects,
+}: SurfaceMaterial): MeshStandardMaterial {
+  const polished = MathUtils.lerp(roughness, SMOOTHEST, reflects);
+  return new MeshStandardMaterial({ color, map, normalMap, side, vertexColors, roughness: polished });
 }

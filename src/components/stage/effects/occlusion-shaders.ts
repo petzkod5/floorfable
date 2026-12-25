@@ -1,152 +1,198 @@
-const PLACES = `
-uniform vec2 view;
-uniform vec2 range;
+import {
+  abs,
+  all,
+  clamp,
+  cos,
+  cross,
+  dot,
+  exp,
+  float,
+  floor,
+  Fn as shader,
+  fract,
+  If as when,
+  max,
+  min,
+  mix,
+  normalize,
+  pow,
+  screenUV,
+  select,
+  sin,
+  smoothstep,
+  vec2,
+  vec3,
+  vec4,
+} from "three/tsl";
+import type { Node, TextureNode } from "three/webgpu";
 
-float aheadOf( float depth ) {
-  return range.x * range.y / ( range.y - depth * ( range.y - range.x ) );
+import { aheadOf, lastOf, load, placeAt, thisPixel } from "./lens.ts";
+import type { Lens, Pixel, Place } from "./lens.ts";
+
+export type HalfLens = Lens & { halfAhead: TextureNode; facing: TextureNode; falloff: number };
+
+type Corner = { center: Pixel; place: Place; up: Place; side: Place; front: Place; scatter: Node<"float"> };
+
+const SAME_SURFACE = 0.002;
+const EVENLY = { turn: 0.819173, lean: 0.671044, reach: 0.5497 };
+const NOTHING_THERE = 0.999;
+const REACH = 4;
+const STEPS_ASIDE = [-4, -3, -2, -1, 1, 2, 3, 4];
+const NEIGHBOURS = [0, 1].flatMap((x) => [0, 1].map((y) => ({ x, y })));
+
+const lastHalfOf = ({ size }: Lens): Pixel => floor(size.add(1).div(2)).sub(1);
+
+function facingAt({ facing }: HalfLens, pixel: Pixel): Place {
+  return load(facing, pixel).xyz.mul(2).sub(1);
 }
 
-vec3 placeAt( vec2 uv, float ahead ) {
-  return vec3( ( uv * 2.0 - 1.0 ) * view, - 1.0 ) * ahead;
-}
-`;
-
-const HALF_PLACES = `
-${PLACES}
-uniform highp sampler2D halfDepth;
-uniform sampler2D facing;
-
-vec3 placeOf( ivec2 pixel, float ahead ) {
-  return placeAt( ( vec2( pixel * 2 ) + 0.5 ) / vec2( textureSize( depthBuffer, 0 ) ), ahead );
-}
-
-vec3 facingAt( ivec2 pixel ) {
-  return texelFetch( facing, pixel, 0 ).xyz * 2.0 - 1.0;
-}
-`;
-
-export const HALVE_DEPTH = `
-${PLACES}
-vec3 placeOf( ivec2 pixel ) {
-  vec2 uv = ( vec2( pixel ) + 0.5 ) / vec2( textureSize( depthBuffer, 0 ) );
-  return placeAt( uv, aheadOf( texelFetch( depthBuffer, pixel, 0 ).r ) );
+export function halveView(lens: Lens): { facing: Node; ahead: Node } {
+  const aheadAt = (pixel: Pixel): Node<"float"> => aheadOf(lens, load(lens.depth, pixel).r);
+  const placeOf = (pixel: Pixel): Place => placeAt(lens, pixel, aheadAt(pixel));
+  const slopeAlong = (pixel: Pixel, way: Pixel, place: Place): Place => {
+    const before = place.sub(placeOf(max(pixel.sub(way), vec2(0)))).toVar();
+    const next = placeOf(min(pixel.add(way), lastOf(lens)));
+    const after = next.sub(place).toVar();
+    const isFirst = dot(pixel, way).lessThan(0.5);
+    const isLast = dot(lastOf(lens).sub(pixel), way).lessThan(0.5);
+    const isNearer = abs(before.z).lessThan(abs(after.z));
+    return select(isLast.or(isNearer.and(isFirst.not())), before, after);
+  };
+  const here = (): Pixel => min(thisPixel().mul(2), lastOf(lens));
+  const facing = shader(() => {
+    const pixel = here().toVar();
+    const place = placeOf(pixel).toVar();
+    const upwards = slopeAlong(pixel, vec2(0, 1), place);
+    const sideways = slopeAlong(pixel, vec2(1, 0), place);
+    return vec4(normalize(cross(upwards, sideways)).mul(0.5).add(0.5), 1);
+  })();
+  return { facing, ahead: vec4(aheadAt(here()), 0, 0, 1) };
 }
 
-vec3 slopeAlong( ivec2 pixel, ivec2 way, vec3 place ) {
-  ivec2 last = textureSize( depthBuffer, 0 ) - 1;
-  if ( any( lessThan( pixel, way ) ) ) {
-    return placeOf( pixel + way ) - place;
-  }
-  vec3 before = place - placeOf( pixel - way );
-  if ( any( greaterThan( pixel + way, last ) ) ) {
-    return before;
-  }
-  vec3 after = placeOf( pixel + way ) - place;
-  return abs( before.z ) < abs( after.z ) ? before : after;
+export function findOcclusion(lens: HalfLens, radius: number, samples: number): Node<"vec4"> {
+  return shader(() => {
+    const here = thisPixel().toVar();
+    const ahead = load(lens.halfAhead, here).r.toVar();
+    const light = float(1).toVar();
+    when(isSomething(lens, ahead), () => {
+      const corner = cornerAt({ lens, here, ahead, radius });
+      const found = vec2(0).toVar();
+      for (let index = 0; index < samples; index++) {
+        const at = placeFrom(corner, index).toVar();
+        found.addAssign(hiddenAt(lens, { at, center: corner.center, here, ahead }));
+      }
+      light.assign(found.x.div(max(found.y, 1)).oneMinus());
+    });
+    return vec4(light, ahead, 0, 1);
+  })();
 }
 
-void main() {
-  ivec2 pixel = min( ivec2( gl_FragCoord.xy ) * 2, textureSize( depthBuffer, 0 ) - 1 );
-  vec3 place = placeOf( pixel );
-  vec3 facing = normalize( cross( slopeAlong( pixel, ivec2( 1, 0 ), place ), slopeAlong( pixel, ivec2( 0, 1 ), place ) ) );
-  gl_FragDepth = texelFetch( depthBuffer, pixel, 0 ).r;
-  gl_FragColor = vec4( facing * 0.5 + 0.5, 1.0 );
-}
-`;
-
-export const FIND_OCCLUSION = `
-${HALF_PLACES}
-#define SAME_SURFACE 0.002
-uniform float radius;
-uniform float falloff;
-
-const vec3 EVENLY = vec3( 0.819173, 0.671044, 0.549700 );
-
-vec3 scatterAt( vec2 pixel ) {
-  float swirl = fract( 52.982919 * fract( 0.067111 * pixel.x + 0.005837 * pixel.y ) );
-  return vec3( swirl, fract( mat2( 0.754878, 0.569840, 0.569840, - 0.754878 ) * pixel ) );
+function isSomething({ range }: Lens, ahead: Node<"float">): Node<"bool"> {
+  return ahead.lessThan(range.y.mul(NOTHING_THERE));
 }
 
-void main() {
-  ivec2 here = ivec2( gl_FragCoord.xy );
-  float depth = texelFetch( halfDepth, here, 0 ).r;
-  float ahead = aheadOf( depth );
-  if ( depth == 1.0 ) {
-    gl_FragColor = vec4( 1.0, ahead, 0.0, 1.0 );
-    return;
-  }
-  ivec2 size = textureSize( halfDepth, 0 );
-  vec3 place = placeOf( here, ahead );
-  vec3 up = facingAt( here );
-  vec3 side = normalize( cross( abs( up.y ) > 0.9 ? vec3( 1.0, 0.0, 0.0 ) : vec3( 0.0, 1.0, 0.0 ), up ) );
-  vec3 front = cross( up, side );
-  vec3 scatter = scatterAt( vec2( here ) );
-  float hidden = 0.0;
-  float seen = 0.0;
-  for ( int i = 0; i < SAMPLES; i ++ ) {
-    vec3 pick = fract( scatter + float( i ) * EVENLY );
-    float angle = pick.x * 6.283185;
-    vec3 way = ( side * cos( angle ) + front * sin( angle ) ) * sqrt( pick.y ) + up * sqrt( 1.0 - pick.y );
-    vec3 at = place + way * radius * pick.z;
-    vec2 uv = at.xy / ( - at.z * view ) * 0.5 + 0.5;
-    if ( at.z < - range.x && all( equal( uv, clamp( uv, 0.0, 1.0 ) ) ) ) {
-      ivec2 there = min( ivec2( uv * vec2( textureSize( depthBuffer, 0 ) ) * 0.5 + 0.25 ), size - 1 );
-      float gap = - at.z - aheadOf( texelFetch( halfDepth, there, 0 ).r );
-      hidden += there != here && gap > SAME_SURFACE * ahead ? smoothstep( 0.0, 1.0, falloff / gap ) : 0.0;
-      seen += 1.0;
-    }
-  }
-  gl_FragColor = vec4( 1.0 - hidden / max( seen, 1.0 ), ahead, 0.0, 1.0 );
+function cornerAt({
+  lens,
+  here,
+  ahead,
+  radius,
+}: {
+  lens: HalfLens;
+  here: Pixel;
+  ahead: Node<"float">;
+  radius: number;
+}): Corner {
+  const up = facingAt(lens, here).toVar();
+  const upright = select(abs(up.y).greaterThan(0.9), vec3(1, 0, 0), vec3(0, 1, 0));
+  const side = normalize(cross(upright, up)).toVar();
+  const front = cross(up, side).toVar();
+  const { turn, reach } = scatterAt(here);
+  const [across, along] = [cos(turn).toVar(), sin(turn).toVar()];
+  const turned = side.mul(across).add(front.mul(along));
+  const aside = front.mul(across).sub(side.mul(along));
+  const center = lens.size.mul(0.25).add(0.25).toVar();
+  const inPixels = vec3(vec2(center.x, center.y.negate()).sub(vec2(0.25, -0.25)).div(lens.view), -1).toVar();
+  return {
+    center,
+    place: placeAt(lens, here.mul(2), ahead).mul(inPixels).toVar(),
+    up: up.mul(radius).mul(inPixels).toVar(),
+    side: turned.mul(radius).mul(inPixels).toVar(),
+    front: aside.mul(radius).mul(inPixels).toVar(),
+    scatter: reach.toVar(),
+  };
 }
-`;
 
-export const SMOOTH_OCCLUSION = `
-#define REACH 4
-${HALF_PLACES}
-uniform float falloff;
-uniform ivec2 along;
-
-void main() {
-  ivec2 here = ivec2( gl_FragCoord.xy );
-  vec2 middle = texelFetch( inputBuffer, here, 0 ).rg;
-  vec3 place = placeOf( here, middle.g );
-  vec3 up = facingAt( here );
-  ivec2 last = textureSize( inputBuffer, 0 ) - 1;
-  float sum = middle.r;
-  float total = 1.0;
-  for ( int i = - REACH; i <= REACH; i ++ ) {
-    ivec2 there = clamp( here + along * i, ivec2( 0 ), last );
-    vec2 tap = texelFetch( inputBuffer, there, 0 ).rg;
-    float share = i == 0 ? 0.0 : abs( i ) == REACH ? 0.5 : 1.0;
-    share *= exp( - abs( dot( placeOf( there, tap.g ) - place, up ) ) / falloff );
-    sum += tap.r * share;
-    total += share;
-  }
-  gl_FragColor = vec4( sum / total, middle.g, 0.0, 1.0 );
+function placeFrom({ place, up, side, front, scatter }: Corner, index: number): Place {
+  const angle = index * EVENLY.turn * Math.PI * 2;
+  const lean = (0.5 + index * EVENLY.lean) % 1;
+  const low = Math.sqrt(lean);
+  const around = side.mul(Math.cos(angle) * low).add(front.mul(Math.sin(angle) * low));
+  const reach = fract(scatter.add((index * EVENLY.reach) % 1));
+  return place.add(around.add(up.mul(Math.sqrt(1 - lean))).mul(reach));
 }
-`;
 
-export const DARKEN_CORNERS = `
-uniform mediump sampler2D occlusion;
-uniform float strength;
+type Sample = { at: Place; center: Pixel; here: Pixel; ahead: Node<"float"> };
 
-void mainImage( const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor ) {
-  ivec2 pixel = ivec2( uv * resolution );
-  ivec2 last = textureSize( occlusion, 0 ) - 1;
-  vec2 between = vec2( pixel & 1 ) * 0.5;
-  float ahead = - getViewZ( depth );
-  float sum = 0.0;
-  float total = 0.0;
-  for ( int x = 0; x <= 1; x ++ ) {
-    for ( int y = 0; y <= 1; y ++ ) {
-      vec2 tap = texelFetch( occlusion, min( ( pixel >> 1 ) + ivec2( x, y ), last ), 0 ).rg;
-      vec2 near = mix( 1.0 - between, between, vec2( x, y ) );
-      float share = near.x * near.y / ( 0.005 + abs( tap.g / ahead - 1.0 ) );
-      sum += tap.r * share;
-      total += share;
-    }
-  }
-  float light = depth == 1.0 ? 1.0 : pow( sum / total, strength );
-  outputColor = vec4( inputColor.rgb * light, inputColor.a );
+function hiddenAt(lens: HalfLens, { at, center, here, ahead }: Sample): Pixel {
+  const spot = at.xy.div(at.z).add(center).toVar();
+  const isInView = all(spot.equal(clamp(spot, vec2(0.25), lens.size.mul(0.5).add(0.25))));
+  const isSeen = at.z.greaterThan(lens.range.x).and(isInView);
+  const there = min(floor(spot), lastHalfOf(lens)).toVar();
+  const gap = at.z.sub(load(lens.halfAhead, there).r).toVar();
+  const isElsewhere = there.x.notEqual(here.x).or(there.y.notEqual(here.y));
+  const isInFront = gap.greaterThan(ahead.mul(SAME_SURFACE)).and(isElsewhere);
+  const share = smoothstep(0, 1, float(lens.falloff).div(gap));
+  return select(isSeen, vec2(select(isInFront, share, float(0)), 1), vec2(0));
 }
-`;
+
+function scatterAt(pixel: Pixel): { turn: Node<"float">; reach: Node<"float"> } {
+  const swirl = fract(fract(pixel.x.mul(0.067111).add(pixel.y.mul(0.005837))).mul(52.982919));
+  const reach = pixel.x.mul(0.56984).sub(pixel.y.mul(0.754878));
+  return { turn: swirl.mul(Math.PI * 2), reach: fract(reach) };
+}
+
+export function smoothOcclusion(lens: HalfLens, input: TextureNode, along: { x: number; y: number }): Node<"vec4"> {
+  const placeOf = (pixel: Pixel, ahead: Node<"float">): Place => placeAt(lens, pixel.mul(2), ahead);
+  return shader(() => {
+    const here = thisPixel().toVar();
+    const middle = load(input, here).xy.toVar();
+    const sum = vec2(middle.x, 1).toVar();
+    when(isSomething(lens, middle.y), () => {
+      const place = placeOf(here, middle.y).toVar();
+      const up = facingAt(lens, here).toVar();
+      for (const step of STEPS_ASIDE) {
+        const beside = here.add(vec2(along.x * step, along.y * step));
+        const there = clamp(beside, vec2(0), lastHalfOf(lens)).toVar();
+        const tap = load(input, there).xy.toVar();
+        const off = abs(dot(placeOf(there, tap.y).sub(place), up));
+        const weight = Math.abs(step) === REACH ? 0.5 : 1;
+        const share = exp(off.negate().div(lens.falloff)).mul(weight);
+        sum.addAssign(vec2(tap.x, 1).mul(share));
+      }
+    });
+    return vec4(sum.x.div(sum.y), middle.y, 0, 1);
+  })();
+}
+
+export function lightInCorners(lens: Lens, occlusion: TextureNode, strength: number): Node<"float"> {
+  return shader(() => {
+    const pixel = min(floor(screenUV.mul(lens.size)), lastOf(lens)).toVar();
+    const depth = load(lens.depth, pixel).r.toVar();
+    const light = float(1).toVar();
+    when(depth.lessThan(1), () => {
+      const perAhead = float(1).div(aheadOf(lens, depth)).toVar();
+      const half = floor(pixel.div(2)).toVar();
+      const between = pixel.sub(half.mul(2)).mul(0.5).toVar();
+      const sum = vec2(0).toVar();
+      for (const { x, y } of NEIGHBOURS) {
+        const tap = load(occlusion, min(half.add(vec2(x, y)), lastHalfOf(lens))).xy.toVar();
+        const near = mix(between.oneMinus(), between, vec2(x, y)).toVar();
+        const apart = abs(tap.y.mul(perAhead).sub(1));
+        const share = near.x.mul(near.y).div(apart.add(0.005));
+        sum.addAssign(vec2(tap.x, 1).mul(share));
+      }
+      light.assign(pow(sum.x.div(sum.y), strength));
+    });
+    return light;
+  })();
+}

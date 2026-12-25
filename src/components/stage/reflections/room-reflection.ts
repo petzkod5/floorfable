@@ -4,19 +4,20 @@ import {
   LinearMipmapLinearFilter,
   Matrix4,
   PerspectiveCamera,
-  Uniform,
+  RenderTarget,
   UnsignedIntType,
   Vector2,
   Vector3,
-  WebGLRenderTarget,
 } from "three";
-import type { Camera, Scene, WebGLRenderer } from "three";
+import type { Camera, Scene } from "three";
+import { texture, uniform } from "three/tsl";
+import type { WebGPURenderer } from "three/webgpu";
 
 import { ratioWhileMoving } from "../../../lib/pixel-budget.ts";
-import { createPictureStep, halfSize } from "../effects/picture-step.ts";
-import { aimMirror } from "./aim-mirror.ts";
+import { halfSize, PictureStep } from "../effects/picture-step.ts";
+import { aimMirror, fromPicture } from "./aim-mirror.ts";
 import type { RoomInFloor } from "./room-in-floor.ts";
-import { SOFTEN } from "./soften-shader.ts";
+import { softenRoom } from "./soften-shader.ts";
 import { drawWithoutGround } from "./underfoot.ts";
 
 const LOWEST_EYE = 0.01;
@@ -26,13 +27,11 @@ export class RoomReflection {
   private readonly mirror = new PerspectiveCamera();
   private readonly size = new Vector2();
   private readonly eye = new Vector3();
-  private readonly fromPicture = new Uniform(new Matrix4());
-  private readonly eyeHeight = new Uniform(1);
-  private readonly sharp = new WebGLRenderTarget(1, 1, {
-    type: HalfFloatType,
-    depthTexture: new DepthTexture(1, 1, UnsignedIntType),
-  });
-  private readonly soft = new WebGLRenderTarget(1, 1, {
+  private readonly fromPicture = uniform(new Matrix4());
+  private readonly eyeHeight = uniform(1);
+  private readonly depth = new DepthTexture(1, 1, UnsignedIntType);
+  private readonly sharp = new RenderTarget(1, 1, { type: HalfFloatType, depthTexture: this.depth });
+  private readonly soft = new RenderTarget(1, 1, {
     type: HalfFloatType,
     depthBuffer: false,
     generateMipmaps: true,
@@ -44,25 +43,30 @@ export class RoomReflection {
     this.room = room;
     this.mirror.matrixAutoUpdate = false;
     this.mirror.matrixWorldAutoUpdate = false;
-    const { fromPicture, eyeHeight } = this;
-    const { pass, depth } = createPictureStep(SOFTEN, { fromPicture, eyeHeight, indoors: room.indoors });
-    depth.value = this.sharp.depthTexture;
-    this.soften = pass;
+    this.soften = new PictureStep(
+      softenRoom({
+        color: texture(this.sharp.texture),
+        depth: texture(this.depth),
+        fromPicture: this.fromPicture,
+        eyeHeight: this.eyeHeight,
+        mirror: room,
+      }),
+    );
   }
 
   show(): void {
-    this.room.roomPicture.value = this.soft.texture;
+    this.room.picture.value = this.soft.texture;
   }
 
-  draw(renderer: WebGLRenderer, scene: Scene, camera: Camera, indoors: number): void {
+  draw(renderer: WebGPURenderer, scene: Scene, camera: Camera, indoors: number): void {
     camera.updateMatrixWorld();
     const { y: eyeHeight } = this.eye.setFromMatrixPosition(camera.matrixWorld);
     if (eyeHeight <= LOWEST_EYE) {
       return;
     }
     const { mirror, room } = this;
-    aimMirror(mirror, camera, room.toRoomPicture.value);
-    this.fromPicture.value.multiplyMatrices(mirror.matrixWorld, mirror.projectionMatrixInverse);
+    aimMirror(mirror, camera, room.toPicture.value);
+    this.fromPicture.value.copy(fromPicture(mirror));
     this.eyeHeight.value = eyeHeight;
     room.indoors.value = indoors;
     this.fitTo(renderer);
@@ -71,29 +75,27 @@ export class RoomReflection {
   }
 
   dispose(): void {
-    this.room.roomPicture.value = null;
     this.sharp.dispose();
     this.soft.dispose();
     this.soften.dispose();
   }
 
-  private fitTo(renderer: WebGLRenderer): void {
+  private fitTo(renderer: WebGPURenderer): void {
     const { width, height } = renderer.getSize(this.size);
     const ratio = ratioWhileMoving({ width, height }, renderer.getPixelRatio());
-    this.sharp.setSize(halfSize(width * ratio), halfSize(height * ratio));
-    this.soft.setSize(halfSize(width * ratio), halfSize(height * ratio));
+    const size = [halfSize(width * ratio), halfSize(height * ratio)] as const;
+    this.sharp.setSize(...size);
+    this.soft.setSize(...size);
+    this.room.size.value.set(...size);
   }
 
-  private takePicture(renderer: WebGLRenderer, scene: Scene): void {
+  private takePicture(renderer: WebGPURenderer, scene: Scene): void {
     const target = renderer.getRenderTarget();
-    const { autoClear } = renderer;
     try {
-      renderer.autoClear = true;
       renderer.setRenderTarget(this.sharp);
       renderer.render(scene, this.mirror);
-      this.soften.render(renderer, this.sharp, this.soft);
+      this.soften.draw(renderer, this.soft);
     } finally {
-      renderer.autoClear = autoClear;
       renderer.setRenderTarget(target);
     }
   }

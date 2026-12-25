@@ -1,38 +1,35 @@
-import { EffectPass, ToneMappingEffect, ToneMappingMode } from "postprocessing";
-import { HalfFloatType, RGBAFormat, RGBFormat, UnsignedInt101111Type, Vector2, WebGLRenderTarget } from "three";
-import type { Camera, RenderTargetOptions, Scene, WebGLRenderer } from "three";
+import { HalfFloatType, Vector2 } from "three";
+import type { PerspectiveCamera, Scene } from "three";
+import { min, screenUV, texture, uniform } from "three/tsl";
+import type { WebGPURenderer } from "three/webgpu";
 
 import { ratioWhileMoving } from "../../../lib/pixel-budget.ts";
-import { CornerOfPicture } from "./corner-of-picture.ts";
-import { FilmColor } from "./film-color.ts";
+import { FinishedPicture } from "./finished-picture.ts";
+import { createSmoothTarget } from "./light-target.ts";
 
 const LARGEST_STEP = 1;
 
 export class PlainPicture {
-  private readonly renderer: WebGLRenderer;
+  private readonly renderer: WebGPURenderer;
   private readonly size = new Vector2();
-  private readonly used = new CornerOfPicture();
-  private readonly finish: EffectPass;
-  private readonly target: WebGLRenderTarget;
+  private readonly corner = uniform(new Vector2(1, 1));
+  private readonly edge = uniform(new Vector2(1, 1));
+  private readonly target;
+  private readonly finish: FinishedPicture;
 
-  constructor(renderer: WebGLRenderer, camera: Camera) {
+  constructor(renderer: WebGPURenderer) {
     this.renderer = renderer;
-    this.target = new WebGLRenderTarget(1, 1, { ...lightestColors(renderer), samples: 4 });
-    const film = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
-    this.finish = new EffectPass(camera, this.used, film, new FilmColor());
-    this.finish.renderToScreen = true;
-    this.finish.initialize(renderer, false, this.target.texture.type);
+    this.target = createSmoothTarget({ type: HalfFloatType });
+    const light = texture(this.target.texture, min(screenUV.mul(this.corner), this.edge)).rgb;
+    this.finish = new FinishedPicture(renderer, light);
   }
 
-  draw(scene: Scene, camera: Camera, step: number): void {
-    const { renderer, target, finish } = this;
+  draw(scene: Scene, camera: PerspectiveCamera, step: number): void {
+    const { renderer, target } = this;
     this.useCornerFor(step);
-    const { autoClear } = renderer;
-    renderer.autoClear = true;
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
-    renderer.autoClear = autoClear;
-    finish.render(renderer, target, target, 0);
+    this.finish.draw();
   }
 
   dispose(): void {
@@ -49,16 +46,10 @@ export class PlainPicture {
     const full = [Math.floor(width * largest), Math.floor(height * largest)] as const;
     const corner = [Math.floor(width * ratio), Math.floor(height * ratio)] as const;
     target.setSize(...full);
-    this.finish.setSize(...full);
     target.viewport.set(0, 0, ...corner);
     target.scissor.set(0, 0, ...corner);
     target.scissorTest = true;
-    this.used.corner.set(corner[0] / full[0], corner[1] / full[1]);
+    this.corner.value.set(corner[0] / full[0], corner[1] / full[1]);
+    this.edge.value.set((corner[0] - 0.5) / full[0], (corner[1] - 0.5) / full[1]);
   }
-}
-
-function lightestColors({ extensions }: WebGLRenderer): Pick<RenderTargetOptions, "format" | "type"> {
-  return extensions.has("EXT_color_buffer_float")
-    ? { format: RGBFormat, type: UnsignedInt101111Type }
-    : { format: RGBAFormat, type: HalfFloatType };
 }

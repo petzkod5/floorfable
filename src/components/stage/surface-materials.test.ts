@@ -1,9 +1,10 @@
 import { Color } from "three";
-import type { MeshStandardMaterial, Texture } from "three";
+import type { Texture } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { SURFACES } from "../../lib/materials.ts";
 import type { SurfacePictures } from "../../lib/textures/paint-surface.ts";
+import type { SurfaceMaterial } from "./surface-material.ts";
 import { makeSurfaceMaterials } from "./surface-materials.ts";
 import type { PaintSurface } from "./surface-materials.ts";
 
@@ -23,7 +24,7 @@ async function settle(): Promise<void> {
   await promise;
 }
 
-function texturesOf({ map, normalMap }: MeshStandardMaterial): { map: Texture; normalMap: Texture } {
+function texturesOf({ map, normalMap }: SurfaceMaterial): { map: Texture; normalMap: Texture } {
   if (!map || !normalMap) {
     throw new Error("Every surface has both textures from the start.");
   }

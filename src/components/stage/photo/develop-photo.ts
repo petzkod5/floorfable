@@ -2,7 +2,7 @@ import type { PerspectiveCamera, Scene } from "three";
 import { WebGPUPathTracer } from "three-gpu-pathtracer/webgpu";
 import { CustomToneMapping, WebGPURenderer } from "three/webgpu";
 
-import { filmLook } from "./film-look.ts";
+import { filmLook } from "../effects/film-color.ts";
 
 export type PhotoProgress = { isVisible: boolean; share: number };
 export type Darkroom = {

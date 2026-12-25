@@ -1,52 +1,45 @@
-import { AtmosphereMaterialBase } from "@takram/three-atmosphere";
-import { Color, GLSL3, Uniform, Vector2, Vector3 } from "three";
-import type { Camera, Scene, ShaderMaterialParameters, WebGLRenderer } from "three";
+import { DoubleSide, Matrix4, Vector2, Vector3 } from "three";
+import { uniform } from "three/tsl";
+import { NodeMaterial } from "three/webgpu";
 
-import { SKY_FRAGMENT, SKY_VERTEX } from "./sky-shaders.ts";
+import { domeColor, domeCorner, hazeColor } from "./sky-shaders.ts";
+import type { SkyInputs, SkySource } from "./sky-shaders.ts";
 
-export type SkyUniforms = {
-  eye: Uniform<Vector3>;
-  exposure: Uniform<Vector3>;
-  disc: Uniform<Color>;
-  flatSky: Uniform<Color>;
-  night: Uniform<number>;
-  shown: Uniform<number>;
-  fade: Uniform<Vector2>;
-};
+export class SkyMaterial extends NodeMaterial {
+  readonly source: SkySource;
 
-export class SkyMaterial extends AtmosphereMaterialBase {
-  readonly fade: Vector2;
-  private readonly eye: Uniform<Vector3>;
-
-  constructor(uniforms: SkyUniforms, { defines, ...looks }: ShaderMaterialParameters) {
-    super({
-      ...looks,
-      uniforms,
-      defines: { ...defines, SCATTERING_TEXTURE_R_SIZE: "1", TRANSMITTANCE_TEXTURE_HEIGHT: "1" },
-      glslVersion: GLSL3,
-      vertexShader: SKY_VERTEX,
-      fragmentShader: SKY_FRAGMENT,
-      depthTest: true,
-      correctAltitude: false,
-    });
-    this.eye = uniforms.eye;
-    this.fade = uniforms.fade.value;
-  }
-
-  override onBeforeRender(_renderer: WebGLRenderer, _scene: Scene, camera: Camera): void {
-    this.eye.value.setFromMatrixPosition(camera.matrixWorld);
-    this.uniformsNeedUpdate = true;
+  constructor(source: SkySource) {
+    super();
+    this.source = source;
+    this.fog = false;
   }
 }
 
-export function createSkyUniforms(): SkyUniforms {
+export function createDome(source: SkySource): SkyMaterial {
+  const material = new SkyMaterial(source);
+  material.side = DoubleSide;
+  material.vertexNode = domeCorner();
+  material.fragmentNode = domeColor(source);
+  return material;
+}
+
+export function createHaze(source: SkySource): SkyMaterial {
+  const material = new SkyMaterial(source);
+  material.setValues({ transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  material.fragmentNode = hazeColor(source);
+  return material;
+}
+
+export function createSkyInputs(): SkyInputs {
   return {
-    eye: new Uniform(new Vector3()),
-    exposure: new Uniform(new Vector3()),
-    disc: new Uniform(new Color(0, 0, 0)),
-    flatSky: new Uniform(new Color(0, 0, 0)),
-    night: new Uniform(0),
-    shown: new Uniform(0),
-    fade: new Uniform(new Vector2()),
+    sun: uniform(new Vector3(0, 1, 0)),
+    sunColumn: uniform(0),
+    frame: uniform(new Matrix4()),
+    exposure: uniform(new Vector3()),
+    disc: uniform(new Vector3()),
+    flatSky: uniform(new Vector3()),
+    night: uniform(0),
+    shown: uniform(0),
+    fade: uniform(new Vector2()),
   };
 }
