@@ -2,7 +2,7 @@ import type { AuthContext } from "better-auth";
 import { APIError, createAuthMiddleware, formCsrfMiddleware, isAPIError } from "better-auth/api";
 import { z } from "zod";
 
-import { BLOCKED, EMAIL_UNAVAILABLE, LOCKED_OUT, MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
+import { BLOCKED, EMAIL_UNAVAILABLE, LOCKED_OUT, MAX_PASSWORD, MIN_PASSWORD, PAUSED } from "../lib/auth-messages.ts";
 import { authRefusal } from "./auth-refusal.ts";
 import { canSendEmail } from "./email.ts";
 import { confirmThroughPassword, prepareToChoosePassword, refuseStrangers } from "./join-guards.ts";
@@ -32,7 +32,7 @@ const IN_USE = new Set([
 const NEEDS_EMAIL = new Set([SIGN_UP, FORGOT_PASSWORD, "/send-verification-email"]);
 const PASSWORD_PATHS = new Set([SIGN_IN, SIGN_UP]);
 const UNVERIFIED = "EMAIL_NOT_VERIFIED";
-const ONLY_AFTER_RIGHT_PASSWORD = new Set([UNVERIFIED, BLOCKED]);
+const ONLY_AFTER_RIGHT_PASSWORD = new Set([UNVERIFIED, BLOCKED, PAUSED]);
 const triedSchema = z.object({ email: z.email(), password: z.string().max(MAX_PASSWORD) });
 type PasswordTry = z.infer<typeof triedSchema>;
 type Outcome = Pick<AuthContext, "newSession"> & { returned?: unknown };

@@ -141,6 +141,11 @@ const MIGRATIONS = [
   `
   ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0;
   `,
+  `
+  INSERT INTO settings (name, value) VALUES ('sign_in', 'on');
+  ALTER TABLE users ADD COLUMN is_exception INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE audit_log ADD COLUMN signed_out INTEGER;
+  `,
 ];
 
 const OTHER_TRANSACTION_MS = 5;

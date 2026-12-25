@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import { doInvitesWork } from "../../lib/access-rules.ts";
 import type { AccessSettings } from "../../lib/access-rules.ts";
 import { loadInvites } from "./admin-api.ts";
 import type { InviteEvents } from "./InviteActions.tsx";
@@ -10,6 +9,7 @@ import { InviteNotes } from "./InviteNotes.tsx";
 import type { InviteNews } from "./InviteNotes.tsx";
 import { InvitesTable } from "./InvitesTable.tsx";
 import { useLoaded } from "./use-loaded.ts";
+import { whyInvitesFail } from "./words.ts";
 
 import "./invites.css";
 
@@ -60,7 +60,7 @@ export function Invites({ settings }: { settings: AccessSettings }): ReactNode {
         <h1>Invites</h1>
       </header>
       <InviteForm
-        doInvitesWork={doInvitesWork(settings)}
+        hindrance={whyInvitesFail(settings)}
         onStart={() => showNews(null)}
         onSent={(sent) => showNews({ sent })}
       />

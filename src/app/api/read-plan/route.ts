@@ -56,7 +56,11 @@ async function readOnce(image: PreparedImage, asker: Asker): Promise<RawPlan> {
     return saved;
   }
   const firstPlan = await look(image, asker, FIRST_LOOK);
-  const plan = looksWrong(firstPlan) ? await look(image, asker, SECOND_LOOK) : firstPlan;
+  const isUnsure = looksWrong(firstPlan);
+  if (isUnsure && !(await asker.mayStillAsk())) {
+    return firstPlan;
+  }
+  const plan = isUnsure ? await look(image, asker, SECOND_LOOK) : firstPlan;
   await saveReading(key, plan);
   return plan;
 }

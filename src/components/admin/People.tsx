@@ -12,7 +12,7 @@ import { useLoaded } from "./use-loaded.ts";
 
 import "./people.css";
 
-export function People({ me }: PageProps): ReactNode {
+export function People({ me, settings }: PageProps): ReactNode {
   const { loaded, loadProblem, reload } = useLoaded(loadPeople);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState(PEOPLE_FILTERS[0]);
@@ -53,6 +53,7 @@ export function People({ me }: PageProps): ReactNode {
           key={chosen.id}
           me={me}
           person={chosen}
+          settings={settings}
           loadedAt={loaded.loadedAt}
           whenGone={outcome}
           onClose={close}

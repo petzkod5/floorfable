@@ -5,6 +5,7 @@ export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 200;
 export const LOCKED_OUT = "LOCKED_OUT";
 export const BLOCKED = "BLOCKED";
+export const PAUSED = "PAUSED";
 export const EMAIL_UNAVAILABLE = "EMAIL_UNAVAILABLE";
 export const PASSWORD_NEEDED = "PASSWORD_NEEDED";
 export const EMAIL_UNCONFIRMED_THERE = "EMAIL_UNCONFIRMED_THERE";
@@ -16,6 +17,10 @@ const EXPIRED_LINK = "That link has expired or was already used. Ask for a new o
 const INTERRUPTED = "That took too long or was interrupted. Try signing in again.";
 
 export const JOIN_REFUSALS: Record<JoinRefusal, { title: string; text: string }> = {
+  PAUSED: {
+    title: "Floorfable is paused",
+    text: "Most people can't sign in for the moment. Your Fables are safe.",
+  },
   INVITE_ONLY: {
     title: "Floorfable is in Alpha and is invite-only",
     text: "If someone invited you, open the link in their email.",

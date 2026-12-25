@@ -6,20 +6,34 @@ import { answerSignIn, roleOf } from "../lib/access-rules.ts";
 import type { Account, Person, SignInRefusal } from "../lib/access-rules.ts";
 import type { User } from "../lib/user.ts";
 import { writeAlone } from "./db.ts";
+import { readSettings } from "./settings.ts";
 import { findSuperAdmins } from "./super-admins.ts";
 
 const idSchema = z.object({ id: z.string() });
 const personSchema = z
-  .object({ email: z.string(), emailVerified: z.number(), is_admin: z.number(), is_blocked: z.number() })
-  .transform(({ email, emailVerified, is_admin: isAdmin, is_blocked: isBlocked }): Person => ({
+  .object({
+    email: z.string(),
+    isConfirmed: z.number(),
+    isAdmin: z.number(),
+    isBlocked: z.number(),
+    isException: z.number(),
+  })
+  .transform(({ email, isConfirmed, isAdmin, isBlocked, isException }): Person => ({
     email,
-    isConfirmed: emailVerified === 1,
+    isConfirmed: isConfirmed === 1,
     isAdmin: isAdmin === 1,
     isBlocked: isBlocked === 1,
+    isException: isException === 1,
   }));
 
 export function findPerson(database: DatabaseSync, userId: string): Person | null {
-  const row = database.prepare("SELECT email, emailVerified, is_admin, is_blocked FROM users WHERE id = ?").get(userId);
+  const row = database
+    .prepare(
+      `SELECT email, emailVerified AS isConfirmed, is_admin AS isAdmin, is_blocked AS isBlocked,
+         is_exception AS isException
+       FROM users WHERE id = ?`,
+    )
+    .get(userId);
   return row ? personSchema.parse(row) : null;
 }
 
@@ -43,7 +57,7 @@ export function letIn(database: DatabaseSync, id: string): User | SignInRefusal 
     return "NO_ACCOUNT";
   }
   const { email, role } = account;
-  const answer = answerSignIn(account);
+  const answer = answerSignIn(readSettings(database), account);
   return answer === "yes" ? { id, email, role } : answer;
 }
 

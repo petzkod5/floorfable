@@ -6,12 +6,12 @@ import { sendInvite } from "./admin-api.ts";
 import { explainProblem } from "./explain-problem.ts";
 
 type InviteFormProps = {
-  doInvitesWork: boolean;
+  hindrance: string | null;
   onStart: () => void;
   onSent: (sent: SentInviteReply) => void;
 };
 
-export function InviteForm({ doInvitesWork, onStart, onSent }: InviteFormProps): ReactNode {
+export function InviteForm({ hindrance, onStart, onSent }: InviteFormProps): ReactNode {
   const id = useId();
   const [email, setEmail] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -58,7 +58,7 @@ export function InviteForm({ doInvitesWork, onStart, onSent }: InviteFormProps):
           {isSending ? "Sending…" : "Send invite"}
         </button>
       </div>
-      {!doInvitesWork && <p>Invites don&apos;t work while new accounts are closed.</p>}
+      {hindrance !== null && <p>{hindrance}</p>}
       {problem !== null && (
         <p id={`${id}-problem`} className="desk-problem" role="alert">
           {problem}

@@ -6,9 +6,10 @@ import type { AccessSettings } from "../../lib/access-rules.ts";
 import type { User } from "../../lib/user.ts";
 import { LogoMark } from "../Icons.tsx";
 import { NewAccountsChoice } from "./NewAccountsChoice.tsx";
-import { NewAccountsNow } from "./NewAccountsNow.tsx";
 import { SECTIONS } from "./sections.ts";
 import type { Section } from "./sections.ts";
+import { SettingsNow } from "./SettingsNow.tsx";
+import { SignInSwitch } from "./SignInSwitch.tsx";
 
 type RailProps = {
   me: User;
@@ -37,14 +38,20 @@ export function Rail({ me, section, settings, onGo, onSettings }: RailProps): Re
           </button>
         ))}
       </nav>
-      <section className="desk-access" aria-label="Settings">
+      <section className="desk-access" aria-label="Settings" data-off={!settings.isSignInOn || undefined}>
         {mayChangeSettings(me.role) ? (
-          <NewAccountsChoice
-            newAccounts={settings.newAccounts}
-            onSaved={(newAccounts) => onSettings({ ...settings, newAccounts })}
-          />
+          <>
+            <NewAccountsChoice
+              newAccounts={settings.newAccounts}
+              onSaved={(newAccounts) => onSettings({ ...settings, newAccounts })}
+            />
+            <SignInSwitch
+              isSignInOn={settings.isSignInOn}
+              onSaved={(isSignInOn) => onSettings({ ...settings, isSignInOn })}
+            />
+          </>
         ) : (
-          <NewAccountsNow newAccounts={settings.newAccounts} />
+          <SettingsNow settings={settings} />
         )}
       </section>
     </aside>

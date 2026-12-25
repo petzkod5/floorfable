@@ -1,6 +1,9 @@
-import type { NewAccounts } from "../../lib/access-rules.ts";
+import { accessSettingsSchema } from "../../lib/access-rules.ts";
+import type { AccessSettings, NewAccounts } from "../../lib/access-rules.ts";
 import { auditPartSchema } from "../../lib/audit.ts";
 import type { AuditEntry, AuditGroup, AuditPart } from "../../lib/audit.ts";
+import { emergencyReplySchema } from "../../lib/emergency.ts";
+import type { EmergencyReply } from "../../lib/emergency.ts";
 import { inviteLinkReplySchema, invitesReplySchema, sentInviteReplySchema } from "../../lib/invites.ts";
 import type { Invite, SentInviteReply } from "../../lib/invites.ts";
 import { historyReplySchema, peopleReplySchema } from "../../lib/people.ts";
@@ -12,6 +15,18 @@ import { SignedOutError } from "../signed-out-error.ts";
 export type AuditQuestion = { group: AuditGroup | null; before: string | null };
 
 const NOT_FOUND = 404;
+
+export async function loadSettings(): Promise<AccessSettings> {
+  return accessSettingsSchema.parse(await ask("/api/admin/settings", {}));
+}
+
+export async function foreseeEmergency(): Promise<EmergencyReply> {
+  return emergencyReplySchema.parse(await ask("/api/admin/sign-in", {}));
+}
+
+export async function saveSignIn(isSignInOn: boolean): Promise<void> {
+  await ask("/api/admin/sign-in", change("PUT", { isSignInOn }));
+}
 
 export async function saveNewAccounts(newAccounts: NewAccounts): Promise<void> {
   await ask("/api/admin/new-accounts", change("PUT", { newAccounts }));
@@ -57,6 +72,10 @@ export async function loadHistory(id: string): Promise<AuditEntry[]> {
 
 export async function setAdmin(id: string, isAdmin: boolean): Promise<void> {
   await ask("/api/admin/people/admin", change("PUT", { id, isAdmin }));
+}
+
+export async function setException(id: string, isException: boolean): Promise<void> {
+  await ask("/api/admin/people/exception", change("PUT", { id, isException }));
 }
 
 export async function setBlocked(id: string, isBlocked: boolean): Promise<void> {

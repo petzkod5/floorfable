@@ -8,6 +8,7 @@ const listedPersonSchema = z.object({
   email: z.string(),
   role: roleSchema,
   isBlocked: z.boolean(),
+  isException: z.boolean(),
   fables: z.number(),
   joinedAt: z.number(),
   lastSeenAt: z.number().nullable(),

@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { z } from "zod";
 
-import { BLOCKED } from "../lib/auth-messages.ts";
+import { BLOCKED, PAUSED } from "../lib/auth-messages.ts";
 import { authRefusal, backToSignIn } from "./auth-refusal.ts";
 import { db } from "./db.ts";
 import { letIn } from "./people.ts";
@@ -17,7 +17,7 @@ export const admitToSignIn: BeforeCreatingSession = async ({ userId }, call) => 
   if (typeof user !== "string") {
     return;
   }
-  const code = user === "BLOCKED" ? BLOCKED : "INVALID_EMAIL_OR_PASSWORD";
+  const code = user === BLOCKED || user === PAUSED ? user : "INVALID_EMAIL_OR_PASSWORD";
   throw call?.path === CONFIRM_EMAIL ? backToSignIn(code) : authRefusal("FORBIDDEN", code);
 };
 

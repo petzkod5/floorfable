@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 
 import { generateId } from "better-auth";
 
-import { answerJoin, isListed, STRANGER } from "../lib/access-rules.ts";
+import { answerJoin, doInvitesWork, isListed, STRANGER } from "../lib/access-rules.ts";
 import type { Answer, JoinRefusal } from "../lib/access-rules.ts";
 import type { Invite } from "../lib/invites.ts";
 import { db, transactAlone, writeAlone } from "./db.ts";
@@ -35,7 +35,7 @@ export function answerNewcomer(database: DatabaseSync, { email, invite }: Omit<N
 export function admit(database: DatabaseSync, newcomer: Newcomer): JoinAnswer {
   const { id, invite } = newcomer;
   const answer = answerNewcomer(database, newcomer);
-  const isSpending = answer === "yes" && invite?.state === "waiting";
+  const isSpending = answer === "yes" && invite?.state === "waiting" && doInvitesWork(readSettings(database));
   return isSpending && !spendInvite(database, invite.id, id) ? "INVITE_USED" : answer;
 }
 
