@@ -10,6 +10,7 @@ import { CornerShade } from "./corner-shade.ts";
 import type { Shade } from "./corner-shade.ts";
 import { filmed, onScreen } from "./film-color.ts";
 import { FinishedPicture } from "./finished-picture.ts";
+import type { Focus } from "./focus.ts";
 import { HomeFocus } from "./home-focus.ts";
 import { aimLens, createLens } from "./lens.ts";
 import { LightGlow } from "./light-glow.ts";
@@ -20,7 +21,7 @@ export type Shot = {
   scene: Scene;
   camera: PerspectiveCamera;
   ratio: number;
-  focusReach: number | null;
+  focus: Focus | null;
   openSky: number;
 };
 
@@ -39,6 +40,7 @@ export class LivePicture {
   private readonly corners: CornerShade | null;
   private readonly focus: HomeFocus | null;
   private readonly glow: LightGlow | null;
+  private readonly shaded: Node<"vec3">;
   private readonly finish: FinishedPicture;
 
   constructor(renderer: WebGPURenderer, { isHigh, occlusion }: Looks) {
@@ -48,7 +50,8 @@ export class LivePicture {
     this.lens = createLens(texture(depth));
     const shade = SHADES[occlusion];
     this.corners = shade && new CornerShade(this.lens, shade);
-    this.focus = isHigh ? new HomeFocus(this.lens) : null;
+    this.shaded = this.shadeCorners();
+    this.focus = isHigh ? new HomeFocus(this.lens, this.shaded) : null;
     this.glow = isHigh ? new LightGlow(this.lens, texture(target.texture)) : null;
     this.light = this.gatherLight();
     this.finish = new FinishedPicture(renderer, onScreen(filmed(this.light)));
@@ -59,7 +62,7 @@ export class LivePicture {
     this.finish.draw();
   }
 
-  drawLight({ scene, camera, ratio, focusReach, openSky }: Shot, sample = 0): void {
+  drawLight({ scene, camera, ratio, focus: focusOn, openSky }: Shot, sample = 0): void {
     const { renderer, corners, focus, glow } = this;
     this.fitTo(ratio);
     aimLens(this.lens, camera);
@@ -68,7 +71,7 @@ export class LivePicture {
     renderer.setRenderTarget(this.target);
     renderer.render(scene, camera);
     corners?.draw(renderer, sample);
-    focus?.draw(renderer, camera, focusReach);
+    focus?.draw(renderer, focusOn);
     glow?.draw(renderer, openSky);
   }
 
@@ -79,12 +82,14 @@ export class LivePicture {
   }
 
   private gatherLight(): Node<"vec3"> {
-    const { corners, focus, glow } = this;
-    const picture = texture(this.target.texture);
-    const plain = picture.sample(screenUV).rgb;
-    const shaded = corners ? plain.mul(corners.light()) : plain;
-    const focused = focus ? focus.blur(shaded, picture) : shaded;
+    const { shaded, focus, glow } = this;
+    const focused = focus ? focus.blur(shaded) : shaded;
     return glow ? glow.over(focused) : focused;
+  }
+
+  private shadeCorners(): Node<"vec3"> {
+    const plain = texture(this.target.texture, screenUV).rgb;
+    return this.corners ? plain.mul(this.corners.light()) : plain;
   }
 
   private fitTo(ratio: number): void {

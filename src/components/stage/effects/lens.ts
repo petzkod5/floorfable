@@ -17,9 +17,17 @@ export function createLens(depth: TextureNode): Lens {
 }
 
 export function aimLens({ view, range }: Lens, { fov, aspect, near, far }: PerspectiveCamera): void {
-  const halfHeight = Math.tan(MathUtils.degToRad(fov) / 2);
-  view.value.set(halfHeight * aspect, halfHeight);
+  const { width, height } = halfViewOf({ fov, aspect });
+  view.value.set(width, height);
   range.value.set(near, far);
+}
+
+export function halfViewOf({ fov, aspect }: Pick<PerspectiveCamera, "fov" | "aspect">): {
+  width: number;
+  height: number;
+} {
+  const height = Math.tan(MathUtils.degToRad(fov) / 2);
+  return { width: height * aspect, height };
 }
 
 export function thisPixel(): Pixel {

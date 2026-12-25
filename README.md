@@ -433,6 +433,10 @@ The light is worked out on your device when you set off, in a few seconds and wi
 
 **Take a photo** turns the current view into a near-photographic picture, with light that really bounces from walls and floors. It keeps the camera, furniture and time of day as they are on screen. The picture sharpens as you watch: **Finish now** keeps it as it is, **Cancel** goes back to the 3D view, and a finished photo can be downloaded as a PNG the size of the view.
 
+**Background blur**, below the photo, can be **Off**, **Soft** or **Strong**. It keeps what's in the middle of the view sharp and blurs what's nearer or further. If a window is in the middle, the view outside is sharp. Picking another setting takes the photo again. It starts at **Off** and lasts until the page is closed.
+
+![The same photo with background blur off, soft and strong](docs/background-blur.webp)
+
 Finished photos are also saved in the browser, and **Saved photos** shows them. It keeps the last 20 and drops the oldest first. They stay on that device and browser, are shared by everyone who uses that browser profile, and go if its site data is cleared.
 
 Everything is drawn on your own device and nothing is uploaded. It needs a browser with WebGPU and a graphics card it can use; otherwise the button says so. The renderer, [`three-gpu-pathtracer`](https://github.com/gkjohnson/three-gpu-pathtracer), loads with the first photo. The code is in `src/components/stage/photo`.
@@ -450,13 +454,15 @@ The view has two quality levels, set under **Quality** in **Settings**:
 
 **Ambient occlusion** darkens corners and the places where things touch, and can be set by itself to **Off**, **Low** or **High**. Low takes fewer samples and reaches less far. On an integrated Radeon 780M at 2560 by 1440, a still frame indoors takes about 11 ms without it, 13 ms on Low and 14 ms on High. It follows the quality level until you set it, and picking a quality level puts it back. Photos always trace real light, so this doesn't change them.
 
+**Depth of field** blurs what's nearer or further than what you look at on a walk, or point at while painting. It's off until you turn it on, is remembered in the browser, and only works on High. On an integrated Radeon at 1280 by 720 it adds 1 to 2 ms to a frame. Photos have their own setting.
+
 Tile reflects windows and walls more clearly than oak, concrete barely does, and paving not at all; `reflects` in `src/lib/materials.ts` sets how much. All floors share one extra drawing of the home per frame, however many rooms there are (`src/components/stage/reflections/room-reflection.ts`). From above, floors only reflect the walls, a little more strongly than real ones would. The sky counts as brighter in a floor than it's drawn, or windows would hardly stand out from white walls.
 
 A mirror hangs above every washbasin that stands against a wall, unless a door or window is in the way (`src/lib/plan/mirrors.ts`). It's only drawn, never saved, and you can walk as if it weren't there. While you walk, mirrors show the room, and so do windows, faintly, once it's darker outside than in. The home is drawn once more for the one wall that fills most of your view (`src/components/stage/reflections/wall-reflection.ts`). Everything else, and every mirror on Low or seen from above, shows a general picture of a room.
 
 ![Before and after: a mirror at noon and at dusk, and windows at night](docs/mirrors-and-night-windows.webp)
 
-`src/lib/quality.ts` holds these rules, `src/components/quality/use-quality.ts` the level in use, and `use-ambient-occlusion.ts` beside it the one for ambient occlusion; anything that should differ between levels calls `useQuality()`. `src/components/stage/effects/Effects.tsx` sets up the effects, which draw only when the view does. `three` stays below 0.188 because `postprocessing`, which the sky's package asks for, needs it to.
+`src/lib/quality.ts` holds these rules, `src/components/quality/use-quality.ts` the level in use, and `use-ambient-occlusion.ts` and `use-depth-of-field.ts` beside it the two that are set by themselves; anything that should differ between levels calls `useQuality()`. `src/components/stage/effects/Effects.tsx` sets up the effects, which draw only when the view does. `three` stays below 0.188 because `postprocessing`, which the sky's package asks for, needs it to.
 
 The 3D view draws with WebGPU, and with WebGL 2 in browsers or on graphics cards without it. Both look the same. `src/components/stage/create-renderer.ts` picks one, and the shaders are written once for both, in three.js's shading language.
 

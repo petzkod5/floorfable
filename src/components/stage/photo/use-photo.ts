@@ -6,8 +6,10 @@ import type { Slab } from "../../../lib/plan/roof.ts";
 import { freeMouse } from "../../held-mouse.ts";
 import { asWebGpu } from "../create-renderer.ts";
 import type { PhotoProgress } from "./develop-photo.ts";
+import type { PhotoBlur } from "./photo-blur.ts";
 import { savePhoto } from "./photo-store.ts";
 import { requestGpu } from "./request-gpu.ts";
+import type { PhotoOptions } from "./take-photo.ts";
 
 export type PhotoState =
   | { step: "waiting" }
@@ -18,8 +20,10 @@ export type PhotoState =
 export type Photo = {
   live: RefObject<RootState | null>;
   state: PhotoState;
+  blur: PhotoBlur;
   isOpen: boolean;
   onTake: () => void;
+  onChangeBlur: (blur: PhotoBlur) => void;
   onOpenAlbum: () => void;
   onFinish: () => void;
   onClose: () => void;
@@ -36,13 +40,13 @@ const FAILED = "The photo couldn't be finished. Check your connection and try ag
 export function usePhoto(findRoof: FindRoof): Photo {
   const live = useRef<RootState | null>(null);
   const [state, setState] = useState<PhotoState>(WAITING);
+  const [blur, setBlur] = useState<PhotoBlur>("off");
   const session = useRef<Session | null>(null);
 
   useEffect(() => () => session.current?.cancel.abort(), []);
-  const url = state.step === "ready" ? state.url : "";
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  useFreedUrl(state.step === "ready" ? state.url : "");
 
-  async function take(): Promise<void> {
+  async function take(wanted: PhotoBlur): Promise<void> {
     const view = live.current?.get();
     if (!view || session.current) {
       return;
@@ -59,7 +63,7 @@ export function usePhoto(findRoof: FindRoof): Photo {
     show(
       await develop({
         view,
-        roof: findRoof(),
+        options: { roof: findRoof(), blur: wanted },
         canvas,
         session: mine,
         onProgress: (progress) => show({ step: "developing", canvas, progress }),
@@ -69,24 +73,40 @@ export function usePhoto(findRoof: FindRoof): Photo {
 
   function onTake(): void {
     freeMouse();
-    void take();
+    void take(blur);
+  }
+
+  function stop(): void {
+    session.current?.cancel.abort();
+    session.current = null;
+  }
+
+  function changeBlur(next: PhotoBlur): void {
+    setBlur(next);
+    stop();
+    void take(next);
   }
 
   function close(): void {
-    session.current?.cancel.abort();
-    session.current = null;
+    stop();
     setState(WAITING);
   }
 
   return {
     live,
     state,
+    blur,
     isOpen: state.step !== "waiting",
     onTake,
+    onChangeBlur: changeBlur,
     onOpenAlbum: () => setState({ step: "album" }),
     onFinish: () => session.current?.finish.abort(),
     onClose: close,
   };
+}
+
+function useFreedUrl(url: string): void {
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
 }
 
 function timesItFits({ gl, size }: RootState): number {
@@ -96,20 +116,20 @@ function timesItFits({ gl, size }: RootState): number {
 
 type Order = {
   view: RootState;
-  roof: Slab[];
+  options: PhotoOptions;
   canvas: HTMLCanvasElement;
   session: Session;
   onProgress: (progress: PhotoProgress) => void;
 };
 
-async function develop({ view, roof, canvas, session, onProgress }: Order): Promise<PhotoState> {
+async function develop({ view, options, canvas, session, onProgress }: Order): Promise<PhotoState> {
   const device = await requestGpu();
   if (!device) {
     return { step: "failed", reason: UNSUPPORTED };
   }
   try {
     const { takePhoto } = await import("./take-photo.ts");
-    const picture = await takePhoto({ ...view, gl: asWebGpu(view.gl) }, roof, {
+    const picture = await takePhoto({ ...view, gl: asWebGpu(view.gl) }, options, {
       device,
       canvas,
       view: { ...view.size, ratio: view.viewport.dpr * timesItFits(view) },
