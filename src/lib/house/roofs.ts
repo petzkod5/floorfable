@@ -1,6 +1,9 @@
+import { cornersOf, wallBox } from "../plan/box.ts";
 import { boundsOf, isInside } from "../plan/geometry.ts";
 import type { Bounds, Spot } from "../plan/geometry.ts";
 import { isUnderRoof } from "../plan/roof.ts";
+import { cutFaces } from "./cut-faces.ts";
+import { triangulate } from "./cut.ts";
 import { isCoveredOutside, STOREY_HEIGHT } from "./level.ts";
 import type { Level } from "./level.ts";
 import { boundsOfBlock, CELL, clearBlock, largestBlock, maskWithin, shareMarked } from "./mask.ts";
@@ -10,6 +13,7 @@ import { USUAL_ROOF } from "./roof-plan.ts";
 import type { RoofPlan } from "./roof-plan.ts";
 import { flatRoof, gableRoof, hipRoof, leanToRoof, longerAxis, mergeRoofs } from "./roof-shapes.ts";
 import type { Axis, RoofFaces } from "./roof-shapes.ts";
+import { cornersOfSlab } from "./shell.ts";
 
 type Way = { axis: Axis; way: number };
 type Site = { region: Mask; above: Mask | null; eave: number; plan: RoofPlan };
@@ -18,6 +22,7 @@ const SMALLEST_AREA = 0.8;
 const NARROWEST = 0.4;
 const MOST_AREAS = 12;
 const TO_OUTER_FACE = 0.1;
+const INTO_WALL = 0.02;
 const DEEPEST_LEAN_TO = 4.5;
 const HIGHEST_LEAN_TO = 1;
 const LOW_PITCH = 4;
@@ -38,9 +43,19 @@ export function findRoofs(levels: Level[], roofPlan: RoofPlan | null): RoofFaces
     const above = next ? maskWithin(extent, (spot) => isBuiltOver(spot, next)) : null;
     const region = maskWithin(extent, (spot) => isRoofedOver(spot, level) && !(next && isBuiltOver(spot, next)));
     const site = { region, above, eave: level.base + STOREY_HEIGHT, plan };
-    return [...coverRegion(site), porchFaces(level)];
+    const roof = mergeRoofs(coverRegion(site));
+    return [next ? cutAtHouse(roof, next) : roof, porchFaces(level)];
   });
   return mergeRoofs(pieces);
+}
+
+function cutAtHouse({ shingles, trim, walls }: RoofFaces, { cover, placed }: Level): RoofFaces {
+  const holes = [
+    ...cover.map((slab) => cornersOfSlab(slab)),
+    ...placed.walls.map((wall) => cornersOf(wallBox(wall, undefined, -INTO_WALL))),
+    ...placed.rooms.flatMap(({ corners }) => triangulate(corners)),
+  ];
+  return { shingles: cutFaces(shingles, holes), trim: cutFaces(trim, holes), walls: cutFaces(walls, holes) };
 }
 
 function outlineOf(walls: Level["placed"]["walls"], rooms: Level["placed"]["rooms"]): Spot[] {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { inFeet, levelsOf, sampleHouse } from "../../test/sample-house.ts";
 import { itemAt } from "../item-at.ts";
-import { centroidOf } from "../plan/geometry.ts";
+import { boundsOf, centroidOf } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
 import { SAMPLE_ROOF } from "../sample-house.ts";
 import type { Face } from "./faces.ts";
@@ -24,6 +24,13 @@ function highestOver(faces: Face[], { x, z }: Spot): number {
     })
     .flatMap((face) => face.map(({ y }) => y));
   return Math.max(-Infinity, ...heights);
+}
+
+function isOver(face: Face, corners: Spot[]): boolean {
+  const first = boundsOf(face);
+  const second = boundsOf(corners);
+  const isAcross = first.left < second.right && first.right > second.left;
+  return isAcross && first.top < second.bottom && first.bottom > second.top;
 }
 
 const openedUp = sampleHouse((plan) => ({
@@ -76,6 +83,15 @@ describe("buildHouse", () => {
 
     expect(bare).toStrictEqual([]);
     expect(highestOver(house.roofs.shingles, inFeet(-10, 14))).toBe(-Infinity);
+  });
+
+  it("keeps the roofs of the main floor out of the rooms above", () => {
+    const { shingles, trim, walls } = house.roofs;
+    const lower = [...shingles, ...trim, ...walls].filter((face) => face.every(({ y }) => y < upstairs.base + 2));
+    const indoors = lower.filter((face) => upstairs.placed.rooms.some(({ corners }) => isOver(face, corners)));
+
+    expect(lower.length).toBeGreaterThan(0);
+    expect(indoors).toStrictEqual([]);
   });
 
   it("puts on another roof without touching the floors", () => {
