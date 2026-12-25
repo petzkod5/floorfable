@@ -159,6 +159,23 @@ export function TurnRightIcon(): ReactNode {
   );
 }
 
+export function DuplicateIcon(): ReactNode {
+  return (
+    <Icon>
+      <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2" />
+      <path d="M15.5 5.25A1.75 1.75 0 0 0 13.75 4h-8A1.75 1.75 0 0 0 4 5.75v8c0 .8.5 1.5 1.25 1.75" />
+    </Icon>
+  );
+}
+
+export function AddIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M12 5v14M5 12h14" />
+    </Icon>
+  );
+}
+
 export function RemoveIcon(): ReactNode {
   return (
     <Icon>

@@ -14,6 +14,7 @@ import type { PieceDrag } from "./drag-piece.ts";
 import { spotUnder } from "./plan-scale.ts";
 import type { PlanScale } from "./plan-scale.ts";
 import type { Hand } from "./use-hand.ts";
+import { canArrange, isPlainPress } from "./use-pointer-over.ts";
 
 type Steering = {
   poses: PoseStore;
@@ -42,7 +43,7 @@ export function useSteering(board: RefObject<HTMLElement | null>, steering: Stee
 
   const press = useEffectEvent((event: PointerEvent) => {
     const { current } = board;
-    if (!current || held.current || !isPlainPress(event) || isOnTools(event)) {
+    if (!current || held.current || !isPlainPress(event) || isForFurniture(event, steering.hand)) {
       return;
     }
     if (event.target === current) {
@@ -95,12 +96,10 @@ export function useSteering(board: RefObject<HTMLElement | null>, steering: Stee
   }, [board]);
 }
 
-function isPlainPress({ button, ctrlKey }: PointerEvent): boolean {
-  return button === 0 && !ctrlKey;
-}
-
-function isOnTools({ target }: PointerEvent): boolean {
-  return target instanceof Element && target.closest(".plan-tools") !== null;
+function isForFurniture(event: PointerEvent, { isAdding }: Hand): boolean {
+  const { target } = event;
+  const isOnTools = target instanceof Element && target.closest(".plan-tools") !== null;
+  return isOnTools || (isAdding && canArrange(event));
 }
 
 function grab(steering: Steering, spot: Spot, event: PointerEvent): Omit<Held, "pointer"> {
@@ -129,7 +128,7 @@ function partUnder({ target }: PointerEvent): DOMStringMap {
 function reachForFurniture(steering: Steering, spot: Spot, event: PointerEvent): Reach | null {
   const { piece, reachFor } = steering.hand;
   const part = partUnder(event);
-  const grasp = event.pointerType === "touch" ? null : reachFor(part);
+  const grasp = canArrange(event) ? reachFor(part) : null;
   if (grasp) {
     return { startDrag: ({ hand }) => carry(hand.drag(grasp, spot)) };
   }

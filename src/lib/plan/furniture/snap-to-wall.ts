@@ -1,17 +1,14 @@
+import type { ArrangedPiece } from "../../arrangement.ts";
 import { distanceToBox } from "../box.ts";
 import type { Box } from "../box.ts";
 import { away } from "../path.ts";
-import { asShown, pieceOn } from "./arrange.ts";
+import { asShown } from "./arrange.ts";
 import type { FloorToArrange, Place } from "./arrange.ts";
 import { FINGER_WIDTH } from "./poses.ts";
 
 const NEAR = 0.5;
 
-export function snapToWall(floor: FloorToArrange, id: string, place: Place): Place {
-  const piece = pieceOn(floor, id);
-  if (!piece) {
-    return place;
-  }
+export function snapToWall(floor: FloorToArrange, piece: ArrangedPiece, place: Place): Place {
   const halfDepth = asShown(piece, floor).depth / 2;
   let nearest: Box | null = null;
   let nearestGap = halfDepth + NEAR;

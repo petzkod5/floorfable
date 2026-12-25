@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import "./add-panel.css";
 import "./dock-panel.css";
 import "./dock.css";
 import "./compass.css";

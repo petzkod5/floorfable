@@ -13,7 +13,7 @@ import { useLeaveHome } from "./use-leave-home.ts";
 import { useShownHome } from "./use-shown-home.ts";
 import type { ShownHome } from "./use-shown-home.ts";
 
-export type Homes = Omit<ShownHome, "editFromAbove" | "setBuilding" | "createUrl" | "latest" | "idForReading"> &
+export type Homes = Omit<ShownHome, "editFromAbove" | "setBuilding" | "createUrl" | "idForReading"> &
   Pick<LatestJob, "progress" | "problem" | "cancel" | "clearProblem"> & {
     upload: (file: File) => void;
     pick: (choice: FloorChoice) => void;

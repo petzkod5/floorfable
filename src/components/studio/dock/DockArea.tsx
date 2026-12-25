@@ -20,18 +20,21 @@ type DockAreaProps = {
   decorating: Decorating;
   notice: Notice | null;
   isHidden: boolean;
+  isAdding: boolean;
   onGoToRoom: (destination: Destination) => void;
 };
 
 export function DockArea(props: DockAreaProps): ReactNode {
-  const { homes, settings, tools, open, decorating, notice, isHidden, onGoToRoom } = props;
+  const { homes, settings, tools, open, decorating, notice, isHidden, isAdding, onGoToRoom } = props;
   const { home, mode } = homes;
-  const isRoomForHint = open === null && decorating.choice === null && notice === null;
+  const isRoomForHint = (open === null || open === "add") && decorating.choice === null && notice === null;
   return (
     <div className="dock-area" hidden={isHidden}>
       <NoticeLine notice={notice} />
       <DockPanels home={home} settings={settings} open={open} onGoToRoom={onGoToRoom} />
-      {isRoomForHint && <ViewHint mode={mode} editor={decorating.editor} isOutside={home.shown === null} />}
+      {isRoomForHint && (
+        <ViewHint mode={mode} editor={decorating.editor} isOutside={home.shown === null} isAdding={isAdding} />
+      )}
       <Dock tools={tools} open={open} />
     </div>
   );

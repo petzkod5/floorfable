@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 
+import { useIsTouch } from "../../use-is-touch.ts";
 import type { Tool } from "./tool.ts";
 import { ToolButton } from "./ToolButton.tsx";
 import type { PanelName } from "./use-open-panel.ts";
@@ -8,7 +9,9 @@ type Counts = CSSProperties & Record<"--tools" | "--second-row", number>;
 
 const GROUPS = ["View", "Changes", "Tools", "Photos"];
 
-export function Dock({ tools, open }: { tools: Tool[][]; open: PanelName | null }): ReactNode {
+export function Dock({ tools: all, open }: { tools: Tool[][]; open: PanelName | null }): ReactNode {
+  const isTouch = useIsTouch();
+  const tools = all.map((group) => group.filter(({ needsMouse }) => needsMouse !== true || !isTouch));
   const counts: Counts = { "--tools": tools.flat().length, "--second-row": tools.slice(2).flat().length };
   return (
     <div className="dock" style={counts}>

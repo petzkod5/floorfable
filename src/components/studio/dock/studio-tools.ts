@@ -1,4 +1,5 @@
 import {
+  AddIcon,
   AlbumIcon,
   CameraIcon,
   FurnitureIcon,
@@ -123,6 +124,7 @@ function homeTools({ homes, settings, panel, painting }: Parts): Tool[] {
       isOn: isFurnished,
       use: () => changeFurnished(!isFurnished),
     },
+    addTool(homes.mode, opening("add")),
     {
       label: "Paint",
       shortcut: null,
@@ -136,6 +138,11 @@ function homeTools({ homes, settings, panel, painting }: Parts): Tool[] {
     ...time,
     { label: "Settings", shortcut: null, Icon: SettingsIcon, ...opening("settings") },
   ];
+}
+
+function addTool(mode: ViewMode, { opens, use }: Pick<Tool, "opens" | "use">): Tool {
+  const tool = { label: "Add furniture", shortcut: null, Icon: AddIcon, needsMouse: true, use };
+  return mode === "plan" ? { ...tool, ...(opens && { opens }) } : { ...tool, isOff: true, whyOff: "in Plan" };
 }
 
 function photoTools({ panel, painting, photo }: Parts): Tool[] {

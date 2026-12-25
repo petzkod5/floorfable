@@ -29,6 +29,7 @@ function FurnitureView({ pieces, models, rise, floor, moves }: FurnitureProps): 
   useEffect(() => () => shape.dispose(), [shape]);
 
   useLayoutEffect(() => {
+    moves?.coming.takeOver();
     redrawShadows(scene);
     return () => redrawShadows(scene);
   });

@@ -12,6 +12,7 @@ import { toShownPiece } from "./pieces-in-home.ts";
 
 export type Place = { at: Spot; angle: number };
 export type FurnitureEdit =
+  | ({ kind: "add"; piece: ArrangedPiece } & Place)
   | ({ kind: "move"; id: string } & Place)
   | { kind: "turn"; id: string; angle: number }
   | { kind: "remove"; id: string }
@@ -26,6 +27,9 @@ const SAME_PLACE = 1e-6;
 export function arrange(floor: FloorToArrange, edit: FurnitureEdit): Arranged {
   if (edit.kind === "put-back") {
     return { refusal: null, arrangement: null };
+  }
+  if (edit.kind === "add") {
+    return add(floor, edit.piece, edit);
   }
   const { saved, onShow } = floor;
   const piece = pieceOn(floor, edit.id);
@@ -43,9 +47,12 @@ export function arrange(floor: FloorToArrange, edit: FurnitureEdit): Arranged {
   return refusal ? { refusal } : keep(onShow.pieces.map((one) => (one === piece ? next : one)));
 }
 
-export function refusalAt(floor: FloorToArrange, id: string, place: Place): Refusal | null {
-  const piece = pieceOn(floor, id);
-  return piece ? findRefusal(placed(piece, place, floor), othersOn(floor), floor) : null;
+export function refusalToAdd({ onShow }: FloorToArrange): Refusal | null {
+  return onShow.pieces.length >= MAX_PIECES ? { because: "too-many" } : null;
+}
+
+export function refusalAt(floor: FloorToArrange, piece: ArrangedPiece, place: Place): Refusal | null {
+  return findRefusal(placed(piece, place, floor), othersOn(floor), floor);
 }
 
 export function misplacedOn(floor: FloorToArrange): Set<string> {
@@ -64,6 +71,11 @@ export function placeOf({ at, angle }: ArrangedPiece, { shift }: Pick<FloorToArr
 
 export function asShown(piece: ArrangedPiece, floor: Pick<FloorToArrange, "shift">): ShownPiece {
   return { ...toShownPiece(piece), ...placeOf(piece, floor) };
+}
+
+function add(floor: FloorToArrange, piece: ArrangedPiece, place: Place): Arranged {
+  const refusal = refusalToAdd(floor) ?? refusalAt(floor, piece, place);
+  return refusal ? { refusal } : keep([...floor.onShow.pieces, placed(piece, place, floor)]);
 }
 
 function othersOn(floor: FloorToArrange): Other[] {

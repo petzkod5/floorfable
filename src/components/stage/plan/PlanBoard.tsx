@@ -29,14 +29,20 @@ export type PlanBoardProps = {
 };
 
 export function PlanBoard(props: PlanBoardProps): ReactNode {
-  const { house, level, view } = props;
+  const { house, level, view, arranging } = props;
   const board = useRef<HTMLDivElement>(null);
   const room = useRoomForPlan(board, view);
   const climbs = useMemo(() => climbsFrom(house, level), [house, level]);
   const bounds = useMemo(() => boundsAround(level.placed, climbs), [level, climbs]);
   const scale = useMemo(() => room && fitBeside(room.board, room.view, bounds), [room, bounds]);
   return (
-    <div ref={board} className="plan-board" role="group" tabIndex={-1} aria-label={`Plan of ${level.name}`}>
+    <div
+      ref={board}
+      className={arranging?.coming ? "plan-board adding" : "plan-board"}
+      role="group"
+      tabIndex={-1}
+      aria-label={`Plan of ${level.name}`}
+    >
       {room && scale && (
         <PlanMarks
           onPlan={props}

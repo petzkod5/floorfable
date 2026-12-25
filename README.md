@@ -82,6 +82,7 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | **Undo** | Ctrl+Z | Takes back your last change |
 | **Redo** | Ctrl+Shift+Z | Puts it back again. Ctrl+Y works too |
 | **Furniture** | F | Shows or hides the furniture |
+| **Add furniture** | | In **Plan**, opens the panel with furniture to [add](#adding-furniture). It needs a mouse or a pen |
 | **Paint** | hold E, on a walk | Lets you paint walls, ceilings and frames |
 | **Rooms** | R | Lists the rooms of the floor on show, with its size. Click one to go there |
 | **Time of day** | | Shows once real sunlight is on. Sets the time, city, date and direction |
@@ -89,7 +90,7 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | **Take a photo** | P | Turns the view into a picture |
 | **Saved photos** | | Opens the pictures kept in this browser |
 
-Panels open above the dock, one at a time, and Esc closes them. Keys do nothing while you type. On a Mac, use Cmd in place of Ctrl. **M** goes back and forth between **Plan** and **Walk**, and opens **Plan** from **Model**.
+Panels open above the dock, one at a time, and Esc closes them. The one for adding furniture stands beside the plan, so it can stay open. Keys do nothing while you type. On a Mac, use Cmd in place of Ctrl. **M** goes back and forth between **Plan** and **Walk**, and opens **Plan** from **Model**.
 
 You can also click a room's name on the home from above, or on the compass while you walk. However you pick a room, a short fade puts you on free floor in it, looking along its longest clear line, without the flight in. In **Plan**, picking a room moves you there on the plan. If your system asks for reduced motion, there is no fade. While you paint from above, the names can't be clicked, so you can paint next to them. `src/lib/house/place-in-room.ts` finds the spot, and furniture and stairwells count as taken even while the furniture is hidden.
 
@@ -123,6 +124,7 @@ In **Plan**, with the furniture shown, you can make the home agree with your own
 - **Turn:** click a piece and press **,** or **.** to turn it by 45 degrees, or drag its round handle to any angle. The keys work while you drag too.
 - **Line up with a wall:** hold **Alt** while you drag. A wall within half a meter takes the piece, with its back to the wall. Nothing else pulls at it.
 - **Remove:** press **Delete**, or the button beside the piece.
+- **Duplicate:** press the button beside the piece. The copy is in your hand, turned the same way.
 - **Let go:** click an empty place, or press Esc. Esc during a drag puts the piece back.
 
 A piece you hold is green where it can stand and red where it can't. It can't stand in a wall, in another piece, on the stairs, over their opening, or off the floor. Everything else is up to you: doorways, windows, and ways you can't walk any more. Porches, patios and balconies on the plan are floor too, and in an outer door up to half of a piece may stick out. If you let go where it's red, the piece goes back to where it was, and a message says why. In the window, it waits at its last good place. If you put a piece on yourself, you step aside.
@@ -135,9 +137,24 @@ You need a mouse or a pen for this. A finger on a piece moves you, not the piece
 
 `src/lib/plan/furniture/arrange.ts` holds the rules: a floor and one edit go in, and a new arrangement or a refusal comes out. `src/lib/house/floor-to-arrange.ts` finds the walls, stairs and floor for it.
 
+### Adding furniture
+
+![Adding an armchair on the plan](docs/plan-add.webp)
+
+**Add furniture** in the dock opens a panel below the window, with 27 simple types. **By room** starts with what suits the room you're in and follows you, until you pick another room in the list. **By type** sorts by kind. The search knows other common names too, such as "couch" or "TV".
+
+- **Place:** click a type, then click the plan. The piece follows the pointer, green or red by the same rules, and the window shows it at its last good place. If you click where it's red, a message says why and you keep the piece.
+- **Turn and line up:** **,** and **.** and **Alt** work as they do when you move a piece.
+- **Place more:** hold **Shift** while you click. The next one is turned the same way.
+- **Put it away:** press Esc. Changing the mode or the floor, hiding the furniture, taking a photo or opening another home does it too.
+
+The panel stays open while you work, and a second Esc closes it. Picking a type shows hidden furniture again. A floor holds up to 500 pieces, and the app tells you so before you carry one around.
+
+`src/lib/plan/furniture/shelves.ts` lists what each room and each type offers, and the other names. `use-arranging.ts` in `src/components/studio/plan` knows which new piece you hold.
+
 ## Undo and redo
 
-One list holds your changes to the paint, the furniture and the roof, and what a new reading of the plan changed. One coat of paint is one step, and so is one piece moved, turned or removed. So is one reading, however much it changed: undo **Read this plan again** and the old walls, rooms, furniture and paint are back together. The same goes for a floor you added and for **Build the whole home**.
+One list holds your changes to the paint, the furniture and the roof, and what a new reading of the plan changed. One coat of paint is one step, and so is one piece added, moved, turned or removed. So is one reading, however much it changed: undo **Read this plan again** and the old walls, rooms, furniture and paint are back together. The same goes for a floor you added and for **Build the whole home**.
 
 A short message above the dock says what was undone, and on which floor if you're on another one. You stay where you are. If you stand where a wall comes back, you move just beside it. If the floor you're on goes away, you see the ground floor. Undo never reads a plan, so it costs nothing, and it doesn't stop a reading that is under way.
 
