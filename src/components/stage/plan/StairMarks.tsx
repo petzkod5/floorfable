@@ -26,7 +26,7 @@ export function StairMarks({ climbs }: { climbs: Climb[] }): ReactNode {
     }
     const label = `Go ${climb.way} to ${climb.to.name}`;
     return (
-      <g key={key} className="plan-stairs" data-climb={index} role="button" tabIndex={0} aria-label={label}>
+      <g key={key} className="plan-stairs" data-climb={index} role="button" tabIndex={0}>
         <title>{label}</title>
         <Treads climb={climb} />
       </g>

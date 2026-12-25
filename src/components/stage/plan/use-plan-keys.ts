@@ -20,21 +20,15 @@ export function usePlanKeys(board: RefObject<HTMLElement | null>, plan: PlanKeys
   const isLeaving = useRef(false);
 
   function goOn(event: KeyboardEvent): void {
-    const { hand, person, tour } = plan;
-    const { piece } = partUnder(event);
-    if (hand.isAdding || (piece === undefined && event.target !== person.current)) {
-      return;
-    }
-    const stops = [null, ...tour()];
-    const next = stops[stops.indexOf(piece ?? null) + (event.shiftKey ? -1 : 1)];
+    const next = stopAfter(event, plan);
     if (next === undefined) {
       return;
     }
     event.preventDefault();
     if (next === null) {
-      hand.letGo();
+      plan.hand.letGo();
     } else {
-      hand.choose(next);
+      plan.hand.choose(next);
     }
   }
 
@@ -71,12 +65,28 @@ export function usePlanKeys(board: RefObject<HTMLElement | null>, plan: PlanKeys
     }
   });
 
+  const arrive = useEffectEvent(({ relatedTarget }: FocusEvent) => {
+    if (relatedTarget instanceof Element && board.current?.contains(relatedTarget) === false) {
+      isLeaving.current = false;
+    }
+  });
+
   useEffect(() => {
     const { current } = board;
     const listeners = new AbortController();
     const { signal } = listeners;
     current?.addEventListener("keydown", (event) => press(event), { signal });
     current?.addEventListener("click", (event) => click(event), { signal });
+    current?.addEventListener("focusin", (event) => arrive(event), { signal });
     return () => listeners.abort();
   }, [board]);
+}
+
+function stopAfter(event: KeyboardEvent, { hand, person, tour }: PlanKeys): string | null | undefined {
+  const { piece } = partUnder(event);
+  if (hand.isAdding || (piece === undefined && event.target !== person.current)) {
+    return undefined;
+  }
+  const stops = [null, ...tour()];
+  return stops[stops.indexOf(piece ?? null) + (event.shiftKey ? -1 : 1)];
 }
