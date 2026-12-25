@@ -1,8 +1,10 @@
 import { useRef } from "react";
 import type { ReactNode } from "react";
+import type { Group } from "three";
 
 import { Effects } from "./effects/Effects.tsx";
 import { HomeOnGround } from "./house/HomeOnGround.tsx";
+import { IndoorLight } from "./indoor-light/IndoorLight.tsx";
 import { Lighting } from "./Lighting.tsx";
 import { MotionWatch } from "./MotionWatch.tsx";
 import { notRisen } from "./rise.ts";
@@ -15,6 +17,7 @@ export function Scene({ scene }: { scene: SceneProps }): ReactNode {
   const rise = useRef(notRisen());
   const motion = useRef({ isMoving: false });
   const lift = useRef({ height: 0 });
+  const home = useRef<Group>(null);
   const isWhole = walking || shown === null;
   const { plan } = isWhole ? house.ground : shown;
   const reach = isWhole
@@ -33,7 +36,8 @@ export function Scene({ scene }: { scene: SceneProps }): ReactNode {
         rise={rise}
         lift={lift}
       />
-      <HomeOnGround scene={scene} rise={rise} lift={lift} motion={motion} />
+      <HomeOnGround scene={scene} rise={rise} lift={lift} motion={motion} home={home} />
+      <IndoorLight scene={scene} home={home} />
       <Viewer scene={scene} rise={rise} lift={lift} />
       <MotionWatch motion={motion} rise={rise} />
       <Effects motion={motion} rise={rise} walking={walking} reach={reach} />

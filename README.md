@@ -394,13 +394,21 @@ Plans don't say which door is the front one, so `src/lib/plan/front-doors.ts` wo
 
 The light is even by default. Open **Settings** and switch on **Real sunlight** to see where the sun falls for any date, time and city. A sun with the time appears in the dock; click it to set them, and press **Play the day** to watch the light move. Set which way the top of the plan faces, or the sun will come in on the wrong side.
 
-`src/lib/sun.ts` works out the sun's position, and `src/lib/plan/roof.ts` adds an unseen roof so the sun only gets in through windows and open doors. Every door stands open, including the garage's. Direct sun is accurate; light bouncing around a room is only approximated, so rooms without windows look brighter than they would be. From outside and while you walk, the real roof casts the shadows, overhangs included. Neighbouring buildings and trees aren't included. All of this runs in the browser and costs nothing.
+`src/lib/sun.ts` works out the sun's position, and `src/lib/plan/roof.ts` adds an unseen roof so the sun only gets in through windows and open doors. Every door stands open, including the garage's. Direct sun is accurate. From above, and on Low, light bouncing around a room is only approximated, so rooms without windows look brighter than they would be. From outside and while you walk, the real roof casts the shadows, overhangs included. Neighbouring buildings and trees aren't included. All of this runs in the browser and costs nothing.
 
 While you walk, and through the windows, you see a sky worked out from how air scatters sunlight at that hour, with the sun where the shadows say it is. The light in the home takes its colours from it. From above, the background stays graphite. Clouds, weather and stars aren't included, and night is a plain dark blue, bright enough indoors to find your way around.
 
 The sky needs the High quality level. It loads only once you switch sunlight on: about 160 KB, all from this app. On Low, or if it can't load, the sky is one plain colour that changes with the hour.
 
 `src/components/stage/sky/sky-light.ts` works out the sky's colours and `sky.ts` beside it draws it, using [`@takram/three-atmosphere`](https://github.com/takram-design-engineering/three-geospatial/tree/main/packages/atmosphere). Its data is cut from 33 MB to 130 KB by keeping only the view from the ground; `public/sky/SOURCES.md` lists its source and licence. After updating the package, run `node scripts/make-sky.ts` to cut the data again, and copy the checksums it prints to `src/lib/sky-data.ts`.
+
+## Daylight in the rooms
+
+On a walk at the High quality level, each room is lit by its own windows. Rooms with large windows are brighter, light fades with distance from them, and sun on a wooden floor or a painted wall colours what's around it. A room without windows stays dim, but bright enough to judge its paint.
+
+![A living room, a study, a bathroom and a powder room at noon, before and after](docs/indoor-light-before-after.webp)
+
+The light is worked out on your device when you set off, in a few seconds and without holding up the view, and fades in when it's ready. Moving the sun or painting updates it within half a second; new furniture takes as long as setting off. Lamps aren't included. The code is in `src/components/stage/indoor-light`.
 
 ## Taking a photo
 
@@ -414,10 +422,10 @@ Everything is drawn on your own device and nothing is uploaded. It needs a brows
 
 The view has two quality levels, set under **Quality** in **Settings**:
 
-| | Ambient occlusion | Film-style colour | Reflections in floors, mirrors and dark windows | Glow around bright windows | Distance blur, from above only | Real sky, in sunlight | Sun shadows |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| **High** | High | yes | yes | yes | yes | yes | softer with distance |
-| **Low** | Low | yes | no | no | no | no | equally soft everywhere |
+| | Ambient occlusion | Film-style colour | Reflections in floors, mirrors and dark windows | Glow around bright windows | Distance blur, from above only | Real sky, in sunlight | Sun shadows | Daylight from the windows, on a walk only |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **High** | High | yes | yes | yes | yes | yes | softer with distance | yes |
+| **Low** | Low | yes | no | no | no | no | equally soft everywhere | no |
 
 **Auto**, which is on until you pick a level, starts on High, or on Low for touch screens and devices with two cores or 2 GB of memory. If frames then prove slow, below about 40 a second while the view stands still or well below 60 while it moves, it drops to Low until the page is reloaded. A level you pick yourself is remembered in the browser and never overruled; pick **Auto** to undo that.
 

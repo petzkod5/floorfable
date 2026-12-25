@@ -3,6 +3,7 @@ import type { DirectionalLight, MeshStandardMaterial, Object3D, Vector3 } from "
 
 import type { Slab } from "../../../lib/plan/roof.ts";
 import { FurnitureMaterial } from "../furniture-material.ts";
+import { CEILING_GLOW } from "./indoors.ts";
 import { splitByFinish } from "./photo-furniture.ts";
 import { fadingGround } from "./photo-ground.ts";
 import type { Fade } from "./photo-ground.ts";
@@ -14,8 +15,6 @@ import { CEILINGS, CONTACT_SHADOW, GROUND } from "./scene-parts.ts";
 type Shape = Mesh<BufferGeometry, MeshStandardMaterial>;
 type Setting = { roof: Slab[]; eye: Vector3; fade: Fade | null };
 export type PhotoScene = { scene: Scene; isIndoors: boolean; dispose: () => void };
-
-const CEILING_GLOW = 0.15;
 
 export function prepareScene(live: Scene, { roof, eye, fade }: Setting): PhotoScene {
   live.updateMatrixWorld();

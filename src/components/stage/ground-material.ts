@@ -5,7 +5,7 @@ import { GRAPHITE, GRAPHITE_CLOTH } from "./stage-colors.ts";
 
 const CLOTH = new Color(GRAPHITE_CLOTH);
 const EARTH = new Color(0.27, 0.26, 0.23);
-const EARTH_IN_PHOTOS = EARTH.clone().multiplyScalar(0.55);
+export const EARTH_IN_PHOTOS = EARTH.clone().multiplyScalar(0.55);
 const SKY_TINT = 0.15;
 const NIGHT_VISION = 0.25;
 const DARKEST = 1e-4;

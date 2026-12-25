@@ -1,10 +1,10 @@
-import { MeshStandardNodeMaterial } from "three/webgpu";
 import type { PhysicalLightingModel } from "three/webgpu";
 
+import { MeasuredMaterial } from "../indoor-light/measured-material.ts";
 import { FloorLighting } from "./floor-lighting.ts";
 import type { FloorMirror } from "./room-in-floor.ts";
 
-export class ReflectingMaterial extends MeshStandardNodeMaterial {
+export class ReflectingMaterial extends MeasuredMaterial {
   private mirror: FloorMirror | null = null;
 
   get reflects(): number {

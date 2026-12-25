@@ -47,13 +47,14 @@ export function makeSurfaceMaterials(kinds: RoomKind[], isWhole = false): Surfac
     const dots = { color: white, normal: flat, roughness: even, averageRoughness: 1 };
     const material = new SurfaceMaterial(dots, SURFACES[name], at);
     material.setValues({ color: plain, roughness: SURFACES[name].roughness, ...extra });
+    material.plain.set(plain);
     owned.add(white).add(material);
     return { name, plain, material };
   }
 
   const floorNames = [...new Set(kinds.map((kind) => floorFor(kind)))];
   const floors = floorNames.map((name) => cover(name, SURFACES[name].plain, { side: DoubleSide }));
-  const ceiling = cover("plaster", WHITE, { side: FrontSide, vertexColors: true });
+  const ceiling = glowing(cover("plaster", WHITE, { side: FrontSide, vertexColors: true }));
   const walls = cover("plaster", WHITE, { vertexColors: true, shadowSide: DoubleSide }, risenUv());
   drawRisen(walls.material);
   const trim = cover("plaster", SURFACES.plaster.plain, { side: DoubleSide });
@@ -86,6 +87,11 @@ export function makeSurfaceMaterials(kinds: RoomKind[], isWhole = false): Surfac
       }
     },
   };
+}
+
+function glowing(covering: Covering): Covering {
+  covering.material.glows = true;
+  return covering;
 }
 
 function letFloorsReflect(floors: Covering[], room: RoomInFloor): Pick<SurfaceMaterials, "canReflect" | "reflect"> {

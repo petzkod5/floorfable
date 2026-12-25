@@ -6,6 +6,8 @@ import type { Mesh } from "three";
 import type { ComingPieces } from "./coming-piece.ts";
 import { furnitureShape } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
+import { withoutPatches } from "./indoor-light/patches.ts";
+import { useMeasuredMaterial } from "./indoor-light/use-measured-material.ts";
 
 type ComingFurnitureProps = { models: FurnitureModels; floor: number; coming: ComingPieces };
 
@@ -19,7 +21,11 @@ function ComingFurnitureView({ models, floor, coming }: ComingFurnitureProps): R
     const now = coming.get();
     return now?.floor === floor ? now.piece : null;
   });
-  const shape = useMemo(() => furnitureShape(piece ? [{ ...piece, ...UNTURNED }] : [], models), [piece, models]);
+  const shape = useMemo(
+    () => withoutPatches(furnitureShape(piece ? [{ ...piece, ...UNTURNED }] : [], models)),
+    [piece, models],
+  );
+  const material = useMeasuredMaterial({ vertexColors: true, roughness: 0.9 });
 
   useEffect(() => () => shape.dispose(), [shape]);
 
@@ -41,9 +47,5 @@ function ComingFurnitureView({ models, floor, coming }: ComingFurnitureProps): R
     return coming.subscribe(follow);
   }, [coming, floor]);
 
-  return (
-    <mesh ref={mesh} geometry={shape} receiveShadow>
-      <meshStandardMaterial vertexColors roughness={0.9} />
-    </mesh>
-  );
+  return <mesh ref={mesh} geometry={shape} material={material} receiveShadow />;
 }

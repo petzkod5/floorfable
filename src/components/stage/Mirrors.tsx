@@ -1,7 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import type { Group } from "three";
+import type { Group, Material } from "three";
 
 import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { mirrorsOver } from "../../lib/plan/mirrors.ts";
@@ -9,11 +9,13 @@ import type { WallMirror } from "../../lib/plan/mirrors.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import { drawnHeight, lowestRise } from "../../lib/plan/rise.ts";
 import { withKeys } from "../../lib/with-keys.ts";
+import { useMeasuredMaterial } from "./indoor-light/use-measured-material.ts";
 import { MirrorMaterial } from "./mirror-material.ts";
 import type { PieceMove, PieceMoves } from "./piece-moves.ts";
 import type { RiseRef } from "./rise.ts";
 
 type MirrorsProps = { plan: Plan; pieces: ShownPiece[]; rise: RiseRef; floor?: number; moves?: PieceMoves };
+type MirrorProps = { mirror: WallMirror; silver: MirrorMaterial; frame: Material };
 type Moved = { pieces: ShownPiece[]; move: PieceMove };
 
 const FRAME_COLOR = "#34312d";
@@ -24,6 +26,7 @@ const SILVER_DEPTH = 0.008;
 export function Mirrors({ plan, pieces, rise, floor, moves }: MirrorsProps): ReactNode {
   const all = useRef<Group>(null);
   const silver = useMemo(() => new MirrorMaterial(), []);
+  const frame = useMeasuredMaterial({ color: FRAME_COLOR, roughness: 0.5 });
   const nowAt = useMovedPieces(pieces, floor, moves);
   const mirrors = useMemo(() => mirrorsOver(plan, nowAt), [plan, nowAt]);
   useEffect(() => () => silver.dispose(), [silver]);
@@ -37,20 +40,19 @@ export function Mirrors({ plan, pieces, rise, floor, moves }: MirrorsProps): Rea
   return (
     <group ref={all}>
       {withKeys(mirrors, ({ at }) => `${at.x},${at.z}`).map(({ key, item: mirror }) => (
-        <Mirror key={key} mirror={mirror} silver={silver} />
+        <Mirror key={key} mirror={mirror} silver={silver} frame={frame} />
       ))}
     </group>
   );
 }
 
-function Mirror({ mirror, silver }: { mirror: WallMirror; silver: MirrorMaterial }): ReactNode {
+function Mirror({ mirror, silver, frame }: MirrorProps): ReactNode {
   const { at, angle, width, bottom, top } = mirror;
   const height = top - bottom;
   return (
     <group position={[at.x, (bottom + top) / 2, at.z]} rotation-y={angle}>
-      <mesh position-z={FRAME_DEPTH / 2} receiveShadow>
+      <mesh position-z={FRAME_DEPTH / 2} material={frame} receiveShadow>
         <boxGeometry args={[width + FRAME_WIDTH * 2, height + FRAME_WIDTH * 2, FRAME_DEPTH]} />
-        <meshStandardMaterial color={FRAME_COLOR} roughness={0.5} />
       </mesh>
       <mesh position-z={FRAME_DEPTH + SILVER_DEPTH / 2} material={silver}>
         <boxGeometry args={[width, height, SILVER_DEPTH]} />

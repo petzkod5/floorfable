@@ -1,0 +1,123 @@
+import { Color, Matrix4, Mesh, Vector3 } from "three";
+import type { BufferGeometry, Object3D } from "three";
+
+import { GroundMaterial } from "../ground-material.ts";
+import { SurfaceMaterial } from "../surface-material.ts";
+import { ATLAS_SIZE, dot, unit } from "./chart.ts";
+import type { Chart, Surface, Triple } from "./chart.ts";
+import { MeasuredMaterial } from "./measured-material.ts";
+import type { HomeOrder } from "./messages.ts";
+import { cornersOf, LIGHT_SPOT, patchesOf } from "./patches.ts";
+import type { Patch } from "./patches.ts";
+
+type PlacedPatch = { mesh: Mesh; patch: Patch; corners: Triple[]; surface: Surface };
+export type Survey = { patches: PlacedPatch[]; order: Omit<HomeOrder, "part" | "parts">; charts: (Chart | null)[] };
+
+const EVEN_SCALE = new Vector3(1, 1, 1);
+
+export function surveyHome(root: Object3D): Survey {
+  const patches: PlacedPatch[] = [];
+  root.updateWorldMatrix(true, true);
+  const toRoot = root.matrixWorld.clone().invert();
+  root.traverse((thing) => {
+    if (isPartOfHome(thing)) {
+      const placed = placeInRoot(thing, toRoot);
+      patches.push(
+        ...patchesOf(thing.geometry).map((patch) => ({ mesh: thing, patch, ...placedSurface(patch, thing, placed) })),
+      );
+    }
+  });
+  const corners = new Float32Array(patches.flatMap(({ corners: own }) => own.flat()));
+  const surfaceOf = new Uint16Array(patches.flatMap(({ patch }, index) => patch.triangles.map(() => index)));
+  const surfaces = patches.map(({ surface }) => surface);
+  return { patches, order: { kind: "home", corners, surfaceOf, surfaces }, charts: [] };
+}
+
+function isPartOfHome(thing: Object3D): thing is Mesh {
+  return (
+    thing instanceof Mesh && (thing.material instanceof MeasuredMaterial || thing.material instanceof GroundMaterial)
+  );
+}
+
+function placeInRoot({ position, quaternion, parent }: Mesh, toRoot: Matrix4): Matrix4 {
+  const own = new Matrix4().compose(position, quaternion, EVEN_SCALE);
+  return parent ? own.premultiply(parent.matrixWorld).premultiply(toRoot) : own;
+}
+
+function placedSurface(
+  { facing, triangles, spacing, reach, isSolid }: Patch,
+  mesh: Mesh,
+  placed: Matrix4,
+): Pick<PlacedPatch, "corners" | "surface"> {
+  const { geometry } = mesh;
+  const position = geometry.getAttribute("position");
+  const corner = new Vector3();
+  const corners = triangles.flatMap((triangle) =>
+    cornersOf(geometry, triangle).map((index) =>
+      corner.fromBufferAttribute(position, index).applyMatrix4(placed).toArray(),
+    ),
+  );
+  const [x, y, z] = new Vector3(...facing).transformDirection(placed).toArray();
+  return {
+    corners,
+    surface: {
+      facing: unit([x, y, z]),
+      spacing,
+      reach,
+      isSolid,
+      isAlwaysLit: isCeiling(mesh) || mesh.material instanceof GroundMaterial,
+    },
+  };
+}
+
+export function pointToAtlas({ patches, charts }: Survey): void {
+  for (const [index, { mesh, patch, corners: places }] of patches.entries()) {
+    const spots = mesh.geometry.getAttribute(LIGHT_SPOT);
+    const chart = charts[index];
+    const corners = patch.triangles.flatMap((triangle) => cornersOf(mesh.geometry, triangle));
+    for (const [at, corner] of corners.entries()) {
+      const place = places[at];
+      if (chart && place) {
+        spots.setXY(corner, ...placeInAtlas(chart, place));
+      }
+    }
+    spots.needsUpdate = true;
+  }
+}
+
+function placeInAtlas({ start, across, up, stepAcross, stepUp, ...chart }: Chart, place: Triple): [number, number] {
+  const from: Triple = [place[0] - start[0], place[1] - start[1], place[2] - start[2]];
+  const column = chart.columns > 1 ? Math.min(dot(from, across) / stepAcross, chart.columns - 1) : 0;
+  const row = chart.rows > 1 ? Math.min(dot(from, up) / stepUp, chart.rows - 1) : 0;
+  return [(chart.left + column + 0.5) / ATLAS_SIZE, (chart.top + row + 0.5) / ATLAS_SIZE];
+}
+
+export function colorsOf({ patches }: Survey): Float32Array<ArrayBuffer> {
+  return new Float32Array(patches.flatMap(({ mesh, patch }) => colorOf(mesh, patch).toArray()));
+}
+
+function colorOf({ geometry, material }: Mesh, { paint, triangles }: Patch): Color {
+  if (paint) {
+    return paint;
+  }
+  const average = geometry.hasAttribute("color") ? averageColor(geometry, triangles) : new Color(1, 1, 1);
+  return material instanceof SurfaceMaterial ? average.multiply(material.plain) : average;
+}
+
+function averageColor(shape: BufferGeometry, triangles: number[]): Color {
+  const colors = shape.getAttribute("color");
+  const sum = new Color(0, 0, 0);
+  for (const triangle of triangles) {
+    sum.add(new Color().fromBufferAttribute(colors, cornersOf(shape, triangle)[0] ?? 0));
+  }
+  return sum.multiplyScalar(1 / Math.max(1, triangles.length));
+}
+
+export function glowsOf({ patches }: Survey, glow: Color): Float32Array<ArrayBuffer> {
+  const dark = new Color(0, 0, 0);
+  return new Float32Array(patches.flatMap(({ mesh }) => (isCeiling(mesh) ? glow : dark).toArray()));
+}
+
+function isCeiling({ material }: Mesh): boolean {
+  return material instanceof SurfaceMaterial && material.glows;
+}

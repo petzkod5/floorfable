@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
+import type { Group } from "three";
 
 import { outlinesOf } from "../../../lib/house/shell.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
@@ -16,11 +17,17 @@ import { useSurfaces } from "../use-surfaces.ts";
 import { HouseModel } from "./HouseModel.tsx";
 import { OneFloor } from "./OneFloor.tsx";
 
-type HomeOnGroundProps = { scene: SceneProps; rise: RiseRef; lift: LiftRef; motion: MotionRef };
+type HomeOnGroundProps = {
+  scene: SceneProps;
+  rise: RiseRef;
+  lift: LiftRef;
+  motion: MotionRef;
+  home: RefObject<Group | null>;
+};
 
 const NO_HOLES: Spot[][] = [];
 
-export function HomeOnGround({ scene, rise, lift, motion }: HomeOnGroundProps): ReactNode {
+export function HomeOnGround({ scene, rise, lift, motion, home }: HomeOnGroundProps): ReactNode {
   const { house, shown, size, walking, sun, furniture, pieceMoves, entry, coats, editing } = scene;
   const surfaces = useSurfaces(house);
   const relief = useRelief();
@@ -29,40 +36,42 @@ export function HomeOnGround({ scene, rise, lift, motion }: HomeOnGroundProps): 
   return (
     <>
       <Lifted lift={lift}>
-        <Ground
-          level={floor ?? house.ground}
-          size={size}
-          sun={sun}
-          holes={floor ? NO_HOLES : groundHoles}
-          walking={walking}
-          entry={entry}
-        />
-        {floor ? (
-          <OneFloor
-            house={house}
-            level={floor}
-            surfaces={surfaces}
-            furniture={furniture}
-            relief={relief}
-            rise={rise}
-            coats={coats}
-            editing={editing}
-          />
-        ) : (
-          <HouseModel
-            house={house}
-            surfaces={surfaces}
-            furniture={furniture}
-            relief={relief}
-            pieceMoves={pieceMoves}
+        <group ref={home}>
+          <Ground
+            level={floor ?? house.ground}
+            size={size}
+            sun={sun}
+            holes={floor ? NO_HOLES : groundHoles}
             walking={walking}
             entry={entry}
-            rise={rise}
-            coats={coats}
-            editing={editing}
-            paintable={walking ? shown : null}
           />
-        )}
+          {floor ? (
+            <OneFloor
+              house={house}
+              level={floor}
+              surfaces={surfaces}
+              furniture={furniture}
+              relief={relief}
+              rise={rise}
+              coats={coats}
+              editing={editing}
+            />
+          ) : (
+            <HouseModel
+              house={house}
+              surfaces={surfaces}
+              furniture={furniture}
+              relief={relief}
+              pieceMoves={pieceMoves}
+              walking={walking}
+              entry={entry}
+              rise={rise}
+              coats={coats}
+              editing={editing}
+              paintable={walking ? shown : null}
+            />
+          )}
+        </group>
       </Lifted>
       <FloorReflections surfaces={surfaces} walking={walking} entry={entry} motion={motion} />
       {walking && (

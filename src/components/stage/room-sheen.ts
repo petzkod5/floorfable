@@ -1,11 +1,12 @@
 import { Color } from "three";
 import { max, metalness, mix, roughness, uniform, vec3 } from "three/tsl";
-import { PhysicalLightingModel } from "three/webgpu";
 import type { Node, NodeBuilder } from "three/webgpu";
+
+import { MeasuredLighting } from "./indoor-light/measured-lighting.ts";
 
 export const sheenBoost = uniform(new Color(0, 0, 0));
 
-export class RoomSheen extends PhysicalLightingModel {
+export class RoomSheen extends MeasuredLighting {
   private readonly boost: Node<"vec3">;
 
   constructor(boost: Node<"vec3">) {

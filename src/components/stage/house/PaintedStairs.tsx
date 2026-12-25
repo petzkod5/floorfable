@@ -4,6 +4,7 @@ import { Color } from "three";
 import { treadsOf } from "../../../lib/house/ramps.ts";
 import type { Ramp } from "../../../lib/house/ramps.ts";
 import type { HouseStair } from "../../../lib/house/stairs.ts";
+import { useMeasuredMaterial } from "../indoor-light/use-measured-material.ts";
 
 const NEAR = new Color("#8c8f94");
 const DEEP = new Color("#1a1c1f");
@@ -27,10 +28,15 @@ export function PaintedStairs({ stairs, height }: { stairs: HouseStair[]; height
 
 function PaintedTread({ tread, depth, height }: { tread: Ramp; depth: number; height: number }): ReactNode {
   const { at, along, width, depth: across } = tread.box;
+  const color = `#${NEAR.clone().lerp(DEEP, depth).getHexString()}`;
+  const material = useMeasuredMaterial({ color, roughness: 0.9 });
   return (
-    <mesh position={[at.x, height + JUST_ABOVE_FLOOR, at.z]} rotation-y={-Math.atan2(along.z, along.x)}>
+    <mesh
+      material={material}
+      position={[at.x, height + JUST_ABOVE_FLOOR, at.z]}
+      rotation-y={-Math.atan2(along.z, along.x)}
+    >
       <boxGeometry args={[Math.max(width - GAP, GAP), 0.002, across]} />
-      <meshStandardMaterial color={NEAR.clone().lerp(DEEP, depth)} roughness={0.9} />
     </mesh>
   );
 }

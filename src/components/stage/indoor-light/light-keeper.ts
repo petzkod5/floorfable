@@ -1,0 +1,119 @@
+import type { Object3D, Scene } from "three";
+
+import { CEILING_GLOW } from "../photo/indoors.ts";
+import { totalFromAbove } from "../photo/photo-light.ts";
+import type { SceneProps } from "../scene-props.ts";
+import type { Chart } from "./chart.ts";
+import { daylightNow, skyColors } from "./daylight-now.ts";
+import { LightWorkers } from "./light-workers.ts";
+import type { Light } from "./messages.ts";
+import type { Patch } from "./patches.ts";
+import { PatientFrames } from "./patient-frames.ts";
+import { ShownLight } from "./shown-light.ts";
+import { colorsOf, glowsOf, pointToAtlas, surveyHome } from "./survey-home.ts";
+import type { Survey } from "./survey-home.ts";
+
+export type Shown = Pick<SceneProps, "house" | "furniture" | "coats">;
+type Measured = { survey: Survey; workers: LightWorkers; colors: Float32Array<ArrayBuffer> };
+
+export class LightKeeper {
+  private readonly shown = new ShownLight();
+  private readonly frames: PatientFrames;
+  private measured: Measured | null = null;
+  private shownIn: Survey | null = null;
+  private isWaiting = false;
+  private day = "";
+  private seen: Shown | null = null;
+
+  constructor(draw: () => void) {
+    this.frames = new PatientFrames(draw);
+  }
+
+  get hasLight(): boolean {
+    return this.shownIn !== null;
+  }
+
+  follow(root: Object3D, scene: Scene, shown: Shown): void {
+    if (!this.seen || !hasSameShape(this.seen, shown)) {
+      this.measure(root);
+    } else if (this.measured && this.seen.coats !== shown.coats) {
+      this.measured.colors = colorsOf(this.measured.survey);
+      this.day = "";
+    }
+    this.seen = shown;
+    this.relight(scene);
+  }
+
+  step(seconds: number): void {
+    if (this.shown.step(seconds)) {
+      this.frames.ask();
+    }
+  }
+
+  dispose(): void {
+    this.measured?.workers.stop();
+    this.shown.clear();
+    this.frames.stop();
+  }
+
+  private measure(root: Object3D): void {
+    this.measured?.workers.stop();
+    const survey = surveyHome(root);
+    const workers = new LightWorkers(survey.order, (light) => this.receive(survey, light));
+    this.measured = { survey, workers, colors: colorsOf(survey) };
+    this.isWaiting = false;
+    this.day = "";
+  }
+
+  private relight(scene: Scene): void {
+    if (!this.measured || this.isWaiting) {
+      return;
+    }
+    const { name, ambient, sun } = daylightNow(scene);
+    if (name === this.day) {
+      return;
+    }
+    const { survey, workers, colors } = this.measured;
+    const glows = glowsOf(survey, totalFromAbove(ambient).multiplyScalar(CEILING_GLOW));
+    this.day = name;
+    this.frames.noteChange();
+    this.isWaiting = true;
+    workers.ask({ kind: "day", sky: skyColors(ambient), sun, colors, glows });
+  }
+
+  private receive(survey: Survey, { light, charts }: Light): void {
+    this.isWaiting = false;
+    if (charts) {
+      survey.charts = charts;
+      this.settleIn(survey);
+    }
+    this.shown.fadeTo(light);
+    this.frames.ask();
+  }
+
+  private settleIn(survey: Survey): void {
+    const before = this.shownIn ? chartsByPatch(this.shownIn) : new Map<Patch, Chart>();
+    const places = [...chartsByPatch(survey)].map(([patch, to]) => ({ from: before.get(patch) ?? null, to }));
+    this.shown.move(places);
+    pointToAtlas(survey);
+    this.shownIn = survey;
+  }
+}
+
+function hasSameShape(one: Shown, other: Shown): boolean {
+  return (
+    one.house.levels === other.house.levels &&
+    one.house.roofs === other.house.roofs &&
+    one.furniture.pieces === other.furniture.pieces &&
+    one.furniture.models === other.furniture.models
+  );
+}
+
+function chartsByPatch({ patches, charts }: Survey): Map<Patch, Chart> {
+  return new Map(
+    patches.flatMap(({ patch }, index) => {
+      const chart = charts[index];
+      return chart ? [[patch, chart]] : [];
+    }),
+  );
+}
