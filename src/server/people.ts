@@ -9,6 +9,8 @@ import { writeAlone } from "./db.ts";
 import { readSettings } from "./settings.ts";
 import { findSuperAdmins } from "./super-admins.ts";
 
+export type SignedInUser = User & { sessionId: string };
+
 const idSchema = z.object({ id: z.string() });
 const personSchema = z
   .object({
@@ -61,11 +63,19 @@ export function letIn(database: DatabaseSync, id: string): User | SignInRefusal 
   return answer === "yes" ? { id, email, role } : answer;
 }
 
-export async function writeWhileLetIn<Result>(
-  userId: string,
+export function findStillSignedIn(database: DatabaseSync, { id, sessionId }: SignedInUser): User | null {
+  const session = database
+    .prepare("SELECT 1 FROM sessions WHERE id = ? AND userId = ? AND expiresAt > ?")
+    .get(sessionId, id, new Date().toISOString());
+  const user = session ? letIn(database, id) : "NO_ACCOUNT";
+  return typeof user === "string" ? null : user;
+}
+
+export async function writeWhileSignedIn<Result>(
+  user: SignedInUser,
   write: (database: DatabaseSync) => Result,
 ): Promise<Result | "signed-out"> {
-  return writeAlone((database) => (typeof letIn(database, userId) === "string" ? "signed-out" : write(database)));
+  return writeAlone((database) => (findStillSignedIn(database, user) ? write(database) : "signed-out"));
 }
 
 function findAccount(database: DatabaseSync, id: string): Account | null {

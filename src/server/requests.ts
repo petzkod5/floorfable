@@ -3,13 +3,13 @@ import type { z } from "zod";
 import type { ErrorReply, Refusal } from "../lib/api-replies.ts";
 import { OWNER_HEADER } from "../lib/fable.ts";
 import { hasText } from "../lib/has-text.ts";
-import type { User } from "../lib/user.ts";
-import { currentUser } from "./auth.ts";
+import { currentSession } from "./auth.ts";
 import { ClaudeError } from "./claude-error.ts";
 import type { Asker } from "./claude.ts";
 import { UnreadableImageError } from "./image.ts";
 import { noteSeen } from "./last-seen.ts";
 import { MayNotAskError } from "./may-not-ask-error.ts";
+import type { SignedInUser } from "./people.ts";
 
 type Upload = { form: FormData; files: File[] };
 type Allowance = { extraBytes?: number; pictures?: number };
@@ -27,17 +27,18 @@ export function failSignedOut(): Response {
   return fail(401, "Sign in to use your own floor plans and Fables.");
 }
 
-export async function requireUser(request: Request): Promise<User | Response> {
-  const user = await currentUser(request.headers);
-  if (!user) {
+export async function requireUser(request: Request): Promise<SignedInUser | Response> {
+  const signedIn = await currentSession(request.headers);
+  if (!signedIn) {
     return failSignedOut();
   }
-  noteSeen(user.id);
+  const user = { ...signedIn.user, sessionId: signedIn.sessionId };
+  noteSeen(user);
   const expected = request.headers.get(OWNER_HEADER) ?? user.id;
   return expected === user.id ? user : fail(401, "Someone else is signed in now. Sign in again to carry on.");
 }
 
-export async function requireUserOnThisSite(request: Request): Promise<User | Response> {
+export async function requireUserOnThisSite(request: Request): Promise<SignedInUser | Response> {
   return isFromAnotherSite(request) ? fail(403, "Use Floorfable from its own page.") : requireUser(request);
 }
 

@@ -4,9 +4,10 @@ import { mayOpenPanel } from "../lib/access-rules.ts";
 import type { AuditAction } from "../lib/audit.ts";
 import type { User } from "../lib/user.ts";
 import { transactAlone } from "./db.ts";
-import { letIn } from "./people.ts";
+import { findStillSignedIn } from "./people.ts";
+import type { SignedInUser } from "./people.ts";
 
-export type Admin = User & { sessionId: string };
+export type Admin = SignedInUser;
 export type AuditEntry = {
   action: AuditAction;
   about: string | null;
@@ -43,12 +44,9 @@ export async function changeAsAdmin<Result>(
   });
 }
 
-function findStillAdmin(database: DatabaseSync, { id, sessionId }: Admin): User | null {
-  const session = database
-    .prepare("SELECT 1 FROM sessions WHERE id = ? AND userId = ? AND expiresAt > ?")
-    .get(sessionId, id, new Date().toISOString());
-  const user = session ? letIn(database, id) : "NO_ACCOUNT";
-  return typeof user !== "string" && mayOpenPanel(user.role) ? user : null;
+function findStillAdmin(database: DatabaseSync, asked: Admin): User | null {
+  const user = findStillSignedIn(database, asked);
+  return user && mayOpenPanel(user.role) ? user : null;
 }
 
 function saveEntry(

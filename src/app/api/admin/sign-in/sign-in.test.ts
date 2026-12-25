@@ -15,6 +15,7 @@ import {
 import { save, titles } from "../../../../test/fables.ts";
 import { offerApple, signInWithApple } from "../../../../test/fake-apple.ts";
 import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
+import { holdSave } from "../../../../test/held-requests.ts";
 import { invite, offerInvites } from "../../../../test/invites.ts";
 import { follow, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 import {
@@ -108,7 +109,9 @@ describe("turning sign-in off", () => {
     database
       .prepare("UPDATE sessions SET expiresAt = ? WHERE userId = ?")
       .run(new Date(Date.now() - 1000).toISOString(), await idOf("idle@example.com"));
+    const saving = await holdSave(visitors.admin, await save(visitors.admin));
     await turnSignIn("off");
+    const saved = await saving.finish();
     const stayed = await whoIsSignedIn(visitors);
     const names = ["exception", "spared", "admin", "user", "blocked"];
     const byPassword = await Promise.all(names.map(async (name) => codeOf(signIn({ email: `${name}@example.com` }))));
@@ -119,6 +122,7 @@ describe("turning sign-in off", () => {
     const again = cookieFrom(await signIn({ email: "user@example.com" }));
 
     expect(stayed).toStrictEqual(["super", "exception", "spared"]);
+    expect(saved).toBe(401);
     expect(byPassword).toStrictEqual([200, 200, 200, "PAUSED", "BLOCKED"]);
     expect(byService).toMatchObject([{ user: null }, { user: null }]);
     expect(byService.map(({ place }) => place?.replace(/&.*/u, ""))).toStrictEqual(
@@ -166,6 +170,18 @@ describe("turning sign-in off", () => {
     expect(confirmed.headers.get("location")).toBe("/login?error=PAUSED");
     expect([lateBoss.user?.role, friend.user?.role]).toStrictEqual(["super", "user"]);
     expect(chosen).toBe(200);
+  });
+
+  it("goes before sign-ups that are waiting, which are then refused", async () => {
+    const database = await db();
+    const joining = Array.from({ length: 6 }, async (_, index) =>
+      codeOf(signUp({ email: `flood${index}@example.com` })),
+    );
+    await vi.waitFor(() => expect(database.isTransaction).toBe(true));
+    await turnSignIn("off");
+    const codes = await Promise.all(joining);
+
+    expect(codes.filter((code) => code === "PAUSED").length).toBeGreaterThan(2);
   });
 
   it("leaves no session that works again later, also of someone who was just signing in", async () => {

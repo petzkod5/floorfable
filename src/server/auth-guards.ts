@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { BLOCKED, EMAIL_UNAVAILABLE, LOCKED_OUT, MAX_PASSWORD, MIN_PASSWORD, PAUSED } from "../lib/auth-messages.ts";
 import { authRefusal } from "./auth-refusal.ts";
+import { takeTurnAfterChanges } from "./db.ts";
 import { canSendEmail } from "./email.ts";
 import { confirmThroughPassword, prepareToChoosePassword, refuseStrangers } from "./join-guards.ts";
 import { credentialFromSignIn, credentialFromSignUp, knownBrowser } from "./known-browser.ts";
@@ -57,8 +58,7 @@ export const beforeAuth = createAuthMiddleware(async (call) => {
     throw authRefusal("SERVICE_UNAVAILABLE", EMAIL_UNAVAILABLE);
   }
   if (path === SIGN_UP) {
-    await refuseStrangers(call.headers);
-    refuseUnusable(call.body);
+    await admitToSignUp(call.body, call.headers);
   }
   if (path === FORGOT_PASSWORD) {
     await prepareToChoosePassword(call.body, call.headers);
@@ -89,6 +89,12 @@ async function settlePassword({ path, body, context, setCookie }: PasswordCall):
     const { name, value, options } = knownBrowser(known, context.baseURL);
     setCookie(name, value, options);
   }
+}
+
+async function admitToSignUp(body: unknown, headers: Headers | undefined): Promise<void> {
+  await refuseStrangers(headers);
+  refuseUnusable(body);
+  await takeTurnAfterChanges(async () => refuseStrangers(headers));
 }
 
 async function countTry(tried: PasswordTry | null): Promise<void> {

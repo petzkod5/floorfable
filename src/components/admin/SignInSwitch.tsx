@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
-import { foreseeEmergency, saveSignIn } from "./admin-api.ts";
+import { saveSignIn } from "./admin-api.ts";
 import { askToTurnOff } from "./ask-to-turn-off.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { explainProblem } from "./explain-problem.ts";
@@ -23,11 +23,10 @@ export function SignInSwitch({ isSignInOn, onSaved }: SignInSwitchProps): ReactN
     setIsWorking(true);
     setProblem(null);
     try {
-      if (isSignInOn) {
-        setQuestion(askToTurnOff(await foreseeEmergency()));
-      } else {
-        await saveSignIn(true);
-        onSaved(true);
+      const asked = await turnOnOrAsk(isSignInOn);
+      setQuestion(asked);
+      if (!asked) {
+        onSaved(!isSignInOn);
       }
     } catch (error) {
       setProblem(explainProblem(error));
@@ -70,4 +69,12 @@ export function SignInSwitch({ isSignInOn, onSaved }: SignInSwitchProps): ReactN
       )}
     </>
   );
+}
+
+async function turnOnOrAsk(isSignInOn: boolean): Promise<Question | null> {
+  if (isSignInOn) {
+    return askToTurnOff();
+  }
+  await saveSignIn(true);
+  return null;
 }

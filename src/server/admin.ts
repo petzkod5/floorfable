@@ -25,8 +25,9 @@ export function adminRoute(handlers: Partial<Record<Method, AdminHandler>>): Rec
       if (!signedIn || !handler) {
         return nothingHere();
       }
-      noteSeen(signedIn.user.id);
-      return answerWhileAdmin(handler(request, { ...signedIn.user, sessionId: signedIn.sessionId }));
+      const admin = { ...signedIn.user, sessionId: signedIn.sessionId };
+      noteSeen(admin);
+      return answerWhileAdmin(handler(request, admin));
     };
   return {
     GET: answer("GET"),

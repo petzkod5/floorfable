@@ -15,7 +15,8 @@ const holderSchema = z.object({ id: z.string() }).transform(({ id }) => id);
 
 export function foreseeEmergency(database: DatabaseSync): EmergencyReply {
   const staying = listPeople(database).filter((person) => staysThrough({ ...person, isConfirmed: true }));
-  return { leaving: countLeaving(database), staying: staying.map(({ email }) => email) };
+  const { isSignInOn } = readSettings(database);
+  return { isSignInOn, leaving: countLeaving(database), staying: staying.map(({ email }) => email) };
 }
 
 export function setSignIn(isSignInOn: boolean): AdminChange<AccessSettings> {
