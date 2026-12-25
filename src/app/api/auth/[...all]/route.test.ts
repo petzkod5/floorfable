@@ -32,6 +32,16 @@ async function codeOf(response: Response) {
   return { status: response.status, body: bodySchema.parse(await response.json()) };
 }
 
+async function shapeOf(response: Response) {
+  const body = await response.text();
+  const seen = JSON.stringify([response.status, [...response.headers], body]);
+  return seen
+    .replace(/(?:taken|free)@/u, "someone@")
+    .replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z/gu, "time")
+    .replaceAll(/\b[\da-f]{64}\b/gu, "64 hex digits")
+    .replaceAll(/\b[\dA-Za-z]{32}\b/gu, "32 letters");
+}
+
 describe("accounts", () => {
   beforeEach(() => {
     vi.mocked(canSendEmail).mockReturnValue(true);
@@ -56,14 +66,13 @@ describe("accounts", () => {
 
   it("answer the same whether or not the email is taken", async () => {
     await newUser("taken@example.com");
-    const taken = await codeOf(await signUp({ email: "taken@example.com" }));
+    const taken = await shapeOf(await signUp({ email: "taken@example.com" }));
 
     expect(lastEmail()?.subject).toBe("You already have an account");
 
-    const free = await codeOf(await signUp({ email: "free@example.com" }));
+    const free = await shapeOf(await signUp({ email: "free@example.com" }));
 
-    expect(taken.status).toBe(free.status);
-    expect(Object.keys(taken.body)).toStrictEqual(Object.keys(free.body));
+    expect(taken).toStrictEqual(free);
   });
 
   it("can only do what the app offers", async () => {

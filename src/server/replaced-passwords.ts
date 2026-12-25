@@ -5,17 +5,23 @@ import { checkPassword } from "./passwords.ts";
 
 type SignIn = { userId: string; token: string; password: string };
 
-const credentialSchema = z.object({ password: z.string() });
+const credentialSchema = z.object({ id: z.string(), password: z.string() });
+type Credential = z.infer<typeof credentialSchema>;
 
-export async function endIfPasswordWasReplaced({ userId, token, password }: SignIn): Promise<boolean> {
+export async function findCredential(userId: string): Promise<Credential | null> {
   const database = await db();
   const row = database
-    .prepare("SELECT password FROM accounts WHERE userId = ? AND providerId = 'credential'")
+    .prepare("SELECT id, password FROM accounts WHERE userId = ? AND providerId = 'credential'")
     .get(userId);
-  const stored = credentialSchema.safeParse(row).data?.password ?? "";
-  if (await checkPassword(password, stored)) {
+  return credentialSchema.safeParse(row).data ?? null;
+}
+
+export async function endIfPasswordWasReplaced({ userId, token, password }: SignIn): Promise<boolean> {
+  const credential = await findCredential(userId);
+  if (await checkPassword(password, credential?.password ?? "")) {
     return false;
   }
+  const database = await db();
   database.prepare("DELETE FROM sessions WHERE token = ?").run(token);
   return true;
 }

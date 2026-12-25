@@ -35,7 +35,7 @@ const prove = {
       )
       .run(email);
     await api.sendVerificationEmail({ body: { email }, headers: new Headers({ host: "localhost" }) });
-    const { name, value } = knownBrowser(email, "http://localhost");
+    const { name, value } = knownBrowser("own", "http://localhost");
     await follow(linkInEmail(), `${name}=${value}`);
   },
 };

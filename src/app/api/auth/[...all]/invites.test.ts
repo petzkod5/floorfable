@@ -1,3 +1,5 @@
+import { setTimeout as pause } from "node:timers/promises";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { INVITE_LASTS_MS } from "../../../../lib/access-rules.ts";
@@ -25,6 +27,15 @@ async function signUpWith(cookie: string, email: string) {
 async function open({ link, cookie }: { link: string; cookie: string }) {
   const { headers } = await follow(link, cookie);
   return headers.get("location");
+}
+
+async function ownLinkAfter(route: string, other: string) {
+  const own = `before-${other}`;
+  const cookie = await invite(own);
+  const { link } = await signUpWith(cookie, own);
+  await callAuth(route, { email: other, password: "correct horse battery", name: "Tester" }, { cookie });
+  await pause(50);
+  return open({ link, cookie: "" });
 }
 
 async function confirmed(name: string) {
@@ -120,6 +131,51 @@ describe("an invite", () => {
 
     expect(chosen.status).toBe(200);
     await expect(confirmed("owner")).resolves.toStrictEqual(["owner@example.com"]);
+  });
+
+  it("never brings in the password of someone who made the account again with the same link", async () => {
+    const email = "victim@example.com";
+    const cookie = await invite(email);
+    const victim = await signUpWith(cookie, email);
+    await signUp({ email: "elsewhere@example.com", cookie });
+    await signUp({ email, password: "chosen by someone else", cookie });
+    const place = await open({ link: linkInEmail(), cookie: victim.cookie });
+
+    expect(place).toBe("/login?error=PASSWORD_NEEDED");
+    await expect(confirmed("victim")).resolves.toStrictEqual([]);
+  });
+
+  it("is saved when a new password is asked for, so an older sign-up doesn't stop GitHub", async () => {
+    const email = "returning@example.com";
+    await signUpWith(await invite(email), email);
+    const cookie = await invite(email);
+    const refused = await signInWithGitHub(email, { cookie });
+    vi.mocked(sendEmail).mockClear();
+    await callAuth("/request-password-reset", { email, redirectTo: "/reset-password" }, { cookie });
+    const chosen = await callAuth("/reset-password", { token: await resetToken(), newPassword: "from the mailbox" });
+    const joined = await signInWithGitHub(email, { cookie });
+
+    expect([refused.place, chosen.status]).toStrictEqual(["/login?error=account_not_linked", 200]);
+    expect(joined.user?.email).toBe(email);
+    await expect(outcomes(email)).resolves.toStrictEqual(["replaced", "used"]);
+  });
+
+  it("doesn't tell whoever has it which other addresses have an account", async () => {
+    await setNewAccounts("open");
+    await newUser("taken@example.com");
+    await signUp({ email: "pending@example.com" });
+    await setNewAccounts("invited");
+    const signingUp = [
+      await ownLinkAfter("/sign-up/email", "taken@example.com"),
+      await ownLinkAfter("/sign-up/email", "nobody@example.com"),
+    ];
+    const asking = [
+      await ownLinkAfter("/request-password-reset", "pending@example.com"),
+      await ownLinkAfter("/request-password-reset", "unknown@example.com"),
+    ];
+
+    expect(new Set(signingUp)).toStrictEqual(new Set(["/login?error=USER_NOT_FOUND"]));
+    expect(new Set(asking)).toStrictEqual(new Set(["/login?error=PASSWORD_NEEDED"]));
   });
 
   it("replaces an unused one for the same address, but isn't sent to someone with an account", async () => {

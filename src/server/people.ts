@@ -7,6 +7,7 @@ import type { Person } from "../lib/access-rules.ts";
 import type { User } from "../lib/user.ts";
 import { findSuperAdmins } from "./super-admins.ts";
 
+const idSchema = z.object({ id: z.string() });
 const personSchema = z
   .object({ email: z.string(), emailVerified: z.number() })
   .transform(({ email, emailVerified }) => ({ email, isConfirmed: emailVerified === 1 }));
@@ -14,6 +15,11 @@ const personSchema = z
 export function findPerson(database: DatabaseSync, userId: string): Person | null {
   const row = database.prepare("SELECT email, emailVerified FROM users WHERE id = ?").get(userId);
   return row ? personSchema.parse(row) : null;
+}
+
+export function findUnconfirmedAccount(database: DatabaseSync, email: string): string | null {
+  const row = database.prepare("SELECT id FROM users WHERE email = ? AND emailVerified = 0").get(email.toLowerCase());
+  return row ? idSchema.parse(row).id : null;
 }
 
 export function hasConfirmedAccount(database: DatabaseSync, email: string): boolean {

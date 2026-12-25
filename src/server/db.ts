@@ -128,7 +128,8 @@ const MIGRATIONS = [
     expires_at INTEGER NOT NULL,
     outcome TEXT,
     account_id TEXT REFERENCES users(id) ON DELETE SET NULL DEFERRABLE INITIALLY DEFERRED,
-    made_account INTEGER NOT NULL DEFAULT 0
+    made_account INTEGER NOT NULL DEFAULT 0,
+    offered_to TEXT REFERENCES users(id) ON DELETE SET NULL
   );
   CREATE UNIQUE INDEX unused_invites ON invites(email) WHERE outcome IS NULL;
   CREATE INDEX invites_by_account ON invites(account_id);

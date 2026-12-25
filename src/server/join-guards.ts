@@ -1,5 +1,4 @@
-import { randomUUID } from "node:crypto";
-
+import { generateId } from "better-auth";
 import type { AuthContext, BetterAuthOptions } from "better-auth";
 import { APIError } from "better-auth/api";
 import { z } from "zod";
@@ -10,7 +9,7 @@ import { authRefusal } from "./auth-refusal.ts";
 import { db } from "./db.ts";
 import { findOpenedInvite } from "./invite-link.ts";
 import { saveInvite } from "./invites.ts";
-import { admit, answerVisitor, confirmAccount, openForSuperAdmin } from "./joining.ts";
+import { admit, answerVisitor, confirmAccount, offerToUnconfirmed, openForSuperAdmin } from "./joining.ts";
 import type { Confirmation } from "./joining.ts";
 
 type UserHooks = NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["user"]>;
@@ -27,7 +26,7 @@ export async function refuseStrangers(headers: Headers | undefined): Promise<voi
 }
 
 export const admitNewUser: BeforeCreatingUser = async ({ email, emailVerified: isConfirmed }, call) => {
-  const id = randomUUID();
+  const id = generateId();
   const invite = await findOpenedInvite(new Headers(call?.headers));
   const database = await db();
   if (isConfirmed) {
@@ -41,10 +40,15 @@ export const admitNewUser: BeforeCreatingUser = async ({ email, emailVerified: i
   return { data: { id } };
 };
 
-export async function letSuperAdminJoin(body: unknown): Promise<void> {
+export async function prepareToChoosePassword(body: unknown, headers: Headers | undefined): Promise<void> {
   const asked = emailSchema.safeParse(body).data;
-  if (asked) {
-    await openForSuperAdmin(asked.email);
+  if (!asked) {
+    return;
+  }
+  await openForSuperAdmin(asked.email);
+  const invite = await findOpenedInvite(new Headers(headers));
+  if (invite?.state === "waiting") {
+    await offerToUnconfirmed(asked.email, invite);
   }
 }
 

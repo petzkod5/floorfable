@@ -6,7 +6,7 @@ import { z } from "zod";
 import { INVITE_LASTS_MS, inviteOutcomeSchema, stateOfInvite } from "../lib/access-rules.ts";
 import type { Invite } from "../lib/invites.ts";
 
-type Account = { id: string; isNew: boolean };
+type Account = { id: string | null; isNew: boolean };
 
 const COLUMNS = "id, email, sent_by AS sentBy, sent_at AS sentAt, expires_at AS expiresAt, outcome";
 
@@ -38,7 +38,7 @@ export function listInvites(database: DatabaseSync): Invite[] {
 
 export function findSavedInvite(database: DatabaseSync, accountId: string): Invite | null {
   const saved = database
-    .prepare(`SELECT ${COLUMNS} FROM invites WHERE account_id = ? ORDER BY expires_at DESC`)
+    .prepare(`SELECT ${COLUMNS} FROM invites WHERE ? IN (account_id, offered_to) ORDER BY expires_at DESC`)
     .all(accountId)
     .map((row) => inviteRowSchema.parse(row));
   return saved.find(({ state }) => state === "waiting") ?? saved[0] ?? null;
@@ -65,14 +65,18 @@ export function saveInvite(database: DatabaseSync, inviteId: string, { id: accou
   dropAccountMadeWith(database, inviteId, accountId);
   database
     .prepare(
-      `UPDATE invites SET account_id = ?, made_account = ?
-       WHERE id = ? AND outcome IS NULL AND account_id IS NOT ?`,
+      `UPDATE invites SET made_account = iif(account_id IS ?, made_account, ?), account_id = ?, offered_to = NULL
+       WHERE id = ? AND outcome IS NULL`,
     )
-    .run(accountId, Number(isNew), inviteId, accountId);
+    .run(accountId, Number(isNew), accountId, inviteId);
 }
 
 export function shareAccount(database: DatabaseSync, accountId: string, inviteId: string | null): void {
   database.prepare("UPDATE invites SET made_account = 0 WHERE account_id = ? AND id IS NOT ?").run(accountId, inviteId);
+}
+
+export function offerInvite(database: DatabaseSync, inviteId: string, accountId: string | null): void {
+  database.prepare("UPDATE invites SET offered_to = ? WHERE id = ? AND outcome IS NULL").run(accountId, inviteId);
 }
 
 export function spendInvite(database: DatabaseSync, inviteId: string, accountId: string): boolean {
@@ -83,10 +87,10 @@ export function spendInvite(database: DatabaseSync, inviteId: string, accountId:
   return changes === 1;
 }
 
-function dropAccountMadeWith(database: DatabaseSync, inviteId: string, keptAccountId: string): void {
+function dropAccountMadeWith(database: DatabaseSync, inviteId: string, keptAccountId: string | null): void {
   database
     .prepare(
-      `DELETE FROM users WHERE emailVerified = 0 AND id <> ?
+      `DELETE FROM users WHERE emailVerified = 0 AND id IS NOT ?
        AND id = (SELECT account_id FROM invites WHERE id = ? AND made_account = 1 AND outcome IS NULL)`,
     )
     .run(keptAccountId, inviteId);

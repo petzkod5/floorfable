@@ -13,6 +13,7 @@ import { answerNewcomer, answerUnconfirmed, confirmAccount, startAgain } from ".
 import type { Confirmation } from "./joining.ts";
 import { isKnownBrowser } from "./known-browser.ts";
 import { findPerson } from "./people.ts";
+import { findCredential } from "./replaced-passwords.ts";
 
 type Recipient = { api: Auth["api"]; user: User; headers: Headers };
 type ValidateUserInfo = NonNullable<NonNullable<BetterAuthOptions["user"]>["validateUserInfo"]>;
@@ -53,7 +54,7 @@ export async function answerSignUpAgain({ api, user, headers }: Recipient): Prom
 
 export async function sendConfirmation(recipient: Recipient, url: string): Promise<void> {
   const { user } = recipient;
-  if (!(await hasPassword(user.id))) {
+  if ((await findCredential(user.id)) === null) {
     runInBackground(sendPasswordLink(recipient));
     return;
   }
@@ -69,7 +70,7 @@ export async function sendConfirmation(recipient: Recipient, url: string): Promi
 export async function confirmThroughLink(recipient: Recipient): Promise<void> {
   const { user, headers } = recipient;
   sendBackUnless(await answerUnconfirmed(user.id));
-  if (!(await hasPassword(user.id)) || !isKnownBrowser(user.email, headers)) {
+  if (!(await isKnownBrowser(user.id, headers))) {
     runInBackground(sendPasswordLink(recipient));
     throw backToSignIn(PASSWORD_NEEDED);
   }
@@ -100,12 +101,6 @@ async function refuseProfile({ id, email, emailVerified }: Profile, action: Acti
   }
   const answer = answerNewcomer(database, { email: String(email), invite: null });
   return answer === "yes" ? null : answer;
-}
-
-async function hasPassword(userId: string): Promise<boolean> {
-  const database = await db();
-  const row = database.prepare("SELECT 1 FROM accounts WHERE userId = ? AND providerId = 'credential'").get(userId);
-  return row !== undefined;
 }
 
 async function sendPasswordLink({ api, user, headers }: Recipient): Promise<void> {

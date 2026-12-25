@@ -1,13 +1,14 @@
-import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
+
+import { generateId } from "better-auth";
 
 import { answerJoin, isListed, STRANGER } from "../lib/access-rules.ts";
 import type { Answer, JoinRefusal } from "../lib/access-rules.ts";
 import type { Invite } from "../lib/invites.ts";
 import { db, transactAlone, writeAlone } from "./db.ts";
 import { findOpenedInvite } from "./invite-link.ts";
-import { findSavedInvite, saveInvite, shareAccount, spendInvite } from "./invites.ts";
-import { findPerson } from "./people.ts";
+import { findSavedInvite, offerInvite, saveInvite, shareAccount, spendInvite } from "./invites.ts";
+import { findPerson, findUnconfirmedAccount } from "./people.ts";
 import { readSettings } from "./settings.ts";
 import { findSuperAdmins } from "./super-admins.ts";
 
@@ -70,22 +71,32 @@ export async function openForSuperAdmin(email: string): Promise<void> {
         `INSERT INTO users (id, name, email, emailVerified, createdAt, updatedAt) VALUES (?, ?, ?, 0, ?, ?)
          ON CONFLICT (email) DO NOTHING`,
       )
-      .run(randomUUID(), email.replace(/@.*$/u, ""), email.toLowerCase(), now, now),
+      .run(generateId(), email.replace(/@.*$/u, ""), email.toLowerCase(), now, now),
   );
 }
 
 export async function startAgain(userId: string, invite: Invite | null): Promise<boolean> {
   return transactAlone((database) => {
     const newcomer = findNewcomer(database, userId);
-    if (typeof newcomer === "string") {
-      return newcomer !== "yes";
+    const isUnconfirmed = typeof newcomer !== "string";
+    if (isUnconfirmed) {
+      database.prepare("DELETE FROM accounts WHERE userId = ? AND providerId = 'credential'").run(userId);
+      shareAccount(database, userId, invite?.id ?? null);
     }
-    database.prepare("DELETE FROM accounts WHERE userId = ? AND providerId = 'credential'").run(userId);
-    shareAccount(database, userId, invite?.id ?? null);
     if (invite) {
-      saveInvite(database, invite.id, { id: userId, isNew: false });
+      saveInvite(database, invite.id, { id: isUnconfirmed ? userId : null, isNew: false });
     }
-    return true;
+    return newcomer !== "yes";
+  });
+}
+
+export async function offerToUnconfirmed(email: string, invite: Invite): Promise<void> {
+  await transactAlone((database) => {
+    const userId = isListed(email, findSuperAdmins()) ? null : findUnconfirmedAccount(database, email);
+    offerInvite(database, invite.id, userId);
+    if (userId !== null) {
+      shareAccount(database, userId, invite.id);
+    }
   });
 }
 
