@@ -67,11 +67,17 @@ describe("changing who can create an account", () => {
       { cookie: boss.cookie, "sec-fetch-site": "cross-site" },
     ];
     const visits = METHODS.flatMap((method) => strangers.map((headers) => ({ method, headers })));
-    const [here, nowhere] = await Promise.all([import("./route.ts"), import("../../[...elsewhere]/route.ts")]);
+    const [here, auditLog, nowhere] = await Promise.all([
+      import("./route.ts"),
+      import("../audit-log/route.ts"),
+      import("../../[...elsewhere]/route.ts"),
+    ]);
     const answers = await Promise.all(visits.map(async (visit) => answerOf(here, visit)));
+    const answersOfLog = await Promise.all(visits.map(async (visit) => answerOf(auditLog, visit)));
     const missing = await Promise.all(visits.map(async (visit) => answerOf(nowhere, visit)));
 
     expect(answers).toStrictEqual(missing);
+    expect(answersOfLog).toStrictEqual(missing);
     expect(new Set(answers.map((answer) => answer.status))).toStrictEqual(new Set([404]));
     expect(readSettings(database).newAccounts).toBe("open");
   });

@@ -17,6 +17,12 @@ export type JoinRefusal = z.infer<typeof joinRefusalSchema>;
 export type SignInRefusal = "UNCONFIRMED";
 export type Answer<Refusal extends string> = "yes" | Refusal;
 
+export const NEW_ACCOUNTS_NAMES: Record<NewAccounts, string> = {
+  open: "Open",
+  invited: "Invite only",
+  closed: "Closed",
+};
+
 export const STRANGER: Newcomer = { isSuperAdmin: false, invite: null };
 
 const INVITE_ANSWERS: Record<InviteState, Answer<JoinRefusal>> = {

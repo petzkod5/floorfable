@@ -61,7 +61,7 @@ The home fills the window. The button at the top left, with the name of the home
 | **Your Fables** | Lists what you saved, to open or delete |
 | **Plan picture** | The picture of the floor on show, with the walls, doors, windows and stairs that were found, and anything worth checking. **Read this plan again** is here too |
 | **Roof** | The shape, the ridge and the pitch of the roof |
-| **Admin** | Shows for super admins only. Opens the page to choose [who can create an account](#who-can-create-an-account) and to [invite people](#inviting-someone), in a new tab |
+| **Admin** | Shows for super admins only. Opens the page to choose [who can create an account](#who-can-create-an-account), to [invite people](#inviting-someone) and to read what admins did, in a new tab |
 | **Sign out** | Below your email |
 
 What Claude is doing shows under the button in every mode, also while the menu is closed, with **Cancel**. Problems show in the same place, and a red dot on the button means that your last changes aren't saved. When a document has several floors, the list of floors opens by itself. If you close it, a note keeps offering it until you pick one.
@@ -265,9 +265,9 @@ The rule is the same for an email, Google, GitHub, Apple and Pocket ID. It's che
 
 - When signing up isn't allowed, every email gets the same answer, so nobody can find out who has an account or who the admins are. Only someone with a real invite link is told what's wrong with it. **Forgot password?** also says the same for everyone, and takes just as long.
 - For everyone else, `/admin` and its API look like addresses that don't exist.
-- Each change is saved together with who made it, when, and the value before and after. There's no page to read this yet.
+- Each change is saved together with who made it, when, and the value before and after. **Audit log** in the panel shows this to every admin, the newest first and 50 at a time, for everything or only for access, invites or people. Times are in your own time zone. Entries hold the addresses themselves, so they stay readable after an account is deleted. The app can't change or delete an entry.
 
-The rules are in `src/lib/access-rules.ts`, which the server and the browser share. `src/server/joining.ts` applies them to people who join. `adminRoute` in `src/server/admin.ts` guards the API of the panel, and every change goes through `changeAsAdmin` in `src/server/admin-change.ts`. To add a section to the panel, add it to `src/components/admin/sections.ts`.
+The rules are in `src/lib/access-rules.ts`, which the server and the browser share. `src/server/joining.ts` applies them to people who join. `adminRoute` in `src/server/admin.ts` guards the API of the panel, and every change goes through `changeAsAdmin` in `src/server/admin-change.ts`. To add a section to the panel, add it to `src/components/admin/sections.ts`. To record a new kind of change, add it to `ACTIONS` in `src/lib/audit.ts` with its group and its sentence.
 
 ### Inviting someone
 

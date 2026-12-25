@@ -1,14 +1,23 @@
 import type { NewAccounts } from "../../lib/access-rules.ts";
+import { auditPartSchema } from "../../lib/audit.ts";
+import type { AuditGroup, AuditPart } from "../../lib/audit.ts";
 import { inviteLinkReplySchema, invitesReplySchema, sentInviteReplySchema } from "../../lib/invites.ts";
 import type { Invite, SentInviteReply } from "../../lib/invites.ts";
 import { RefusedError } from "../refused-error.ts";
 import { request } from "../request.ts";
 import { SignedOutError } from "../signed-out-error.ts";
 
+export type AuditQuestion = { group: AuditGroup | null; before: string | null };
+
 const NOT_FOUND = 404;
 
 export async function saveNewAccounts(newAccounts: NewAccounts): Promise<void> {
   await ask("/api/admin/new-accounts", change("PUT", { newAccounts }));
+}
+
+export async function requestAuditPart({ group, before }: AuditQuestion, signal: AbortSignal): Promise<AuditPart> {
+  const question = new URLSearchParams({ ...(group && { group }), ...(before !== null && { before }) });
+  return auditPartSchema.parse(await ask(`/api/admin/audit-log?${question.toString()}`, { signal }));
 }
 
 export async function loadInvites(): Promise<Invite[]> {
