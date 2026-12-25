@@ -246,13 +246,17 @@ To change a material, edit its recipe. Its overall colour is `plain` in `src/lib
 
 ## Opening a home
 
-A home opens as a flat plan, and its walls rise in a wave from left to right over two seconds. This plays for the sample, for each new reading and whenever you switch floors. You can turn and zoom throughout, and **Walk** finishes it at once. If your system asks for reduced motion, the finished home shows straight away.
+A new home opens in **Model**. A Fable opens where you stopped: in the same mode, on the same floor or **Outside**, and in **Plan** and **Walk** at the same place, looking the same way. There's no flight then. If something stands there now, you're put just beside it. If that floor is gone, the Fable opens in **Model** on its main floor.
+
+Only this browser remembers the view, for the last 100 Fables you looked at. It isn't part of the Fable, so on another device or in a browser that keeps nothing, Fables open in **Model**. Deleting a Fable deletes its last view too. A duplicate starts with the view you made it in, and the sample has none until it becomes a Fable. `src/components/fables/last-views.ts` keeps the views, and `src/components/studio/use-last-view.ts` decides when.
+
+From above, a home opens as a flat plan, and its walls rise in a wave from left to right over two seconds. This plays for the sample, for each new reading and whenever you switch floors. You can turn and zoom throughout, and **Walk** finishes it at once. If your system asks for reduced motion, the finished home shows straight away.
 
 `src/lib/plan/rise.ts` sets the timing. Only the drawing changes: the plan always has full-height walls, so walking and sunlight are worked out as usual.
 
 ## Walking through
 
-**Walk** flies you down from above and in through the front door, which takes about three seconds. A drag, a tap or any walking key skips to the end, and Esc takes you back above. If your system asks for reduced motion, you start at eye level straight away.
+From **Model**, **Walk** flies you down from above and in through the front door, which takes about three seconds. A drag, a tap or any walking key skips to the end, and Esc takes you back above. If your system asks for reduced motion, you start at eye level straight away.
 
 Click the view to look around with the mouse, as in a first-person game; the first Esc gives the mouse back and the second leaves. Dragging works too, and is how you look around on a touch screen. Move with W A S D or the arrow keys, and hold Shift to run.
 
