@@ -221,7 +221,16 @@ Without these settings, `npm run dev` prints emails in the terminal, and `npm st
 
 ### Before putting it online
 
-`npm start` needs `BETTER_AUTH_URL`, which must be https unless it's your own computer, and a `BETTER_AUTH_SECRET` of at least 32 characters. Nobody can sign in until both are right; the terminal says what's wrong. Set `TRUSTED_PROXIES` to the address of your proxy, so limits count each visitor separately and nobody can fake their address. It takes IP addresses and ranges, separated by commas.
+`npm start` needs `BETTER_AUTH_URL`, which must be https unless it's your own computer, and a `BETTER_AUTH_SECRET` of at least 32 characters. Nobody can sign in until both are right; the terminal says what's wrong.
+
+Sign-in has a limit on requests for each visitor's address. Behind a proxy, tell the app how to find that address, or everyone may share one limit and one person can lock out the rest:
+
+- **Behind Cloudflare,** or another proxy that puts the visitor's address in a header of its own, set `VISITOR_ADDRESS_HEADER` to the header's name: `cf-connecting-ip` for Cloudflare. Only that header counts then, and `TRUSTED_PROXIES` isn't used.
+- **Behind a proxy that adds to `X-Forwarded-For`,** set `TRUSTED_PROXIES` to the proxy's address. It takes IP addresses and ranges, separated by commas.
+
+**Anyone who can reach the app without the proxy can fake these headers** and get a new limit with every request. Make sure only the proxy can reach the app, for example with a Cloudflare Tunnel or a firewall.
+
+The header named in `VISITOR_ADDRESS_HEADER` has to hold exactly one address. Requests without it, or with a list or anything else in it, share one limit between them, so leaving it out gains nothing. IPv6 addresses that start with the same 64 bits count as one visitor, because one home usually has them all. If either setting is damaged, nobody can sign in and the terminal says why.
 
 Set up an [email service](#sending-email) too, or nobody can sign up or reset a password with an email.
 
