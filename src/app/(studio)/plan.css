@@ -424,11 +424,8 @@
 }
 
 @media (forced-colors: active) {
-  .person:focus-visible .person-body {
-    outline-color: Highlight;
-  }
-
-  .plan-stairs:focus-visible path {
-    stroke: Highlight;
+  .plan-keys,
+  .plan-held {
+    forced-color-adjust: none;
   }
 }
