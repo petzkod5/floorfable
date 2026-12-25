@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import type { NewAccounts } from "../../lib/access-rules.ts";
 import { saveNewAccounts } from "./admin-api.ts";
+import { explainProblem } from "./explain-problem.ts";
 import { NEW_ACCOUNTS, NEW_ACCOUNTS_CHOICES } from "./words.ts";
 
 type NewAccountsChoiceProps = { newAccounts: NewAccounts; onSaved: (newAccounts: NewAccounts) => void };
@@ -23,7 +24,7 @@ export function NewAccountsChoice({ newAccounts, onSaved }: NewAccountsChoicePro
       await saveNewAccounts(choice);
       onSaved(choice);
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : String(error));
+      setProblem(explainProblem(error));
     }
     setWanted(null);
   }

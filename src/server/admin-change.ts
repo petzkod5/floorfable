@@ -6,34 +6,37 @@ import { findPerson, letIn } from "./people.ts";
 
 export type Admin = User & { sessionId: string };
 type AuditEntry = {
-  action: "changed-new-accounts";
+  action: "changed-new-accounts" | "sent-invite" | "sent-invite-again" | "copied-invite-link";
   about: string | null;
   before: string | null;
   after: string | null;
 };
-export type AdminChange = {
+export type AdminChange<Result> = {
   isAllowed: (admin: User, database: DatabaseSync) => boolean;
-  apply: (database: DatabaseSync) => AuditEntry | null;
+  apply: (database: DatabaseSync, admin: User) => { result: Result; entry: AuditEntry | null };
 };
 
 export class SessionEndedError extends Error {
   override name = "SessionEndedError";
 }
 
-export async function changeAsAdmin(asked: Admin, { isAllowed, apply }: AdminChange): Promise<boolean> {
+export async function changeAsAdmin<Result>(
+  asked: Admin,
+  { isAllowed, apply }: AdminChange<Result>,
+): Promise<Result | "not-allowed"> {
   return transactAlone((database) => {
     const admin = findStillSignedIn(database, asked);
     if (!admin) {
       throw new SessionEndedError();
     }
     if (!isAllowed(admin, database)) {
-      return false;
+      return "not-allowed";
     }
-    const entry = apply(database);
+    const { result, entry } = apply(database, admin);
     if (entry) {
       saveEntry(database, admin.email, entry);
     }
-    return true;
+    return result;
   });
 }
 

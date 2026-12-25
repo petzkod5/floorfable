@@ -1,3 +1,4 @@
+import { findCookie } from "./cookies.ts";
 import { fingerprint } from "./fingerprint.ts";
 
 type KnownBrowser = { name: string; value: string; options: CookieOptions };
@@ -21,6 +22,5 @@ export function knownBrowser(email: string, address: string): KnownBrowser {
 }
 
 export function isKnownBrowser(email: string, headers: Headers): boolean {
-  const cookies = (headers.get("cookie") ?? "").split(";").map((cookie) => cookie.trim());
-  return cookies.includes(`${NAME}=${fingerprint(email)}`);
+  return findCookie(headers, NAME) === fingerprint(email);
 }

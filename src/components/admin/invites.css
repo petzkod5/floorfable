@@ -1,0 +1,147 @@
+.desk-invite {
+  display: grid;
+  gap: 8px;
+  max-width: 480px;
+  margin: 18px 0 22px;
+}
+
+.desk-invite label {
+  font-weight: 600;
+}
+
+.desk-invite div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.desk-invite input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--fill);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.desk-invite input[aria-invalid="true"] {
+  border-color: var(--wall);
+}
+
+.desk-invite .primary {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+}
+
+.desk-invite .primary[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.desk-invite p {
+  flex: 1;
+  color: var(--ink-soft);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.desk-invite .desk-problem p {
+  color: var(--ink);
+}
+
+.desk-main > .desk-problem {
+  margin-bottom: 14px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.desk-action {
+  flex: none;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--fill-strong);
+  color: var(--ink);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.desk-action:hover {
+  background: var(--ink);
+  color: var(--ink-dark);
+}
+
+.desk .desk-invites td {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.desk .desk-invites :is(th, td):last-child {
+  padding-block: 0;
+  padding-right: 10px;
+  text-align: right;
+}
+
+.desk-empty {
+  padding: 24px 10px;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 820px) {
+  .desk .desk-invites tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--edge);
+  }
+
+  .desk .desk-invites thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .desk .desk-invites td {
+    grid-column: 1;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .desk .desk-invites td:first-child {
+    padding: 0;
+    font-size: 15px;
+  }
+
+  .desk .desk-invites td:nth-child(3)::before {
+    content: "Sent ";
+  }
+
+  .desk .desk-invites td:nth-child(4)::before {
+    content: "By ";
+  }
+
+  .desk .desk-invites td:last-child {
+    grid-row: 1 / span 4;
+    grid-column: 2;
+    align-self: center;
+    padding: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .desk-invite input,
+  .desk-invite .primary,
+  .desk-action {
+    min-height: 44px;
+  }
+}

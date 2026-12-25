@@ -24,6 +24,7 @@ const config: NextConfig = {
   ...(findSetting("NEXT_OUTPUT") === "standalone" && { output: "standalone" }),
   turbopack: { ignoreIssue: [MISSING_UNTIL_THREE_188] },
   devIndicators: false,
+  logging: { incomingRequests: { ignore: [/^\/invite\//u] } },
   poweredByHeader: false,
   headers: () => [
     { source: "/:path*", headers: SECURITY_HEADERS },

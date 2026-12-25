@@ -16,6 +16,10 @@ export function findPerson(database: DatabaseSync, userId: string): Person | nul
   return row ? personSchema.parse(row) : null;
 }
 
+export function hasConfirmedAccount(database: DatabaseSync, email: string): boolean {
+  return database.prepare("SELECT 1 FROM users WHERE email = ? AND emailVerified = 1").get(email) !== undefined;
+}
+
 export function letIn(id: string, person: Person): User | null {
   if (answerSignIn(person) !== "yes") {
     return null;

@@ -48,7 +48,7 @@ export const beforeAuth = createAuthMiddleware(async (call) => {
     throw authRefusal("SERVICE_UNAVAILABLE", EMAIL_UNAVAILABLE);
   }
   if (path === SIGN_UP) {
-    await refuseStrangers();
+    await refuseStrangers(call.headers);
     refuseUnusable(call.body);
   }
   if (path === FORGOT_PASSWORD) {
