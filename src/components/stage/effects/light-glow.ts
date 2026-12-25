@@ -1,6 +1,7 @@
 import { clamp, dot, Fn as shader, max, min, mix, screenUV, select, texture, uniform, uv, vec3, vec4 } from "three/tsl";
 import type { Node, TextureNode, WebGPURenderer } from "three/webgpu";
 
+import { isSkyDepth } from "../sky/sky-depth.ts";
 import { exposure } from "./film-color.ts";
 import { lastOf, load, thisPixel } from "./lens.ts";
 import type { Lens } from "./lens.ts";
@@ -57,7 +58,7 @@ function pickLights(lens: Lens, picture: TextureNode, openSky: Node<"float">): N
     const color = picture.sample(uv()).toVar();
     const seen = brightnessOf(color.rgb).mul(exposure).toVar();
     const pixel = min(thisPixel().mul(2).add(1), lastOf(lens));
-    const isSky = load(lens.depth, pixel).r.greaterThanEqual(1);
+    const isSky = isSkyDepth(load(lens.depth, pixel).r);
     const glass = clamp(color.a.oneMinus(), 0, 1).toVar();
     const lamp = clamp(color.a.sub(1), 0, 1);
     const sky = mix(glass, 1, openSky).mul(shareAbove(seen, SKY));

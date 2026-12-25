@@ -3,6 +3,7 @@ import { float, Fn as shader, max, select, uv, vec2, vec4 } from "three/tsl";
 import type { Node, TextureNode, UniformNode } from "three/webgpu";
 
 import { WALL_HEIGHT } from "../../../lib/plan/walls.ts";
+import { isSkyDepth } from "../sky/sky-depth.ts";
 import type { RoomInFloor } from "./room-in-floor.ts";
 
 type Room = {
@@ -23,7 +24,7 @@ export function softenRoom({ color, depth, fromPicture, eyeHeight, mirror }: Roo
     const far = depth.sample(at).r.toVar();
     const place = fromPicture.mul(vec4(at, far, 1)).toVar();
     const height = max(place.y.div(place.w), 0).toVar();
-    const isSky = far.greaterThanEqual(1);
+    const isSky = isSkyDepth(far);
     const shown = select(isSky.or(height.greaterThan(ALMOST_CEILING)), mirror.indoors, float(1));
     const light = color
       .sample(at)

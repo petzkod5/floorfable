@@ -26,6 +26,7 @@ import {
 } from "three/tsl";
 import type { Node, TextureNode, UniformNode } from "three/webgpu";
 
+import { isSkyDepth } from "../sky/sky-depth.ts";
 import { aheadOf, lastOf, load, placeAt, thisPixel } from "./lens.ts";
 import type { Lens, Pixel, Place } from "./lens.ts";
 
@@ -188,7 +189,7 @@ export function lightInCorners(lens: Lens, occlusion: TextureNode, strength: Nod
     const pixel = min(floor(screenUV.mul(lens.size)), lastOf(lens)).toVar();
     const depth = load(lens.depth, pixel).r.toVar();
     const light = float(1).toVar();
-    when(depth.lessThan(1), () => {
+    when(isSkyDepth(depth).not(), () => {
       const perAhead = float(1).div(aheadOf(lens, depth)).toVar();
       const half = floor(pixel.div(2)).toVar();
       const between = pixel.sub(half.mul(2)).mul(0.5).toVar();
