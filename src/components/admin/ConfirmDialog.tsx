@@ -2,13 +2,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { explainProblem } from "./explain-problem.ts";
-import type { PersonAction, Question } from "./person-actions.ts";
+import type { Question } from "./person-actions.ts";
 
 import "./confirm-dialog.css";
 
 type ConfirmDialogProps = {
   question: Question;
-  action: PersonAction;
+  action: { label: string; run: (typed: string) => Promise<void> };
   onClose: () => void;
   onDone: () => void;
 };

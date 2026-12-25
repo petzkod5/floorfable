@@ -2,7 +2,14 @@ import type { DatabaseSync } from "node:sqlite";
 
 import { z } from "zod";
 
-import { answerSignIn, mayChangeRole, mayManage, roleOf } from "../lib/access-rules.ts";
+import {
+  answerSignIn,
+  keepsSessions,
+  mayChangeRole,
+  mayChooseException,
+  mayManage,
+  roleOf,
+} from "../lib/access-rules.ts";
 import type { Account, Role } from "../lib/access-rules.ts";
 import type { AuditAction } from "../lib/audit.ts";
 import type { ListedPerson } from "../lib/people.ts";
@@ -11,6 +18,7 @@ import type { Admin } from "./admin-change.ts";
 import { fingerprint } from "./fingerprint.ts";
 import { findConfirmedAccount } from "./people.ts";
 import { fail } from "./requests.ts";
+import { readSettings } from "./settings.ts";
 import { findSuperAdmins } from "./super-admins.ts";
 
 type Outcome = "changed" | "wrong-address";
@@ -25,6 +33,7 @@ const rowSchema = z.object({
   email: z.string(),
   isAdmin: z.number(),
   isBlocked: z.number(),
+  isException: z.number(),
   fables: z.number(),
   createdAt: z.string(),
   lastSeenAt: z.number().nullable(),
@@ -34,10 +43,11 @@ const rowSchema = z.object({
 
 export function listPeople(database: DatabaseSync): ListedPerson[] {
   const superAdmins = findSuperAdmins();
+  const settings = readSettings(database);
   const rows = database
     .prepare(
-      `SELECT id, email, is_admin AS isAdmin, is_blocked AS isBlocked, ifnull(saved.amount, 0) AS fables, createdAt,
-         last_seen_at AS lastSeenAt,
+      `SELECT id, email, is_admin AS isAdmin, is_blocked AS isBlocked, is_exception AS isException,
+         ifnull(saved.amount, 0) AS fables, createdAt, last_seen_at AS lastSeenAt,
          (SELECT group_concat(DISTINCT providerId) FROM accounts WHERE userId = users.id) AS services,
          (SELECT sent_by FROM invites WHERE account_id = users.id AND outcome = 'used') AS invitedBy
        FROM users
@@ -46,14 +56,15 @@ export function listPeople(database: DatabaseSync): ListedPerson[] {
     )
     .all();
   return rows.map((row) => {
-    const { isAdmin, isBlocked, createdAt, services, ...person } = rowSchema.parse(row);
-    const { id, email } = person;
-    const account = { id, email, isConfirmed: true, isAdmin: isAdmin === 1, isBlocked: isBlocked === 1 };
-    const role = roleOf(account, superAdmins);
+    const { isAdmin, isBlocked, isException: wasChosen, createdAt, services, ...person } = rowSchema.parse(row);
+    const role = roleOf({ email: person.email, isConfirmed: true, isAdmin: isAdmin === 1 }, superAdmins);
+    const isException = wasChosen === 1;
+    const standing = { isConfirmed: true, isBlocked: isBlocked === 1, isException, role };
     return {
       ...person,
       role,
-      isBlocked: answerSignIn({ ...account, role }) === "BLOCKED",
+      isException,
+      isBlocked: answerSignIn(settings, standing) === "BLOCKED",
       joinedAt: Date.parse(createdAt),
       signsInWith: services?.split(",") ?? [],
     };
@@ -72,6 +83,9 @@ export async function changePerson(admin: Admin, id: string, change: PersonChang
         return { result: "gone", entry: null };
       }
       const { result: outcome, action } = change.apply(database, person);
+      if (action !== null) {
+        endOutdatedSessions(database, person);
+      }
       return { result: outcome, entry: action && { action, about: person.email, before: null, after: null } };
     },
   });
@@ -86,7 +100,6 @@ export function setBlocked(isBlocked: boolean): PersonChange {
         return { result: "changed", action: null };
       }
       database.prepare("UPDATE users SET is_blocked = ? WHERE id = ?").run(Number(isBlocked), person.id);
-      database.prepare("DELETE FROM sessions WHERE userId = ?").run(person.id);
       return { result: "changed", action: isBlocked ? "blocked" : "unblocked" };
     },
   };
@@ -101,6 +114,19 @@ export function setAdmin(isAdmin: boolean): PersonChange {
       }
       database.prepare("UPDATE users SET is_admin = ? WHERE id = ?").run(Number(isAdmin), person.id);
       return { result: "changed", action: isAdmin ? "made-admin" : "removed-admin" };
+    },
+  };
+}
+
+export function setException(isException: boolean): PersonChange {
+  return {
+    isAllowed: mayChooseException,
+    apply: (database, person) => {
+      if (person.isException === isException) {
+        return { result: "changed", action: null };
+      }
+      database.prepare("UPDATE users SET is_exception = ? WHERE id = ?").run(Number(isException), person.id);
+      return { result: "changed", action: isException ? "made-exception" : "removed-exception" };
     },
   };
 }
@@ -122,6 +148,13 @@ export function deleteAccount(typedEmail: string): PersonChange {
 
 export function failGoneAccount(): Response {
   return fail(410, NO_LONGER_HERE);
+}
+
+function endOutdatedSessions(database: DatabaseSync, before: Account): void {
+  const after = findConfirmedAccount(database, before.id);
+  if (after && !keepsSessions(readSettings(database), before, after)) {
+    database.prepare("DELETE FROM sessions WHERE userId = ?").run(after.id);
+  }
 }
 
 function replyTo(result: Outcome | "gone" | "not-allowed"): Response {

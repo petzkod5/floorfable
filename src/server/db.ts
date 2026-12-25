@@ -141,12 +141,19 @@ const MIGRATIONS = [
   `
   ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0;
   `,
+  `
+  INSERT INTO settings (name, value) VALUES ('sign_in', 'on');
+  ALTER TABLE users ADD COLUMN is_exception INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE audit_log ADD COLUMN signed_out INTEGER;
+  `,
 ];
 
 const OTHER_TRANSACTION_MS = 5;
 
 const versionSchema = z.object({ user_version: z.number() });
 const openDatabases = new Map<string, Promise<DatabaseSync>>();
+let changesWaiting = 0;
+let lastTurn: Promise<unknown> = Promise.resolve();
 
 export async function db(): Promise<DatabaseSync> {
   const folder = dataFolder();
@@ -162,15 +169,29 @@ export async function db(): Promise<DatabaseSync> {
 
 export async function writeAlone<Result>(write: (database: DatabaseSync) => Result): Promise<Result> {
   const database = await db();
-  if (!database.isTransaction) {
-    return write(database);
+  changesWaiting += 1;
+  try {
+    return await writeOnceFree(database, write);
+  } finally {
+    changesWaiting -= 1;
   }
-  await pause(OTHER_TRANSACTION_MS);
-  return writeAlone(write);
 }
 
 export async function transactAlone<Result>(work: (database: DatabaseSync) => Result): Promise<Result> {
   return writeAlone((database) => transact(database, () => work(database)));
+}
+
+export async function takeTurnAfterChanges(begin: () => Promise<void>): Promise<void> {
+  const turnBefore = lastTurn;
+  const { promise, resolve } = Promise.withResolvers<null>();
+  lastTurn = promise;
+  try {
+    await turnBefore;
+    await waitUntilFree(await db());
+    await begin();
+  } finally {
+    setTimeout(resolve, OTHER_TRANSACTION_MS, null);
+  }
 }
 
 export async function closeDatabases(): Promise<void> {
@@ -178,6 +199,24 @@ export async function closeDatabases(): Promise<void> {
   openDatabases.clear();
   for (const database of databases) {
     database.close();
+  }
+}
+
+async function writeOnceFree<Result>(
+  database: DatabaseSync,
+  write: (database: DatabaseSync) => Result,
+): Promise<Result> {
+  if (!database.isTransaction) {
+    return write(database);
+  }
+  await pause(OTHER_TRANSACTION_MS);
+  return writeOnceFree(database, write);
+}
+
+async function waitUntilFree(database: DatabaseSync): Promise<void> {
+  if (changesWaiting > 0 || database.isTransaction) {
+    await pause(OTHER_TRANSACTION_MS);
+    await waitUntilFree(database);
   }
 }
 

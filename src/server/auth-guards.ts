@@ -2,8 +2,9 @@ import type { AuthContext } from "better-auth";
 import { APIError, createAuthMiddleware, formCsrfMiddleware, isAPIError } from "better-auth/api";
 import { z } from "zod";
 
-import { BLOCKED, EMAIL_UNAVAILABLE, LOCKED_OUT, MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
+import { BLOCKED, EMAIL_UNAVAILABLE, LOCKED_OUT, MAX_PASSWORD, MIN_PASSWORD, PAUSED } from "../lib/auth-messages.ts";
 import { authRefusal } from "./auth-refusal.ts";
+import { takeTurnAfterChanges } from "./db.ts";
 import { canSendEmail } from "./email.ts";
 import { confirmThroughPassword, prepareToChoosePassword, refuseStrangers } from "./join-guards.ts";
 import { credentialFromSignIn, credentialFromSignUp, knownBrowser } from "./known-browser.ts";
@@ -32,7 +33,7 @@ const IN_USE = new Set([
 const NEEDS_EMAIL = new Set([SIGN_UP, FORGOT_PASSWORD, "/send-verification-email"]);
 const PASSWORD_PATHS = new Set([SIGN_IN, SIGN_UP]);
 const UNVERIFIED = "EMAIL_NOT_VERIFIED";
-const ONLY_AFTER_RIGHT_PASSWORD = new Set([UNVERIFIED, BLOCKED]);
+const ONLY_AFTER_RIGHT_PASSWORD = new Set([UNVERIFIED, BLOCKED, PAUSED]);
 const triedSchema = z.object({ email: z.email(), password: z.string().max(MAX_PASSWORD) });
 type PasswordTry = z.infer<typeof triedSchema>;
 type Outcome = Pick<AuthContext, "newSession"> & { returned?: unknown };
@@ -57,8 +58,7 @@ export const beforeAuth = createAuthMiddleware(async (call) => {
     throw authRefusal("SERVICE_UNAVAILABLE", EMAIL_UNAVAILABLE);
   }
   if (path === SIGN_UP) {
-    await refuseStrangers(call.headers);
-    refuseUnusable(call.body);
+    await admitToSignUp(call.body, call.headers);
   }
   if (path === FORGOT_PASSWORD) {
     await prepareToChoosePassword(call.body, call.headers);
@@ -89,6 +89,12 @@ async function settlePassword({ path, body, context, setCookie }: PasswordCall):
     const { name, value, options } = knownBrowser(known, context.baseURL);
     setCookie(name, value, options);
   }
+}
+
+async function admitToSignUp(body: unknown, headers: Headers | undefined): Promise<void> {
+  await refuseStrangers(headers);
+  refuseUnusable(body);
+  await takeTurnAfterChanges(async () => refuseStrangers(headers));
 }
 
 async function countTry(tried: PasswordTry | null): Promise<void> {

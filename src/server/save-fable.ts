@@ -8,7 +8,8 @@ import { MAX_FABLES } from "../lib/fable.ts";
 import type { ChangedFable, FableHouse, FableSettings, NewFableStamp, ReplacedFableStamp } from "../lib/fable.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
 import { changeFloors } from "./change-floors.ts";
-import { writeWhileLetIn } from "./people.ts";
+import { writeWhileSignedIn } from "./people.ts";
+import type { SignedInUser } from "./people.ts";
 
 export type StoredPicture = { picture: Uint8Array; pictureType: string };
 export type NewFable = StoredPicture & {
@@ -23,14 +24,16 @@ export type NewFable = StoredPicture & {
 };
 export type SaveResult = { id: string; revision: number } | Refusal | "misfit" | "signed-out";
 type Address = { userId: string; id: string };
+type OwnFable = { owner: SignedInUser; id: string };
 
 const stampRowSchema = z.object({ revision: z.number(), last_save: z.string().nullable() });
 const floorsRowSchema = z.object({ title: z.string(), house: z.string().nullable() });
 
-export async function createFable(userId: string, stamp: NewFableStamp, fable: NewFable): Promise<SaveResult> {
+export async function createFable(owner: SignedInUser, stamp: NewFableStamp, fable: NewFable): Promise<SaveResult> {
+  const { id: userId } = owner;
   const { id, saveId } = stamp;
   const now = Date.now();
-  return writeWhileLetIn(userId, (database) =>
+  return writeWhileSignedIn(owner, (database) =>
     allOrNothing(database, () => {
       const { changes } = database
         .prepare(
@@ -50,17 +53,17 @@ export async function createFable(userId: string, stamp: NewFableStamp, fable: N
 }
 
 export async function replaceFable(
-  address: Address,
+  { owner, id }: OwnFable,
   { revision, saveId }: ReplacedFableStamp,
   fable: NewFable,
 ): Promise<SaveResult> {
-  return writeWhileLetIn(address.userId, (database) =>
-    allOrNothing(database, () => writeFable(database, address, { revision, saveId, fable })),
+  return writeWhileSignedIn(owner, (database) =>
+    allOrNothing(database, () => writeFable(database, { userId: owner.id, id }, { revision, saveId, fable })),
   );
 }
 
-export async function changeFable(address: Address, changed: ChangedFable): Promise<SaveResult> {
-  return writeWhileLetIn(address.userId, (database) => writeChanges(database, address, changed));
+export async function changeFable({ owner, id }: OwnFable, changed: ChangedFable): Promise<SaveResult> {
+  return writeWhileSignedIn(owner, (database) => writeChanges(database, { userId: owner.id, id }, changed));
 }
 
 function writeChanges(database: DatabaseSync, { userId, id }: Address, changed: ChangedFable): SaveResult {

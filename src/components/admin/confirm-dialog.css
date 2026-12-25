@@ -25,6 +25,8 @@
 
 .confirm-dialog p:not(.desk-problem) {
   color: var(--ink-soft);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .confirm-dialog label {

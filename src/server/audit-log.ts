@@ -8,6 +8,7 @@ import type { AuditEntry, AuditGroup, AuditPart } from "../lib/audit.ts";
 type Position = { at: number; id: number };
 export type AuditQuestion = { group?: AuditGroup | undefined; before?: Position | undefined };
 
+const COLUMNS = `id, at, admin, action, about, value_before AS "before", value_after AS "after", signed_out AS signedOut`;
 const PART_SIZE = 50;
 const HISTORY_SIZE = 50;
 const NEWEST: Position = { at: Number.MAX_SAFE_INTEGER, id: Number.MAX_SAFE_INTEGER };
@@ -25,7 +26,7 @@ export function readAuditLog(database: DatabaseSync, { group, before = NEWEST }:
   const actions = group ? JSON.stringify(actionsIn(group)) : null;
   const rows = database
     .prepare(
-      `SELECT id, at, admin, action, about, value_before AS "before", value_after AS "after" FROM audit_log
+      `SELECT ${COLUMNS} FROM audit_log
        WHERE (at, id) < (?, ?) AND (? IS NULL OR action IN (SELECT value FROM json_each(?)))
        ORDER BY at DESC, id DESC LIMIT ?`,
     )
@@ -38,10 +39,7 @@ export function readAuditLog(database: DatabaseSync, { group, before = NEWEST }:
 
 export function readHistory(database: DatabaseSync, about: string): AuditEntry[] {
   const rows = database
-    .prepare(
-      `SELECT id, at, admin, action, about, value_before AS "before", value_after AS "after" FROM audit_log
-       WHERE about = ? ORDER BY at DESC, id DESC LIMIT ?`,
-    )
+    .prepare(`SELECT ${COLUMNS} FROM audit_log WHERE about = ? ORDER BY at DESC, id DESC LIMIT ?`)
     .all(about, HISTORY_SIZE);
   return rowsSchema.parse(rows);
 }

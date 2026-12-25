@@ -29,7 +29,7 @@ export async function PATCH(request: Request, { params }: Context): Promise<Resp
     return changed;
   }
   const { id } = await params;
-  return replyToSave(await changeFable({ userId: user.id, id }, changed));
+  return replyToSave(await changeFable({ owner: user, id }, changed));
 }
 
 export async function PUT(request: Request, { params }: Context): Promise<Response> {
@@ -42,7 +42,7 @@ export async function PUT(request: Request, { params }: Context): Promise<Respon
     return form;
   }
   const { id } = await params;
-  return replyToSave(await replaceFable({ userId: user.id, id }, form.stamp, form.fable));
+  return replyToSave(await replaceFable({ owner: user, id }, form.stamp, form.fable));
 }
 
 export async function DELETE(request: Request, { params }: Context): Promise<Response> {

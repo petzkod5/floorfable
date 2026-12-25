@@ -12,7 +12,7 @@ export function JoinRefused({ refusal, next }: { refusal: JoinRefusal; next: str
       <h2>{title}</h2>
       <p>{text}</p>
       <p className="account-links">
-        <Link href={withNext("/login", next)}>Sign in</Link>
+        <Link href={withNext("/login?form=open", next)}>Sign in</Link>
       </p>
     </div>
   );

@@ -5,7 +5,7 @@ type Row = Record<string, unknown>;
 
 const WITHOUT_SETTINGS = "DROP TABLE settings; DROP TABLE audit_log; DROP TABLE invites;";
 const WITHOUT_BLOCKS = "ALTER TABLE users DROP COLUMN is_blocked; ALTER TABLE users DROP COLUMN last_seen_at;";
-const WITHOUT_ADMINS = "ALTER TABLE users DROP COLUMN is_admin;";
+const WITHOUT_ADMINS = "ALTER TABLE users DROP COLUMN is_admin; ALTER TABLE users DROP COLUMN is_exception;";
 const WITHOUT_REVISIONS = "ALTER TABLE fables DROP COLUMN revision; ALTER TABLE fables DROP COLUMN last_save;";
 const WITHOUT_HOUSES =
   "DROP TABLE fable_floor_pictures; ALTER TABLE fables DROP COLUMN house; ALTER TABLE fables DROP COLUMN arrangement;";

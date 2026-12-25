@@ -24,5 +24,5 @@ export async function POST(request: Request): Promise<Response> {
   if (form instanceof Response) {
     return form;
   }
-  return replyToSave(await createFable(user.id, form.stamp, form.fable), 201);
+  return replyToSave(await createFable(user, form.stamp, form.fable), 201);
 }

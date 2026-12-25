@@ -9,6 +9,7 @@ import { failFull } from "../../../server/fable-replies.ts";
 import { hasRoomToRead } from "../../../server/fables.ts";
 import { prepareImage } from "../../../server/image.ts";
 import type { PreparedImage } from "../../../server/image.ts";
+import { MayNotAskError } from "../../../server/may-not-ask-error.ts";
 import { FIRST_LOOK, readingKey, readPlan, SECOND_LOOK } from "../../../server/read-plan.ts";
 import { askerOf, explainFailure, readUpload, requireUserOnThisSite } from "../../../server/requests.ts";
 import { findReading, saveReading } from "../../../server/saved-readings.ts";
@@ -56,9 +57,23 @@ async function readOnce(image: PreparedImage, asker: Asker): Promise<RawPlan> {
     return saved;
   }
   const firstPlan = await look(image, asker, FIRST_LOOK);
-  const plan = looksWrong(firstPlan) ? await look(image, asker, SECOND_LOOK) : firstPlan;
+  const plan = looksWrong(firstPlan) ? await lookAgain(image, asker) : firstPlan;
+  if (!plan) {
+    return firstPlan;
+  }
   await saveReading(key, plan);
   return plan;
+}
+
+async function lookAgain(image: PreparedImage, asker: Asker): Promise<RawPlan | null> {
+  try {
+    return await look(image, asker, SECOND_LOOK);
+  } catch (error) {
+    if (error instanceof MayNotAskError) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 async function look(image: PreparedImage, asker: Asker, settings: Settings): Promise<RawPlan> {

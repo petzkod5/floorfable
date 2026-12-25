@@ -16,7 +16,7 @@ export function safeNext(value: SearchParam): string {
 }
 
 export function withNext(page: string, next: string): string {
-  return next === "/" ? page : `${page}?next=${encodeURIComponent(next)}`;
+  return next === "/" ? page : `${page}${page.includes("?") ? "&" : "?"}next=${encodeURIComponent(next)}`;
 }
 
 function isOnThisSite(address: string): boolean {

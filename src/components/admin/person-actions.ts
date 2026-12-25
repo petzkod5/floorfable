@@ -1,12 +1,12 @@
-import { mayChangeRole, mayManage } from "../../lib/access-rules.ts";
+import { mayChangeRole, mayChooseException, mayManage } from "../../lib/access-rules.ts";
 import type { ListedPerson } from "../../lib/people.ts";
 import type { User } from "../../lib/user.ts";
-import { deleteAccount, setAdmin, setBlocked } from "./admin-api.ts";
+import { deleteAccount, setAdmin, setBlocked, setException } from "./admin-api.ts";
 import { count } from "./describe-invite.ts";
 
 export type Question = { title: string; text: string; toType: string | null };
 export type PersonAction = {
-  key: "role" | "access" | "account";
+  key: "role" | "exception" | "access" | "account";
   label: string;
   isDangerous: boolean;
   question: Question | null;
@@ -19,7 +19,8 @@ export function actionsFor(me: User, person: ListedPerson): PersonAction[] {
     return [];
   }
   const roleActions = mayChangeRole(me.role, person.role) ? [changeRole(person)] : [];
-  return [...roleActions, person.isBlocked ? unblock(person) : block(person), remove(person)];
+  const exceptionActions = mayChooseException(me.role, person.role) ? [changeException(person)] : [];
+  return [...roleActions, ...exceptionActions, person.isBlocked ? unblock(person) : block(person), remove(person)];
 }
 
 export function whyNoActions(me: User, person: ListedPerson): string {
@@ -40,6 +41,17 @@ function changeRole({ id, email, role }: ListedPerson): PersonAction {
     question: null,
     done: isAdmin ? `${email} isn't an admin any more.` : `${email} is an admin now.`,
     run: async () => setAdmin(id, !isAdmin),
+  };
+}
+
+function changeException({ id, email, isException }: ListedPerson): PersonAction {
+  return {
+    key: "exception",
+    label: isException ? "Sign out in an emergency" : "Keep signed in during an emergency",
+    isDangerous: false,
+    question: null,
+    done: isException ? `${email} isn't an emergency exception any more.` : `${email} is an emergency exception now.`,
+    run: async () => setException(id, !isException),
   };
 }
 
@@ -65,7 +77,7 @@ function unblock({ id, email }: ListedPerson): PersonAction {
     label: "Unblock",
     isDangerous: false,
     question: null,
-    done: `${email} can sign in again.`,
+    done: `${email} isn't blocked any more.`,
     run: async () => setBlocked(id, false),
   };
 }

@@ -5,7 +5,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { errorReplySchema, readPlanReplySchema } from "../../../lib/api-replies.ts";
 import { itemAt } from "../../../lib/item-at.ts";
 import { SAMPLE_IMAGE } from "../../../lib/sample.ts";
+import { db } from "../../../server/db.ts";
 import type { Reply } from "../../../server/reply.ts";
+import { saveSignIn } from "../../../server/settings.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { save, fillAllRoom } from "../../../test/fables.ts";
 import { fakeClaude } from "../../../test/fake-claude.ts";
@@ -119,6 +121,18 @@ describe("POST /api/read-plan", () => {
 
     expect(status).toBe(200);
     expect(claude.requests.map(({ model }) => model)).toStrictEqual(["claude-sonnet-5-6", "claude-opus-5-6"]);
+  });
+
+  it("finishes a plan when sign-in is turned off meanwhile, but asks Claude nothing more", async () => {
+    const database = await db();
+    claude.reply = { text: JSON.stringify({ ...oneRoom, doors: [[100, 150, 190, 150]] }) };
+    claude.whileAsked = () => saveSignIn(database, "off");
+    const { status } = await upload();
+    const next = await uploadAndFail(await sampleFile());
+    saveSignIn(database, "on");
+
+    expect([status, next.status]).toStrictEqual([200, 401]);
+    expect(claude.requests).toHaveLength(1);
   });
 
   it("doesn't pay for a second look at something that isn't a floor plan", async () => {

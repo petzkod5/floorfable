@@ -1,7 +1,9 @@
 import { z } from "zod";
 
 export const newAccountsSchema = z.enum(["open", "invited", "closed"]);
+export const accessSettingsSchema = z.object({ newAccounts: newAccountsSchema, isSignInOn: z.boolean() });
 export const joinRefusalSchema = z.enum([
+  "PAUSED",
   "INVITE_ONLY",
   "INVITE_EXPIRED",
   "INVITE_USED",
@@ -15,17 +17,25 @@ export const inviteStateSchema = z.enum(["waiting", "expired", ...inviteOutcomeS
 export const INVITE_LASTS_MS = 24 * 60 * 60_000;
 
 export type NewAccounts = z.infer<typeof newAccountsSchema>;
-export type AccessSettings = { newAccounts: NewAccounts };
+export type AccessSettings = z.infer<typeof accessSettingsSchema>;
+export type SignInSetting = Pick<AccessSettings, "isSignInOn">;
 export type Role = z.infer<typeof roleSchema>;
-export type Person = { email: string; isConfirmed: boolean; isAdmin: boolean; isBlocked: boolean };
+export type Person = {
+  email: string;
+  isConfirmed: boolean;
+  isAdmin: boolean;
+  isBlocked: boolean;
+  isException: boolean;
+};
 export type Account = Person & { id: string; role: Role };
+export type Standing = Pick<Account, "isConfirmed" | "isBlocked" | "isException" | "role">;
 export type InviteState = z.infer<typeof inviteStateSchema>;
 export type InviteStanding = { expiresAt: number; outcome: z.infer<typeof inviteOutcomeSchema> | null };
 export type SentInvite = { state: InviteState; hasAccount: boolean };
 export type InviteRefusal = "has-account" | Exclude<InviteState, "waiting">;
 export type Newcomer = { isSuperAdmin: boolean; invite: InviteState | null };
 export type JoinRefusal = z.infer<typeof joinRefusalSchema>;
-export type SignInRefusal = "UNCONFIRMED" | "BLOCKED";
+export type SignInRefusal = "UNCONFIRMED" | "BLOCKED" | "PAUSED";
 export type Answer<Refusal extends string> = "yes" | Refusal;
 
 export const NEW_ACCOUNTS_NAMES: Record<NewAccounts, string> = {
@@ -47,7 +57,13 @@ const INVITE_ANSWERS: Record<InviteState, Answer<JoinRefusal>> = {
 };
 
 export function answerJoin(settings: AccessSettings, { isSuperAdmin, invite }: Newcomer): Answer<JoinRefusal> {
-  if (isSuperAdmin || settings.newAccounts === "open") {
+  if (isSuperAdmin) {
+    return "yes";
+  }
+  if (!settings.isSignInOn) {
+    return "PAUSED";
+  }
+  if (settings.newAccounts === "open") {
     return "yes";
   }
   if (!doInvitesWork(settings)) {
@@ -56,8 +72,8 @@ export function answerJoin(settings: AccessSettings, { isSuperAdmin, invite }: N
   return invite === null ? "INVITE_ONLY" : INVITE_ANSWERS[invite];
 }
 
-export function doInvitesWork({ newAccounts }: AccessSettings): boolean {
-  return newAccounts !== "closed";
+export function doInvitesWork({ newAccounts, isSignInOn }: AccessSettings): boolean {
+  return isSignInOn && newAccounts !== "closed";
 }
 
 export function stateOfInvite({ expiresAt, outcome }: InviteStanding, now: number): InviteState {
@@ -79,18 +95,34 @@ export function answerCancel({ state }: SentInvite): Answer<InviteRefusal> {
   return state === "waiting" ? "yes" : state;
 }
 
-export function answerSignIn({ isConfirmed, isBlocked, role }: Account): Answer<SignInRefusal> {
+export function answerSignIn({ isSignInOn }: SignInSetting, person: Standing): Answer<SignInRefusal> {
+  const { isConfirmed, isBlocked, isException, role } = person;
   if (!isConfirmed) {
     return "UNCONFIRMED";
   }
-  return isBlocked && role !== "super" ? "BLOCKED" : "yes";
+  if (isBlocked && role !== "super") {
+    return "BLOCKED";
+  }
+  return isSignInOn || isException || role !== "user" ? "yes" : "PAUSED";
+}
+
+export function staysSignedIn(setting: SignInSetting, person: Standing): boolean {
+  const isSpared = setting.isSignInOn || person.isException || person.role === "super";
+  return isSpared && answerSignIn(setting, person) === "yes";
+}
+
+export function keepsSessions(setting: SignInSetting, before: Standing, after: Standing): boolean {
+  return answerSignIn(setting, before) === "yes" && staysSignedIn(setting, after);
 }
 
 export function isListed(email: string, superAdmins: string[]): boolean {
   return superAdmins.includes(email.toLowerCase());
 }
 
-export function roleOf({ email, isConfirmed, isAdmin }: Omit<Person, "isBlocked">, superAdmins: string[]): Role {
+export function roleOf(
+  { email, isConfirmed, isAdmin }: Pick<Person, "email" | "isConfirmed" | "isAdmin">,
+  superAdmins: string[],
+): Role {
   if (!isConfirmed) {
     return "user";
   }
@@ -117,5 +149,9 @@ export function mayManage(admin: Role, person: Role): boolean {
 }
 
 export function mayChangeRole(admin: Role, person: Role): boolean {
+  return admin === "super" && mayManage(admin, person);
+}
+
+export function mayChooseException(admin: Role, person: Role): boolean {
   return admin === "super" && mayManage(admin, person);
 }

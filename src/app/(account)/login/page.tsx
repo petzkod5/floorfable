@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
 import { AuthForm } from "../../../components/account/AuthForm.tsx";
 import { JoinRefused } from "../../../components/account/JoinRefused.tsx";
 import { joinRefusalSchema } from "../../../lib/access-rules.ts";
-import { explainErrorCode } from "../../../lib/auth-messages.ts";
+import type { Answer, JoinRefusal } from "../../../lib/access-rules.ts";
+import { explainErrorCode, PAUSED } from "../../../lib/auth-messages.ts";
 import { firstValue, safeNext } from "../../../lib/redirect.ts";
 import type { SearchParam } from "../../../lib/redirect.ts";
 import { answerStranger, answerVisitor } from "../../../server/joining.ts";
@@ -19,12 +20,14 @@ type PageProps = { searchParams: Promise<Record<string, SearchParam>> };
 export const metadata: Metadata = { title: "Sign in · Floorfable" };
 
 export default async function LoginPage({ searchParams }: PageProps): Promise<ReactNode> {
-  const { next: wantedPage, error } = await searchParams;
+  const { next: wantedPage, error: errors, form } = await searchParams;
   const next = safeNext(wantedPage);
   if (await signedInUser()) {
     redirect(next);
   }
-  const refusal = joinRefusalSchema.safeParse(firstValue(error)).data;
+  const error = firstValue(errors);
+  const strangers = await answerStranger();
+  const refusal = findRefusal(strangers, error, firstValue(form) !== null);
   if (refusal) {
     return <JoinRefused refusal={refusal} next={next} />;
   }
@@ -34,10 +37,18 @@ export default async function LoginPage({ searchParams }: PageProps): Promise<Re
       isCreating={false}
       isInvited={isInvited}
       next={next}
-      newcomers={answer === "yes" ? answer : await answerStranger()}
+      newcomers={answer === "yes" ? answer : strangers}
       buttons={signInButtons()}
       testAccount={findTestAccount()}
-      problem={explainErrorCode(firstValue(error))}
+      problem={error === PAUSED ? null : explainErrorCode(error)}
     />
   );
+}
+
+function findRefusal(strangers: Answer<JoinRefusal>, error: string | null, wantsForm: boolean): JoinRefusal | null {
+  const refusal = joinRefusalSchema.safeParse(error).data ?? null;
+  if (strangers !== PAUSED) {
+    return refusal === PAUSED ? null : refusal;
+  }
+  return wantsForm || (error !== null && refusal === null) ? null : PAUSED;
 }

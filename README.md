@@ -288,9 +288,9 @@ Floorfable is invite-only from the first start, in development too. To change it
 | **Invite only** | People with an [invite](#inviting-someone) |
 | **Closed** | Nobody, not even with an invite |
 
-The rule is the same for an email, Google, GitHub, Apple and Pocket ID. It's checked when an account is created and again when its email is confirmed, so an account that someone started earlier doesn't get them in later. People who have an account sign in as before.
+The rule is the same for an email, Google, GitHub, Apple and Pocket ID. It's checked when an account is created and again when its email is confirmed, so an account that someone started earlier doesn't get them in later. People who have an account sign in as before. While [sign-in is off](#turning-sign-in-off), nobody can join, whatever is chosen here.
 
-`ADMIN_EMAILS` lists the super admins, separated by commas. They can always join, whatever the setting says: with another service, or with **Forgot password?**, which sends a link to choose a password. The address has to be confirmed before it counts, so typing yours doesn't make anyone an admin. After changing the list, restart the app. If one of the addresses is damaged, nobody can sign in and the terminal says which. If the list is empty, `npm start` prints a warning. In development, the test account is a super admin too.
+`ADMIN_EMAILS` lists the super admins, separated by commas. They can always join, whatever the settings say: with another service, or with **Forgot password?**, which sends a link to choose a password. The address has to be confirmed before it counts, so typing yours doesn't make anyone an admin. After changing the list, restart the app. If one of the addresses is damaged, nobody can sign in and the terminal says which. If the list is empty, `npm start` prints a warning. In development, the test account is a super admin too.
 
 - When signing up isn't allowed, every email gets the same answer, so nobody can find out who has an account or who the admins are. Only someone with a real invite link is told what's wrong with it. **Forgot password?** also says the same for everyone, and takes just as long.
 - For everyone else, `/admin` and its API look like addresses that don't exist.
@@ -314,7 +314,7 @@ The list shows every invite, who sent it, when, and whether it's waiting, expire
 - **The invite must still work when the address is confirmed.** Someone who's too late needs a new one.
 - **Whoever signed up but hasn't confirmed their email yet** can't join any more once the invite is cancelled or sent again. With the new link they can sign up again, with the same address too.
 - **Inviting the same address again** is the same as **Send again**, so an address never has two links that work. An address that already has an account can't be invited.
-- **While new accounts are Closed,** invites don't work. They work again if you change it back within their 24 hours.
+- **While new accounts are Closed or sign-in is off,** invites don't work, and none is used up or cancelled. They work again if you change it back within their 24 hours.
 - **An expired, used, cancelled or replaced link** says which of these it is. Someone who's signed in goes straight to the studio, and the invite stays unused.
 - The database doesn't hold the links, only what's needed to check them together with `BETTER_AUTH_SECRET`. Changing that secret ends every invite.
 
@@ -329,7 +329,8 @@ There are three roles. A **super admin** is set on the server, with `ADMIN_EMAIL
 | Invite people, send invites again, cancel them and copy links | | yes | yes |
 | Block, unblock and delete | | users | users and admins |
 | Make or remove an admin | | | yes |
-| Change **New accounts** | | sees it | yes |
+| Choose [emergency exceptions](#turning-sign-in-off) | | sees them | yes |
+| Change **New accounts** and **Sign-in** | | sees them | yes |
 | Read the audit log | | yes | yes |
 
 - **You can only act on someone with a lower role,** so nobody can act on a super admin or on themselves. The panel leaves out the buttons you can't use, and the server refuses the same things.
@@ -339,7 +340,7 @@ There are three roles. A **super admin** is set on the server, with `ADMIN_EMAIL
 
 ### Managing people
 
-Under **Admin**, **People** lists everyone with a confirmed account: their address, role, status and number of Fables. Search by email, or show only admins or blocked people. Choose someone to see when they joined and were last seen, how they sign in, who invited them and what admins did about their address. Admins see how many Fables someone has, never the Fables themselves.
+Under **Admin**, **People** lists everyone with a confirmed account: their address, role, status and number of Fables. Search by email, or show only admins, blocked people or emergency exceptions. Choose someone to see when they joined and were last seen, how they sign in, who invited them and what admins did about their address. Admins see how many Fables someone has, never the Fables themselves.
 
 - **Block** signs someone out everywhere at once. They can't sign in until you choose **Unblock**, and a new password doesn't change that. Their Fables are kept. They read that the account is blocked only after the right password, or after signing in with another service, so strangers can't find out.
 - **Delete account** asks you to type the address. The account, its sessions, its ways to sign in and its Fables are removed at once, and this can't be undone. The invite they used and the audit log keep the address. They can join again if new accounts allow it, with a fresh account.
@@ -347,6 +348,27 @@ Under **Admin**, **People** lists everyone with a confirmed account: their addre
 - **Last seen** is saved at most once an hour, when the studio or the panel asks the app for something.
 
 `letIn` in `src/server/people.ts` is the one place that decides whether someone may be signed in. It's asked when a session starts and on every request. `changePerson` in `src/server/managed-people.ts` applies the rules for who may act on whom. To add an action to the panel, add it to `src/components/admin/person-actions.ts`.
+
+### Turning sign-in off
+
+**Sign-in** in the panel is an emergency switch. Turning it off asks first, and says how many people are signed out and who stays. Turning it on again doesn't ask.
+
+| While sign-in is off | Signed out at once? | Can sign in? |
+| --- | --- | --- |
+| Super admins and emergency exceptions | no | yes |
+| Admins | yes | yes |
+| Users | yes | no |
+| Blocked people | they already are | no |
+
+- **To choose an exception,** open **People**, choose the person, then **Keep signed in during an emergency**. This works before and during an emergency. **Sign out in an emergency** undoes it, and signs them out at once if sign-in is off. An admin can be an exception too. A blocked person stays blocked.
+- **Nobody can join or confirm an address,** with or without an invite, except people in `ADMIN_EMAILS`.
+- **The sign-in page says that Floorfable is paused** and that Fables are safe. A small link opens the form for the people who can use it. Others read the same message after the right password. **Forgot password?** still changes a password, but doesn't let anyone in.
+- **A plan that Claude is reading is finished,** and no new reading starts. If the first answer looks wrong, it's used without a second look.
+- **Whoever was working** keeps their home on screen, with the note that they were signed out. Once they sign in again, their changes are saved.
+- When it's on again, everyone signs in as before, with all their Fables. Sessions that were ended stay ended.
+- The audit log says who turned it off and on, and how many people were signed out. People are counted once, however many devices they use.
+
+The rules are `answerSignIn` and `staysSignedIn` in `src/lib/access-rules.ts`, and `src/server/emergency.ts` turns the switch.
 
 ### Sending email
 

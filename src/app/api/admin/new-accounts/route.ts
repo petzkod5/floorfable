@@ -28,8 +28,9 @@ function setNewAccounts(after: NewAccounts): AdminChange<AccessSettings> {
   return {
     isAllowed: ({ role }) => mayChangeSettings(role),
     apply: (database) => {
-      const { newAccounts: before } = readSettings(database);
-      const result = { newAccounts: after };
+      const settings = readSettings(database);
+      const { newAccounts: before } = settings;
+      const result = { ...settings, newAccounts: after };
       if (before === after) {
         return { result, entry: null };
       }
