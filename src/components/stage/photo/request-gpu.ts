@@ -7,7 +7,11 @@ export async function requestGpu(): Promise<GPUDevice | null> {
     if (!adapter || adapter.info.isFallbackAdapter) {
       return null;
     }
-    return await adapter.requestDevice({ requiredFeatures: findFeatures(adapter) });
+    const { maxBufferSize, maxStorageBufferBindingSize } = adapter.limits;
+    return await adapter.requestDevice({
+      requiredFeatures: findFeatures(adapter),
+      requiredLimits: { maxBufferSize, maxStorageBufferBindingSize },
+    });
   } catch {
     return null;
   }

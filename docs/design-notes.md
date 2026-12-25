@@ -618,6 +618,14 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Photos and the live view share `film-color.ts`.** Photos leave the last turn into the screen's colours to their renderer, the live view does it itself.
 - **Finished photos are kept in IndexedDB, not `localStorage`,** which holds about 5 MB of text and would fill after a few pictures. If saving fails, the photo is still shown and can be downloaded.
 - **Each photo gets its own graphics device, destroyed afterwards.** Disposing of the renderer alone leaves its memory in use.
+- **A photo is traced briefly and then denoised** (`denoiser.ts`). Nearly all the wait was tracing: 600 samples took minutes and still left grain. Open Image Denoise takes the grain out in about a second. It's shown the colour and direction of every surface as well, so it can tell texture from grain.
+- **Weave and wood grain are put back afterwards** (`relief.ts`). They are only bumps, and the denoiser smooths most of them away, however many samples it gets. For each dot, the shader looks at how far the traced picture around it differs from the denoised one, and fits that to the direction the surface faces. The grain of tracing doesn't follow the bumps, so it stays out. Only spots on the same side and of the same colour count. On flat surfaces there's nothing to fit, so nothing is added.
+- **Relief is restored 64 rows at a time,** so a slow graphics card can still draw the page and a cancelled photo stops quickly.
+- **If the denoiser can't be downloaded or run, the photo starts over with 600 samples.** That takes minutes, but looks as it should.
+- **`Finish now` denoises what there is,** by lowering the number of samples to what every dot already has.
+- **The denoiser is wrapped by hand,** because the tracer expects the calls of `oidn-webgpu` 0.6, and with those a pass that fails is only logged. The photo would wait for it forever. Version 0.6 also left marks where its tiles meet.
+- **The graphics card is asked for its largest buffers** (`request-gpu.ts`). The usual limit is too small to denoise photos over about 8 million dots, which a big, sharp screen reaches.
+- **The denoiser's file is text** (`public/denoiser`), like the sky's data. It's downloaded when the first photo starts, and is there long before tracing ends.
 
 ## The furniture catalog
 

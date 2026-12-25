@@ -3,6 +3,7 @@ import { WebGPUPathTracer } from "three-gpu-pathtracer/webgpu";
 import { CustomToneMapping, WebGPURenderer } from "three/webgpu";
 
 import { filmCurve } from "../effects/film-color.ts";
+import { createDenoiser } from "./denoiser.ts";
 
 export type PhotoProgress = { isVisible: boolean; share: number };
 export type Darkroom = {
@@ -15,7 +16,8 @@ export type Darkroom = {
 };
 type Shot = { scene: Scene; camera: PerspectiveCamera; exposure: number };
 
-const SAMPLES = 600;
+const SAMPLES = 64;
+const SAMPLES_WITHOUT_DENOISER = 600;
 const BOUNCES = 8;
 
 export async function developPhoto({ scene, camera, exposure }: Shot, darkroom: Darkroom): Promise<Blob> {
@@ -23,15 +25,19 @@ export async function developPhoto({ scene, camera, exposure }: Shot, darkroom: 
   try {
     await renderer.init();
     darkroom.cancelled.throwIfAborted();
-    const tracer = new WebGPUPathTracer(renderer);
+    const tracer = createTracer(renderer);
+    const denoiser = createDenoiser(darkroom.device, (reason) => {
+      console.warn("The photo can't be denoised, so it takes more samples.", reason);
+      tracer.setDenoiser(null);
+      tracer.maxSamples = SAMPLES_WITHOUT_DENOISER;
+    });
     try {
-      tracer.maxSamples = SAMPLES;
-      tracer.maxBounces = BOUNCES;
-      tracer.dynamicLowRes = false;
+      tracer.setDenoiser(denoiser);
       await tracer.setScene(scene, camera);
       await Promise.race([untilSharp(tracer, darkroom), failWhenLost(darkroom.device)]);
       return await saveCanvas(darkroom.canvas);
     } finally {
+      denoiser.reset();
       tracer.dispose();
     }
   } finally {
@@ -49,12 +55,26 @@ function createRenderer({ canvas, device, view }: Darkroom, exposure: number): W
   return renderer;
 }
 
+function createTracer(renderer: WebGPURenderer): WebGPUPathTracer {
+  const tracer = new WebGPUPathTracer(renderer);
+  tracer.maxSamples = SAMPLES;
+  tracer.maxBounces = BOUNCES;
+  tracer.dynamicLowRes = false;
+  return tracer;
+}
+
 async function untilSharp(tracer: WebGPUPathTracer, { cancelled, enough, onProgress }: Darkroom): Promise<void> {
   const { promise, resolve, reject } = Promise.withResolvers<null>();
-  let isVisible = false;
   tracer.addEventListener("progress", ({ stage, progress, samples }) => {
-    isVisible = stage === "rendering" && (samples?.min ?? 0) >= 1;
-    onProgress({ isVisible, share: progress ?? 0 });
+    if (stage === "denoising") {
+      onProgress({ isVisible: true, share: 1 });
+      return;
+    }
+    const everywhere = stage === "rendering" && samples ? samples.min : 0;
+    onProgress({ isVisible: everywhere >= 1, share: progress ?? 0 });
+    if (enough.aborted && everywhere >= 1 && everywhere < tracer.maxSamples) {
+      tracer.maxSamples = everywhere;
+    }
   });
 
   function drawNext(): void {
@@ -65,7 +85,7 @@ async function untilSharp(tracer: WebGPUPathTracer, { cancelled, enough, onProgr
       reject(error);
       return;
     }
-    if (tracer.complete || (enough.aborted && isVisible)) {
+    if (tracer.complete) {
       resolve(null);
     } else {
       requestAnimationFrame(drawNext);
