@@ -82,7 +82,7 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | **Undo** | Ctrl+Z | Takes back your last change |
 | **Redo** | Ctrl+Shift+Z | Puts it back again. Ctrl+Y works too |
 | **Furniture** | F | Shows or hides the furniture |
-| **Add furniture** | | In **Plan**, opens the panel with furniture to [add](#adding-furniture). It needs a mouse or a pen |
+| **Add furniture** | | In **Plan**, opens the panel with furniture to [add](#adding-furniture). A finger alone can't use it, so touchscreens don't show it |
 | **Paint** | hold E, on a walk | Lets you paint walls, ceilings and frames |
 | **Rooms** | R | Lists the rooms of the floor on show, with its size. Click one to go there |
 | **Time of day** | | Shows once real sunlight is on. Sets the time, city, date and direction |
@@ -103,8 +103,9 @@ You can also click a room's name on the home from above, or on the compass while
 **Plan** draws the floor you're on from the built model, not from your picture: walls, doors, windows, stairs, furniture, the paint on the walls, and the name and size of each room. The blue dot is you, and a small window shows the view from there.
 
 - **Move:** drag yourself, or press anywhere on the floor and drag. Pressing puts you on the nearest free spot of that room. While you drag, walls and furniture stop you as they do on a walk. Hidden furniture doesn't.
-- **Turn:** drag the white dot, or drag inside the window. The keys for walking work here too.
-- **Stairs:** a click takes you to the other end. Dragging never changes the floor: on the stairs you stop partway.
+- **Turn:** drag the white dot, or drag inside the window.
+- **Keys:** the keys for walking work here too. See [Using the plan with the keyboard](#using-the-plan-with-the-keyboard).
+- **Stairs:** a click takes you to the other end. Dragging and walking never change the floor: on the stairs you stop partway.
 - **The light area** is what the window shows. It ends at the walls and at the edge of the home.
 - **The button on the window,** or **M**, makes the view large, so you walk on from the same place in the same direction. **M** brings you back.
 
@@ -127,13 +128,13 @@ In **Plan**, with the furniture shown, you can make the home agree with your own
 - **Duplicate:** press the button beside the piece. The copy is in your hand, turned the same way.
 - **Let go:** click an empty place, or press Esc. Esc during a drag puts the piece back.
 
-A piece you hold is green where it can stand and red where it can't. It can't stand in a wall, in another piece, on the stairs, over their opening, or off the floor. Everything else is up to you: doorways, windows, and ways you can't walk any more. Porches, patios and balconies on the plan are floor too, and in an outer door up to half of a piece may stick out. If you let go where it's red, the piece goes back to where it was, and a message says why. In the window, it waits at its last good place. If you put a piece on yourself, you step aside.
+A piece you hold is green where it can stand. Where it can't, it's red, with a dashed edge and a cross. It can't stand in a wall, in another piece, on the stairs, over their opening, or off the floor. Everything else is up to you: doorways, windows, and ways you can't walk any more. Porches, patios and balconies on the plan are floor too, and in an outer door up to half of a piece may stick out. If you let go where it's red, the piece goes back to where it was, and a message says why. In the window, it waits at its last good place. If you put a piece on yourself, you step aside.
 
-A piece can be in a bad place already, for example after a new reading of the plan. It stays there in red until you move or remove it, and you can change everything else meanwhile.
+A piece can be in a bad place already, for example after a new reading of the plan. It stays there in red, with a dashed edge, until you move or remove it, and you can change everything else meanwhile.
 
 **Put it all back**, below the window, brings back the automatic layout of that floor. It only shows once you've changed something. Each change can be undone.
 
-You need a mouse or a pen for this. A finger on a piece moves you, not the piece.
+A finger can't do this: on a piece it moves you, not the piece.
 
 `src/lib/plan/furniture/arrange.ts` holds the rules: a floor and one edit go in, and a new arrangement or a refusal comes out. `src/lib/house/floor-to-arrange.ts` finds the walls, stairs and floor for it.
 
@@ -151,6 +152,32 @@ You need a mouse or a pen for this. A finger on a piece moves you, not the piece
 The panel stays open while you work, and a second Esc closes it. Picking a type shows hidden furniture again. A floor holds up to 500 pieces, and the app tells you so before you carry one around.
 
 `src/lib/plan/furniture/shelves.ts` lists what each room and each type offers, and the other names. `use-arranging.ts` in `src/components/studio/plan` knows which new piece you hold.
+
+`src/lib/house/nearest-place.ts` finds the free place for a piece that is added with the keyboard.
+
+### Using the plan with the keyboard
+
+Tab goes to the stairs, then to you, then from piece to piece, room by room, starting in your room. The one with the bright ring is the one that the arrow keys move. The line above the dock shows its keys.
+
+| Key | On you | On a piece |
+| --- | --- | --- |
+| **Arrow keys** | Up and Down walk, Left and Right turn, as on a walk | Move it 10 cm up, down, left or right on the plan |
+| **W A S D** | Walk and step aside. Hold Shift to run | Still walk you, so you can look at the piece from another side |
+| **Tab**, **Shift+Tab** | To the first piece, or back to the stairs | To the next piece, or the one before |
+| **,** and **.** | | Turn it by 45 degrees |
+| **Delete** | | Removes it |
+| **Enter** | | Goes to its buttons: turn, duplicate and remove. On the stairs, Enter takes you to the other floor |
+| **Esc** | | Lets it go, so the arrow keys move you again |
+
+**To leave the plan,** press Esc and then Tab, however much furniture there is.
+
+Hold an arrow key to keep moving. All the steps up to a short pause are one change to undo. A step that isn't allowed leaves the piece where it is, and a message says why. A piece that is already in a bad place can cross others, but has to end in a good one.
+
+**To add a piece,** press Enter on a type in **Add furniture**. It goes to the nearest free place in your room, facing you, and the arrow keys move it at once. Esc then takes you back to the panel. **Duplicate** works the same way, but the copy keeps its direction. If there's no free place, a message says so.
+
+**With a screen reader** you hear the name of a piece, its room and the part of the room it's in, such as "sofa, Living room, left". The messages above the dock are read out: what moved and how far, which way a piece or you now face, what was added, removed or undone, and why something can't be done. You also hear the name of each room you walk into. Left, right, up and down always mean the plan as it's drawn.
+
+`use-plan-keys.ts` in `src/components/stage/plan` knows where Tab goes, and `use-nudge.ts` moves a piece. `src/lib/house/tour.ts` puts the pieces in order and says where they are.
 
 ## Undo and redo
 
