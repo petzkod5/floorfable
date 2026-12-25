@@ -1,8 +1,10 @@
 export const QUALITY_LEVELS = ["high", "low"] as const;
 export const OCCLUSION_LEVELS = ["off", "low", "high"] as const;
+export const FOCUS_LEVELS = ["off", "on"] as const;
 
 export type Quality = (typeof QUALITY_LEVELS)[number];
 export type OcclusionLevel = (typeof OCCLUSION_LEVELS)[number];
+export type FocusLevel = (typeof FOCUS_LEVELS)[number];
 
 export type Device = { touch: boolean; cores?: number | undefined; memory?: number | undefined };
 

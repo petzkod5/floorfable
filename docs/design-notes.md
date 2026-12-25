@@ -566,9 +566,16 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Lamps come on as the sun sets** (`lampsAt` in `src/lib/daylight.ts`), from 3° above the horizon to 1° below. On a walk on High they light the room (see "Daylight in the rooms"). From above and on Low they only look lit, because the light on the surfaces isn't worked out there.
 - **Glass writes no depth,** so corner shadows and the distance blur work on what's behind it and the panes never look smudged.
 - **Nothing is drawn as far off as the sky,** so a depth of exactly 1 means sky. The limits for everything else start above a white wall in even light.
-- **The glow and the amount of blur are worked out at half size,** because they end up blurred or barely show.
-- **The distance blur is only for the view from above.** While walking it would blur the things people want to see. It follows the camera, so the whole home stays sharp at any zoom. The home stands on the origin.
-- **The blur takes the least of a few neighbours,** which keeps the home's own edges out of it, and things in focus don't smear onto what's around them.
+- **The glow and the distance blur are worked out at half size,** because they end up blurred. Only putting the pictures together happens at full size, in the last step.
+- **The distance blur works like a lens** (`home-focus.ts`, `blur-shaders.ts`). It grows with the aperture and with the difference between one over the distance and one over the distance in focus, up to a limit. From above, `focusOnHome` in `focus.ts` keeps the whole home sharp at any zoom and picks the aperture that looks right around it. The home stands on the origin.
+- **On a walk nothing is blurred unless someone turns on Depth of field,** because it hides things people want to see. The choice is saved by itself, and picking a quality level leaves it alone. Only High has it: the sharp and the softer picture show it, the plain one doesn't.
+- **What's further blurs by the least of a few neighbours,** which keeps the edges of things in focus out of it, so they don't smear onto what's around them.
+- **What's nearer is blurred in a step of its own, past its own edge.** Behind that edge the step for further things fills in what lies around it. Without that, half of a hard edge would shine through.
+- **The blur reads single dots of the half-size picture, not a mix of neighbours.** A mix would let a bright wall into the dark behind it, as a thin line along its top.
+- **The focus is found by a ray in the scene** (`find-focus.ts`), which hits only what writes depth, as the blur reads it. That leaves out glass, the unseen roof and the shapes for pointing. Photos use the same ray.
+- **Pulling the focus counts as moving** (`FocusPuller.tsx`), so the softer picture is drawn meanwhile. A row of full frames could be taken for a slow machine and drop the quality.
+- **The focus eases by one over the distance,** as the blur does. By distance alone, going from a wall to the horizon would never seem to end.
+- **The softer picture is drawn once when the blur is first needed on a walk,** so its shaders are ready before the first step.
 - **The film curve leaves colours alone until they get bright** (`film-color.ts`), because people choose paint here. It's the upper part of the Khronos PBR Neutral curve. The lower part takes 0.04 off all light to cancel the sheen of a room that reflects everywhere. Our even light adds hardly any sheen, so that made paint darker and far stronger than picked. AgX faded it instead.
 - **There is one exposure for everything** (`exposure` in `film-color.ts`), and changing it makes no shader again. Skies and backgrounds are divided by it, so they keep the colour they were chosen for. Photos multiply it by their own.
 - **Skies and backgrounds are brightened first** (`src/components/stage/effects/before-film.ts`). The film curve fades bright colours, so one meant to look a certain way is run through the curve backwards. The test reads the numbers from three.js's own shader, so an upgrade can't drift from ours.
@@ -615,6 +622,9 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Mirrors become perfectly smooth metal,** and window glass is left to the tracer.
 - **Each lit lamp becomes a point of light** of the same strength as in the live view, and the tracer follows it. A shade lets that light through, or its own lamp would sit in the dark. The small glowing shade alone would light the room too, but far too grainily.
 - **Reflective floors become smoother floors.** The live reflection is a trick of the shader; the tracer reflects for real. The shader that varies repeated floor boards isn't copied either, so a pattern can repeat.
+- **Without background blur, a photo keeps the ordinary camera,** so it's the same picture as before. Only Soft and Strong use the tracer's camera with an aperture (`photo-lens.ts`).
+- **The aperture grows with the distance in focus,** so Soft and Strong look alike close up and across a room. It stops growing at 4 m indoors, or a photo through a window would blur the whole room away, and at the distance of the home from above. A real lens would blur nothing there.
+- **Choosing another blur takes the photo again.** The rays already traced went through another lens.
 - **Photos and the live view share `film-color.ts`.** Photos leave the last turn into the screen's colours to their renderer, the live view does it itself.
 - **Finished photos are kept in IndexedDB, not `localStorage`,** which holds about 5 MB of text and would fill after a few pictures. If saving fails, the photo is still shown and can be downloaded.
 - **Each photo gets its own graphics device, destroyed afterwards.** Disposing of the renderer alone leaves its memory in use.
