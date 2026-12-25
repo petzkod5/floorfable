@@ -1,3 +1,4 @@
+import { Color } from "three";
 import type { Texture } from "three";
 import { normalMap, reference, uniform, uv, vec4 } from "three/tsl";
 import type { Node } from "three/webgpu";
@@ -10,6 +11,8 @@ type Pictures = { color: Texture; normal: Texture; roughness: Texture; averageRo
 
 export class SurfaceMaterial extends ReflectingMaterial {
   averageRoughness = 1;
+  readonly plain = new Color();
+  glows = false;
   private readonly pictures;
 
   constructor(pictures: Pictures, { meters, variety }: Surface, at: Node<"vec2"> = uv()) {

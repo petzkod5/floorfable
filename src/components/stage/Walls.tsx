@@ -29,7 +29,7 @@ type WallsProps = {
 
 export function Walls({ plan, storey, material, rise, coats, aiming }: WallsProps): ReactNode {
   const paintwork = useMemo(() => planPaintwork(plan, storey), [plan, storey]);
-  const { solid, outline, panesByWall } = useRisingWalls(paintwork.walls, rise);
+  const { solid, outline, panesByWall } = useRisingWalls(paintwork, rise);
   const glass = useMemo(() => new GlassMaterial(), []);
   const { preview, pointAt } = aiming;
   useEffect(() => () => glass.dispose(), [glass]);

@@ -10,6 +10,13 @@ import { mixPaint } from "./edit/preview.ts";
 import type { Preview } from "./edit/preview.ts";
 import { CUT_EDGE, FOAM } from "./stage-colors.ts";
 
+type SideAt = {
+  index: number;
+  block: BlockSides | undefined;
+  side: BlockSide | undefined;
+  target: PaintTarget | null;
+};
+
 const BOX_ORDER: BlockSide[] = ["end", "start", "top", "bottom", "right", "left"];
 const CORNERS_PER_SIDE = 4;
 const TRIANGLES_PER_SIDE = 2;
@@ -30,14 +37,16 @@ export function paintWalls(solid: BufferGeometry, { sides }: Paintwork, coats: C
   colors.needsUpdate = true;
 }
 
-export function targetAt({ sides }: Paintwork, triangle: number, point: Spot): PaintTarget | null {
+export function targetAt(paintwork: Paintwork, triangle: number, point: Spot): PaintTarget | null {
+  const { target, block, side } = sideAt(paintwork, triangle);
+  return side === "top" && block ? (target ?? sideBelow(block, point)) : target;
+}
+
+export function sideAt({ sides }: Paintwork, triangle: number): SideAt {
   const index = Math.floor(triangle / TRIANGLES_PER_SIDE);
   const block = sides[Math.floor(index / BOX_ORDER.length)];
   const side = BOX_ORDER[index % BOX_ORDER.length];
-  if (!block || !side) {
-    return null;
-  }
-  return side === "top" ? (block.top ?? sideBelow(block, point)) : block[side];
+  return { index, block, side, target: (block && side && block[side]) ?? null };
 }
 
 function sideBelow({ wall, right, left }: BlockSides, point: Spot): PaintTarget | null {

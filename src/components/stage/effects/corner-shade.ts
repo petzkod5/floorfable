@@ -3,6 +3,7 @@ import { texture, uniform } from "three/tsl";
 import type { Node, WebGPURenderer } from "three/webgpu";
 
 import { itemAt } from "../../../lib/item-at.ts";
+import { cornerShare } from "../indoor-light/light-atlas.ts";
 import type { Lens } from "./lens.ts";
 import { findOcclusion, halveView, lightInCorners, smoothOcclusion } from "./occlusion-shaders.ts";
 import { halfSize, PictureStep } from "./picture-step.ts";
@@ -46,7 +47,7 @@ export class CornerShade {
   }
 
   light(): Node<"float"> {
-    return lightInCorners(this.lens, texture(this.shade.texture), this.strength);
+    return lightInCorners(this.lens, texture(this.shade.texture), cornerShare.mul(this.strength));
   }
 
   draw(renderer: WebGPURenderer, sample: number): void {

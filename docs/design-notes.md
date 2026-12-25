@@ -493,6 +493,27 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **With Shift held, comma and period go by the key and not by what it types** (`use-hand-keys.ts`), because Shift turns them into other characters.
 - **You step aside within the room you're in** if there is space (`stay-or-step-aside.ts`). The nearest free spot is often on the other side of the wall.
 
+## Daylight in the rooms
+
+![A living room, a kitchen, a powder room and a bathroom in even light, at noon and at dusk, each before and after](indoor-light-hours.webp)
+
+- **Light is stored on the surfaces, not at points in the air.** We tried three.js's `LightProbeGrid` first. Light leaked through walls: a sealed room got about half the light of the sunny one next to it. It also held up an integrated Radeon for 2.5 seconds, and took 7 to 14 seconds in all. Points on a surface always belong to one room, so nothing can leak.
+- **Workers trace the light on the processor** (`light-workers.ts`), so the view never waits for it, and WebGPU and WebGL 2 show the same light. Each home gets its own workers. A change of home or furniture stops them, so nobody waits for light that's already out of date.
+- **Each point remembers which other points it sees, not how bright they were** (`gather.ts`). When the sun moves or a wall is painted, the light is only added up again, which takes about 30 ms instead of seconds.
+- **Every surface has a small sheet in one picture of 256 by 256 dots** (`lay-out-charts.ts`). Points lie on the edges of a surface, so sheets need no space between them. In a home too large for the picture, the points lie further apart.
+- **Only surfaces you can see from a room get a sheet** (`lit-outlines.ts`). A home is full of hidden ones: under the floors, inside the attic, where walls meet. A few rays always slip through a seam, so a surface counts only if a tenth of its rays reach one that is already lit.
+- **Points stay 3 cm away from the edges** (`find-points.ts`). A point exactly level with the floor sends half its rays under it, and the lowest part of basement walls glowed.
+- **Light is only smoothed between points that see each other,** or it would spread through a wall that stands on the same floor.
+- **Furniture gets a sheet for each side of each piece,** and more where a side has parts at different depths (`furniture-patches.ts`). The inside of a bath would otherwise get the light of its outside, which is dark against a wall.
+- **The new light replaces the even light in the shader** (`measured-lighting.ts`), and the lights in the scene stay as they are. Photos read those, so they notice nothing. Lamps without shadows stand in for the sky, so they count as even light too.
+- **Every shape carries `lightSpot` from the start,** even before there is any light. Adding it later would make every shader again. A shape without light points at one empty dot, which means even light.
+- **Indoors the exposure doubles, as in photos,** and ceilings glow by the same small amount (`photo/indoors.ts`). Rooms lit by real windows are much darker than outside. The even light is divided by the longer exposure, so what isn't measured keeps its brightness.
+- **Only the floor you stand on decides whether you're indoors.** On a porch, the room above it is no roof.
+- **The first light takes 1.2 seconds to arrive,** like eyes getting used to a room. It's usually ready just after you've come in through the door, and a quick change there looked like a lamp going out. Later changes take 0.3 seconds.
+- **While the sun moves, the fade asks for no frames of its own** (`patient-frames.ts`). Every step of the sun draws one anyway, and more between them made an integrated card fall behind. The fade finishes once the sun has rested for a moment.
+- **Corners are shaded less in measured light,** which already darkens them.
+- **Outdoors the points lie further apart,** because little changes there from one step to the next.
+
 ## The plan with the keyboard and a screen reader
 
 - **The plan is an `application`** (`PlanKeys.tsx`). NVDA and JAWS keep arrows, letters and commas for reading the page, unless the focus is in an application or a field. In any other role the piece would never get the arrow keys. What can only be read, such as the names of the rooms, stays outside it, because those readers can't browse inside.

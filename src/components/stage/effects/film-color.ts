@@ -5,7 +5,8 @@ export const LEVELS_OFF_FROM = 0.76;
 export const ROOM_ABOVE = 1 - LEVELS_OFF_FROM;
 export const FADES_TO_WHITE = 0.15;
 
-export const exposure = uniform(1);
+export const USUAL_EXPOSURE = 1;
+export const exposure = uniform(USUAL_EXPOSURE);
 
 export const filmCurve = shader(([light, exposedFor]: [Node, Node]) => {
   const exposed = vec3(0).toVar();

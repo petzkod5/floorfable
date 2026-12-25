@@ -13,7 +13,7 @@ import type { Object3D, Scene } from "three";
 export type Surroundings = { sky: DataTexture; fromAbove: Color };
 
 type Glow = { color: Color; toward: Vector3 };
-type Ambient = { above: Color; below: Color; glows: Glow[] };
+export type Ambient = { above: Color; below: Color; glows: Glow[] };
 
 const COLUMNS = 64;
 const ROWS = 32;
@@ -22,17 +22,23 @@ const GLOW_FOCUS = 4;
 export function surroundingLight(scene: Scene): Surroundings {
   const ambient = readAmbient(scene);
   const numbers = new Uint16Array(COLUMNS * ROWS * 4);
-  const fromAbove = new Color(0, 0, 0);
   for (let texel = 0; texel < COLUMNS * ROWS; texel++) {
-    const { toward, size } = spotAt(texel);
-    const light = lightFrom(ambient, toward);
+    const light = lightFrom(ambient, spotAt(texel).toward);
     const color = [...light.toArray(), 1].map((number) => DataUtils.toHalfFloat(number));
     numbers.set(color, texel * 4);
-    fromAbove.add(light.multiplyScalar((Math.max(0, toward.y) * size) / Math.PI));
   }
   const sky = new DataTexture(numbers, COLUMNS, ROWS, RGBAFormat, HalfFloatType);
   sky.needsUpdate = true;
-  return { sky, fromAbove };
+  return { sky, fromAbove: totalFromAbove(ambient) };
+}
+
+export function totalFromAbove(ambient: Ambient): Color {
+  const total = new Color(0, 0, 0);
+  for (let texel = 0; texel < COLUMNS * ROWS; texel++) {
+    const { toward, size } = spotAt(texel);
+    total.add(lightFrom(ambient, toward).multiplyScalar((Math.max(0, toward.y) * size) / Math.PI));
+  }
+  return total;
 }
 
 function spotAt(texel: number): { toward: Vector3; size: number } {
@@ -49,7 +55,7 @@ export function isSun(thing: Object3D): thing is DirectionalLight {
   return thing instanceof DirectionalLight && thing.castShadow;
 }
 
-function readAmbient(scene: Scene): Ambient {
+export function readAmbient(scene: Scene): Ambient {
   const room = scene.environment ? scene.environmentIntensity : 0;
   const ambient: Ambient = { above: new Color(room, room, room), below: new Color(room, room, room), glows: [] };
   scene.traverseVisible((thing) => {
@@ -70,7 +76,7 @@ function softGlow({ color, intensity, matrixWorld, target }: DirectionalLight): 
   return { color: color.clone().multiplyScalar(strength), toward };
 }
 
-function lightFrom({ above, below, glows }: Ambient, toward: Vector3): Color {
+export function lightFrom({ above, below, glows }: Ambient, toward: Vector3): Color {
   const light = below.clone().lerp(above, toward.y / 2 + 0.5);
   for (const glow of glows) {
     const share = Math.max(0, toward.dot(glow.toward)) ** GLOW_FOCUS;

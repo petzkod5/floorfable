@@ -183,7 +183,7 @@ export function smoothOcclusion(lens: HalfLens, input: TextureNode, along: { x: 
   })();
 }
 
-export function lightInCorners(lens: Lens, occlusion: TextureNode, strength: number): Node<"float"> {
+export function lightInCorners(lens: Lens, occlusion: TextureNode, strength: Node<"float">): Node<"float"> {
   return shader(() => {
     const pixel = min(floor(screenUV.mul(lens.size)), lastOf(lens)).toVar();
     const depth = load(lens.depth, pixel).r.toVar();
