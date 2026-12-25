@@ -18,7 +18,7 @@ type Held = { id: string; size: Size; place: Place; verdict: Verdict | null; isD
 
 export const TO_TURN_HANDLE = 24;
 const PAST_THE_HANDLE = 40;
-const HALF_TOOLS = { width: 62, height: 20 };
+const HALF_TOOLS = { width: 81, height: 20 };
 
 export function markHeld({ board, outline, tools }: HeldMarks, held: Held, scale: PlanScale): void {
   const { id, size, place, verdict, isDragged } = held;
@@ -32,6 +32,14 @@ export function markHeld({ board, outline, tools }: HeldMarks, held: Held, scale
     const { x, y } = besidePiece(place.at, size, scale);
     tools.current.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
     tools.current.toggleAttribute("data-away", isDragged);
+  }
+}
+
+export function markNew(outline: SVGGElement | null, place: Place | null, verdict: Verdict): void {
+  outline?.toggleAttribute("data-away", place === null);
+  if (outline && place) {
+    outline.setAttribute("transform", transformOf(place));
+    outline.dataset["verdict"] = verdict;
   }
 }
 

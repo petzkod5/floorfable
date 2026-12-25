@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { freeMouse } from "../../held-mouse.ts";
 
-export type PanelName = "home" | "rooms" | "time" | "settings";
+export type PanelName = "home" | "rooms" | "add" | "time" | "settings";
 export type OpenPanel = {
   name: PanelName | null;
   open: (name: PanelName) => void;
@@ -18,11 +18,12 @@ export function useOpenPanel(): OpenPanel {
     if (name === null) {
       return;
     }
-    const panel = document.querySelector(`#${panelId(name)}`);
+    const panel = `#${panelId(name)}`;
     freeMouse();
     function closeOnEscape(event: KeyboardEvent): void {
-      const isCovered = panel?.checkVisibility() === false;
-      if (event.key === "Escape" && !isCovered) {
+      const isShown = document.querySelector(panel)?.checkVisibility() === true;
+      const isPieceFirst = name === "add" && document.querySelector(".plan-held") !== null;
+      if (event.key === "Escape" && isShown && !isPieceFirst) {
         event.stopPropagation();
         close();
       }

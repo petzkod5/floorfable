@@ -10,6 +10,10 @@ const PLAN: Hint = {
     "Drag yourself or the furniture, drag a dot to turn, hold Alt to snap to a wall, click stairs to change floors",
   withTouch: "Drag to move, tap stairs to change floors",
 };
+const ADDING: Hint = {
+  ...PLAN,
+  withKeys: "Click the plan to place it, hold Shift to place more, turn it with , and . and snap to a wall with Alt",
+};
 const LOOKING: Record<ViewMode, Hint> = {
   plan: PLAN,
   model: { withKeys: "Drag to turn, scroll to zoom", withTouch: "Drag to turn, pinch to zoom" },
@@ -37,10 +41,10 @@ const PAINTING: Record<ViewMode, Hint> = {
 };
 const OUTSIDE = "Pick a floor to paint its walls";
 
-type ViewHintProps = { mode: ViewMode; editor: Editor | null; isOutside: boolean };
+type ViewHintProps = { mode: ViewMode; editor: Editor | null; isOutside: boolean; isAdding: boolean };
 
-export function ViewHint({ mode, editor, isOutside }: ViewHintProps): ReactNode {
-  const { withKeys, withTouch } = hintsFor(editor)[mode];
+export function ViewHint({ mode, editor, isOutside, isAdding }: ViewHintProps): ReactNode {
+  const { withKeys, withTouch } = isAdding ? ADDING : hintsFor(editor)[mode];
   return (
     <p className="hint">
       {isOutside && editor?.isOn === true ? (

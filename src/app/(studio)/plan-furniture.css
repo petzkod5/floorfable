@@ -40,6 +40,10 @@
   --held: var(--refused);
 }
 
+.plan-held [data-away] {
+  visibility: hidden;
+}
+
 .plan-held .plan-piece {
   display: none;
 }
@@ -83,6 +87,14 @@
 
 .plan-board:active :is(.plan-piece[data-piece], .plan-turn) {
   cursor: grabbing;
+}
+
+.plan-board.adding {
+  cursor: grabbing;
+}
+
+.plan-board.adding * {
+  pointer-events: none;
 }
 
 .plan-board > .plan-tools {

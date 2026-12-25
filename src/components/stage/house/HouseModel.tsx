@@ -8,6 +8,7 @@ import type { Level } from "../../../lib/house/level.ts";
 import { wellFaces } from "../../../lib/house/wells.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
+import { ComingFurniture } from "../ComingFurniture.tsx";
 import type { Editing } from "../edit/editing.ts";
 import type { EntryRef } from "../entry.ts";
 import { Furniture } from "../Furniture.tsx";
@@ -120,6 +121,7 @@ function FurnishedStorey({ shared, storey }: FurnishedStoreyProps): ReactNode {
       {models && (
         <group position-y={level.base}>
           <Furniture pieces={pieces} models={models} rise={rise} floor={floor} moves={pieceMoves} />
+          <ComingFurniture models={models} floor={floor} coming={pieceMoves.coming} />
         </group>
       )}
     </>

@@ -14,7 +14,7 @@ export type Hold = {
   drop: () => void;
   putBack: () => void;
 };
-type Holding = Arranging & {
+type Holding = Pick<Arranging, "onArrange"> & {
   piece: ArrangedPiece;
   floor: FloorToArrange;
   grip: Grip;
@@ -41,8 +41,8 @@ export function takeHold({ piece, floor, grip, onHold, onStand, onRest, onArrang
     isGood: () => isGood,
     show: (change, isSnapping = false) => {
       wanted = { ...wanted, ...change };
-      now = isSnapping && grip === "body" ? snapToWall(floor, id, wanted) : wanted;
-      isGood = refusalAt(floor, id, now) === null;
+      now = isSnapping && grip === "body" ? snapToWall(floor, piece, wanted) : wanted;
+      isGood = refusalAt(floor, piece, now) === null;
       onHold(now, isGood ? "good" : "refused");
       if (isGood) {
         onStand(now);

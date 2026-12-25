@@ -77,8 +77,8 @@ const ALSO_CALLED: Partial<Record<FurnitureType, string>> = {
   desk: "chair table",
 };
 
-export function shelfForRoom(kind: RoomKind | null): Shelf {
-  return ROOM_SHELVES.find(({ kinds }) => kind !== null && kinds.includes(kind)) ?? itemAt(ROOM_SHELVES, 0);
+export function shelfForRoom(kind: RoomKind | undefined): Shelf {
+  return ROOM_SHELVES.find(({ kinds }) => kind !== undefined && kinds.includes(kind)) ?? itemAt(ROOM_SHELVES, 0);
 }
 
 export function findFurniture(query: string): FurnitureType[] {
