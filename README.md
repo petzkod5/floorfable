@@ -425,7 +425,9 @@ On a walk at the High quality level, each room is lit by its own windows. Rooms 
 
 ![A living room, a study, a bathroom and a powder room at noon, before and after](docs/indoor-light-before-after.webp)
 
-The light is worked out on your device when you set off, in a few seconds and without holding up the view, and fades in when it's ready. Moving the sun or painting updates it within half a second; new furniture takes as long as setting off. Lamps aren't included. The code is in `src/components/stage/indoor-light`.
+![A kitchen at dusk and a living room at night, before and after lamps lit the rooms](docs/lamps-before-after.webp)
+
+The light is worked out on your device when you set off, in a few seconds and without holding up the view, and fades in when it's ready. Moving the sun or painting updates it within half a second; new furniture takes as long as setting off. From sunset, floor and bedside lamps light the rooms too, with shadows. The code is in `src/components/stage/indoor-light`.
 
 ## Taking a photo
 
@@ -439,7 +441,7 @@ Everything is drawn on your own device and nothing is uploaded. It needs a brows
 
 The view has two quality levels, set under **Quality** in **Settings**:
 
-| | Ambient occlusion | Film-style colour | Reflections in floors, mirrors and dark windows | Glow around bright windows | Distance blur, from above only | Real sky, in sunlight | Sun shadows | Daylight from the windows, on a walk only |
+| | Ambient occlusion | Film-style colour | Reflections in floors, mirrors and dark windows | Glow around the sky and lit lamps | Distance blur, from above only | Real sky, in sunlight | Sun shadows | Light from windows and lamps, on a walk only |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **High** | High | yes | yes | yes | yes | yes | softer with distance | yes |
 | **Low** | Low | yes | no | no | no | no | equally soft everywhere | no |

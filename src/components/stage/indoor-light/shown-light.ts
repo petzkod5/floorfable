@@ -1,8 +1,9 @@
-import { DataUtils } from "three";
+import { Color, DataUtils } from "three";
 
 import { ATLAS_SIZE, SPOTS } from "./chart.ts";
-import type { Chart } from "./chart.ts";
-import { lightAtlas } from "./light-atlas.ts";
+import type { Chart, Triple } from "./chart.ts";
+import type { LampSheet } from "./lamp-sheet.ts";
+import { lampAtlas, lampColor, lightAtlas } from "./light-atlas.ts";
 
 export const FIRST_FADE_SECONDS = 1.2;
 const FADE_SECONDS = 0.3;
@@ -13,12 +14,16 @@ export class ShownLight {
   private before = new Float32Array(NUMBERS);
   private now = new Float32Array(NUMBERS);
   private goal = new Float32Array(NUMBERS);
+  private readonly lampsBefore = new Color(0, 0, 0);
+  private readonly lampsGoal = new Color(0, 0, 0);
   private share = 1;
   private used = 0;
   private seconds = FIRST_FADE_SECONDS;
   private hasShown = false;
 
-  fadeTo(goal: Float32Array<ArrayBuffer>): void {
+  fadeTo(goal: Float32Array<ArrayBuffer>, lamps: Triple): void {
+    this.lampsBefore.copy(lampColor.value);
+    this.lampsGoal.fromArray(lamps);
     this.before = Float32Array.from(this.now);
     this.goal = goal;
     this.share = 0;
@@ -48,6 +53,7 @@ export class ShownLight {
       now[index] = value;
       lightAtlas.numbers[index] = DataUtils.toHalfFloat(value);
     }
+    lampColor.value.lerpColors(this.lampsBefore, this.lampsGoal, share);
     lightAtlas.picture.needsUpdate = true;
     return true;
   }
@@ -58,7 +64,15 @@ export class ShownLight {
     lightAtlas.numbers.fill(0);
     lightAtlas.picture.needsUpdate = true;
     lightAtlas.picture.dispose();
+    lampColor.value.set(0, 0, 0);
+    lampAtlas.picture.dispose();
   }
+}
+
+export function showLampSheet(sheet: LampSheet): void {
+  lampAtlas.numbers.fill(0);
+  lampAtlas.numbers.set(sheet);
+  lampAtlas.picture.needsUpdate = true;
 }
 
 function copyChart(source: Float32Array, from: Chart, target: Float32Array, to: Chart): void {

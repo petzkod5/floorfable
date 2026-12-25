@@ -1,12 +1,14 @@
+import { useLayoutEffect } from "react";
 import type { ReactNode } from "react";
 
-import { daylight } from "../../lib/daylight.ts";
+import { daylight, lampsAt } from "../../lib/daylight.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import { sunAt, sunDirection } from "../../lib/sun.ts";
 import type { SunSettings } from "../../lib/sun.ts";
 import { Ambient } from "./Ambient.tsx";
 import { Backdrop } from "./Backdrop.tsx";
 import type { EntryRef } from "./entry.ts";
+import { lampLight } from "./lamps.ts";
 import type { LiftRef } from "./lift.ts";
 import type { RiseRef } from "./rise.ts";
 import { RoomLight } from "./RoomLight.tsx";
@@ -33,6 +35,9 @@ type SunlightProps = {
 type LightingProps = Omit<SunlightProps, "sun"> & { sun: SunSettings | null };
 
 export function Lighting({ sun, plan, reach, size, walking, entry, rise, lift }: LightingProps): ReactNode {
+  useLayoutEffect(() => {
+    lampLight.value = sun ? lampsAt(sunAt(sun).altitude) : 0;
+  });
   return (
     <RoomLight>
       {sun ? (

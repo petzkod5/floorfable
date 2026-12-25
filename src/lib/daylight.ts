@@ -14,6 +14,8 @@ export type Daylight = {
 const FULL_SUN = 7.5;
 const DUSK_FROM = 1;
 const DARK_FROM = -6;
+const LAMPS_FROM = 3;
+const LAMPS_FULL = -1;
 
 const STAGES: Stage[] = [
   {
@@ -85,6 +87,10 @@ export function daylight(altitude: number): Daylight {
 
 export function darknessOutside(altitude: number): number {
   return clamp((DUSK_FROM - altitude) / (DUSK_FROM - DARK_FROM), 0, 1);
+}
+
+export function lampsAt(altitude: number): number {
+  return clamp((LAMPS_FROM - altitude) / (LAMPS_FROM - LAMPS_FULL), 0, 1);
 }
 
 export function sunStrength(altitude: number): number {
