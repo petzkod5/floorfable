@@ -1,8 +1,10 @@
 import type { Arrangement } from "../../lib/arrangement.ts";
+import { FLOOR_LIMIT, MAX_FLOORS } from "../../lib/fable.ts";
 import { itemAt } from "../../lib/item-at.ts";
+import { AppError } from "../app-error.ts";
 import { readFloor } from "./floor-reading.ts";
 import type { Reader } from "./floor-reading.ts";
-import { joinFloors, rememberFloor, shownFloor, storeysToRead, withFloor } from "./home.ts";
+import { hasRoomForFloor, joinFloors, rememberFloor, shownFloor, storeysToRead, withFloor } from "./home.ts";
 import type { Building, FloorChoice, Home, HomeFloor } from "./home.ts";
 import { useFloorAdder } from "./use-floor-adder.ts";
 import type { FloorAdderOptions } from "./use-floor-adder.ts";
@@ -34,6 +36,7 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
       return;
     }
     void run(async (signal) => {
+      requireFloorRoom(hasRoomForFloor(home, building, choice.storey));
       let next = floor;
       if (!next) {
         const reader = await findReader(building.id, signal);
@@ -51,6 +54,7 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
     const unread = choices.filter(({ floor }) => floor === null);
     const task = unread.length === 1 ? itemAt(unread, 0).name : `${unread.length} floors`;
     void run(async (signal) => {
+      requireFloorRoom(choices.length <= MAX_FLOORS);
       const reader = await findReader(whole.id, signal);
       report({ task: `Reading ${task}`, patience: PATIENCE, pictures: unread.map(({ picture }) => picture) });
       const floors = await Promise.all(choices.map(async (choice) => choice.floor ?? read(choice, reader)));
@@ -75,6 +79,12 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
   }
 
   return { pick, readAll, readAgain };
+}
+
+function requireFloorRoom(hasRoom: boolean): void {
+  if (!hasRoom) {
+    throw new AppError(`${FLOOR_LIMIT} Pick up to ${MAX_FLOORS}, one at a time.`);
+  }
 }
 
 function arrangementOn({ floors }: Home, storey: number): Arrangement | null {

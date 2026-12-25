@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Autosave } from "./autosave.ts";
-import type { Outcome, Save } from "./desk.ts";
+import type { Outcome, Save, Scope } from "./desk.ts";
 
 const LONG_ENOUGH = 60_000;
+
+function differsByDay(before: string, after: string, scope: Scope): boolean {
+  const [homeBefore] = before.split("@");
+  const [homeAfter] = after.split("@");
+  return scope === "settled" ? homeBefore !== homeAfter : before !== after;
+}
 
 function startSaving() {
   const sent: Save<string>[] = [];
@@ -103,5 +109,45 @@ describe("saving by itself", () => {
     expect(autosave.work).toBe("more changes");
     await expect(keepBoth({ kind: "saved", revision: 1 })).resolves.not.toBe("outdated");
     expect(sent.at(-1)).not.toMatchObject({ id: "flat" });
+  });
+
+  it("asks where changes go when a duplicate is refused, instead of saving them in the original", async () => {
+    const { autosave, sent, answer } = startSaving();
+    autosave.openSaved("original", { id: "flat", revision: 3 });
+    await autosave.copy((work) => `${work}, copied`);
+    autosave.change("meant for the duplicate");
+    await answer({ kind: "full" });
+
+    expect(autosave.getState()).toMatchObject({ status: "copy-refused", fableId: "flat", copyStop: "full" });
+    expect(autosave.work).toBe("meant for the duplicate");
+    expect(sent).toHaveLength(1);
+
+    autosave.keepOriginal();
+
+    expect(sent.at(-1)).toMatchObject({ id: "flat", revision: 3, work: "meant for the duplicate" });
+  });
+
+  it("can be finished with, and pauses between saves, while the day keeps playing", async () => {
+    let minutes = 0;
+    const saves: Save<string>[] = [];
+    const send = async (save: Save<string>): Promise<Outcome> => {
+      const { promise, resolve } = Promise.withResolvers<Outcome>();
+      saves.push(save);
+      setTimeout(() => resolve({ kind: "saved", revision: saves.length + 1 }), 40);
+      return promise;
+    };
+    const autosave = new Autosave<string>("sample", { send, differs: differsByDay });
+    autosave.openSaved("home@0", { id: "flat", revision: 1 });
+    const day = setInterval(() => {
+      minutes += 1;
+      autosave.change(`home@${minutes}`);
+    }, 16);
+    await vi.advanceTimersByTimeAsync(100);
+    const finished = autosave.finish();
+    await vi.advanceTimersByTimeAsync(10_000);
+    clearInterval(day);
+
+    expect(saves.length).toBeLessThan(5);
+    await expect(finished).resolves.toBe(true);
   });
 });

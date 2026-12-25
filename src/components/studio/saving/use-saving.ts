@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { createSampleHome } from "../home.ts";
 import { Autosave } from "./autosave.ts";
@@ -11,7 +11,7 @@ export type Question = { title: string; answer: (leaving: Leaving) => void };
 export type Saving = {
   autosave: Autosave<Work>;
   question: Question | null;
-  leave: (signal?: AbortSignal) => Promise<Leaving>;
+  leave: (job?: AbortSignal) => Promise<Leaving>;
 };
 
 const FIRST_VIEW: Work["view"] = { units: "ft", sun: { on: false, settings: null } };
@@ -22,25 +22,34 @@ export function useSaving(ownerId: string): Saving {
 
   useEffect(() => saveWhenItMatters(autosave), [autosave]);
 
-  async function ask(signal?: AbortSignal): Promise<Leaving> {
+  const latest = useRef<AbortController | null>(null);
+
+  async function ask(signal: AbortSignal): Promise<Leaving> {
     const { promise, resolve: answer } = Promise.withResolvers<Leaving>();
     const stopWatching = autosave.subscribe(() => {
       if (autosave.isSettled) {
         answer("saved");
       }
     });
-    signal?.addEventListener("abort", () => answer("stay"), { once: true });
-    setSaving({ autosave, question: { title: titleOf(autosave.work.home), answer } });
+    signal.addEventListener("abort", () => answer("stay"), { once: true });
+    const question = { title: titleOf(autosave.work.home), answer };
+    setSaving({ autosave, question });
     const leaving = await promise;
     stopWatching();
-    setSaving({ autosave, question: null });
+    setSaving((now) => (now.question === question ? { autosave, question: null } : now));
     return leaving;
   }
 
-  async function leave(signal?: AbortSignal): Promise<Leaving> {
+  async function leave(job?: AbortSignal): Promise<Leaving> {
+    latest.current?.abort();
+    const replaced = new AbortController();
+    latest.current = replaced;
     const isSaved = await autosave.finish();
-    signal?.throwIfAborted();
-    return isSaved ? "saved" : ask(signal);
+    job?.throwIfAborted();
+    if (replaced.signal.aborted) {
+      return "stay";
+    }
+    return isSaved ? "saved" : ask(job ? AbortSignal.any([job, replaced.signal]) : replaced.signal);
   }
 
   return { ...saving, leave };

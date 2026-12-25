@@ -17,6 +17,8 @@ export const MAX_FLOOR_NAME = 200;
 
 export const NO_ROOM = `You have ${MAX_FABLES} Fables, which is the most there's room for. Delete one first.`;
 
+export const FLOOR_LIMIT = `A Fable has room for ${MAX_FLOORS} floors.`;
+
 const OLD_PAGE = "This page is from an older version of Floorfable. Reload it to go on.";
 
 const sunSettingsSchema = z.object({
@@ -89,7 +91,7 @@ export const fableHouseSchema = floorLabelSchema.extend({
         height: z.number().positive(),
       }),
     )
-    .max(MAX_FLOORS - 1, `A Fable has room for ${MAX_FLOORS} floors.`),
+    .max(MAX_FLOORS - 1, FLOOR_LIMIT),
 });
 
 const fableSummarySchema = z.object({ id: z.string(), title: z.string(), updatedAt: z.number() });

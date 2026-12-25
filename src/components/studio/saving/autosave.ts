@@ -118,6 +118,11 @@ export class Autosave<Work> {
     this.#sitDown(copy);
   }
 
+  keepOriginal(): void {
+    this.#desk.copyStop = null;
+    this.resume("copy-refused");
+  }
+
   startAgain(): void {
     this.#sitDown(newDesk({ now: this.#desk.now, kept: null }));
   }
@@ -212,7 +217,10 @@ export class Autosave<Work> {
       const { kind, why = null } = outcome;
       const { copiedFrom } = desk;
       revise(desk, { why, save: null, failures: 0, copiedFrom: null });
-      revise(desk, copiedFrom ? { ...copiedFrom, copyStop: kind } : { stop: kind });
+      revise(
+        desk,
+        copiedFrom ? { ...copiedFrom, stop: copiedFrom.stop ?? "copy-refused", copyStop: kind } : { stop: kind },
+      );
     }
   }
 
@@ -224,7 +232,7 @@ export class Autosave<Work> {
       this.#onCopied?.(save.work);
     }
     desk.isNewCopy ||= isCopy;
-    this.#isInHurry &&= this.isUnsaved;
+    this.#isInHurry &&= !this.isSettled;
   }
 
   #answerWaiting(): void {

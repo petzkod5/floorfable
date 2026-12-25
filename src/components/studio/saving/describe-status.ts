@@ -5,12 +5,14 @@ const WORDS = new Map<SaveStatus, string>([
   ["saving", "Saving"],
   ["saved", "Saved"],
   ["retrying", "Not saved, trying again"],
+  ["copy-refused", "Saving waits for your choice"],
 ]);
+const FINE = new Set<SaveStatus>(["unkept", "saving", "saved"]);
 
 export function describeStatus(status: SaveStatus): string {
   return WORDS.get(status) ?? "Not saved";
 }
 
 export function isFailing(status: SaveStatus): boolean {
-  return status === "retrying" || !WORDS.has(status);
+  return !FINE.has(status);
 }

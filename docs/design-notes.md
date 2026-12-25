@@ -207,9 +207,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 | You close the tab | The browser asks, and the save starts meanwhile |
 | You open another Fable, or a new plan is ready | Your changes are saved first. If they can't be, you're asked. If you stay, a plan that was read is offered again |
 | You sign out | The same |
+| You leave in a second way while a question is open | The first question ends as if you had stayed |
 | The other Fable can't be opened after all | The home stays, and so do its changes |
 | You delete the Fable on show | A running save ends first, and no other starts. If deleting fails, saving goes on |
-| You duplicate it | It's saved first. If the duplicate is refused, you're back in the first one |
+| You duplicate it | It's saved first. If the duplicate is refused, you're back in the original, and saving waits until you choose where your changes since then go |
 | The session ends | Saving stops. It goes on once the same person is back |
 | Someone else signs in | Saving stays stopped, because each request names its owner |
 | The reply is lost | The same save is sent again, and the server recognizes it |
@@ -225,11 +226,13 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Changes are found by comparing references.** Every edit makes new objects and shares the rest, so this costs nothing, also while the day plays.
 - **Edits reach the saving code at once,** not after React has rendered (`use-home-history.ts`). A home could otherwise be replaced between a change and the render that shows it.
 - **Constant changes are saved every five seconds.** Otherwise painting without a pause would never be saved.
-- **While the day plays, the time isn't waited for** when you leave a home, because it would never stop changing.
+- **While the day plays, the time isn't waited for** when you leave a home, because it would never stop changing. For the same reason a new time alone never makes the next save hurry.
+- **An uploaded picture is copied when it's opened** (`document.ts`). A `File` only points at the disk. If it's moved or edited later, it can't be read any more, and a save that needs it would fail for good.
 - **Only a small save outlives its tab.** Browsers allow 64 KB for that, so the question before closing is what protects your work.
 - **A refusal has a reason the code can read** (`reason` in `src/lib/api-replies.ts`). An old revision, 50 Fables and a deleted one need different answers, and the text may change.
 - **At 50 Fables a saved reading is refused too,** though it costs nothing. The home it makes would have no place, and one rule is easier to understand than two.
 - **A reading names the Fable it's for.** The server checks that it exists and belongs to the reader. Otherwise the limit applies.
+- **An older version of the app doesn't raise the revision.** After going back to one, and again when the newer one returns, pages that stayed open can't tell that a Fable changed. They have to be reloaded.
 - **Deleting has no revision.** You're asked first, and it's meant to win over whatever else was changed.
 
 ## Choosing what to paint

@@ -18,7 +18,7 @@ export function AccountRow({ user, saving, onSignOut }: AccountRowProps): ReactN
     }
     const failure = await attempt(async () => authClient.signOut());
     if (!failure) {
-      if (leaving === "left") {
+      if (leaving === "left" || saving.autosave.isSettled) {
         saving.autosave.letGo();
       }
       globalThis.location.replace("/login");

@@ -1,4 +1,5 @@
 import type { Arrangement } from "../../lib/arrangement.ts";
+import { MAX_FLOORS } from "../../lib/fable.ts";
 import { buildHouse, changeRoofs } from "../../lib/house/house.ts";
 import type { House } from "../../lib/house/house.ts";
 import { USUAL_ROOF } from "../../lib/house/roof-plan.ts";
@@ -115,6 +116,11 @@ export function groundFloor({ house }: Home): number {
 
 export function shownFloor(home: Home): HomeFloor {
   return itemAt(home.floors, home.shown ?? groundFloor(home));
+}
+
+export function hasRoomForFloor(home: Home, building: Building, storey: number): boolean {
+  const floors = home.id === building.id ? home.floors : [];
+  return floors.length < MAX_FLOORS || floors.some((floor) => floor.storey === storey);
 }
 
 export function storeysToRead(building: Building, home: Home): FloorChoice[] {

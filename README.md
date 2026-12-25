@@ -175,6 +175,8 @@ There's no save button. A floor plan becomes a Fable as soon as it's read, and t
 
 You can keep 50. At 50, a new floor plan is refused before anything is sent to Claude, even if it was read before, because there'd be no place to keep it. Reading a floor of a Fable you already have still works.
 
+A Fable has room for 8 floors. If a document has more, pick up to 8 of them, one at a time.
+
 The furniture is kept as an arrangement (`src/lib/arrangement.ts`): up to 500 pieces, each with its place, its angle and who put it there. A Fable whose furniture nobody has changed keeps none, and the usual rules furnish it each time it opens. The 3D model isn't stored either; it is built again from the plan. Nothing in the app changes the furniture yet.
 
 Everything is kept in one SQLite file, `.data/floorfable.db`, which is created on first use. Set `FLOORFABLE_DATA_DIR` to keep it somewhere else. Back that file up, because it is the only copy; deleting it deletes every account and Fable. If you ran an earlier version of accounts, delete `.data/` once before starting this one.

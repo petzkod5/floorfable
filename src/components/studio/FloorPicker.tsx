@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-import { storeysToRead } from "./home.ts";
+import { FLOOR_LIMIT, MAX_FLOORS } from "../../lib/fable.ts";
+import { hasRoomForFloor, storeysToRead } from "./home.ts";
 import type { Building, FloorChoice, Home } from "./home.ts";
 import type { Progress } from "./use-latest-job.ts";
 
@@ -20,7 +21,7 @@ export function FloorPicker({ building, home, progress, onPick, onReadAll }: Flo
   const isJoined = home.id === building.id && home.floors.length === storeys.length;
   return (
     <>
-      {storeys.length > 1 && !isJoined && (
+      {storeys.length > 1 && storeys.length <= MAX_FLOORS && !isJoined && (
         <button
           type="button"
           className="primary whole-home"
@@ -37,12 +38,14 @@ export function FloorPicker({ building, home, progress, onPick, onReadAll }: Flo
             <button
               type="button"
               aria-pressed={isOnShow(choice, home)}
-              disabled={progress !== null}
+              disabled={progress !== null || !hasRoomForFloor(home, building, choice.storey)}
               onClick={() => onPick(choice)}
             >
               <img src={choice.src} alt="" />
               <strong>{choice.name}</strong>
-              <span>{describeStatus(choice, home, progress)}</span>
+              <span>
+                {hasRoomForFloor(home, building, choice.storey) ? describeStatus(choice, home, progress) : "No room"}
+              </span>
             </button>
           </li>
         ))}
@@ -53,6 +56,9 @@ export function FloorPicker({ building, home, progress, onPick, onReadAll }: Flo
 }
 
 function describeChoice(storeys: number, unread: number): string {
+  if (storeys > MAX_FLOORS) {
+    return `${FLOOR_LIMIT} This document has ${storeys}, so pick up to ${MAX_FLOORS}, one at a time. Each new one costs about ${CENTS_PER_FLOOR} cents to read.`;
+  }
   if (unread === 0) {
     return "Pick a floor to see it.";
   }

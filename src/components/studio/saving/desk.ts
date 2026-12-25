@@ -10,7 +10,7 @@ export type Save<Work> = {
   work: Work;
 };
 export type Scope = "home" | "settled" | "all";
-export type Stop = Refusal | "signed-out" | "refused";
+export type Stop = Refusal | "signed-out" | "refused" | "copy-refused";
 export type Outcome = { kind: "saved"; revision: number } | { kind: "unsure" } | { kind: Stop; why?: string };
 export type SaveStatus = "unkept" | "saving" | "saved" | "retrying" | Stop;
 export type SaveState = {

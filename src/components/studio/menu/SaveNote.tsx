@@ -20,6 +20,9 @@ export function SaveNote({ autosave, onLoadNewer, onSeeFables }: SaveNoteProps):
   if (status === "outdated") {
     return <OutdatedNote autosave={autosave} onLoadNewer={onLoadNewer} onSeeFables={onSeeFables} />;
   }
+  if (status === "copy-refused") {
+    return <CopyRefusedNote autosave={autosave} onSeeFables={onSeeFables} />;
+  }
   if (status === "gone") {
     return (
       <div className="note problem choices">
@@ -64,7 +67,7 @@ function OutdatedNote({ autosave, onLoadNewer, onSeeFables }: SaveNoteProps): Re
       <p role="alert">
         This Fable was changed in another tab or on another device.
         <small>What you see here isn&apos;t saved any more. Which one do you want to go on with?</small>
-        {copyStop && <small>{copyStop === "full" ? NO_ROOM : why}</small>}
+        {copyStop && <small>The duplicate couldn&apos;t be made. {copyStop === "full" ? NO_ROOM : why}</small>}
       </p>
       {fableId !== null && (
         <button type="button" onClick={() => onLoadNewer(fableId)}>
@@ -78,6 +81,30 @@ function OutdatedNote({ autosave, onLoadNewer, onSeeFables }: SaveNoteProps): Re
         }}
       >
         Keep this one as a duplicate
+      </button>
+      {copyStop === "full" && <SeeFables onClick={onSeeFables} />}
+    </div>
+  );
+}
+
+function CopyRefusedNote({ autosave, onSeeFables }: Omit<SaveNoteProps, "onLoadNewer">): ReactNode {
+  const { why, copyStop } = useSaveState(autosave, (state) => state);
+  return (
+    <div className="note problem choices">
+      <p role="alert">
+        The duplicate couldn&apos;t be made. {copyStop === "full" ? NO_ROOM : why}
+        <small>You&apos;re still in the original. Changes since then wait until you choose where they go.</small>
+      </p>
+      <button type="button" onClick={() => autosave.keepOriginal()}>
+        Go on in the original
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          void autosave.copy(asCopy);
+        }}
+      >
+        Try the duplicate again
       </button>
       {copyStop === "full" && <SeeFables onClick={onSeeFables} />}
     </div>
