@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { itemAt } from "../../lib/item-at.ts";
+import type { FurnitureEdit } from "../../lib/plan/furniture/arrange.ts";
 import { addCoat } from "../../lib/plan/paint/coats.ts";
 import { editHome, openHome, picturesIn, redoStep, undoStep } from "./home-history.ts";
 import type { HomeEdit } from "./home-history.ts";
-import { createSampleHome, withFloor } from "./home.ts";
+import { createSampleHome, withFloor, withFurniture } from "./home.ts";
 import type { Home, HomeFloor } from "./home.ts";
 
 const at = { x: 1, z: 2, part: "wall" } as const;
@@ -17,6 +18,27 @@ function paint(storey: number): HomeEdit {
 function readAgain(floor: HomeFloor): HomeEdit {
   return { words: "read the plan again", storey: floor.storey, apply: (now) => withFloor(now, floor) };
 }
+
+function rearrangeUpstairs(edit: FurnitureEdit): HomeEdit {
+  return { words: "changed the furniture", storey: 1, apply: (now) => withFurniture(now, 1, edit) };
+}
+
+describe("undoing changes to the furniture", () => {
+  it("goes back and forth, puts it all back in one step, and leaves the other floors as they are", () => {
+    const start = openHome(createSampleHome());
+    const { floors, house } = start.home;
+    const changed = editHome(start, rearrangeUpstairs({ kind: "remove", id: "plant-6" }));
+    const back = editHome(changed, rearrangeUpstairs({ kind: "put-back" }));
+
+    expect(changed.home.floors.filter((floor, index) => floor !== floors[index])).toHaveLength(1);
+    expect(changed.home.house.levels.filter((level, index) => level !== house.levels[index])).toHaveLength(1);
+    expect(undoStep(changed).home).toStrictEqual(start.home);
+    expect(redoStep(undoStep(changed)).home).toStrictEqual(changed.home);
+    expect(back.home).toStrictEqual(start.home);
+    expect(undoStep(back).home).toStrictEqual(changed.home);
+    expect(editHome(back, rearrangeUpstairs({ kind: "put-back" })).past).toHaveLength(2);
+  });
+});
 
 describe("undoing a new reading", () => {
   it("puts back all that a new reading replaced, also when it finishes after an undo", () => {

@@ -1,13 +1,17 @@
-import { BufferGeometry, Mesh } from "three";
+import { BufferAttribute, BufferGeometry, Mesh } from "three";
 import type { Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
+import { itemAt } from "../../lib/item-at.ts";
 import { FURNITURE_TYPES } from "../../lib/plan/furniture/catalog.ts";
 import type { FurnitureType, ShownPiece } from "../../lib/plan/furniture/catalog.ts";
-import { productBlock } from "./product-block.ts";
+import type { PieceMove } from "./piece-moves.ts";
+import { CORNERS_OF_BLOCK, productBlock } from "./product-block.ts";
 
 export type FurnitureModels = Map<FurnitureType, BufferGeometry>;
+type Furnishing = { pieces: ShownPiece[]; models: FurnitureModels };
+type ShapePart = ReturnType<BufferGeometry["getAttribute"]>;
 
 export async function readModels(gltf: string): Promise<FurnitureModels> {
   const { scene } = await new GLTFLoader().parseAsync(gltf, "");
@@ -30,14 +34,46 @@ export function furnitureShape(pieces: ShownPiece[], models: FurnitureModels): B
   if (pieces.length === 0) {
     return new BufferGeometry();
   }
-  const placed = pieces.map((piece) =>
-    shapeOf(piece, models).rotateY(piece.angle).translate(piece.at.x, 0, piece.at.z),
-  );
+  const placed = pieces.map((piece) => placedShape(piece, models));
   const merged = mergeGeometries(placed);
   for (const shape of placed) {
     shape.dispose();
   }
   return merged;
+}
+
+export function movePiece(
+  shape: BufferGeometry,
+  { pieces, models }: Furnishing,
+  { index, at, angle }: PieceMove,
+): void {
+  const before = pieces.slice(0, index).reduce((sum, piece) => sum + cornersIn(piece, models), 0);
+  const moved = placedShape({ ...itemAt(pieces, index), at, angle }, models);
+  for (const name of ["position", "normal"]) {
+    copyInto(shape.getAttribute(name), moved.getAttribute(name), before);
+  }
+  moved.computeBoundingSphere();
+  if (moved.boundingSphere) {
+    shape.boundingSphere?.union(moved.boundingSphere);
+  }
+  moved.dispose();
+}
+
+function copyInto(whole: ShapePart, part: ShapePart, before: number): void {
+  if (whole instanceof BufferAttribute) {
+    const start = before * whole.itemSize;
+    whole.array.set(part.array, start);
+    whole.addUpdateRange(start, part.array.length);
+    whole.needsUpdate = true;
+  }
+}
+
+function cornersIn(piece: ShownPiece, models: FurnitureModels): number {
+  return piece.type === "product" ? CORNERS_OF_BLOCK : modelOf(piece.type, models).getAttribute("position").count;
+}
+
+function placedShape(piece: ShownPiece, models: FurnitureModels): BufferGeometry {
+  return shapeOf(piece, models).rotateY(piece.angle).translate(piece.at.x, 0, piece.at.z);
 }
 
 function shapeOf(piece: ShownPiece, models: FurnitureModels): BufferGeometry {

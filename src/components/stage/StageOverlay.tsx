@@ -4,6 +4,7 @@ import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { Destination } from "./destination.ts";
 import { ActionPicker } from "./edit/ActionPicker.tsx";
+import type { Arranging } from "./plan/arranging.ts";
 import { PlanBoard } from "./plan/PlanBoard.tsx";
 import { RoomLabels } from "./RoomLabels.tsx";
 import type { SceneProps } from "./scene-props.ts";
@@ -16,20 +17,21 @@ type StageOverlayProps = {
   mode: ViewMode;
   units: Units;
   floor: number | null;
+  arranging: Arranging | null;
   onChangeFloor: (floor: number) => void;
   onGoToRoom: ((destination: Destination) => void) | undefined;
 };
-type PlanOverlayProps = Pick<StageOverlayProps, "scene" | "view" | "units" | "onChangeFloor">;
+type PlanOverlayProps = Pick<StageOverlayProps, "scene" | "view" | "units" | "arranging" | "onChangeFloor">;
 
 const UNFURNISHED: ShownPiece[][] = [];
 
 export function StageOverlay(props: StageOverlayProps): ReactNode {
-  const { scene, view, mode, units, floor, onChangeFloor, onGoToRoom } = props;
+  const { scene, view, mode, units, floor, arranging, onChangeFloor, onGoToRoom } = props;
   const { shown, held, entry, labels, coats, editing } = scene;
   const pickRoom =
     editing || floor === null || !onGoToRoom ? null : (room: number): void => onGoToRoom({ floor, room });
   if (mode === "plan") {
-    return <PlanOverlay scene={scene} view={view} units={units} onChangeFloor={onChangeFloor} />;
+    return <PlanOverlay scene={scene} view={view} units={units} arranging={arranging} onChangeFloor={onChangeFloor} />;
   }
   const isWalk = mode === "walk";
   return (
@@ -41,8 +43,8 @@ export function StageOverlay(props: StageOverlayProps): ReactNode {
   );
 }
 
-function PlanOverlay({ scene, view, units, onChangeFloor }: PlanOverlayProps): ReactNode {
-  const { house, shown, furniture, coats, poses } = scene;
+function PlanOverlay({ scene, view, units, arranging, onChangeFloor }: PlanOverlayProps): ReactNode {
+  const { house, shown, furniture, pieceMoves, coats, poses } = scene;
   return (
     shown &&
     poses && (
@@ -54,6 +56,8 @@ function PlanOverlay({ scene, view, units, onChangeFloor }: PlanOverlayProps): R
         units={units}
         poses={poses}
         view={view}
+        pieceMoves={pieceMoves}
+        arranging={furniture.models ? arranging : null}
         onChangeFloor={onChangeFloor}
       />
     )

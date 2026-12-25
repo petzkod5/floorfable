@@ -9,11 +9,8 @@ import { paintSurfaceOnce } from "./surface-painter/paint-surface-once.ts";
 
 export const STEPS: RoomKind = "hallway";
 
-export function useSurfaces({ levels }: House): SurfaceMaterials {
-  const surfaces = useMemo(() => {
-    const kinds = levels.flatMap(({ plan }) => plan.rooms.map(({ kind }) => kind));
-    return makeSurfaceMaterials([STEPS, ...kinds], true);
-  }, [levels]);
+export function useSurfaces({ roomKinds }: House): SurfaceMaterials {
+  const surfaces = useMemo(() => makeSurfaceMaterials([STEPS, ...roomKinds], true), [roomKinds]);
   useEffect(() => {
     const stop = surfaces.paint(paintSurfaceOnce, invalidate);
     return () => {

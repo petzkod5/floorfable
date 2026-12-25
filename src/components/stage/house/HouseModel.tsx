@@ -11,6 +11,7 @@ import type { Coat } from "../../../lib/plan/paint/coats.ts";
 import type { Editing } from "../edit/editing.ts";
 import type { EntryRef } from "../entry.ts";
 import { Furniture } from "../Furniture.tsx";
+import type { PieceMoves } from "../piece-moves.ts";
 import { redrawShadows } from "../redraw-shadows.ts";
 import type { RiseRef } from "../rise.ts";
 import type { SurfaceMaterials } from "../surface-materials.ts";
@@ -25,6 +26,7 @@ type HouseModelProps = {
   house: House;
   surfaces: SurfaceMaterials;
   furniture: FurnitureState;
+  pieceMoves: PieceMoves;
   walking: boolean;
   entry: EntryRef;
   rise: RiseRef;
@@ -35,8 +37,10 @@ type HouseModelProps = {
 
 type FurnishedStoreyProps = {
   shared: Omit<HouseModelProps, "furniture"> & { models: FurnitureState["models"] };
-  storey: { level: Level; above: Level | undefined; pieces: ShownPiece[] };
+  storey: { floor: number; level: Level; above: Level | undefined; pieces: ShownPiece[] };
 };
+
+const UNFURNISHED: ShownPiece[] = [];
 
 export const HouseModel = memo<HouseModelProps>(HouseModelView);
 
@@ -57,9 +61,10 @@ function HouseModelView({ furniture, ...shell }: HouseModelProps): ReactNode {
 
   const storeys = house.levels.map((level, index) => ({
     key: `${level.storey} ${level.name}`,
+    floor: index,
     level,
     above: house.levels[index + 1],
-    pieces: furniture.pieces[index] ?? [],
+    pieces: furniture.pieces[index] ?? UNFURNISHED,
   }));
   const shared = { ...shell, models: furniture.models };
 
@@ -97,8 +102,8 @@ function HouseModelView({ furniture, ...shell }: HouseModelProps): ReactNode {
 }
 
 function FurnishedStorey({ shared, storey }: FurnishedStoreyProps): ReactNode {
-  const { house, surfaces, models, walking, entry, rise, coats, editing, paintable } = shared;
-  const { level, above, pieces } = storey;
+  const { house, surfaces, models, pieceMoves, walking, entry, rise, coats, editing, paintable } = shared;
+  const { floor, level, above, pieces } = storey;
   return (
     <>
       <Storey
@@ -114,7 +119,7 @@ function FurnishedStorey({ shared, storey }: FurnishedStoreyProps): ReactNode {
       <StairFlights house={house} level={level} surfaces={surfaces} />
       {models && (
         <group position-y={level.base}>
-          <Furniture pieces={pieces} models={models} rise={rise} />
+          <Furniture pieces={pieces} models={models} rise={rise} floor={floor} moves={pieceMoves} />
         </group>
       )}
     </>

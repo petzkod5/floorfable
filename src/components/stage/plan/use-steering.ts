@@ -10,8 +10,10 @@ import { walk } from "../../../lib/house/walk-house.ts";
 import type { Grounds } from "../../../lib/house/walk-house.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { PoseStore } from "../pose-store.ts";
+import type { PieceDrag } from "./drag-piece.ts";
 import { spotUnder } from "./plan-scale.ts";
 import type { PlanScale } from "./plan-scale.ts";
+import type { Hand } from "./use-hand.ts";
 
 type Steering = {
   poses: PoseStore;
@@ -20,21 +22,31 @@ type Steering = {
   grounds: Grounds;
   climbs: Climb[];
   scale: PlanScale;
+  hand: Hand;
   onChangeFloor: (floor: number) => void;
 };
-type Drag = { onMove: (steering: Steering, goal: Spot) => void };
-type Press = { x: number; y: number; onTap: () => void; startDrag: () => Drag };
+type Drag = {
+  onMove: (steering: Steering, goal: Spot, event: PointerEvent) => void;
+  onEnd?: (isDropped: boolean) => void;
+};
+type Reach = { onTap?: (now: Steering) => void; startDrag: (now: Steering) => Drag | null };
+type Press = Reach & { x: number; y: number };
 type Held = { pointer: number; press: Press | null; drag: Drag | null };
 
 const LONGEST_TAP = 5;
 const LOOKING_UP = 0;
+const PARTS = "[data-grab], [data-climb], [data-piece]";
 
 export function useSteering(board: RefObject<HTMLElement | null>, steering: Steering): void {
   const held = useRef<Held | null>(null);
 
   const press = useEffectEvent((event: PointerEvent) => {
     const { current } = board;
-    if (!current || held.current || !isPlainPress(event) || event.target === current) {
+    if (!current || held.current || !isPlainPress(event) || isOnTools(event)) {
+      return;
+    }
+    if (event.target === current) {
+      steering.hand.letGo();
       return;
     }
     current.setPointerCapture(event.pointerId);
@@ -50,21 +62,24 @@ export function useSteering(board: RefObject<HTMLElement | null>, steering: Stee
     if (event.buttons === 0) {
       held.current = null;
       current.releasePointerCapture(event.pointerId);
+      now.drag?.onEnd?.(false);
       return;
     }
     if (now.press && Math.hypot(event.clientX - now.press.x, event.clientY - now.press.y) > LONGEST_TAP) {
-      now.drag = now.press.startDrag();
+      now.drag = now.press.startDrag(steering);
       now.press = null;
     }
-    now.drag?.onMove(steering, spotUnder(current, steering.scale, event));
+    now.drag?.onMove(steering, spotUnder(current, steering.scale, event), event);
   });
   const letGo = useEffectEvent((event: PointerEvent) => {
     if (held.current?.pointer === event.pointerId) {
-      const { press: tapped } = held.current;
+      const { press: tapped, drag } = held.current;
+      const isDropped = event.type === "pointerup";
       held.current = null;
-      if (event.type === "pointerup") {
-        tapped?.onTap();
+      if (isDropped) {
+        tapped?.onTap?.(steering);
       }
+      drag?.onEnd?.(isDropped);
     }
   });
 
@@ -84,18 +99,54 @@ function isPlainPress({ button, ctrlKey }: PointerEvent): boolean {
   return button === 0 && !ctrlKey;
 }
 
-function grab(steering: Steering, spot: Spot, { target, clientX: x, clientY: y }: PointerEvent): Omit<Held, "pointer"> {
-  const part = target instanceof Element ? target.closest<HTMLElement | SVGElement>("[data-grab], [data-climb]") : null;
-  const { grab: handle, climb: index } = part?.dataset ?? {};
+function isOnTools({ target }: PointerEvent): boolean {
+  return target instanceof Element && target.closest(".plan-tools") !== null;
+}
+
+function grab(steering: Steering, spot: Spot, event: PointerEvent): Omit<Held, "pointer"> {
+  const { clientX: x, clientY: y } = event;
+  const { grab: handle, climb: index } = partUnder(event);
+  const furniture = reachForFurniture(steering, spot, event);
+  if (furniture) {
+    return { press: { x, y, ...furniture }, drag: null };
+  }
   const climb = steering.climbs[Number(index)];
   if (climb) {
-    const press = { x, y, onTap: () => takeStairs(steering, climb), startDrag: () => standOn(steering, spot) };
+    const press = { x, y, onTap: () => takeStairs(steering, climb), startDrag: (now: Steering) => standOn(now, spot) };
     return { press, drag: null };
   }
   if (handle === "turn") {
     return { press: null, drag: turnFrom(steering, spot) };
   }
   return { press: null, drag: handle === "person" ? walkFrom(steering, spot) : standOn(steering, spot) };
+}
+
+function partUnder({ target }: PointerEvent): DOMStringMap {
+  const part = target instanceof Element ? target.closest<HTMLElement | SVGElement>(PARTS) : null;
+  return part?.dataset ?? {};
+}
+
+function reachForFurniture(steering: Steering, spot: Spot, event: PointerEvent): Reach | null {
+  const { piece, reachFor } = steering.hand;
+  const part = partUnder(event);
+  const grasp = event.pointerType === "touch" ? null : reachFor(part);
+  if (grasp) {
+    return { startDrag: ({ hand }) => carry(hand.drag(grasp, spot)) };
+  }
+  const isFloor = part["grab"] === undefined && part["climb"] === undefined;
+  return piece && isFloor
+    ? {
+        onTap: ({ hand }) => hand.letGo(),
+        startDrag: (now) => {
+          now.hand.letGo();
+          return standOn(now, spot);
+        },
+      }
+    : null;
+}
+
+function carry(drag: PieceDrag | null): Drag | null {
+  return drag && { onMove: (_, goal, { altKey }) => drag.onMove(goal, altKey), onEnd: drag.onEnd };
 }
 
 function standOn(steering: Steering, spot: Spot): Drag {

@@ -2,6 +2,7 @@ import { itemAt } from "../item-at.ts";
 import { boundsOf } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
 import { findRoof } from "../plan/roof.ts";
+import type { RoomKind } from "../plan/schema.ts";
 import { findShift } from "./align.ts";
 import { clearWays } from "./clear-ways.ts";
 import { findStairs } from "./find-stairs.ts";
@@ -25,6 +26,7 @@ export type House = Size & {
   wells: Well[];
   roofs: RoofFaces;
   warnings: string[];
+  roomKinds: RoomKind[];
 };
 
 export function buildHouse(storeys: StoreyPlan[], roofPlan: RoofPlan | null = null): House {
@@ -48,12 +50,21 @@ export function buildHouse(storeys: StoreyPlan[], roofPlan: RoofPlan | null = nu
     roofs,
     ...measure(levels, roofs),
     warnings: describeGaps(levels, stairs),
+    roomKinds: levels.flatMap(({ plan }) => plan.rooms.map(({ kind }) => kind)),
   };
 }
 
 export function changeRoofs(house: House, roofPlan: RoofPlan | null): House {
   const roofs = findRoofs(house.levels, roofPlan);
   return { ...house, roofs, ...measure(house.levels, roofs) };
+}
+
+export function rearrange(house: House, storeys: Pick<StoreyPlan, "arrangement">[]): House {
+  const levels = house.levels.map((level, index) => {
+    const { arrangement = null } = itemAt(storeys, index);
+    return level.arrangement === arrangement ? level : { ...level, arrangement };
+  });
+  return { ...house, levels, ground: itemAt(levels, house.levels.indexOf(house.ground)) };
 }
 
 function stack(storeys: StoreyPlan[]): Level[] {

@@ -1,0 +1,81 @@
+import type { Arrangement } from "../arrangement.ts";
+import { cornersOf, outlineOf, wallBox } from "../plan/box.ts";
+import type { Box } from "../plan/box.ts";
+import type { FloorToArrange } from "../plan/furniture/arrange.ts";
+import type { Piece } from "../plan/furniture/catalog.ts";
+import { patchOf } from "../plan/furniture/footing.ts";
+import type { Footing } from "../plan/furniture/footing.ts";
+import type { Spot } from "../plan/geometry.ts";
+import type { Plan } from "../plan/model.ts";
+import { away } from "../plan/path.ts";
+import { wallPieces } from "../plan/walls.ts";
+import { furnishByRules } from "./furnish-house.ts";
+import type { House } from "./house.ts";
+import { isOpenBelow } from "./level.ts";
+import type { Level } from "./level.ts";
+import { cornersOfSlab, outlinesOf } from "./shell.ts";
+import { stairOpening } from "./stairs.ts";
+
+const BESIDE_WALLS = 0.1;
+const OUT_OF_DOORS = 1;
+const SEAM = 0.1;
+
+export function floorToArrange(house: House, level: Level): FloorToArrange {
+  const { shift, arrangement: saved = null } = level;
+  return {
+    footing: footingOn(house, level),
+    shift,
+    saved,
+    onShow: saved ?? arrangementOf(furnishByRules(house, level), shift),
+  };
+}
+
+function arrangementOf(pieces: Piece[], shift: Spot): Arrangement {
+  return {
+    version: 1,
+    pieces: pieces.map(({ type, at, angle }, index) => ({
+      id: `${type}-${index + 1}`,
+      kind: "simple",
+      type,
+      at: away(at, shift, -1),
+      angle,
+      placedBy: "rules",
+    })),
+  };
+}
+
+function footingOn({ stairs }: House, level: Level): Footing {
+  const { base, placed, holes } = level;
+  const leadingUp = stairs.filter(({ bottom }) => bottom === base);
+  const leadingDown = stairs.filter(({ top }) => top === base);
+  const closed = leadingDown.filter(({ isOpen }) => !isOpen);
+  return {
+    walls: placed.walls.flatMap((wall) =>
+      wallPieces(wall)
+        .filter(({ bottom }) => bottom === 0)
+        .map((piece) => wallBox(wall, piece)),
+    ),
+    stairs: [...leadingUp, ...closed].flatMap(({ ramps }) => ramps.map(({ box }) => box)),
+    stairOpenings: leadingDown.filter(({ isOpen }) => isOpen).flatMap((stair) => stairOpening(stair)),
+    floors: floorsOn(level).map((corners) => patchOf(corners)),
+    fringes: fringesOf(placed).map((box) => patchOf(cornersOf(box))),
+    holes: outlinesOf(holes).map((corners) => patchOf(corners)),
+    voids: placed.rooms.filter((room) => isOpenBelow(room)).map(({ corners }) => patchOf(corners)),
+  };
+}
+
+function floorsOn({ placed: { rooms, walls }, cover }: Level): Spot[][] {
+  const seams = rooms.flatMap(({ corners }) => outlineOf(corners).edges.map((edge) => ({ ...edge, depth: SEAM })));
+  return [
+    ...cover.map((slab) => cornersOfSlab(slab)),
+    ...rooms.map(({ corners }) => corners),
+    ...[...seams, ...walls.map((wall) => wallBox(wall))].map((box) => cornersOf(box)),
+  ];
+}
+
+function fringesOf({ walls }: Plan): Box[] {
+  return walls.flatMap((wall) => [
+    wallBox(wall, undefined, BESIDE_WALLS),
+    ...wall.openings.filter(({ kind }) => kind !== "window").map((opening) => wallBox(wall, opening, OUT_OF_DOORS)),
+  ]);
+}

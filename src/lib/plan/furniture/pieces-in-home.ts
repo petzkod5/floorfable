@@ -8,7 +8,7 @@ export function piecesInHome(plan: Plan, arrangement: Arrangement | null): Shown
   return arrangement ? arrangement.pieces.map((piece) => toShownPiece(piece)) : furnish(plan);
 }
 
-function toShownPiece(piece: ArrangedPiece): ShownPiece {
+export function toShownPiece(piece: ArrangedPiece): ShownPiece {
   const { at, angle } = piece;
   return piece.kind === "simple" ? pose(piece.type, at, angle) : { type: "product", at, angle, ...piece.size };
 }
