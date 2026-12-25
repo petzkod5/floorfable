@@ -7,6 +7,7 @@ import { db } from "../../../../server/db.ts";
 import { hashPassword } from "../../../../server/passwords.ts";
 import { readSettings } from "../../../../server/settings.ts";
 import { callAuth, newUser, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import { slowBody } from "../../../../test/slow-body.ts";
 import { PUT as change } from "./route.ts";
 
 vi.mock(import("../../../../server/passwords.ts"), async (load) => {
@@ -30,23 +31,6 @@ function ask(method: string, headers: Record<string, string>, body: ReadableStre
 async function answerOf(route: Route, { method, headers }: Visit) {
   const response = await route[method](ask(method, headers));
   return { status: response.status, headers: [...response.headers], body: await response.text() };
-}
-
-function slowBody() {
-  const reading = Promise.withResolvers<null>();
-  const arrival = Promise.withResolvers<null>();
-  const body = new ReadableStream(
-    {
-      pull: async (controller) => {
-        reading.resolve(null);
-        await arrival.promise;
-        controller.enqueue(new TextEncoder().encode(CLOSED));
-        controller.close();
-      },
-    },
-    { highWaterMark: 0 },
-  );
-  return { body, reading: reading.promise, arrive: () => arrival.resolve(null) };
 }
 
 describe("changing who can create an account", () => {
@@ -84,7 +68,7 @@ describe("changing who can create an account", () => {
 
   it("can't be finished once the session that asked has ended", async () => {
     const { cookie } = await newUser("boss@example.com");
-    const { body, reading, arrive } = slowBody();
+    const { body, reading, arrive } = slowBody(CLOSED);
     const changing = change(ask("PUT", { cookie }, body));
     await reading;
     await callAuth("/sign-out", {}, { cookie });
@@ -98,7 +82,7 @@ describe("changing who can create an account", () => {
   it("is kept, with its audit entry, when a sign-up that was being saved fails", async () => {
     const { cookie } = await newUser("boss@example.com");
     const database = await db();
-    const { body, reading, arrive } = slowBody();
+    const { body, reading, arrive } = slowBody(CLOSED);
     const changing = change(ask("PUT", { cookie }, body));
     await reading;
     const hashing = Promise.withResolvers<null>();

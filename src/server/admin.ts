@@ -3,6 +3,7 @@ import type { User } from "../lib/user.ts";
 import { SessionEndedError } from "./admin-change.ts";
 import type { Admin } from "./admin-change.ts";
 import type { SignedIn } from "./auth.ts";
+import { noteSeen } from "./last-seen.ts";
 import { fail, isFromAnotherSite } from "./requests.ts";
 import { findSession } from "./signed-in-user.ts";
 
@@ -21,9 +22,11 @@ export function adminRoute(handlers: Partial<Record<Method, AdminHandler>>): Rec
     async (request) => {
       const signedIn = isFromAnotherSite(request) ? null : await findAdminSession(request.headers);
       const handler = handlers[method];
-      return signedIn && handler
-        ? answerWhileSignedIn(handler(request, { ...signedIn.user, sessionId: signedIn.sessionId }))
-        : nothingHere();
+      if (!signedIn || !handler) {
+        return nothingHere();
+      }
+      noteSeen(signedIn.user.id);
+      return answerWhileSignedIn(handler(request, { ...signedIn.user, sessionId: signedIn.sessionId }));
     };
   return {
     GET: answer("GET"),

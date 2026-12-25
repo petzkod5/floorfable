@@ -54,7 +54,8 @@ export async function confirmAccount(userId: string, kept: Kept): Promise<Confir
     const answer = admit(database, newcomer);
     if (answer === "yes") {
       removeStrangers(database, userId, kept);
-      database.prepare("UPDATE users SET emailVerified = 1 WHERE id = ?").run(userId);
+      const now = new Date().toISOString();
+      database.prepare("UPDATE users SET emailVerified = 1, createdAt = ? WHERE id = ?").run(now, userId);
     }
     return answer;
   });

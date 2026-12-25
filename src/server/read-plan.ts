@@ -5,7 +5,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { RawPlan } from "../lib/plan/schema.ts";
 import type { Cost } from "./claude-cost.ts";
 import { askClaude, toImageBlock } from "./claude.ts";
-import type { Settings } from "./claude.ts";
+import type { Asker, Settings } from "./claude.ts";
 import type { PreparedImage } from "./image.ts";
 import { replySchema, unpackReply } from "./reply.ts";
 
@@ -70,7 +70,7 @@ export function readingKey(image: PreparedImage, settings = FIRST_LOOK): string 
 
 export async function readPlan(
   image: PreparedImage,
-  signal?: AbortSignal,
+  asker: Asker | null,
   settings = FIRST_LOOK,
 ): Promise<Cost & { plan: RawPlan }> {
   const { answer, ...cost } = await askClaude({
@@ -81,7 +81,7 @@ export async function readPlan(
       toImageBlock(image),
       { type: "text", text: `Trace this floor plan. The image is ${image.width} by ${image.height} pixels.` },
     ],
-    signal,
+    asker,
   });
   return { plan: unpackReply(answer, image.offset), ...cost };
 }

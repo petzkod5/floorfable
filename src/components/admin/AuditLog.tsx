@@ -17,7 +17,7 @@ const FILTERS: [AuditGroup | null, string][] = [
 export function AuditLog({ settings }: { settings: AccessSettings }): ReactNode {
   const [group, setGroup] = useState<AuditGroup | null>(null);
   return (
-    <>
+    <main className="desk-main">
       <header className="desk-head">
         <h1>Audit log</h1>
       </header>
@@ -29,6 +29,6 @@ export function AuditLog({ settings }: { settings: AccessSettings }): ReactNode 
         ))}
       </div>
       <AuditEntries key={[group, ...Object.values(settings)].join(" ")} group={group} />
-    </>
+    </main>
   );
 }

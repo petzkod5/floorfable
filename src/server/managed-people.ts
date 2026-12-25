@@ -1,0 +1,113 @@
+import type { DatabaseSync } from "node:sqlite";
+
+import { z } from "zod";
+
+import { answerSignIn, mayManage, mayOpenPanel, roleOf } from "../lib/access-rules.ts";
+import type { Account } from "../lib/access-rules.ts";
+import type { AuditAction } from "../lib/audit.ts";
+import type { ListedPerson } from "../lib/people.ts";
+import { changeAsAdmin } from "./admin-change.ts";
+import type { Admin } from "./admin-change.ts";
+import { fingerprint } from "./fingerprint.ts";
+import { findConfirmedAccount } from "./people.ts";
+import { fail } from "./requests.ts";
+import { findSuperAdmins } from "./super-admins.ts";
+
+type Outcome = "changed" | "wrong-address";
+type PersonChange = (database: DatabaseSync, person: Account) => { result: Outcome; action: AuditAction | null };
+
+const NO_LONGER_HERE = "That account doesn't exist any more.";
+const rowSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  isBlocked: z.number(),
+  fables: z.number(),
+  createdAt: z.string(),
+  lastSeenAt: z.number().nullable(),
+  services: z.string().nullable(),
+  invitedBy: z.string().nullable(),
+});
+
+export function listPeople(database: DatabaseSync): ListedPerson[] {
+  const superAdmins = findSuperAdmins();
+  const rows = database
+    .prepare(
+      `SELECT id, email, is_blocked AS isBlocked, ifnull(saved.amount, 0) AS fables, createdAt,
+         last_seen_at AS lastSeenAt,
+         (SELECT group_concat(DISTINCT providerId) FROM accounts WHERE userId = users.id) AS services,
+         (SELECT sent_by FROM invites WHERE account_id = users.id AND outcome = 'used') AS invitedBy
+       FROM users
+       LEFT JOIN (SELECT user_id, COUNT(*) AS amount FROM fables GROUP BY user_id) AS saved ON saved.user_id = users.id
+       WHERE emailVerified = 1 ORDER BY email`,
+    )
+    .all();
+  return rows.map((row) => {
+    const { isBlocked, createdAt, services, ...person } = rowSchema.parse(row);
+    const account = { id: person.id, email: person.email, isConfirmed: true, isBlocked: isBlocked === 1 };
+    const role = roleOf(account, superAdmins);
+    return {
+      ...person,
+      role,
+      isBlocked: answerSignIn({ ...account, role }) === "BLOCKED",
+      joinedAt: Date.parse(createdAt),
+      signsInWith: services?.split(",") ?? [],
+    };
+  });
+}
+
+export async function changePerson(admin: Admin, id: string, change: PersonChange): Promise<Response> {
+  const result = await changeAsAdmin<Outcome | "gone">(admin, {
+    isAllowed: (me, database) => {
+      const person = findConfirmedAccount(database, id);
+      return mayOpenPanel(me.role) && (person === null || mayManage(me, person));
+    },
+    apply: (database) => {
+      const person = findConfirmedAccount(database, id);
+      if (!person) {
+        return { result: "gone", entry: null };
+      }
+      const { result: outcome, action } = change(database, person);
+      return { result: outcome, entry: action && { action, about: person.email, before: null, after: null } };
+    },
+  });
+  return replyTo(result);
+}
+
+export function setBlocked(isBlocked: boolean): PersonChange {
+  return (database, person) => {
+    if (person.isBlocked === isBlocked) {
+      return { result: "changed", action: null };
+    }
+    database.prepare("UPDATE users SET is_blocked = ? WHERE id = ?").run(Number(isBlocked), person.id);
+    database.prepare("DELETE FROM sessions WHERE userId = ?").run(person.id);
+    return { result: "changed", action: isBlocked ? "blocked" : "unblocked" };
+  };
+}
+
+export function deleteAccount(typedEmail: string): PersonChange {
+  return (database, { id, email }) => {
+    if (typedEmail !== email.toLowerCase()) {
+      return { result: "wrong-address", action: null };
+    }
+    database.prepare("DELETE FROM verifications WHERE value = ?").run(id);
+    database.prepare("DELETE FROM password_tries WHERE person = ?").run(fingerprint(email));
+    database.prepare("DELETE FROM users WHERE id = ?").run(id);
+    return { result: "changed", action: "deleted" };
+  };
+}
+
+export function failGoneAccount(): Response {
+  return fail(410, NO_LONGER_HERE);
+}
+
+function replyTo(result: Outcome | "gone" | "not-allowed"): Response {
+  if (result === "changed") {
+    return new Response(null, { status: 204 });
+  }
+  if (result === "gone") {
+    return failGoneAccount();
+  }
+  return result === "not-allowed"
+    ? fail(403, "You can't change that account.")
+    : fail(400, "That isn't the address of this account, so nothing was deleted.");
+}

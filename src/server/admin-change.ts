@@ -3,7 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { AuditAction } from "../lib/audit.ts";
 import type { User } from "../lib/user.ts";
 import { transactAlone } from "./db.ts";
-import { findPerson, letIn } from "./people.ts";
+import { letIn } from "./people.ts";
 
 export type Admin = User & { sessionId: string };
 type AuditEntry = {
@@ -45,8 +45,8 @@ function findStillSignedIn(database: DatabaseSync, { id, sessionId }: Admin): Us
   const session = database
     .prepare("SELECT 1 FROM sessions WHERE id = ? AND userId = ? AND expiresAt > ?")
     .get(sessionId, id, new Date().toISOString());
-  const person = session ? findPerson(database, id) : null;
-  return person && letIn(id, person);
+  const user = session ? letIn(database, id) : "NO_ACCOUNT";
+  return typeof user === "string" ? null : user;
 }
 
 function saveEntry(database: DatabaseSync, admin: string, { action, about, before, after }: AuditEntry): void {

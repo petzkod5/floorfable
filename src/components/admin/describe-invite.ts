@@ -26,6 +26,6 @@ function describeLength(length: number): string {
   return length < 2 * DAY ? count(Math.round(length / HOUR), "hour") : count(Math.round(length / DAY), "day");
 }
 
-function count(amount: number, thing: string): string {
+export function count(amount: number, thing: string): string {
   return `${amount} ${thing}${amount === 1 ? "" : "s"}`;
 }

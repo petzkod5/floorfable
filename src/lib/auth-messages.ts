@@ -4,6 +4,7 @@ import { hasText } from "./has-text.ts";
 export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 200;
 export const LOCKED_OUT = "LOCKED_OUT";
+export const BLOCKED = "BLOCKED";
 export const EMAIL_UNAVAILABLE = "EMAIL_UNAVAILABLE";
 export const PASSWORD_NEEDED = "PASSWORD_NEEDED";
 export const EMAIL_UNCONFIRMED_THERE = "EMAIL_UNCONFIRMED_THERE";
@@ -40,6 +41,7 @@ export const JOIN_REFUSALS: Record<JoinRefusal, { title: string; text: string }>
 const MESSAGES = new Map([
   ...Object.entries(JOIN_REFUSALS).map(([code, { title, text }]) => [code, `${title}. ${text}`] as const),
   ["INVALID_EMAIL_OR_PASSWORD", "That email and password don't match."],
+  [BLOCKED, "This account is blocked. You can't sign in with it."],
   ["INVALID_EMAIL", "Enter a valid email address."],
   ["PASSWORD_TOO_SHORT", `Use a password of at least ${MIN_PASSWORD} characters.`],
   ["PASSWORD_TOO_LONG", "That password is too long."],

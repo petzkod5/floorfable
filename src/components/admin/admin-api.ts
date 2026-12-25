@@ -1,8 +1,10 @@
 import type { NewAccounts } from "../../lib/access-rules.ts";
 import { auditPartSchema } from "../../lib/audit.ts";
-import type { AuditGroup, AuditPart } from "../../lib/audit.ts";
+import type { AuditEntry, AuditGroup, AuditPart } from "../../lib/audit.ts";
 import { inviteLinkReplySchema, invitesReplySchema, sentInviteReplySchema } from "../../lib/invites.ts";
 import type { Invite, SentInviteReply } from "../../lib/invites.ts";
+import { historyReplySchema, peopleReplySchema } from "../../lib/people.ts";
+import type { ListedPerson } from "../../lib/people.ts";
 import { RefusedError } from "../refused-error.ts";
 import { request } from "../request.ts";
 import { SignedOutError } from "../signed-out-error.ts";
@@ -32,6 +34,25 @@ export async function sendInvite(email: string): Promise<SentInviteReply> {
 export async function loadInviteLink(id: string): Promise<string> {
   const { link } = inviteLinkReplySchema.parse(await ask("/api/admin/invites/link", change("POST", { id })));
   return link;
+}
+
+export async function loadPeople(): Promise<ListedPerson[]> {
+  const { people } = peopleReplySchema.parse(await ask("/api/admin/people", {}));
+  return people;
+}
+
+export async function loadHistory(id: string): Promise<AuditEntry[]> {
+  const question = new URLSearchParams({ id });
+  const { entries } = historyReplySchema.parse(await ask(`/api/admin/people/history?${question.toString()}`, {}));
+  return entries;
+}
+
+export async function setBlocked(id: string, isBlocked: boolean): Promise<void> {
+  await ask("/api/admin/people/blocked", change("PUT", { id, isBlocked }));
+}
+
+export async function deleteAccount(id: string, typedEmail: string): Promise<void> {
+  await ask("/api/admin/people/delete", change("POST", { id, typedEmail }));
 }
 
 function change(method: "POST" | "PUT", wanted: object): RequestInit {

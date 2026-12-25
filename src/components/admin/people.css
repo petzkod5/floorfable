@@ -1,0 +1,108 @@
+.desk-search {
+  width: min(260px, 100%);
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--fill);
+  color: inherit;
+  font: inherit;
+}
+
+.desk-filters p {
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.desk-done:not(:empty) {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--fill);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.desk .desk-people td {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.desk-people tbody tr {
+  position: relative;
+}
+
+.desk-people tbody tr:hover {
+  background: rgb(255 255 255 / 0.03);
+}
+
+.desk-people tr[data-chosen] {
+  background: var(--fill);
+}
+
+.desk-people td > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+}
+
+.desk-people td > button::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.desk .desk-people td[data-blocked] {
+  color: #ff9db3;
+}
+
+@media (max-width: 820px) {
+  .desk-search {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .desk-people thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .desk-people tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--edge);
+  }
+
+  .desk .desk-people td {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .desk .desk-people td:first-child {
+    padding: 0;
+    font-size: 15px;
+  }
+
+  .desk .desk-people td:nth-child(even) {
+    text-align: right;
+  }
+
+  .desk .desk-people td:last-child::before {
+    content: "Fables: ";
+  }
+}
+
+@media (pointer: coarse) {
+  .desk-search {
+    min-height: 44px;
+  }
+}

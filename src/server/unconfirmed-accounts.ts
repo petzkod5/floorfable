@@ -1,10 +1,9 @@
 import type { Auth, BetterAuthOptions, User } from "better-auth";
-import { APIError } from "better-auth/api";
 import type { OAuth2UserInfo } from "better-auth/oauth2";
 
 import { EMAIL_UNCONFIRMED_THERE, PASSWORD_NEEDED } from "../lib/auth-messages.ts";
 import { hasText } from "../lib/has-text.ts";
-import { authRefusal } from "./auth-refusal.ts";
+import { authRefusal, backToSignIn } from "./auth-refusal.ts";
 import { runInBackground } from "./background.ts";
 import { db } from "./db.ts";
 import { sendEmail } from "./email.ts";
@@ -85,10 +84,6 @@ function sendBackUnless(answer: Confirmation): void {
   if (answer !== "yes") {
     throw backToSignIn(answer);
   }
-}
-
-function backToSignIn(code: string): APIError {
-  return new APIError("FOUND", undefined, { location: `/login?error=${code}` });
 }
 
 async function refuseProfile({ id, email, emailVerified }: Profile, action: Action): Promise<string | null> {

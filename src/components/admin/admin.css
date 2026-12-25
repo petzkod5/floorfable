@@ -153,6 +153,7 @@
 .desk-filters {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
   margin-bottom: 10px;
 }

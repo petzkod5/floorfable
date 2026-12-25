@@ -6,7 +6,10 @@ import { hasText } from "../lib/has-text.ts";
 import type { User } from "../lib/user.ts";
 import { currentUser } from "./auth.ts";
 import { ClaudeError } from "./claude-error.ts";
+import type { Asker } from "./claude.ts";
 import { UnreadableImageError } from "./image.ts";
+import { noteSeen } from "./last-seen.ts";
+import { MayNotAskError } from "./may-not-ask-error.ts";
 
 type Upload = { form: FormData; files: File[] };
 type Allowance = { extraBytes?: number; pictures?: number };
@@ -20,17 +23,29 @@ export function fail(status: number, error: string, reason?: Refusal): Response 
   return Response.json({ error, reason } satisfies ErrorReply, { status });
 }
 
+export function failSignedOut(): Response {
+  return fail(401, "Sign in to use your own floor plans and Fables.");
+}
+
 export async function requireUser(request: Request): Promise<User | Response> {
   const user = await currentUser(request.headers);
   if (!user) {
-    return fail(401, "Sign in to use your own floor plans and Fables.");
+    return failSignedOut();
   }
+  noteSeen(user.id);
   const expected = request.headers.get(OWNER_HEADER) ?? user.id;
   return expected === user.id ? user : fail(401, "Someone else is signed in now. Sign in again to carry on.");
 }
 
 export async function requireUserOnThisSite(request: Request): Promise<User | Response> {
   return isFromAnotherSite(request) ? fail(403, "Use Floorfable from its own page.") : requireUser(request);
+}
+
+export function askerOf(request: Request): Asker {
+  return {
+    signal: request.signal,
+    mayStillAsk: async () => !((await requireUser(request)) instanceof Response),
+  };
 }
 
 export async function readJson<Output>(
@@ -108,6 +123,9 @@ export function explainFailure(request: Request, error: unknown): Response {
   }
   if (error instanceof UnreadableImageError) {
     return fail(415, error.message);
+  }
+  if (error instanceof MayNotAskError) {
+    return failSignedOut();
   }
   console.error(error);
   if (error instanceof ClaudeError) {

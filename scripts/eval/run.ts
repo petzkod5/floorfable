@@ -70,7 +70,7 @@ async function evaluateOne({ settings, picture, trial }: Job): Promise<Result> {
   let dollars = 0;
   try {
     const image = await prepareImage(picture.bytes, options.tiles);
-    const reading = await readPlan(image, undefined, settings);
+    const reading = await readPlan(image, null, settings);
     ({ dollars } = reading);
     const seconds = (Date.now() - started) / 1000;
     const fileName = `${setup.replace(" ", "-")}-${picture.name}-${trial}.json`;

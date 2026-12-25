@@ -134,6 +134,10 @@ const MIGRATIONS = [
   CREATE UNIQUE INDEX unused_invites ON invites(email) WHERE outcome IS NULL;
   CREATE INDEX invites_by_account ON invites(account_id);
   `,
+  `
+  ALTER TABLE users ADD COLUMN is_blocked INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE users ADD COLUMN last_seen_at INTEGER;
+  `,
 ];
 
 const OTHER_TRANSACTION_MS = 5;
