@@ -48,7 +48,7 @@ export const TYPE_SHELVES: Shelf[] = [
   { name: "Kitchen", types: ["counter", "drawers", "sink", "stove", "fridge"] },
   { name: "Bathroom", types: ["bathtub", "shower", "toilet", "washbasin"] },
   { name: "Laundry", types: ["washer", "dryer"] },
-  { name: "Lamps and more", types: ["floor-lamp", "television", "plant"] },
+  { name: "Extras", types: ["floor-lamp", "television", "plant"] },
 ];
 
 const ALSO_CALLED: Partial<Record<FurnitureType, string>> = {

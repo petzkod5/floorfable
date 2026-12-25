@@ -163,6 +163,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+.add-top input:focus-visible,
 .shelf-list button:focus-visible,
 .piece-tile:focus-visible {
   outline-offset: -3px;

@@ -12,7 +12,8 @@ const PLAN: Hint = {
 };
 const ADDING: Hint = {
   ...PLAN,
-  withKeys: "Click the plan to place it, hold Shift to place more, turn it with , and . and snap to a wall with Alt",
+  withKeys:
+    "Pick a piece and click the plan, hold Shift to place more, press , or . to turn it, hold Alt to snap to a wall",
 };
 const LOOKING: Record<ViewMode, Hint> = {
   plan: PLAN,
