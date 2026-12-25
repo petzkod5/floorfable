@@ -1,20 +1,24 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { mayChangeSettings } from "../../lib/access-rules.ts";
 import type { AccessSettings } from "../../lib/access-rules.ts";
+import type { User } from "../../lib/user.ts";
 import { LogoMark } from "../Icons.tsx";
 import { NewAccountsChoice } from "./NewAccountsChoice.tsx";
+import { NewAccountsNow } from "./NewAccountsNow.tsx";
 import { SECTIONS } from "./sections.ts";
 import type { Section } from "./sections.ts";
 
 type RailProps = {
+  me: User;
   section: Section;
   settings: AccessSettings;
   onGo: (section: Section) => void;
   onSettings: (settings: AccessSettings) => void;
 };
 
-export function Rail({ section, settings, onGo, onSettings }: RailProps): ReactNode {
+export function Rail({ me, section, settings, onGo, onSettings }: RailProps): ReactNode {
   return (
     <aside className="desk-rail">
       <p className="desk-brand">
@@ -34,10 +38,14 @@ export function Rail({ section, settings, onGo, onSettings }: RailProps): ReactN
         ))}
       </nav>
       <section className="desk-access" aria-label="Settings">
-        <NewAccountsChoice
-          newAccounts={settings.newAccounts}
-          onSaved={(newAccounts) => onSettings({ ...settings, newAccounts })}
-        />
+        {mayChangeSettings(me.role) ? (
+          <NewAccountsChoice
+            newAccounts={settings.newAccounts}
+            onSaved={(newAccounts) => onSettings({ ...settings, newAccounts })}
+          />
+        ) : (
+          <NewAccountsNow newAccounts={settings.newAccounts} />
+        )}
       </section>
     </aside>
   );

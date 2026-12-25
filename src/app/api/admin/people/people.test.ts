@@ -11,12 +11,16 @@ import { holdReading, holdSave } from "../../../../test/held-requests.ts";
 import { lastEmail, resetToken } from "../../../../test/mailbox.ts";
 import {
   actionsAbout,
+  blockSlowly,
   BOSS,
   idOf,
   isSignedIn,
+  newAdmin,
   offerPeople,
   OTHER_BOSS,
   remove,
+  roleNow,
+  setAdmin,
   setBlocked,
   tracesOf,
   tryEverything,
@@ -125,37 +129,80 @@ describe("managing people", () => {
     await expect(actionsAbout(email)).resolves.toStrictEqual(["deleted"]);
   });
 
-  it("lets nobody act on a super admin, on themselves or on an unconfirmed account, or as a user", async () => {
-    await newUser(OTHER_BOSS);
-    const user = await newUser("user@example.com");
-    await newUser("victim@example.com");
-    await newUser("unconfirmed@example.com");
+  it("lets super admins act on admins and users, admins only on users, and nobody on themselves", async () => {
+    const [admin, user] = [await newAdmin("admin@example.com"), await newUser("user@example.com")];
+    await newAdmin("other-admin@example.com");
+    await Promise.all(
+      [OTHER_BOSS, "unconfirmed@example.com", "victim@example.com", "last@example.com"].map(async (email) =>
+        newUser(email),
+      ),
+    );
     const database = await db();
     database.exec("UPDATE users SET emailVerified = 0 WHERE email = 'unconfirmed@example.com'");
-    const answers = [
-      await tryEverything(OTHER_BOSS),
-      await tryEverything(BOSS),
-      await tryEverything("unconfirmed@example.com"),
-      await tryEverything("victim@example.com", user),
-    ];
-    const kept = database.prepare("SELECT 1 FROM users WHERE is_blocked = 0 AND email IN (?, ?, ?, ?)");
+    const everyone = database.prepare("SELECT email, is_admin, is_blocked FROM users");
+    const before = everyone.all();
+    const refused = {
+      superOnSuper: await tryEverything(OTHER_BOSS),
+      superOnSelf: await tryEverything(BOSS),
+      superOnUnconfirmed: await tryEverything("unconfirmed@example.com"),
+      adminOnSuper: await tryEverything(BOSS, admin),
+      adminOnAdmin: await tryEverything("other-admin@example.com", admin),
+      adminOnSelf: await tryEverything("admin@example.com", admin),
+      userOnUser: await tryEverything("victim@example.com", user),
+    };
+    const after = everyone.all();
+    const allowed = {
+      adminOnUser: await tryEverything("victim@example.com", admin),
+      superOnAdmin: await tryEverything("other-admin@example.com"),
+      superOnUser: await tryEverything("last@example.com"),
+    };
 
-    expect(answers).toStrictEqual([
-      [200, 403, 403],
-      [200, 403, 403],
-      [410, 410, 410],
-      [404, 404, 404],
-    ]);
-    expect(kept.all(OTHER_BOSS, BOSS, "unconfirmed@example.com", "victim@example.com")).toHaveLength(4);
+    expect(refused).toStrictEqual({
+      superOnSuper: [200, 403, 403, 403],
+      superOnSelf: [200, 403, 403, 403],
+      superOnUnconfirmed: [410, 410, 410, 410],
+      adminOnSuper: [200, 403, 403, 403],
+      adminOnAdmin: [200, 403, 403, 403],
+      adminOnSelf: [200, 403, 403, 403],
+      userOnUser: [404, 404, 404, 404],
+    });
+    expect(after).toStrictEqual(before);
+    expect(allowed).toStrictEqual({
+      adminOnUser: [200, 403, 204, 204],
+      superOnAdmin: [200, 204, 204, 204],
+      superOnUser: [200, 204, 204, 204],
+    });
+    await expect(actionsAbout("last@example.com")).resolves.toStrictEqual(["made-admin", "blocked", "deleted"]);
   });
 
-  it("lets in a blocked person whose address is in ADMIN_EMAILS", async () => {
+  it("refuses what an admin asked for when they're removed as admin before it's done", async () => {
+    const email = "former@example.com";
+    const former = await newAdmin(email);
+    await newUser("spared@example.com");
+    const { blocking, reading, arrive } = blockSlowly(await idOf("spared@example.com"), former);
+    await reading;
+    await setAdmin(await idOf(email), false);
+    arrive();
+    const { status } = await blocking;
+
+    expect(status).toBe(404);
+    await expect(actionsAbout("spared@example.com")).resolves.toStrictEqual([]);
+    await expect(actionsAbout(email)).resolves.toStrictEqual(["made-admin", "removed-admin"]);
+    await expect(isSignedIn(former)).resolves.toStrictEqual([true, true]);
+  });
+
+  it("lets in a blocked admin whose address is in ADMIN_EMAILS, and gives back what was saved after that", async () => {
     const email = "promoted@example.com";
-    await newUser(email);
+    await newAdmin(email);
     await setBlocked(await idOf(email), true);
     vi.stubEnv("ADMIN_EMAILS", `${BOSS}, ${email}`);
     const cookie = cookieFrom(await signIn({ email }));
+    const listed = await roleNow({ cookie });
+    vi.stubEnv("ADMIN_EMAILS", BOSS);
+    const taken = await roleNow({ cookie });
+    await setBlocked(await idOf(email), false);
+    const unblocked = await roleNow({ cookie: cookieFrom(await signIn({ email })) });
 
-    await expect(isSignedIn({ cookie })).resolves.toStrictEqual([true, true]);
+    expect([listed, taken, unblocked]).toStrictEqual(["super", null, "admin"]);
   });
 });

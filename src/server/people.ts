@@ -10,15 +10,16 @@ import { findSuperAdmins } from "./super-admins.ts";
 
 const idSchema = z.object({ id: z.string() });
 const personSchema = z
-  .object({ email: z.string(), emailVerified: z.number(), is_blocked: z.number() })
-  .transform(({ email, emailVerified, is_blocked: isBlocked }): Person => ({
+  .object({ email: z.string(), emailVerified: z.number(), is_admin: z.number(), is_blocked: z.number() })
+  .transform(({ email, emailVerified, is_admin: isAdmin, is_blocked: isBlocked }): Person => ({
     email,
     isConfirmed: emailVerified === 1,
+    isAdmin: isAdmin === 1,
     isBlocked: isBlocked === 1,
   }));
 
 export function findPerson(database: DatabaseSync, userId: string): Person | null {
-  const row = database.prepare("SELECT email, emailVerified, is_blocked FROM users WHERE id = ?").get(userId);
+  const row = database.prepare("SELECT email, emailVerified, is_admin, is_blocked FROM users WHERE id = ?").get(userId);
   return row ? personSchema.parse(row) : null;
 }
 

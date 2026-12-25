@@ -2,8 +2,8 @@ import type { DatabaseSync } from "node:sqlite";
 
 import { z } from "zod";
 
-import { answerSignIn, mayManage, mayOpenPanel, roleOf } from "../lib/access-rules.ts";
-import type { Account } from "../lib/access-rules.ts";
+import { answerSignIn, mayChangeRole, mayManage, roleOf } from "../lib/access-rules.ts";
+import type { Account, Role } from "../lib/access-rules.ts";
 import type { AuditAction } from "../lib/audit.ts";
 import type { ListedPerson } from "../lib/people.ts";
 import { changeAsAdmin } from "./admin-change.ts";
@@ -14,12 +14,16 @@ import { fail } from "./requests.ts";
 import { findSuperAdmins } from "./super-admins.ts";
 
 type Outcome = "changed" | "wrong-address";
-type PersonChange = (database: DatabaseSync, person: Account) => { result: Outcome; action: AuditAction | null };
+type PersonChange = {
+  isAllowed: (admin: Role, person: Role) => boolean;
+  apply: (database: DatabaseSync, person: Account) => { result: Outcome; action: AuditAction | null };
+};
 
 const NO_LONGER_HERE = "That account doesn't exist any more.";
 const rowSchema = z.object({
   id: z.string(),
   email: z.string(),
+  isAdmin: z.number(),
   isBlocked: z.number(),
   fables: z.number(),
   createdAt: z.string(),
@@ -32,7 +36,7 @@ export function listPeople(database: DatabaseSync): ListedPerson[] {
   const superAdmins = findSuperAdmins();
   const rows = database
     .prepare(
-      `SELECT id, email, is_blocked AS isBlocked, ifnull(saved.amount, 0) AS fables, createdAt,
+      `SELECT id, email, is_admin AS isAdmin, is_blocked AS isBlocked, ifnull(saved.amount, 0) AS fables, createdAt,
          last_seen_at AS lastSeenAt,
          (SELECT group_concat(DISTINCT providerId) FROM accounts WHERE userId = users.id) AS services,
          (SELECT sent_by FROM invites WHERE account_id = users.id AND outcome = 'used') AS invitedBy
@@ -42,8 +46,9 @@ export function listPeople(database: DatabaseSync): ListedPerson[] {
     )
     .all();
   return rows.map((row) => {
-    const { isBlocked, createdAt, services, ...person } = rowSchema.parse(row);
-    const account = { id: person.id, email: person.email, isConfirmed: true, isBlocked: isBlocked === 1 };
+    const { isAdmin, isBlocked, createdAt, services, ...person } = rowSchema.parse(row);
+    const { id, email } = person;
+    const account = { id, email, isConfirmed: true, isAdmin: isAdmin === 1, isBlocked: isBlocked === 1 };
     const role = roleOf(account, superAdmins);
     return {
       ...person,
@@ -59,14 +64,14 @@ export async function changePerson(admin: Admin, id: string, change: PersonChang
   const result = await changeAsAdmin<Outcome | "gone">(admin, {
     isAllowed: (me, database) => {
       const person = findConfirmedAccount(database, id);
-      return mayOpenPanel(me.role) && (person === null || mayManage(me, person));
+      return person === null || change.isAllowed(me.role, person.role);
     },
     apply: (database) => {
       const person = findConfirmedAccount(database, id);
       if (!person) {
         return { result: "gone", entry: null };
       }
-      const { result: outcome, action } = change(database, person);
+      const { result: outcome, action } = change.apply(database, person);
       return { result: outcome, entry: action && { action, about: person.email, before: null, after: null } };
     },
   });
@@ -74,25 +79,44 @@ export async function changePerson(admin: Admin, id: string, change: PersonChang
 }
 
 export function setBlocked(isBlocked: boolean): PersonChange {
-  return (database, person) => {
-    if (person.isBlocked === isBlocked) {
-      return { result: "changed", action: null };
-    }
-    database.prepare("UPDATE users SET is_blocked = ? WHERE id = ?").run(Number(isBlocked), person.id);
-    database.prepare("DELETE FROM sessions WHERE userId = ?").run(person.id);
-    return { result: "changed", action: isBlocked ? "blocked" : "unblocked" };
+  return {
+    isAllowed: mayManage,
+    apply: (database, person) => {
+      if (person.isBlocked === isBlocked) {
+        return { result: "changed", action: null };
+      }
+      database.prepare("UPDATE users SET is_blocked = ? WHERE id = ?").run(Number(isBlocked), person.id);
+      database.prepare("DELETE FROM sessions WHERE userId = ?").run(person.id);
+      return { result: "changed", action: isBlocked ? "blocked" : "unblocked" };
+    },
+  };
+}
+
+export function setAdmin(isAdmin: boolean): PersonChange {
+  return {
+    isAllowed: mayChangeRole,
+    apply: (database, person) => {
+      if (person.isAdmin === isAdmin) {
+        return { result: "changed", action: null };
+      }
+      database.prepare("UPDATE users SET is_admin = ? WHERE id = ?").run(Number(isAdmin), person.id);
+      return { result: "changed", action: isAdmin ? "made-admin" : "removed-admin" };
+    },
   };
 }
 
 export function deleteAccount(typedEmail: string): PersonChange {
-  return (database, { id, email }) => {
-    if (typedEmail !== email.toLowerCase()) {
-      return { result: "wrong-address", action: null };
-    }
-    database.prepare("DELETE FROM verifications WHERE value = ?").run(id);
-    database.prepare("DELETE FROM password_tries WHERE person = ?").run(fingerprint(email));
-    database.prepare("DELETE FROM users WHERE id = ?").run(id);
-    return { result: "changed", action: "deleted" };
+  return {
+    isAllowed: mayManage,
+    apply: (database, { id, email }) => {
+      if (typedEmail !== email.toLowerCase()) {
+        return { result: "wrong-address", action: null };
+      }
+      database.prepare("DELETE FROM verifications WHERE value = ?").run(id);
+      database.prepare("DELETE FROM password_tries WHERE person = ?").run(fingerprint(email));
+      database.prepare("DELETE FROM users WHERE id = ?").run(id);
+      return { result: "changed", action: "deleted" };
+    },
   };
 }
 

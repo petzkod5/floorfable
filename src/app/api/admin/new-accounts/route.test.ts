@@ -38,7 +38,7 @@ describe("changing who can create an account", () => {
     vi.stubEnv("ADMIN_EMAILS", "Boss@example.com, unconfirmed@example.com");
   });
 
-  it("looks like a path that doesn't exist to everyone but super admins", async () => {
+  it("looks like a path that doesn't exist to everyone but admins", async () => {
     const boss = await newUser("boss@example.com");
     const resident = await newUser("resident@example.com");
     const unconfirmed = await newUser("unconfirmed@example.com");
@@ -63,6 +63,16 @@ describe("changing who can create an account", () => {
     expect(answers).toStrictEqual(missing);
     expect(answersOfLog).toStrictEqual(missing);
     expect(new Set(answers.map((answer) => answer.status))).toStrictEqual(new Set([404]));
+    expect(readSettings(database).newAccounts).toBe("open");
+  });
+
+  it("is refused for an admin who isn't a super admin", async () => {
+    const { cookie } = await newUser("admin@example.com");
+    const database = await db();
+    database.exec("UPDATE users SET is_admin = 1 WHERE email = 'admin@example.com'");
+    const { status } = await change(ask("PUT", { cookie }, new Blob([CLOSED]).stream()));
+
+    expect(status).toBe(403);
     expect(readSettings(database).newAccounts).toBe("open");
   });
 

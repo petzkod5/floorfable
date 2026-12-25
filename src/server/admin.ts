@@ -1,6 +1,6 @@
 import { mayOpenPanel } from "../lib/access-rules.ts";
 import type { User } from "../lib/user.ts";
-import { SessionEndedError } from "./admin-change.ts";
+import { NoLongerAdminError } from "./admin-change.ts";
 import type { Admin } from "./admin-change.ts";
 import type { SignedIn } from "./auth.ts";
 import { noteSeen } from "./last-seen.ts";
@@ -26,7 +26,7 @@ export function adminRoute(handlers: Partial<Record<Method, AdminHandler>>): Rec
         return nothingHere();
       }
       noteSeen(signedIn.user.id);
-      return answerWhileSignedIn(handler(request, { ...signedIn.user, sessionId: signedIn.sessionId }));
+      return answerWhileAdmin(handler(request, { ...signedIn.user, sessionId: signedIn.sessionId }));
     };
   return {
     GET: answer("GET"),
@@ -44,11 +44,11 @@ async function findAdminSession(headers: Headers): Promise<SignedIn | null> {
   return signedIn && mayOpenPanel(signedIn.user.role) ? signedIn : null;
 }
 
-async function answerWhileSignedIn(answer: Promise<Response>): Promise<Response> {
+async function answerWhileAdmin(answer: Promise<Response>): Promise<Response> {
   try {
     return await answer;
   } catch (error) {
-    if (error instanceof SessionEndedError) {
+    if (error instanceof NoLongerAdminError) {
       return nothingHere();
     }
     throw error;

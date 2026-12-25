@@ -57,7 +57,7 @@ export function PersonDetails(props: PersonDetailsProps): ReactNode {
         ))}
       </dl>
       <PersonActions me={me} person={person} onChanged={onChanged} />
-      <PersonHistory key={String(isBlocked)} id={id} />
+      <PersonHistory key={`${role} ${String(isBlocked)}`} id={id} />
     </aside>
   );
 }

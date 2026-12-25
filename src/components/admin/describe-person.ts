@@ -4,7 +4,7 @@ import { describeAgo } from "./describe-invite.ts";
 
 const SEEN_IS_SAVED_EVERY_MS = 60 * 60_000;
 
-export const ROLE_NAMES: Record<Role, string> = { super: "Super admin", user: "User" };
+export const ROLE_NAMES: Record<Role, string> = { super: "Super admin", admin: "Admin", user: "User" };
 
 const SERVICES = new Map([
   ["credential", "Password"],
