@@ -6,13 +6,13 @@ import { sendEmail } from "./email.ts";
 import { forgetPasswordTries } from "./lockout.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
 import { dropResetLinks } from "./replaced-passwords.ts";
-import { confirmEmail, refuseUnconfirmedEmail, removeStrangers } from "./unconfirmed-accounts.ts";
+import { checkProfile } from "./unconfirmed-accounts.ts";
 import { findVisitorAddress } from "./visitor-address.ts";
 
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 
 export const tables = {
-  user: { modelName: "users", validateUserInfo: refuseUnconfirmedEmail },
+  user: { modelName: "users", validateUserInfo: checkProfile },
   session: { modelName: "sessions", expiresIn: SESSION_SECONDS, disableSessionRefresh: true },
   verification: { modelName: "verifications" },
   account: { modelName: "accounts", encryptOAuthTokens: true },
@@ -33,10 +33,6 @@ export const emailAndPassword = {
       text: `Choose a new password: ${url}\nIf you didn't ask for this, ignore it.`,
     }),
   onPasswordReset: async ({ user }) => {
-    if (!user.emailVerified) {
-      await removeStrangers(user.id);
-      await confirmEmail(user.id);
-    }
     await dropResetLinks(user.id);
     await forgetPasswordTries(user.email);
     runInBackground(

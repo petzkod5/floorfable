@@ -1,3 +1,4 @@
+import type { JoinRefusal } from "./access-rules.ts";
 import { hasText } from "./has-text.ts";
 
 export const MIN_PASSWORD = 8;
@@ -13,7 +14,20 @@ const EXPIRED_LINK = "That link has expired or was already used. Ask for a new o
 
 const INTERRUPTED = "That took too long or was interrupted. Try signing in again.";
 
+export const JOIN_REFUSALS: Record<JoinRefusal, { title: string; text: string }> = {
+  INVITE_ONLY: {
+    title: "Floorfable is in Alpha and is invite-only",
+    text: "If someone invited you, open the link in their email.",
+  },
+  CLOSED: {
+    title: "Floorfable isn't taking new accounts right now",
+    text: "If you already have an account, you can still sign in.",
+  },
+};
+
 const MESSAGES = new Map([
+  ["INVITE_ONLY", `${JOIN_REFUSALS.INVITE_ONLY.title}.`],
+  ["CLOSED", `${JOIN_REFUSALS.CLOSED.title}.`],
   ["INVALID_EMAIL_OR_PASSWORD", "That email and password don't match."],
   ["INVALID_EMAIL", "Enter a valid email address."],
   ["PASSWORD_TOO_SHORT", `Use a password of at least ${MIN_PASSWORD} characters.`],

@@ -6,14 +6,14 @@ Upload a floor plan, explore your home in 3D, and get it furnished to your style
 
 ## Run it
 
-You need Node 22.13 or later.
+You need Node 22.16 or later.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000. You start at the sign-in page. Sign in as `dev` with the password `dev`, or create an account and find the link that confirms your email in the terminal. To read your own floor plans, give the app access to Claude and restart it:
+Open http://localhost:3000. You start at the sign-in page. Sign in as `dev` with the password `dev`. To try creating an account, first set **New accounts** to **Open** under **Admin** in the home menu. The link that confirms your email then shows in the terminal. To read your own floor plans, give the app access to Claude and restart it:
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
@@ -21,11 +21,11 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 To use a key, copy `.env.example` to `.env.local` and paste the key there. Never commit `.env.local`. Each reading is billed to your Anthropic account.
 
-**Don't put this version on the internet.** Reading a plan needs an account, but anyone can make one and there's no limit per person yet, so anyone who found the app could spend your Anthropic credit. For that reason it only accepts connections from your own computer.
+**Don't put this version on the internet.** Reading a plan needs an account, and you decide [who can create one](#who-can-create-an-account), but there's no limit per person yet, so anyone you let in could spend all your Anthropic credit. For that reason it only accepts connections from your own computer.
 
 ### Run it with Docker
 
-Each release has an image for Intel and ARM. Copy `.env.example` to `.env.docker`, fill in `BETTER_AUTH_URL` (`http://localhost:3000` on your own computer) and `BETTER_AUTH_SECRET`, then:
+Each release has an image for Intel and ARM. Copy `.env.example` to `.env.docker`, fill in `BETTER_AUTH_URL` (`http://localhost:3000` on your own computer), `BETTER_AUTH_SECRET` and your own address in `ADMIN_EMAILS`, then:
 
 ```bash
 docker run --detach --name floorfable --publish 127.0.0.1:3000:3000 \
@@ -61,6 +61,7 @@ The home fills the window. The button at the top left, with the name of the home
 | **Your Fables** | Lists what you saved, to open or delete |
 | **Plan picture** | The picture of the floor on show, with the walls, doors, windows and stairs that were found, and anything worth checking. **Read this plan again** is here too |
 | **Roof** | The shape, the ridge and the pitch of the roof |
+| **Admin** | Shows for super admins only. Opens the page to choose [who can create an account](#who-can-create-an-account), in a new tab |
 | **Sign out** | Below your email |
 
 What Claude is doing shows under the button in every mode, also while the menu is closed, with **Cancel**. Problems show in the same place, and a red dot on the button means that your last changes aren't saved. When a document has several floors, the list of floors opens by itself. If you close it, a note keeps offering it until you pick one.
@@ -231,6 +232,26 @@ All account pages show the same room behind one pane. The room is a still pictur
 
 `src/server/auth.ts` and `src/server/auth-options.ts` set up Better Auth, and `src/server/providers.ts` the other services. `src/server/email.ts` sends the emails and `src/server/smtp-settings.ts` checks the settings for it. `requireSignedIn` in `src/server/signed-in-user.ts` guards pages, and `requireUser` in `src/server/requests.ts` guards the API. `src/server/fables.ts` reads Fables and `src/server/save-fable.ts` saves them. Every query includes who owns them, so nobody can open, change or delete another person's. In the browser, `src/components/studio/saving/autosave.ts` decides when to save. The cases it covers are in [docs/design-notes.md](docs/design-notes.md#saving-by-itself).
 
+### Who can create an account
+
+Floorfable is invite-only from the first start, in development too. Invites can't be sent yet, so for now that lets in nobody but the super admins. To change it, open **Admin** from the home menu, or go to `/admin`, and choose under **New accounts**:
+
+| New accounts | Who can create an account |
+| --- | --- |
+| **Open** | Anyone |
+| **Invite only** | People with an invite |
+| **Closed** | Nobody |
+
+The rule is the same for an email, Google, GitHub, Apple and Pocket ID. It's checked when an account is created and again when its email is confirmed, so an account that someone started earlier doesn't get them in later. People who have an account sign in as before.
+
+`ADMIN_EMAILS` lists the super admins, separated by commas. They can always join, whatever the setting says: with another service, or with **Forgot password?**, which sends a link to choose a password. The address has to be confirmed before it counts, so typing yours doesn't make anyone an admin. After changing the list, restart the app. If one of the addresses is damaged, nobody can sign in and the terminal says which. If the list is empty, `npm start` prints a warning. In development, the test account is a super admin too.
+
+- When signing up isn't allowed, every email gets the same answer, so nobody can find out who has an account or who the admins are. **Forgot password?** also says the same for everyone, and takes just as long.
+- For everyone else, `/admin` and its API look like addresses that don't exist.
+- Each change is saved together with who made it, when, and the value before and after. There's no page to read this yet.
+
+The rules are in `src/lib/access-rules.ts`, which the server and the browser share. `src/server/joining.ts` applies them to people who join. `adminRoute` in `src/server/admin.ts` guards the API of the panel, and every change goes through `changeAsAdmin` in `src/server/admin-change.ts`. To add a section to the panel, add it to `src/components/admin/sections.ts`.
+
 ### Sending email
 
 Emails go out through any SMTP service once `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM` are set, in development too. `SMTP_PORT` is 587 if left empty. `EMAIL_FROM` is an address, or a name and an address: `Floorfable <no-reply@example.com>`. If only some of them are set, or one can't be right, nobody can sign in and the terminal says which.
@@ -254,7 +275,7 @@ Sign-in has a limit on requests for each visitor's address. Behind a proxy, tell
 
 The header named in `VISITOR_ADDRESS_HEADER` has to hold exactly one address. Requests without it, or with a list or anything else in it, share one limit between them, so leaving it out gains nothing. IPv6 addresses that start with the same 64 bits count as one visitor, because one home usually has them all. If either setting is damaged, nobody can sign in and the terminal says why.
 
-Set up an [email service](#sending-email) too, or nobody can sign up or reset a password with an email.
+Set `ADMIN_EMAILS` to your own address, or nobody can open **Admin** or join. Set up an [email service](#sending-email) too, or nobody can sign up or reset a password with an email.
 
 A limit on how many plans each person can have read is still missing.
 
