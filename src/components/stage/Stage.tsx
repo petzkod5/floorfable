@@ -1,7 +1,7 @@
 "use client";
 
 import { invalidate } from "@react-three/fiber";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { House } from "../../lib/house/house.ts";
@@ -15,6 +15,8 @@ import { useEditing } from "./edit/use-editing.ts";
 import { onTheGround } from "./entry.ts";
 import { PhotoBooth } from "./photo/PhotoBooth.tsx";
 import type { Photo } from "./photo/use-photo.ts";
+import { createPieceMoves } from "./piece-moves.ts";
+import type { Arranging } from "./plan/arranging.ts";
 import type { PoseStore } from "./pose-store.ts";
 import type { SceneProps } from "./scene-props.ts";
 import { Scene } from "./Scene.tsx";
@@ -34,6 +36,7 @@ type StageProps = {
   destination?: Destination | null;
   photo?: Photo;
   decorating?: Decorating;
+  arranging?: Arranging | null;
   poses?: PoseStore;
   windowTools?: ReactNode;
   onChangeFloor?: (floor: number) => void;
@@ -52,6 +55,7 @@ export function Stage(props: StageProps): ReactNode {
   const labels = useRef<HTMLDivElement>(null);
   const entry = useRef(onTheGround());
   const furniture = useFurniture(house, props.furnished);
+  const pieceMoves = useMemo(() => createPieceMoves(), []);
   const isPaused = photo?.isOpen === true;
   const size = Math.max(house.width, house.depth, SMALLEST_STAGE);
   const editing = useEditing(decorating, isPaused);
@@ -65,6 +69,7 @@ export function Stage(props: StageProps): ReactNode {
     destination: props.destination ?? null,
     sun: props.sun,
     furniture,
+    pieceMoves,
     held,
     entry,
     labels,
@@ -89,6 +94,7 @@ export function Stage(props: StageProps): ReactNode {
         mode={mode}
         units={units}
         floor={floor}
+        arranging={props.arranging ?? null}
         onChangeFloor={changeFloor}
         onGoToRoom={props.onGoToRoom}
       />

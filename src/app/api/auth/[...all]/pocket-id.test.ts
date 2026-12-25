@@ -116,7 +116,7 @@ describe("signing in with Pocket ID", () => {
     pocketId.profile = { sub: "3", email: "theirs@example.com", email_verified: false, name: "Theirs" };
     const { place, user } = await signInWithPocketId();
 
-    expect(place).toBe("/login?next=%2F%3Ffable%3D1&error=account_not_linked");
+    expect(place).toBe("/login?error=EMAIL_UNCONFIRMED_THERE");
     expect(user).toBeNull();
   });
 

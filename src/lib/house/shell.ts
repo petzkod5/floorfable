@@ -74,6 +74,6 @@ function railAlong({ start, end }: Segment, base: number): Face[] {
   return [...blockFaces(handrail, { bottom: base + RAIL_HEIGHT - RAIL, top: base + RAIL_HEIGHT }), ...balusters.flat()];
 }
 
-function cornersOfSlab({ x, z, width, depth }: Slab): Spot[] {
+export function cornersOfSlab({ x, z, width, depth }: Slab): Spot[] {
   return cornersOf({ at: { x: x + width / 2, z: z + depth / 2 }, along: { x: 1, z: 0 }, width, depth });
 }

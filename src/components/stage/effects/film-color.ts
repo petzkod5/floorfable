@@ -22,8 +22,14 @@ export const filmCurve = shader(([light, exposedFor]: [Node, Node]) => {
   return select(peak.lessThan(LEVELS_OFF_FROM), exposed, faded);
 });
 
-export const filmOnScreen = shader(([light]: [Node<"vec3">]) => {
+export const filmed = shader(([light]: [Node<"vec3">]) => {
   const seen = vec3(0).toVar();
-  seen.assign(sRGBTransferOETF(clamp(filmCurve(light, exposure), 0, 1)));
+  seen.assign(clamp(filmCurve(light, exposure), 0, 1));
   return seen;
+});
+
+export const onScreen = shader(([seen]: [Node<"vec3">]) => {
+  const shown = vec3(0).toVar();
+  shown.assign(sRGBTransferOETF(seen));
+  return shown;
 });

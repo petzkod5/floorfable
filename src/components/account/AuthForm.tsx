@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
+import type { Answer, JoinRefusal } from "../../lib/access-rules.ts";
+import { JOIN_REFUSALS } from "../../lib/auth-messages.ts";
 import { withNext } from "../../lib/redirect.ts";
 import type { SignInButton } from "../../lib/sign-in-button.ts";
 import { emailFor } from "../../lib/test-account.ts";
@@ -19,13 +21,14 @@ import { useAuthAttempt } from "./use-auth-attempt.ts";
 type AuthFormProps = {
   isCreating: boolean;
   next: string;
+  newcomers: Answer<JoinRefusal>;
   buttons: SignInButton[];
   testAccount: TestAccount | null;
   problem: string | null;
 };
 
 export function AuthForm(props: AuthFormProps): ReactNode {
-  const { isCreating, next, buttons, testAccount, problem: firstProblem } = props;
+  const { isCreating, next, newcomers, buttons, testAccount, problem: firstProblem } = props;
   const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [isEmailSent, setIsEmailSent] = useState(false);
   const { working, problem, problemId, errorIdFor, attempt } = useAuthAttempt(firstProblem);
@@ -75,12 +78,16 @@ export function AuthForm(props: AuthFormProps): ReactNode {
           void attempt(call);
         }}
       />
-      <OtherWayIn isCreating={isCreating} next={next} />
+      <OtherWayIn isCreating={isCreating} next={next} newcomers={newcomers} />
     </>
   );
 }
 
-function OtherWayIn({ isCreating, next }: Pick<AuthFormProps, "isCreating" | "next">): ReactNode {
+function OtherWayIn(props: Pick<AuthFormProps, "isCreating" | "next" | "newcomers">): ReactNode {
+  const { isCreating, next, newcomers } = props;
+  if (!isCreating && newcomers !== "yes") {
+    return <p>{JOIN_REFUSALS[newcomers].title}.</p>;
+  }
   return (
     <p>
       {isCreating ? "Already have an account?" : "New here?"}{" "}

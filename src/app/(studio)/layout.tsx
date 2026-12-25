@@ -10,6 +10,7 @@ import "./home-pages.css";
 import "./home-status.css";
 import "./paint.css";
 import "./photo.css";
+import "./plan-furniture.css";
 import "./plan.css";
 
 export default function StudioLayout({ children }: { children: ReactNode }): ReactNode {

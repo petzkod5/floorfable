@@ -7,6 +7,7 @@ import type { SunSettings } from "../../lib/sun.ts";
 import type { Destination } from "./destination.ts";
 import type { Editing } from "./edit/editing.ts";
 import type { EntryRef } from "./entry.ts";
+import type { PieceMoves } from "./piece-moves.ts";
 import type { PoseStore } from "./pose-store.ts";
 import type { FurnitureState } from "./use-furniture.ts";
 import type { HeldActions } from "./walk-actions.ts";
@@ -20,6 +21,7 @@ export type SceneProps = {
   destination: Destination | null;
   sun: SunSettings | null;
   furniture: FurnitureState;
+  pieceMoves: PieceMoves;
   held: HeldActions;
   entry: EntryRef;
   labels: RefObject<HTMLDivElement | null>;

@@ -6,7 +6,8 @@ import type { ViewMode } from "../stage/view-mode.ts";
 type Hint = { withKeys: string; withTouch: string };
 
 const PLAN: Hint = {
-  withKeys: "Drag to move yourself, drag the white dot to turn, click the stairs to change floors",
+  withKeys:
+    "Drag yourself or the furniture, drag a dot to turn, hold Alt to snap to a wall, click stairs to change floors",
   withTouch: "Drag to move, tap stairs to change floors",
 };
 const LOOKING: Record<ViewMode, Hint> = {

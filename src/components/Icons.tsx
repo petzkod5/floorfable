@@ -143,6 +143,30 @@ export function RedoIcon(): ReactNode {
   );
 }
 
+export function TurnLeftIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M4.5 4.5v5h5M5 9.5a7.75 7.75 0 1 1-.6 5" />
+    </Icon>
+  );
+}
+
+export function TurnRightIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M19.5 4.5v5h-5M19 9.5a7.75 7.75 0 1 0 .6 5" />
+    </Icon>
+  );
+}
+
+export function RemoveIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M4.5 6.75h15M9.25 6.75V4.5h5.5v2.25M6.5 6.75l.75 12.75h9.5l.75-12.75M10.25 10.5v5.25M13.75 10.5v5.25" />
+    </Icon>
+  );
+}
+
 export function RoomsIcon(): ReactNode {
   return (
     <Icon>

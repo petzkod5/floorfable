@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { House } from "../../lib/house/house.ts";
 import type { Level } from "../../lib/house/level.ts";
 import { planArrival } from "../../lib/plan/entrance.ts";
+import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { surroundingsOf } from "../../lib/plan/surroundings.ts";
 import { EYE_HEIGHT } from "../../lib/plan/walk.ts";
 import type { Destination } from "./destination.ts";
@@ -37,17 +38,15 @@ type WalkerProps = {
 };
 
 const BEFORE_OTHERS = -1;
+const UNFURNISHED: ShownPiece[] = [];
 
 export function Walker(props: WalkerProps): ReactNode {
   const { house, floor, destination, furniture, held, entry, lift, paint, isInWindow, onReachFloor, onLeave } = props;
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
-  const { ground } = house;
-  const { pieces } = furniture;
-  const surroundings = useMemo(
-    () => surroundingsOf(ground.placed, pieces[house.levels.indexOf(ground)] ?? []),
-    [house, ground, pieces],
-  );
+  const { placed } = house.ground;
+  const pieces = furniture.pieces[house.levels.indexOf(house.ground)] ?? UNFURNISHED;
+  const surroundings = useMemo(() => surroundingsOf(placed, pieces), [placed, pieces]);
   const arrival = useMemo(() => planArrival(surroundings), [surroundings]);
   const fly = useFlight({ blocks: surroundings.blocks, arrival, entry, isWanted: !isInWindow });
   const look = useRef<Look>({ heading: arrival.heading, pitch: 0 });

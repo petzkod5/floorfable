@@ -24,17 +24,23 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
-import type { Node, TextureNode } from "three/webgpu";
+import type { Node, TextureNode, UniformNode } from "three/webgpu";
 
 import { aheadOf, lastOf, load, placeAt, thisPixel } from "./lens.ts";
 import type { Lens, Pixel, Place } from "./lens.ts";
 
-export type HalfLens = Lens & { halfAhead: TextureNode; facing: TextureNode; falloff: number };
+export type HalfLens = Lens & {
+  halfAhead: TextureNode;
+  facing: TextureNode;
+  falloff: number;
+  sample: UniformNode<"float", number>;
+};
 
 type Corner = { center: Pixel; place: Place; up: Place; side: Place; front: Place; scatter: Node<"float"> };
 
 const SAME_SURFACE = 0.002;
 const EVENLY = { turn: 0.819173, lean: 0.671044, reach: 0.5497 };
+const NEXT_SAMPLE = { turn: 0.754878, reach: 0.56984 };
 const NOTHING_THERE = 0.999;
 const REACH = 4;
 const STEPS_ASIDE = [-4, -3, -2, -1, 1, 2, 3, 4];
@@ -106,7 +112,7 @@ function cornerAt({
   const upright = select(abs(up.y).greaterThan(0.9), vec3(1, 0, 0), vec3(0, 1, 0));
   const side = normalize(cross(upright, up)).toVar();
   const front = cross(up, side).toVar();
-  const { turn, reach } = scatterAt(here);
+  const { turn, reach } = scatterAt(lens, here);
   const [across, along] = [cos(turn).toVar(), sin(turn).toVar()];
   const turned = side.mul(across).add(front.mul(along));
   const aside = front.mul(across).sub(side.mul(along));
@@ -145,10 +151,13 @@ function hiddenAt(lens: HalfLens, { at, center, here, ahead }: Sample): Pixel {
   return select(isSeen, vec2(select(isInFront, share, float(0)), 1), vec2(0));
 }
 
-function scatterAt(pixel: Pixel): { turn: Node<"float">; reach: Node<"float"> } {
+function scatterAt({ sample }: HalfLens, pixel: Pixel): { turn: Node<"float">; reach: Node<"float"> } {
   const swirl = fract(fract(pixel.x.mul(0.067111).add(pixel.y.mul(0.005837))).mul(52.982919));
   const reach = pixel.x.mul(0.56984).sub(pixel.y.mul(0.754878));
-  return { turn: swirl.mul(Math.PI * 2), reach: fract(reach) };
+  return {
+    turn: swirl.add(sample.mul(NEXT_SAMPLE.turn)).mul(Math.PI * 2),
+    reach: fract(reach.add(sample.mul(NEXT_SAMPLE.reach))),
+  };
 }
 
 export function smoothOcclusion(lens: HalfLens, input: TextureNode, along: { x: number; y: number }): Node<"vec4"> {

@@ -19,7 +19,7 @@ type HomeOnGroundProps = { scene: SceneProps; rise: RiseRef; lift: LiftRef; moti
 const NO_HOLES: Spot[][] = [];
 
 export function HomeOnGround({ scene, rise, lift, motion }: HomeOnGroundProps): ReactNode {
-  const { house, shown, size, walking, sun, furniture, entry, coats, editing } = scene;
+  const { house, shown, size, walking, sun, furniture, pieceMoves, entry, coats, editing } = scene;
   const surfaces = useSurfaces(house);
   const groundHoles = useMemo(() => outlinesOf(house.ground.holes), [house.ground]);
   const floor = walking ? null : shown;
@@ -49,6 +49,7 @@ export function HomeOnGround({ scene, rise, lift, motion }: HomeOnGroundProps): 
             house={house}
             surfaces={surfaces}
             furniture={furniture}
+            pieceMoves={pieceMoves}
             walking={walking}
             entry={entry}
             rise={rise}

@@ -4,6 +4,8 @@ import type { BufferGeometry } from "three";
 import type { Size } from "../../lib/plan/furniture/catalog.ts";
 import { PRODUCT_BLOCK } from "./stage-colors.ts";
 
+export const CORNERS_OF_BLOCK = 36;
+
 export function productBlock({ width, depth, height }: Size): BufferGeometry {
   const block = new BoxGeometry(width, height, depth).translate(0, height / 2, 0).toNonIndexed();
   block.deleteAttribute("uv");

@@ -22,7 +22,7 @@ import {
 } from "three/tsl";
 import type { Node } from "three/webgpu";
 
-import { isSunSoft } from "./sun-softness.ts";
+import { isSunSoft, sunSample } from "./sun-softness.ts";
 
 type Spot = Node<"vec2">;
 type Meters = Node<"float">;
@@ -40,6 +40,7 @@ const SMALLEST_BLUR = 1.5;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const SEARCH = lookAround(8, (share) => share);
 const TAPS = lookAround(12, Math.sqrt);
+const NEXT_SAMPLE = 0.754878;
 const FEW_TAPS = lookAround(5, Math.sqrt);
 
 export class SoftShadow {
@@ -78,6 +79,7 @@ export class SoftShadow {
 
   private receiverAt(map: DepthTexture, at: Node<"vec3">): Receiver {
     const angle = interleavedGradientNoise(screenCoordinate.xy)
+      .add(sunSample.mul(NEXT_SAMPLE))
       .mul(Math.PI * 2)
       .toVar();
     const facing = min(abs(dot(normalWorldGeometry, this.toSun)), 1).toVar();

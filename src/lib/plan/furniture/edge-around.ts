@@ -21,7 +21,7 @@ export function edgeAround(box: Box, reach: number): Spot[] {
 function bendsAround(box: Box, reach: number): Spot[] {
   const { along } = box;
   const bends: Spot[] = [];
-  const turns = Math.ceil((reach * Math.PI) / 2 / EDGE_STEP);
+  const turns = Math.max(1, Math.ceil((reach * Math.PI) / 2 / EDGE_STEP));
   for (const [index, corner] of cornersOf(box).entries()) {
     for (let turn = 0; turn <= turns; turn++) {
       const angle = Math.PI + ((index + turn / turns) * Math.PI) / 2;

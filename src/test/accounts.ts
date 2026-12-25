@@ -4,9 +4,11 @@ import path from "node:path";
 
 import { afterAll, beforeAll, vi } from "vitest";
 
+import type { NewAccounts } from "../lib/access-rules.ts";
 import { auth } from "../server/auth.ts";
 import { closeDatabases, db } from "../server/db.ts";
 import { startPasswordTry } from "../server/lockout.ts";
+import { saveNewAccounts } from "../server/settings.ts";
 
 type Person = { email: string; password?: string };
 
@@ -19,6 +21,7 @@ export function tempAccounts(): void {
   beforeAll(async () => {
     folder = await mkdtemp(path.join(tmpdir(), "floorfable-accounts-"));
     vi.stubEnv("FLOORFABLE_DATA_DIR", folder);
+    await setNewAccounts("open");
   });
 
   afterAll(async () => {
@@ -26,6 +29,10 @@ export function tempAccounts(): void {
     vi.unstubAllEnvs();
     await rm(folder, { recursive: true, force: true });
   });
+}
+
+export async function setNewAccounts(newAccounts: NewAccounts): Promise<void> {
+  saveNewAccounts(await db(), newAccounts);
 }
 
 export async function callAuth(route: string, body: object, headers: Record<string, string> = {}): Promise<Response> {

@@ -10,6 +10,7 @@ import { asPerspective } from "../perspective.ts";
 import { LivePicture } from "./live-picture.ts";
 import type { Looks } from "./live-picture.ts";
 import { PlainPicture } from "./plain-picture.ts";
+import { useSteadyPicture } from "./use-steady-picture.ts";
 
 type PictureProps = { motion: MotionRef; looks: Looks; focusReach: number | null; hasSoft: boolean };
 
@@ -19,8 +20,10 @@ export function Picture({ motion, looks, focusReach, hasSoft }: PictureProps): R
   const sharp = useLivePicture(looks);
   const soft = useLivePicture(looks);
   const plain = usePlainPicture();
+  const steady = useSteadyPicture(sharp, looks.isHigh);
 
   useFrame((state) => {
+    steady.stop();
     const { scene, size, gl } = state;
     const camera = asPerspective(state.camera);
     const sharpest = gl.getPixelRatio();
@@ -29,7 +32,11 @@ export function Picture({ motion, looks, focusReach, hasSoft }: PictureProps): R
     } else if (hasSoft && motion.current.isMoving) {
       soft.draw({ scene, camera, focusReach, ratio: ratioWhileMoving(size, sharpest) });
     } else {
-      sharp.draw({ scene, camera, focusReach, ratio: sharpest });
+      const shot = { scene, camera, focusReach, ratio: sharpest };
+      sharp.draw(shot);
+      if (!motion.current.isMoving) {
+        steady.sharpen(shot);
+      }
     }
   }, INSTEAD_OF_FIBER);
 

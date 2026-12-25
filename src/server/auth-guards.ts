@@ -2,14 +2,18 @@ import type { AuthContext } from "better-auth";
 import { APIError, createAuthMiddleware, formCsrfMiddleware, isAPIError } from "better-auth/api";
 import { z } from "zod";
 
-import { EMAIL_UNAVAILABLE, explainAuthFailure, LOCKED_OUT, MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
+import { EMAIL_UNAVAILABLE, LOCKED_OUT, MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
+import { authRefusal } from "./auth-refusal.ts";
 import { canSendEmail } from "./email.ts";
+import { confirmThroughPassword, letSuperAdminJoin, refuseStrangers } from "./join-guards.ts";
 import { knownBrowser } from "./known-browser.ts";
 import { forgetPasswordTries, startPasswordTry } from "./lockout.ts";
 import { endIfPasswordWasReplaced } from "./replaced-passwords.ts";
 
 const SIGN_IN = "/sign-in/email";
 const SIGN_UP = "/sign-up/email";
+const FORGOT_PASSWORD = "/request-password-reset";
+const RESET_PASSWORD = "/reset-password";
 const IN_USE = new Set([
   SIGN_IN,
   SIGN_UP,
@@ -19,11 +23,11 @@ const IN_USE = new Set([
   "/get-session",
   "/verify-email",
   "/send-verification-email",
-  "/request-password-reset",
+  FORGOT_PASSWORD,
   "/reset-password/:token",
-  "/reset-password",
+  RESET_PASSWORD,
 ]);
-const NEEDS_EMAIL = new Set([SIGN_UP, "/request-password-reset", "/send-verification-email"]);
+const NEEDS_EMAIL = new Set([SIGN_UP, FORGOT_PASSWORD, "/send-verification-email"]);
 const PASSWORD_PATHS = new Set([SIGN_IN, SIGN_UP]);
 const RIGHT_PASSWORD_BUT_UNVERIFIED = "EMAIL_NOT_VERIFIED";
 const triedSchema = z.object({ email: z.email(), password: z.string().max(MAX_PASSWORD) });
@@ -41,18 +45,21 @@ export const beforeAuth = createAuthMiddleware(async (call) => {
     throw new APIError("NOT_FOUND");
   }
   if (NEEDS_EMAIL.has(path) && !canSendEmail()) {
-    throw new APIError("SERVICE_UNAVAILABLE", describe(EMAIL_UNAVAILABLE));
+    throw authRefusal("SERVICE_UNAVAILABLE", EMAIL_UNAVAILABLE);
   }
   if (path === SIGN_UP) {
+    await refuseStrangers();
     refuseUnusable(call.body);
   }
-  if (path !== SIGN_IN) {
-    return;
+  if (path === FORGOT_PASSWORD) {
+    await letSuperAdminJoin(call.body);
   }
-  await formCsrfMiddleware(call);
-  const tried = findTry(call.body);
-  if (tried && !(await startPasswordTry(tried.email))) {
-    throw new APIError("TOO_MANY_REQUESTS", describe(LOCKED_OUT));
+  if (path === RESET_PASSWORD) {
+    await confirmThroughPassword(call);
+  }
+  if (path === SIGN_IN) {
+    await formCsrfMiddleware(call);
+    await countTry(findTry(call.body));
   }
 });
 
@@ -71,9 +78,15 @@ export const afterAuth = createAuthMiddleware(async (call) => {
   }
 });
 
+async function countTry(tried: PasswordTry | null): Promise<void> {
+  if (tried && !(await startPasswordTry(tried.email))) {
+    throw authRefusal("TOO_MANY_REQUESTS", LOCKED_OUT);
+  }
+}
+
 async function settleTry({ email, password }: PasswordTry, { newSession, returned }: Outcome): Promise<void> {
   if (newSession && (await endIfPasswordWasReplaced({ ...newSession.session, password }))) {
-    throw new APIError("UNAUTHORIZED", describe("INVALID_EMAIL_OR_PASSWORD"));
+    throw authRefusal("UNAUTHORIZED", "INVALID_EMAIL_OR_PASSWORD");
   }
   if (newSession || isUnverified(returned)) {
     await forgetPasswordTries(email);
@@ -83,16 +96,12 @@ async function settleTry({ email, password }: PasswordTry, { newSession, returne
 function refuseUnusable(body: unknown): void {
   const problem = newAccountSchema.safeParse(body).error?.issues[0];
   if (problem) {
-    throw new APIError("BAD_REQUEST", describe(problem.message));
+    throw authRefusal("BAD_REQUEST", problem.message);
   }
 }
 
 function isUnverified(result: unknown): boolean {
   return isAPIError(result) && result.body?.code === RIGHT_PASSWORD_BUT_UNVERIFIED;
-}
-
-function describe(code: string): { code: string; message: string } {
-  return { code, message: explainAuthFailure({ code }) };
 }
 
 function findTry(body: unknown): PasswordTry | null {

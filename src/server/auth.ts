@@ -9,10 +9,14 @@ import { findAuthAddress } from "./auth-address.ts";
 import { afterAuth, beforeAuth } from "./auth-guards.ts";
 import { advanced, emailAndPassword, emailVerification, tables } from "./auth-options.ts";
 import { db } from "./db.ts";
+import { letIn } from "./people.ts";
 import { findProviders, trustedOrigins } from "./providers.ts";
 import { checkSmtpSettings } from "./smtp-settings.ts";
+import { checkSuperAdmins } from "./super-admins.ts";
 import { prepareTestAccount } from "./test-account.ts";
-import { answerSignUpAgain, prepareConfirmation, sendConfirmation } from "./unconfirmed-accounts.ts";
+import { answerSignUpAgain, confirmThroughLink, sendConfirmation } from "./unconfirmed-accounts.ts";
+
+export type SignedIn = { user: User; sessionId: string };
 
 const auths = new WeakMap<DatabaseSync, Promise<Auth>>();
 
@@ -29,16 +33,24 @@ export async function auth(): Promise<Auth> {
 }
 
 export async function currentUser(headers: Headers): Promise<User | null> {
+  const signedIn = await currentSession(headers);
+  return signedIn?.user ?? null;
+}
+
+export async function currentSession(headers: Headers): Promise<SignedIn | null> {
   const { api } = await auth();
   const session = await api.getSession({ headers });
-  if (session?.user.emailVerified !== true) {
+  if (!session) {
     return null;
   }
-  return { id: session.user.id, email: session.user.email };
+  const { id, email, emailVerified: isConfirmed } = session.user;
+  const user = letIn(id, { email, isConfirmed });
+  return user && { user, sessionId: session.session.id };
 }
 
 async function createAuth(database: DatabaseSync): Promise<Auth> {
   checkSmtpSettings();
+  checkSuperAdmins();
   await prepareTestAccount(database);
   const providers = findProviders();
   const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
@@ -59,7 +71,7 @@ async function createAuth(database: DatabaseSync): Promise<Auth> {
       sendVerificationEmail: async ({ user, url }, request) =>
         sendConfirmation({ api: made.api, user, headers: new Headers(request?.headers) }, url),
       beforeEmailVerification: async (user, request) =>
-        prepareConfirmation({ api: made.api, user, headers: new Headers(request?.headers) }),
+        confirmThroughLink({ api: made.api, user, headers: new Headers(request?.headers) }),
     },
     socialProviders,
     trustedOrigins: trustedOrigins(providers),
