@@ -352,7 +352,7 @@ Everything is drawn on your own device and nothing is uploaded. It needs a brows
 
 The view has two quality levels, set under **Quality** in **Settings**:
 
-| | Ambient occlusion | Film-style colour | Floor reflections | Glow around bright windows | Distance blur, from above only | Real sky, in sunlight | Sun shadows |
+| | Ambient occlusion | Film-style colour | Reflections in floors, mirrors and dark windows | Glow around bright windows | Distance blur, from above only | Real sky, in sunlight | Sun shadows |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **High** | High | yes | yes | yes | yes | yes | softer with distance |
 | **Low** | Low | yes | no | no | no | no | equally soft everywhere |
@@ -362,6 +362,10 @@ The view has two quality levels, set under **Quality** in **Settings**:
 **Ambient occlusion** darkens corners and the places where things touch, and can be set by itself to **Off**, **Low** or **High**. Low takes fewer samples and reaches less far. On an integrated Radeon 780M at 2560 by 1440, a still frame indoors takes about 11 ms without it, 13 ms on Low and 14 ms on High. It follows the quality level until you set it, and picking a quality level puts it back. Photos always trace real light, so this doesn't change them.
 
 Tile reflects windows and walls more clearly than oak, concrete barely does, and paving not at all; `reflects` in `src/lib/materials.ts` sets how much. All floors share one extra drawing of the home per frame, however many rooms there are (`src/components/stage/reflections/room-reflection.ts`). From above, floors only reflect the walls, a little more strongly than real ones would. The sky counts as brighter in a floor than it's drawn, or windows would hardly stand out from white walls.
+
+A mirror hangs above every washbasin that stands against a wall, unless a door or window is in the way (`src/lib/plan/mirrors.ts`). It's only drawn, never saved, and you can walk as if it weren't there. While you walk, mirrors show the room, and so do windows, faintly, once it's darker outside than in. The home is drawn once more for the one wall that fills most of your view (`src/components/stage/reflections/wall-reflection.ts`). Everything else, and every mirror on Low or seen from above, shows a general picture of a room.
+
+![Before and after: a mirror at noon and at dusk, and windows at night](docs/mirrors-and-night-windows.webp)
 
 `src/lib/quality.ts` holds these rules, `src/components/quality/use-quality.ts` the level in use, and `use-ambient-occlusion.ts` beside it the one for ambient occlusion; anything that should differ between levels calls `useQuality()`. `src/components/stage/effects/Effects.tsx` sets up the effects, which draw only when the view does. `three` stays below 0.188 because `postprocessing`, which the sky's package asks for, needs it to.
 

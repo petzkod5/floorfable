@@ -330,6 +330,21 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The floors' shaders hold the room even when reflections are off** (`src/components/stage/reflections/room-in-floor.ts`), so switching back can't leave them with an old picture.
 - **The reflection is added where three.js sums up a floor's light** (`floor-lighting.ts`), the only place where its own sheen can still be taken away.
 
+## Mirrors and windows at night
+
+- **One more picture at most, for one wall** (`src/components/stage/reflections/wall-choice.ts`). It goes to the plane that fills most of the view, and windows in one wall share it. A wall in between counts, or a mirror in the next room could take the picture from a window you can see.
+- **The chosen plane is only given up for one half as large again,** and after fading out. The strength follows time as well as size, because two planes of similar size would otherwise swap at full strength. While it fades, frames are asked for; then they stop.
+- **Only the chosen panes get a material that shows the picture** (`room-mirror-material.ts`, `room-glass-material.ts`). They're hidden while it's drawn, and a graphics card can't read a picture it's drawing. All the others keep the material they have on Low.
+- **Those shaders are made as soon as there's a pane that could need them,** and again when the lamps or the picture of a room change. The first mirror held up a frame by 30 ms without that. The buffers are filled once early for the same reason, so a single frame after loading draws the home once more.
+- **The picture is as large as the softer view and has smooth edges,** because nothing blurs it. Only the part the panes cover is drawn. Its buffer is of the same kind as the view's, so both share their shaders.
+- **Floors show no mirrored room in mirrors and mirrors show none in floors.** Either would be the view from the wrong place.
+- **From above, no wall gets a picture.** You're rarely within 8 m there and look along the walls.
+- **Windows only reflect while you're under the roof.** From outside, the bright side of the glass is the other one.
+- **Darkness outside follows the sun's height** (`darknessOutside` in `src/lib/daylight.ts`), from just above the horizon to 6° below. By even light it's never dark.
+- **A pane's reflection is divided by its opacity,** because blending multiplies it by that again. The opacity itself stays as it is for the window glow.
+- **The plain picture turns the reflection off with a uniform,** like that of the floors.
+- **A mirror's frame lies further back than the cut behind the mirror,** so it never blocks the mirror's own view.
+
 ## Placing furniture
 
 - **`furnish` only knows the plan.** It uses fixed rules and nothing random, so a plan always gives the same layout. Rows of pieces and places are scored, the best is tried first, and a piece that doesn't fit is left out.
@@ -515,6 +530,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Indoor photos are exposed twice as long,** as a photographer would, and the view outside is dimmed to match so it looks as it does on screen.
 - **Hemisphere and shadowless lights become a small picture of the sky,** because the tracer ignores the first, and the second would cast hard shadows that the live view doesn't have.
 - **The ground gets a colour of its own in photos** (`inPhotos` in `ground-material.ts`), because there it's lit like everything else. The soft shadow is left out: real light makes one.
+- **Mirrors become perfectly smooth metal,** and window glass is left to the tracer.
 - **Reflective floors become smoother floors.** The live reflection is a trick of the shader; the tracer reflects for real. The shader that varies repeated floor boards isn't copied either, so a pattern can repeat.
 - **Photos and the live view share `film-color.ts`.** Photos leave the last turn into the screen's colours to their renderer, the live view does it itself.
 - **Finished photos are kept in IndexedDB, not `localStorage`,** which holds about 5 MB of text and would fill after a few pictures. If saving fails, the photo is still shown and can be downloaded.

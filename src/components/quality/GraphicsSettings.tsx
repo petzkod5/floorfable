@@ -8,7 +8,7 @@ import { chooseQuality, useQuality, useQualityChoice } from "./use-quality.ts";
 
 const NAMES: Record<Quality, string> = { high: "High", low: "Low" };
 const EXPLANATIONS: Record<Quality, string> = {
-  high: "Adds soft sun shadows, floor reflections, a real sky, cloth and wood textures on furniture, window glow, distance blur and smoother edges when you stand still.",
+  high: "Adds soft sun shadows, reflections in floors, mirrors and dark windows, a real sky, cloth and wood textures on furniture, window glow, distance blur and smoother edges when you stand still.",
   low: "Leaves out soft shadows, reflections, the real sky, furniture textures, glow, blur and the extra smoothing, so it runs faster.",
 };
 

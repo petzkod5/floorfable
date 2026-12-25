@@ -8,6 +8,7 @@ import type { LiftRef } from "../lift.ts";
 import { Lifted } from "../Lifted.tsx";
 import type { MotionRef } from "../motion.ts";
 import { FloorReflections } from "../reflections/FloorReflections.tsx";
+import { WallReflections } from "../reflections/WallReflections.tsx";
 import { useRelief } from "../relief/use-relief.ts";
 import type { RiseRef } from "../rise.ts";
 import type { SceneProps } from "../scene-props.ts";
@@ -64,6 +65,9 @@ export function HomeOnGround({ scene, rise, lift, motion }: HomeOnGroundProps): 
         )}
       </Lifted>
       <FloorReflections surfaces={surfaces} walking={walking} entry={entry} motion={motion} />
+      {walking && (
+        <WallReflections level={shown ?? house.ground} sun={sun} floors={surfaces.room} lift={lift} motion={motion} />
+      )}
     </>
   );
 }
