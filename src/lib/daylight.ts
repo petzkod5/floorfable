@@ -20,7 +20,7 @@ const STAGES: Stage[] = [
     sky: [138, 158, 212],
     bounce: [112, 120, 160],
     view: [14, 22, 44],
-    brightness: 0.95,
+    brightness: 1,
   },
   {
     altitude: -6,
@@ -28,7 +28,7 @@ const STAGES: Stage[] = [
     sky: [158, 172, 216],
     bounce: [134, 136, 164],
     view: [52, 68, 112],
-    brightness: 1.05,
+    brightness: 1.25,
   },
   {
     altitude: 0,
@@ -36,7 +36,7 @@ const STAGES: Stage[] = [
     sky: [218, 204, 210],
     bounce: [186, 168, 160],
     view: [232, 170, 140],
-    brightness: 1.3,
+    brightness: 1.63,
   },
   {
     altitude: 6,
@@ -44,7 +44,7 @@ const STAGES: Stage[] = [
     sky: [228, 228, 234],
     bounce: [208, 196, 182],
     view: [218, 212, 206],
-    brightness: 1.5,
+    brightness: 1.85,
   },
   {
     altitude: 20,
@@ -52,7 +52,7 @@ const STAGES: Stage[] = [
     sky: [232, 240, 248],
     bounce: [220, 214, 202],
     view: [176, 208, 228],
-    brightness: 1.7,
+    brightness: 2.05,
   },
   {
     altitude: 50,
@@ -60,7 +60,7 @@ const STAGES: Stage[] = [
     sky: [234, 242, 251],
     bounce: [226, 221, 210],
     view: [156, 200, 230],
-    brightness: 1.8,
+    brightness: 2.15,
   },
 ];
 

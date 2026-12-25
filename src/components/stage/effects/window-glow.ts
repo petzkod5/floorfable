@@ -42,7 +42,7 @@ function pickBrightWindows(lens: Lens, picture: TextureNode): Node<"vec4"> {
     const brightness = dot(color.rgb, vec3(0.2126, 0.7152, 0.0722)).toVar();
     const pixel = min(thisPixel().mul(2).add(1), lastOf(lens));
     const isSky = load(lens.depth, pixel).r.greaterThanEqual(1);
-    const glow = select(isSky, smoothstep(0.2, 0.5, brightness), smoothstep(1.1, 2, brightness));
+    const glow = select(isSky, smoothstep(0.24, 0.58, brightness), smoothstep(1.1, 2, brightness));
     const glass = float(1).sub(color.a);
     return vec4(color.rgb.mul(glass).mul(glow), 1);
   })();

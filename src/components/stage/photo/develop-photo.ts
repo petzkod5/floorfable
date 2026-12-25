@@ -2,7 +2,7 @@ import type { PerspectiveCamera, Scene } from "three";
 import { WebGPUPathTracer } from "three-gpu-pathtracer/webgpu";
 import { CustomToneMapping, WebGPURenderer } from "three/webgpu";
 
-import { filmLook } from "../effects/film-color.ts";
+import { filmCurve } from "../effects/film-color.ts";
 
 export type PhotoProgress = { isVisible: boolean; share: number };
 export type Darkroom = {
@@ -41,7 +41,7 @@ export async function developPhoto({ scene, camera, exposure }: Shot, darkroom: 
 
 function createRenderer({ canvas, device, view }: Darkroom, exposure: number): WebGPURenderer {
   const renderer = new WebGPURenderer({ canvas, device, alpha: false, trackTimestamp: true });
-  renderer.library.addToneMapping(filmLook, CustomToneMapping);
+  renderer.library.addToneMapping(filmCurve, CustomToneMapping);
   renderer.toneMapping = CustomToneMapping;
   renderer.toneMappingExposure = exposure;
   renderer.setPixelRatio(view.ratio);

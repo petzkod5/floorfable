@@ -3,6 +3,7 @@ import type { Camera, Scene } from "three";
 import type { WebGPURenderer } from "three/webgpu";
 
 import type { Slab } from "../../../lib/plan/roof.ts";
+import { exposure as filmExposure } from "../effects/film-color.ts";
 import { developPhoto } from "./develop-photo.ts";
 import type { Darkroom } from "./develop-photo.ts";
 import { prepareScene } from "./prepare-scene.ts";
@@ -20,10 +21,10 @@ export async function takePhoto({ gl, scene, camera }: LiveView, roof: Slab[], d
   if (panorama) {
     photo.scene.background = panorama;
   }
-  const exposure = photo.isIndoors ? INDOOR_EXPOSURE : 1;
-  photo.scene.backgroundIntensity = 1 / exposure;
+  const longer = photo.isIndoors ? INDOOR_EXPOSURE : 1;
+  photo.scene.backgroundIntensity = 1 / longer;
   try {
-    return await developPhoto({ scene: photo.scene, camera: lens, exposure }, darkroom);
+    return await developPhoto({ scene: photo.scene, camera: lens, exposure: filmExposure.value * longer }, darkroom);
   } finally {
     photo.dispose();
     panorama?.dispose();
