@@ -14,9 +14,6 @@ export function openHome(home: Home): HomeHistory {
 export function editHome(history: HomeHistory, { words, storey, apply }: HomeEdit): HomeHistory {
   const before = history.home;
   const after = apply(before);
-  if (after.id !== before.id) {
-    return openHome(after);
-  }
   if (haveSameContent(before, after)) {
     return { ...history, home: after };
   }

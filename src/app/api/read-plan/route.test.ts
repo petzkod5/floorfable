@@ -7,6 +7,7 @@ import { itemAt } from "../../../lib/item-at.ts";
 import { SAMPLE_IMAGE } from "../../../lib/sample.ts";
 import type { Reply } from "../../../server/reply.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
+import { save, fillAllRoom } from "../../../test/fables.ts";
 import { fakeClaude } from "../../../test/fake-claude.ts";
 import { POST } from "./route.ts";
 
@@ -37,10 +38,13 @@ const oneRoom: Reply = {
   notes: [],
 };
 
-type UploadOptions = { headers?: Record<string, string>; again?: boolean };
+type UploadOptions = { headers?: Record<string, string>; again?: boolean; fable?: string };
 
-async function post(file: File | null, { headers = {}, again = false }: UploadOptions = {}) {
+async function post(file: File | null, { headers = {}, again = false, fable }: UploadOptions = {}) {
   const body = new FormData();
+  if (fable !== undefined) {
+    body.set("fable", fable);
+  }
   if (again) {
     body.set("again", "yes");
   }
@@ -161,6 +165,27 @@ describe("POST /api/read-plan", () => {
 
     expect(result.status).toBe(status);
     expect(result.error).toContain(words);
+  });
+
+  it("reads nothing that would need a 51st Fable, but still reads for one of the 50", async () => {
+    claude.reply = { text: JSON.stringify(oneRoom) };
+    const headers = await newUser("full@example.com");
+    const mine = itemAt(await fillAllRoom(headers), 0);
+    const theirs = await save(await newUser("someone-else@example.com"));
+    const refused = [
+      await uploadAndFail(await sampleFile(), { headers }),
+      await uploadAndFail(await sampleFile(), { headers, again: true }),
+      await uploadAndFail(await sampleFile(), { headers, fable: theirs }),
+    ];
+
+    expect(refused.map(({ status }) => status)).toStrictEqual([409, 409, 409]);
+    expect(refused[0]?.error).toContain("Delete one");
+    expect(claude.requests).toHaveLength(0);
+
+    const { status } = await upload({ headers, again: true, fable: mine });
+
+    expect(status).toBe(200);
+    expect(claude.requests).toHaveLength(1);
   });
 
   it("never calls Claude for bad uploads, visitors or requests from other sites", async () => {

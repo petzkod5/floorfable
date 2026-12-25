@@ -2,53 +2,38 @@ import { useState } from "react";
 
 import { AppError } from "../app-error.ts";
 import { SignedOutError } from "../signed-out-error.ts";
-import { deleteFable } from "./fables-api.ts";
 import { useFableList } from "./use-fable-list.ts";
-import type { FableList } from "./use-fable-list.ts";
+import type { FableList, FableListOptions } from "./use-fable-list.ts";
 
-export type FableMessage = { about: "saving" | "deleting"; text: string; isProblem: boolean };
-export type SavedFables = Pick<FableList, "status" | "fables"> & {
+type FableMessage = { text: string; isProblem: boolean };
+export type SavedFables = FableList & {
   message: FableMessage | null;
   isWorking: boolean;
-  save: (asCopy: boolean) => void;
   discard: (id: string) => void;
 };
-type SavedFablesOptions = {
-  ownerId: string;
-  onSave: (asCopy: boolean) => Promise<void>;
-  onDeleted: (id: string) => void;
-  onSignedOut: () => void;
-};
+type SavedFablesOptions = FableListOptions & { onDelete: (id: string) => Promise<void> };
 
-export function useSavedFables({ ownerId, onSave, onDeleted, onSignedOut }: SavedFablesOptions): SavedFables {
+export function useSavedFables({ onDelete, reloadKey, ...options }: SavedFablesOptions): SavedFables {
   const [message, setMessage] = useState<FableMessage | null>(null);
+  const [timesWorked, setTimesWorked] = useState(0);
   const [isWorking, setIsWorking] = useState(false);
-  const { status, fables, reload } = useFableList(ownerId, onSignedOut);
-
-  async function attempt(about: FableMessage["about"], job: () => Promise<void>, done: string): Promise<void> {
-    setIsWorking(true);
-    setMessage(null);
-    const problem = await problemOf(job, onSignedOut);
-    setIsWorking(false);
-    setMessage({ about, text: problem ?? done, isProblem: problem !== null });
-    await reload();
-  }
+  const list = useFableList({ ...options, reloadKey: `${reloadKey} ${timesWorked}` });
 
   async function discard(id: string): Promise<void> {
-    await deleteFable({ id, ownerId });
-    onDeleted(id);
+    setIsWorking(true);
+    setMessage(null);
+    const problem = await problemOf(async () => onDelete(id), options.onSignedOut);
+    setIsWorking(false);
+    setMessage({ text: problem ?? "Deleted.", isProblem: problem !== null });
+    setTimesWorked((times) => times + 1);
   }
 
   return {
-    status,
-    fables,
+    ...list,
     message,
     isWorking,
-    save: (asCopy) => {
-      void attempt("saving", async () => onSave(asCopy), "Saved.");
-    },
     discard: (id) => {
-      void attempt("deleting", async () => discard(id), "Deleted.");
+      void discard(id);
     },
   };
 }

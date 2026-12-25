@@ -11,6 +11,7 @@ import { goBackToVersion } from "../../../test/older-database.ts";
 tempAccounts();
 
 const moved = { version: 1, pieces: [{ ...sofa, at: { x: 1, z: 2 } }] };
+const onFloor = (furniture: unknown) => ({ floors: [{ storey: 0, arrangement: furniture }] });
 const badArrangements: [string, unknown][] = [
   ["more than 500 pieces", manyPlants(MAX_PIECES + 1)],
   ["an unknown version", { ...arrangement, version: 2 }],
@@ -53,11 +54,11 @@ describe("keeping the furniture in a Fable", () => {
 
     await expect(open(person, id)).resolves.toMatchObject({ title: "Renamed", arrangement });
 
-    await change(person, id, { arrangement: moved });
+    await change(person, id, onFloor(moved));
 
     await expect(open(person, id)).resolves.toMatchObject({ title: "Renamed", arrangement: moved });
 
-    await change(person, id, { arrangement: null });
+    await change(person, id, onFloor(null));
 
     await expect(open(person, id)).resolves.toMatchObject({ title: "Renamed", arrangement: null });
   });
@@ -70,7 +71,7 @@ describe("keeping the furniture in a Fable", () => {
 
     await expect(open(person, copy)).resolves.toMatchObject({ arrangement });
 
-    await change(person, copy, { arrangement: moved });
+    await change(person, copy, onFloor(moved));
 
     await expect(open(person, copy)).resolves.toMatchObject({ arrangement: moved });
     await expect(open(person, original)).resolves.toMatchObject({ arrangement });
@@ -82,7 +83,7 @@ describe("arrangements that can't be saved", () => {
     const person = await newUser(`${name.replaceAll(/\W/gu, "-")}@example.com`);
     const refused = await post(person, { title: "New", arrangement: bad });
     const id = await save(person, { arrangement });
-    const unchanged = await change(person, id, { title: "Changed", arrangement: bad });
+    const unchanged = await change(person, id, { title: "Changed", ...onFloor(bad) });
 
     expect([refused.status, unchanged.status]).toStrictEqual([400, 400]);
     await expect(titles(person)).resolves.toStrictEqual(["Flat"]);
@@ -93,8 +94,8 @@ describe("arrangements that can't be saved", () => {
     const ann = await newUser("ann-furnished@example.com");
     const bob = await newUser("bob-furnished@example.com");
     const id = await save(ann, { arrangement });
-    const byBob = await change(bob, id, { arrangement: null });
-    const forSomeoneElse = await change({ ...ann, [OWNER_HEADER]: "someone else" }, id, { arrangement: null });
+    const byBob = await change(bob, id, onFloor(null));
+    const forSomeoneElse = await change({ ...ann, [OWNER_HEADER]: "someone else" }, id, onFloor(null));
 
     expect([byBob.status, forSomeoneElse.status]).toStrictEqual([404, 401]);
     await expect(byBob.text()).resolves.not.toContain("sofa");
@@ -112,7 +113,7 @@ describe("Fables from before furniture was kept", () => {
     await expect(open(person, id)).resolves.toStrictEqual(before);
     expect(before).toMatchObject({ title: "Old flat", plan: samplePlan, arrangement: null });
 
-    await change(person, id, { arrangement });
+    await change(person, id, onFloor(arrangement));
 
     await expect(open(person, id)).resolves.toMatchObject({ arrangement });
   });

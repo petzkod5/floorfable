@@ -2,16 +2,28 @@ import sharp from "sharp";
 import { z } from "zod";
 
 import { arrangementSchema } from "../lib/arrangement.ts";
-import { fableHouseSchema, fableSettingsSchema, fableTitleSchema, MAX_FLOORS } from "../lib/fable.ts";
+import {
+  changedFableSchema,
+  fableHouseSchema,
+  fableSettingsSchema,
+  fableTitleSchema,
+  MAX_FLOORS,
+} from "../lib/fable.ts";
+import type { ChangedFable } from "../lib/fable.ts";
 import { itemAt } from "../lib/item-at.ts";
 import { rawPlanSchema } from "../lib/plan/schema.ts";
-import { MAX_ARRANGEMENT_LENGTH, MAX_PLAN_LENGTH } from "./fables.ts";
-import type { NewFable, StoredPicture } from "./fables.ts";
-import { fail, parseJson, readUpload } from "./requests.ts";
+import { fail, parseJson, readJson, readUpload, TOO_MUCH } from "./requests.ts";
+import type { NewFable, StoredPicture } from "./save-fable.ts";
 
+type Fields = z.infer<typeof fieldsSchema>;
+type Form<Stamp> = { stamp: Stamp; fields: Fields; files: File[] };
+type FableForm<Stamp> = { stamp: Stamp; fable: NewFable };
+
+const MAX_PLAN_LENGTH = 2_000_000;
+const MAX_ARRANGEMENT_LENGTH = 1_000_000;
+const MAX_FLOOR_LENGTH = MAX_PLAN_LENGTH + MAX_ARRANGEMENT_LENGTH;
 const MAX_PIXELS = 100_000_000;
 const MOST_FULL_PICTURES = 3;
-const MAX_FLOOR_LENGTH = MAX_PLAN_LENGTH + MAX_ARRANGEMENT_LENGTH;
 const NOT_SAVED = "That Fable couldn't be saved.";
 const NOT_A_PICTURE = "That file couldn't be opened. Use a JPG, PNG, WebP or GIF picture.";
 const PICTURE_TYPES = new Map<string, string>([
@@ -38,7 +50,34 @@ const fieldsSchema = z.object({
   height: sizeSchema,
 });
 
-export async function readFable(request: Request): Promise<NewFable | Response> {
+export async function readChanges(request: Request): Promise<ChangedFable | Response> {
+  const changed = await readJson(request, changedFableSchema, MAX_FLOOR_LENGTH * MAX_FLOORS);
+  if (changed instanceof Response) {
+    return changed;
+  }
+  const plans = (changed.changes.floors ?? []).flatMap(({ plan }) => plan ?? []);
+  return plans.some((plan) => JSON.stringify(plan).length > MAX_PLAN_LENGTH) ? fail(413, TOO_MUCH) : changed;
+}
+
+export async function readFable<Stamp>(
+  request: Request,
+  stampSchema: z.ZodType<Stamp>,
+): Promise<FableForm<Stamp> | Response> {
+  const form = await readForm(request, stampSchema);
+  if (form instanceof Response) {
+    return form;
+  }
+  const { stamp, fields, files } = form;
+  if (files.length !== 1 + (fields.house?.otherFloors.length ?? 0)) {
+    return fail(400, "Every floor needs its picture.");
+  }
+  const pictures = await readPictures(files);
+  return pictures
+    ? { stamp, fable: { ...fields, ...itemAt(pictures, 0), floorPictures: pictures.slice(1) } }
+    : fail(415, NOT_A_PICTURE);
+}
+
+async function readForm<Stamp>(request: Request, stampSchema: z.ZodType<Stamp>): Promise<Form<Stamp> | Response> {
   const upload = await readUpload(request, "picture", {
     extraBytes: MAX_FLOOR_LENGTH * MAX_FLOORS,
     pictures: MOST_FULL_PICTURES,
@@ -46,19 +85,23 @@ export async function readFable(request: Request): Promise<NewFable | Response> 
   if (upload instanceof Response) {
     return upload;
   }
-  const fields = fieldsSchema.safeParse(Object.fromEntries(upload.form));
-  if (!fields.success) {
-    return fail(400, fields.error.issues[0]?.message ?? NOT_SAVED);
+  const entries = Object.fromEntries(upload.form);
+  const stamp = stampSchema.safeParse(entries);
+  if (!stamp.success) {
+    return failFor(stamp.error);
   }
-  if (upload.files.length !== 1 + (fields.data.house?.otherFloors.length ?? 0)) {
-    return fail(400, "Every floor needs its picture.");
-  }
-  const pictures = await Promise.all(upload.files.map(async (file) => readPicture(file)));
+  const fields = fieldsSchema.safeParse(entries);
+  return fields.success ? { stamp: stamp.data, fields: fields.data, files: upload.files } : failFor(fields.error);
+}
+
+function failFor({ issues }: z.ZodError): Response {
+  return fail(400, issues[0]?.message ?? NOT_SAVED);
+}
+
+async function readPictures(files: File[]): Promise<StoredPicture[] | null> {
+  const pictures = await Promise.all(files.map(async (file) => readPicture(file)));
   const readable = pictures.filter((picture) => picture !== null);
-  if (readable.length < pictures.length) {
-    return fail(415, NOT_A_PICTURE);
-  }
-  return { ...fields.data, ...itemAt(readable, 0), floorPictures: readable.slice(1) };
+  return readable.length === files.length ? readable : null;
 }
 
 async function readPicture(file: File): Promise<StoredPicture | null> {

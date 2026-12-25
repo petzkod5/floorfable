@@ -334,6 +334,12 @@
   }
 }
 
+@media (min-width: 621px) and (min-height: 701px) {
+  .studio:has(.home-corner.plan:not(.open) .note.choices) .plan-board {
+    top: 246px;
+  }
+}
+
 @media (max-width: 860px), (max-height: 500px) {
   .home-corner.plan .home-button span {
     display: none;
@@ -357,6 +363,7 @@
 
   .home-corner.plan:not(.open) .home-status {
     margin-top: calc(37.5vw - 24px);
+    margin-right: 48px;
   }
 }
 

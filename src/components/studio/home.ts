@@ -1,4 +1,5 @@
 import type { Arrangement } from "../../lib/arrangement.ts";
+import { MAX_FLOORS } from "../../lib/fable.ts";
 import { buildHouse, changeRoofs } from "../../lib/house/house.ts";
 import type { House } from "../../lib/house/house.ts";
 import { USUAL_ROOF } from "../../lib/house/roof-plan.ts";
@@ -22,12 +23,10 @@ export type HomeFloor = {
   uploadedPicture: Blob | null;
 };
 export type HomeContent = { floors: HomeFloor[]; roof: RoofPlan | null; paint: Coat[] };
-export type SavedFable = { id: string; ownerId: string } & Omit<HomeContent, "paint">;
 type HomeParts = HomeContent & {
   id: string;
   title: string;
   shown: number | null;
-  saved: SavedFable | null;
 };
 export type Home = HomeParts & { house: House };
 
@@ -47,7 +46,7 @@ export function createSampleHome(): Home {
     arrangement: null,
     uploadedPicture: null,
   }));
-  return makeHome({ id: "sample", title: "Sample house", floors, roof: SAMPLE_ROOF, shown: 1, paint: [], saved: null });
+  return makeHome({ id: "sample", title: "Sample house", floors, roof: SAMPLE_ROOF, shown: 1, paint: [] });
 }
 
 export function makeHome(parts: HomeParts): Home {
@@ -59,9 +58,7 @@ export function joinFloors(home: Home, building: Building, floors: HomeFloor[]):
   const { id, title, roof } = building;
   let joined = home.id === id ? home : null;
   for (const floor of floors) {
-    joined = joined
-      ? withFloor(joined, floor)
-      : makeHome({ id, title, roof, floors: [floor], shown: 0, paint: [], saved: null });
+    joined = joined ? withFloor(joined, floor) : makeHome({ id, title, roof, floors: [floor], shown: 0, paint: [] });
   }
   return joined ?? home;
 }
@@ -119,6 +116,11 @@ export function groundFloor({ house }: Home): number {
 
 export function shownFloor(home: Home): HomeFloor {
   return itemAt(home.floors, home.shown ?? groundFloor(home));
+}
+
+export function hasRoomForFloor(home: Home, building: Building, storey: number): boolean {
+  const floors = home.id === building.id ? home.floors : [];
+  return floors.length < MAX_FLOORS || floors.some((floor) => floor.storey === storey);
 }
 
 export function storeysToRead(building: Building, home: Home): FloorChoice[] {

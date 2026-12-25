@@ -10,8 +10,14 @@ export const readPlanReplySchema = z.object({
   image: z.object({ width: z.number(), height: z.number() }),
 });
 
-export const errorReplySchema = z.object({ error: z.string() });
+const refusalSchema = z.enum(["outdated", "full", "gone"]);
+
+export const errorReplySchema = z.object({
+  error: z.string(),
+  reason: refusalSchema.optional(),
+});
 
 export type FindFloorsReply = z.infer<typeof findFloorsReplySchema>;
 export type ReadPlanReply = z.infer<typeof readPlanReplySchema>;
+export type Refusal = z.infer<typeof refusalSchema>;
 export type ErrorReply = z.infer<typeof errorReplySchema>;

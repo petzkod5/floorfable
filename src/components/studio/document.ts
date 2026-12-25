@@ -11,7 +11,7 @@ type Steps = typeof OPS;
 type StepFilter = NonNullable<Parameters<PDFPageProxy["render"]>[0]["operationsFilter"]>;
 type Surface = { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D };
 
-export type OpenDocument = { isPdf: boolean; pages: Page[]; pageCount: number; close: () => void };
+export type OpenDocument = { picture: Blob | null; pages: Page[]; pageCount: number; close: () => void };
 
 const MAX_PDF_BYTES = 50 * 1024 * 1024;
 const PDF_MARKER_SEARCH_BYTES = 1024;
@@ -52,7 +52,7 @@ async function openPdf(file: File): Promise<OpenDocument> {
     const pdf = await loading.promise;
     const numbers = Array.from({ length: Math.min(pdf.numPages, MAX_PAGES) }, (_, index) => index + 1);
     const pages = await Promise.all(numbers.map(async (number) => pdf.getPage(number)));
-    return { isPdf: true, pageCount: pdf.numPages, pages: pages.map((page) => toPdfPage(page, pdfjs.OPS)), close };
+    return { picture: null, pageCount: pdf.numPages, pages: pages.map((page) => toPdfPage(page, pdfjs.OPS)), close };
   } catch (error) {
     close();
     if (error instanceof pdfjs.PasswordException) {
@@ -102,7 +102,7 @@ function finishEachStep(context: CanvasRenderingContext2D, steps: Steps): StepFi
 async function openPicture(file: File): Promise<OpenDocument> {
   const bitmap = await decodePicture(file);
   return {
-    isPdf: false,
+    picture: new Blob([await file.arrayBuffer()], { type: file.type }),
     pageCount: 1,
     pages: [
       {

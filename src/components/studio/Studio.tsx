@@ -3,32 +3,38 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { FableSettings } from "../../lib/fable.ts";
-import { visibleCoats } from "../../lib/plan/paint/coats.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { User } from "../../lib/user.ts";
 import { useSession } from "../account/use-session.ts";
 import { useOpenPanel } from "./dock/use-open-panel.ts";
 import { HomeCorner } from "./menu/HomeCorner.tsx";
 import { useHomeMenu } from "./menu/use-home-menu.ts";
+import { useSavedView } from "./saving/use-saved-view.ts";
+import { useSaving } from "./saving/use-saving.ts";
+import type { View } from "./saving/work.ts";
 import { StageSection } from "./StageSection.tsx";
+import { useFableOpener } from "./use-fable-opener.ts";
 import { useFileDrop } from "./use-file-drop.ts";
 import { useHomes } from "./use-homes.ts";
 import { useSun } from "./use-sun.ts";
 
 export function Studio({ user }: { user: User }): ReactNode {
+  const ownerId = user.id;
   const [units, setUnits] = useState<Units>("ft");
   const { noteSignedOut } = useSession();
   const panel = useOpenPanel();
   const menu = useHomeMenu(panel);
-  const homes = useHomes({ onSignedOut: noteSignedOut, onFloorsFound: menu.offerFloors });
   const daylight = useSun();
-  const { isOn, sun, restore } = daylight;
+  const saving = useSaving(ownerId);
+  const control = useHomes({ ownerId, saving, onSignedOut: noteSignedOut, onFloorsFound: menu.offerFloors });
+  const opener = useFableOpener({ ...control, ownerId, saving, onRestore: restoreView });
+  const { homes } = control;
   const { target, isDropping } = useFileDrop<HTMLElement>(homes.upload);
+  useSavedView(saving.autosave, { homeId: homes.home.id, units, daylight });
 
-  function restoreSettings(settings: FableSettings): void {
-    setUnits(settings.units);
-    restore(settings.sun);
+  function restoreView(view: View): void {
+    setUnits(view.units);
+    daylight.restore(view.sun);
   }
 
   return (
@@ -36,10 +42,11 @@ export function Studio({ user }: { user: User }): ReactNode {
       <HomeCorner
         user={user}
         homes={homes}
-        settings={{ units, sun: { on: isOn, settings: sun }, paint: visibleCoats(homes.home.paint) }}
+        units={units}
+        saving={saving}
+        opener={opener}
         menu={menu}
         openPanel={panel.name}
-        onRestore={restoreSettings}
       />
       <StageSection homes={homes} panel={panel} units={units} changeUnits={setUnits} daylight={daylight} />
       {isDropping && <div className="drop">Drop the floor plan to upload it</div>}

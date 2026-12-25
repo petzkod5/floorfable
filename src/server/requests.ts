@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import type { ErrorReply } from "../lib/api-replies.ts";
+import type { ErrorReply, Refusal } from "../lib/api-replies.ts";
 import { OWNER_HEADER } from "../lib/fable.ts";
 import { hasText } from "../lib/has-text.ts";
 import type { User } from "../lib/user.ts";
@@ -13,10 +13,11 @@ type Allowance = { extraBytes?: number; pictures?: number };
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const FORM_OVERHEAD_BYTES = 10_000;
+export const TOO_MUCH = "That's too much to save in one go.";
 const TOO_BIG = "That picture is over 20 MB. Upload a smaller one.";
 
-export function fail(status: number, error: string): Response {
-  return Response.json({ error } satisfies ErrorReply, { status });
+export function fail(status: number, error: string, reason?: Refusal): Response {
+  return Response.json({ error, reason } satisfies ErrorReply, { status });
 }
 
 export async function requireUser(request: Request): Promise<User | Response> {
@@ -39,7 +40,7 @@ export async function readJson<Output>(
 ): Promise<Output | Response> {
   const text = await request.text();
   if (text.length > maxLength) {
-    return fail(413, "That's too much to save in one go.");
+    return fail(413, TOO_MUCH);
   }
   const parsed = schema.safeParse(parseJson(text));
   return parsed.success ? parsed.data : fail(400, parsed.error.issues[0]?.message ?? "That wasn't understood.");

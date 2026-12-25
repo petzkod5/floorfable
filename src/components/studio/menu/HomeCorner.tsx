@@ -1,61 +1,53 @@
 import { useRef } from "react";
 import type { ReactNode } from "react";
 
-import type { FableSettings } from "../../../lib/fable.ts";
+import type { Units } from "../../../lib/plan/units.ts";
 import type { User } from "../../../lib/user.ts";
 import { useSession } from "../../account/use-session.ts";
-import { useSavedFables } from "../../fables/use-saved-fables.ts";
-import { ChevronIcon, LogoMark } from "../../Icons.tsx";
 import { DockPanel } from "../dock/DockPanel.tsx";
-import { panelId } from "../dock/use-open-panel.ts";
 import type { PanelName } from "../dock/use-open-panel.ts";
-import { useFables } from "../use-fables.ts";
+import type { Saving } from "../saving/use-saving.ts";
+import { titleOf } from "../saving/work.ts";
+import type { FableOpener } from "../use-fable-opener.ts";
 import type { Homes } from "../use-homes.ts";
+import { HomeButton } from "./HomeButton.tsx";
 import { HomeMenu } from "./HomeMenu.tsx";
 import { HomeStatus } from "./HomeStatus.tsx";
 import type { HomeMenuControl } from "./use-home-menu.ts";
+import { useShelf } from "./use-shelf.ts";
 
 type HomeCornerProps = {
   user: User;
   homes: Homes;
-  settings: FableSettings;
+  units: Units;
+  saving: Saving;
+  opener: FableOpener;
   menu: HomeMenuControl;
   openPanel: PanelName | null;
-  onRestore: (settings: FableSettings) => void;
 };
 
-export function HomeCorner({ user, homes, settings, menu, openPanel, onRestore }: HomeCornerProps): ReactNode {
+export function HomeCorner({ user, homes, units, saving, opener, menu, openPanel }: HomeCornerProps): ReactNode {
   const button = useRef<HTMLButtonElement>(null);
-  const { wasSignedOut, noteSignedOut } = useSession();
-  const { shownId, save, open, forget } = useFables({ user, homes, settings, onRestore });
-  const saved = useSavedFables({ ownerId: user.id, onSave: save, onDeleted: forget, onSignedOut: noteSignedOut });
-  const { isOpen, toggle, offerFloors } = menu;
-  const name = homes.home.title.trim() || "Home without a name";
+  const { wasSignedOut } = useSession();
+  const { isOpen } = menu;
+  const { open } = opener;
+  const { title } = homes.home;
+  const shelf = useShelf(saving.autosave, { ownerId: user.id, title, isMenuOpen: isOpen });
   return (
     <div className={`home-corner ${homes.mode} ${isOpen ? "open" : ""}`}>
       <h1>
-        <button
-          ref={button}
-          type="button"
-          className="home-button"
-          aria-label={`${name}, home menu`}
-          aria-expanded={isOpen}
-          aria-controls={panelId("home")}
-          onClick={toggle}
-        >
-          <LogoMark size={28} />
-          <span>{name}</span>
-          <ChevronIcon />
-        </button>
+        <HomeButton ref={button} name={titleOf({ title })} menu={menu} autosave={saving.autosave} />
       </h1>
-      <HomeStatus homes={homes} wasSignedOut={wasSignedOut} isMenuOpen={isOpen} onSeeFloors={offerFloors} />
+      <HomeStatus homes={homes} saving={saving} opener={opener} menu={menu} wasSignedOut={wasSignedOut} />
       <DockPanel name="home" label="Home menu" open={openPanel} toggle={button}>
         <HomeMenu
           user={wasSignedOut ? null : user}
           homes={homes}
-          units={settings.units}
+          units={units}
+          saving={saving}
           menu={menu}
-          fables={{ ...saved, shownId, open }}
+          shelf={shelf}
+          onOpen={open}
         />
       </DockPanel>
     </div>

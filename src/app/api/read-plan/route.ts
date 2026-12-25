@@ -5,6 +5,8 @@ import { rawPlanSchema } from "../../../lib/plan/schema.ts";
 import type { RawPlan } from "../../../lib/plan/schema.ts";
 import { describeCost } from "../../../server/claude-cost.ts";
 import type { Settings } from "../../../server/claude.ts";
+import { failFull } from "../../../server/fable-replies.ts";
+import { hasRoomToRead } from "../../../server/fables.ts";
 import { prepareImage } from "../../../server/image.ts";
 import type { PreparedImage } from "../../../server/image.ts";
 import { FIRST_LOOK, readingKey, readPlan, SECOND_LOOK } from "../../../server/read-plan.ts";
@@ -22,6 +24,10 @@ export async function POST(request: Request): Promise<Response> {
   const upload = await readUpload(request, "plan");
   if (upload instanceof Response) {
     return upload;
+  }
+  const fable = upload.form.get("fable");
+  if (!(await hasRoomToRead(user.id, typeof fable === "string" ? fable : null))) {
+    return failFull();
   }
 
   try {

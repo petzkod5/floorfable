@@ -1,21 +1,13 @@
-import { fableChangesSchema } from "../../../../lib/fable.ts";
-import { readFable } from "../../../../server/fable-form.ts";
-import {
-  deleteFable,
-  getFable,
-  MAX_ARRANGEMENT_LENGTH,
-  MAX_PLAN_LENGTH,
-  replaceFable,
-  updateFable,
-} from "../../../../server/fables.ts";
-import { fail, readJson, requireUser, requireUserOnThisSite } from "../../../../server/requests.ts";
+import { replacedFableStampSchema } from "../../../../lib/fable.ts";
+import { readChanges, readFable } from "../../../../server/fable-form.ts";
+import { failGone, replyToSave } from "../../../../server/fable-replies.ts";
+import { deleteFable, getFable } from "../../../../server/fables.ts";
+import { requireUser, requireUserOnThisSite } from "../../../../server/requests.ts";
+import { changeFable, replaceFable } from "../../../../server/save-fable.ts";
 
 export const runtime = "nodejs";
 
 type Context = { params: Promise<{ id: string }> };
-
-const MAX_CHANGES_LENGTH = MAX_PLAN_LENGTH + MAX_ARRANGEMENT_LENGTH;
-const NOT_FOUND = "That Fable isn't saved any more.";
 
 export async function GET(request: Request, { params }: Context): Promise<Response> {
   const user = await requireUser(request);
@@ -24,7 +16,7 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
   }
   const { id } = await params;
   const fable = await getFable(user.id, id);
-  return fable ? Response.json(fable, { headers: { "cache-control": "private, no-store" } }) : fail(404, NOT_FOUND);
+  return fable ? Response.json(fable, { headers: { "cache-control": "private, no-store" } }) : failGone();
 }
 
 export async function PATCH(request: Request, { params }: Context): Promise<Response> {
@@ -32,13 +24,12 @@ export async function PATCH(request: Request, { params }: Context): Promise<Resp
   if (user instanceof Response) {
     return user;
   }
-  const changes = await readJson(request, fableChangesSchema, MAX_CHANGES_LENGTH);
-  if (changes instanceof Response) {
-    return changes;
+  const changed = await readChanges(request);
+  if (changed instanceof Response) {
+    return changed;
   }
   const { id } = await params;
-  const fable = await updateFable(user.id, id, changes);
-  return fable ? Response.json(fable) : fail(404, NOT_FOUND);
+  return replyToSave(await changeFable({ userId: user.id, id }, changed));
 }
 
 export async function PUT(request: Request, { params }: Context): Promise<Response> {
@@ -46,12 +37,12 @@ export async function PUT(request: Request, { params }: Context): Promise<Respon
   if (user instanceof Response) {
     return user;
   }
-  const fable = await readFable(request);
-  if (fable instanceof Response) {
-    return fable;
+  const form = await readFable(request, replacedFableStampSchema);
+  if (form instanceof Response) {
+    return form;
   }
   const { id } = await params;
-  return (await replaceFable(user.id, id, fable)) ? Response.json({ id }) : fail(404, NOT_FOUND);
+  return replyToSave(await replaceFable({ userId: user.id, id }, form.stamp, form.fable));
 }
 
 export async function DELETE(request: Request, { params }: Context): Promise<Response> {
@@ -60,5 +51,5 @@ export async function DELETE(request: Request, { params }: Context): Promise<Res
     return user;
   }
   const { id } = await params;
-  return (await deleteFable(user.id, id)) ? new Response(null, { status: 204 }) : fail(404, NOT_FOUND);
+  return (await deleteFable(user.id, id)) ? new Response(null, { status: 204 }) : failGone();
 }

@@ -1,15 +1,12 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 export function VisitorNote(): ReactNode {
   return (
     <div className="visitor-note">
-      <p>
-        Reading your own floor plan needs an account. You can also save a floor plan as a Fable, with your settings, and
-        come back to it later on any device.
-      </p>
-      <Link href="/login">Sign in</Link>
-      <Link href="/signup">Create an account</Link>
+      <p>Your home is still here. Sign in again in a new tab, then come back, and it&apos;s saved as before.</p>
+      <a href="/login" target="_blank" rel="noreferrer">
+        Sign in
+      </a>
     </div>
   );
 }

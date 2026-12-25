@@ -1,45 +1,65 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CloseIcon } from "../../Icons.tsx";
+import type { Saving } from "../saving/use-saving.ts";
+import type { FableOpener } from "../use-fable-opener.ts";
 import type { Homes } from "../use-homes.ts";
+import { LeaveNote } from "./LeaveNote.tsx";
 import { ProgressNote } from "./ProgressNote.tsx";
+import { SaveNote } from "./SaveNote.tsx";
+import { SignedOutNote } from "./SignedOutNote.tsx";
+import type { HomeMenuControl } from "./use-home-menu.ts";
 
-type HomeStatusProps = { homes: Homes; wasSignedOut: boolean; isMenuOpen: boolean; onSeeFloors: () => void };
+type HomeStatusProps = {
+  homes: Homes;
+  saving: Saving;
+  opener: FableOpener;
+  menu: HomeMenuControl;
+  wasSignedOut: boolean;
+};
 
-export function HomeStatus({ homes, wasSignedOut, isMenuOpen, onSeeFloors }: HomeStatusProps): ReactNode {
-  const { home, building, progress, problem, cancel, clearProblem } = homes;
-  const hasFloorsToChoose = building !== null && building.id !== home.id && progress === null;
+export function HomeStatus({ homes, saving, opener, menu, wasSignedOut }: HomeStatusProps): ReactNode {
+  const { progress, problem, cancel, clearProblem } = homes;
+  const { autosave, question } = saving;
+  const { offerFloors, offerFables } = menu;
+  const { loadNewer } = opener;
   return (
     <div className="home-status">
       <p className="sr-only" role="status">
         {progress?.task}
       </p>
-      {progress && <ProgressNote key={progress.task} progress={progress} onCancel={cancel} />}
-      {wasSignedOut && <SignedOutNote problem={problem} />}
-      {problem !== null && !wasSignedOut && <ProblemNote problem={problem} onDismiss={clearProblem} />}
-      {hasFloorsToChoose && !isMenuOpen && (
-        <div className="note">
-          <p>
-            {building.floors.length} floors found in {building.title}
-          </p>
-          <button type="button" onClick={onSeeFloors}>
-            Choose floors
-          </button>
-        </div>
+      {question ? (
+        <LeaveNote question={question} />
+      ) : (
+        progress && <ProgressNote key={progress.task} progress={progress} onCancel={cancel} />
       )}
+      {wasSignedOut ? (
+        <SignedOutNote problem={problem} />
+      ) : (
+        <>
+          {!question && <SaveNote autosave={autosave} onLoadNewer={loadNewer} onSeeFables={offerFables} />}
+          {problem !== null && <ProblemNote problem={problem} onDismiss={clearProblem} />}
+        </>
+      )}
+      {!menu.isOpen && <FloorsNote homes={homes} onSeeFloors={offerFloors} />}
     </div>
   );
 }
 
-function SignedOutNote({ problem }: { problem: string | null }): ReactNode {
+function FloorsNote({ homes, onSeeFloors }: { homes: Homes; onSeeFloors: () => void }): ReactNode {
+  const { home, building, progress } = homes;
+  if (building === null || building.id === home.id || progress !== null) {
+    return null;
+  }
+  const { floors, title } = building;
   return (
-    <div className="note problem">
-      <p role="alert">
-        You were signed out. Sign in again to carry on.
-        {problem !== null && <small>{problem}</small>}
+    <div className="note">
+      <p>
+        {floors.length} {floors.length === 1 ? "floor" : "floors"} found in {title}
       </p>
-      <Link href="/login">Sign in</Link>
+      <button type="button" onClick={onSeeFloors}>
+        Choose floors
+      </button>
     </div>
   );
 }
