@@ -425,6 +425,12 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Walls let the pointer through on the plan,** so a piece that ended up in a wall can still be taken out.
 - **A finger never changes furniture, a mouse and a pen always can,** whatever the device. A finger needs the pieces as floor to move the person, and would cover a small piece.
 - **A click beside a chosen piece only lets it go.** It doesn't move you as well, or you'd lose your place each time.
+- **The panel for adding furniture stands under the window and not over the dock** (`add-panel.css`). It stays open while someone furnishes, so it takes the empty space beside the plan. It's still one of the panels of which only one is open.
+- **A new piece isn't in the arrangement until it's placed.** It has a shape of its own in the 3D view (`ComingFurniture.tsx`), which is moved without React, so the other furniture isn't made again.
+- **A placed piece keeps that shape until the furniture is made again with it** (`coming-piece.ts`). Otherwise it would vanish for a moment, which can be long with 500 pieces.
+- **A new piece gets a random id** (`new-piece.ts`). A number would come back after an undo, or be given twice in two tabs.
+- **After placing with Shift, the next piece only shows once the pointer moves.** It would stand exactly on the last one, and red right after a success looks like a mistake.
+- **With Shift held, comma and period go by the key and not by what it types** (`use-hand-keys.ts`), because Shift turns them into other characters.
 - **You step aside within the room you're in** if there is space (`stay-or-step-aside.ts`). The nearest free spot is often on the other side of the wall.
 
 ## Lighting effects
