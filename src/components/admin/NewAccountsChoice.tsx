@@ -1,10 +1,11 @@
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
+import { NEW_ACCOUNTS_NAMES } from "../../lib/access-rules.ts";
 import type { NewAccounts } from "../../lib/access-rules.ts";
 import { saveNewAccounts } from "./admin-api.ts";
 import { explainProblem } from "./explain-problem.ts";
-import { NEW_ACCOUNTS, NEW_ACCOUNTS_CHOICES } from "./words.ts";
+import { NEW_ACCOUNTS_CHOICES, NEW_ACCOUNTS_MEANINGS } from "./words.ts";
 
 type NewAccountsChoiceProps = { newAccounts: NewAccounts; onSaved: (newAccounts: NewAccounts) => void };
 
@@ -42,11 +43,11 @@ export function NewAccountsChoice({ newAccounts, onSaved }: NewAccountsChoicePro
               void choose(choice);
             }}
           >
-            {NEW_ACCOUNTS[choice].label}
+            {NEW_ACCOUNTS_NAMES[choice]}
           </button>
         ))}
       </div>
-      <p role="status">{wanted === null ? NEW_ACCOUNTS[newAccounts].meaning : "Saving…"}</p>
+      <p role="status">{wanted === null ? NEW_ACCOUNTS_MEANINGS[newAccounts] : "Saving…"}</p>
       {problem !== null && (
         <p className="desk-problem" role="alert">
           That wasn&apos;t saved. {problem}

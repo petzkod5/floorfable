@@ -1,12 +1,13 @@
 import type { DatabaseSync } from "node:sqlite";
 
+import type { AuditAction } from "../lib/audit.ts";
 import type { User } from "../lib/user.ts";
 import { transactAlone } from "./db.ts";
 import { findPerson, letIn } from "./people.ts";
 
 export type Admin = User & { sessionId: string };
 type AuditEntry = {
-  action: "changed-new-accounts" | "sent-invite" | "sent-invite-again" | "copied-invite-link";
+  action: AuditAction;
   about: string | null;
   before: string | null;
   after: string | null;

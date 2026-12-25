@@ -150,6 +150,32 @@
   font-size: 24px;
 }
 
+.desk-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.desk-filters button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.desk-filters button:hover {
+  color: var(--ink);
+}
+
+.desk-filters button[aria-pressed="true"] {
+  background: var(--fill-strong);
+  color: var(--ink);
+}
+
 .desk-table {
   width: 100%;
   border-collapse: collapse;
@@ -206,6 +232,7 @@
 
 @media (pointer: coarse) {
   .desk-rail nav button,
+  .desk-filters button,
   .desk-choice button {
     min-height: 44px;
   }
