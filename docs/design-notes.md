@@ -140,6 +140,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **A part that sticks out gets a ridge in the direction it sticks out,** and reaches halfway into the main roof, so its far end is hidden.
 - **Lower roofs lean against the storey above** if they're narrow, and rise no more than a metre, to stay under its windows.
 - **The roof stands on the outer faces of the walls.** `findRoof` stops short of those, so 10 cm is added.
+- **Lower roofs are cut off at the walls of the storey above** (`cutAtHouse` in `src/lib/house/roofs.ts`). The added 10 cm and the overhang would otherwise stick into its rooms. The cut lies 2 cm inside the wall, so no gap shows from outside.
 
 ## Finding floors
 
