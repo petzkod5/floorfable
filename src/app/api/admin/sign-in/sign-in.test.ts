@@ -107,7 +107,7 @@ describe("turning sign-in off", () => {
     const database = await db();
     database
       .prepare("UPDATE sessions SET expiresAt = ? WHERE userId = ?")
-      .run(new Date(0).toISOString(), await idOf("idle@example.com"));
+      .run(new Date(Date.now() - 1000).toISOString(), await idOf("idle@example.com"));
     await turnSignIn("off");
     const stayed = await whoIsSignedIn(visitors);
     const names = ["exception", "spared", "admin", "user", "blocked"];
