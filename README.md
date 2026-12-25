@@ -157,6 +157,8 @@ The panel stays open while you work, and a second Esc closes it. Picking a type 
 
 ### Using the plan with the keyboard
 
+![An armchair chosen with the keyboard](docs/plan-keyboard.webp)
+
 Tab goes to the stairs, then to you, then from piece to piece, room by room, starting in your room. The one with the bright ring is the one that the arrow keys move. The line above the dock shows its keys.
 
 | Key | On you | On a piece |
