@@ -5,6 +5,7 @@ import { FablesIcon, FloorsIcon, PlanIcon, RoofIcon } from "../../Icons.tsx";
 import { storeysToRead } from "../home.ts";
 import type { Building, Home } from "../home.ts";
 import { AccountRow } from "./AccountRow.tsx";
+import { AdminRow } from "./AdminRow.tsx";
 import { describeRoof } from "./describe-roof.ts";
 import type { HomeMenuProps } from "./HomeMenu.tsx";
 import { HomeName } from "./HomeName.tsx";
@@ -50,6 +51,7 @@ export function MenuStart({ user, homes, units, saving, menu, shelf }: HomeMenuP
         <MenuRow opens="roof" menu={menu} Icon={RoofIcon} label="Roof" detail={describeRoof(home.roof)} />
       </section>
       <section className="menu-section" aria-label="Account">
+        {user && <AdminRow role={user.role} />}
         {user ? <AccountRow user={user} saving={saving} onSignOut={cancel} /> : <VisitorNote />}
       </section>
     </>

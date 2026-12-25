@@ -81,7 +81,7 @@ export async function readUpload(
   return { form, files };
 }
 
-function isFromAnotherSite(request: Request): boolean {
+export function isFromAnotherSite(request: Request): boolean {
   const site = request.headers.get("sec-fetch-site");
   if (hasText(site)) {
     return site !== "same-origin";

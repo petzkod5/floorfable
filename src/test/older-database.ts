@@ -3,6 +3,7 @@ import { closeDatabases, db } from "../server/db.ts";
 type Version = 2 | 3 | 5;
 type Row = Record<string, unknown>;
 
+const WITHOUT_SETTINGS = "DROP TABLE settings; DROP TABLE audit_log;";
 const WITHOUT_REVISIONS = "ALTER TABLE fables DROP COLUMN revision; ALTER TABLE fables DROP COLUMN last_save;";
 const WITHOUT_HOUSES =
   "DROP TABLE fable_floor_pictures; ALTER TABLE fables DROP COLUMN house; ALTER TABLE fables DROP COLUMN arrangement;";
@@ -10,7 +11,7 @@ const WITHOUT_HOUSES =
 export async function goBackToVersion(version: Version): Promise<Row[]> {
   const database = await db();
   const undo = version === 5 ? WITHOUT_REVISIONS : `${WITHOUT_REVISIONS} ${WITHOUT_HOUSES}`;
-  database.exec(`${undo} PRAGMA user_version = ${version};`);
+  database.exec(`${WITHOUT_SETTINGS} ${undo} PRAGMA user_version = ${version};`);
   const { fables } = await storedFables();
   await closeDatabases();
   return fables;

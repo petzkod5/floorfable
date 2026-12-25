@@ -6,10 +6,13 @@ import type { SignInButton } from "../lib/sign-in-button.ts";
 import { APPLE, openApple } from "./apple-keys.ts";
 import type { AppleKeys } from "./apple-keys.ts";
 import { findSetting } from "./env.ts";
+import { refuseUnconfirmedProfile } from "./unconfirmed-accounts.ts";
 
 type SocialProviders = NonNullable<BetterAuthOptions["socialProviders"]>;
 type ClientKeys = { clientId: string; clientSecret: string };
 type Provider = { button: SignInButton; social?: SocialProviders; oidc?: GenericOAuthConfig };
+
+const CONFIRMED_ONLY = { getAccountFields: refuseUnconfirmedProfile };
 
 export function findProviders(): Provider[] {
   return [findGoogle(), findApple(), findGitHub(), findPocketId()].filter((provider) => provider !== null);
@@ -21,12 +24,12 @@ export function trustedOrigins(providers: Provider[]): string[] {
 
 function findGoogle(): Provider | null {
   const google = findClientKeys("GOOGLE");
-  return google && { button: { id: "google", label: "Google" }, social: { google } };
+  return google && { button: { id: "google", label: "Google" }, social: { google: { ...google, ...CONFIRMED_ONLY } } };
 }
 
 function findGitHub(): Provider | null {
   const github = findClientKeys("GITHUB");
-  return github && { button: { id: "github", label: "GitHub" }, social: { github } };
+  return github && { button: { id: "github", label: "GitHub" }, social: { github: { ...github, ...CONFIRMED_ONLY } } };
 }
 
 function findApple(): Provider | null {

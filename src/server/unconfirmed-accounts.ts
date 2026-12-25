@@ -1,20 +1,36 @@
 import type { Auth, BetterAuthOptions, User } from "better-auth";
 import { APIError } from "better-auth/api";
+import type { OAuth2UserInfo } from "better-auth/oauth2";
 import { z } from "zod";
 
+import type { Answer, JoinRefusal } from "../lib/access-rules.ts";
 import { EMAIL_UNCONFIRMED_THERE, PASSWORD_NEEDED } from "../lib/auth-messages.ts";
+import { hasText } from "../lib/has-text.ts";
+import { authRefusal } from "./auth-refusal.ts";
 import { runInBackground } from "./background.ts";
 import { db } from "./db.ts";
 import { sendEmail } from "./email.ts";
+import { answerNewcomer, confirmAccount } from "./joining.ts";
 import { isKnownBrowser } from "./known-browser.ts";
+import { findPerson } from "./people.ts";
 
 type Recipient = { api: Auth["api"]; user: User; headers: Headers };
 type ValidateUserInfo = NonNullable<NonNullable<BetterAuthOptions["user"]>["validateUserInfo"]>;
+type Profile = Parameters<ValidateUserInfo>[0]["user"];
 
 const standingSchema = z.object({ isConfirmed: z.number(), hasPassword: z.number() });
 
-export const refuseUnconfirmedEmail: ValidateUserInfo = ({ user, source }) =>
-  source.method === "oauth" && user.emailVerified !== true ? { error: EMAIL_UNCONFIRMED_THERE } : undefined;
+export function refuseUnconfirmedProfile(_tokens: unknown, { email, emailVerified }: OAuth2UserInfo): null {
+  if (hasText(email) && String(emailVerified) !== "true") {
+    throw authRefusal("FORBIDDEN", EMAIL_UNCONFIRMED_THERE);
+  }
+  return null;
+}
+
+export const checkProfile: ValidateUserInfo = async ({ user, source }) => {
+  const refusal = source.method === "oauth" ? await refuseProfile(user, source.action === "create-user") : null;
+  return refusal === null ? undefined : { error: refusal };
+};
 
 export async function answerSignUpAgain({ api, user, headers }: Recipient): Promise<void> {
   if (await dropUnconfirmedPassword(user.id)) {
@@ -44,25 +60,35 @@ export async function sendConfirmation(recipient: Recipient, url: string): Promi
   );
 }
 
-export async function prepareConfirmation(recipient: Recipient): Promise<void> {
+export async function confirmThroughLink(recipient: Recipient): Promise<void> {
   const { user, headers } = recipient;
+  sendBackUnless(answerNewcomer(await db(), user.email));
   const { hasPassword } = await standingOf(user.id);
   if (hasPassword === 0 || !isKnownBrowser(user.email, headers)) {
     runInBackground(sendPasswordLink(recipient));
-    throw new APIError("FOUND", undefined, { location: `/login?error=${PASSWORD_NEEDED}` });
+    throw backToSignIn(PASSWORD_NEEDED);
   }
-  await removeStrangers(user.id);
+  sendBackUnless(await confirmAccount(user.id, "password"));
 }
 
-export async function removeStrangers(userId: string): Promise<void> {
-  const database = await db();
-  database.prepare("DELETE FROM accounts WHERE userId = ? AND providerId <> 'credential'").run(userId);
-  database.prepare("DELETE FROM sessions WHERE userId = ?").run(userId);
+function sendBackUnless(answer: Answer<JoinRefusal>): void {
+  if (answer !== "yes") {
+    throw backToSignIn(answer);
+  }
 }
 
-export async function confirmEmail(userId: string): Promise<void> {
+function backToSignIn(code: string): APIError {
+  return new APIError("FOUND", undefined, { location: `/login?error=${code}` });
+}
+
+async function refuseProfile({ id, email, emailVerified }: Profile, isNew: boolean): Promise<string | null> {
+  if (emailVerified !== true) {
+    return EMAIL_UNCONFIRMED_THERE;
+  }
   const database = await db();
-  database.prepare("UPDATE users SET emailVerified = 1 WHERE id = ?").run(userId);
+  const isJoining = isNew || findPerson(database, String(id))?.isConfirmed !== true;
+  const answer = isJoining ? answerNewcomer(database, String(email)) : "yes";
+  return answer === "yes" ? null : answer;
 }
 
 async function dropUnconfirmedPassword(userId: string): Promise<boolean> {

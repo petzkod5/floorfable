@@ -9,10 +9,12 @@ import { findAuthAddress } from "./auth-address.ts";
 import { afterAuth, beforeAuth } from "./auth-guards.ts";
 import { advanced, emailAndPassword, emailVerification, tables } from "./auth-options.ts";
 import { db } from "./db.ts";
+import { letIn } from "./people.ts";
 import { findProviders, trustedOrigins } from "./providers.ts";
 import { checkSmtpSettings } from "./smtp-settings.ts";
+import { checkSuperAdmins } from "./super-admins.ts";
 import { prepareTestAccount } from "./test-account.ts";
-import { answerSignUpAgain, prepareConfirmation, sendConfirmation } from "./unconfirmed-accounts.ts";
+import { answerSignUpAgain, confirmThroughLink, sendConfirmation } from "./unconfirmed-accounts.ts";
 
 const auths = new WeakMap<DatabaseSync, Promise<Auth>>();
 
@@ -31,14 +33,16 @@ export async function auth(): Promise<Auth> {
 export async function currentUser(headers: Headers): Promise<User | null> {
   const { api } = await auth();
   const session = await api.getSession({ headers });
-  if (session?.user.emailVerified !== true) {
+  if (!session) {
     return null;
   }
-  return { id: session.user.id, email: session.user.email };
+  const { id, email, emailVerified: isConfirmed } = session.user;
+  return letIn(id, { email, isConfirmed });
 }
 
 async function createAuth(database: DatabaseSync): Promise<Auth> {
   checkSmtpSettings();
+  checkSuperAdmins();
   await prepareTestAccount(database);
   const providers = findProviders();
   const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
@@ -59,7 +63,7 @@ async function createAuth(database: DatabaseSync): Promise<Auth> {
       sendVerificationEmail: async ({ user, url }, request) =>
         sendConfirmation({ api: made.api, user, headers: new Headers(request?.headers) }, url),
       beforeEmailVerification: async (user, request) =>
-        prepareConfirmation({ api: made.api, user, headers: new Headers(request?.headers) }),
+        confirmThroughLink({ api: made.api, user, headers: new Headers(request?.headers) }),
     },
     socialProviders,
     trustedOrigins: trustedOrigins(providers),

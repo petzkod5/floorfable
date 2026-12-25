@@ -103,6 +103,22 @@ const MIGRATIONS = [
   ALTER TABLE fables ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
   ALTER TABLE fables ADD COLUMN last_save TEXT;
   `,
+  `
+  CREATE TABLE settings (
+    name TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+  );
+  INSERT INTO settings (name, value) VALUES ('new_accounts', 'invited');
+  CREATE TABLE audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at INTEGER NOT NULL,
+    admin TEXT NOT NULL,
+    action TEXT NOT NULL,
+    about TEXT,
+    value_before TEXT,
+    value_after TEXT
+  );
+  `,
 ];
 
 const OTHER_TRANSACTION_MS = 5;
@@ -131,6 +147,10 @@ export async function writeAlone<Result>(write: (database: DatabaseSync) => Resu
   return writeAlone(write);
 }
 
+export async function transactAlone<Result>(work: (database: DatabaseSync) => Result): Promise<Result> {
+  return writeAlone((database) => transact(database, () => work(database)));
+}
+
 export async function closeDatabases(): Promise<void> {
   const databases = await Promise.all(openDatabases.values());
   openDatabases.clear();
@@ -151,13 +171,20 @@ function migrate(database: DatabaseSync): void {
   if (versionOf(database) >= MIGRATIONS.length) {
     return;
   }
-  database.exec("BEGIN IMMEDIATE");
-  try {
+  transact(database, () => {
     for (const migration of MIGRATIONS.slice(versionOf(database))) {
       database.exec(migration);
     }
     database.exec(`PRAGMA user_version = ${MIGRATIONS.length}`);
+  });
+}
+
+function transact<Result>(database: DatabaseSync, work: () => Result): Result {
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    const result = work();
     database.exec("COMMIT");
+    return result;
   } catch (error) {
     database.exec("ROLLBACK");
     throw error;

@@ -6,7 +6,10 @@ import type { User } from "../lib/user.ts";
 import { currentUser } from "./auth.ts";
 
 export async function signedInUser(): Promise<User | null> {
-  const requestHeaders = await headers();
+  return findUser(await headers());
+}
+
+export async function findUser(requestHeaders: Headers): Promise<User | null> {
   try {
     return await currentUser(requestHeaders);
   } catch (error) {
