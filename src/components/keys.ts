@@ -11,6 +11,11 @@ export function isTyping(event: KeyboardEvent): boolean {
   return isInFormControl(event) && (!isSlider || PAGE_KEYS.has(event.key));
 }
 
+export function isPointed(event: MouseEvent): boolean {
+  const isFromPointer = !(event instanceof PointerEvent) || event.pointerType !== "";
+  return event.detail > 0 && isFromPointer;
+}
+
 export function hasModifier({ metaKey, ctrlKey, altKey }: KeyboardEvent): boolean {
   return metaKey || ctrlKey || altKey;
 }

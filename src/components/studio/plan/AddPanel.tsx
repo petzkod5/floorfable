@@ -8,6 +8,7 @@ import { Switch } from "../../Switch.tsx";
 import type { Home } from "../home.ts";
 import { PieceTile } from "./PieceTile.tsx";
 import { ShelfList } from "./ShelfList.tsx";
+import type { Adding } from "./use-arranging.ts";
 import { useShelves } from "./use-shelves.ts";
 import type { Sorting } from "./use-shelves.ts";
 
@@ -16,7 +17,7 @@ type AddPanelProps = {
   poses: PoseStore;
   units: Units;
   coming: ArrangedPiece | null;
-  onPickUp: (piece: ArrangedPiece) => void;
+  adding: Adding;
 };
 
 const SORTINGS: { value: Sorting; label: string }[] = [
@@ -24,9 +25,18 @@ const SORTINGS: { value: Sorting; label: string }[] = [
   { value: "type", label: "By type" },
 ];
 
-export function AddPanel({ home, poses, units, coming, onPickUp }: AddPanelProps): ReactNode {
+export function AddPanel({ home, poses, units, coming, adding }: AddPanelProps): ReactNode {
   const { sorting, shelves, shown, here, query, open, sortBy, search } = useShelves(home, poses);
   const inHand = coming?.kind === "simple" ? coming.type : null;
+
+  function pick(piece: ArrangedPiece, byPointer: boolean): void {
+    if (byPointer) {
+      adding.onPickUp(piece);
+    } else {
+      adding.onAddNearby(piece, null);
+    }
+  }
+
   return (
     <>
       <h2 className="sr-only">Add furniture</h2>
@@ -46,7 +56,12 @@ export function AddPanel({ home, poses, units, coming, onPickUp }: AddPanelProps
         <ul className="piece-tiles">
           {shown.types.map((type) => (
             <li key={type}>
-              <PieceTile type={type} units={units} isInHand={type === inHand} onPick={() => onPickUp(newPiece(type))} />
+              <PieceTile
+                type={type}
+                units={units}
+                isInHand={type === inHand}
+                onPick={(byPointer) => pick(newPiece(type), byPointer)}
+              />
             </li>
           ))}
         </ul>

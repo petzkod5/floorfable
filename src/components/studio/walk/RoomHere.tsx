@@ -12,7 +12,7 @@ export function RoomHere({ level, poses, units }: { level: Level; poses: PoseSto
   const isIndoors = usePose(poses, (pose) => isUnderRoof(pose, level.cover));
   const room = index === null ? undefined : level.placed.rooms[index];
   return (
-    <div className="room-here">
+    <div id="room-here" className="room-here" role="status">
       <h2>{room?.name ?? (isIndoors === true ? level.name : "Outside")}</h2>
       {room && <p>{formatArea(room.area, units)}</p>}
     </div>

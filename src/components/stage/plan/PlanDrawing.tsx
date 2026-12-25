@@ -12,6 +12,7 @@ import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
 import { findSurfaces } from "../../../lib/plan/paint/surfaces.ts";
 import { withKeys } from "../../../lib/with-keys.ts";
+import { describePieces } from "./describe-plan.ts";
 import { PieceMark } from "./PieceMark.tsx";
 import { cornersOfSlab, pathAround, pointsOf } from "./shapes.ts";
 import { StairMarks } from "./StairMarks.tsx";
@@ -31,6 +32,7 @@ function DrawnPlan({ level, climbs, pieces, floor, coats }: PlanDrawingProps): R
   const { plan } = level;
   const surfaces = useMemo(() => findSurfaces(plan), [plan]);
   const misplaced = useMemo(() => misplacedOn(floor), [floor]);
+  const labels = useMemo(() => describePieces(level, floor, misplaced), [level, floor, misplaced]);
   return (
     <>
       <path className="plan-home" d={pathAround(level.cover.map((slab) => cornersOfSlab(slab)))} />
@@ -45,7 +47,9 @@ function DrawnPlan({ level, climbs, pieces, floor, coats }: PlanDrawingProps): R
       <StairMarks climbs={climbs} />
       {pieces.map((piece, index) => {
         const { id } = itemAt(floor.onShow.pieces, index);
-        return <PieceMark key={id} id={id} piece={piece} isMisplaced={misplaced.has(id)} />;
+        return (
+          <PieceMark key={id} id={id} label={itemAt(labels, index)} piece={piece} isMisplaced={misplaced.has(id)} />
+        );
       })}
       <WallMarks level={level} surfaces={surfaces} coats={coats} />
     </>

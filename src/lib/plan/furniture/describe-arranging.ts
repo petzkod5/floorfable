@@ -62,7 +62,7 @@ export function describeRefusal(refusal: Refusal, moved: ArrangedPiece | null): 
   return `That overlaps ${isAlike ? "another" : "the"} ${name}`;
 }
 
-function oneOf(name: string): string {
+export function oneOf(name: string): string {
   if (name === nameOfType("drawers")) {
     return name;
   }

@@ -4,8 +4,7 @@ import type { ReactNode } from "react";
 import type { Units } from "../../../lib/plan/units.ts";
 import { EnlargeIcon } from "../../Icons.tsx";
 import type { PoseStore } from "../../stage/pose-store.ts";
-import { useFocusHeir } from "../../use-focus-heir.ts";
-import { MODE_IN_USE } from "../dock/tool.ts";
+import { MODE_IN_USE, useFocusHeir } from "../../use-focus-heir.ts";
 import type { Home } from "../home.ts";
 import { RoomHere } from "../walk/RoomHere.tsx";
 

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { transformOf } from "./shapes.ts";
 
-type PieceMarkProps = { id: string; piece: ShownPiece; isMisplaced: boolean };
+type PieceMarkProps = { id: string; label: string; piece: ShownPiece; isMisplaced: boolean };
 type Drawn = { width: number; depth: number };
 type PieceType = ShownPiece["type"];
 
@@ -24,10 +24,17 @@ const CHAIR = 0.4;
 
 export const PieceMark = memo<PieceMarkProps>(DrawnPiece, isSameDrawing);
 
-function DrawnPiece({ id, piece, isMisplaced }: PieceMarkProps): ReactNode {
+function DrawnPiece({ id, label, piece, isMisplaced }: PieceMarkProps): ReactNode {
   const { type, width, depth } = piece;
   return (
-    <g className={isMisplaced ? "plan-piece misplaced" : "plan-piece"} data-piece={id} transform={transformOf(piece)}>
+    <g
+      className={isMisplaced ? "plan-piece misplaced" : "plan-piece"}
+      data-piece={id}
+      role="button"
+      tabIndex={-1}
+      aria-label={label}
+      transform={transformOf(piece)}
+    >
       <PieceShape type={type} width={width} depth={depth} />
     </g>
   );
@@ -36,6 +43,7 @@ function DrawnPiece({ id, piece, isMisplaced }: PieceMarkProps): ReactNode {
 function isSameDrawing({ piece, ...before }: PieceMarkProps, { piece: next, ...after }: PieceMarkProps): boolean {
   return (
     before.id === after.id &&
+    before.label === after.label &&
     before.isMisplaced === after.isMisplaced &&
     piece.width === next.width &&
     piece.depth === next.depth &&

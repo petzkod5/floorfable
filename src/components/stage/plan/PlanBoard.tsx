@@ -7,6 +7,7 @@ import type { Level } from "../../../lib/house/level.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
 import type { Units } from "../../../lib/plan/units.ts";
+import { MODE_IN_USE, useFocusHeir } from "../../use-focus-heir.ts";
 import { widthOfView } from "../field-of-view.ts";
 import type { PieceMoves } from "../piece-moves.ts";
 import type { PoseStore } from "../pose-store.ts";
@@ -32,17 +33,12 @@ export function PlanBoard(props: PlanBoardProps): ReactNode {
   const { house, level, view, arranging } = props;
   const board = useRef<HTMLDivElement>(null);
   const room = useRoomForPlan(board, view);
+  useFocusHeir(board, MODE_IN_USE);
   const climbs = useMemo(() => climbsFrom(house, level), [house, level]);
   const bounds = useMemo(() => boundsAround(level.placed, climbs), [level, climbs]);
   const scale = useMemo(() => room && fitBeside(room.board, room.view, bounds), [room, bounds]);
   return (
-    <div
-      ref={board}
-      className={arranging?.coming ? "plan-board adding" : "plan-board"}
-      role="group"
-      tabIndex={-1}
-      aria-label={`Plan of ${level.name}`}
-    >
+    <div ref={board} className={arranging?.coming ? "plan-board adding" : "plan-board"}>
       {room && scale && (
         <PlanMarks
           onPlan={props}

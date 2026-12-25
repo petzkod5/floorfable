@@ -63,7 +63,7 @@ function moveMarker(marker: HTMLElement | null, pose: SeenPose | null, scale: Pl
   if (!marker) {
     return;
   }
-  marker.hidden = pose === null;
+  marker.toggleAttribute("data-away", pose === null);
   if (pose) {
     const { x, y } = pixelAt(scale, pose);
     const place = `translate(${clamp(x, 0, scale.width)}px, ${clamp(y, 0, scale.height)}px)`;

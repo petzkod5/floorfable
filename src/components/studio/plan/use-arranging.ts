@@ -1,45 +1,60 @@
-import { useState } from "react";
-
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
 import { floorToArrange } from "../../../lib/house/floor-to-arrange.ts";
+import type { Level } from "../../../lib/house/level.ts";
 import { refusalToAdd } from "../../../lib/plan/furniture/arrange.ts";
 import { describeRefusal } from "../../../lib/plan/furniture/describe-arranging.ts";
 import type { Arranging } from "../../stage/plan/arranging.ts";
+import type { Home } from "../home.ts";
 import type { Homes } from "../use-homes.ts";
 import type { ViewSettings } from "../view-settings.ts";
+import { addNearby } from "./add-nearby.ts";
 import { arrangeOn } from "./arrange-on.ts";
+import { useNewPieces } from "./use-new-pieces.ts";
 
 type ArrangingOptions = { homes: Homes; settings: ViewSettings; isPhotoOpen: boolean; say: (text: string) => void };
-export type ArrangingControl = { arranging: Arranging | null; pickUp: (piece: ArrangedPiece) => void };
+export type Adding = Pick<Arranging, "onPickUp" | "onAddNearby">;
+export type ArrangingControl = { arranging: Arranging | null; adding: Adding };
 
 export function useArranging({ homes, settings, isPhotoOpen, say }: ArrangingOptions): ArrangingControl {
   const { home, mode, latest } = homes;
-  const [held, setHeld] = useState<{ piece: ArrangedPiece; floor: number } | null>(null);
   const onArrange = settings.isFurnished && !isPhotoOpen ? arrangeOn(homes, say) : null;
-  const isInHand = held !== null && onArrange !== null && mode === "plan" && home.shown === held.floor;
-  if (held && !isInHand) {
-    setHeld(null);
-  }
+  const { coming, added, carry, remember } = useNewPieces(onArrange && mode === "plan" ? home.shown : null);
 
-  function pickUp(piece: ArrangedPiece): void {
-    const { house, shown } = latest();
-    const level = shown === null ? undefined : house.levels[shown];
-    if (shown === null || !level) {
-      return;
-    }
-    const refusal = refusalToAdd(floorToArrange(house, level));
+  function hasRoomFor(piece: ArrangedPiece): boolean {
+    const now = latest();
+    const level = levelOnShow(now);
+    const refusal = level && refusalToAdd(floorToArrange(now.house, level));
     settings.changeFurnished(true);
-    setHeld(refusal ? null : { piece, floor: shown });
+    carry(null, null);
     if (refusal) {
       say(describeRefusal(refusal, piece));
     }
+    return level !== null && refusal === null;
   }
 
-  const arranging = onArrange && {
-    coming: isInHand ? held.piece : null,
-    onArrange,
-    onPickUp: pickUp,
-    onPutAway: () => setHeld(null),
+  const adding: Adding = {
+    onPickUp: (piece) => {
+      if (hasRoomFor(piece)) {
+        carry(piece, latest().shown);
+      }
+    },
+    onAddNearby: (piece, angle) => {
+      if (hasRoomFor(piece) && addNearby({ ...homes, home: latest() }, { piece, angle, say })) {
+        remember(piece.id);
+      }
+    },
   };
-  return { arranging, pickUp };
+  const arranging = onArrange && {
+    ...adding,
+    coming,
+    added,
+    onArrange,
+    onPutAway: () => carry(null, null),
+    onSay: say,
+  };
+  return { arranging, adding };
+}
+
+function levelOnShow({ house, shown }: Home): Level | null {
+  return shown === null ? null : (house.levels[shown] ?? null);
 }
