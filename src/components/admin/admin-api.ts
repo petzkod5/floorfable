@@ -31,6 +31,14 @@ export async function sendInvite(email: string): Promise<SentInviteReply> {
   return sentInviteReplySchema.parse(await ask("/api/admin/invites", change("POST", { email })));
 }
 
+export async function sendInviteAgain(id: string): Promise<SentInviteReply> {
+  return sentInviteReplySchema.parse(await ask("/api/admin/invites/again", change("POST", { id })));
+}
+
+export async function cancelInvite(id: string): Promise<void> {
+  await ask("/api/admin/invites/cancel", change("POST", { id }));
+}
+
 export async function loadInviteLink(id: string): Promise<string> {
   const { link } = inviteLinkReplySchema.parse(await ask("/api/admin/invites/link", change("POST", { id })));
   return link;

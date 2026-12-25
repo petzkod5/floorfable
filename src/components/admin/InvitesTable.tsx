@@ -1,17 +1,17 @@
 import type { ReactNode } from "react";
 
-import { hasLinkToCopy } from "../../lib/access-rules.ts";
 import type { Invite } from "../../lib/invites.ts";
-import { CopyLink } from "./CopyLink.tsx";
 import { describeAgo, describeState } from "./describe-invite.ts";
+import { InviteActions } from "./InviteActions.tsx";
+import type { InviteEvents } from "./InviteActions.tsx";
 
 type InvitesTableProps = {
   invites: Invite[];
   loadedAt: number;
-  onProblem: (problem: string | null) => void;
+  events: InviteEvents;
 };
 
-export function InvitesTable({ invites, loadedAt, onProblem }: InvitesTableProps): ReactNode {
+export function InvitesTable({ invites, loadedAt, events }: InvitesTableProps): ReactNode {
   if (invites.length === 0) {
     return <p className="desk-empty">Nobody has been invited yet.</p>;
   }
@@ -24,7 +24,7 @@ export function InvitesTable({ invites, loadedAt, onProblem }: InvitesTableProps
           <th scope="col">Sent</th>
           <th scope="col">By</th>
           <th scope="col">
-            <span className="sr-only">Link</span>
+            <span className="sr-only">Actions</span>
           </th>
         </tr>
       </thead>
@@ -35,7 +35,9 @@ export function InvitesTable({ invites, loadedAt, onProblem }: InvitesTableProps
             <td>{describeState(invite, loadedAt)}</td>
             <td>{describeAgo(invite.sentAt, loadedAt)}</td>
             <td>{invite.sentBy}</td>
-            <td>{hasLinkToCopy(invite.state) && <CopyLink invite={invite} onProblem={onProblem} />}</td>
+            <td>
+              <InviteActions invite={invite} events={events} />
+            </td>
           </tr>
         ))}
       </tbody>

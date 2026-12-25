@@ -7,7 +7,14 @@ import { db } from "../../../../server/db.ts";
 import { sendEmail } from "../../../../server/email.ts";
 import { callAuth, cookieFrom, newUser, setNewAccounts, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
-import { invite, offerInvites, sendInvite } from "../../../../test/invites.ts";
+import {
+  cancelInvite,
+  invite,
+  offerInvites,
+  openInvite,
+  sendInvite,
+  sendInviteAgain,
+} from "../../../../test/invites.ts";
 import { follow, lastEmail, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({
@@ -52,6 +59,19 @@ async function outcomes(email: string) {
     .prepare("SELECT outcome FROM invites WHERE email = ? ORDER BY rowid")
     .all(email)
     .map(({ outcome }) => outcome);
+}
+
+async function newestInvite(email: string) {
+  const database = await db();
+  return String(database.prepare("SELECT id FROM invites WHERE email = ? ORDER BY rowid DESC").get(email)?.["id"]);
+}
+
+async function changesTo(email: string) {
+  const database = await db();
+  return database
+    .prepare("SELECT action FROM audit_log WHERE about = ? ORDER BY id")
+    .all(email)
+    .map(({ action }) => action);
 }
 
 describe("an invite", () => {
@@ -191,5 +211,38 @@ describe("an invite", () => {
     expect(place).toBe("/login?error=INVITE_REPLACED");
     await expect(outcomes("twice@example.com")).resolves.toStrictEqual(["replaced", "used"]);
     expect(refused.status).toBe(409);
+  });
+
+  it("lets nobody in once it's cancelled or sent again, also those who signed up with it", async () => {
+    const email = "stopped@example.com";
+    const cookie = await invite(email);
+    const signedUp = await signUpWith(cookie, "stopped-person@example.com");
+    const id = await newestInvite(email);
+    const cancelled = await cancelInvite(id);
+    const byEmail = await open(signedUp);
+    const byGitHub = await signInWithGitHub("stopped-git@example.com", { cookie });
+    const again = await Promise.all([sendInviteAgain(id), sendInviteAgain(id)]);
+    const afterwards = await open(signedUp);
+    await open(await signUpWith(await openInvite(linkInEmail()), "stopped-new@example.com"));
+
+    expect(cancelled.status).toBe(204);
+    expect([byEmail, byGitHub.place]).toStrictEqual(["/login?error=INVITE_CANCELLED", "/login?error=INVITE_CANCELLED"]);
+    expect(again.map(({ status }) => status).toSorted((one, other) => one - other)).toStrictEqual([201, 409]);
+    expect(afterwards).toBe("/login?error=INVITE_REPLACED");
+    await expect(confirmed("stopped")).resolves.toStrictEqual(["stopped-new@example.com"]);
+    await expect(changesTo(email)).resolves.toStrictEqual(["sent-invite", "cancelled-invite", "sent-invite-again"]);
+  });
+
+  it("can't be sent again or cancelled once it's used, nor sent again to someone with an account", async () => {
+    await open(await signUpWith(await invite("spent@example.com"), "spent-person@example.com"));
+    const used = await newestInvite("spent@example.com");
+    await invite("spent-person-too@example.com");
+    await open(await signUpWith(await invite("spent-other@example.com"), "spent-person-too@example.com"));
+    const pointless = await newestInvite("spent-person-too@example.com");
+    const refused = [await sendInviteAgain(used), await cancelInvite(used), await sendInviteAgain(pointless)];
+
+    expect(refused.map(({ status }) => status)).toStrictEqual([409, 409, 409]);
+    await expect(outcomes("spent@example.com")).resolves.toStrictEqual(["used"]);
+    await expect(outcomes("spent-person-too@example.com")).resolves.toStrictEqual([null]);
   });
 });
