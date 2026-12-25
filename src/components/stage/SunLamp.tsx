@@ -12,6 +12,7 @@ import type { RiseRef } from "./rise.ts";
 import { Roof } from "./Roof.tsx";
 import { useShadowKind } from "./sun/use-shadow-kind.ts";
 import { useSunShadows } from "./use-sun-shadows.ts";
+import { SEEN_BY_THE_SUN } from "./view-layers.ts";
 
 const NEAR = 0.1;
 const SHADOW_MARGIN = 2;
@@ -65,6 +66,7 @@ export function SunLamp(props: SunLampProps): ReactNode {
         shadow-camera-bottom={-reach}
         shadow-camera-near={NEAR}
         shadow-camera-far={far}
+        shadow-camera-layers-mask={SEEN_BY_THE_SUN}
       />
       <group ref={roof}>
         <Roof plan={plan} />

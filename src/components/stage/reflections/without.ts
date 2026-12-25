@@ -1,12 +1,12 @@
 import type { Object3D } from "three";
 
-const NO_LAYERS = 0;
+import { LEFT_OUT_OF_VIEW } from "../view-layers.ts";
 
 export function drawWithout(things: Object3D[], draw: () => void): void {
   const hidden = things.map((thing) => ({ thing, mask: thing.layers.mask }));
   try {
     for (const { thing } of hidden) {
-      thing.layers.mask = NO_LAYERS;
+      thing.layers.mask = LEFT_OUT_OF_VIEW;
     }
     draw();
   } finally {
