@@ -432,6 +432,11 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **`Effects` takes over the film curve and smooth edges from the renderer,** which is why the canvas is flat and has no antialiasing or depth of its own.
 - **The last step uses `RenderPipeline` with its colours left alone.** A sheet drawn on the canvas in any other way gets its colours turned into the screen's a second time.
 - **Only the buffer the home is drawn into is smoothed.** The others hold finished pictures, and smoothing them too would be wasted.
+- **A view that stands still is drawn 16 more times, each shifted by less than a pixel,** and the average is shown (`steady-picture.ts`). This smooths what the four samples per pixel can't: edges against bright windows, because it averages after the film curve, and fine patterns inside a surface. It averages light and not the screen's numbers, which would make edges too dark. The last ordinary frame counts as the first sample, so nothing jumps.
+- **The extra samples run outside React Three Fiber's loop** (`quiet-refreshes.ts`). Any frame of the loop therefore means that something changed, and starts them over. `FrameWatch` and `PaceWatch` never see them, and labels and floor reflections never see the shifted camera. They only start after three refreshes without a frame, or a day that is playing would be slowed down by them.
+- **The softer and the plain picture get no extra samples,** and neither does Low or a slow machine.
+- **The camera is shifted in shares of the view, not in pixels.** `setViewOffset` also sets the camera's proportions, and a size from before the window changed would leave them wrong.
+- **Corner shade looks in other directions for every sample,** so its grain is averaged away too.
 - **Glass clears the picture's opacity,** which nothing else uses. A white wall can be brighter than the sky outside, so brightness alone can't pick out the windows. Only what's seen through that mark may glow, and the last step sets the opacity back so the page can't show through.
 - **Glass writes no depth,** so corner shadows and the distance blur work on what's behind it and the panes never look smudged.
 - **Nothing is drawn as far off as the sky,** so a depth of exactly 1 means sky. The limits for everything else start above a white wall in even light.

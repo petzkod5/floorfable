@@ -1,5 +1,5 @@
 import { HalfFloatType, RedFormat, RenderTarget, RGFormat } from "three";
-import { texture } from "three/tsl";
+import { texture, uniform } from "three/tsl";
 import type { Node, WebGPURenderer } from "three/webgpu";
 
 import { itemAt } from "../../../lib/item-at.ts";
@@ -17,6 +17,7 @@ const DOWN = { x: 0, y: 1 };
 export class CornerShade {
   private readonly lens: Lens;
   private readonly strength: number;
+  private readonly sample = uniform(0);
   private readonly shade = createShadeTarget();
   private readonly targets: RenderTarget[];
   private readonly steps: Step[];
@@ -26,12 +27,18 @@ export class CornerShade {
     const { shade } = this;
     const spare = createShadeTarget();
     const [facing, ahead] = [itemAt(half.textures, 0), itemAt(half.textures, 1)];
-    const nearby = { ...lens, halfAhead: texture(ahead), facing: texture(facing), falloff: radius * FALLOFF };
+    const nearby = {
+      ...lens,
+      halfAhead: texture(ahead),
+      facing: texture(facing),
+      falloff: radius * FALLOFF,
+      sample: this.sample,
+    };
     this.targets = [half, shade, spare];
     this.lens = lens;
     this.strength = strength;
     this.steps = [
-      { step: new PictureStep(null, halveView(lens)), into: half },
+      { step: new PictureStep(null, { outputs: halveView(lens) }), into: half },
       { step: new PictureStep(findOcclusion(nearby, radius, samples)), into: shade },
       { step: new PictureStep(smoothOcclusion(nearby, texture(shade.texture), ACROSS)), into: spare },
       { step: new PictureStep(smoothOcclusion(nearby, texture(spare.texture), DOWN)), into: shade },
@@ -42,7 +49,8 @@ export class CornerShade {
     return lightInCorners(this.lens, texture(this.shade.texture), this.strength);
   }
 
-  draw(renderer: WebGPURenderer): void {
+  draw(renderer: WebGPURenderer, sample: number): void {
+    this.sample.value = sample;
     for (const { step, into } of this.steps) {
       step.draw(renderer, into);
     }
