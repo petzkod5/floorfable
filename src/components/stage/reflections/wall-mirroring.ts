@@ -29,7 +29,7 @@ export class WallMirroring {
     shot.camera.updateMatrixWorld();
     const panes = findPanes(shot.scene, darkness > DARK_ENOUGH);
     if (panes.length > 0) {
-      reflection.prepare(shot);
+      reflection.prepare(shot, panes);
     }
     const progress = choice.follow(findWallsInView(panes, shot.camera, storey), delta);
     if (choice.wall && choice.strength > 0) {
