@@ -4,6 +4,7 @@ import {
   LinearMipmapLinearFilter,
   Matrix4,
   PerspectiveCamera,
+  Plane,
   RenderTarget,
   UnsignedIntType,
   Vector2,
@@ -23,6 +24,7 @@ import { softenRoom } from "./soften-shader.ts";
 import { drawWithoutGround } from "./underfoot.ts";
 
 const LOWEST_EYE = 0.01;
+const FLOOR = { plane: new Plane(new Vector3(0, 1, 0)), margin: 1.15 };
 
 export class RoomReflection {
   private readonly room: RoomInFloor;
@@ -67,7 +69,7 @@ export class RoomReflection {
       return;
     }
     const { mirror, room } = this;
-    aimMirror(mirror, camera, room.toPicture.value);
+    aimMirror(mirror, camera, FLOOR, room.toPicture.value);
     this.fromPicture.value.copy(fromPicture(mirror));
     this.eyeHeight.value = eyeHeight;
     room.indoors.value = indoors;

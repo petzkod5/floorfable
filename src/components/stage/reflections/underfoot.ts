@@ -1,8 +1,9 @@
 import { BatchedMesh, Box3, BufferGeometry, InstancedMesh, SkinnedMesh } from "three";
 import type { Object3D, Scene } from "three";
 
+import { drawWithout } from "./without.ts";
+
 const HIGHEST = 0.001;
-const NO_LAYERS = 0;
 const bounds = new Box3();
 
 export function liesUnderfoot(thing: Object3D): boolean {
@@ -14,22 +15,13 @@ export function liesUnderfoot(thing: Object3D): boolean {
 }
 
 export function drawWithoutGround(scene: Scene, draw: () => void): void {
-  const hidden: { thing: Object3D; mask: number }[] = [];
+  const ground: Object3D[] = [];
   scene.traverseVisible((thing) => {
     if (liesUnderfoot(thing)) {
-      hidden.push({ thing, mask: thing.layers.mask });
+      ground.push(thing);
     }
   });
-  try {
-    for (const { thing } of hidden) {
-      thing.layers.mask = NO_LAYERS;
-    }
-    draw();
-  } finally {
-    for (const { thing, mask } of hidden) {
-      thing.layers.mask = mask;
-    }
-  }
+  drawWithout(ground, draw);
 }
 
 function hasShape(thing: Object3D): thing is Object3D & { geometry: BufferGeometry } {
