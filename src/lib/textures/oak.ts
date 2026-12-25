@@ -5,13 +5,14 @@ import { mix, rampBetween } from "./mix.ts";
 import { readAlongPath } from "./noise-along-path.ts";
 import { createNoise, readRows } from "./noise.ts";
 import { blend, blendIn, coatPieces, paintFrom, shadeBy, splitChannels } from "./paint.ts";
-import type { Pattern } from "./paint.ts";
+import type { Colors, Pattern } from "./paint.ts";
 import { layPieces } from "./pieces.ts";
 import type { PieceRow } from "./pieces.ts";
 import { valueAt } from "./strips.ts";
 import type { Rows, Strip } from "./strips.ts";
 
 type Log = { heart: number; depth: number; rise: number; light: number; warmth: number };
+type Strips = Record<"darkness" | "lights" | "gaps", Strip>;
 type GrainRows = (row: number, boards: PieceRow) => Strip;
 
 const PALE = paintFrom("#d8b98f");
@@ -34,7 +35,7 @@ export function createOak(pixels: number): Pattern {
     gaps: new Float64Array(pixels),
   };
 
-  return (row, { colors, heights }) => {
+  return (row, { colors, heights, roughness }) => {
     const laid = boards(row);
     const noises = { grain: findGrain(row, laid), pore: findPores(row), fibre: fibre(row), streak: streak(row) };
     for (let column = 0; column < pixels; column++) {
@@ -46,13 +47,18 @@ export function createOak(pixels: number): Pattern {
         0.12 + grain * 0.34 + valueAt(noises.streak, column) * 0.3 + fibres * 0.12 + pores * 0.3;
       strips.lights[column] = itemAt(logs, laid.indexes[column] ?? 0).light;
       strips.gaps[column] = 1 - mix(0.35, 1, top);
+      roughness[column] = mix(0.85, 0.48 + grain * 0.12 + pores * 0.16, top);
       heights[column] = top * 0.0006 - grain * 0.00004 - pores * 0.00008 + fibres * 0.00002;
     }
     coatPieces(colors, paints, laid.indexes);
-    blendIn(colors, DARK, strips.darkness);
-    shadeBy(colors, strips.lights);
-    blendIn(colors, GAP, strips.gaps);
+    darken(colors, strips);
   };
+}
+
+function darken(colors: Colors, { darkness, lights, gaps }: Strips): void {
+  blendIn(colors, DARK, darkness);
+  shadeBy(colors, lights);
+  blendIn(colors, GAP, gaps);
 }
 
 function createPores(pixels: number): Rows {

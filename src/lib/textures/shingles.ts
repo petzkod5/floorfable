@@ -4,9 +4,12 @@ import { drawMany } from "./chance.ts";
 import { mix, rampBetween } from "./mix.ts";
 import { createNoise, readRows } from "./noise.ts";
 import { blendIn, coat, paintFrom, shadeBy } from "./paint.ts";
-import type { Pattern } from "./paint.ts";
+import type { Colors, Pattern } from "./paint.ts";
 import { layPieces } from "./pieces.ts";
 import { valueAt } from "./strips.ts";
+import type { Strip } from "./strips.ts";
+
+type Strips = Record<"wears" | "lights" | "gaps", Strip>;
 
 const SLATE = paintFrom("#646c72");
 const WEATHERED = paintFrom("#7b7f80");
@@ -31,7 +34,7 @@ export function createShingles(pixels: number): Pattern {
     gaps: new Float64Array(pixels),
   };
 
-  return (row, { colors, heights }) => {
+  return (row, { colors, heights, roughness }) => {
     const { indexes, fromMiddle, toEdges } = shingles(row);
     const noises = { cloud: cloud(row), grit: grit(row) };
     const thickness = THICKNESS * (1 - (fromMiddle.y / depth + 0.5) * 0.8);
@@ -42,11 +45,16 @@ export function createShingles(pixels: number): Pattern {
       strips.wears[column] = wear + valueAt(noises.cloud, column) * 0.3;
       strips.lights[column] = light + grain * 0.16;
       strips.gaps[column] = 1 - top;
+      roughness[column] = mix(1, 0.93 + grain * 0.06, top);
       heights[column] = top * thickness + grain * 0.0002;
     }
-    coat(colors, SLATE);
-    blendIn(colors, WEATHERED, strips.wears);
-    shadeBy(colors, strips.lights);
-    blendIn(colors, GAP, strips.gaps);
+    colorShingles(colors, strips);
   };
+}
+
+function colorShingles(colors: Colors, { wears, lights, gaps }: Strips): void {
+  coat(colors, SLATE);
+  blendIn(colors, WEATHERED, wears);
+  shadeBy(colors, lights);
+  blendIn(colors, GAP, gaps);
 }

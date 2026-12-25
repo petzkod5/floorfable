@@ -2,6 +2,8 @@ import { BufferGeometry, Color, Material, Mesh, Scene } from "three";
 import type { DirectionalLight, MeshStandardMaterial, Object3D, Vector3 } from "three";
 
 import type { Slab } from "../../../lib/plan/roof.ts";
+import { FurnitureMaterial } from "../furniture-material.ts";
+import { splitByFinish } from "./photo-furniture.ts";
 import { fadingGround } from "./photo-ground.ts";
 import type { Fade } from "./photo-ground.ts";
 import { isSun, surroundingLight } from "./photo-light.ts";
@@ -29,17 +31,15 @@ export function prepareScene(live: Scene, { roof, eye, fade }: Setting): PhotoSc
       scene.add(sun, sun.target);
       return;
     }
-    const copy = copyShape(thing);
-    if (!copy) {
-      return;
-    }
-    scene.add(copy);
-    if (thing.parent?.name === CEILINGS) {
-      isIndoors = true;
-      copy.material.emissive.copy(fromAbove).multiplyScalar(CEILING_GLOW).multiply(paintOn(copy));
-    }
-    if (fade && thing.name === GROUND) {
-      fadeOut(copy, eye, fade);
+    for (const copy of copyShapes(thing)) {
+      scene.add(copy);
+      if (thing.parent?.name === CEILINGS) {
+        isIndoors = true;
+        copy.material.emissive.copy(fromAbove).multiplyScalar(CEILING_GLOW).multiply(paintOn(copy));
+      }
+      if (fade && thing.name === GROUND) {
+        fadeOut(copy, eye, fade);
+      }
     }
   });
 
@@ -62,12 +62,15 @@ function copySun(sun: DirectionalLight): DirectionalLight {
   return copy;
 }
 
-function copyShape(thing: Object3D): Shape | null {
+function copyShapes(thing: Object3D): Shape[] {
   if (!isPlainMesh(thing) || thing.name === CONTACT_SHADOW || !thing.geometry.hasAttribute("position")) {
-    return null;
+    return [];
+  }
+  if (thing.material instanceof FurnitureMaterial) {
+    return splitByFinish(thing.geometry).map(({ geometry, material }) => place(geometry, material, thing));
   }
   const material = toPhotoMaterial(thing.material);
-  return material && place(standUp(thing.geometry.clone()), material, thing);
+  return material ? [place(standUp(thing.geometry.clone()), material, thing)] : [];
 }
 
 function isPlainMesh(thing: Object3D): thing is Mesh<BufferGeometry, Material> {

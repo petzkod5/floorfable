@@ -4,7 +4,7 @@ import type { Strip } from "./strips.ts";
 
 export type Paint = readonly [red: number, green: number, blue: number];
 export type Colors = readonly [red: Strip, green: Strip, blue: Strip];
-export type Sheet = { colors: Colors; heights: Strip };
+export type Sheet = { colors: Colors; heights: Strip; roughness: Strip };
 type Bed = { paint: Paint; lights: Strip; tops: Strip };
 export type Pattern = (row: number, sheet: Sheet) => void;
 

@@ -1,32 +1,41 @@
 import type { Texture } from "three";
-import { normalMap, uniform, uv, vec4 } from "three/tsl";
+import { normalMap, reference, uniform, uv, vec4 } from "three/tsl";
 import type { Node } from "three/webgpu";
 
 import type { Surface } from "../../lib/materials.ts";
 import { ReflectingMaterial } from "./reflections/reflecting-material.ts";
 import { pictureNode, samplePlain, sampleVaried } from "./surface-shader.ts";
 
-type Pictures = { color: Texture; normal: Texture };
+type Pictures = { color: Texture; normal: Texture; roughness: Texture; averageRoughness: number };
 
 export class SurfaceMaterial extends ReflectingMaterial {
+  averageRoughness = 1;
   private readonly pictures;
 
-  constructor({ color, normal }: Pictures, { meters, variety }: Surface, at: Node<"vec2"> = uv()) {
+  constructor(pictures: Pictures, { meters, variety }: Surface, at: Node<"vec2"> = uv()) {
     super();
-    this.pictures = { color: pictureNode(color), normal: pictureNode(normal) };
+    this.pictures = {
+      color: pictureNode(pictures.color),
+      normal: pictureNode(pictures.normal),
+      roughness: pictureNode(pictures.roughness),
+    };
     const spot = at.div(meters).toVar();
     const sample = variety === undefined ? samplePlain(spot) : sampleVaried(spot, variety);
     this.setValues({
       colorNode: vec4(uniform(this.color), 1).mul(sample(this.pictures.color)),
       normalNode: normalMap(sample(this.pictures.normal).xyz).xyz,
+      roughnessNode: reference("roughness", "float", this).mul(sample(this.pictures.roughness).g),
     });
-    this.show({ color, normal });
+    this.show(pictures);
   }
 
-  show({ color, normal }: Pictures): void {
+  show({ color, normal, roughness, averageRoughness }: Pictures): void {
     this.map = color;
     this.normalMap = normal;
+    this.roughnessMap = roughness;
+    this.averageRoughness = averageRoughness;
     this.pictures.color.value = color;
     this.pictures.normal.value = normal;
+    this.pictures.roughness.value = roughness;
   }
 }

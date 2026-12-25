@@ -1,7 +1,6 @@
 import { invalidate } from "@react-three/fiber";
-import { useLayoutEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import type { ReactNode } from "react";
-import { CustomBlending, ZeroFactor } from "three";
 import type { Material } from "three";
 
 import type { Plan, Wall } from "../../lib/plan/model.ts";
@@ -13,6 +12,7 @@ import { withKeys } from "../../lib/with-keys.ts";
 import { WALL_OUTLINES_FIRST } from "./draw-order.ts";
 import { Touchable } from "./edit/Touchable.tsx";
 import type { Aiming } from "./edit/use-aiming.ts";
+import { GlassMaterial } from "./glass-material.ts";
 import { paintWalls, targetAt } from "./paint-walls.ts";
 import type { RiseRef } from "./rise.ts";
 import { useRisingWalls } from "./use-rising-walls.ts";
@@ -30,7 +30,9 @@ type WallsProps = {
 export function Walls({ plan, storey, material, rise, coats, aiming }: WallsProps): ReactNode {
   const paintwork = useMemo(() => planPaintwork(plan, storey), [plan, storey]);
   const { solid, outline, panesByWall } = useRisingWalls(paintwork.walls, rise);
+  const glass = useMemo(() => new GlassMaterial(), []);
   const { preview, pointAt } = aiming;
+  useEffect(() => () => glass.dispose(), [glass]);
   useLayoutEffect(() => {
     paintWalls(solid, paintwork, coats, preview);
     invalidate();
@@ -54,7 +56,7 @@ export function Walls({ plan, storey, material, rise, coats, aiming }: WallsProp
         {withKeys(plan.walls, ({ start, end }) => `${start.x},${start.z},${end.x},${end.z}`).map(
           ({ key, item: wall }) => (
             <group key={key}>
-              <Panes wall={wall} />
+              <Panes wall={wall} glass={glass} />
             </group>
           ),
         )}
@@ -63,27 +65,17 @@ export function Walls({ plan, storey, material, rise, coats, aiming }: WallsProp
   );
 }
 
-function Panes({ wall }: { wall: Wall }): ReactNode {
+function Panes({ wall, glass }: { wall: Wall; glass: Material }): ReactNode {
   return wallPieces(wall)
     .filter(({ material }) => material === "glass")
-    .map((pane) => <Pane key={pane.from} wall={wall} pane={pane} />);
+    .map((pane) => <Pane key={pane.from} wall={wall} pane={pane} glass={glass} />);
 }
 
-function Pane({ wall, pane }: { wall: Wall; pane: WallPiece }): ReactNode {
+function Pane({ wall, pane, glass }: { wall: Wall; pane: WallPiece; glass: Material }): ReactNode {
   const { position, angle } = placePiece(wall, pane);
   return (
-    <mesh position={position} rotation-y={angle}>
+    <mesh position={position} rotation-y={angle} material={glass}>
       <boxGeometry args={[pane.to - pane.from, pane.top - pane.bottom, GLASS_THICKNESS]} />
-      <meshStandardMaterial
-        color="#a9d3e0"
-        transparent
-        opacity={0.25}
-        roughness={0.1}
-        depthWrite={false}
-        blending={CustomBlending}
-        blendSrcAlpha={ZeroFactor}
-        blendDstAlpha={ZeroFactor}
-      />
     </mesh>
   );
 }

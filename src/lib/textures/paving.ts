@@ -4,11 +4,13 @@ import { drawMany } from "./chance.ts";
 import { mix, rampBetween } from "./mix.ts";
 import { createNoise, readRows } from "./noise.ts";
 import { blendIn, coatPieces, layOver, paintFrom, shade, splitChannels } from "./paint.ts";
-import type { Paint, Pattern } from "./paint.ts";
+import type { Colors, Paint, Pattern } from "./paint.ts";
 import { layPieces } from "./pieces.ts";
 import { valueAt } from "./strips.ts";
+import type { Strip } from "./strips.ts";
 import { weave } from "./weave.ts";
 
+type Strips = Record<"depths" | "tops" | "sandLights", Strip>;
 type Stone = { paint: Paint; height: number; lean: { x: number; y: number } };
 
 const QUARRY = ["#b9a78a", "#ab9a82", "#c0b094", "#a59178", "#b3a48f", "#bba385"].map((hex) => paintFrom(hex));
@@ -32,7 +34,7 @@ export function createPaving(pixels: number): Pattern {
     sandLights: new Float64Array(pixels),
   };
 
-  return (row, { colors, heights }) => {
+  return (row, { colors, heights, roughness }) => {
     const { indexes, fromMiddle, toEdges } = pavers(row);
     const noises = { wear: wear(row), cloud: cloud(row), grit: grit(row) };
     for (let column = 0; column < pixels; column++) {
@@ -44,12 +46,17 @@ export function createPaving(pixels: number): Pattern {
       strips.depths[column] = 0.16 + clouded * 0.9 + grain * 0.18;
       strips.tops[column] = top;
       strips.sandLights[column] = 1 + grain * 0.25;
+      roughness[column] = mix(1, 0.86 + clouded * 0.1, top);
       heights[column] = top * (0.003 + surface) + grain * 0.00015;
     }
     coatPieces(colors, paints, indexes);
-    blendIn(colors, DEEP, strips.depths);
-    layOver(colors, { paint: SAND, lights: strips.sandLights, tops: strips.tops });
+    weather(colors, strips);
   };
+}
+
+function weather(colors: Colors, { depths, tops, sandLights }: Strips): void {
+  blendIn(colors, DEEP, depths);
+  layOver(colors, { paint: SAND, lights: sandLights, tops });
 }
 
 function drawStones(count: number): Stone[] {

@@ -13,6 +13,8 @@ export type FurnitureModels = Map<FurnitureType, BufferGeometry>;
 type Furnishing = { pieces: ShownPiece[]; models: FurnitureModels };
 type ShapePart = ReturnType<BufferGeometry["getAttribute"]>;
 
+const FINISH_IN_FILE = "_finish";
+
 export async function readModels(gltf: string): Promise<FurnitureModels> {
   const { scene } = await new GLTFLoader().parseAsync(gltf, "");
   return new Map(
@@ -21,7 +23,7 @@ export async function readModels(gltf: string): Promise<FurnitureModels> {
       if (!isMesh(mesh)) {
         throw new TypeError(`The furniture file has no ${type}.`);
       }
-      return [type, shadeEachFace(mesh.geometry)];
+      return [type, shadeEachFace(nameFinish(mesh.geometry))];
     }),
   );
 }
@@ -86,6 +88,10 @@ function modelOf(type: FurnitureType, models: FurnitureModels): BufferGeometry {
     throw new Error(`There is no model of a ${type}.`);
   }
   return model;
+}
+
+function nameFinish(model: BufferGeometry): BufferGeometry {
+  return model.setAttribute("finish", model.getAttribute(FINISH_IN_FILE)).deleteAttribute(FINISH_IN_FILE);
 }
 
 function shadeEachFace(model: BufferGeometry): BufferGeometry {

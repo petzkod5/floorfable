@@ -26,7 +26,7 @@ export function createConcrete(pixels: number): Pattern {
   const depths = new Float64Array(pixels);
   const pitDepths = new Float64Array(pixels);
 
-  return (row, { colors, heights }) => {
+  return (row, { colors, heights, roughness }) => {
     const strips = { stain: stain(row), sweep: sweep(row), pit: pit(row), pitted: pitted(row), sand: sand(row) };
     for (let column = 0; column < pixels; column++) {
       const pits = rampBetween(0.72, 0.88, valueAt(strips.pit, column) + valueAt(strips.pitted, column) * 0.15);
@@ -35,6 +35,7 @@ export function createConcrete(pixels: number): Pattern {
       const grain = valueAt(strips.sand, column);
       depths[column] = 0.45 + stained * 0.75 + swept * 0.2 + grain * 0.12;
       pitDepths[column] = pits * 0.7;
+      roughness[column] = 0.74 - swept * 0.12 + stained * 0.1 + pits * 0.2;
       heights[column] = (swept + stained) * 0.0012 + grain * 0.00008 - pits * 0.0012;
     }
     coat(colors, PALE);
