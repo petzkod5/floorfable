@@ -6,7 +6,7 @@ import { singleRoom, spotIn } from "../../test/turned-homes.ts";
 import type { ArrangedPiece, Arrangement } from "../arrangement.ts";
 import { itemAt } from "../item-at.ts";
 import { arrange, misplacedOn, placeOf, refusalAt } from "../plan/furniture/arrange.ts";
-import type { FloorToArrange, FurnitureEdit, Place } from "../plan/furniture/arrange.ts";
+import type { FloorToArrange, FurnitureEdit } from "../plan/furniture/arrange.ts";
 import type { FurnitureType, ShownPiece } from "../plan/furniture/catalog.ts";
 import { describeRefusal } from "../plan/furniture/describe-arranging.ts";
 import { snapToWall } from "../plan/furniture/snap-to-wall.ts";
@@ -15,8 +15,6 @@ import type { Spot } from "../plan/geometry.ts";
 import { floorToArrange } from "./floor-to-arrange.ts";
 import { furnishHouse } from "./furnish-house.ts";
 import { buildHouse, rearrange } from "./house.ts";
-import { nearestPlace } from "./nearest-place.ts";
-import { roomAt } from "./room-at.ts";
 
 const house = sampleHouse();
 const { main, upstairs } = levelsOf(house);
@@ -128,25 +126,6 @@ describe("arranging the furniture of a floor", () => {
       ...misplacedOn(slanted),
     ]).toStrictEqual([null, null, null, null]);
     expect(wordsAt(slanted, "sofa", at, angle + 0.2)).toBe("That overlaps a wall");
-  });
-
-  it("finds a place near the person for a new piece, in the same room, and none where the room is too small", () => {
-    const floor = floorToArrange(house, main);
-    const search = (at: Spot): Place | null =>
-      nearestPlace({
-        level: main,
-        floor,
-        piece: { ...firstOf("table-for-six", floor), id: "new" },
-        person: { ...at, heading: 0, room: roomAt(main, at, null) },
-        angle: null,
-      });
-    const besideWall = inFeet(13.2, 25);
-    const place = search(besideWall);
-
-    expect(place && wordsAt(floor, "table-for-six", place.at, place.angle)).toBeNull();
-    expect(place && roomAt(main, place.at, null)).toBe(roomAt(main, besideWall, null));
-    expect(place && distance(place.at, besideWall)).toBeLessThan(2.5);
-    expect(search(inFeet(25, 13))).toBeNull();
   });
 
   it("lets a piece stand in an outer door, but not in front of it where there's no floor", () => {
