@@ -31,6 +31,12 @@ export function lowestRise(seconds: number): number {
   return riseAt(1, seconds);
 }
 
+export function shadeAt(seconds: number): number {
+  const lastWallStarts = RISE_SECONDS - SECONDS_PER_WALL;
+  const share = clamp((seconds - FLAT_SECONDS) / (lastWallStarts - FLAT_SECONDS), 0, 1);
+  return share * share * (3 - 2 * share);
+}
+
 export function drawnHeight(rise: number): number {
   return 1 - (1 - FLAT_HEIGHT_SHARE) * (1 - rise);
 }

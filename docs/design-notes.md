@@ -322,6 +322,8 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Every corner's height is scaled in the shader** (`src/components/stage/rising-walls.ts`). Only heights change, so sides stay upright, tops stay flat and the way they face stays right. Sides carry their height as their texture position, so that shrinks with them or the texture would stretch.
 - **A wall shape and what raises it are made together,** because React may run a memo twice and keep either result.
 - **The unseen roof rests on the lowest wall.** Any higher and the sun would get in under it, or it would shade the flat plan from the air.
+- **The sun's shadows fade in before the last wall starts** (`shadeAt` in `src/lib/plan/rise.ts`). Flat, the plan is fully sunlit. By the time the roof goes up, the floors are in its shade, and the sun comes in through the windows as they grow. Switching the roof's shadow on at some moment would make the light jump.
+- **A low roof casts its shadow from nearer the sun** (`raiseRoof` in `src/components/stage/use-sun-shadows.ts`). Its shadow stays where it was, but 2.5 cm above the floor is too close for the shadow map, and the floors would show stripes on Low and bright lines on High. The distance shrinks to nothing as the roof goes up.
 - **Room names are see-through while the walls rise,** not hidden, so screen readers can still read them out. They fade in but never out.
 
 ## Materials
