@@ -100,7 +100,7 @@ describe("the photo's materials", () => {
       const finish = new Float32Array(shape.getAttribute("position").count).fill(index);
       return shape.setAttribute("finish", new BufferAttribute(finish, 1));
     });
-    const photo = photograph(new Mesh(mergeGeometries(pieces), new FurnitureMaterial()));
+    const photo = photograph(new Mesh(mergeGeometries(pieces), new FurnitureMaterial(null)));
     const shown = shapesIn(photo.scene).map((shape) => describeFinish(standardMaterial(shape)));
 
     expect(shown).toStrictEqual(expect.arrayContaining(FINISH_NAMES.map((name) => describeFinish(FINISHES[name]))));

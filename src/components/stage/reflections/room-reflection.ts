@@ -15,6 +15,7 @@ import type { WebGPURenderer } from "three/webgpu";
 
 import { ratioWhileMoving } from "../../../lib/pixel-budget.ts";
 import { halfSize, PictureStep } from "../effects/picture-step.ts";
+import { showRelief } from "../relief/relief-shown.ts";
 import { blurSun } from "../sun/sun-softness.ts";
 import { aimMirror, fromPicture } from "./aim-mirror.ts";
 import type { RoomInFloor } from "./room-in-floor.ts";
@@ -94,6 +95,7 @@ export class RoomReflection {
     const target = renderer.getRenderTarget();
     try {
       blurSun({ isSoft: false });
+      showRelief(false);
       renderer.setRenderTarget(this.sharp);
       renderer.render(scene, this.mirror);
       this.soften.draw(renderer, this.soft);

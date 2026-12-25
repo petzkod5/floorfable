@@ -1,3 +1,4 @@
+import { Vector3 } from "three";
 import type { BufferGeometry } from "three";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -38,6 +39,29 @@ function modelOf(type: (typeof FURNITURE_TYPES)[number]): BufferGeometry {
 
 function largestDifference(one: Record<string, number>, other: Record<string, number>): number {
   return Math.max(...Object.keys(other).map((key) => Math.abs((one[key] ?? Infinity) - (other[key] ?? 0))));
+}
+
+function textureStretch(shape: BufferGeometry): number {
+  const sidesOf = (name: string) => {
+    const corners = pointsIn(shape, name);
+    return corners.map((corner, index) => corner.distanceTo(itemAt(corners, index % 3 === 2 ? index - 2 : index + 1)));
+  };
+  const laid = sidesOf("uv");
+  return Math.max(...sidesOf("position").map((side, index) => Math.abs(side - itemAt(laid, index))));
+}
+
+function textureShift(one: BufferGeometry, other: BufferGeometry): number {
+  const others = pointsIn(other, "uv");
+  return Math.max(...pointsIn(one, "uv").map((spot, index) => spot.distanceTo(itemAt(others, index))));
+}
+
+function pointsIn(shape: BufferGeometry, name: string): Vector3[] {
+  const { array, itemSize, count } = shape.getAttribute(name);
+  return range(count).map((index) =>
+    new Vector3(...array.slice(index * itemSize, (index + 1) * itemSize)).setZ(
+      itemSize === 2 ? 0 : (array[index * itemSize + 2] ?? 0),
+    ),
+  );
 }
 
 describe("furniture models", () => {
@@ -90,6 +114,19 @@ describe("furniture models", () => {
 
     expect(pillows.length).toBeGreaterThan(0);
     expect(Math.max(...pillows.map((corner) => position.getX(corner)))).toBeLessThan(-0.8);
+  });
+
+  it("lays textures in metres, which stay with a piece when it's turned", () => {
+    const at = { x: 1, z: 2 };
+    const block = { type: "product" as const, width: 2.4, depth: 0.5, height: 1.9, at, angle: 0 };
+    const straight = [...FURNITURE_TYPES.map((type) => ({ type, ...FURNITURE[type], at, angle: 0 })), block];
+    const wrong = straight.filter((piece) => {
+      const before = furnitureShape([piece], models);
+      const turned = furnitureShape([{ ...piece, angle: 0.7 }], models);
+      return Math.max(textureStretch(turned), textureShift(before, turned)) > 0.001;
+    });
+
+    expect(wrong).toStrictEqual([]);
   });
 
   it("draws a product as a block of its true size, in one shape with the rest", () => {

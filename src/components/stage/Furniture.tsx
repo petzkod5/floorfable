@@ -10,11 +10,13 @@ import { furnitureShape, movePiece } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
 import type { PieceMoves } from "./piece-moves.ts";
 import { redrawShadows } from "./redraw-shadows.ts";
+import type { FurnitureRelief } from "./relief/furniture-relief.ts";
 import type { RiseRef } from "./rise.ts";
 
 type FurnitureProps = {
   pieces: ShownPiece[];
   models: FurnitureModels;
+  relief: FurnitureRelief | null;
   rise: RiseRef;
   floor?: number;
   moves?: PieceMoves;
@@ -22,10 +24,10 @@ type FurnitureProps = {
 
 export const Furniture = memo<FurnitureProps>(FurnitureView);
 
-function FurnitureView({ pieces, models, rise, floor, moves }: FurnitureProps): ReactNode {
+function FurnitureView({ pieces, models, relief, rise, floor, moves }: FurnitureProps): ReactNode {
   const scene = useThree((state) => state.scene);
   const shape = useMemo(() => furnitureShape(pieces, models), [pieces, models]);
-  const material = useMemo(() => new FurnitureMaterial(), []);
+  const material = useMemo(() => new FurnitureMaterial(relief), [relief]);
   const mesh = useRef<Mesh>(null);
 
   useEffect(() => () => shape.dispose(), [shape]);

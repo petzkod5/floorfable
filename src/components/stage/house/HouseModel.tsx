@@ -14,6 +14,7 @@ import type { EntryRef } from "../entry.ts";
 import { Furniture } from "../Furniture.tsx";
 import type { PieceMoves } from "../piece-moves.ts";
 import { redrawShadows } from "../redraw-shadows.ts";
+import type { FurnitureRelief } from "../relief/furniture-relief.ts";
 import type { RiseRef } from "../rise.ts";
 import type { SurfaceMaterials } from "../surface-materials.ts";
 import type { FurnitureState } from "../use-furniture.ts";
@@ -27,6 +28,7 @@ type HouseModelProps = {
   house: House;
   surfaces: SurfaceMaterials;
   furniture: FurnitureState;
+  relief: FurnitureRelief | null;
   pieceMoves: PieceMoves;
   walking: boolean;
   entry: EntryRef;
@@ -103,7 +105,7 @@ function HouseModelView({ furniture, ...shell }: HouseModelProps): ReactNode {
 }
 
 function FurnishedStorey({ shared, storey }: FurnishedStoreyProps): ReactNode {
-  const { house, surfaces, models, pieceMoves, walking, entry, rise, coats, editing, paintable } = shared;
+  const { house, surfaces, models, relief, pieceMoves, walking, entry, rise, coats, editing, paintable } = shared;
   const { floor, level, above, pieces } = storey;
   return (
     <>
@@ -120,7 +122,7 @@ function FurnishedStorey({ shared, storey }: FurnishedStoreyProps): ReactNode {
       <StairFlights house={house} level={level} surfaces={surfaces} />
       {models && (
         <group position-y={level.base}>
-          <Furniture pieces={pieces} models={models} rise={rise} floor={floor} moves={pieceMoves} />
+          <Furniture pieces={pieces} models={models} relief={relief} rise={rise} floor={floor} moves={pieceMoves} />
           <ComingFurniture models={models} floor={floor} coming={pieceMoves.coming} />
         </group>
       )}
