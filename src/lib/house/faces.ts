@@ -4,6 +4,7 @@ import type { Box } from "../plan/box.ts";
 import type { Segment, Spot } from "../plan/geometry.ts";
 import type { Point } from "../plan/path.ts";
 import { wound } from "./cut.ts";
+import { JUST_BELOW_FLOOR } from "./level.ts";
 
 export type Face = Point[];
 export type Heights = { bottom: number; top: number };
@@ -26,11 +27,13 @@ export function upright({ start, end }: Segment, { bottom, top }: Heights): Face
 }
 
 export function blockFaces(box: Box, { bottom, top }: Heights): Face[] {
-  const corners = wound(cornersOf(box));
-  const sides = corners.map((start, index) =>
-    upright({ start: itemAt(corners, (index + 1) % corners.length), end: start }, { bottom, top }),
-  );
-  return [facingUp(corners, top), facingDown(corners, bottom), ...sides];
+  const corners = cornersOf(box);
+  return [facingUp(corners, top), facingDown(corners, bottom), ...sidesOf(corners, { bottom, top })];
+}
+
+export function blockUnderFloor(box: Box, { bottom, top }: Heights): Face[] {
+  const corners = cornersOf(box);
+  return [facingUp(corners, top - JUST_BELOW_FLOOR), facingDown(corners, bottom), ...sidesOf(corners, { bottom, top })];
 }
 
 export function edgesOfFace(face: Face, thickness: number): Face[] {
@@ -40,6 +43,13 @@ export function edgesOfFace(face: Face, thickness: number): Face[] {
     return [end, start, lower(start), lower(end)];
   });
   return [face.map((point) => lower(point)).toReversed(), ...sides];
+}
+
+function sidesOf(outline: Spot[], heights: Heights): Face[] {
+  const corners = wound(outline);
+  return corners.map((start, index) =>
+    upright({ start: itemAt(corners, (index + 1) % corners.length), end: start }, heights),
+  );
 }
 
 function atHeight(corners: Spot[], y: number): Face {

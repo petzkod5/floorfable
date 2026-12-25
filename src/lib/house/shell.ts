@@ -4,16 +4,15 @@ import { distance, spotBetween } from "../plan/geometry.ts";
 import type { Slab } from "../plan/roof.ts";
 import { WALL_HEIGHT } from "../plan/walls.ts";
 import { cutOut } from "./cut.ts";
-import { blockFaces, facingDown, facingUp, upright } from "./faces.ts";
+import { blockFaces, blockUnderFloor, facingDown, facingUp, upright } from "./faces.ts";
 import type { Face } from "./faces.ts";
-import { FLOOR_THICKNESS, isCoveredOutside, STOREY_HEIGHT } from "./level.ts";
+import { FLOOR_THICKNESS, isCoveredOutside, JUST_BELOW_FLOOR, STOREY_HEIGHT } from "./level.ts";
 import type { Hole, Level } from "./level.ts";
 import { openEdges, railedEdges } from "./open-edges.ts";
 import { directionFrom } from "./ramps.ts";
 import type { HouseStair } from "./stairs.ts";
 
 const JUST_ABOVE_WALLS = WALL_HEIGHT + 0.002;
-const JUST_BELOW_FLOOR = 0.006;
 const RAIL_HEIGHT = 0.95;
 const RAIL = 0.05;
 const BALUSTER = 0.022;
@@ -42,7 +41,7 @@ export function deckOver(level: Level, above: Level | undefined): Face[] {
 
 export function rimOf({ placed, base }: Level): Face[] {
   return placed.walls.flatMap((wall) =>
-    blockFaces(wallBox(wall), { bottom: base + WALL_HEIGHT, top: base + STOREY_HEIGHT }),
+    blockUnderFloor(wallBox(wall), { bottom: base + WALL_HEIGHT, top: base + STOREY_HEIGHT }),
   );
 }
 

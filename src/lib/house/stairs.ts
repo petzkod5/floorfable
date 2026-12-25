@@ -38,6 +38,7 @@ export function stairwell(stair: HouseStair): Hole[] {
     corners: cornersOf(box),
     exit: index === boxes.length - 1 ? 1 : null,
     hasRail: true,
+    walledSides: [],
   }));
 }
 

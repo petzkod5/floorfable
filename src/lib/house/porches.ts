@@ -3,7 +3,7 @@ import { centroidOf, distance, middleOf } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
 import { away } from "../plan/path.ts";
 import { distanceToWall, WALL_HEIGHT } from "../plan/walls.ts";
-import { blockFaces } from "./faces.ts";
+import { blockFaces, blockUnderFloor } from "./faces.ts";
 import type { Face } from "./faces.ts";
 import { isCoveredOutside, STOREY_HEIGHT } from "./level.ts";
 import type { Level } from "./level.ts";
@@ -42,6 +42,6 @@ function beamsOf(corners: Spot[], { placed, base }: Level): Face[] {
       return [];
     }
     const box = { at: middle, along: directionFrom(start, end), width, depth: POST };
-    return blockFaces(box, { bottom: base + WALL_HEIGHT, top: base + STOREY_HEIGHT });
+    return blockUnderFloor(box, { bottom: base + WALL_HEIGHT, top: base + STOREY_HEIGHT });
   });
 }

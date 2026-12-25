@@ -18,7 +18,12 @@ const BESIDE_A_WALL = 0.2;
 const SHORTEST_RAIL = 0.25;
 
 export function openEdges(level: Level): Segment[] {
-  return level.holes.flatMap((hole) => findRuns(sidesOf(hole), (spot, { outward }) => isOpen(level, spot, outward)));
+  return level.holes.flatMap((hole) =>
+    findRuns(
+      sidesOf(hole).filter((_, index) => !hole.walledSides.includes(index)),
+      (spot, { outward }) => isOpen(level, spot, outward),
+    ),
+  );
 }
 
 export function railedEdges(level: Level, stairs: HouseStair[]): Segment[] {
