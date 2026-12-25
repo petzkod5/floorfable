@@ -4,6 +4,7 @@ import { min, screenUV, texture, uniform } from "three/tsl";
 import type { WebGPURenderer } from "three/webgpu";
 
 import { ratioWhileMoving } from "../../../lib/pixel-budget.ts";
+import { isSunSoft } from "../sun/sun-softness.ts";
 import { FinishedPicture } from "./finished-picture.ts";
 import { createSmoothTarget } from "./light-target.ts";
 
@@ -27,6 +28,7 @@ export class PlainPicture {
   draw(scene: Scene, camera: PerspectiveCamera, step: number): void {
     const { renderer, target } = this;
     this.useCornerFor(step);
+    isSunSoft.value = false;
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
     this.finish.draw();

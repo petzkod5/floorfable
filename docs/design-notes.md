@@ -154,6 +154,12 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The walls are drawn twice, first as distances alone** (`createRisenOutline`). Three.js draws by material, not from near to far, and on a walk most rooms on every floor are behind a wall. Knowing where the walls are first, the graphics card skips the costly colours of everything they hide. The outline lies a hair further back, so the walls themselves always pass. Doing the same for floors, ceilings and furniture didn't help.
 - **Two extra lamps shade walls by the way they face,** and cast no shadows. Without them the corners between white walls can't be seen.
 - **The roof casts a shadow though it isn't drawn,** so the sun only gets in through openings.
+- **On High, a sun shadow gets softer the further it is from what casts it** (`src/components/stage/sun/soft-shadow.ts`). The shader looks around for what blocks the sun, then blurs by how far off that is. The blur is twice as wide as the real sun would make it, because the true size looks too sharp. Everything is measured in metres, so homes of all sizes look the same.
+- **What blocks the sun only counts if it's within the width of the sun as seen from there.** Otherwise a wall nearby would make the edge of a far shadow sharp, and the other way round.
+- **Each look-up allows for the slope of the surface,** more the further it is from the middle. Without that, a wide blur makes stripes on surfaces the sun hardly grazes. Allowing the same everywhere would let light in along the foot of a wall.
+- **The filter is set on the lamp** (`shadow.filterNode`), so everything that receives shadows gets it. Three.js reads that property but doesn't document it. If an upgrade drops it, shadows go back to the same edge everywhere, without an error.
+- **The filter turns off comparing on the shadow map,** because it needs the distances themselves. Low keeps the comparing kind, which smooths for free, on a map with a quarter of the pixels. A lamp can't change its map, so changing the quality makes a new one.
+- **The plain picture and the floors' mirror use a small blur** (`sun-softness.ts`). It's a value and not another shader, so a slow machine isn't held up when it changes to the plain picture.
 - **Window panes stay separate,** so the ones further away are drawn first and show through the nearer ones.
 
 ## Moving like a game

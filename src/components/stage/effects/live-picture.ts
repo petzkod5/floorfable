@@ -4,6 +4,7 @@ import { screenUV, texture } from "three/tsl";
 import type { Node, WebGPURenderer } from "three/webgpu";
 
 import type { OcclusionLevel } from "../../../lib/quality.ts";
+import { isSunSoft } from "../sun/sun-softness.ts";
 import { CornerShade } from "./corner-shade.ts";
 import type { Shade } from "./corner-shade.ts";
 import { FinishedPicture } from "./finished-picture.ts";
@@ -47,6 +48,7 @@ export class LivePicture {
     const { renderer, corners, focus, glow } = this;
     this.fitTo(ratio);
     aimLens(this.lens, camera);
+    isSunSoft.value = true;
     renderer.setRenderTarget(this.target);
     renderer.render(scene, camera);
     corners?.draw(renderer);

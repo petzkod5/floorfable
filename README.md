@@ -292,10 +292,10 @@ Everything is drawn on your own device and nothing is uploaded. It needs a brows
 
 The view has two quality levels, set under **Quality** in **Settings**:
 
-| | Ambient occlusion | Film-style colour | Floor reflections | Glow around bright windows | Distance blur, from above only | Real sky, in sunlight |
-| --- | --- | --- | --- | --- | --- | --- |
-| **High** | High | yes | yes | yes | yes | yes |
-| **Low** | Low | yes | no | no | no | no |
+| | Ambient occlusion | Film-style colour | Floor reflections | Glow around bright windows | Distance blur, from above only | Real sky, in sunlight | Sun shadows |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **High** | High | yes | yes | yes | yes | yes | softer with distance |
+| **Low** | Low | yes | no | no | no | no | equally soft everywhere |
 
 **Auto**, which is on until you pick a level, starts on High, or on Low for touch screens and devices with two cores or 2 GB of memory. If frames then prove slow, below about 40 a second while the view stands still or well below 60 while it moves, it drops to Low until the page is reloaded. A level you pick yourself is remembered in the browser and never overruled; pick **Auto** to undo that.
 
