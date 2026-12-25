@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { daylight } from "../../lib/daylight.ts";
@@ -7,7 +6,6 @@ import { sunAt, sunDirection } from "../../lib/sun.ts";
 import type { SunSettings } from "../../lib/sun.ts";
 import { Ambient } from "./Ambient.tsx";
 import { Backdrop } from "./Backdrop.tsx";
-import { beforeFilm } from "./effects/before-film.ts";
 import type { EntryRef } from "./entry.ts";
 import type { LiftRef } from "./lift.ts";
 import type { RiseRef } from "./rise.ts";
@@ -18,10 +16,9 @@ import { useRealSky } from "./sky/use-real-sky.ts";
 import { SKY } from "./stage-colors.ts";
 import { SunLamp } from "./SunLamp.tsx";
 
-const INSIDE = beforeFilm(SKY);
 const OUT_OF_SIGHT: Fade = [1e6, 2e6];
 const INDOOR_LIGHT = { color: "#ffffff", bounce: "#f1ede4", intensity: 2.3 };
-const TABLE_LIGHT = { color: "#ffffff", bounce: "#b9c4ba", intensity: 2 };
+const TABLE_LIGHT = { color: "#ffffff", bounce: "#b9c4ba", intensity: 2.3 };
 
 type SunlightProps = {
   sun: SunSettings;
@@ -61,7 +58,7 @@ function EvenLight({ size, walking, entry }: Pick<LightingProps, "size" | "walki
   return (
     <>
       <Backdrop
-        outdoors={INSIDE}
+        outdoors={SKY}
         fade={outOfReach(size)}
         fadeOutdoors={[size, size * 6]}
         walking={walking}
@@ -75,7 +72,6 @@ function EvenLight({ size, walking, entry }: Pick<LightingProps, "size" | "walki
 function Sunlight({ sun, plan, reach, size, walking, entry, rise, lift }: SunlightProps): ReactNode {
   const position = sunAt(sun);
   const light = daylight(position.altitude);
-  const view = useMemo(() => beforeFilm(light.view), [light.view]);
   const real = useRealSky(position.altitude);
   const outside = real.light?.light ?? light;
   const fade = outOfReach(size);
@@ -83,7 +79,7 @@ function Sunlight({ sun, plan, reach, size, walking, entry, rise, lift }: Sunlig
 
   return (
     <>
-      <Backdrop outdoors={view} fade={real.sky ? OUT_OF_SIGHT : fade} walking={walking} entry={entry} />
+      <Backdrop outdoors={light.view} fade={real.sky ? OUT_OF_SIGHT : fade} walking={walking} entry={entry} />
       {real.sky && real.light && (
         <RealSky
           sky={real.sky}

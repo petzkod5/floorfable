@@ -1,30 +1,29 @@
-import { acesFilmicToneMapping, clamp, dot, float, Fn as shader, mix, pow, step, vec3 } from "three/tsl";
+import { clamp, float, Fn as shader, max, mix, select, sRGBTransferOETF, uniform, vec3 } from "three/tsl";
 import type { Node } from "three/webgpu";
 
-const EYE = vec3(0.2126, 0.7152, 0.0722);
-const DARK = 0.0728;
-const DARK_CURVE = 7.64;
+export const LEVELS_OFF_FROM = 0.76;
+export const ROOM_ABOVE = 1 - LEVELS_OFF_FROM;
+export const FADES_TO_WHITE = 0.15;
 
-const colorLikeFilm = shader(([light, exposure]: [Node, Node]) => {
-  const developed = vec3(0).toVar();
-  developed.assign(acesFilmicToneMapping(light, exposure));
-  const plain = pow(clamp(developed, 0, 1), vec3(1 / 2.2)).toVar();
-  const steep = plain.mul(plain).mul(float(3).sub(plain.mul(2)));
-  const contrasted = mix(plain, steep, 0.1).toVar();
-  const dark = contrasted.oneMinus().mul(contrasted.oneMinus()).toVar();
-  const seen = contrasted.add(dark.mul(dark).mul(0.03)).toVar();
-  const brightness = dot(seen, EYE).toVar();
-  const tint = mix(vec3(-0.004, 0, 0.006), vec3(0.008, 0.003, -0.008), brightness);
-  return clamp(mix(vec3(brightness), seen, 1.03).add(tint), 0, 1);
+export const exposure = uniform(1);
+
+export const filmCurve = shader(([light, exposedFor]: [Node, Node]) => {
+  const exposed = vec3(0).toVar();
+  exposed.assign(light);
+  const time = float(0).toVar();
+  time.assign(exposedFor);
+  exposed.assign(max(exposed.mul(time), 0));
+  const peak = max(exposed.r, exposed.g, exposed.b).toVar();
+  const levelled = float(1)
+    .sub(float(ROOM_ABOVE ** 2).div(peak.add(ROOM_ABOVE - LEVELS_OFF_FROM)))
+    .toVar();
+  const colorKept = float(1).div(peak.sub(levelled).mul(FADES_TO_WHITE).add(1));
+  const faded = mix(vec3(levelled), exposed.mul(levelled.div(peak)), colorKept);
+  return select(peak.lessThan(LEVELS_OFF_FROM), exposed, faded);
 });
 
-export const filmLook = shader(([light, exposure]: [Node, Node]) => pow(colorLikeFilm(light, exposure), vec3(2.2)));
-
 export const filmOnScreen = shader(([light]: [Node<"vec3">]) => {
-  const seen = colorLikeFilm(light, float(1)).toVar();
-  const bright = pow(seen, vec3(2.2 / 2.4))
-    .mul(1.055)
-    .sub(0.055);
-  const dark = seen.mul(seen).mul(DARK_CURVE);
-  return mix(bright, dark, step(seen, vec3(DARK)));
+  const seen = vec3(0).toVar();
+  seen.assign(sRGBTransferOETF(clamp(filmCurve(light, exposure), 0, 1)));
+  return seen;
 });

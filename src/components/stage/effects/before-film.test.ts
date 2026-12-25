@@ -1,30 +1,36 @@
-import { Color, Matrix3, ShaderChunk, Vector3 } from "three";
+import { Color, ShaderChunk } from "three";
 import { describe, expect, it } from "vitest";
 
 import { daylight } from "../../../lib/daylight.ts";
 import { beforeFilm } from "./before-film.ts";
 
-function readMatrix(name: string): Matrix3 {
-  const code = ShaderChunk.tonemapping_pars_fragment;
-  const [body = ""] = code.slice(code.indexOf(`mat3 ${name}`)).split(");\n");
-  const numbers = body.replaceAll(/\/\/.*$/gmu, "").match(/-?\d+\.\d+/gu) ?? [];
-  return new Matrix3().fromArray(numbers.slice(0, 9).map(Number));
+const [, neutral = ""] = ShaderChunk.tonemapping_pars_fragment.split("vec3 NeutralToneMapping");
+
+function readNumber(before: string): number {
+  const [, after = ""] = neutral.split(before);
+  const [number = ""] = after.split(/[ ;]/u);
+  return Number(number);
 }
 
-const filmCurve = (light: number) =>
-  (light * (light + 0.0245786) - 0.000090537) / (light * (0.983729 * light + 0.432951) + 0.238081);
+const START = readNumber("StartCompression = ") - readNumber("StartCompression = 0.8 - ");
+const FADE = readNumber("Desaturation = ");
 
-function showOnFilm({ r: red, g: green, b: blue }: Color): Color {
-  const light = new Vector3(red, green, blue).divideScalar(0.6).applyMatrix3(readMatrix("ACESInputMat"));
-  light.set(filmCurve(light.x), filmCurve(light.y), filmCurve(light.z)).applyMatrix3(readMatrix("ACESOutputMat"));
-  return new Color(light.x, light.y, light.z);
+function showOnFilm(light: Color): Color {
+  const peak = Math.max(light.r, light.g, light.b);
+  if (peak < START) {
+    return light;
+  }
+  const room = 1 - START;
+  const newPeak = 1 - room ** 2 / (peak + room - START);
+  const white = new Color(newPeak, newPeak, newPeak);
+  return light.multiplyScalar(newPeak / peak).lerp(white, 1 - 1 / (FADE * (peak - newPeak) + 1));
 }
 
 describe("beforeFilm", () => {
   const skies = [-12, -6, 0, 6, 20, 50].map((altitude) => daylight(altitude).view);
 
   it("gives the colour that the film curve turns into the wanted one", () => {
-    for (const wanted of ["#1e5a4e", "#cfe2e8", ...skies]) {
+    for (const wanted of ["#1e5a4e", "#cfe2e8", "#f4f8fa", ...skies]) {
       const [red, green, blue] = showOnFilm(beforeFilm(wanted)).toArray();
       const original = new Color(wanted);
 

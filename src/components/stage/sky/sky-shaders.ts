@@ -33,6 +33,7 @@ import {
 import type { Node, UniformNode } from "three/webgpu";
 
 import { SKY_COLUMNS, SKY_ROWS } from "../../../lib/sky-data.ts";
+import { exposure as filmExposure } from "../effects/film-color.ts";
 import { AIR, HAZE_FADE, HAZE_FOCUS, HAZE_SCALE, NO_LIGHT, RAY, SUN_HEIGHTS, VIEW_ANGLES } from "./air.ts";
 import { BRIGHTEST_SKY } from "./sky-light.ts";
 
@@ -81,7 +82,7 @@ export function skyColor({ inputs, scattering }: SkySource, ray: Direction): Dir
     const color = flatSky.toVar();
     when(shown.greaterThan(0), () => {
       const air = airLight({ inputs, scattering }, view).mul(exposure);
-      const sky = mix(levelOff(air), flatSky, night).add(sunLight(inputs, view, edge));
+      const sky = mix(levelOff(air).div(filmExposure), flatSky, night).add(sunLight(inputs, view, edge));
       color.assign(mix(flatSky, hideBands(sky), shown));
     });
     return color;

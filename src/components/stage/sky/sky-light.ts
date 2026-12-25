@@ -4,10 +4,10 @@ import { daylight } from "../../../lib/daylight.ts";
 import type { Daylight } from "../../../lib/daylight.ts";
 import type { SkyData } from "../../../lib/sky-data.ts";
 import { cosDegrees, sinDegrees } from "../../../lib/sun.ts";
-import { beforeFilm } from "../effects/before-film.ts";
+import { beforeCurve } from "../effects/before-film.ts";
 import { skyRadiance, sunRadiance } from "./air.ts";
 
-export const BRIGHTEST_SKY = 1.6;
+export const BRIGHTEST_SKY = 1.2;
 export const LOWEST_DRAWN = -4.5;
 
 export type SkyLight = { light: Daylight; exposure: Vector3; night: number };
@@ -56,7 +56,7 @@ function eyeBalance(altitude: number): Vector3 {
 function exposureFor(spots: Spot[], view: string): number {
   const logs = spots.map(({ light }) => Math.log(Math.max(brightnessOf(light), FAINTEST)));
   const middle = Math.exp(logs.reduce((sum, log) => sum + log, 0) / logs.length);
-  const goal = brightnessOf(toLight(beforeFilm(view)));
+  const goal = brightnessOf(toLight(beforeCurve(view)));
   const beforeLevellingOff = goal / (1 - goal / BRIGHTEST_SKY);
   return beforeLevellingOff / middle;
 }
