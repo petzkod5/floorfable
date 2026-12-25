@@ -6,6 +6,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { itemAt } from "../../lib/item-at.ts";
 import { FURNITURE_TYPES } from "../../lib/plan/furniture/catalog.ts";
 import type { FurnitureType, ShownPiece } from "../../lib/plan/furniture/catalog.ts";
+import { layTexture } from "./lay-texture.ts";
 import type { PieceMove } from "./piece-moves.ts";
 import { CORNERS_OF_BLOCK, productBlock } from "./product-block.ts";
 
@@ -97,7 +98,7 @@ function nameFinish(model: BufferGeometry): BufferGeometry {
 function shadeEachFace(model: BufferGeometry): BufferGeometry {
   const shape = model.toNonIndexed();
   shape.computeVertexNormals();
-  return withoutEmptyFaces(shape);
+  return layTexture(withoutEmptyFaces(shape));
 }
 
 function withoutEmptyFaces(shape: BufferGeometry): BufferGeometry {

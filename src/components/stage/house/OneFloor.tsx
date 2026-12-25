@@ -10,6 +10,7 @@ import type { Editing } from "../edit/editing.ts";
 import { useAiming } from "../edit/use-aiming.ts";
 import { Floor } from "../Floor.tsx";
 import { Furniture } from "../Furniture.tsx";
+import type { FurnitureRelief } from "../relief/furniture-relief.ts";
 import type { RiseRef } from "../rise.ts";
 import type { SurfaceMaterials } from "../surface-materials.ts";
 import type { FurnitureState } from "../use-furniture.ts";
@@ -21,6 +22,7 @@ type OneFloorProps = {
   level: Level;
   surfaces: SurfaceMaterials;
   furniture: FurnitureState;
+  relief: FurnitureRelief | null;
   rise: RiseRef;
   coats: Coat[];
   editing: Editing | null;
@@ -28,7 +30,8 @@ type OneFloorProps = {
 
 export const OneFloor = memo<OneFloorProps>(OneFloorView);
 
-function OneFloorView({ house, level, surfaces, furniture, rise, coats, editing }: OneFloorProps): ReactNode {
+function OneFloorView(props: OneFloorProps): ReactNode {
+  const { house, level, surfaces, furniture, relief, rise, coats, editing } = props;
   const { plan, shift } = level;
   const { models, pieces } = furniture;
   const aiming = useAiming(editing, false);
@@ -41,7 +44,9 @@ function OneFloorView({ house, level, surfaces, furniture, rise, coats, editing 
       <Walls plan={plan} storey={level.storey} material={surfaces.walls} rise={rise} coats={coats} aiming={aiming} />
       <group position={[-shift.x, 0, -shift.z]}>
         <FloorStairs house={house} level={level} surfaces={surfaces} rise={rise} />
-        {models && <Furniture pieces={pieces[house.levels.indexOf(level)] ?? []} models={models} rise={rise} />}
+        {models && (
+          <Furniture pieces={pieces[house.levels.indexOf(level)] ?? []} models={models} relief={relief} rise={rise} />
+        )}
       </group>
     </>
   );

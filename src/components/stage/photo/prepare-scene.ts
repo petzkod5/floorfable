@@ -67,7 +67,9 @@ function copyShapes(thing: Object3D): Shape[] {
     return [];
   }
   if (thing.material instanceof FurnitureMaterial) {
-    return splitByFinish(thing.geometry).map(({ geometry, material }) => place(geometry, material, thing));
+    return splitByFinish(thing.geometry, thing.material.relief).map(({ geometry, material }) =>
+      place(geometry, material, thing),
+    );
   }
   const material = toPhotoMaterial(thing.material);
   return material ? [place(standUp(thing.geometry.clone()), material, thing)] : [];

@@ -3,15 +3,15 @@ import type { BufferGeometry } from "three";
 
 import { FINISH_NAMES } from "../../lib/finishes.ts";
 import type { Size } from "../../lib/plan/furniture/catalog.ts";
+import { layTexture } from "./lay-texture.ts";
 import { PRODUCT_BLOCK } from "./stage-colors.ts";
 
 export const CORNERS_OF_BLOCK = 36;
 
 export function productBlock({ width, depth, height }: Size): BufferGeometry {
   const block = new BoxGeometry(width, height, depth).translate(0, height / 2, 0).toNonIndexed();
-  block.deleteAttribute("uv");
   const { count } = block.getAttribute("position");
-  return block.setAttribute("color", paintCorners(count)).setAttribute("finish", finishCorners(count));
+  return layTexture(block).setAttribute("color", paintCorners(count)).setAttribute("finish", finishCorners(count));
 }
 
 function paintCorners(count: number): BufferAttribute {

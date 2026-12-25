@@ -8,6 +8,7 @@ import type { LiftRef } from "../lift.ts";
 import { Lifted } from "../Lifted.tsx";
 import type { MotionRef } from "../motion.ts";
 import { FloorReflections } from "../reflections/FloorReflections.tsx";
+import { useRelief } from "../relief/use-relief.ts";
 import type { RiseRef } from "../rise.ts";
 import type { SceneProps } from "../scene-props.ts";
 import { useSurfaces } from "../use-surfaces.ts";
@@ -21,6 +22,7 @@ const NO_HOLES: Spot[][] = [];
 export function HomeOnGround({ scene, rise, lift, motion }: HomeOnGroundProps): ReactNode {
   const { house, shown, size, walking, sun, furniture, pieceMoves, entry, coats, editing } = scene;
   const surfaces = useSurfaces(house);
+  const relief = useRelief();
   const groundHoles = useMemo(() => outlinesOf(house.ground.holes), [house.ground]);
   const floor = walking ? null : shown;
   return (
@@ -40,6 +42,7 @@ export function HomeOnGround({ scene, rise, lift, motion }: HomeOnGroundProps): 
             level={floor}
             surfaces={surfaces}
             furniture={furniture}
+            relief={relief}
             rise={rise}
             coats={coats}
             editing={editing}
@@ -49,6 +52,7 @@ export function HomeOnGround({ scene, rise, lift, motion }: HomeOnGroundProps): 
             house={house}
             surfaces={surfaces}
             furniture={furniture}
+            relief={relief}
             pieceMoves={pieceMoves}
             walking={walking}
             entry={entry}

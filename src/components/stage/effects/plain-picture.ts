@@ -4,6 +4,7 @@ import { min, screenUV, texture, uniform } from "three/tsl";
 import type { WebGPURenderer } from "three/webgpu";
 
 import { ratioWhileMoving } from "../../../lib/pixel-budget.ts";
+import { showRelief } from "../relief/relief-shown.ts";
 import { blurSun } from "../sun/sun-softness.ts";
 import { filmed, onScreen } from "./film-color.ts";
 import { FinishedPicture } from "./finished-picture.ts";
@@ -30,6 +31,7 @@ export class PlainPicture {
     const { renderer, target } = this;
     this.useCornerFor(step);
     blurSun({ isSoft: false });
+    showRelief(false);
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
     this.finish.draw();
