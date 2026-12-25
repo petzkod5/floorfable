@@ -453,7 +453,7 @@ The light is worked out on your device when you set off, in a few seconds and wi
 
 ## Taking a photo
 
-**Take a photo** turns the current view into a near-photographic picture, with light that really bounces from walls and floors. It keeps the camera, furniture and time of day as they are on screen. The picture sharpens as you watch: **Finish now** keeps it as it is, **Cancel** goes back to the 3D view, and a finished photo can be downloaded as a PNG the size of the view.
+**Take a photo** turns the current view into a near-photographic picture, with light that really bounces from walls and floors. It keeps the camera, furniture and time of day as they are on screen. The picture sharpens as you watch, and the last of the grain is then taken out. **Finish now** does that early, **Cancel** goes back to the 3D view, and a finished photo can be downloaded as a PNG the size of the view.
 
 **Background blur**, below the photo, can be **Off**, **Soft** or **Strong**. It keeps what's in the middle of the view sharp and blurs what's nearer or further. If a window is in the middle, the view outside is sharp. Picking another setting takes the photo again. It starts at **Off** and lasts until the page is closed.
 
@@ -461,7 +461,7 @@ The light is worked out on your device when you set off, in a few seconds and wi
 
 Finished photos are also saved in the browser, and **Saved photos** shows them. It keeps the last 20 and drops the oldest first. They stay on that device and browser, are shared by everyone who uses that browser profile, and go if its site data is cleared.
 
-Everything is drawn on your own device and nothing is uploaded. It needs a browser with WebGPU and a graphics card it can use; otherwise the button says so. The renderer, [`three-gpu-pathtracer`](https://github.com/gkjohnson/three-gpu-pathtracer), loads with the first photo. The code is in `src/components/stage/photo`.
+Everything is drawn on your own device and nothing is uploaded. It needs a browser with WebGPU and a graphics card it can use; otherwise the button says so. The renderer, [`three-gpu-pathtracer`](https://github.com/gkjohnson/three-gpu-pathtracer), loads with the first photo. So does Intel's [Open Image Denoise](https://www.openimagedenoise.org), a small neural network of about 1.8 MB, all from this app. The code is in `src/components/stage/photo`, and `public/denoiser/SOURCES.md` lists the network's source and licence. Without it, photos still work but take minutes.
 
 ## Graphics quality
 
@@ -562,4 +562,4 @@ If publishing the image fails, open the run under **Actions** and choose **Re-ru
 
 ## Licence
 
-[MIT](LICENSE.md). The furniture, room light and sky data come from others; each folder's `SOURCES.md` in `public/` says where from and on what terms.
+[MIT](LICENSE.md). The furniture, room light, sky data and photo denoiser come from others; each folder's `SOURCES.md` in `public/` says where from and on what terms.
