@@ -17,6 +17,7 @@ import { paintWalls, targetAt } from "./paint-walls.ts";
 import type { RiseRef } from "./rise.ts";
 import { useRisingWalls } from "./use-rising-walls.ts";
 import { placePiece } from "./wall-geometry.ts";
+import { WindowFrames } from "./WindowFrames.tsx";
 
 type WallsProps = {
   plan: Plan;
@@ -52,6 +53,7 @@ export function Walls({ plan, storey, material, rise, coats, aiming }: WallsProp
           }
         />
       )}
+      <WindowFrames walls={plan.walls} storey={storey} rise={rise} coats={coats} aiming={aiming} />
       <group ref={panesByWall}>
         {withKeys(plan.walls, ({ start, end }) => `${start.x},${start.z},${end.x},${end.z}`).map(
           ({ key, item: wall }) => (

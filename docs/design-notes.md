@@ -205,6 +205,9 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The plain picture and the floors' mirror use a small blur** (`sun-softness.ts`). It's a value and not another shader, so a slow machine isn't held up when it changes to the plain picture.
 - **Window panes stay separate,** so the ones further away are drawn first and show through the nearer ones.
 - **Panes turn into mirrors at low angles** (`glass-material.ts`), by covering more and showing less of their own colour. `transmission` would draw the whole home once more.
+- **Window frames look the same from both sides** (`src/lib/plan/window-frames.ts`), because a wall doesn't say which of its sides is outdoors.
+- **The casing goes right through the wall and lines the opening.** Paint on a window frame therefore colors all of its woodwork.
+- **The sill starts at the height of a worktop,** so it lies on the counters below a kitchen window and not inside them.
 
 ## Moving like a game
 
