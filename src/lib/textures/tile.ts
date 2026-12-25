@@ -4,11 +4,13 @@ import { mix, rampBetween } from "./mix.ts";
 import { readAlongPath } from "./noise-along-path.ts";
 import { createNoise, readRows } from "./noise.ts";
 import { blendIn, coat, paintFrom, shadeBy } from "./paint.ts";
-import type { Pattern } from "./paint.ts";
+import type { Colors, Pattern } from "./paint.ts";
 import { layPieces } from "./pieces.ts";
 import { valueAt } from "./strips.ts";
-import type { Rows } from "./strips.ts";
+import type { Rows, Strip } from "./strips.ts";
 import { weave } from "./weave.ts";
+
+type Strips = Record<"depths" | "lights" | "gaps", Strip>;
 
 const PALE = paintFrom("#cfd4d2");
 const DEEP = paintFrom("#a3acac");
@@ -33,7 +35,7 @@ export function createTile(pixels: number): Pattern {
     gaps: new Float64Array(pixels),
   };
 
-  return (row, { colors, heights }) => {
+  return (row, { colors, heights, roughness }) => {
     const { indexes, toEdges } = tiles(row);
     const noises = { cloud: cloud(row), speckle: speckle(row) };
     for (let column = 0; column < pixels; column++) {
@@ -43,14 +45,19 @@ export function createTile(pixels: number): Pattern {
       strips.depths[column] = 0.42 + clouded * 0.95 + grain * 0.08;
       strips.lights[column] = valueAt(tileLights, indexes[column] ?? 0);
       strips.gaps[column] = 1 - top;
+      roughness[column] = mix(0.92, 0.36 + clouded * 0.08, top);
       heights[column] = top * 0.0009 + clouded * 0.0003 + grain * 0.000015;
     }
-    coat(colors, PALE);
-    blendIn(colors, DEEP, strips.depths);
-    blendIn(colors, VEIN, findVeins(row));
-    shadeBy(colors, strips.lights);
-    blendIn(colors, GROUT, strips.gaps);
+    colorTiles(colors, strips, findVeins(row));
   };
+}
+
+function colorTiles(colors: Colors, { depths, lights, gaps }: Strips, veins: Strip): void {
+  coat(colors, PALE);
+  blendIn(colors, DEEP, depths);
+  blendIn(colors, VEIN, veins);
+  shadeBy(colors, lights);
+  blendIn(colors, GROUT, gaps);
 }
 
 function createVeins(pixels: number): Rows {

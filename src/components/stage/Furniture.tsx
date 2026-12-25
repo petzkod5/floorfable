@@ -5,6 +5,7 @@ import type { Mesh } from "three";
 
 import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { drawnHeight, lowestRise } from "../../lib/plan/rise.ts";
+import { FurnitureMaterial } from "./furniture-material.ts";
 import { furnitureShape, movePiece } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
 import type { PieceMoves } from "./piece-moves.ts";
@@ -24,9 +25,11 @@ export const Furniture = memo<FurnitureProps>(FurnitureView);
 function FurnitureView({ pieces, models, rise, floor, moves }: FurnitureProps): ReactNode {
   const scene = useThree((state) => state.scene);
   const shape = useMemo(() => furnitureShape(pieces, models), [pieces, models]);
+  const material = useMemo(() => new FurnitureMaterial(), []);
   const mesh = useRef<Mesh>(null);
 
   useEffect(() => () => shape.dispose(), [shape]);
+  useEffect(() => () => material.dispose(), [material]);
 
   useLayoutEffect(() => {
     redrawShadows(scene);
@@ -52,9 +55,5 @@ function FurnitureView({ pieces, models, rise, floor, moves }: FurnitureProps): 
     }
   });
 
-  return (
-    <mesh ref={mesh} geometry={shape} castShadow receiveShadow>
-      <meshStandardMaterial vertexColors roughness={0.9} />
-    </mesh>
-  );
+  return pieces.length > 0 && <mesh ref={mesh} geometry={shape} material={material} castShadow receiveShadow />;
 }

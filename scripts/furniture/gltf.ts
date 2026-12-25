@@ -1,3 +1,4 @@
+import { FINISH_NAMES } from "../../src/lib/finishes.ts";
 import type { PieceMesh } from "./build-piece.ts";
 import { vectorBounds } from "./vectors.ts";
 import type { Vector } from "./vectors.ts";
@@ -21,7 +22,12 @@ const FLOAT = 5126;
 const OPAQUE = 255;
 
 export function writeGltf(pieces: PieceMesh[]): string {
-  const attributes = pieces.flatMap((piece) => [positionsOf(piece), colorsOf(piece), indicesOf(piece)]);
+  const attributes = pieces.flatMap((piece) => [
+    positionsOf(piece),
+    colorsOf(piece),
+    finishesOf(piece),
+    indicesOf(piece),
+  ]);
   const { body, bufferViews } = joinBuffers(attributes);
   return JSON.stringify({
     asset: { version: "2.0", generator: "floorfable", copyright: "CC0, Kenney (www.kenney.nl)" },
@@ -32,7 +38,11 @@ export function writeGltf(pieces: PieceMesh[]): string {
     meshes: pieces.map(({ type }, index) => ({
       name: type,
       primitives: [
-        { attributes: { POSITION: index * 3, COLOR_0: index * 3 + 1 }, indices: index * 3 + 2, material: 0 },
+        {
+          attributes: { POSITION: index * 4, COLOR_0: index * 4 + 1, _FINISH: index * 4 + 2 },
+          indices: index * 4 + 3,
+          material: 0,
+        },
       ],
     })),
     accessors: attributes.map(({ accessor }, index) => ({ bufferView: index, ...accessor })),
@@ -69,6 +79,15 @@ function colorsOf({ colors }: PieceMesh): Attribute {
     data: Buffer.from(colors.flatMap((color) => [...toLinearBytes(color), OPAQUE])),
     target: CORNERS,
     accessor: { componentType: BYTE, normalized: true, count: colors.length, type: "VEC4" },
+  };
+}
+
+function finishesOf({ finishes }: PieceMesh): Attribute {
+  const numbers = finishes.map((finish) => FINISH_NAMES.indexOf(finish));
+  return {
+    data: Buffer.from(new Float32Array(numbers).buffer),
+    target: CORNERS,
+    accessor: { componentType: FLOAT, count: finishes.length, type: "SCALAR" },
   };
 }
 

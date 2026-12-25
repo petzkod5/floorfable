@@ -34,7 +34,8 @@ const WHITE = "#ffffff";
 
 export function makeSurfaceMaterials(kinds: RoomKind[], isWhole = false): SurfaceMaterials {
   const flat = createDot(128, 128, 255);
-  const owned = new Set<Disposable>([flat]);
+  const even = createDot(0, 255, 0);
+  const owned = new Set<Disposable>([flat, even]);
 
   function cover(
     name: SurfaceName,
@@ -43,7 +44,8 @@ export function makeSurfaceMaterials(kinds: RoomKind[], isWhole = false): Surfac
     at?: Node<"vec2">,
   ): Covering {
     const white = createDot(255, 255, 255);
-    const material = new SurfaceMaterial({ color: white, normal: flat }, SURFACES[name], at);
+    const dots = { color: white, normal: flat, roughness: even, averageRoughness: 1 };
+    const material = new SurfaceMaterial(dots, SURFACES[name], at);
     material.setValues({ color: plain, roughness: SURFACES[name].roughness, ...extra });
     owned.add(white).add(material);
     return { name, plain, material };
@@ -72,7 +74,7 @@ export function makeSurfaceMaterials(kinds: RoomKind[], isWhole = false): Surfac
     paint: (paintSurface, onArrival) =>
       paintAll(new Set(coverings.map(({ name }) => name)), paintSurface, (name, pictures) => {
         const textures = createSurfaceTextures(pictures, SURFACES[name].meters);
-        owned.add(textures.color).add(textures.normal);
+        owned.add(textures.color).add(textures.normal).add(textures.roughness);
         for (const covering of coverings.filter((candidate) => candidate.name === name)) {
           applyTextures(covering, textures);
         }
@@ -106,9 +108,10 @@ function findFloor(floors: Covering[], kind: RoomKind): SurfaceMaterial {
   return floor.material;
 }
 
-function applyTextures({ plain, material }: Covering, { color, normal, tintFor }: SurfaceTextures): void {
-  material.show({ color, normal });
-  material.color.copy(tintFor(plain));
+function applyTextures({ name, plain, material }: Covering, textures: SurfaceTextures): void {
+  material.show(textures);
+  material.color.copy(textures.tintFor(plain));
+  material.roughness = SURFACES[name].roughness / textures.averageRoughness;
 }
 
 function paintAll(

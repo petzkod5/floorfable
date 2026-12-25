@@ -2,6 +2,7 @@ import type { BufferGeometry } from "three";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import gltf from "../../../public/furniture/models.json";
+import { FINISH_NAMES } from "../../lib/finishes.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { cornersOf, footprint } from "../../lib/plan/box.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
@@ -56,6 +57,13 @@ describe("furniture models", () => {
     });
 
     expect(wrongSize).toStrictEqual([]);
+  });
+
+  it("keeps what each part is made of, so a washbasin has a ceramic basin and metal taps", () => {
+    const finish = furnitureShape([{ ...itemAt(pieces, 0), type: "washbasin" }], models).getAttribute("finish");
+    const finishes = new Set(range(finish.count).map((corner) => FINISH_NAMES[finish.getX(corner)]));
+
+    expect(finishes).toStrictEqual(new Set(["ceramic", "metal"]));
   });
 
   it("puts each piece where the layout says", () => {

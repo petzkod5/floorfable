@@ -7,5 +7,6 @@ globalThis.addEventListener("message", ({ data }: MessageEvent<unknown>) => {
     throw new TypeError(`There is no surface called ${String(data)}.`);
   }
   const pictures = paintSurface(name, SURFACE_PIXELS);
-  globalThis.postMessage(pictures, { transfer: [pictures.color.buffer, pictures.normal.buffer] });
+  const { color, normal, roughness } = pictures;
+  globalThis.postMessage(pictures, { transfer: [color.buffer, normal.buffer, roughness.picture.buffer] });
 });

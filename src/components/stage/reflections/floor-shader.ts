@@ -19,6 +19,7 @@ import {
   pow,
   reflect,
   roughness,
+  smoothstep,
   sqrt,
   vec3,
   vec4,
@@ -33,6 +34,8 @@ export type LightOnFloor = Record<"directDiffuse" | "indirectDiffuse" | "indirec
 type Smear = Record<"center" | "tall" | "wide", Node<"vec2">>;
 
 const NEARLY_FLOOR_LEVEL = 0.03;
+const STILL_POLISHED = 0.6;
+const DULL = 0.9;
 const TAPS = [-1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8].flatMap((up) =>
   [-0.9, 0, 0.9].map((aside) => ({ up, aside, share: Math.exp(-0.5 * (up ** 2 + aside ** 2)) })),
 );
@@ -97,8 +100,9 @@ export function addReflection({ room, strongest }: FloorMirror, light: LightOnFl
   const rise = dot(positionViewDirection, up).toVar();
   const isUnderfoot = abs(cameraPosition.y.add(dot(positionView, up))).lessThan(NEARLY_FLOOR_LEVEL);
   when(room.isSeen.and(isUnderfoot).and(rise.greaterThan(0)), () => {
+    const polish = smoothstep(STILL_POLISHED, DULL, roughness).oneMinus();
     const straightDown = mix(float(0.3), float(0.12), room.indoors);
-    const mirrored = mix(straightDown, float(1), pow(rise.oneMinus(), 3)).mul(strongest).toVar();
+    const mirrored = mix(straightDown, float(1), pow(rise.oneMinus(), 3)).mul(strongest).mul(polish).toVar();
     const kept = mirrored.mul(room.indoors).oneMinus().toVar();
     light.indirectSpecular.assign(vec3(roomInFloor(room, up, rise)).mul(mirrored));
     light.indirectDiffuse.mulAssign(kept);

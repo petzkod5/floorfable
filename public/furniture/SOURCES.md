@@ -6,7 +6,7 @@
 - Kenney's own page for it: https://kenney.nl/assets/furniture-kit
 - Licence: [Creative Commons Zero (CC0 1.0)](http://creativecommons.org/publicdomain/zero/1.0/), stated on the download page and in the kit's `License.txt`. Credit isn't required, but it's deserved.
 
-The models were scaled to real sizes, given new colours and packed into one file by `scripts/make-furniture.ts`. To make it again, unzip the kit and run:
+The models were scaled to real sizes, given new colours and finishes, and packed into one file by `scripts/make-furniture.ts`. To make it again, unzip the kit and run:
 
 ```bash
 node scripts/make-furniture.ts <the kit's Models folder>

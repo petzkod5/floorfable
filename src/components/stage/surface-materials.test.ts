@@ -13,6 +13,7 @@ const pictures: SurfacePictures = {
   color: new Uint8Array([200, 150, 100, 255]),
   normal: new Uint8Array([128, 128, 255, 255]),
   average: [0.5, 0.3, 0.2],
+  roughness: { pixels: 1, picture: new Uint8Array([0, 128, 0, 255]), average: 0.5 },
 };
 const oakPlain = new Color(SURFACES.oak.plain);
 const paintAny = vi.fn<PaintSurface>().mockResolvedValue(pictures);
@@ -24,11 +25,11 @@ async function settle(): Promise<void> {
   await promise;
 }
 
-function texturesOf({ map, normalMap }: SurfaceMaterial): { map: Texture; normalMap: Texture } {
-  if (!map || !normalMap) {
-    throw new Error("Every surface has both textures from the start.");
+function texturesOf({ map, normalMap, roughnessMap }: SurfaceMaterial): Texture[] {
+  if (!map || !normalMap || !roughnessMap) {
+    throw new Error("Every surface has all its textures from the start.");
   }
-  return { map, normalMap };
+  return [map, normalMap, roughnessMap];
 }
 
 describe("makeSurfaceMaterials", () => {
@@ -56,12 +57,13 @@ describe("makeSurfaceMaterials", () => {
     const onDispose = vi.fn<() => void>();
     for (const material of [oak, surfaces.walls]) {
       material.addEventListener("dispose", onDispose);
-      texturesOf(material).map.addEventListener("dispose", onDispose);
-      texturesOf(material).normalMap.addEventListener("dispose", onDispose);
+      for (const texture of texturesOf(material)) {
+        texture.addEventListener("dispose", onDispose);
+      }
     }
     surfaces.dispose();
 
-    expect(onDispose).toHaveBeenCalledTimes(6);
+    expect(onDispose).toHaveBeenCalledTimes(8);
   });
 
   it("ignores pictures that arrive after the home is gone", async () => {

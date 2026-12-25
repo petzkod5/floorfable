@@ -8,4 +8,5 @@ export const picturesSchema = z.object({
   color: bytes,
   normal: bytes,
   average: z.tuple([share, share, share]),
+  roughness: z.object({ pixels: z.int().positive(), picture: bytes, average: share }),
 });

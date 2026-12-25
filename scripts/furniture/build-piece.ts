@@ -1,14 +1,22 @@
+import type { FinishName } from "../../src/lib/finishes.ts";
 import { itemAt } from "../../src/lib/item-at.ts";
 import { FURNITURE } from "../../src/lib/plan/furniture/catalog.ts";
 import type { FurnitureType } from "../../src/lib/plan/furniture/catalog.ts";
 import { readKitModel } from "./kit-model.ts";
-import type { Triangle } from "./kit-model.ts";
-import { KIT_COLORS, RECIPES } from "./recipes.ts";
+import type { KitTriangle } from "./kit-model.ts";
+import { KIT_COLORS, KIT_FINISHES, RECIPES } from "./recipes.ts";
 import type { Part } from "./recipes.ts";
 import { roundVector, vectorBounds } from "./vectors.ts";
 import type { Vector } from "./vectors.ts";
 
-export type PieceMesh = { type: FurnitureType; positions: Vector[]; colors: string[]; indices: number[] };
+export type PieceMesh = {
+  type: FurnitureType;
+  positions: Vector[];
+  colors: string[];
+  finishes: FinishName[];
+  indices: number[];
+};
+type Triangle = KitTriangle & { finish: FinishName | undefined };
 
 const SIZE_TOLERANCE = 0.006;
 
@@ -20,7 +28,7 @@ export async function buildPiece(folder: string, type: FurnitureType): Promise<P
   return shareCorners(type, triangles, { ...KIT_COLORS, ...ownColors });
 }
 
-function placePart(triangles: Triangle[], { size, at = [0, 0, 0], turn = 0 }: Part): Triangle[] {
+function placePart(triangles: KitTriangle[], { size, at = [0, 0, 0], turn = 0, finishes }: Part): Triangle[] {
   const { low, high } = vectorBounds(triangles.flatMap(({ corners }) => corners));
   const angle = ((turn + 180) * Math.PI) / 180;
   const cos = Math.cos(angle);
@@ -31,8 +39,10 @@ function placePart(triangles: Triangle[], { size, at = [0, 0, 0], turn = 0 }: Pa
     const z = ((kitZ - (low[2] + high[2]) / 2) / (high[2] - low[2])) * size[2];
     return [x * cos + z * sin + at[0], y + at[1], -x * sin + z * cos + at[2]];
   };
+  const known = { ...KIT_FINISHES, ...finishes };
   return triangles.map(({ material, corners: [first, second, third] }) => ({
     material,
+    finish: known[material],
     corners: [move(first), move(second), move(third)],
   }));
 }
@@ -50,23 +60,33 @@ function checkSize(type: FurnitureType, triangles: Triangle[]): void {
 }
 
 function shareCorners(type: FurnitureType, triangles: Triangle[], palette: Record<string, string>): PieceMesh {
-  const mesh: PieceMesh = { type, positions: [], colors: [], indices: [] };
+  const mesh: PieceMesh = { type, positions: [], colors: [], finishes: [], indices: [] };
   const known = new Map<string, number>();
-  for (const { material, corners } of triangles) {
-    const color = palette[material];
-    if (color === undefined) {
-      throw new Error(`The ${type} uses ${material}, which has no colour.`);
-    }
+  for (const { corners, ...part } of triangles) {
+    const { color, finish } = lookOf(type, part, palette);
     for (const corner of corners.map((point) => roundVector(point))) {
-      const key = `${color} ${corner.join(" ")}`;
+      const key = `${color} ${finish} ${corner.join(" ")}`;
       const index = known.get(key) ?? known.size;
       if (!known.has(key)) {
         known.set(key, index);
         mesh.positions.push(corner);
         mesh.colors.push(color);
+        mesh.finishes.push(finish);
       }
       mesh.indices.push(index);
     }
   }
   return mesh;
+}
+
+function lookOf(
+  type: FurnitureType,
+  { material, finish }: Pick<Triangle, "material" | "finish">,
+  palette: Record<string, string>,
+): { color: string; finish: FinishName } {
+  const color = palette[material];
+  if (color === undefined || finish === undefined) {
+    throw new Error(`The ${type} uses ${material}, which has no colour or no finish.`);
+  }
+  return { color, finish };
 }

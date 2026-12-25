@@ -18,13 +18,14 @@ export function createPlaster(pixels: number): Pattern {
   const grit = readRows(createNoise({ columns: 480, rows: 480, seed: 151 }), pixels);
   const lightness = new Float64Array(pixels);
 
-  return (row, { colors, heights }) => {
+  return (row, { colors, heights, roughness }) => {
     const strips = { sweep: sweep(row), stipple: stipple(row), grit: grit(row) };
     for (let column = 0; column < pixels; column++) {
       const swept = valueAt(strips.sweep, column);
       const grain = valueAt(strips.grit, column);
       const raised = rampBetween(-0.35, 0.3, valueAt(strips.stipple, column) + swept * 0.4);
       lightness[column] = 0.35 + raised * 0.3 + swept * 0.18 + grain * 0.06;
+      roughness[column] = 0.98 - raised * 0.06;
       heights[column] = raised * 0.0004 + swept * 0.0015 + grain * 0.00002;
     }
     coat(colors, DEEP);

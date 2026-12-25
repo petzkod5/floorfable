@@ -163,6 +163,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Two extra lamps shade walls by the way they face,** and cast no shadows. Without them the corners between white walls can't be seen.
 - **The roof casts a shadow though it isn't drawn,** so the sun only gets in through openings.
 - **Window panes stay separate,** so the ones further away are drawn first and show through the nearer ones.
+- **Panes turn into mirrors at low angles** (`glass-material.ts`), by covering more and showing less of their own colour. `transmission` would draw the whole home once more.
 
 ## Moving like a game
 
@@ -279,6 +280,9 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Every material starts with single-dot pictures.** Swapping one picture for another needs no new shader, so nothing is recompiled when the real ones arrive. The dots are read with the same settings as the real pictures (`sampleSmoothly`), because three.js settles in the shader how a picture is read.
 - **Materials are painted by code, on the processor** (`src/lib/textures`). Shaders alone would be faster, but a photo is drawn by a different renderer on its own graphics device, so it needs real pictures. The same seeds give the same picture everywhere, which lets the tests check them.
 - **Pictures are tinted to the plain colour** using their measured average, so the home keeps its brightness when they arrive and a recipe can mix any colours it likes.
+- **Roughness is evened out the same way.** A recipe can use any range, and the material's own setting is divided by the picture's average, so a surface is as rough as before on the whole.
+- **The roughness picture is half as wide as the others** (`src/lib/textures/roughness.ts`), which takes a quarter of the memory. Joints get a little softer, but colour and bumps draw their edges.
+- **It has four channels though only green is used.** The tracer packs the pictures of a photo into one, and one with two channels turned the walls yellow.
 - **Walls are tinted white,** because their corners carry their own colours. The plain colour of `plaster` only sets the ceilings.
 - **Failures are forgotten,** both of painting and of downloading the room's picture, so the next home tries again. Until then the plain colours or the even light stay.
 - **Each picture is painted in a worker of its own** (`src/components/stage/surface-painter`), so several are painted at once and the page never stalls. The worker is stopped afterwards, which frees its memory.
@@ -290,7 +294,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Texture positions are in metres,** from each corner's place in the home and not from its block. Boards are the same width in every room and run on through doorways, and plaster runs unbroken around doors and windows.
 - **The shader hides that a picture repeats** (`src/components/stage/surface-shader.ts`). Boards and tiles are swapped by whole pieces, which leaves the joints where they are. Concrete fades between random parts of the picture.
 - **The shader takes its slopes from the unbroken position.** The jump from one board to the next would otherwise pick a tiny version of the picture and draw a line.
-- **`SurfaceMaterial` keeps its pictures twice,** in the shader and as `map` and `normalMap`, where photos find them.
+- **`SurfaceMaterial` keeps its pictures twice,** in the shader and as `map`, `normalMap` and `roughnessMap`, where photos find them.
 - **The shader ignores a picture's own `repeat`** (`updateMatrix`), because it has already divided by the size of the picture. Photos do use it.
 - **The picture of a room and the sky share the light** (`src/components/stage/room-light.ts`). Together they're as bright as the sky alone, so the picture never lights up a night or washes out the sun. The picture's light averages 1 from every direction, and a surface gathers pi times that. Its share is scaled by the sky's tone, because a dark blue sky gives less light than a white one of the same strength.
 - **Every board and tile starts at a joint** (`src/lib/textures/pieces.ts`), which lets the shader deal them out one by one.
@@ -314,6 +318,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Whatever touches the floor counts most when edges are smoothed,** or the bright sky behind a far wall would show as a line along its foot. For the same reason the sharp picture has the last word on distance there, and the floor looks one dot further up.
 - **Low angles smear the room along the view far more than across it,** which makes a floor look polished and not frosted. No ray may end up under the floor.
 - **The reflection replaces the sheen from the picture of a made-up room,** which would otherwise be there twice. What a floor reflects it no longer shows of its own colour. Like varnish, it reflects little from straight above and much more at a low angle; `reflects` in `src/lib/materials.ts` is the most it ever does.
+- **Rough spots reflect less, not only more blurred** (`STILL_POLISHED` and `DULL` in `floor-shader.ts`). In front of an even wall or sky a blurred reflection looks like a sharp one, and grout would shine like its tile.
 - **From above, floors reflect only the walls and furniture.** There's no ceiling, and behind the home is plain graphite. You only look steeply down, where real floors reflect little, so the walls add a stronger glow and the floor keeps all of its own colour. The sky and ceilings appear bit by bit on the way in.
 - **The floors' shaders hold the room even when reflections are off** (`src/components/stage/reflections/room-in-floor.ts`), so switching back can't leave them with an old picture.
 - **The reflection is added where three.js sums up a floor's light** (`floor-lighting.ts`), the only place where its own sheen can still be taken away.
@@ -352,6 +357,11 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Products are plain blocks of their true size** (`src/components/stage/product-block.ts`) until they have models. Their colours are stored just as the models' are, or the two couldn't be merged into one shape.
 - **The models are glTF saved as `.json`,** with the shapes inside as text. The check for comments refuses `.glb`, and this costs about 14 KB more to download.
 - **Colours sit on the corners of the models,** so all the furniture in a home is one shape with one material and takes one draw.
+- **So does what each part is made of** (`src/lib/finishes.ts`), as a number in `_FINISH` that counts through `FINISH_NAMES`. Add new finishes at the end, or make `models.json` again. The values themselves aren't in the file, so they can be tuned without the kit.
+- **The recipes say which finish a kit material stands for** (`scripts/furniture/recipes.ts`), a model at a time. Kenney uses the same white for sheets and for basins, and the same grey for taps and for books.
+- **Metal and polished things reflect the whole light of a room** (`src/components/stage/room-sheen.ts`). Only a small share of it comes from the picture of a room, and at night hardly any. The rest is even light from the sky, which gives no reflections, so metal would be almost black. Their reflections are raised to the strength and colour of both together, which follows the time of day. Rough things keep the little sheen they had, or cloth would look faded.
+- **Metal counts as paint until the picture of a room is there,** because it would have nothing to reflect. If the download fails, it stays that way.
+- **Photos get a plain material for each finish** (`photo-furniture.ts`), because the tracer can't run our shader.
 - **Faces without any area are dropped.** They face nowhere, so a pixel of one has no colour that can be worked out, and the window glow then turns the whole picture black.
 - **Until the models arrive nothing is solid,** since there's nothing to see. A failed download is forgotten, so switching furniture off and on tries again.
 - **`Furniture` asks for new shadows when it appears and when it goes,** because nothing else would.

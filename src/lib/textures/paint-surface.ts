@@ -4,18 +4,20 @@ import { createConcrete } from "./concrete.ts";
 import { findNormals } from "./normals.ts";
 import { createOak } from "./oak.ts";
 import { toLinear } from "./paint.ts";
-import type { Colors, Paint, Pattern } from "./paint.ts";
+import type { Colors, Paint, Pattern, Sheet } from "./paint.ts";
 import { createPaving } from "./paving.ts";
 import type { Pixels } from "./pixels.ts";
 import { createPlaster } from "./plaster.ts";
+import { createRoughnessPrint } from "./roughness.ts";
+import type { Roughness } from "./roughness.ts";
 import { createShingles } from "./shingles.ts";
 import { valueAt } from "./strips.ts";
 import { createTile } from "./tile.ts";
 
 export const SURFACE_PIXELS = 1024;
 
-export type SurfacePictures = { pixels: number; color: Pixels; normal: Pixels; average: Paint };
-type Painted = { color: Pixels; heights: Float32Array };
+export type SurfacePictures = { pixels: number; color: Pixels; normal: Pixels; average: Paint; roughness: Roughness };
+type Painted = { color: Pixels; heights: Float32Array; roughness: Roughness };
 
 const PATTERNS = new Map<SurfaceName, (pixels: number) => Pattern>([
   ["oak", createOak],
@@ -27,9 +29,10 @@ const PATTERNS = new Map<SurfaceName, (pixels: number) => Pattern>([
 ]);
 
 export function paintSurface(name: SurfaceName, pixels: number): SurfacePictures {
-  const { color, heights } = paintPattern(patternOf(name, pixels), pixels);
+  const { color, heights, roughness } = paintPattern(patternOf(name, pixels), pixels);
   const metersPerPixel = SURFACES[name].meters / pixels;
-  return { pixels, color, normal: findNormals({ heights, pixels, metersPerPixel }), average: averageOf(color) };
+  const normal = findNormals({ heights, pixels, metersPerPixel });
+  return { pixels, color, normal, average: averageOf(color), roughness };
 }
 
 function patternOf(name: SurfaceName, pixels: number): Pattern {
@@ -47,16 +50,19 @@ function paintPattern(paintRow: Pattern, pixels: number): Painted {
   const color = new Uint8Array(pixels * pixels * 4);
   const bytes = new Uint8ClampedArray(color.buffer);
   const heights = new Float32Array(pixels * pixels);
-  const sheet = {
+  const roughness = createRoughnessPrint(pixels);
+  const sheet: Sheet = {
     colors: [new Float64Array(pixels), new Float64Array(pixels), new Float64Array(pixels)],
     heights: new Float64Array(pixels),
-  } as const;
+    roughness: new Float64Array(pixels),
+  };
   for (let row = 0; row < pixels; row++) {
     paintRow(row, sheet);
     heights.set(sheet.heights, row * pixels);
     printRow(bytes, sheet.colors, row * pixels * 4);
+    roughness.addRow(sheet.roughness, row);
   }
-  return { color, heights };
+  return { color, heights, roughness: roughness.finish() };
 }
 
 function printRow(bytes: Uint8ClampedArray, [red, green, blue]: Colors, start: number): void {

@@ -11,7 +11,13 @@ import type { ColorSpace } from "three";
 
 import type { SurfacePictures } from "../../lib/textures/paint-surface.ts";
 
-export type SurfaceTextures = { color: DataTexture; normal: DataTexture; tintFor: (plain: string) => Color };
+export type SurfaceTextures = {
+  color: DataTexture;
+  normal: DataTexture;
+  roughness: DataTexture;
+  averageRoughness: number;
+  tintFor: (plain: string) => Color;
+};
 
 export function createDot(red: number, green: number, blue: number): DataTexture {
   const texture = new DataTexture(new Uint8Array([red, green, blue, 255]), 1, 1);
@@ -30,10 +36,9 @@ function sampleSmoothly(texture: DataTexture): void {
 }
 
 export function createSurfaceTextures(pictures: SurfacePictures, meters: number): SurfaceTextures {
-  const { pixels, color, normal, average } = pictures;
+  const { pixels, color, normal, average, roughness } = pictures;
 
-  function createTexture(picture: SurfacePictures["color"], colorSpace: ColorSpace): DataTexture {
-    const texture = new DataTexture(picture, pixels, pixels);
+  function finish(texture: DataTexture, colorSpace: ColorSpace): DataTexture {
     texture.colorSpace = colorSpace;
     sampleSmoothly(texture);
     texture.repeat.setScalar(1 / meters);
@@ -42,8 +47,10 @@ export function createSurfaceTextures(pictures: SurfacePictures, meters: number)
   }
 
   return {
-    color: createTexture(color, SRGBColorSpace),
-    normal: createTexture(normal, NoColorSpace),
+    color: finish(new DataTexture(color, pixels, pixels), SRGBColorSpace),
+    normal: finish(new DataTexture(normal, pixels, pixels), NoColorSpace),
+    roughness: finish(new DataTexture(roughness.picture, roughness.pixels, roughness.pixels), NoColorSpace),
+    averageRoughness: roughness.average,
     tintFor: (plain) => {
       const wanted = new Color(plain);
       const [red, green, blue] = average;
