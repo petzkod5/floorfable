@@ -3,6 +3,7 @@ import type { BetterAuthOptions } from "better-auth";
 import { MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
 import { runInBackground } from "./background.ts";
 import { sendEmail } from "./email.ts";
+import { admitNewUser } from "./join-guards.ts";
 import { forgetPasswordTries } from "./lockout.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
 import { dropResetLinks } from "./replaced-passwords.ts";
@@ -17,6 +18,7 @@ export const tables = {
   verification: { modelName: "verifications" },
   account: { modelName: "accounts", encryptOAuthTokens: true },
   rateLimit: { enabled: true, storage: "database", modelName: "rate_limits" },
+  databaseHooks: { user: { create: { before: admitNewUser } } },
 } satisfies BetterAuthOptions;
 
 export const emailAndPassword = {

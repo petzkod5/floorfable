@@ -5,8 +5,8 @@ import { z } from "zod";
 import { EMAIL_UNAVAILABLE, LOCKED_OUT, MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
 import { authRefusal } from "./auth-refusal.ts";
 import { canSendEmail } from "./email.ts";
-import { confirmThroughPassword, letSuperAdminJoin, refuseStrangers } from "./join-guards.ts";
-import { knownBrowser } from "./known-browser.ts";
+import { confirmThroughPassword, prepareToChoosePassword, refuseStrangers } from "./join-guards.ts";
+import { credentialFromSignIn, credentialFromSignUp, knownBrowser } from "./known-browser.ts";
 import { forgetPasswordTries, startPasswordTry } from "./lockout.ts";
 import { endIfPasswordWasReplaced } from "./replaced-passwords.ts";
 
@@ -48,11 +48,11 @@ export const beforeAuth = createAuthMiddleware(async (call) => {
     throw authRefusal("SERVICE_UNAVAILABLE", EMAIL_UNAVAILABLE);
   }
   if (path === SIGN_UP) {
-    await refuseStrangers();
+    await refuseStrangers(call.headers);
     refuseUnusable(call.body);
   }
   if (path === FORGOT_PASSWORD) {
-    await letSuperAdminJoin(call.body);
+    await prepareToChoosePassword(call.body, call.headers);
   }
   if (path === RESET_PASSWORD) {
     await confirmThroughPassword(call);
@@ -73,7 +73,8 @@ export const afterAuth = createAuthMiddleware(async (call) => {
     await settleTry(tried, context);
   }
   if (isUnverified(context.returned) || (path === SIGN_UP && !isAPIError(context.returned))) {
-    const { name, value, options } = knownBrowser(tried.email, context.baseURL);
+    const known = path === SIGN_UP ? await credentialFromSignUp(context.returned) : await credentialFromSignIn(tried);
+    const { name, value, options } = knownBrowser(known, context.baseURL);
     call.setCookie(name, value, options);
   }
 });

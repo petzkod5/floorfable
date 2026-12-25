@@ -1,4 +1,6 @@
 import type { NewAccounts } from "../../lib/access-rules.ts";
+import { inviteLinkReplySchema, invitesReplySchema, sentInviteReplySchema } from "../../lib/invites.ts";
+import type { Invite, SentInviteReply } from "../../lib/invites.ts";
 import { RefusedError } from "../refused-error.ts";
 import { request } from "../request.ts";
 import { SignedOutError } from "../signed-out-error.ts";
@@ -6,16 +8,30 @@ import { SignedOutError } from "../signed-out-error.ts";
 const NOT_FOUND = 404;
 
 export async function saveNewAccounts(newAccounts: NewAccounts): Promise<void> {
-  await change("/api/admin/new-accounts", { newAccounts });
+  await ask("/api/admin/new-accounts", change("PUT", { newAccounts }));
 }
 
-async function change(url: string, wanted: object): Promise<void> {
+export async function loadInvites(): Promise<Invite[]> {
+  const { invites } = invitesReplySchema.parse(await ask("/api/admin/invites", {}));
+  return invites;
+}
+
+export async function sendInvite(email: string): Promise<SentInviteReply> {
+  return sentInviteReplySchema.parse(await ask("/api/admin/invites", change("POST", { email })));
+}
+
+export async function loadInviteLink(id: string): Promise<string> {
+  const { link } = inviteLinkReplySchema.parse(await ask("/api/admin/invites/link", change("POST", { id })));
+  return link;
+}
+
+function change(method: "POST" | "PUT", wanted: object): RequestInit {
+  return { method, headers: { "content-type": "application/json" }, body: JSON.stringify(wanted) };
+}
+
+async function ask(url: string, init: RequestInit): Promise<unknown> {
   try {
-    await request(url, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(wanted),
-    });
+    return await request(url, init);
   } catch (error) {
     if (error instanceof RefusedError && error.status === NOT_FOUND) {
       throw new SignedOutError("You're not signed in as an admin any more. Sign in again.", { cause: error });

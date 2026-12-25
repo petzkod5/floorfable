@@ -3,7 +3,7 @@ import { closeDatabases, db } from "../server/db.ts";
 type Version = 2 | 3 | 5;
 type Row = Record<string, unknown>;
 
-const WITHOUT_SETTINGS = "DROP TABLE settings; DROP TABLE audit_log;";
+const WITHOUT_SETTINGS = "DROP TABLE settings; DROP TABLE audit_log; DROP TABLE invites;";
 const WITHOUT_REVISIONS = "ALTER TABLE fables DROP COLUMN revision; ALTER TABLE fables DROP COLUMN last_save;";
 const WITHOUT_HOUSES =
   "DROP TABLE fable_floor_pictures; ALTER TABLE fables DROP COLUMN house; ALTER TABLE fables DROP COLUMN arrangement;";

@@ -119,6 +119,21 @@ const MIGRATIONS = [
     value_after TEXT
   );
   `,
+  `
+  CREATE TABLE invites (
+    id TEXT PRIMARY KEY NOT NULL,
+    email TEXT NOT NULL,
+    sent_by TEXT NOT NULL,
+    sent_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    outcome TEXT,
+    account_id TEXT REFERENCES users(id) ON DELETE SET NULL DEFERRABLE INITIALLY DEFERRED,
+    made_account INTEGER NOT NULL DEFAULT 0,
+    offered_to TEXT REFERENCES users(id) ON DELETE SET NULL
+  );
+  CREATE UNIQUE INDEX unused_invites ON invites(email) WHERE outcome IS NULL;
+  CREATE INDEX invites_by_account ON invites(account_id);
+  `,
 ];
 
 const OTHER_TRANSACTION_MS = 5;

@@ -80,7 +80,7 @@
   font-size: 13px;
 }
 
-.desk-access .desk-problem {
+.desk .desk-problem {
   padding: 8px 10px;
   border-radius: 8px;
   background: var(--problem);

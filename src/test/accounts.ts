@@ -10,7 +10,7 @@ import { closeDatabases, db } from "../server/db.ts";
 import { startPasswordTry } from "../server/lockout.ts";
 import { saveNewAccounts } from "../server/settings.ts";
 
-type Person = { email: string; password?: string };
+type Person = { email: string; password?: string; cookie?: string };
 
 const PASSWORD = "correct horse battery";
 let requestCount = 0;
@@ -51,8 +51,8 @@ export async function callAuth(route: string, body: object, headers: Record<stri
   );
 }
 
-export async function signUp({ email, password = PASSWORD }: Person): Promise<Response> {
-  return callAuth("/sign-up/email", { email, password, name: "Tester", callbackURL: "/login" });
+export async function signUp({ email, password = PASSWORD, cookie = "" }: Person): Promise<Response> {
+  return callAuth("/sign-up/email", { email, password, name: "Tester", callbackURL: "/login" }, { cookie });
 }
 
 export async function signIn({ email, password = PASSWORD }: Person): Promise<Response> {
