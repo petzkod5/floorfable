@@ -5,10 +5,11 @@ import { MeshBasicNodeMaterial } from "three/webgpu";
 import type { Node, NodeMaterial } from "three/webgpu";
 
 import { itemAt } from "../../lib/item-at.ts";
+import type { Wall } from "../../lib/plan/model.ts";
 import { drawnHeight, placesInWave, riseAt } from "../../lib/plan/rise.ts";
-import type { SolidWall } from "../../lib/plan/walls.ts";
 
 export type DrawRise = (seconds: number) => void;
+type WallInBlocks = { wall: Wall; blocks: unknown[] };
 
 export function drawRisen(material: NodeMaterial): void {
   material.positionNode = vec3(positionLocal.x, positionLocal.y.mul(risenShare()), positionLocal.z);
@@ -36,7 +37,7 @@ export function createRisenOutline(): NodeMaterial {
   return outline;
 }
 
-export function layFlat(solid: BufferGeometry, walls: SolidWall[]): DrawRise {
+export function layFlat(solid: BufferGeometry, walls: WallInBlocks[]): DrawRise {
   const places = placesInWave(walls.map(({ wall }) => wall));
   const cornersPerWall = countCornersPerWall(solid, walls);
   const heights = new Float32Array(countCorners(solid)).fill(drawnHeight(0));
@@ -59,7 +60,7 @@ export function layFlat(solid: BufferGeometry, walls: SolidWall[]): DrawRise {
   };
 }
 
-function countCornersPerWall(solid: BufferGeometry, walls: SolidWall[]): number[] {
+function countCornersPerWall(solid: BufferGeometry, walls: WallInBlocks[]): number[] {
   const allBlocks = walls.reduce((sum, { blocks }) => sum + blocks.length, 0);
   return walls.map(({ blocks }) => (blocks.length * countCorners(solid)) / allBlocks);
 }

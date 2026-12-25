@@ -8,8 +8,8 @@ export type SolidWall = { wall: Wall; blocks: WallPiece[] };
 
 export const WALL_HEIGHT = 2.5;
 export const GLASS_THICKNESS = 0.02;
-const DOOR_TOP = 2.05;
-const WINDOW_SILL = 0.9;
+export const DOOR_TOP = 2.05;
+export const WINDOW_SILL = 0.9;
 
 export function wallPieces(wall: Wall): WallPiece[] {
   const pieces: WallPiece[] = [];

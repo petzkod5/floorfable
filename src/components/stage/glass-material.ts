@@ -4,7 +4,7 @@ import type { Node } from "three/webgpu";
 
 import { RoomSheenMaterial } from "./room-sheen-material.ts";
 
-const OPACITY = 0.25;
+const OPACITY = 0.12;
 const MOST_OPAQUE = 0.8;
 
 export class GlassMaterial extends RoomSheenMaterial {

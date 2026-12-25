@@ -12,7 +12,7 @@ const FOAM_COLOR = new Color(FOAM);
 const CUT_EDGE_COLOR = new Color(CUT_EDGE);
 const BOX_TOP_CORNERS = new Set([8, 9, 10, 11]);
 
-export function placePiece(wall: Wall, { from, to, bottom, top }: WallPiece): Placement {
+export function placePiece(wall: Wall, { from, to, bottom, top }: Omit<WallPiece, "material">): Placement {
   const { x, z } = pointOnWall(wall, (from + to) / 2);
   return {
     position: [x, (bottom + top) / 2, z],
