@@ -16,6 +16,8 @@ import { checkSuperAdmins } from "./super-admins.ts";
 import { prepareTestAccount } from "./test-account.ts";
 import { answerSignUpAgain, confirmThroughLink, sendConfirmation } from "./unconfirmed-accounts.ts";
 
+export type SignedIn = { user: User; sessionId: string };
+
 const auths = new WeakMap<DatabaseSync, Promise<Auth>>();
 
 export async function auth(): Promise<Auth> {
@@ -31,13 +33,19 @@ export async function auth(): Promise<Auth> {
 }
 
 export async function currentUser(headers: Headers): Promise<User | null> {
+  const signedIn = await currentSession(headers);
+  return signedIn?.user ?? null;
+}
+
+export async function currentSession(headers: Headers): Promise<SignedIn | null> {
   const { api } = await auth();
   const session = await api.getSession({ headers });
   if (!session) {
     return null;
   }
   const { id, email, emailVerified: isConfirmed } = session.user;
-  return letIn(id, { email, isConfirmed });
+  const user = letIn(id, { email, isConfirmed });
+  return user && { user, sessionId: session.session.id };
 }
 
 async function createAuth(database: DatabaseSync): Promise<Auth> {

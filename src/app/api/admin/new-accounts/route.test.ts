@@ -6,7 +6,7 @@ import type { adminRoute } from "../../../../server/admin.ts";
 import { db } from "../../../../server/db.ts";
 import { hashPassword } from "../../../../server/passwords.ts";
 import { readSettings } from "../../../../server/settings.ts";
-import { newUser, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import { callAuth, newUser, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { PUT as change } from "./route.ts";
 
 vi.mock(import("../../../../server/passwords.ts"), async (load) => {
@@ -74,6 +74,19 @@ describe("changing who can create an account", () => {
     expect(answers).toStrictEqual(missing);
     expect(new Set(answers.map((answer) => answer.status))).toStrictEqual(new Set([404]));
     expect(readSettings(database).newAccounts).toBe("open");
+  });
+
+  it("can't be finished once the session that asked has ended", async () => {
+    const { cookie } = await newUser("boss@example.com");
+    const { body, reading, arrive } = slowBody();
+    const changing = change(ask("PUT", { cookie }, body));
+    await reading;
+    await callAuth("/sign-out", {}, { cookie });
+    arrive();
+    const { status } = await changing;
+
+    expect(status).toBe(404);
+    expect(readSettings(await db()).newAccounts).toBe("open");
   });
 
   it("is kept, with its audit entry, when a sign-up that was being saved fails", async () => {

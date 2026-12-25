@@ -1,24 +1,29 @@
 import { mayOpenPanel } from "../lib/access-rules.ts";
 import type { User } from "../lib/user.ts";
+import { SessionEndedError } from "./admin-change.ts";
+import type { Admin } from "./admin-change.ts";
+import type { SignedIn } from "./auth.ts";
 import { fail, isFromAnotherSite } from "./requests.ts";
-import { findUser } from "./signed-in-user.ts";
+import { findSession } from "./signed-in-user.ts";
 
 type Method = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
-type AdminHandler = (request: Request, admin: User) => Promise<Response>;
+type AdminHandler = (request: Request, admin: Admin) => Promise<Response>;
 type Handler = (request: Request) => Promise<Response>;
 
 export async function findAdmin(headers: Headers): Promise<User | null> {
-  const user = await findUser(headers);
-  return user && mayOpenPanel(user.role) ? user : null;
+  const signedIn = await findAdminSession(headers);
+  return signedIn?.user ?? null;
 }
 
 export function adminRoute(handlers: Partial<Record<Method, AdminHandler>>): Record<Method, Handler> {
   const answer =
     (method: Method): Handler =>
     async (request) => {
-      const admin = isFromAnotherSite(request) ? null : await findAdmin(request.headers);
+      const signedIn = isFromAnotherSite(request) ? null : await findAdminSession(request.headers);
       const handler = handlers[method];
-      return admin && handler ? handler(request, admin) : nothingHere();
+      return signedIn && handler
+        ? answerWhileSignedIn(handler(request, { ...signedIn.user, sessionId: signedIn.sessionId }))
+        : nothingHere();
     };
   return {
     GET: answer("GET"),
@@ -29,6 +34,22 @@ export function adminRoute(handlers: Partial<Record<Method, AdminHandler>>): Rec
     DELETE: answer("DELETE"),
     OPTIONS: answer("OPTIONS"),
   };
+}
+
+async function findAdminSession(headers: Headers): Promise<SignedIn | null> {
+  const signedIn = await findSession(headers);
+  return signedIn && mayOpenPanel(signedIn.user.role) ? signedIn : null;
+}
+
+async function answerWhileSignedIn(answer: Promise<Response>): Promise<Response> {
+  try {
+    return await answer;
+  } catch (error) {
+    if (error instanceof SessionEndedError) {
+      return nothingHere();
+    }
+    throw error;
+  }
 }
 
 function nothingHere(): Response {

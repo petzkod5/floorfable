@@ -13,6 +13,7 @@ import {
   signUp,
   tempAccounts,
 } from "../../../../test/accounts.ts";
+import { offerApple, signInWithApple } from "../../../../test/fake-apple.ts";
 import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
 import { follow, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 
@@ -25,6 +26,7 @@ const codeSchema = z.object({ code: z.string().optional() });
 
 tempAccounts();
 offerGitHub();
+offerApple();
 
 async function codeOf(response: Response) {
   return codeSchema.parse(await response.json()).code;
@@ -120,10 +122,13 @@ describe("joining", () => {
     expect([owner?.role, second.user?.role]).toStrictEqual(["super", "super"]);
   });
 
-  it("doesn't tell someone whose service hasn't confirmed an address who has an account", async () => {
+  it.each([
+    ["GitHub", signInWithGitHub],
+    ["Apple", signInWithApple],
+  ])("doesn't tell who has an account when %s hasn't confirmed the address", async (_, signInWith) => {
     await newUser("known@example.com");
-    const known = await signInWithGitHub("known@example.com", false);
-    const unknown = await signInWithGitHub("unknown@example.com", false);
+    const known = await signInWith("known@example.com", false);
+    const unknown = await signInWith("unknown@example.com", false);
 
     expect(known.place).toContain("error=EMAIL_UNCONFIRMED_THERE");
     expect(unknown).toStrictEqual(known);

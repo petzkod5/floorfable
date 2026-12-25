@@ -6,7 +6,7 @@ import type { SignInButton } from "../lib/sign-in-button.ts";
 import { APPLE, openApple } from "./apple-keys.ts";
 import type { AppleKeys } from "./apple-keys.ts";
 import { findSetting } from "./env.ts";
-import { refuseUnconfirmedProfile } from "./unconfirmed-accounts.ts";
+import { refuseUnconfirmedProfile, sendBackUnconfirmedProfile } from "./unconfirmed-accounts.ts";
 
 type SocialProviders = NonNullable<BetterAuthOptions["socialProviders"]>;
 type ClientKeys = { clientId: string; clientSecret: string };
@@ -37,7 +37,7 @@ function findApple(): Provider | null {
   return (
     keys && {
       button: { id: "apple", label: "Apple" },
-      social: { apple: () => openApple(keys) },
+      social: { apple: () => Object.assign(openApple(keys), CONFIRMED_ONLY) },
     }
   );
 }
@@ -57,6 +57,7 @@ function findPocketId(): Provider | null {
       discoveryUrl,
       scopes: ["openid", "email", "profile"],
       requireIdTokenVerification: true,
+      mapProfileToUser: sendBackUnconfirmedProfile,
       accountSubject: ({ tokens, profile }) => (hasText(tokens.idToken) ? (profile.sub ?? "") : ""),
     },
   };

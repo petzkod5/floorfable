@@ -4,6 +4,7 @@ import type { User } from "../lib/user.ts";
 import { transactAlone } from "./db.ts";
 import { findPerson, letIn } from "./people.ts";
 
+export type Admin = User & { sessionId: string };
 type AuditEntry = {
   action: "changed-new-accounts";
   about: string | null;
@@ -15,11 +16,17 @@ export type AdminChange = {
   apply: (database: DatabaseSync) => AuditEntry | null;
 };
 
-export async function changeAsAdmin(adminId: string, { isAllowed, apply }: AdminChange): Promise<boolean> {
+export class SessionEndedError extends Error {
+  override name = "SessionEndedError";
+}
+
+export async function changeAsAdmin(asked: Admin, { isAllowed, apply }: AdminChange): Promise<boolean> {
   return transactAlone((database) => {
-    const person = findPerson(database, adminId);
-    const admin = person && letIn(adminId, person);
-    if (!admin || !isAllowed(admin, database)) {
+    const admin = findStillSignedIn(database, asked);
+    if (!admin) {
+      throw new SessionEndedError();
+    }
+    if (!isAllowed(admin, database)) {
       return false;
     }
     const entry = apply(database);
@@ -28,6 +35,14 @@ export async function changeAsAdmin(adminId: string, { isAllowed, apply }: Admin
     }
     return true;
   });
+}
+
+function findStillSignedIn(database: DatabaseSync, { id, sessionId }: Admin): User | null {
+  const session = database
+    .prepare("SELECT 1 FROM sessions WHERE id = ? AND userId = ? AND expiresAt > ?")
+    .get(sessionId, id, new Date().toISOString());
+  const person = session ? findPerson(database, id) : null;
+  return person && letIn(id, person);
 }
 
 function saveEntry(database: DatabaseSync, admin: string, { action, about, before, after }: AuditEntry): void {

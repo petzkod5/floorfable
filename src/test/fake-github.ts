@@ -6,7 +6,7 @@ import { currentUser } from "../server/auth.ts";
 import { callAuth, cookieFrom } from "./accounts.ts";
 import { follow } from "./mailbox.ts";
 
-type Arrival = { place: string | null; user: User | null };
+export type Arrival = { place: string | null; user: User | null };
 
 const redirectSchema = z.object({ url: z.string() });
 
@@ -18,27 +18,27 @@ export function offerGitHub(): void {
 }
 
 export async function signInWithGitHub(email: string, isConfirmedThere = true): Promise<Arrival> {
-  const started = await callAuth("/sign-in/social", {
-    provider: "github",
-    callbackURL: "/",
-    errorCallbackURL: "/login",
-  });
+  return arriveFrom("github", [
+    { access_token: "token", token_type: "bearer" },
+    { id: email, login: "tester", name: "Tester", email: null },
+    [{ email, primary: true, verified: isConfirmedThere }],
+  ]);
+}
+
+export async function arriveFrom(provider: "github" | "apple", answers: object[]): Promise<Arrival> {
+  const started = await callAuth("/sign-in/social", { provider, callbackURL: "/", errorCallbackURL: "/login" });
   const { url } = redirectSchema.parse(await started.json());
   const state = new URL(url).searchParams.get("state") ?? "";
-  vi.stubGlobal("fetch", answerAsGitHub(email, isConfirmedThere));
+  const service = vi.fn<typeof fetch>();
+  for (const answer of answers) {
+    service.mockResolvedValueOnce(Response.json(answer));
+  }
+  vi.stubGlobal("fetch", service);
   const back = await follow(
-    `http://localhost/api/auth/callback/github?code=code&state=${encodeURIComponent(state)}`,
+    `http://localhost/api/auth/callback/${provider}?code=code&state=${encodeURIComponent(state)}`,
     cookieFrom(started),
   );
   vi.unstubAllGlobals();
   const user = await currentUser(new Headers({ cookie: cookieFrom(back), host: "localhost" }));
   return { place: back.headers.get("location"), user };
-}
-
-function answerAsGitHub(email: string, verified: boolean): typeof fetch {
-  return vi
-    .fn<typeof fetch>()
-    .mockResolvedValueOnce(Response.json({ access_token: "token", token_type: "bearer" }))
-    .mockResolvedValueOnce(Response.json({ id: email, login: "tester", name: "Tester", email: null }))
-    .mockResolvedValueOnce(Response.json([{ email, primary: true, verified }]));
 }

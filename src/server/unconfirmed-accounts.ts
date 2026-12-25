@@ -17,14 +17,22 @@ import { findPerson } from "./people.ts";
 type Recipient = { api: Auth["api"]; user: User; headers: Headers };
 type ValidateUserInfo = NonNullable<NonNullable<BetterAuthOptions["user"]>["validateUserInfo"]>;
 type Profile = Parameters<ValidateUserInfo>[0]["user"];
+type TheirProfile = Pick<OAuth2UserInfo, "email" | "emailVerified">;
 
 const standingSchema = z.object({ isConfirmed: z.number(), hasPassword: z.number() });
 
-export function refuseUnconfirmedProfile(_tokens: unknown, { email, emailVerified }: OAuth2UserInfo): null {
-  if (hasText(email) && String(emailVerified) !== "true") {
+export function refuseUnconfirmedProfile(_tokens: unknown, profile: OAuth2UserInfo): null {
+  if (isUnconfirmedThere(profile)) {
     throw authRefusal("FORBIDDEN", EMAIL_UNCONFIRMED_THERE);
   }
   return null;
+}
+
+export function sendBackUnconfirmedProfile(profile: TheirProfile): Record<string, never> {
+  if (isUnconfirmedThere(profile)) {
+    throw backToSignIn(EMAIL_UNCONFIRMED_THERE);
+  }
+  return {};
 }
 
 export const checkProfile: ValidateUserInfo = async ({ user, source }) => {
@@ -69,6 +77,10 @@ export async function confirmThroughLink(recipient: Recipient): Promise<void> {
     throw backToSignIn(PASSWORD_NEEDED);
   }
   sendBackUnless(await confirmAccount(user.id, "password"));
+}
+
+function isUnconfirmedThere({ email, emailVerified }: TheirProfile): boolean {
+  return hasText(email) && String(emailVerified) !== "true";
 }
 
 function sendBackUnless(answer: Answer<JoinRefusal>): void {
