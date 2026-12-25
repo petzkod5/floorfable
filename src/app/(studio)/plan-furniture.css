@@ -3,10 +3,6 @@
   --refused: #ff5f5f;
 }
 
-.plan-board:focus-visible {
-  outline: none;
-}
-
 :is(.plan-walls, .plan-paint, .plan-glass, .plan-swing) {
   pointer-events: none;
 }
@@ -22,10 +18,15 @@
 .plan-piece.misplaced {
   fill: rgb(255 95 95 / 0.32);
   stroke: var(--refused);
+  stroke-dasharray: 0.09 0.06;
 }
 
 .plan-piece[data-lifted] {
   opacity: 0.35;
+}
+
+.plan-board > .plan-held {
+  z-index: 1;
 }
 
 .plan-held > g {
@@ -67,6 +68,26 @@
   fill: color-mix(in srgb, var(--held) 40%, transparent);
 }
 
+.plan-board:has(.plan-piece:focus-visible) .plan-held > g > rect {
+  stroke-width: 5px;
+}
+
+.plan-held > [data-verdict="refused"] > rect {
+  stroke-dasharray: 9px 6px;
+}
+
+.plan-held > g > .plan-cross {
+  display: none;
+  fill: none;
+  stroke: var(--held);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.plan-held > [data-verdict="refused"] > .plan-cross {
+  display: inline;
+}
+
 .plan-held > g > line {
   stroke: var(--held);
   stroke-width: 2.5px;
@@ -99,6 +120,7 @@
 
 .plan-board > .plan-tools {
   inset: 0 auto auto 0;
+  z-index: 2;
   display: flex;
   gap: 2px;
   padding: 3px;
@@ -177,6 +199,12 @@
 
   .plan-piece[data-piece] {
     cursor: inherit;
+  }
+}
+
+@media (forced-colors: active) {
+  .plan-held > g {
+    --held: Highlight;
   }
 }
 

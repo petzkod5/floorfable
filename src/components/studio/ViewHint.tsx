@@ -3,12 +3,23 @@ import type { ReactNode } from "react";
 import type { Editor } from "../stage/edit/editing.ts";
 import type { ViewMode } from "../stage/view-mode.ts";
 
-type Hint = { withKeys: string; withTouch: string };
+type Hint = { withKeys: string; withTouch: string; whileFocused?: { on: string; text: string }[] };
 
 const PLAN: Hint = {
   withKeys:
     "Drag yourself or the furniture, drag a dot to turn, hold Alt to snap to a wall, click stairs to change floors",
   withTouch: "Drag to move, tap stairs to change floors",
+  whileFocused: [
+    {
+      on: "on-you",
+      text: "Walk with W A S D or the arrow keys, press Tab for the furniture, Esc and then Tab to leave",
+    },
+    {
+      on: "on-piece",
+      text: "Move it with the arrow keys, turn it with , or . and remove it with Delete, press Enter for its buttons, Esc to let go",
+    },
+    { on: "on-tiles", text: "Press Enter to put a piece in the nearest free place in your room" },
+  ],
 };
 const ADDING: Hint = {
   ...PLAN,
@@ -45,7 +56,7 @@ const OUTSIDE = "Pick a floor to paint its walls";
 type ViewHintProps = { mode: ViewMode; editor: Editor | null; isOutside: boolean; isAdding: boolean };
 
 export function ViewHint({ mode, editor, isOutside, isAdding }: ViewHintProps): ReactNode {
-  const { withKeys, withTouch } = isAdding ? ADDING : hintsFor(editor)[mode];
+  const { withKeys, withTouch, whileFocused = [] } = isAdding ? ADDING : hintsFor(editor)[mode];
   return (
     <p className="hint">
       {isOutside && editor?.isOn === true ? (
@@ -53,6 +64,11 @@ export function ViewHint({ mode, editor, isOutside, isAdding }: ViewHintProps): 
       ) : (
         <>
           <span className="with-keys">{withKeys}</span>
+          {whileFocused.map(({ on, text }) => (
+            <span key={on} className={on}>
+              {text}
+            </span>
+          ))}
           <span className="with-touch">{withTouch}</span>
         </>
       )}

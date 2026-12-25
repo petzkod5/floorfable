@@ -82,9 +82,11 @@
   touch-action: none;
   user-select: none;
   animation: fade-in 0.2s ease-out;
+  isolation: isolate;
 }
 
-.plan-board > * {
+.plan-board > *,
+.plan-keys > * {
   position: absolute;
   inset: 0;
 }
@@ -96,6 +98,7 @@
 }
 
 .plan-board svg,
+.plan-keys,
 .plan-names {
   pointer-events: none;
 }
@@ -240,14 +243,32 @@
   opacity: 0;
 }
 
-.person {
+.plan-keys > .person {
   inset: 0 auto auto 0;
+  z-index: 1;
   width: 0;
   height: 0;
+  pointer-events: auto;
 }
 
-.person[hidden] {
-  display: none;
+.plan-keys > .person[data-away] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+:is(.person, .plan-piece, .plan-stairs):focus-visible {
+  outline: none;
+}
+
+.person:focus-visible .person-body {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.plan-stairs:focus-visible path {
+  fill: #8a7a69;
+  stroke: var(--accent);
+  stroke-width: 0.07;
 }
 
 .person > * {
@@ -399,5 +420,15 @@
   .plan-names [data-slides="true"],
   .window-button {
     transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .person:focus-visible .person-body {
+    outline-color: Highlight;
+  }
+
+  .plan-stairs:focus-visible path {
+    stroke: Highlight;
   }
 }
