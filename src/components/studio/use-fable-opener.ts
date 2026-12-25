@@ -15,7 +15,7 @@ const OPENING = { task: "Opening your Fable", patience: "This usually takes a se
 
 export function useFableOpener(options: FableOpenerOptions): FableOpener {
   const { ownerId, saving, shownHome, job, onRestore } = options;
-  const { openFromAbove, setBuilding, createUrl } = shownHome;
+  const { openHome, setBuilding, createUrl } = shownHome;
   const { autosave } = saving;
   const leaveHome = useLeaveHome(saving, job);
 
@@ -24,7 +24,7 @@ export function useFableOpener(options: FableOpenerOptions): FableOpener {
     const home = homeFromFable(loaded, createUrl);
     const view = viewFromFable(loaded.fable);
     onRestore(view);
-    openFromAbove({ home, saved: { id, revision, view } });
+    openHome({ home, saved: { id, revision, view } });
     setBuilding(null);
   }
 

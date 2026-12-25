@@ -30,7 +30,7 @@ export function useHomes({ ownerId, saving, onSignedOut, onFloorsFound }: HomesO
   const job = useLatestJob(onSignedOut);
   const leaveHome = useLeaveHome(saving, job);
   const floorReader = useFloorReader({ ownerId, shownHome, job, leaveHome });
-  const { openFromAbove, setBuilding, createUrl } = shownHome;
+  const { openHome, setBuilding, createUrl } = shownHome;
   const { report, run } = job;
 
   async function openOnlyFloor(upload: Upload, cut: CutFloor, signal: AbortSignal): Promise<void> {
@@ -42,7 +42,7 @@ export function useHomes({ ownerId, saving, onSignedOut, onFloorsFound }: HomesO
     if (leaving === "stay") {
       setBuilding({ ...upload, floors: [{ ...cut, src: floor.src, floor }] });
     } else {
-      openFromAbove({ home: makeHome({ id, title, floors: [floor], roof, shown: 0, paint: [] }), saved: null });
+      openHome({ home: makeHome({ id, title, floors: [floor], roof, shown: 0, paint: [] }), saved: null });
       setBuilding(null);
     }
   }

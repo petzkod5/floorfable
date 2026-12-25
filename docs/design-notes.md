@@ -391,6 +391,18 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **A name keeps clear of you** (`name-places.ts`). It moves to the nearest free spot of its own room, so names can't meet, and goes back to the middle once you're gone.
 - **The plan takes the larger of two places,** beside the window or under it, whichever shows it bigger.
 
+## Remembering the last view
+
+- **The view is kept under the id of the Fable** (`src/components/fables/last-views.ts`), without its owner. The id is random and the view holds no names, so the next person at the same browser gets nothing from it.
+- **A place is measured from its own floor** (`place-on-storey.ts`). In the house it would move when a floor is added on another device.
+- **It's written once you stand still for a second,** and at once when the mode or the floor changes or the page is hidden. Your place changes with every frame, and writing to the browser's storage holds up drawing.
+- **It never goes through the saving code.** Looking around must not make a new revision, or a second tab would be out of date for nothing.
+- **During the flight nothing is written,** because there's no place yet. The view from before the flight stays.
+- **A place far from the home, or where nobody can stand, doesn't count,** and the Fable opens in Model. The floor may have been read again on another device and be smaller now.
+- **Furniture isn't checked when the view is read.** It loads later, and the walker steps aside for it anyway.
+- **The camera from above isn't kept.** A home seen from too close or from behind is a poor start, and one drag brings a view back.
+- **Any reply that a Fable is gone deletes its view** (`requestOne` in `fables-api.ts`), so it doesn't matter where it was deleted. Views of Fables that this browser never asks for again go once there are more than 100.
+
 ## Lighting effects
 
 - **`Effects` takes over the film curve and smooth edges from the renderer,** which is why the canvas is flat and has no antialiasing or depth of its own.
