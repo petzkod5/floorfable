@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, HalfFloatType, Light, MathUtils, Matrix4, Mesh, PerspectiveCamera, Vector2 } from "three";
+import { HalfFloatType, MathUtils, Matrix4, PerspectiveCamera, Vector2 } from "three";
 import type { Box2, Camera, Material, Scene } from "three";
 import type { WebGPURenderer } from "three/webgpu";
 
@@ -13,6 +13,7 @@ import { aimMirror } from "./aim-mirror.ts";
 import type { Pane } from "./panes.ts";
 import type { RoomInFloor } from "./room-in-floor.ts";
 import { createRoomOnWall } from "./room-on-wall.ts";
+import { WallShaders } from "./wall-shaders.ts";
 import type { WallInView } from "./walls-in-view.ts";
 import { drawWithout } from "./without.ts";
 
@@ -27,12 +28,12 @@ export class WallReflection {
   private readonly room = createRoomOnWall(this.target.texture);
   private readonly silver = new RoomMirrorMaterial(this.room);
   private readonly glass = new RoomGlassMaterial(this.room);
+  private readonly shaders = new WallShaders([this.silver, this.glass]);
   private readonly lens = new PerspectiveCamera();
   private readonly size = new Vector2();
   private readonly floors: RoomInFloor;
   private shown: Shown[] = [];
   private hasBuffers = false;
-  private preparedFor = "";
 
   constructor(floors: RoomInFloor) {
     this.floors = floors;
@@ -40,17 +41,13 @@ export class WallReflection {
     this.lens.matrixWorldAutoUpdate = false;
   }
 
-  prepare(shot: Shot): void {
+  prepare(shot: Shot, panes: Pane[]): void {
     if (!this.hasBuffers) {
       this.hasBuffers = true;
       this.fitTo(shot.renderer);
       this.takePicture(shot, shot.camera);
     }
-    const lighting = nameLighting(shot.scene);
-    if (lighting !== this.preparedFor) {
-      this.preparedFor = lighting;
-      void this.makeShaders(shot);
-    }
+    this.shaders.prepare(shot, () => this.withoutReflections(panes));
   }
 
   draw(shot: Shot, { plane, panes, bounds }: WallInView, share: number): void {
@@ -80,9 +77,16 @@ export class WallReflection {
 
   dispose(): void {
     this.showOn([]);
-    for (const part of [this.target, this.silver, this.glass]) {
-      part.dispose();
-    }
+    this.target.dispose();
+    this.shaders.dispose();
+  }
+
+  private withoutReflections(panes: Pane[]): Pane[] {
+    return panes.map((pane) => {
+      const copy = pane.clone(false);
+      copy.material = this.shown.find((shown) => shown.pane === pane)?.before ?? pane.material;
+      return copy;
+    });
   }
 
   private replaceOn(pane: Pane): Shown {
@@ -132,32 +136,6 @@ export class WallReflection {
       renderer.setRenderTarget(target);
     }
   }
-
-  private async makeShaders({ renderer, scene, camera }: Shot): Promise<void> {
-    const shape = new BoxGeometry();
-    const samples = new Group().add(new Mesh(shape, this.silver), new Mesh(shape, this.glass));
-    for (const sample of samples.children) {
-      sample.frustumCulled = false;
-    }
-    const like = createSmoothTarget({ type: HalfFloatType });
-    const target = renderer.getRenderTarget();
-    renderer.setRenderTarget(like);
-    const made = renderer.compileAsync(samples, camera, scene);
-    renderer.setRenderTarget(target);
-    await made;
-    like.dispose();
-    shape.dispose();
-  }
-}
-
-function nameLighting(scene: Scene): string {
-  const parts = [scene.environment?.uuid ?? ""];
-  scene.traverseVisible((thing) => {
-    if (thing instanceof Light) {
-      parts.push(thing.uuid);
-    }
-  });
-  return parts.join(" ");
 }
 
 function toPixel(at: number, size: number, spare: number): number {

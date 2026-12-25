@@ -2,6 +2,7 @@ import { useRef } from "react";
 import type { ReactNode } from "react";
 import type { Group } from "three";
 
+import { EarlyShaders } from "./early-shaders/EarlyShaders.tsx";
 import { Effects } from "./effects/Effects.tsx";
 import { HomeOnGround } from "./house/HomeOnGround.tsx";
 import { IndoorLight } from "./indoor-light/IndoorLight.tsx";
@@ -39,6 +40,7 @@ export function Scene({ scene }: { scene: SceneProps }): ReactNode {
       <HomeOnGround scene={scene} rise={rise} lift={lift} motion={motion} home={home} />
       <IndoorLight scene={scene} home={home} />
       <Viewer scene={scene} rise={rise} lift={lift} />
+      {walking && <EarlyShaders />}
       <MotionWatch motion={motion} rise={rise} />
       <Effects
         motion={motion}
