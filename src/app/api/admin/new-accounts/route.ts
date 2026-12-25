@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { mayChangeSettings, newAccountsSchema } from "../../../../lib/access-rules.ts";
-import type { NewAccounts } from "../../../../lib/access-rules.ts";
+import type { AccessSettings, NewAccounts } from "../../../../lib/access-rules.ts";
 import { changeAsAdmin } from "../../../../server/admin-change.ts";
 import type { Admin, AdminChange } from "../../../../server/admin-change.ts";
 import { adminRoute } from "../../../../server/admin.ts";
@@ -18,20 +18,23 @@ async function change(request: Request, admin: Admin): Promise<Response> {
   if (wanted instanceof Response) {
     return wanted;
   }
-  const isSaved = await changeAsAdmin(admin, setNewAccounts(wanted.newAccounts));
-  return isSaved ? Response.json(wanted) : fail(403, "Only a super admin can change who can create an account.");
+  const saved = await changeAsAdmin(admin, setNewAccounts(wanted.newAccounts));
+  return saved === "not-allowed"
+    ? fail(403, "Only a super admin can change who can create an account.")
+    : Response.json(saved);
 }
 
-function setNewAccounts(after: NewAccounts): AdminChange {
+function setNewAccounts(after: NewAccounts): AdminChange<AccessSettings> {
   return {
     isAllowed: ({ role }) => mayChangeSettings(role),
     apply: (database) => {
       const { newAccounts: before } = readSettings(database);
+      const result = { newAccounts: after };
       if (before === after) {
-        return null;
+        return { result, entry: null };
       }
       saveNewAccounts(database, after);
-      return { action: "changed-new-accounts", about: null, before, after };
+      return { result, entry: { action: "changed-new-accounts", about: null, before, after } };
     },
   };
 }

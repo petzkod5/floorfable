@@ -12,6 +12,7 @@ import { ComingFurniture } from "../ComingFurniture.tsx";
 import type { Editing } from "../edit/editing.ts";
 import type { EntryRef } from "../entry.ts";
 import { Furniture } from "../Furniture.tsx";
+import { Mirrors } from "../Mirrors.tsx";
 import type { PieceMoves } from "../piece-moves.ts";
 import { redrawShadows } from "../redraw-shadows.ts";
 import type { FurnitureRelief } from "../relief/furniture-relief.ts";
@@ -123,6 +124,7 @@ function FurnishedStorey({ shared, storey }: FurnishedStoreyProps): ReactNode {
       {models && (
         <group position-y={level.base}>
           <Furniture pieces={pieces} models={models} relief={relief} rise={rise} floor={floor} moves={pieceMoves} />
+          <Mirrors plan={level.placed} pieces={pieces} rise={rise} floor={floor} moves={pieceMoves} />
           <ComingFurniture models={models} floor={floor} coming={pieceMoves.coming} />
         </group>
       )}

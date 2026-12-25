@@ -19,6 +19,18 @@ export const JOIN_REFUSALS: Record<JoinRefusal, { title: string; text: string }>
     title: "Floorfable is in Alpha and is invite-only",
     text: "If someone invited you, open the link in their email.",
   },
+  INVITE_EXPIRED: {
+    title: "This invite has expired",
+    text: "Invites work for 24 hours. Ask the person who invited you for a new one.",
+  },
+  INVITE_USED: {
+    title: "This invite was already used",
+    text: "Each invite makes one account. If it was yours, sign in. Otherwise, ask for a new one.",
+  },
+  INVITE_REPLACED: {
+    title: "There's a newer invite for you",
+    text: "This one doesn't work any more. Open the link in the newest email.",
+  },
   CLOSED: {
     title: "Floorfable isn't taking new accounts right now",
     text: "If you already have an account, you can still sign in.",
@@ -26,8 +38,7 @@ export const JOIN_REFUSALS: Record<JoinRefusal, { title: string; text: string }>
 };
 
 const MESSAGES = new Map([
-  ["INVITE_ONLY", `${JOIN_REFUSALS.INVITE_ONLY.title}.`],
-  ["CLOSED", `${JOIN_REFUSALS.CLOSED.title}.`],
+  ...Object.entries(JOIN_REFUSALS).map(([code, { title, text }]) => [code, `${title}. ${text}`] as const),
   ["INVALID_EMAIL_OR_PASSWORD", "That email and password don't match."],
   ["INVALID_EMAIL", "Enter a valid email address."],
   ["PASSWORD_TOO_SHORT", `Use a password of at least ${MIN_PASSWORD} characters.`],
@@ -36,6 +47,7 @@ const MESSAGES = new Map([
   [EMAIL_UNAVAILABLE, "Email isn't set up here yet, so this can't be done with an email address."],
   ["INVALID_TOKEN", EXPIRED_LINK],
   ["TOKEN_EXPIRED", EXPIRED_LINK],
+  ["USER_NOT_FOUND", EXPIRED_LINK],
   [
     "account_not_linked",
     "There's already an account with that email. Sign in the way you did before. If you can't, or didn't make it, choose Forgot password to take it over.",

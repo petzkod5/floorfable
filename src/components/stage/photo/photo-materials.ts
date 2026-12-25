@@ -3,6 +3,7 @@ import type { Material } from "three";
 
 import { GlassMaterial } from "../glass-material.ts";
 import { GroundMaterial } from "../ground-material.ts";
+import { MirrorMaterial } from "../mirror-material.ts";
 import { SurfaceMaterial } from "../surface-material.ts";
 
 const SMOOTHEST = 0.1;
@@ -14,9 +15,8 @@ export function toPhotoMaterial(material: Material): MeshStandardMaterial | null
   if (material instanceof SurfaceMaterial) {
     return copySurface(material);
   }
-  if (material instanceof GlassMaterial) {
-    const { color, transparent, opacity, depthWrite, roughness } = material;
-    return new MeshStandardMaterial({ color, transparent, opacity, depthWrite, roughness });
+  if (material instanceof GlassMaterial || material instanceof MirrorMaterial) {
+    return copyPane(material);
   }
   if (material instanceof MeshStandardMaterial) {
     return new MeshStandardMaterial().copy(material);
@@ -33,6 +33,13 @@ export function toPhotoMaterial(material: Material): MeshStandardMaterial | null
 
 export function letsSunThrough({ transparent, depthWrite }: Material): boolean {
   return transparent && !depthWrite;
+}
+
+function copyPane(material: GlassMaterial | MirrorMaterial): MeshStandardMaterial {
+  const { color, transparent, opacity, depthWrite, roughness } = material;
+  return material instanceof MirrorMaterial
+    ? new MeshStandardMaterial({ color, metalness: 1, roughness: 0 })
+    : new MeshStandardMaterial({ color, transparent, opacity, depthWrite, roughness });
 }
 
 function copySurface({

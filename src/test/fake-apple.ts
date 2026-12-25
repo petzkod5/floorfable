@@ -2,7 +2,7 @@ import { exportPKCS8, generateKeyPair, UnsecuredJWT } from "jose";
 import { beforeAll, vi } from "vitest";
 
 import { arriveFrom } from "./fake-github.ts";
-import type { Arrival } from "./fake-github.ts";
+import type { Arrival, Visitor } from "./fake-github.ts";
 
 export function offerApple(): void {
   beforeAll(async () => {
@@ -14,7 +14,8 @@ export function offerApple(): void {
   });
 }
 
-export async function signInWithApple(email: string, isConfirmedThere: boolean): Promise<Arrival> {
+export async function signInWithApple(email: string, visitor: Visitor = {}): Promise<Arrival> {
+  const { isConfirmedThere = true, cookie = "" } = visitor;
   const profile = new UnsecuredJWT({ email, email_verified: String(isConfirmedThere) }).setSubject(email);
-  return arriveFrom("apple", [{ access_token: "token", token_type: "bearer", id_token: profile.encode() }]);
+  return arriveFrom("apple", [{ access_token: "token", token_type: "bearer", id_token: profile.encode() }], cookie);
 }

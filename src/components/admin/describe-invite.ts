@@ -1,0 +1,31 @@
+import type { InviteState } from "../../lib/access-rules.ts";
+import type { Invite } from "../../lib/invites.ts";
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+export function describeState({ state, expiresAt }: Invite, now: number): string {
+  const words: Record<InviteState, string> = {
+    waiting: `Waiting, ${describeLength(expiresAt - now)} left`,
+    expired: `Expired ${describeAgo(expiresAt, now)}`,
+    used: "Used",
+    replaced: "Replaced",
+  };
+  return words[state];
+}
+
+export function describeAgo(at: number, now: number): string {
+  return now - at < MINUTE ? "just now" : `${describeLength(now - at)} ago`;
+}
+
+function describeLength(length: number): string {
+  if (length < HOUR) {
+    return count(Math.max(1, Math.round(length / MINUTE)), "minute");
+  }
+  return length < 2 * DAY ? count(Math.round(length / HOUR), "hour") : count(Math.round(length / DAY), "day");
+}
+
+function count(amount: number, thing: string): string {
+  return `${amount} ${thing}${amount === 1 ? "" : "s"}`;
+}

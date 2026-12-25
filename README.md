@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. You start at the sign-in page. Sign in as `dev` with the password `dev`. To try creating an account, first set **New accounts** to **Open** under **Admin** in the home menu. The link that confirms your email then shows in the terminal. To read your own floor plans, give the app access to Claude and restart it:
+Open http://localhost:3000. You start at the sign-in page. Sign in as `dev` with the password `dev`. To try creating an account, [send an invite](#inviting-someone) from **Admin** in the home menu, and open its link in a private window. The emails, with their links, show in the terminal. To read your own floor plans, give the app access to Claude and restart it:
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
@@ -61,7 +61,7 @@ The home fills the window. The button at the top left, with the name of the home
 | **Your Fables** | Lists what you saved, to open or delete |
 | **Plan picture** | The picture of the floor on show, with the walls, doors, windows and stairs that were found, and anything worth checking. **Read this plan again** is here too |
 | **Roof** | The shape, the ridge and the pitch of the roof |
-| **Admin** | Shows for super admins only. Opens the page to choose [who can create an account](#who-can-create-an-account), in a new tab |
+| **Admin** | Shows for super admins only. Opens the page to choose [who can create an account](#who-can-create-an-account) and to [invite people](#inviting-someone), in a new tab |
 | **Sign out** | Below your email |
 
 What Claude is doing shows under the button in every mode, also while the menu is closed, with **Cancel**. Problems show in the same place, and a red dot on the button means that your last changes aren't saved. When a document has several floors, the list of floors opens by itself. If you close it, a note keeps offering it until you pick one.
@@ -251,23 +251,38 @@ All account pages show the same room behind one pane. The room is a still pictur
 
 ### Who can create an account
 
-Floorfable is invite-only from the first start, in development too. Invites can't be sent yet, so for now that lets in nobody but the super admins. To change it, open **Admin** from the home menu, or go to `/admin`, and choose under **New accounts**:
+Floorfable is invite-only from the first start, in development too. To change it, open **Admin** from the home menu, or go to `/admin`, and choose under **New accounts**:
 
 | New accounts | Who can create an account |
 | --- | --- |
 | **Open** | Anyone |
-| **Invite only** | People with an invite |
-| **Closed** | Nobody |
+| **Invite only** | People with an [invite](#inviting-someone) |
+| **Closed** | Nobody, not even with an invite |
 
 The rule is the same for an email, Google, GitHub, Apple and Pocket ID. It's checked when an account is created and again when its email is confirmed, so an account that someone started earlier doesn't get them in later. People who have an account sign in as before.
 
 `ADMIN_EMAILS` lists the super admins, separated by commas. They can always join, whatever the setting says: with another service, or with **Forgot password?**, which sends a link to choose a password. The address has to be confirmed before it counts, so typing yours doesn't make anyone an admin. After changing the list, restart the app. If one of the addresses is damaged, nobody can sign in and the terminal says which. If the list is empty, `npm start` prints a warning. In development, the test account is a super admin too.
 
-- When signing up isn't allowed, every email gets the same answer, so nobody can find out who has an account or who the admins are. **Forgot password?** also says the same for everyone, and takes just as long.
+- When signing up isn't allowed, every email gets the same answer, so nobody can find out who has an account or who the admins are. Only someone with a real invite link is told what's wrong with it. **Forgot password?** also says the same for everyone, and takes just as long.
 - For everyone else, `/admin` and its API look like addresses that don't exist.
 - Each change is saved together with who made it, when, and the value before and after. There's no page to read this yet.
 
 The rules are in `src/lib/access-rules.ts`, which the server and the browser share. `src/server/joining.ts` applies them to people who join. `adminRoute` in `src/server/admin.ts` guards the API of the panel, and every change goes through `changeAsAdmin` in `src/server/admin-change.ts`. To add a section to the panel, add it to `src/components/admin/sections.ts`.
+
+### Inviting someone
+
+Under **Admin**, open **Invites**, type an email address and choose **Send invite**. Floorfable emails a link that works once, within 24 hours. Whoever opens it can create an account with any email address, or with one of the other services.
+
+The list shows every invite, who sent it, when, and whether it's waiting, expired or used. **Copy link** gives you the link of a waiting invite, to send it yourself. If the email can't be sent, the invite still works, and you're told to copy the link.
+
+- **The invite is used up when the person has joined:** with an email address, once it's confirmed. Until then the same link works again, so a mistyped address costs nothing. Only the address that was typed last counts.
+- **The invite must still work when the address is confirmed.** Someone who's too late needs a new one.
+- **Inviting the same address again** ends the first invite, unless it was used. An address that already has an account can't be invited.
+- **While new accounts are Closed,** invites don't work. They work again if you change it back within their 24 hours.
+- **An expired, used or replaced link** says which of these it is. Someone who's signed in goes straight to the studio, and the invite stays unused.
+- The database doesn't hold the links, only what's needed to check them together with `BETTER_AUTH_SECRET`. Changing that secret ends every invite.
+
+`src/server/invites.ts` stores invites, and `src/server/invite-link.ts` makes and checks the links.
 
 ### Sending email
 
@@ -352,7 +367,7 @@ Everything is drawn on your own device and nothing is uploaded. It needs a brows
 
 The view has two quality levels, set under **Quality** in **Settings**:
 
-| | Ambient occlusion | Film-style colour | Floor reflections | Glow around bright windows | Distance blur, from above only | Real sky, in sunlight | Sun shadows |
+| | Ambient occlusion | Film-style colour | Reflections in floors, mirrors and dark windows | Glow around bright windows | Distance blur, from above only | Real sky, in sunlight | Sun shadows |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **High** | High | yes | yes | yes | yes | yes | softer with distance |
 | **Low** | Low | yes | no | no | no | no | equally soft everywhere |
@@ -362,6 +377,10 @@ The view has two quality levels, set under **Quality** in **Settings**:
 **Ambient occlusion** darkens corners and the places where things touch, and can be set by itself to **Off**, **Low** or **High**. Low takes fewer samples and reaches less far. On an integrated Radeon 780M at 2560 by 1440, a still frame indoors takes about 11 ms without it, 13 ms on Low and 14 ms on High. It follows the quality level until you set it, and picking a quality level puts it back. Photos always trace real light, so this doesn't change them.
 
 Tile reflects windows and walls more clearly than oak, concrete barely does, and paving not at all; `reflects` in `src/lib/materials.ts` sets how much. All floors share one extra drawing of the home per frame, however many rooms there are (`src/components/stage/reflections/room-reflection.ts`). From above, floors only reflect the walls, a little more strongly than real ones would. The sky counts as brighter in a floor than it's drawn, or windows would hardly stand out from white walls.
+
+A mirror hangs above every washbasin that stands against a wall, unless a door or window is in the way (`src/lib/plan/mirrors.ts`). It's only drawn, never saved, and you can walk as if it weren't there. While you walk, mirrors show the room, and so do windows, faintly, once it's darker outside than in. The home is drawn once more for the one wall that fills most of your view (`src/components/stage/reflections/wall-reflection.ts`). Everything else, and every mirror on Low or seen from above, shows a general picture of a room.
+
+![Before and after: a mirror at noon and at dusk, and windows at night](docs/mirrors-and-night-windows.webp)
 
 `src/lib/quality.ts` holds these rules, `src/components/quality/use-quality.ts` the level in use, and `use-ambient-occlusion.ts` beside it the one for ambient occlusion; anything that should differ between levels calls `useQuality()`. `src/components/stage/effects/Effects.tsx` sets up the effects, which draw only when the view does. `three` stays below 0.188 because `postprocessing`, which the sky's package asks for, needs it to.
 
