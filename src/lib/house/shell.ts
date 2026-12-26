@@ -1,6 +1,7 @@
 import { cornersOf, wallBox } from "../plan/box.ts";
 import type { Spot, Segment } from "../plan/geometry.ts";
 import { distance, spotBetween } from "../plan/geometry.ts";
+import { away } from "../plan/path.ts";
 import type { Slab } from "../plan/roof.ts";
 import { WALL_HEIGHT } from "../plan/walls.ts";
 import { cutOut } from "./cut.ts";
@@ -50,18 +51,23 @@ export function liningOf(level: Level): Face[] {
 }
 
 export function railsOf(level: Level, stairs: HouseStair[]): Face[] {
-  return railedEdges(level, stairs).flatMap((edge) => railAlong(edge, level.base));
+  const edges = railedEdges(level, stairs);
+  return edges.flatMap((edge) => {
+    const isJoined = edges.some(({ end }) => distance(end, edge.start) < RAIL / 2);
+    return railAlong(edge, { base: level.base, isJoined });
+  });
 }
 
 export function outlinesOf(holes: Hole[]): Spot[][] {
   return holes.map(({ corners }) => corners);
 }
 
-function railAlong({ start, end }: Segment, base: number): Face[] {
-  const length = distance(start, end);
+function railAlong({ start, end }: Segment, { base, isJoined }: { base: number; isJoined: boolean }): Face[] {
   const along = directionFrom(start, end);
-  const gaps = Math.max(1, Math.round(length / BALUSTER_GAP));
-  const handrail = { at: spotBetween(start, end, 0.5), along, width: length, depth: RAIL };
+  const from = away(start, along, isJoined ? RAIL / 2 : -RAIL / 2);
+  const to = away(end, along, RAIL / 2);
+  const handrail = { at: spotBetween(from, to, 0.5), along, width: distance(from, to), depth: RAIL };
+  const gaps = Math.max(1, Math.round(distance(start, end) / BALUSTER_GAP));
   const balusters = Array.from({ length: gaps + 1 }, (_, index) => {
     const isPost = index === 0 || index === gaps;
     const size = isPost ? RAIL : BALUSTER;
@@ -70,7 +76,10 @@ function railAlong({ start, end }: Segment, base: number): Face[] {
       { bottom: base, top: base + RAIL_HEIGHT - RAIL },
     );
   });
-  return [...blockFaces(handrail, { bottom: base + RAIL_HEIGHT - RAIL, top: base + RAIL_HEIGHT }), ...balusters.flat()];
+  return [
+    ...blockFaces(handrail, { bottom: base + RAIL_HEIGHT - RAIL, top: base + RAIL_HEIGHT }),
+    ...balusters.slice(isJoined ? 1 : 0).flat(),
+  ];
 }
 
 export function cornersOfSlab({ x, z, width, depth }: Slab): Spot[] {

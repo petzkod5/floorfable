@@ -45,8 +45,10 @@ export class LightSolver {
 
   constructor({ parts, lamps, ...shapes }: Shapes & { parts: number; lamps: PlacedLamp[] }) {
     this.tracer = new HomeTracer(shapes);
-    this.charts = chartsInRooms(shapes, this.tracer);
-    this.points = findPoints(this.charts, this.tracer);
+    const charts = chartsInRooms(shapes, this.tracer);
+    this.points = findPoints(charts, this.tracer);
+    const isMeasured = new Set(this.points.list.map(({ surface }) => surface));
+    this.charts = charts.map((chart, surface) => (isMeasured.has(surface) ? chart : null));
     this.seen = new Uint16Array(this.points.list.length * RAYS);
     this.lamps = lamps;
     this.lamplit = new Float32Array(this.points.list.length);
