@@ -5,3 +5,6 @@ export const FOAM = "#f4f6f1";
 export const HIGHLIGHT = "#ffc77a";
 export const CUT_EDGE = "#0c0d0f";
 export const PRODUCT_BLOCK = "#c8b89c";
+export const FRONT_DOOR = "#4a7a87";
+export const GARAGE_DOOR = "#8b9391";
+export const DOOR_HANDLE = "#34312d";

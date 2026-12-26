@@ -43,7 +43,7 @@ function trim(end: Spot, toward: Spot, walls: Wall[]): Spot {
   return spot;
 }
 
-function upright(start: Spot, end: Spot, { bottom, top }: Record<"bottom" | "top", number>): Edge[] {
+export function upright(start: Spot, end: Spot, { bottom, top }: Record<"bottom" | "top", number>): Edge[] {
   return [
     { start: raise(start, bottom), end: raise(end, bottom) },
     { start: raise(start, top), end: raise(end, top) },

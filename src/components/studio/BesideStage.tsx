@@ -68,6 +68,7 @@ export function BesideStage(props: BesideStageProps): ReactNode {
 function placeToPaint({ home, mode, poses }: Homes, { daylight }: ViewSettings): PaintPlace {
   return {
     level: home.house.levels[home.shown ?? -1],
+    stairs: home.house.stairs,
     walking: mode === "walk",
     poses,
     facing: daylight.sun?.facing ?? 0,

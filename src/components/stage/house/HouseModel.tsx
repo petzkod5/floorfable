@@ -112,6 +112,8 @@ function FurnishedStorey({ shared, storey }: FurnishedStoreyProps): ReactNode {
     <>
       <Storey
         level={level}
+        stairs={house.stairs}
+        pieces={pieces}
         above={above}
         surfaces={surfaces}
         relief={relief}

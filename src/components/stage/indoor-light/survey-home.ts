@@ -53,7 +53,7 @@ function placedLamps({ geometry }: Mesh, placed: Matrix4): PlacedLamp[] {
 }
 
 function placedSurface(
-  { facing, triangles, spacing, reach, isSolid }: Patch,
+  { facing, triangles, spacing, reach, isSolid, blocksLight }: Patch,
   mesh: Mesh,
   placed: Matrix4,
 ): Pick<PlacedPatch, "corners" | "surface"> {
@@ -73,6 +73,7 @@ function placedSurface(
       spacing,
       reach,
       isSolid,
+      blocksLight,
       isAlwaysLit: isCeiling(mesh) || mesh.material instanceof GroundMaterial,
     },
   };

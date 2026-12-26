@@ -51,6 +51,7 @@ describe("LightSolver", () => {
       spacing: 0.5,
       reach: Infinity,
       isSolid: true,
+      blocksLight: true,
       isAlwaysLit: facing[1] < 0,
     }));
     const surfaceOf = new Uint16Array(sheets.flatMap((_, index) => [index, index]));

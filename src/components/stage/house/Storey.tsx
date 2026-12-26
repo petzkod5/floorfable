@@ -1,10 +1,12 @@
 import { memo, useMemo } from "react";
 import type { ReactNode } from "react";
 
+import type { House } from "../../../lib/house/house.ts";
 import { isOpenBelow } from "../../../lib/house/level.ts";
 import type { Hole, Level } from "../../../lib/house/level.ts";
 import { moved } from "../../../lib/house/move-plan.ts";
 import { NOTHING_ABOVE, outlinesOf, undersideOf } from "../../../lib/house/shell.ts";
+import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
 import { withKeys } from "../../../lib/with-keys.ts";
 import { CeilingLamps } from "../CeilingLamps.tsx";
@@ -17,10 +19,13 @@ import type { FurnitureRelief } from "../relief/furniture-relief.ts";
 import type { RiseRef } from "../rise.ts";
 import type { SurfaceMaterials } from "../surface-materials.ts";
 import { Walls } from "../Walls.tsx";
+import { DoorsAndFrames } from "./DoorsAndFrames.tsx";
 import { Faces } from "./Faces.tsx";
 
 type StoreyProps = {
   level: Level;
+  stairs: House["stairs"];
+  pieces: ShownPiece[];
   above: Level | undefined;
   surfaces: SurfaceMaterials;
   relief: FurnitureRelief | null;
@@ -34,7 +39,7 @@ type StoreyProps = {
 export const Storey = memo<StoreyProps>(StoreyView);
 
 function StoreyView(props: StoreyProps): ReactNode {
-  const { level, above, surfaces, relief, rise, entry, walking, coats, editing } = props;
+  const { level, stairs, pieces, above, surfaces, relief, rise, entry, walking, coats, editing } = props;
   const { plan, placed, storey, shift, base, cover, holes: ownHoles } = level;
   const { holes: ownHolesAbove } = above ?? NOTHING_ABOVE;
   const aiming = useAiming(editing, walking);
@@ -51,6 +56,7 @@ function StoreyView(props: StoreyProps): ReactNode {
         <Floor key={key} room={room} material={surfaces.floor(room.kind)} holes={holes} />
       ))}
       <Walls plan={plan} storey={storey} material={surfaces.walls} rise={rise} coats={coats} aiming={aiming} />
+      <DoorsAndFrames level={level} stairs={stairs} pieces={pieces} rise={rise} coats={coats} aiming={aiming} />
       <Ceilings
         rooms={plan.rooms}
         storey={storey}

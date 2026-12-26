@@ -17,6 +17,7 @@ import type { RiseRef } from "../rise.ts";
 import type { SurfaceMaterials } from "../surface-materials.ts";
 import type { FurnitureState } from "../use-furniture.ts";
 import { Walls } from "../Walls.tsx";
+import { DoorsAndFrames } from "./DoorsAndFrames.tsx";
 import { FloorStairs } from "./FloorStairs.tsx";
 
 type OneFloorProps = {
@@ -47,6 +48,14 @@ function OneFloorView(props: OneFloorProps): ReactNode {
         <Floor key={key} room={room} material={surfaces.floor(room.kind)} />
       ))}
       <Walls plan={plan} storey={level.storey} material={surfaces.walls} rise={rise} coats={coats} aiming={aiming} />
+      <DoorsAndFrames
+        level={level}
+        stairs={house.stairs}
+        pieces={shownPieces}
+        rise={rise}
+        coats={coats}
+        aiming={aiming}
+      />
       <group position={[-shift.x, 0, -shift.z]}>
         <FloorStairs house={house} level={level} surfaces={surfaces} rise={rise} />
         {models && (

@@ -237,7 +237,7 @@ The list keeps your last 100 changes and empties when you open another home. The
 
 ## Painting
 
-Press **Paint** in the dock and choose a color. You can paint inside walls, ceilings, and the frames of doors, windows and passages.
+Press **Paint** in the dock and choose a color. You can paint inside walls, ceilings, the frames of doors, windows and passages, and the front door and the garage door.
 
 - **From above:** a click paints a wall, or its top edge. To see a color on the wall first, right-click the wall, choose **Paint** and point at the colors. The one you choose goes on that wall.
 - **On a walk:** you don't need the button. Hold **E**, push the mouse toward **Paint** and let go. Choose a color, and a click paints whatever you're looking at. Hold **E** again for another color. Ceilings can only be pointed at here, because they're hidden from above.
@@ -248,7 +248,7 @@ You paint the floor you're on, so in a house with several floors, switch to a fl
 
 ### Painting and turning with the keyboard
 
-Press **Paint** in the dock and choose a color. A list then opens with the walls, the ceiling and the frames of one room, each with a name such as "Wall to the kitchen" or "Door frame to the hall". Where two would have the same name, the way they lie is added, by the same compass as on a walk.
+Press **Paint** in the dock and choose a color. A list then opens with the walls, the ceiling, the frames and the outside door of one room, each with a name such as "Wall to the kitchen" or "Door frame to the hall". Where two would have the same name, the way they lie is added, by the same compass as on a walk.
 
 - **From above,** choose the room at the top of the list. This is also how you paint a ceiling from there, though you only see it on a walk.
 - **On a walk,** the list shows the room you stand in, and changes as you walk into another.
@@ -289,6 +289,7 @@ While you walk, every floor is there: take the stairs, or use the stack to go st
 - `join-stairs.ts` joins the two halves of each staircase, because a plan only shows its own side of it. If no stairs are found between two floors, you're told, and the floor stack still gets you there.
 - `roofs.ts` builds the roof over the top floor, and lower roofs over whatever sticks out below it, such as a garage or a porch. The shape, the pitch and the way the ridge runs come from the outside views. Without those it's a guess. You can change all three under **Roof** in the home menu.
 - `wells.ts` digs out window wells, outside steps and a pit as wide as its door for a basement.
+- `standing-doors.ts` opens the front door and rolls up the garage door. `open-leaf.ts` finds a place for the front door against a wall inside, clear of stairs, windows and furniture. If there's none, it isn't drawn.
 - `walk-house.ts` decides where you can stand, so you can climb stairs but never fall into a stairwell.
 
 Every floor is 2.5 m high with 30 cm between floors, whatever the drawings say. Dormers and decorative gables aren't built, and the ground is flat.
@@ -536,7 +537,7 @@ The light is even by default. Open **Settings** and switch on **Real sunlight** 
 
 The first city comes from your computer's time zone: the city of that zone, or else one on the same continent and the same side of the equator whose clock agrees with yours all year. If there's none in the list, **Settings** asks for the nearest city, and the light stays even until you pick one. **Use my location** works too. Your browser looks for up to 15 seconds, and you can stop it or pick a city meanwhile. The date can be typed, picked or pasted, from 1950 to 2050.
 
-`src/lib/sun.ts` works out the sun's position, and `src/lib/plan/roof.ts` adds an unseen roof so the sun only gets in through windows and open doors. Every door stands open, including the garage's. Direct sun is accurate. From above, and on Low, light bouncing around a room is only approximated, so rooms without windows look brighter than they would be. From outside and while you walk, the real roof casts the shadows, overhangs included. Neighbouring buildings and trees aren't included. All of this runs in the browser and costs nothing.
+`src/lib/sun.ts` works out the sun's position, and `src/lib/plan/roof.ts` adds an unseen roof so the sun only gets in through windows and open doors. Every door stands open, including the garage's. Only the front door and the garage door are drawn. Between rooms you see the frame, and you walk past the front door as if it weren't there. Direct sun is accurate. From above, and on Low, light bouncing around a room is only approximated, so rooms without windows look brighter than they would be. From outside and while you walk, the real roof casts the shadows, overhangs included. Neighbouring buildings and trees aren't included. All of this runs in the browser and costs nothing.
 
 While you walk, and through the windows, you see a sky worked out from how air scatters sunlight at that hour, with the sun where the shadows say it is. The light in the home takes its colours from it. From above, the background stays graphite. Clouds, weather and stars aren't included, and night is a plain dark blue, bright enough indoors to find your way around.
 

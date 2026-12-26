@@ -24,6 +24,7 @@ export class HomeTracer {
 
   constructor({ corners, surfaceOf, surfaces }: Shapes) {
     const shape = new BufferGeometry().setAttribute("position", new BufferAttribute(corners, 3));
+    shape.setIndex(cornersInTheWay(surfaceOf, surfaces));
     this.tree = new MeshBVH(shape, { targetLeafSize: 4 });
     this.triangles = shape.index?.array ?? [];
     this.surfaceOf = surfaceOf;
@@ -50,6 +51,12 @@ export class HomeTracer {
     this.ray.direction.set(...toward);
     return this.tree.raycastFirst(this.ray, DoubleSide, CLOSEST, distance);
   }
+}
+
+function cornersInTheWay(surfaceOf: Uint16Array, surfaces: Surface[]): number[] {
+  return [...surfaceOf.entries()]
+    .filter(([, surface]) => itemAt(surfaces, surface).blocksLight)
+    .flatMap(([triangle]) => [triangle * 3, triangle * 3 + 1, triangle * 3 + 2]);
 }
 
 export function skyPart([x, y, z]: Triple): number {

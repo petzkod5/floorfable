@@ -7,6 +7,7 @@ export const surfaceSchema = z.object({
   spacing: z.number().positive(),
   reach: z.union([z.number(), z.literal(Infinity)]),
   isSolid: z.boolean(),
+  blocksLight: z.boolean(),
   isAlwaysLit: z.boolean(),
 });
 

@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { doorsToPaint } from "../../../lib/house/doors-to-paint.ts";
+import type { House } from "../../../lib/house/house.ts";
 import { largestRoom } from "../../../lib/house/level.ts";
 import type { Level } from "../../../lib/house/level.ts";
 import { paintableRooms } from "../../../lib/plan/paint/paintable-rooms.ts";
@@ -17,7 +19,13 @@ import { useEscape } from "./use-escape.ts";
 
 const OPENS_LIST = ".paint-in-hand .opens-list";
 
-export type PaintPlace = { level: Level | undefined; walking: boolean; poses: PoseStore; facing: number };
+export type PaintPlace = {
+  level: Level | undefined;
+  stairs: House["stairs"];
+  walking: boolean;
+  poses: PoseStore;
+  facing: number;
+};
 type SurfacePanelProps = { place: PaintPlace; coloring: Coloring };
 type Pick = { storey: number; room: number | null };
 type OpenPanelProps = {
@@ -38,12 +46,15 @@ export function SurfacePanel({ place, coloring: { decorating, say } }: SurfacePa
 }
 
 function OpenPanel({ place, inUse, pick, onPick }: OpenPanelProps): ReactNode {
-  const { level, walking, poses, facing } = place;
+  const { level, stairs, walking, poses, facing } = place;
   const box = useRef<HTMLDivElement>(null);
   useEscape(() => inUse.onChoice(null));
   useBorrowedFocus(box, true);
   useFocusHeir(box, OPENS_LIST);
-  const rooms = useMemo(() => (level ? paintableRooms(level.plan, level.storey, facing) : []), [level, facing]);
+  const rooms = useMemo(
+    () => (level ? paintableRooms(level.plan, level.storey, facing, doorsToPaint(level, stairs)) : []),
+    [level, stairs, facing],
+  );
   const here = usePose(poses, ({ room }) => room);
   const room = walking ? findRoom(rooms, here) : (pickedRoom(rooms, level, pick) ?? rooms[0]);
   return (

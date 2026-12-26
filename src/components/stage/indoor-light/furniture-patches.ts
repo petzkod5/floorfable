@@ -6,7 +6,7 @@ import type { Triple } from "./chart.ts";
 import { cornersOf, facingOf, patchOver } from "./patches.ts";
 import type { Patch } from "./patches.ts";
 
-type PieceInShape = { angle: number; corners: number };
+export type PieceInShape = { angle: number; corners: number; blocksLight?: boolean };
 
 const BETWEEN_POINTS = 0.6;
 const BETWEEN_LAYERS = 0.1;
@@ -22,7 +22,7 @@ const SIDES: Triple[] = [
 
 export function furniturePatches(shape: BufferGeometry, pieces: PieceInShape[]): Patch[] {
   let start = 0;
-  return pieces.flatMap(({ angle, corners }) => {
+  return pieces.flatMap(({ angle, corners, blocksLight = true }) => {
     const first = start;
     start += corners / 3;
     const triangles = Array.from({ length: corners / 3 }, (_, index) => first + index).filter(
@@ -35,6 +35,7 @@ export function furniturePatches(shape: BufferGeometry, pieces: PieceInShape[]):
         ...patchOver(facing, layer),
         spacing: BETWEEN_POINTS,
         isSolid: false,
+        blocksLight,
       }));
     });
   });

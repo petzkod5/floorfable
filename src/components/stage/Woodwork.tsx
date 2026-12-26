@@ -9,29 +9,27 @@ import type { Aiming } from "./edit/use-aiming.ts";
 import { MeasuredMaterial } from "./indoor-light/measured-material.ts";
 import type { RiseRef } from "./rise.ts";
 import { drawRisen } from "./rising-walls.ts";
-import { framedWindows, frameAt, frameWindows, paintFrames } from "./window-frame-geometry.ts";
-import type { FramedWindow } from "./window-frame-geometry.ts";
+import { joinWoodwork, paintWoodwork, woodworkAt } from "./woodwork-geometry.ts";
+import type { WoodenPart } from "./woodwork-geometry.ts";
 
-type WindowFramesProps = { walls: Wall[]; storey: number; rise: RiseRef; coats: Coat[]; aiming: Aiming };
-type FramesProps = Omit<WindowFramesProps, "storey"> & { windows: FramedWindow[] };
+type WoodworkProps = { walls: Wall[]; parts: WoodenPart[]; rise: RiseRef; coats: Coat[]; aiming: Aiming };
 
 const SATIN = 0.45;
 
-export function WindowFrames({ walls, storey, rise, coats, aiming }: WindowFramesProps): ReactNode {
-  const windows = useMemo(() => framedWindows(walls, storey), [walls, storey]);
-  return windows.length > 0 && <Frames walls={walls} windows={windows} rise={rise} coats={coats} aiming={aiming} />;
+export function Woodwork({ walls, parts, rise, coats, aiming }: WoodworkProps): ReactNode {
+  return parts.length > 0 && <JoinedWoodwork walls={walls} parts={parts} rise={rise} coats={coats} aiming={aiming} />;
 }
 
-function Frames({ walls, windows, rise, coats, aiming }: FramesProps): ReactNode {
-  const { shape, draw } = useMemo(() => frameWindows(walls, windows), [walls, windows]);
+function JoinedWoodwork({ walls, parts, rise, coats, aiming }: WoodworkProps): ReactNode {
+  const { shape, draw } = useMemo(() => joinWoodwork(walls, parts), [walls, parts]);
   const material = useMemo(() => createPaintedWood(), []);
   const { preview, pointAt } = aiming;
   useEffect(() => () => shape.dispose(), [shape]);
   useEffect(() => () => material.dispose(), [material]);
   useLayoutEffect(() => {
-    paintFrames(shape, windows, coats, preview);
+    paintWoodwork(shape, parts, coats, preview);
     invalidate();
-  }, [shape, windows, coats, preview]);
+  }, [shape, parts, coats, preview]);
   useFrame(() => draw(rise.current.seconds));
   return (
     <>
@@ -40,7 +38,7 @@ function Frames({ walls, windows, rise, coats, aiming }: FramesProps): ReactNode
         <Touchable
           geometry={shape}
           pointAt={pointAt}
-          find={({ faceIndex }) => (typeof faceIndex === "number" ? frameAt(windows, faceIndex) : null)}
+          find={({ faceIndex }) => (typeof faceIndex === "number" ? woodworkAt(parts, faceIndex) : null)}
         />
       )}
     </>
