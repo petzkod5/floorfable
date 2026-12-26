@@ -390,6 +390,7 @@
 
 @media (max-width: 620px) and (min-aspect-ratio: 3/4) {
   .stage {
+    --window-width: 50vw;
     --window-right: 64px;
   }
 
