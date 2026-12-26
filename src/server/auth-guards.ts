@@ -2,7 +2,8 @@ import type { AuthContext } from "better-auth";
 import { APIError, createAuthMiddleware, formCsrfMiddleware, isAPIError } from "better-auth/api";
 import { z } from "zod";
 
-import { BLOCKED, EMAIL_UNAVAILABLE, LOCKED_OUT, MAX_PASSWORD, MIN_PASSWORD, PAUSED } from "../lib/auth-messages.ts";
+import { BLOCKED, EMAIL_UNAVAILABLE, LOCKED_OUT, MAX_PASSWORD, PAUSED } from "../lib/auth-messages.ts";
+import { refuseUnexpected } from "./auth-bodies.ts";
 import { authRefusal } from "./auth-refusal.ts";
 import { takeTurnAfterChanges } from "./db.ts";
 import { canSendEmail } from "./email.ts";
@@ -44,11 +45,6 @@ type PasswordCall = {
   setCookie: (name: string, value: string, options: ReturnType<typeof knownBrowser>["options"]) => unknown;
 };
 
-const newAccountSchema = z.object({
-  email: z.email("INVALID_EMAIL"),
-  password: z.string("INVALID_PASSWORD").min(MIN_PASSWORD, "PASSWORD_TOO_SHORT").max(MAX_PASSWORD, "PASSWORD_TOO_LONG"),
-});
-
 export const beforeAuth = createAuthMiddleware(async (call) => {
   const { path } = call;
   if (!IN_USE.has(path)) {
@@ -57,8 +53,9 @@ export const beforeAuth = createAuthMiddleware(async (call) => {
   if (NEEDS_EMAIL.has(path) && !canSendEmail()) {
     throw authRefusal("SERVICE_UNAVAILABLE", EMAIL_UNAVAILABLE);
   }
+  refuseUnexpected(path, call.body);
   if (path === SIGN_UP) {
-    await admitToSignUp(call.body, call.headers);
+    await admitToSignUp(call.headers);
   }
   if (path === FORGOT_PASSWORD) {
     await prepareToChoosePassword(call.body, call.headers);
@@ -91,9 +88,8 @@ async function settlePassword({ path, body, context, setCookie }: PasswordCall):
   }
 }
 
-async function admitToSignUp(body: unknown, headers: Headers | undefined): Promise<void> {
+async function admitToSignUp(headers: Headers | undefined): Promise<void> {
   await refuseStrangers(headers);
-  refuseUnusable(body);
   await takeTurnAfterChanges(async () => refuseStrangers(headers));
 }
 
@@ -109,13 +105,6 @@ async function settleTry({ email, password }: PasswordTry, { newSession, returne
   }
   if (newSession || ONLY_AFTER_RIGHT_PASSWORD.has(codeOf(returned))) {
     await forgetPasswordTries(email);
-  }
-}
-
-function refuseUnusable(body: unknown): void {
-  const problem = newAccountSchema.safeParse(body).error?.issues[0];
-  if (problem) {
-    throw authRefusal("BAD_REQUEST", problem.message);
   }
 }
 
