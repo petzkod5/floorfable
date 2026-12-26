@@ -90,6 +90,11 @@
   color: var(--accent);
 }
 
+.tool.with-words[aria-expanded] .tool-words {
+  min-width: 5em;
+  text-align: center;
+}
+
 .tip {
   position: absolute;
   display: flex;
