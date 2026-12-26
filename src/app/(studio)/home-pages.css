@@ -15,6 +15,11 @@
   color: var(--ink-soft);
 }
 
+.floors-warning {
+  margin-top: 8px;
+  font-weight: 500;
+}
+
 .floors {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));

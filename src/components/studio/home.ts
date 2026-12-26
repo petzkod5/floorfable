@@ -155,6 +155,14 @@ export function hasRoomForFloor(home: Home, building: Building, storey: number):
   return floors.length < MAX_FLOORS || floors.some((floor) => floor.storey === storey);
 }
 
+export function floorsToAdd(building: Building, home: Home): FloorChoice[] {
+  const chosen = home.id === building.id ? home.floors : [];
+  return storeysToRead(building, home).filter(
+    ({ picture, storey }) =>
+      hasRoomForFloor(home, building, storey) && !chosen.some((floor) => isDrawnIn(floor, picture)),
+  );
+}
+
 export function storeysToRead(building: Building, home: Home): FloorChoice[] {
   const chosen = home.id === building.id ? home.floors : [];
   const choices = new Map<number, FloorChoice>();
