@@ -31,6 +31,12 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **A failed reading answers 500 or 503, never 502 or 504.** Cloudflare may put a page of its own in place of those two, and our words would be lost.
 - **Prices** in `src/server/claude-cost.ts` are dollars per million tokens, from the [pricing page](https://platform.claude.com/docs/en/about-claude/pricing).
 
+## Reading requests
+
+- **A body is counted while it arrives** (`src/server/capped-body.ts`), because `content-length` may be missing. That header is only believed when it already says too much. Next.js hands a route its body unread and sets no limit. Its own limits are for Server Actions and Proxy, which this app doesn't use. With a Proxy, it would keep up to 10 MB of every body in memory and cut off the rest without an error.
+- **A refusal is sent at once, and part of the rest is then thrown away before the connection closes.** Someone who is still sending may otherwise lose the answer: closing at once cost a client written in Go, as `cloudflared` is, 4 to 9 answers in 100. Browsers often read the answer only after they have sent everything. Only stopping to read would leave the connection hanging for five minutes. It ends after 100 MB, which is also the most that Cloudflare's smaller plans let through, or after 30 seconds.
+- **Signing in gets 8 KB.** The most that the lengths in `src/server/auth-bodies.ts` allow is about 6 KB, in an alphabet that takes three bytes a letter. Apple's way back, with a token and a name, is about 1.6 KB, or 4.3 KB for a very long name in such an alphabet. Raise this limit with those lengths.
+
 ## Accounts
 
 - **`auth()` is made on first use,** because `next build` loads the routes, and importing one shouldn't create a database or need the production settings.
