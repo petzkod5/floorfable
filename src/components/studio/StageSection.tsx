@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { HomeGuard } from "../crash/home-guard.ts";
 import { usePointingMark } from "../use-pointing-mark.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
 import { HomeStage } from "./HomeStage.tsx";
@@ -13,14 +14,21 @@ export function StageSection({ homes, panel, units, changeUnits, daylight }: Sta
   const [isFurnished, setIsFurnished] = useState(true);
   usePointingMark();
   const { home } = homes;
+
+  function startAfresh(): void {
+    panel.close();
+    homes.changeMode("model");
+  }
+
   return (
     <section className="stage" aria-label={`3D model of ${home.title}`}>
-      <HomeStage
-        key={home.id}
-        homes={homes}
-        panel={panel}
-        settings={{ units, changeUnits, daylight, isFurnished, changeFurnished: setIsFurnished }}
-      />
+      <HomeGuard key={home.id} onTryAgain={startAfresh}>
+        <HomeStage
+          homes={homes}
+          panel={panel}
+          settings={{ units, changeUnits, daylight, isFurnished, changeFurnished: setIsFurnished }}
+        />
+      </HomeGuard>
     </section>
   );
 }
