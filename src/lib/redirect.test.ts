@@ -16,6 +16,7 @@ describe("safeNext", () => {
     ["a backslash trick", `/${String.fromCodePoint(92)}evil.example`],
     ["a control character", "/ok\r\nSet-Cookie: x=y"],
     ["the login page", "/login?next=/"],
+    ["an address that's too long to sign in with", `/${"x".repeat(1000)}`],
   ])("sends %s to the studio", (_, value) => {
     expect(safeNext(value)).toBe("/");
   });

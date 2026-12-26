@@ -3,8 +3,7 @@ import type { AuthContext, BetterAuthOptions } from "better-auth";
 import { APIError } from "better-auth/api";
 import { z } from "zod";
 
-import { MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
-import { hasText } from "../lib/has-text.ts";
+import { MAX_NAME, MAX_PICTURE_ADDRESS } from "./auth-bodies.ts";
 import { authRefusal } from "./auth-refusal.ts";
 import { db } from "./db.ts";
 import { findOpenedInvite } from "./invite-link.ts";
@@ -14,10 +13,10 @@ import type { Confirmation } from "./joining.ts";
 
 type UserHooks = NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["user"]>;
 type BeforeCreatingUser = NonNullable<NonNullable<UserHooks["create"]>["before"]>;
-type Reset = { body: unknown; query: unknown; context: Pick<AuthContext, "internalAdapter"> };
+type NewUser = Parameters<BeforeCreatingUser>[0];
+type Reset = { body: unknown; context: Pick<AuthContext, "internalAdapter"> };
 
 const emailSchema = z.object({ email: z.string() });
-const passwordSchema = z.object({ newPassword: z.string().min(MIN_PASSWORD).max(MAX_PASSWORD) });
 const tokenSchema = z.object({ token: z.string() });
 
 export async function refuseStrangers(headers: Headers | undefined): Promise<void> {
@@ -25,7 +24,8 @@ export async function refuseStrangers(headers: Headers | undefined): Promise<voi
   refuseUnless(answer);
 }
 
-export const admitNewUser: BeforeCreatingUser = async ({ email, emailVerified: isConfirmed }, call) => {
+export const admitNewUser: BeforeCreatingUser = async (user, call) => {
+  const { email, emailVerified: isConfirmed } = user;
   const id = generateId();
   const invite = await findOpenedInvite(new Headers(call?.headers));
   const database = await db();
@@ -37,7 +37,7 @@ export const admitNewUser: BeforeCreatingUser = async ({ email, emailVerified: i
   } else if (invite) {
     saveInvite(database, invite.id, { id, isNew: true });
   }
-  return { data: { id } };
+  return { data: { id, ...shortProfile(user) } };
 };
 
 export async function prepareToChoosePassword(body: unknown, headers: Headers | undefined): Promise<void> {
@@ -52,16 +52,17 @@ export async function prepareToChoosePassword(body: unknown, headers: Headers | 
   }
 }
 
-export async function confirmThroughPassword({ body, query, context }: Reset): Promise<void> {
-  const token = [body, query].map((part) => tokenSchema.safeParse(part).data?.token).find((part) => hasText(part));
-  if (token === undefined || !passwordSchema.safeParse(body).success) {
-    return;
-  }
-  const { internalAdapter } = context;
+export async function confirmThroughPassword({ body, context: { internalAdapter } }: Reset): Promise<void> {
+  const { token } = tokenSchema.parse(body);
   const link = await internalAdapter.findVerificationValue(`reset-password:${token}`);
   if (link && link.expiresAt > new Date()) {
     refuseUnless(await confirmAccount(link.value, "nothing"));
   }
+}
+
+function shortProfile({ name, image }: NewUser): Pick<NewUser, "name" | "image"> {
+  const hasShortPicture = (image ?? "").length <= MAX_PICTURE_ADDRESS;
+  return { name: name.slice(0, MAX_NAME), image: hasShortPicture ? image : null };
 }
 
 function refuseUnless(answer: Confirmation): void {
