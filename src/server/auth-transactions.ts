@@ -7,6 +7,7 @@ import { refuseBusy } from "./auth-refusal.ts";
 import { poolFor, repeatIfUndone, shareTransaction } from "./current-database.ts";
 import { openDatabase } from "./database.ts";
 import type { Database } from "./database.ts";
+import { giveUpAfter } from "./give-up-after.ts";
 import { shareAccess } from "./locks.ts";
 import { hashAhead, rememberHashes } from "./password-turns.ts";
 import type { NewPassword } from "./password-turns.ts";
@@ -70,12 +71,12 @@ function shareTransactionsOf(database: Database): Database {
 
 async function transactForAuth<Result>(begin: Begin, work: Work<Result>): Promise<Result> {
   const { firstStep, line } = takeOpening();
-  const workInTime: Work<Result> = async (transaction) =>
-    giveUpInTime(async () => {
-      await firstStep();
-      return work(transaction);
-    });
-  const share: Work<Result> = async (transaction) => shareTransaction(transaction, async () => workInTime(transaction));
+  const begun: Work<Result> = async (transaction) => {
+    await firstStep();
+    return work(transaction);
+  };
+  const share: Work<Result> = async (transaction) =>
+    shareTransaction(transaction, async () => giveUpAfter(LONGEST_TRANSACTION_MS, begun(transaction), refuseBusy));
   const run = async (): Promise<Result> => repeatIfUndone(async () => begin(share));
   const result = line ? await takeTurn(line.name, run, line.atOnce) : await run();
   if (result === BUSY) {
@@ -91,16 +92,4 @@ function takeOpening(): Opening {
     request.opening = USUAL;
   }
   return opening;
-}
-
-async function giveUpInTime<Result>(work: () => Promise<Result>): Promise<Result> {
-  const { promise: tooLate, reject } = Promise.withResolvers<never>();
-  const timer = setTimeout(() => {
-    reject(refuseBusy());
-  }, LONGEST_TRANSACTION_MS);
-  try {
-    return await Promise.race([work(), tooLate]);
-  } finally {
-    clearTimeout(timer);
-  }
 }
