@@ -5,7 +5,7 @@ import { auth, currentUser } from "../../../../server/auth.ts";
 import { currentDatabase } from "../../../../server/current-database.ts";
 import type { sendEmail } from "../../../../server/email.ts";
 import { knownBrowser } from "../../../../server/known-browser.ts";
-import { callAuth, cookieFrom, newUser, setConfirmed, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import { callAuth, cookieFrom, newUser, setUnconfirmed, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { fakePocketId } from "../../../../test/fake-pocket-id.ts";
 import { follow, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 import { idOf } from "../../../../test/people.ts";
@@ -138,7 +138,7 @@ describe("signing in with Pocket ID", () => {
     const email = `${way}@example.com`;
     pocketId.profile = { sub: way, email, email_verified: true, name: "Stranger" };
     const stranger = await signInWithPocketId();
-    await setConfirmed(email, false);
+    await setUnconfirmed(email);
     const unconfirmed = await userWith(stranger.cookie);
     await prove[way](email);
     const after = await userWith(stranger.cookie);

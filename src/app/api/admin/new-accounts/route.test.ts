@@ -6,7 +6,7 @@ import type { adminRoute } from "../../../../server/admin.ts";
 import { currentDatabase } from "../../../../server/current-database.ts";
 import { hashPassword } from "../../../../server/passwords.ts";
 import { readSettings } from "../../../../server/settings.ts";
-import { callAuth, countJoining, newUser, setConfirmed, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import { callAuth, countJoining, newUser, setUnconfirmed, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { slowBody } from "../../../../test/slow-body.ts";
 import { PUT as change } from "./route.ts";
 
@@ -42,7 +42,7 @@ describe("changing who can create an account", () => {
     const boss = await newUser("boss@example.com");
     const resident = await newUser("resident@example.com");
     const unconfirmed = await newUser("unconfirmed@example.com");
-    await setConfirmed("unconfirmed@example.com", false);
+    await setUnconfirmed("unconfirmed@example.com");
     const strangers = [
       { cookie: "" },
       { cookie: resident.cookie },

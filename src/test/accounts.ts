@@ -23,6 +23,7 @@ export function tempAccounts(): void {
   });
 
   afterAll(async () => {
+    await finishBackground();
     await closeDatabases();
     vi.unstubAllEnvs();
   });
@@ -64,14 +65,18 @@ export async function askForPassword(email: string): Promise<Response> {
 
 export async function newUser(email: string): Promise<{ cookie: string }> {
   await signUp({ email });
-  await setConfirmed(email, true);
+  await currentDatabase()
+    .updateTable("users")
+    .set({ emailVerified: true, last_seen_at: new Date() })
+    .where("email", "=", email.toLowerCase())
+    .execute();
   return { cookie: cookieFrom(await signIn({ email })) };
 }
 
-export async function setConfirmed(email: string, isConfirmed: boolean): Promise<void> {
+export async function setUnconfirmed(email: string): Promise<void> {
   await currentDatabase()
     .updateTable("users")
-    .set({ emailVerified: isConfirmed })
+    .set({ emailVerified: false })
     .where("email", "=", email.toLowerCase())
     .execute();
 }

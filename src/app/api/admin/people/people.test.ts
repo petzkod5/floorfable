@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { currentDatabase } from "../../../../server/current-database.ts";
 import { sendEmail } from "../../../../server/email.ts";
-import { callAuth, cookieFrom, newUser, setConfirmed, signIn, tempAccounts } from "../../../../test/accounts.ts";
+import { callAuth, cookieFrom, newUser, setUnconfirmed, signIn, tempAccounts } from "../../../../test/accounts.ts";
 import { tracesOf } from "../../../../test/database.ts";
 import { post, save, titles } from "../../../../test/fables.ts";
 import { offerApple, signInWithApple } from "../../../../test/fake-apple.ts";
@@ -132,7 +132,7 @@ describe("managing people", () => {
         newUser(email),
       ),
     );
-    await setConfirmed("unconfirmed@example.com", false);
+    await setUnconfirmed("unconfirmed@example.com");
     const everyone = currentDatabase()
       .selectFrom("users")
       .select(["email", "is_admin", "is_blocked", "is_exception"])
