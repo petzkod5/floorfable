@@ -1,4 +1,20 @@
-type Turns = <Result>(work: () => Promise<Result>) => Promise<Result>;
+type Work<Result> = () => Promise<Result>;
+type Turns = <Result>(work: Work<Result>) => Promise<Result>;
+
+const lastOf = new Map<string, Promise<unknown>>();
+
+export async function takeTurnOf<Result>(person: string, work: Work<Result>): Promise<Result> {
+  const before = lastOf.get(person);
+  const turn = workAfter(before, work);
+  lastOf.set(person, turn);
+  try {
+    return await turn;
+  } finally {
+    if (lastOf.get(person) === turn) {
+      lastOf.delete(person);
+    }
+  }
+}
 
 export function limitTurns(atOnce: number, longestTurnMs: number): Turns {
   const waiting: ((turn: null) => void)[] = [];
@@ -36,4 +52,9 @@ export function limitTurns(atOnce: number, longestTurnMs: number): Turns {
       endTurn(null);
     }
   };
+}
+
+async function workAfter<Result>(before: Promise<unknown> | undefined, work: Work<Result>): Promise<Result> {
+  await Promise.allSettled([before]);
+  return work();
 }

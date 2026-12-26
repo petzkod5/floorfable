@@ -1,9 +1,11 @@
 import { answerSignIn, roleOf } from "../lib/access-rules.ts";
 import type { Account, Person, SignInRefusal } from "../lib/access-rules.ts";
+import { hasNull } from "../lib/has-null.ts";
 import type { User } from "../lib/user.ts";
 import { currentDatabase, transact } from "./current-database.ts";
 import { readSettings } from "./settings.ts";
 import { findSuperAdmins } from "./super-admins.ts";
+import { takeTurnOf } from "./turns.ts";
 
 export type SignedInUser = User & { sessionId: string };
 
@@ -16,6 +18,9 @@ const PERSON_COLUMNS = [
 ] as const;
 
 export async function findPerson(userId: string): Promise<Person | null> {
+  if (hasNull(userId)) {
+    return null;
+  }
   const person = await currentDatabase()
     .selectFrom("users")
     .select(PERSON_COLUMNS)
@@ -87,7 +92,9 @@ export async function writeWhileSignedIn<Result>(
   user: SignedInUser,
   write: () => Promise<Result>,
 ): Promise<Result | "signed-out"> {
-  return transact(async () => ((await findStillSignedIn(user)) ? write() : "signed-out"));
+  return takeTurnOf(user.id, async () =>
+    transact(async () => ((await findStillSignedIn(user)) ? write() : "signed-out")),
+  );
 }
 
 async function findAccount(id: string): Promise<Account | null> {
