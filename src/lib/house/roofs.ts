@@ -2,7 +2,9 @@ import { cornersOf, wallBox } from "../plan/box.ts";
 import { boundsOf, isInside } from "../plan/geometry.ts";
 import type { Bounds, Spot } from "../plan/geometry.ts";
 import { isUnderRoof } from "../plan/roof.ts";
-import { cutFaces } from "./cut-faces.ts";
+import type { Slab } from "../plan/roof.ts";
+import { WALL_HEIGHT } from "../plan/walls.ts";
+import { cutBelow, cutFaces } from "./cut-faces.ts";
 import { triangulate } from "./cut.ts";
 import { isCoveredOutside, STOREY_HEIGHT } from "./level.ts";
 import type { Level } from "./level.ts";
@@ -23,6 +25,7 @@ const NARROWEST = 0.4;
 const MOST_AREAS = 12;
 const TO_OUTER_FACE = 0.1;
 const INTO_WALL = 0.02;
+const TO_SPARE = 0.01;
 const DEEPEST_LEAN_TO = 4.5;
 const HIGHEST_LEAN_TO = 1;
 const LOW_PITCH = 4;
@@ -43,10 +46,23 @@ export function findRoofs(levels: Level[], roofPlan: RoofPlan | null): RoofFaces
     const above = next ? maskWithin(extent, (spot) => isBuiltOver(spot, next)) : null;
     const region = maskWithin(extent, (spot) => isRoofedOver(spot, level) && !(next && isBuiltOver(spot, next)));
     const site = { region, above, eave: level.base + STOREY_HEIGHT, plan };
-    const roof = mergeRoofs(coverRegion(site));
+    const roof = keepAboveCeilings(mergeRoofs(coverRegion(site)), level);
     return [next ? cutAtHouse(roof, next) : roof, porchFaces(level)];
   });
   return mergeRoofs(pieces);
+}
+
+function keepAboveCeilings({ shingles, trim, walls }: RoofFaces, { base, cover, placed }: Level): RoofFaces {
+  const height = base + WALL_HEIGHT + TO_SPARE;
+  const ceilings = [
+    ...cover.map((slab) => cornersOfSlab(widened(slab))),
+    ...placed.rooms.filter((room) => isCoveredOutside(room)).flatMap(({ corners }) => triangulate(corners)),
+  ];
+  return { shingles: cutBelow(shingles, height, ceilings), trim: cutBelow(trim, height, ceilings), walls };
+}
+
+function widened({ x, z, width, depth }: Slab): Slab {
+  return { x: x - TO_SPARE, z: z - TO_SPARE, width: width + TO_SPARE * 2, depth: depth + TO_SPARE * 2 };
 }
 
 function cutAtHouse({ shingles, trim, walls }: RoofFaces, { cover, placed }: Level): RoofFaces {

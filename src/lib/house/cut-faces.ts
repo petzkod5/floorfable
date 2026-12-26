@@ -7,6 +7,7 @@ import { wound } from "./cut.ts";
 import type { Face } from "./faces.ts";
 
 type Halves = { inside: Face; outside: Face };
+type Measure = (point: Point) => number;
 
 const TOO_THIN = 1e-4;
 
@@ -18,6 +19,14 @@ export function cutFaces(faces: Face[], convexHoles: Spot[][]): Face[] {
   return left;
 }
 
+export function cutBelow(faces: Face[], height: number, convexHoles: Spot[][]): Face[] {
+  return faces.flatMap((face) => {
+    const { inside: above, outside: below } = split(face, ({ y }) => y - height);
+    const left = cutFaces([below], convexHoles);
+    return left[0] === below ? [face] : [above, ...left].filter((piece) => !isTooThin(piece));
+  });
+}
+
 function cutFace(face: Face, hole: Spot[]): Face[] {
   if (!mayTouch(face, hole)) {
     return [face];
@@ -25,7 +34,7 @@ function cutFace(face: Face, hole: Spot[]): Face[] {
   const kept: Face[] = [];
   let left = face;
   for (const edge of edgesOf(wound(hole))) {
-    const { inside, outside } = splitAlong(left, edge);
+    const { inside, outside } = split(left, (point) => sideOf(point, edge));
     if (isTooThin(inside)) {
       return [face];
     }
@@ -37,12 +46,12 @@ function cutFace(face: Face, hole: Spot[]): Face[] {
   return kept;
 }
 
-function splitAlong(face: Face, edge: Segment): Halves {
+function split(face: Face, measure: Measure): Halves {
   const halves: Halves = { inside: [], outside: [] };
   for (const [index, point] of face.entries()) {
     const next = itemAt(face, (index + 1) % face.length);
-    const side = sideOf(point, edge);
-    const nextSide = sideOf(next, edge);
+    const side = measure(point);
+    const nextSide = measure(next);
     if (side >= 0) {
       halves.inside.push(point);
     }
