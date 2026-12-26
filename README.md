@@ -418,6 +418,23 @@ Set `ADMIN_EMAILS` to your own address, or nobody can open **Admin** or join. Se
 
 A limit on how many plans each person can have read is still missing.
 
+### Shared links, search engines and missing pages
+
+A link to any page shows the same title, sentence and picture in a chat, whoever sends it. Links from emails do too, so an invite or a password link gives nothing away there. The address of the picture starts with `BETTER_AUTH_URL`.
+
+While Floorfable is only for people who are invited, search engines are asked to list none of it (`NOT_IN_SEARCH_ENGINES` in `next.config.ts`). An address that doesn't exist shows **Page not found** with a link to the start. `src/components/PlainPage.tsx` is the look of such a page.
+
+The picture is a photo of the sample house, taken in the app. To make it again:
+
+1. Open the sample in a window of 1800 by 630 pixels, for example with the browser's device toolbar at a pixel ratio of 1. Set **Graphics** to **High**.
+2. Press Page Up once, to go upstairs.
+3. In **Settings**, switch on **Real sunlight**. Set it to New York, June 21, 2026, 6:00 PM, with the top of the plan facing north.
+4. Zoom in two steps with the mouse wheel over the middle of the home.
+5. Press P, wait until the photo is done, and download it.
+6. Run `node scripts/make-link-pictures.ts floorfable-photo.png` with the name of your file.
+
+Without a photo, the script only makes the icons for phones' home screens. The logo and the name are in `scripts/shared-link`.
+
 ## Materials
 
 `src/lib/materials.ts` picks a floor for each kind of room: tile in kitchens, bathrooms and laundries, concrete in garages, paving outdoors, and oak-look boards everywhere else. Walls and ceilings are light plaster. Everything is true to scale, so a board is the same width in every room.
