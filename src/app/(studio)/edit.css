@@ -16,7 +16,7 @@
   box-shadow: var(--lift);
   font-size: 14px;
   transform-origin: 0 0;
-  animation: appear 0.14s ease-out;
+  animation: grow-in 0.14s ease-out;
   pointer-events: auto;
 }
 
@@ -37,7 +37,7 @@
   font-weight: 600;
 }
 
-@keyframes appear {
+@keyframes grow-in {
   from {
     scale: 0.94;
     opacity: 0;
@@ -131,7 +131,7 @@
     0 24px 64px rgb(10 11 13 / 0.45);
   color: var(--ink);
   backdrop-filter: blur(14px);
-  animation: appear 0.16s ease-out;
+  animation: grow-in 0.16s ease-out;
 }
 
 .wheel-ticks {
