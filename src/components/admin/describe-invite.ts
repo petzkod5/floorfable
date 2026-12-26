@@ -14,11 +14,11 @@ export function asOf(now: number, invites: Invite[]): Invite[] {
   );
 }
 
-export function describeState({ state, expiresAt, hasFailedEmail }: Invite, now: number): string {
+export function describeState({ state, expiresAt, hasFailedEmail, usedBy }: Invite, now: number): string {
   const words: Record<InviteState, string> = {
     waiting: `Waiting, ${describeLength(expiresAt - now)} left`,
     expired: `Expired ${describeAgo(expiresAt, now)}`,
-    used: "Used",
+    used: usedBy === null ? "Used" : `Used by ${usedBy}`,
     replaced: "Replaced",
     cancelled: "Cancelled",
   };

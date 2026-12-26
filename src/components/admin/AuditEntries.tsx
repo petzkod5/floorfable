@@ -16,7 +16,7 @@ export function AuditEntries({ group }: { group: AuditGroup | null }): ReactNode
         <table className="desk-table audit-table">
           <thead>
             <tr>
-              <th scope="col">Admin</th>
+              <th scope="col">Who</th>
               <th scope="col">What they did</th>
               <th scope="col">When</th>
             </tr>

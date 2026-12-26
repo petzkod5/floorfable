@@ -14,6 +14,7 @@ const listedPersonSchema = z.object({
   lastSeenAt: z.number().nullable(),
   signsInWith: z.array(z.string()),
   invitedBy: z.string().nullable(),
+  invitedAs: z.string().nullable(),
 });
 
 export const peopleReplySchema = z.object({ people: z.array(listedPersonSchema) });

@@ -38,12 +38,16 @@ export async function listPeople(): Promise<ListedPerson[]> {
   const superAdmins = findSuperAdmins();
   const settings = await readSettings();
   const { rows } = await sql<PersonRow>`
-    SELECT id, email, is_admin AS "isAdmin", is_blocked AS "isBlocked", is_exception AS "isException",
+    SELECT users.id, users.email, is_admin AS "isAdmin", is_blocked AS "isBlocked", is_exception AS "isException",
       "createdAt", last_seen_at AS "lastSeenAt",
       (SELECT count(*) FROM fables WHERE user_id = users.id) AS fables,
       ARRAY(SELECT DISTINCT "providerId" FROM accounts WHERE "userId" = users.id ORDER BY 1) AS "signsInWith",
-      (SELECT sent_by FROM invites WHERE account_id = users.id AND outcome = 'used' LIMIT 1) AS "invitedBy"
-    FROM users WHERE "emailVerified" ORDER BY email
+      used.sent_by AS "invitedBy", NULLIF(used.email, users.email) AS "invitedAs"
+    FROM users
+    LEFT JOIN LATERAL (
+      SELECT sent_by, invites.email FROM invites WHERE account_id = users.id AND outcome = 'used' LIMIT 1
+    ) AS used ON true
+    WHERE "emailVerified" ORDER BY users.email
   `.execute(currentDatabase());
   return rows.map(({ isAdmin, isBlocked, createdAt, lastSeenAt, ...person }) => {
     const role = roleOf({ email: person.email, isConfirmed: true, isAdmin }, superAdmins);

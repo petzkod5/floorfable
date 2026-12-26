@@ -42,6 +42,11 @@ const ACTIONS = {
   },
   "cancelled-invite": { group: "invites", describe: ({ about }) => `cancelled the invite to ${about}` },
   "copied-invite-link": { group: "invites", describe: ({ about }) => `copied the invite link of ${about}` },
+  joined: {
+    group: "people",
+    describe: ({ before: invited, after: sentBy }) =>
+      invited === "" ? "joined without an invite" : `joined with the invite to ${invited}, sent by ${sentBy}`,
+  },
   "made-admin": { group: "people", describe: ({ about }) => `made ${about} an admin` },
   "removed-admin": { group: "people", describe: ({ about }) => `removed ${about} as admin` },
   "made-exception": {

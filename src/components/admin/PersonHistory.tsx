@@ -13,7 +13,7 @@ export function PersonHistory({ id }: { id: string }): ReactNode {
   const { loaded, loadProblem, reload } = useLoaded(load);
   return (
     <section className="person-history">
-      <h3>What admins did</h3>
+      <h3>History</h3>
       {loadProblem !== null && <TryAgain problem={loadProblem} heir=".desk-details" onTry={reload} />}
       {loaded?.data.length === 0 && <p>Nothing yet.</p>}
       <ul>

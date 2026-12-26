@@ -8,7 +8,7 @@ import { currentDatabase } from "./current-database.ts";
 import type { Tables } from "./tables.ts";
 
 type Account = { id: string | null; isNew: boolean };
-type InviteRow = Selectable<Tables["invites"]> & { hasAccount: boolean };
+type InviteRow = Selectable<Tables["invites"]> & { hasAccount: boolean; usedBy: string | null };
 
 export async function findInvite(id: string): Promise<Invite | null> {
   const row = await selectInvites().where("invites.id", "=", id).executeTakeFirst();
@@ -146,11 +146,20 @@ function selectInvites(): SelectQueryBuilder<Tables, "invites", InviteRow> {
         )
         .$castTo<boolean>()
         .as("hasAccount"),
+    )
+    .select((eb) =>
+      eb
+        .selectFrom("users")
+        .select("users.email")
+        .whereRef("users.id", "=", "invites.account_id")
+        .whereRef("users.email", "<>", "invites.email")
+        .where("invites.outcome", "=", "used")
+        .as("usedBy"),
     );
 }
 
 function toInvite({ sent_by, sent_at, expires_at, outcome, email_failed, ...row }: InviteRow): Invite {
-  const { id, email, hasAccount } = row;
+  const { id, email, hasAccount, usedBy } = row;
   const expiresAt = expires_at.getTime();
   const state = stateOfInvite({ outcome, expiresAt }, Date.now());
   return {
@@ -162,5 +171,6 @@ function toInvite({ sent_by, sent_at, expires_at, outcome, email_failed, ...row 
     state,
     hasAccount,
     hasFailedEmail: email_failed,
+    usedBy,
   };
 }
