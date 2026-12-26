@@ -13,5 +13,10 @@ export function putReadingIn(home: Home, picture: Blob, reading: NewReading): Ho
     return home;
   }
   const { floors, paint } = withoutStorey(home, floor.storey);
-  return withContent(home, { floors: [...floors, { ...floor, ...reading }], paint, roof: home.roof });
+  const { arrangement } = floor;
+  return withContent(home, {
+    floors: [...floors, { ...floor, ...reading, arrangement }],
+    paint,
+    roof: home.roof,
+  });
 }

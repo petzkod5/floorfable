@@ -59,6 +59,7 @@ describe("undoing a new reading", () => {
     const undone = undoStep(read);
 
     expect(read.home.paint).toStrictEqual([]);
+    expect(read.home.floors[1]?.arrangement).toBe(arranged.arrangement);
     expect(undone.home).toStrictEqual(mine.home);
     expect(redoStep(undone).home).toStrictEqual(read.home);
     expect(picturesIn(read)).toContain("blob:first");
