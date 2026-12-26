@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 
 import { LabelTracker } from "./LabelTracker.tsx";
 import type { LiftRef } from "./lift.ts";
+import { outlookOn } from "./outlook.ts";
 import { Overview } from "./Overview.tsx";
 import type { RiseRef } from "./rise.ts";
 import type { SceneProps } from "./scene-props.ts";
-import { FROM_ABOVE, FROM_THE_FRONT } from "./seen-from.ts";
 import { Walker } from "./Walker.tsx";
 
 type ViewerProps = { scene: SceneProps; rise: RiseRef; lift: LiftRef };
@@ -30,14 +30,11 @@ export function Viewer({ scene, rise, lift }: ViewerProps): ReactNode {
       />
     );
   }
-  if (!shown) {
-    return <Overview key="whole" extent={house} size={size} seenFrom={FROM_THE_FRONT} />;
-  }
-  const { width, depth, rooms } = shown.plan;
+  const key = shown ? "floor" : "whole";
   return (
     <>
-      <Overview key="floor" extent={{ width, depth, height: 0 }} size={size} seenFrom={FROM_ABOVE} />
-      <LabelTracker rooms={rooms} labels={labels} rise={rise} />
+      <Overview key={key} outlook={outlookOn(house, shown)} size={size} restarts={scene.restarts} />
+      {shown && <LabelTracker rooms={shown.plan.rooms} labels={labels} rise={rise} />}
     </>
   );
 }

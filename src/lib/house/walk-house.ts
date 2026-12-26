@@ -3,13 +3,15 @@ import type { Box } from "../plan/box.ts";
 import { isRug } from "../plan/furniture/catalog.ts";
 import type { ShownPiece } from "../plan/furniture/catalog.ts";
 import { distance } from "../plan/geometry.ts";
-import type { Spot } from "../plan/geometry.ts";
+import type { Bounds, Spot } from "../plan/geometry.ts";
 import type { Wall } from "../plan/model.ts";
 import { spanOf } from "../plan/path.ts";
 import type { Point } from "../plan/path.ts";
 import { step } from "../plan/walk.ts";
 import type { Barrier } from "../plan/walk.ts";
 import { pointOnWall, wallPieces } from "../plan/walls.ts";
+import { extentOf } from "./extent.ts";
+import { slowNearEdge } from "./garden.ts";
 import type { House } from "./house.ts";
 import { isFloorAt, STOREY_HEIGHT } from "./level.ts";
 import type { Level } from "./level.ts";
@@ -18,7 +20,7 @@ import { isPit, pitSides } from "./wells.ts";
 
 type TallBarrier = Barrier & { bottom: number; top: number };
 type HopGrounds = { house: House; barriers: Barrier[]; mayStandAt: (feet: number) => boolean };
-export type Grounds = { house: House; barriers: TallBarrier[] };
+export type Grounds = { house: House; barriers: TallBarrier[]; home: Bounds };
 
 const LONGEST_HOP = 0.05;
 const STUCK = 1e-6;
@@ -47,16 +49,20 @@ export function groundsOf(house: House, piecesByLevel: ShownPiece[][]): Grounds 
     bottom: -STOREY_HEIGHT,
     top: 0,
   }));
-  return { house, barriers: [...walls, ...furniture, ...closedStairs, ...pits] };
+  return {
+    house,
+    barriers: [...walls, ...furniture, ...closedStairs, ...pits],
+    home: extentOf(house.levels.map(({ placed }) => placed)),
+  };
 }
 
-export function walk(from: Point, move: Spot, { house, barriers }: Grounds, onlyOn?: Level): Point {
+export function walk(from: Point, move: Spot, { house, barriers, home }: Grounds, onlyOn?: Level): Point {
   const hops = Math.max(1, Math.ceil(Math.hypot(move.x, move.z) / LONGEST_HOP));
   const hop = { x: move.x / hops, z: move.z / hops };
   const mayStandAt = (feet: number): boolean => !onlyOn || levelOf(house, feet, onlyOn) === onlyOn;
   let at = from;
   for (let count = 0; count < hops; count++) {
-    const next = takeHop(at, hop, { house, barriers: barriersAt(barriers, at.y), mayStandAt });
+    const next = takeHop(at, slowNearEdge(at, hop, home), { house, barriers: barriersAt(barriers, at.y), mayStandAt });
     if (spanOf(at, next) < STUCK) {
       return at;
     }

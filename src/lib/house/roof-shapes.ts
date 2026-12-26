@@ -10,7 +10,7 @@ export type RoofArea = { bounds: Bounds; eave: number; slope: number };
 type Local = (along: number, across: number, y: number) => Point;
 type Frame = { length: number; span: number; at: Local };
 
-const OVERHANG = 0.35;
+export const OVERHANG = 0.35;
 const THICKNESS = 0.16;
 const FLAT_THICKNESS = 0.25;
 const LIFT = 0.05;

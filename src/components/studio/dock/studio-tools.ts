@@ -13,6 +13,7 @@ import {
   UndoIcon,
   WalkIcon,
 } from "../../Icons.tsx";
+import type { Graphics } from "../../stage/graphics.ts";
 import type { Photo } from "../../stage/photo/use-photo.ts";
 import type { ViewMode } from "../../stage/view-mode.ts";
 import { formatClock } from "../../sun/day-format.ts";
@@ -30,7 +31,7 @@ type Parts = {
   panel: OpenPanel;
   painting: Painting;
   photo: Photo;
-  has3d: boolean;
+  graphics: Graphics;
   say: (text: string) => void;
 };
 
@@ -39,7 +40,7 @@ const BACK_AND_FORTH = "M";
 export function studioTools(parts: Parts): { tools: Tool[][]; floors: FloorTools } {
   const tools = [viewTools(parts), historyTools(parts), homeTools(parts), photoTools(parts)];
   return {
-    tools: parts.has3d ? tools : tools.map((group) => group.map((tool) => without3d(tool))),
+    tools: parts.graphics.trouble === null ? tools : tools.map((group) => group.map((tool) => without3d(tool))),
     floors: floorTools(parts),
   };
 }
@@ -157,14 +158,21 @@ function addTool(mode: ViewMode, { opens, use }: Pick<Tool, "opens" | "use">): T
   return mode === "plan" ? { ...tool, ...(opens && { opens }) } : { ...tool, isOff: true, whyOff: "in Plan" };
 }
 
-function photoTools({ panel, painting, photo }: Parts): Tool[] {
+function photoTools({ panel, painting, photo, graphics }: Parts): Tool[] {
   const instead = (open: () => void) => (): void => {
     panel.close();
     painting.stopChoosing();
     open();
   };
   return [
-    { label: "Take a photo", shortcut: "P", Icon: CameraIcon, needs3d: true, use: instead(photo.onTake) },
+    {
+      label: "Take a photo",
+      shortcut: "P",
+      Icon: CameraIcon,
+      needs3d: true,
+      ...(graphics.isLoading && { isOff: true, whyOff: "once the home is there" }),
+      use: instead(photo.onTake),
+    },
     { label: "Saved photos", shortcut: null, Icon: AlbumIcon, use: instead(photo.onOpenAlbum) },
   ];
 }

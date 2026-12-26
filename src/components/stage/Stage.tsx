@@ -31,6 +31,7 @@ type StageProps = {
   house: House;
   floor: number | null;
   mode: ViewMode;
+  restarts: number;
   units: Units;
   sun: SunSettings | null;
   furnished: boolean;
@@ -67,6 +68,7 @@ export function Stage(props: StageProps): ReactNode {
     shown: levelOn(house, floor),
     size,
     walking: mode !== "model",
+    restarts: props.restarts,
     isInWindow,
     destination: props.destination ?? null,
     sun: props.sun,
@@ -85,7 +87,7 @@ export function Stage(props: StageProps): ReactNode {
   return (
     <>
       <div ref={view} className={isInWindow ? "view in-window" : "view"}>
-        <StageCanvas graphics={graphics} live={photo?.live ?? null} size={size} isPaused={isPaused}>
+        <StageCanvas graphics={graphics} live={photo?.live ?? null} scene={scene} isPaused={isPaused}>
           <Scene scene={scene} />
         </StageCanvas>
         {isInWindow && props.windowTools}

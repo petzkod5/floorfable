@@ -92,7 +92,7 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | Tool | Key | What it does |
 | --- | --- | --- |
 | **Plan** | 1 | Shows a live floor plan, with a small window on the view from your place |
-| **Model** | 2 | Shows the home from above |
+| **Model** | 2 | Shows the home from above. Press it again to see the whole home from the start, after you turned, moved or zoomed it |
 | **Walk** | 3 | Takes you inside, at eye level |
 | **Undo** | Ctrl+Z | Takes back your last change |
 | **Redo** | Ctrl+Shift+Z | Puts it back again. Ctrl+Y works too |
@@ -476,7 +476,7 @@ From above, a home opens as a flat plan, and its walls rise in a wave from left 
 
 From **Model**, **Walk** flies you down from above and in through the front door, which takes about three seconds. A drag, a tap or any walking key skips to the end, and Esc takes you back above. If your system asks for reduced motion, you start at eye level straight away.
 
-Click the view to look around with the mouse, as in a first-person game; the first Esc gives the mouse back and the second leaves. Dragging works too, and is how you look around on a touch screen. Move with W A S D or the arrow keys, and hold Shift to run.
+Click the view to look around with the mouse, as in a first-person game; the first Esc gives the mouse back and the second leaves. Dragging works too, and is how you look around on a touch screen. Move with W A S D or the arrow keys, and hold Shift to run. The garden reaches 15 m from the home. The last 5 m slow you down until you stop.
 
 The compass at the top shows north, east, south and west, and the rooms in front of you on the same floor, with the distance to the middle of each. Click one to go there. If names would overlap, the nearer room shows. North follows **Top of the plan faces** in the time panel, even while the sunlight is off, and is the top of the plan until you set it. The name and size of the room you're in are at the bottom left, or at the top on a touch screen or in a small window. That keeps the lower corners free for your thumbs. The compass isn't in the Tab order: with the keyboard, press **R** for the list of rooms.
 
@@ -548,6 +548,10 @@ A mirror hangs above every washbasin that stands against a wall, unless a door o
 `src/lib/quality.ts` holds these rules, `src/components/quality/use-quality.ts` the level in use, and `use-ambient-occlusion.ts` and `use-depth-of-field.ts` beside it the two that are set by themselves; anything that should differ between levels calls `useQuality()`. `src/components/stage/effects/Effects.tsx` sets up the effects, which draw only when the view does. `three` stays below 0.188 because `postprocessing`, which the sky's package asks for, needs it to.
 
 The 3D view draws with WebGPU, and with WebGL 2 in browsers or on graphics cards without it. Both look the same. `src/components/stage/create-renderer.ts` picks one, and the shaders are written once for both, in three.js's shading language.
+
+### While the home loads
+
+The dock is dimmed until it works. From then on you can use it, even though the home isn't there yet: press **Walk** or pick a room, and that's where you are once it is. Only **Take a photo** has to wait. If the home takes longer than about 0.6 seconds, **Loading your home** fades in where it will be. After 20 seconds, a second line suggests reloading the page. If a file it needs can't be loaded at all, **This home can't be shown** takes its place, with a **Try again**.
 
 ### Without 3D
 

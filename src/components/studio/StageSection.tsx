@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { HomeGuard } from "../crash/home-guard.ts";
+import { lazyStage } from "../lazy-stage.ts";
 import { usePointingMark } from "../use-pointing-mark.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
 import { HomeStage } from "./HomeStage.tsx";
@@ -12,10 +13,12 @@ type StageSectionProps = { homes: Homes; panel: OpenPanel } & Pick<ViewSettings,
 
 export function StageSection({ homes, panel, units, changeUnits, daylight }: StageSectionProps): ReactNode {
   const [isFurnished, setIsFurnished] = useState(true);
+  const [stage, setStage] = useState(lazyStage);
   usePointingMark();
   const { home } = homes;
 
   function startAfresh(): void {
+    setStage(lazyStage());
     panel.close();
     homes.changeMode("model");
   }
@@ -24,6 +27,7 @@ export function StageSection({ homes, panel, units, changeUnits, daylight }: Sta
     <section className="stage" aria-label={`3D model of ${home.title}`}>
       <HomeGuard key={home.id} onTryAgain={startAfresh}>
         <HomeStage
+          stage={stage}
           homes={homes}
           panel={panel}
           settings={{ units, changeUnits, daylight, isFurnished, changeFurnished: setIsFurnished }}

@@ -9,6 +9,7 @@ import "./floor-stack.css";
 import "./home-menu.css";
 import "./home-pages.css";
 import "./home-status.css";
+import "./loading-home.css";
 import "./no-view.css";
 import "./paint.css";
 import "./photo.css";

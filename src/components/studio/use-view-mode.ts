@@ -11,6 +11,7 @@ import type { Home } from "./home.ts";
 
 export type ViewModeControl = {
   mode: ViewMode;
+  restarts: number;
   destination: Destination | null;
   poses: PoseStore;
   changeMode: (mode: ViewMode) => void;
@@ -25,6 +26,7 @@ export function fromAbove(): OpeningView {
 
 export function useViewMode(home: Home, showFloor: (floor: number) => void): ViewModeControl {
   const [mode, setMode] = useState<ViewMode>("model");
+  const [restarts, setRestarts] = useState(0);
   const [destination, setDestination] = useState<Destination | null>(null);
   const [poses, setPoses] = useState(createPoseStore);
   const forgetPlace = (): void => setPoses(createPoseStore());
@@ -37,6 +39,7 @@ export function useViewMode(home: Home, showFloor: (floor: number) => void): Vie
 
   function changeMode(next: ViewMode): void {
     if (next === "model") {
+      setRestarts(mode === "model" ? restarts + 1 : restarts);
       setMode(next);
       setDestination(null);
       return;
@@ -63,5 +66,5 @@ export function useViewMode(home: Home, showFloor: (floor: number) => void): Vie
     setDestination(room === null ? null : { floor, room });
   }
 
-  return { mode, destination, poses, changeMode, goToRoom, look };
+  return { mode, restarts, destination, poses, changeMode, goToRoom, look };
 }
