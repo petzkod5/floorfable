@@ -3,6 +3,7 @@ import { checkAuthAddress } from "./auth-address.ts";
 import { findSetting } from "./env.ts";
 import { findAppleKeys } from "./providers.ts";
 import { checkSmtpSettings } from "./smtp-settings.ts";
+import { readStorageSettings } from "./storage-settings.ts";
 import { checkSuperAdmins } from "./super-admins.ts";
 import { findVisitorAddress } from "./visitor-address.ts";
 
@@ -19,6 +20,7 @@ export function checkSettings(): void {
   checkSmtpSettings();
   checkSuperAdmins();
   findVisitorAddress();
+  readStorageSettings();
   for (const names of SIGN_IN_SERVICES) {
     refusePartial(names);
   }

@@ -1,5 +1,9 @@
 import { requireSetting } from "../src/server/env.ts";
 import { migrateDatabase } from "../src/server/migrate.ts";
+import { readStorageSettings } from "../src/server/storage-settings.ts";
+import { createBucket } from "../src/server/storage.ts";
 
 const applied = await migrateDatabase(requireSetting("DATABASE_URL"));
 console.info(applied.length > 0 ? `Applied ${applied.join(", ")}.` : "The database is up to date.");
+await createBucket(readStorageSettings());
+console.info("The bucket for pictures is there.");

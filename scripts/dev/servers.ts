@@ -1,8 +1,8 @@
-import { CreateBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import { sql } from "kysely";
 import { DatabaseError } from "pg";
 
 import { openDatabase } from "../../src/server/database.ts";
+import { createBucket } from "../../src/server/storage.ts";
 
 export type Settings = Record<"DATABASE_URL" | `S3_${string}`, string>;
 
@@ -21,7 +21,10 @@ export async function areAnswering(): Promise<boolean> {
 }
 
 export async function prepareServers(name: string): Promise<Settings> {
-  await Promise.all([createDatabase(name), createBucket(name)]);
+  await Promise.all([
+    createDatabase(name),
+    createBucket({ endpoint: RUSTFS, region: REGION, bucket: name, ...RUSTFS_KEY }),
+  ]);
   return {
     DATABASE_URL: `${POSTGRES}/${name}`,
     S3_ENDPOINT: RUSTFS,
@@ -40,12 +43,6 @@ async function createDatabase(name: string): Promise<void> {
       throw error;
     }
   }
-}
-
-async function createBucket(name: string): Promise<void> {
-  const client = new S3Client({ endpoint: RUSTFS, region: REGION, forcePathStyle: true, credentials: RUSTFS_KEY });
-  await client.send(new CreateBucketCommand({ Bucket: name }));
-  client.destroy();
 }
 
 async function askPostgres(question: string): Promise<void> {
