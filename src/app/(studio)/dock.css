@@ -150,8 +150,10 @@
   transition: opacity 0.12s;
 }
 
-.dock-area:has(.tool:is(:hover, :focus-visible)) .hint {
-  opacity: 0;
+@media not (pointer: coarse) {
+  .dock-area:has(.tool:is(:hover, :focus-visible)) .hint {
+    opacity: 0;
+  }
 }
 
 .touch-pad,
