@@ -21,6 +21,7 @@ export type SceneProps = {
   walking: boolean;
   restarts: number;
   isInWindow: boolean;
+  isPaused: boolean;
   destination: Destination | null;
   sun: SunSettings | null;
   furniture: FurnitureState;
