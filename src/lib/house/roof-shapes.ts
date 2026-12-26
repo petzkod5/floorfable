@@ -29,8 +29,8 @@ export function gableRoof(area: RoofArea, ridge: Axis): RoofFaces {
     at(-end * way, 0, top),
   ]);
   const gables = [1, -1].map((way) => [
-    at((length / 2) * way, -span / 2, eave),
-    at((length / 2) * way, span / 2, eave),
+    at((length / 2) * way, (span / 2) * way, eave),
+    at((length / 2) * way, (-span / 2) * way, eave),
     at((length / 2) * way, 0, top - LIFT),
   ]);
   return { ...boards(slopes, THICKNESS), walls: gables };
@@ -51,7 +51,7 @@ export function hipRoof(area: RoofArea): RoofFaces {
       at(ridge * way, 0, top),
       at(-ridge * way, 0, top),
     ],
-    [at(end * way, side, low), at(end * way, -side, low), at(ridge * way, 0, top)],
+    [at(end * way, side * way, low), at(end * way, -side * way, low), at(ridge * way, 0, top)],
   ]);
   return { ...boards(faces, THICKNESS), walls: [] };
 }
@@ -62,18 +62,21 @@ export function leanToRoof(area: RoofArea, away: { axis: Axis; way: number }): R
   const way = away.axis === "x" ? -away.way : away.way;
   const outer = (span / 2) * way;
   const top = eave + span * slope;
-  const end = length / 2 + OVERHANG / 2;
+  const end = (length / 2 + OVERHANG / 2) * way;
   const slopeFace = [
     at(-end, outer + OVERHANG * way, eave - OVERHANG * slope + LIFT),
     at(end, outer + OVERHANG * way, eave - OVERHANG * slope + LIFT),
     at(end, -outer, top + LIFT),
     at(-end, -outer, top + LIFT),
   ];
-  const walls = [1, -1].map((side) => [
-    at((length / 2) * side, outer, eave),
-    at((length / 2) * side, -outer, eave),
-    at((length / 2) * side, -outer, top),
-  ]);
+  const walls = [1, -1].map((side) => {
+    const corners = [
+      at((length / 2) * side, outer, eave),
+      at((length / 2) * side, -outer, eave),
+      at((length / 2) * side, -outer, top),
+    ];
+    return side === way ? corners : corners.toReversed();
+  });
   return { ...boards([slopeFace], THICKNESS), walls };
 }
 

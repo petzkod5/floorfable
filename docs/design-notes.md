@@ -172,6 +172,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 - **Another roof leaves the floors as they are** (`changeRoofs` in `src/lib/house/house.ts`). What's made from the floors, such as furniture and stairs, looks at them and not at the house, so it isn't made again.
 - **A roof is made of simple ones that run into each other,** each over the largest rectangle left. Where they cross, they make the valleys by themselves.
+- **The corners of a roof face go counterclockwise, seen from outside.** That gives the direction it faces, and with it its light. A gable that faced into the attic was lit like nothing around it.
 - **A part that sticks out gets a ridge in the direction it sticks out,** and reaches halfway into the main roof, so its far end is hidden.
 - **Lower roofs lean against the storey above** if they're narrow, and rise no more than a metre, to stay under its windows.
 - **The roof stands on the outer faces of the walls.** `findRoof` stops short of those, so 10 cm is added.
