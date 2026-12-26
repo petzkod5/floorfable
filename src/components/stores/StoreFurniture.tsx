@@ -45,7 +45,7 @@ export function StoreFurniture({ units, swapping, onPick }: StoreFurnitureProps)
         />
         <button
           type="button"
-          className="store-action"
+          className="quiet"
           aria-expanded={isFiltering}
           aria-controls={filtersId}
           onClick={() => setIsFiltering(!isFiltering)}

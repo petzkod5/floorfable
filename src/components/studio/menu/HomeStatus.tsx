@@ -64,7 +64,7 @@ function FloorsNote({ homes, onSeeFloors }: { homes: Homes; onSeeFloors: () => v
       <p>
         {floors.length} {floors.length === 1 ? "floor" : "floors"} found in {title}
       </p>
-      <button type="button" onClick={onSeeFloors}>
+      <button type="button" className="quiet" onClick={onSeeFloors}>
         Choose floors
       </button>
     </div>
@@ -75,7 +75,7 @@ function ProblemNote({ problem, onDismiss }: { problem: string; onDismiss: () =>
   return (
     <div className="note problem">
       <p role="alert">{problem}</p>
-      <button type="button" className="dismiss" aria-label="Dismiss this message" onClick={onDismiss}>
+      <button type="button" className="quiet dismiss" aria-label="Dismiss this message" onClick={onDismiss}>
         <CloseIcon />
       </button>
     </div>

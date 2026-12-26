@@ -24,7 +24,6 @@
 
 .paint-picker p {
   color: var(--ink-soft);
-  font-size: 14px;
 }
 
 .paint-colors {
@@ -37,7 +36,7 @@
   height: 40px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--corner);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
   transition: scale 0.12s;
 }
@@ -70,19 +69,19 @@
   height: 36px;
   padding: 2px;
   border: 1px solid var(--edge);
-  border-radius: 6px;
+  border-radius: var(--corner-small);
   background: var(--fill);
   cursor: pointer;
 }
 
 .paint-in-hand {
   position: absolute;
-  bottom: 112px;
+  bottom: 108px;
   left: 50%;
   z-index: 20;
   display: flex;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--corner-large);
   background: var(--glass);
   box-shadow: var(--lift);
   font-size: 13px;
@@ -97,7 +96,7 @@
   min-height: 36px;
   padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--corner);
   background: none;
 }
 
@@ -121,18 +120,14 @@
 .surface-panel {
   position: absolute;
   top: 64px;
-  left: 12px;
+  left: var(--margin);
   z-index: 24;
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: 272px;
-  max-height: calc(100% - 160px);
+  max-height: calc(100% - 156px);
   padding: 8px;
-  border-radius: 14px;
-  background: var(--glass-dense);
-  box-shadow: var(--lift);
-  font-size: 13px;
   animation: rise 0.18s ease-out;
 }
 
@@ -142,7 +137,13 @@
 
 .surface-panel header {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+}
+
+.surface-panel h2 {
+  flex: 1;
 }
 
 .surface-panel button {
@@ -152,14 +153,10 @@
   min-height: 36px;
   padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--corner);
   background: none;
   font-weight: 500;
   text-align: left;
-}
-
-.surface-panel header button {
-  font-weight: 600;
 }
 
 .surface-panel button:hover,
@@ -189,7 +186,7 @@
   min-height: 36px;
   padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--corner);
   background: var(--fill);
   color: var(--ink);
   font: inherit;
@@ -224,7 +221,7 @@
 
 @media (max-width: 620px) {
   .paint-in-hand {
-    bottom: 158px;
+    bottom: 154px;
   }
 
   .surface-panel {
@@ -236,7 +233,7 @@
 @media (max-height: 500px) {
   .paint-in-hand {
     bottom: var(--over-dock);
-    left: 16px;
+    left: var(--margin);
     translate: none;
   }
 

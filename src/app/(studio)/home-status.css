@@ -11,7 +11,7 @@
   margin-top: 8px;
   padding: 10px 10px 10px 14px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--corner-large);
   background: var(--sheet);
   box-shadow: var(--lift);
   font-size: 13px;
@@ -44,28 +44,12 @@
   font-weight: 600;
 }
 
-.note :is(a, button) {
-  display: grid;
-  flex: none;
-  place-items: center;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--fill-strong);
-  color: inherit;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.note :is(a, button):hover {
-  background: var(--ink);
-  color: var(--ink-dark);
-}
-
 .note .dismiss {
-  width: 32px;
+  width: var(--button-height);
   padding: 0;
+}
+
+.note .dismiss:not(:hover, :active) {
   background: none;
 }
 
@@ -108,19 +92,11 @@
 @media (max-width: 620px) {
   .home-corner.walk:not(.open) .home-status {
     margin-top: 96px;
-    margin-right: 48px;
+    margin-right: 52px;
   }
 }
 
 @media (pointer: coarse) {
-  .note :is(a, button) {
-    min-height: 44px;
-  }
-
-  .note .dismiss {
-    width: 44px;
-  }
-
   .home-corner.walk:not(.open) .home-status {
     margin-top: 96px;
   }

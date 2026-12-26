@@ -26,11 +26,12 @@ export function SunControls({ sun, onChange }: { sun: SunSettings; onChange: Cha
         <label htmlFor={`${id}-time`}>
           <strong>{formatClock(minutes)}</strong>
         </label>
-        <button type="button" onClick={playing ? stop : play}>
+        <button type="button" className="quiet" onClick={playing ? stop : play}>
           {playing ? "Stop" : "Play the day"}
         </button>
         <button
           type="button"
+          className="quiet"
           onClick={() => {
             stop();
             change(localTime(Date.now(), place.zone));

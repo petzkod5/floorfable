@@ -25,6 +25,7 @@ export function DockPanels({ home, settings, open, onGoToRoom }: DockPanelsProps
       </DockPanel>
       {shown && (
         <DockPanel name="time" label="Time of day" open={open}>
+          <h2>Time of day</h2>
           <SunControls key={timesRestored} sun={shown} onChange={change} />
         </DockPanel>
       )}

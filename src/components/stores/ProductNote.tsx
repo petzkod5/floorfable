@@ -23,7 +23,7 @@ export function ProductNote({ piece, units }: ProductNoteProps): ReactNode {
   const product = reply.status === "ready" ? reply.data : null;
   const option = product?.options.find(({ id }) => id === optionId);
   return (
-    <div className="product-note" role="group" aria-label={`About the ${title}`}>
+    <div className="panel product-note" role="group" aria-label={`About the ${title}`}>
       <StorePicture address={product?.pictures[0]?.small} side={PICTURE} />
       <div>
         <strong>{title}</strong>

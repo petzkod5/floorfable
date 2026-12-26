@@ -9,6 +9,7 @@ import type { PaintInUse } from "./coloring.ts";
 export function PaintHeader({ inUse: { paint, onChoice } }: { inUse: PaintInUse }): ReactNode {
   return (
     <header>
+      <h2>Paint</h2>
       <button type="button" title="Change color" onClick={() => onChoice(CHOOSING_COLOR)}>
         <ColorChip color={paint.color} />
         {paint.color === null ? "Remove paint" : paintName(paint.color)}

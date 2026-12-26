@@ -775,6 +775,13 @@ An answer never takes over from what someone did while it was on its way. The tw
 - **Store pictures load without a referrer,** so a picture's address doesn't tell anyone where it's shown.
 - **You step aside within the room you're in** if there is space (`stay-or-step-aside.ts`). The nearest free spot is often on the other side of the wall.
 
+## One look for panels and buttons
+
+- **The values are in `globals.css`:** three corners, one distance to the edge of the screen and one height for buttons, which is larger for fingers. `.panel` is everything with text to read, `.quiet` every gray button. A corner inside another one is the next size down.
+- **Panels are solid, bars are glass.** The dock and the buttons over the view let some of it through. Behind small text the colors of the home made stains, however much they were blurred. The glass is dense enough for soft gray words on it to keep 4.5 to 1 over a white wall.
+- **Depth of field looks off on Low, but the choice is kept,** so it's back on when the quality goes up again.
+- **The dark band behind the compass goes by the height of the screen** on a phone held sideways. It stays dark as far down as the last line of text and then ends quickly.
+
 ## Daylight in the rooms
 
 - **Light is stored on the surfaces, not at points in the air.** We tried three.js's `LightProbeGrid` first. Light leaked through walls: a sealed room got about half the light of the sunny one next to it. It also held up an integrated Radeon for 2.5 seconds, and took 7 to 14 seconds in all. Points on a surface always belong to one room, so nothing can leak.

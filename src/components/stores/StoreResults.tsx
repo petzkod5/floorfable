@@ -75,7 +75,7 @@ function ActionButton({ label, heir, onUse }: { label: string; heir: string; onU
   const button = useRef<HTMLButtonElement>(null);
   useFocusHeir(button, heir);
   return (
-    <button ref={button} type="button" className="store-action" onClick={onUse}>
+    <button ref={button} type="button" className="quiet" onClick={onUse}>
       {label}
     </button>
   );

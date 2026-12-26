@@ -35,12 +35,12 @@ export function NoView({ trouble, onTryAgain, onOpenPlan }: NoViewProps): ReactN
       </div>
       <div className="no-view-actions">
         {trouble !== "unsupported" && (
-          <button type="button" onClick={onTryAgain}>
+          <button type="button" className="quiet" onClick={onTryAgain}>
             Try again
           </button>
         )}
         {onOpenPlan && (
-          <button type="button" onClick={onOpenPlan}>
+          <button type="button" className="quiet" onClick={onOpenPlan}>
             Open the plan
           </button>
         )}

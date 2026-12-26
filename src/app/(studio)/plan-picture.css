@@ -9,7 +9,7 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--corner);
   background: #fff;
 }
 
@@ -30,15 +30,22 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: var(--glass-dense);
+  min-height: var(--button-height);
+  padding: 0 12px;
+  border-radius: var(--corner);
+  background: var(--sheet);
   font-weight: 500;
 }
 
-.plan-picture:hover > span {
-  background: var(--ink);
+@media (hover: hover) {
+  .plan-picture:hover > span {
+    background: var(--ink);
+    color: var(--ink-dark);
+  }
+}
+
+.plan-picture:active > span {
+  background: var(--ink-soft);
   color: var(--ink-dark);
 }
 
@@ -107,7 +114,7 @@
 .plan-key svg {
   width: 44px;
   height: 20px;
-  border-radius: 4px;
+  border-radius: var(--corner-small);
   background: #fff;
 }
 
@@ -131,7 +138,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 8px 8px 16px;
+  padding: var(--margin);
   background: var(--sheet);
 }
 
@@ -146,25 +153,13 @@
   white-space: nowrap;
 }
 
-.large-plan button {
+.large-plan form {
   display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--fill-strong);
 }
 
-.large-plan button:hover {
-  background: var(--ink);
-  color: var(--ink-dark);
-}
-
-.large-plan button[aria-disabled="true"] {
-  background: var(--fill);
-  color: var(--ink-soft);
-  cursor: default;
+.large-plan button {
+  width: var(--button-height);
+  padding: 0;
 }
 
 .large-plan-frame {
@@ -190,6 +185,6 @@
 
 @media (max-width: 620px) {
   .home-corner:has(.plan-picture) {
-    width: calc(100% - 24px);
+    width: calc(100% - 2 * var(--margin));
   }
 }

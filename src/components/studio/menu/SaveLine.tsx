@@ -23,6 +23,7 @@ export function SaveLine({ autosave, busy, shelf }: SaveLineProps): ReactNode {
       {isFable && (
         <button
           type="button"
+          className="quiet"
           disabled={!canCopy}
           onClick={() => {
             void autosave.copy(asCopy(titles));

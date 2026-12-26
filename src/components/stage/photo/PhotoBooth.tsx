@@ -100,15 +100,15 @@ function Developing({ canvas, progress, onFinish, onCancel, children }: Developi
   return (
     <>
       <div ref={frame} className="photo-picture" hidden={!isVisible} />
-      <div className="photo-card">
+      <div className="panel photo-card">
         <p role="status">{isVisible ? "The photo is getting sharper" : "Getting the photo ready"}</p>
         <progress aria-label="Photo progress" value={isVisible ? share : undefined} />
         {children}
         <div className="photo-actions">
-          <button type="button" className="photo-main" disabled={!isVisible} onClick={onFinish}>
+          <button type="button" className="quiet photo-main" disabled={!isVisible} onClick={onFinish}>
             Finish now
           </button>
-          <button ref={takeFocus} type="button" onClick={onCancel}>
+          <button ref={takeFocus} type="button" className="quiet" onClick={onCancel}>
             Cancel
           </button>
         </div>
@@ -125,7 +125,7 @@ function Ready({ url, fileName, isSaved, onClose, children }: ReadyProps): React
       <div className="photo-picture">
         <Image src={url} alt="This view, finished" fill unoptimized />
       </div>
-      <div className="photo-card">
+      <div className="panel photo-card">
         <p role="status">
           {isSaved
             ? "Your photo is ready and saved in this browser"
@@ -133,10 +133,10 @@ function Ready({ url, fileName, isSaved, onClose, children }: ReadyProps): React
         </p>
         {children}
         <div className="photo-actions">
-          <a ref={takeFocus} className="photo-main" href={url} download={fileName}>
+          <a ref={takeFocus} className="quiet photo-main" href={url} download={fileName}>
             Download
           </a>
-          <button type="button" onClick={onClose}>
+          <button type="button" className="quiet" onClick={onClose}>
             Back to the 3D view
           </button>
         </div>
@@ -163,10 +163,10 @@ function Failed({ reason, onClose }: { reason: string; onClose: () => void }): R
 
 function Message({ onClose, children }: { onClose: () => void; children: ReactNode }): ReactNode {
   return (
-    <div className="photo-card">
+    <div className="panel photo-card">
       {children}
       <div className="photo-actions">
-        <button ref={takeFocus} type="button" onClick={onClose}>
+        <button ref={takeFocus} type="button" className="quiet" onClick={onClose}>
           Back to the 3D view
         </button>
       </div>

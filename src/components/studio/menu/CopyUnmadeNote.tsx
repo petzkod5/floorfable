@@ -15,7 +15,7 @@ export function CopyUnmadeNote({ autosave }: { autosave: Autosave<Work> }): Reac
       </p>
       <button
         type="button"
-        className="dismiss"
+        className="quiet dismiss"
         aria-label="Dismiss this message"
         onClick={() => autosave.dismissUnmadeCopy()}
       >

@@ -20,10 +20,10 @@ export function LargePhoto({ photo, onClose }: { photo: ShownPhoto; onClose: () 
           <small>{whenTaken(photo)}</small>
         </p>
         <div className="photo-actions">
-          <button type="button" onClick={() => dialog.current?.close()}>
+          <button type="button" className="quiet" onClick={() => dialog.current?.close()}>
             Back to your photos
           </button>
-          <a className="photo-main" href={photo.url} download={photoFileName(photo)}>
+          <a className="quiet photo-main" href={photo.url} download={photoFileName(photo)}>
             Download
           </a>
         </div>

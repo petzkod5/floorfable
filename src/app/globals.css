@@ -2,8 +2,7 @@
   --graphite: #2b2e33;
   --graphite-deep: #1a1c1f;
   --sheet: #1f2124;
-  --glass: rgb(26 28 31 / 0.82);
-  --glass-dense: rgb(26 28 31 / 0.95);
+  --glass: rgb(26 28 31 / 0.88);
   --fill: rgb(255 255 255 / 0.08);
   --fill-strong: rgb(255 255 255 / 0.16);
   --edge: rgb(255 255 255 / 0.12);
@@ -17,11 +16,23 @@
   --problem: rgb(231 92 124 / 0.18);
   --wall: #e75c7c;
   --night: #3a4a6b;
+  --corner-small: 6px;
+  --corner: 8px;
+  --corner-large: 14px;
+  --round: 999px;
+  --margin: 12px;
+  --button-height: 36px;
   --lift: 0 0 0 1px var(--edge), 0 12px 32px rgb(0 0 0 / 0.4);
   color-scheme: dark;
   font-family: "Geist Variable", system-ui, sans-serif;
   color: var(--ink);
   line-height: 1.45;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --button-height: 44px;
+  }
 }
 
 * {
@@ -118,7 +129,7 @@ button {
   justify-items: center;
   padding: 3px 8px 4px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--corner-small);
   background: rgb(26 28 31 / 0.74);
   color: var(--ink);
   font-size: 11px;
@@ -158,10 +169,55 @@ h2 {
   overflow-wrap: anywhere;
 }
 
+.panel {
+  border-radius: var(--corner-large);
+  background: var(--sheet);
+  box-shadow: var(--lift);
+  font-size: 13px;
+}
+
+.panel h2 {
+  font-size: 14px;
+}
+
+.quiet {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-height: var(--button-height);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--fill-strong);
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .quiet:hover {
+    background: var(--ink);
+    color: var(--ink-dark);
+  }
+}
+
+.quiet:active {
+  background: var(--ink-soft);
+  color: var(--ink-dark);
+}
+
+.quiet:is(:disabled, [aria-disabled="true"]) {
+  background: var(--fill-strong);
+  color: inherit;
+  cursor: default;
+  opacity: 0.55;
+}
+
 .primary {
   min-height: 48px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--corner);
   background: var(--accent);
   color: var(--ink-dark);
   font-size: 16px;
@@ -178,12 +234,12 @@ ul {
 
 .drop {
   position: fixed;
-  inset: 16px;
+  inset: var(--margin);
   z-index: 100;
   display: grid;
   place-items: center;
   border: 2px dashed var(--accent);
-  border-radius: 14px;
+  border-radius: var(--corner-large);
   background: rgb(26 28 31 / 0.9);
   color: var(--ink);
   font-size: 24px;

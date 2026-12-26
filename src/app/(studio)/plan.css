@@ -6,7 +6,7 @@
   --plan-wall: #eceef0;
   --plan-line: rgb(243 244 245 / 0.55);
   --you: #4596ff;
-  --window-top: 16px;
+  --window-top: var(--margin);
   --window-width: clamp(320px, 34vw, 520px);
   --window-right: 60px;
 }
@@ -20,7 +20,7 @@
   height: auto;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: var(--corner-large);
   background: var(--graphite-deep);
   box-shadow: var(--lift);
 }
@@ -55,7 +55,7 @@
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--corner);
   background: var(--glass);
   transition: background-color 0.15s;
 }
@@ -77,7 +77,7 @@
 
 .plan-board {
   position: absolute;
-  inset: 64px var(--window-right) 104px 20px;
+  inset: 64px var(--window-right) 100px 20px;
   cursor: crosshair;
   touch-action: none;
   user-select: none;
@@ -327,6 +327,10 @@
 }
 
 @media (pointer: coarse) {
+  .stage {
+    --window-right: 68px;
+  }
+
   .plan-note {
     display: block;
   }
@@ -369,55 +373,53 @@
 
 @media (max-width: 620px) {
   .stage {
-    --window-top: 8px;
     --window-width: 60vw;
-    --window-right: 8px;
+    --window-right: var(--margin);
   }
 
   .in-window ~ .floor-stack {
-    --above: calc(37.5vw + 36px);
+    --above: calc(37.5vw + 40px);
   }
 
   .plan-board {
-    inset: 8px 60px 152px 10px;
+    inset: var(--margin) 64px 148px var(--margin);
   }
 
   .home-corner.plan:not(.open) .home-status {
-    margin-top: calc(37.5vw - 24px);
-    margin-right: 48px;
+    margin-top: calc(37.5vw - 20px);
+    margin-right: 52px;
   }
 }
 
 @media (max-width: 620px) and (min-aspect-ratio: 3/4) {
   .stage {
     --window-width: 50vw;
-    --window-right: 64px;
+    --window-right: 68px;
   }
 
   .in-window ~ .floor-stack {
-    --above: 8px;
+    --above: var(--margin);
   }
 }
 
 @media (max-height: 500px) {
   .stage {
-    --window-top: 8px;
     --window-width: 36vw;
-    --window-right: 64px;
+    --window-right: 68px;
   }
 
   .in-window ~ .floor-stack {
-    --above: 8px;
+    --above: var(--margin);
   }
 
   .plan-board {
-    inset: 62px 64px var(--over-dock) 12px;
+    inset: 62px 68px var(--over-dock) var(--margin);
   }
 
   .home-corner.plan:not(.open) .home-status {
     position: fixed;
-    top: calc(22.5vw + 26px);
-    right: 64px;
+    top: calc(22.5vw + 30px);
+    right: 68px;
     width: 36vw;
     margin-top: 0;
   }

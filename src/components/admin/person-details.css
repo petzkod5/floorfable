@@ -30,7 +30,7 @@
   margin: -5px -6px 0 0;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--corner);
   background: none;
   color: var(--ink-soft);
 }
@@ -71,10 +71,10 @@
 }
 
 .person-actions > button {
-  min-height: 38px;
+  min-height: var(--button-height);
   padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--corner);
   background: var(--fill-strong);
   font-weight: 500;
   text-align: left;
@@ -94,6 +94,11 @@
     background: var(--ink);
     color: var(--ink-dark);
   }
+}
+
+.person-actions > button:not([aria-disabled="true"]):active {
+  background: var(--ink-soft);
+  color: var(--ink-dark);
 }
 
 .person-actions > p:not(.desk-problem) {
@@ -156,7 +161,7 @@ dialog.desk-details:not([open]) {
     margin: 0;
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
     border: 0;
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--corner-large) var(--corner-large) 0 0;
     box-shadow: var(--lift);
     color: inherit;
     overscroll-behavior: contain;
@@ -181,7 +186,6 @@ dialog.desk-details:not([open]) {
     margin: -11px -12px -11px 0;
   }
 
-  .person-actions > button,
   .person-history-older button {
     min-height: 44px;
   }

@@ -49,7 +49,7 @@ function DeleteButton({ title, busy, onDelete }: { title: string; busy: boolean;
     <button
       ref={question === "kept" ? takeFocus : null}
       type="button"
-      className="bin"
+      className="quiet bin"
       aria-label={`Delete ${title}`}
       onClick={() => setQuestion("asked")}
     >

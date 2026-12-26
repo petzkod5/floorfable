@@ -27,10 +27,10 @@ export function LeaveNote({ question, reminders, homeButton }: LeaveNoteProps): 
         <small>If you leave now, they&apos;re lost.</small>
       </p>
       <WaitingReminder reminders={reminders} question={question} />
-      <button ref={stay} type="button" onClick={() => answer("stay")}>
+      <button ref={stay} type="button" className="quiet" onClick={() => answer("stay")}>
         Stay here
       </button>
-      <button type="button" onClick={() => answer("left")}>
+      <button type="button" className="quiet" onClick={() => answer("left")}>
         Leave without saving
       </button>
     </div>

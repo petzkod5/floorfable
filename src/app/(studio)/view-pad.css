@@ -1,8 +1,8 @@
 .view-pad {
   --button: 36px;
   position: absolute;
-  bottom: 16px;
-  left: 12px;
+  bottom: var(--margin);
+  left: var(--margin);
   z-index: 20;
   display: grid;
   grid-template-areas: "closer up hide" "left . right" "farther down .";
@@ -10,7 +10,7 @@
   grid-auto-rows: var(--button);
   gap: 2px;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: var(--corner-large);
   background: var(--glass);
   box-shadow: var(--lift);
   backdrop-filter: blur(24px) saturate(1.3);
@@ -21,7 +21,7 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--corner);
   background: none;
   color: var(--ink);
   touch-action: manipulation;
@@ -72,8 +72,8 @@
 .pad-offer {
   padding: 3px 11px;
   border: 0;
-  border-radius: 8px;
-  background: rgb(26 28 31 / 0.62);
+  border-radius: var(--corner);
+  background: var(--glass);
   text-decoration: underline;
   text-underline-offset: 2px;
   pointer-events: auto;
@@ -88,7 +88,7 @@
 }
 
 .walk-view ~ .view-pad {
-  bottom: 92px;
+  bottom: 88px;
 }
 
 @media (pointer: coarse) {
@@ -98,7 +98,7 @@
 
   .view-pad,
   .walk-view ~ .view-pad {
-    bottom: 84px;
+    bottom: 80px;
   }
 
   .pad-offer {
@@ -108,37 +108,35 @@
 
 @media (max-width: 860px) {
   .view-pad {
-    bottom: 84px;
+    bottom: 80px;
   }
 
   .walk-view ~ .view-pad {
-    bottom: 190px;
+    bottom: 186px;
   }
 }
 
 @media (max-width: 860px) and (pointer: coarse) {
   .walk-view ~ .view-pad {
-    bottom: 84px;
+    bottom: 80px;
   }
 }
 
 @media (max-width: 620px) {
   .view-pad,
   .walk-view ~ .view-pad {
-    bottom: 158px;
-    left: 8px;
+    bottom: 154px;
   }
 
   .paint-in-hand ~ .view-pad,
   .paint-in-hand ~ .walk-view ~ .view-pad {
-    bottom: 210px;
+    bottom: 206px;
   }
 }
 
 @media (max-width: 380px) and (pointer: coarse) {
   .walk-view ~ .view-pad {
     --button: 38px;
-    left: 4px;
     grid-template-areas: "up hide" "left right" "down .";
     grid-template-columns: repeat(2, var(--button));
   }

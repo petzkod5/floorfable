@@ -37,14 +37,14 @@ export function LargePlan({ floor, onMissing, onClose }: LargePlanProps): ReactN
     <dialog ref={open} className="large-plan" aria-labelledby={id} onClose={onClose}>
       <header>
         <h2 id={id}>{floor.name}</h2>
-        <button type="button" aria-label="Smaller" aria-disabled={isSmallest} onClick={zoomOut}>
+        <button type="button" className="quiet" aria-label="Smaller" aria-disabled={isSmallest} onClick={zoomOut}>
           <LessIcon />
         </button>
-        <button type="button" aria-label="Larger" aria-disabled={isLargest} onClick={zoomIn}>
+        <button type="button" className="quiet" aria-label="Larger" aria-disabled={isLargest} onClick={zoomIn}>
           <AddIcon />
         </button>
         <form method="dialog">
-          <button type="submit" aria-label="Close">
+          <button type="submit" className="quiet" aria-label="Close">
             <CloseIcon />
           </button>
         </form>
