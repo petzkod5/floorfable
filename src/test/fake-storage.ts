@@ -9,12 +9,13 @@ type FakeStorage = {
   files: Map<string, Buffer>;
   problem: "away" | "full" | "forgets" | null;
   whileStored: ((key: string) => Promise<void>) | null;
+  whileOpened: ((key: string) => Promise<unknown>) | null;
 };
 
 const BUCKET = "test-pictures";
 
 export function fakeStorage(): FakeStorage {
-  const storage: FakeStorage = { files: new Map(), problem: null, whileStored: null };
+  const storage: FakeStorage = { files: new Map(), problem: null, whileStored: null, whileOpened: null };
   const server = createServer((request, response) => {
     void answer(storage, request, response);
   });
@@ -51,6 +52,7 @@ async function answer(storage: FakeStorage, request: IncomingMessage, response: 
     response.writeHead(storage.problem === "forgets" ? 500 : 200).end();
     return;
   }
+  await storage.whileOpened?.(key);
   const file = storage.files.get(key);
   response.writeHead(file ? 200 : 404).end(file);
 }

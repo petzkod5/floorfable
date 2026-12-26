@@ -3,12 +3,15 @@ import { finished } from "node:stream/promises";
 import { ReadableStream } from "node:stream/web";
 
 import { giveUpAfter } from "./give-up-after.ts";
+import { StorageError } from "./storage.ts";
 
 type Chunk = Uint8Array<ArrayBuffer>;
 type Reader = ReadableStreamDefaultReader<Chunk>;
 type Send = (content: Readable, signal: AbortSignal) => Promise<void>;
+type Watch = { start: () => void; pause: () => void };
 
-const LONGEST_PAUSE_MS = 30_000;
+const PATIENCE_WITH_SENDER_MS = 30_000;
+const PATIENCE_WITH_STORAGE_MS = 20_000;
 
 export class BrokenUploadError extends Error {
   override name = "BrokenUploadError";
@@ -16,23 +19,39 @@ export class BrokenUploadError extends Error {
 
 export async function passOn(body: NonNullable<Request["body"]>, size: number, send: Send): Promise<void> {
   const reader = body.getReader();
-  const content = Readable.fromWeb(takeExactly(reader, size));
+  const { promise: isSilent, reject } = Promise.withResolvers<never>();
+  const storage = watchFor(() => reject(new StorageError("The storage was silent for too long during an upload.")));
+  const content = Readable.fromWeb(takeExactly(reader, size, storage));
   const sending = new AbortController();
+  storage.start();
   try {
-    await Promise.all([finished(content), send(content, sending.signal)]);
+    await Promise.race([Promise.all([finished(content), send(content, sending.signal)]), isSilent]);
   } finally {
+    storage.pause();
     sending.abort();
     reader.releaseLock();
     content.destroy();
   }
 }
 
-function takeExactly(reader: Reader, size: number): ReadableStream<Chunk> {
+function watchFor(onSilence: () => void): Watch {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const pause = (): void => clearTimeout(timer);
+  const start = (): void => {
+    pause();
+    timer = setTimeout(onSilence, PATIENCE_WITH_STORAGE_MS);
+  };
+  return { start, pause };
+}
+
+function takeExactly(reader: Reader, size: number, storage: Watch): ReadableStream<Chunk> {
   let left = size;
   return new ReadableStream(
     {
       pull: async (controller) => {
+        storage.pause();
         const chunk = await readNext(reader);
+        storage.start();
         left -= chunk?.byteLength ?? 0;
         if (left < 0 || (!chunk && left > 0)) {
           throw new BrokenUploadError(`An upload of ${size} bytes was off by ${-left}.`);
@@ -51,7 +70,7 @@ function takeExactly(reader: Reader, size: number): ReadableStream<Chunk> {
 async function readNext(reader: Reader): Promise<Chunk | undefined> {
   try {
     const { value } = await giveUpAfter(
-      LONGEST_PAUSE_MS,
+      PATIENCE_WITH_SENDER_MS,
       reader.read(),
       () => new Error("Nothing arrived for too long."),
     );

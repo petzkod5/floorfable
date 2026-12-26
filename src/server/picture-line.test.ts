@@ -22,9 +22,9 @@ describe("waitForTurn", () => {
       throw new Error("That picture is broken.");
     };
     const visitor = new AbortController();
-    const broken = one(failing);
-    const left = other(async () => work("left"), visitor.signal);
-    const last = other(async () => work("last"), new AbortController().signal);
+    const broken = one({ line: "all" }, failing);
+    const left = other({ line: "all", signal: visitor.signal }, async () => work("left"));
+    const last = other({ line: "all", signal: new AbortController().signal }, async () => work("last"));
     visitor.abort();
 
     await expect(left).rejects.toThrow("aborted");

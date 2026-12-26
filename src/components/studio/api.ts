@@ -9,9 +9,12 @@ import type { Reader } from "./uploads.ts";
 
 type Reading = Reader & { fableId: string | null; again: boolean };
 
-export async function requestFloors(pages: Blob[], reader: Reader): Promise<FoundHome> {
-  const ids = await Promise.all(pages.map(async (page) => uploadOnce(page, reader)));
-  return findFloorsReplySchema.parse(await ask("/api/find-floors", { pages: ids }, reader));
+export async function uploadPages(pages: Blob[], reader: Reader): Promise<string[]> {
+  return Promise.all(pages.map(async (page) => uploadOnce(page, reader)));
+}
+
+export async function requestFloors(pages: string[], reader: Reader): Promise<FoundHome> {
+  return findFloorsReplySchema.parse(await ask("/api/find-floors", { pages }, reader));
 }
 
 export async function requestReading(

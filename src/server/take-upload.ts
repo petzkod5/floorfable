@@ -6,6 +6,7 @@ import { passOn } from "./pass-on.ts";
 import type { SignedInUser } from "./people.ts";
 import { deletePicture, noteStored, reserveUpload } from "./pictures.ts";
 import { fail, failSignedOut } from "./requests.ts";
+import type { NoRoom } from "./storage-limit.ts";
 import { storeFile } from "./storage.ts";
 
 type Refused = Extract<Awaited<ReturnType<typeof reserveUpload>>, string>;
@@ -13,10 +14,14 @@ type Refused = Extract<Awaited<ReturnType<typeof reserveUpload>>, string>;
 const MOST_BYTES = 20 * 1024 * 1024;
 const NOT_LOOKED_AT = "application/octet-stream";
 const EMPTY = "That file is empty. Choose another one.";
-const DELETE_A_FABLE =
-  "Your Fables take up the 1 GB there's room for. Delete one you don't need, and then upload the plan again.";
-const WAIT_A_WEEK =
-  "Plans you uploaded lately but no longer use take up too much room. They're deleted after a week, so try again in a few days.";
+const NO_ROOM: Record<NoRoom, string> = {
+  "full-of-fables":
+    "Your Fables leave too little of your 1 GB for another plan. Delete one you don't need, and then upload it again.",
+  "full-of-uploads":
+    "Plans you uploaded but haven't read take up too much room. They're deleted after a day, so try again tomorrow.",
+  "full-of-leftovers":
+    "Plans you uploaded lately but no longer use take up too much room. They're deleted after a week, so try again in a few days.",
+};
 
 export async function takeUpload(user: SignedInUser, request: Request): Promise<Response> {
   const { body, headers } = request;
@@ -58,5 +63,5 @@ function refuse(why: Refused): Response {
   if (why === BUSY) {
     return failBusy();
   }
-  return fail(409, why === "too-much-in-use" ? DELETE_A_FABLE : WAIT_A_WEEK);
+  return fail(409, NO_ROOM[why]);
 }

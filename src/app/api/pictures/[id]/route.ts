@@ -19,7 +19,7 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
     return failPictureGone();
   }
   try {
-    const file = await openFile(picture.key);
+    const file = await openFile(picture.key, request.signal);
     return new Response(file.transformToWebStream(), {
       headers: {
         "content-type": picture.type,

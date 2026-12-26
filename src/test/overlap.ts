@@ -1,3 +1,5 @@
+import { setTimeout as pause } from "node:timers/promises";
+
 import { sql } from "kysely";
 import type { RawBuilder } from "kysely";
 import { expect, vi } from "vitest";
@@ -7,6 +9,8 @@ import { openDatabase } from "../server/database.ts";
 import { requireSetting } from "../server/env.ts";
 
 type Act<Answer> = () => Promise<Answer>;
+
+const LONG_ENOUGH_TO_READ_MS = 300;
 
 export async function overlap<First, Second>(
   heldUp: RawBuilder<unknown>,
@@ -27,6 +31,17 @@ export async function overlap<First, Second>(
     await holder.rollback().execute();
     await other.destroy();
   }
+  return Promise.all(started);
+}
+
+export async function pileUp<Answer>(heldUp: RawBuilder<unknown>, acts: Act<Answer>[]): Promise<Answer[]> {
+  const other = openDatabase(requireSetting("DATABASE_URL"), 1);
+  const holder = await other.startTransaction().execute();
+  await heldUp.execute(holder);
+  const started = acts.map(async (act) => act());
+  await pause(LONG_ENOUGH_TO_READ_MS);
+  await holder.rollback().execute();
+  await other.destroy();
   return Promise.all(started);
 }
 

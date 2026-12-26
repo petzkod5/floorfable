@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { itemAt } from "../../../../lib/item-at.ts";
 import { currentDatabase } from "../../../../server/current-database.ts";
@@ -51,6 +51,7 @@ describe("the picture that is kept of a floor", () => {
   beforeEach(() => {
     claude.reply = { text: JSON.stringify(oneRoom) };
     storage.files.clear();
+    storage.whileOpened = null;
   });
 
   it("is upright, without blank borders, place or camera, and takes the place of the upload", async () => {
@@ -96,6 +97,41 @@ describe("the picture that is kept of a floor", () => {
     expect(replies.map(({ picture }) => picture)).toStrictEqual([first.picture, first.picture, first.picture]);
     expect(claude.requests).toHaveLength(2);
     expect(storage.files.size).toBe(2);
+  });
+
+  it("is prepared once, however many readings ask for it at the same moment", async () => {
+    const email = "impatient@example.com";
+    const person = await newUser(email);
+    const uploaded = await upload(person, await photoTakenSideways());
+    const replies = await Promise.all(Array.from({ length: 5 }, async () => readPlanIn(person, uploaded)));
+
+    expect(new Set(replies.map(({ picture }) => picture.id)).size).toBe(1);
+    await expect(picturesOf(email)).resolves.toMatchObject([{ kind: "prepared", is_stored: true }]);
+  });
+
+  it("holds up nobody else while one person's files hang, nor that person once they leave", async () => {
+    const [person, other] = [await newUser("stuck@example.com"), await newUser("behind@example.com")];
+    const photo = await photoTakenSideways();
+    const theirs = await upload(other, photo);
+    const last = await upload(person, photo);
+    const many = await Promise.all(Array.from({ length: 5 }, async () => upload(person, photo)));
+    const { promise: forever } = Promise.withResolvers<null>();
+    const files = await picturesOf("stuck@example.com");
+    const hanging = new Map(files.map(({ key }) => [key, forever]));
+    const waitForFile = vi.fn<(key: string) => Promise<unknown>>(async (key) => hanging.get(key));
+    storage.whileOpened = waitForFile;
+    const visit = new AbortController();
+    const stuck = many.map(async (id) => readUpload(person, id, { signal: visit.signal }));
+    await vi.waitFor(() => expect(waitForFile).toHaveBeenCalledWith(expect.any(String)));
+    const next = readUpload(person, last);
+    const quickest = await Promise.race([...stuck, next, readUpload(other, theirs)]);
+    const leftAt = performance.now();
+    hanging.clear();
+    visit.abort();
+    const answers = await Promise.all([next, ...stuck]);
+
+    expect([quickest, ...answers].map(({ status }) => status)).toStrictEqual([200, 200, 499, 499, 499, 499, 499]);
+    expect(performance.now() - leftAt).toBeLessThan(5000);
   });
 
   it("can't be seen, read, searched or used by anybody else", async () => {

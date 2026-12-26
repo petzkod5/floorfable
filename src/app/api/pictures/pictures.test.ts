@@ -1,3 +1,4 @@
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -6,6 +7,7 @@ import { currentDatabase } from "../../../server/current-database.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { change, open, post, save } from "../../../test/fables.ts";
 import { fakeStorage } from "../../../test/fake-storage.ts";
+import { pileUp } from "../../../test/overlap.ts";
 import { idOf } from "../../../test/people.ts";
 import { deletedFiles, keepPicture, openPicture, picturesOf, send, upload } from "../../../test/pictures.ts";
 
@@ -73,12 +75,15 @@ describe("uploading a picture", () => {
     storage.problem = "forgets";
     const failed = await Promise.all([1, 2].map(async () => send(person, picture, 1000)));
     storage.problem = null;
-    const together = await Promise.all(Array.from({ length: 40 }, async () => send(person, picture, 1000)));
+    const together = await pileUp(
+      sql`LOCK TABLE pictures IN SHARE MODE`,
+      Array.from({ length: 5 }, () => async () => send(person, picture, 1000)),
+    );
     const refused = together.filter(({ status }) => status === 409);
     const words = await Promise.all(refused.map(async (response) => errorIn(response)));
 
     expect(failed.map(({ status }) => status)).toStrictEqual([503, 503]);
-    expect(refused).toHaveLength(38);
+    expect(refused).toHaveLength(3);
     expect(words[0]).toContain("Delete one");
     await expect(post(person, { picture: { id: fullShelf } })).resolves.toMatchObject({ status: 201 });
   });

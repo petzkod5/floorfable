@@ -10,7 +10,7 @@ import { turnUpright } from "./turned.ts";
 import type { Area } from "./turned.ts";
 
 type Source = { bytes: () => Promise<Uint8Array> };
-type Options = { maxTiles?: number | undefined; signal?: AbortSignal };
+type Options = { maxTiles?: number | undefined; signal?: AbortSignal | undefined };
 
 export type PictureForClaude = Size & { data: Uint8Array; type: "image/png" | "image/jpeg" };
 export type PreparedImage = PictureForClaude & { full: Size; offset: Pixel };
@@ -21,6 +21,7 @@ const TILE = 28;
 const MAX_PNG_BYTES = 4_000_000;
 const JPEG_QUALITY = 88;
 const MAX_MEGAPIXELS = 50;
+const LOADED_AT_ONCE = 4;
 
 export class UnreadableImageError extends Error {
   override name = "UnreadableImageError";
@@ -55,20 +56,24 @@ function shrinkTo({ width, height }: Size, longestEdge: number): Size {
 }
 
 export async function prepareImage(picture: Source, { maxTiles, signal }: Options = {}): Promise<PreparedImage> {
-  return waitForTurn(async () => {
+  return waitForTurn({ line: "loading pictures", places: LOADED_AT_ONCE, signal }, async () => {
     const bytes = await picture.bytes();
-    try {
-      const opened = await openPicture(bytes, MAX_MEGAPIXELS);
-      return await cropAndShrink(opened, await findContent(opened, signal), maxTiles);
-    } catch (error) {
-      if (error instanceof TooManyPixelsError || signal?.aborted === true) {
-        throw error;
-      }
-      throw new UnreadableImageError("That file couldn't be opened. Use a JPG, PNG, WebP or GIF picture.", {
-        cause: error,
-      });
+    return waitForTurn({ line: "preparing pictures", signal }, async () => prepareBytes(bytes, { maxTiles, signal }));
+  });
+}
+
+async function prepareBytes(bytes: Uint8Array, { maxTiles, signal }: Options): Promise<PreparedImage> {
+  try {
+    const opened = await openPicture(bytes, MAX_MEGAPIXELS);
+    return await cropAndShrink(opened, await findContent(opened, signal), maxTiles);
+  } catch (error) {
+    if (error instanceof TooManyPixelsError || signal?.aborted === true) {
+      throw error;
     }
-  }, signal);
+    throw new UnreadableImageError("That file couldn't be opened. Use a JPG, PNG, WebP or GIF picture.", {
+      cause: error,
+    });
+  }
 }
 
 async function cropAndShrink(picture: OpenedPicture, crop: Area, maxTiles?: number): Promise<PreparedImage> {

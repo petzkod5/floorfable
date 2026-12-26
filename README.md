@@ -320,7 +320,7 @@ A Fable has room for 8 floors. If a document has more, pick up to 8 of them, one
 
 The furniture is kept as an arrangement (`src/lib/arrangement.ts`): up to 500 pieces, each with its place, its angle and who put it there. A Fable whose furniture nobody has changed keeps none, and the usual rules furnish it each time it opens. The 3D model isn't stored either; it is built again from the plan.
 
-The pictures of all your Fables may take up 1 GB, which is enough for hundreds of floors: a prepared picture is at most about 4 MB, and usually far less. Duplicates share theirs. When that's full, a new floor plan is refused and you're told to delete a Fable, but what you have can still be changed and saved. Pictures that no Fable uses any more are kept too, so that **Undo** and **Save it as a new Fable** still work. With them it's 2 GB.
+The pictures of all your Fables may take up 1 GB, which is enough for hundreds of floors: a prepared picture is at most about 4 MB, and usually far less. Duplicates share theirs. When that's full, a new floor plan is refused and a message says what helps: usually deleting a Fable. What you have can still be changed and saved. Pictures that no Fable uses any more are kept too, so that **Undo** and **Save it as a new Fable** still work. With them it's 2 GB.
 
 If the storage for pictures can't be reached, your Fables still open and are saved. Only the plan picture and new uploads have to wait, and a message says so.
 

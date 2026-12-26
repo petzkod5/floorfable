@@ -13,7 +13,7 @@ import { idOf } from "./people.ts";
 
 type Headers = Record<string, string>;
 type PictureRow = Pick<Selectable<PicturesTable>, "kind" | "key" | "is_stored" | "unused_since">;
-type Question = { again?: boolean; fable?: string | null };
+type Question = { again?: boolean; fable?: string | null; signal?: AbortSignal };
 
 const ADDRESS = "http://localhost/api/pictures";
 
@@ -27,9 +27,14 @@ export async function upload(headers: Headers, picture: Uint8Array<ArrayBuffer>)
   return uploadReplySchema.parse(await response.json()).id;
 }
 
-export async function readUpload(headers: Headers, picture: string, question: Question = {}): Promise<Response> {
+export async function readUpload(
+  headers: Headers,
+  picture: string,
+  { signal, ...question }: Question = {},
+): Promise<Response> {
   const body = JSON.stringify({ picture, fable: null, again: false, ...question });
-  return read(new Request("http://localhost/api/read-plan", { method: "POST", body, headers }));
+  const init = { method: "POST", body, headers, signal: signal ?? null };
+  return read(new Request("http://localhost/api/read-plan", init));
 }
 
 export async function readPlanIn(headers: Headers, picture: string, question?: Question): Promise<ReadPlanReply> {
