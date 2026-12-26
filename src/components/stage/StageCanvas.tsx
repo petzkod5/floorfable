@@ -4,6 +4,7 @@ import type { ReactNode, RefObject } from "react";
 
 import { ArrivalWatch } from "./ArrivalWatch.tsx";
 import { CanvasGuard } from "./CanvasGuard.tsx";
+import { leaveOutClockWarning } from "./clock-warning.ts";
 import { asWebGpu, createRenderer } from "./create-renderer.ts";
 import type { Graphics } from "./graphics.ts";
 import { NoView } from "./NoView.tsx";
@@ -13,6 +14,8 @@ import type { SceneProps } from "./scene-props.ts";
 import { useLostCards } from "./use-lost-cards.ts";
 import { useRedrawOnResume } from "./use-redraw-on-resume.ts";
 import { whenLost } from "./when-lost.ts";
+
+leaveOutClockWarning();
 
 type StageCanvasProps = {
   graphics: Graphics;
