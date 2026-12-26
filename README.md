@@ -43,7 +43,7 @@ docker run --detach --name floorfable --network floorfable --publish 127.0.0.1:3
   --env-file .env.docker --volume floorfable:/data ghcr.io/petzkod5/floorfable:latest
 ```
 
-Accounts and Fables are kept in the database, so back that up. The `floorfable` volume only holds saved readings. To update, stop the app, run `scripts/migrate.ts` with the new version as above and start that. `/api/health` says whether the app can use its database.
+Accounts and Fables are kept in the database, so back that up. The `floorfable` volume only holds saved readings. To update, remove the app's container with `docker rm --force floorfable`, which keeps the volumes, and run the last two commands with the new version. `/api/health` says whether the app can use its database.
 
 **Accounts and Fables from 0.1.0 and 0.2.0 aren't taken over.** Those versions kept everything in SQLite, so this one starts with an empty database.
 
