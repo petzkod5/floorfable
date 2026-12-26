@@ -40,7 +40,8 @@ export const initial: Migration = {
       scope text,
       password text,
       "createdAt" timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "updatedAt" timestamptz NOT NULL
+      "updatedAt" timestamptz NOT NULL,
+      UNIQUE ("providerId", "accountId")
     );
     CREATE INDEX "accounts_userId_idx" ON accounts("userId");
     CREATE TABLE verifications (
