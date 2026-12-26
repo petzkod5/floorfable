@@ -17,6 +17,7 @@ export type ViewModeControl = {
   changeMode: (mode: ViewMode) => void;
   goToRoom: (destination: Destination, inside: ViewMode) => void;
   look: (view: OpeningView) => void;
+  stopHeading: () => void;
 };
 export type OpeningView = Pick<ViewModeControl, "mode" | "poses">;
 
@@ -66,5 +67,5 @@ export function useViewMode(home: Home, showFloor: (floor: number) => void): Vie
     setDestination(room === null ? null : { floor, room });
   }
 
-  return { mode, restarts, destination, poses, changeMode, goToRoom, look };
+  return { mode, restarts, destination, poses, changeMode, goToRoom, look, stopHeading: () => setDestination(null) };
 }

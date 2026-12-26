@@ -8,6 +8,13 @@ import { draw } from "./eval/draw.ts";
 import type { Drawing } from "./eval/draw.ts";
 
 const PIXELS_PER_FOOT = 30;
+const LETTERS = 34;
+const PLACES_CLEAR_OF_STAIRS_AND_DOORS = new Map([
+  ["Hall", { x: 747, y: 688, width: 125 }],
+  ["Landing", { x: 800, y: 780, width: 130 }],
+  ["Bathroom", { x: 750, y: 270, width: 230 }],
+  ["Family room", { x: 880, y: 580, width: 380 }],
+]);
 
 async function save(src: string, drawing: Drawing): Promise<void> {
   await writeFile(`public${src}`, await draw(drawing));
@@ -23,6 +30,8 @@ await Promise.all(
       height,
       walls: "solid",
       units: { name: "ft", pixelsPerUnit: PIXELS_PER_FOOT },
+      letters: LETTERS,
+      labelPlaces: PLACES_CLEAR_OF_STAIRS_AND_DOORS,
     }),
   ),
 );

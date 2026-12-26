@@ -46,7 +46,14 @@ export function Studio({ user }: { user: User }): ReactNode {
         menu={menu}
         openPanel={panel.name}
       />
-      <StageSection homes={homes} panel={panel} units={units} changeUnits={changeUnits} daylight={daylight} />
+      <StageSection
+        homes={homes}
+        panel={panel}
+        menu={menu}
+        units={units}
+        changeUnits={changeUnits}
+        daylight={daylight}
+      />
     </DropArea>
   );
 }

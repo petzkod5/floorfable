@@ -2,7 +2,7 @@ import sharp from "sharp";
 
 import type { RawPlan } from "../../src/lib/plan/schema.ts";
 import { boundsOfPixels, drawOverallMeasurements, drawRoomLabel } from "./draw-labels.ts";
-import type { PrintedUnits } from "./draw-labels.ts";
+import type { LabelPlace, PrintedUnits } from "./draw-labels.ts";
 import { drawOpening } from "./draw-opening.ts";
 import { drawStair } from "./draw-stair.ts";
 import { drawLine, INK, PAPER } from "./svg.ts";
@@ -17,6 +17,8 @@ export type Drawing = {
   walls: "solid" | "hollow";
   furniture?: Box[];
   worn?: boolean;
+  letters?: number;
+  labelPlaces?: Map<string, LabelPlace>;
 };
 
 export async function draw(drawing: Drawing): Promise<Buffer> {
@@ -33,7 +35,8 @@ export async function draw(drawing: Drawing): Promise<Buffer> {
     .toBuffer();
 }
 
-function toSvg({ plan, width, height, units, walls, furniture = [] }: Drawing): string {
+function toSvg(drawing: Drawing): string {
+  const { plan, width, height, units, walls, furniture = [], letters, labelPlaces } = drawing;
   const bounds = boundsOfPixels(plan.walls.flatMap(({ start, end }) => [start, end]));
   const zoom = Math.max(bounds.right - bounds.left, bounds.bottom - bounds.top) / 1200;
   const hasHollowWalls = walls === "hollow";
@@ -43,7 +46,9 @@ function toSvg({ plan, width, height, units, walls, furniture = [] }: Drawing): 
     ...furniture.map((box) => drawFurniture(box, zoom)),
     ...plan.stairs.flatMap((stair) => drawStair(stair, zoom)),
     ...plan.openings.map((opening) => drawOpening(opening, plan.walls, { zoom, hasHollowWalls })),
-    ...plan.rooms.map((room) => drawRoomLabel(room, units, zoom)),
+    ...plan.rooms.map((room) =>
+      drawRoomLabel(room, { units, zoom, size: letters ?? 24 * zoom, place: labelPlaces?.get(room.name) }),
+    ),
     ...(units ? drawOverallMeasurements(bounds, units, zoom) : []),
   ];
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#fff"/>

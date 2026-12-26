@@ -80,8 +80,8 @@ The home fills the window. The button at the top left, with the name of the home
 | **Choose floors** | Shows after you upload a document with several floors. Pick a floor, or **Build the whole home** |
 | **Upload a floor plan** | Opens a PDF or a picture. You can also drop a file anywhere on the page. One plan is read at a time: until it's done or you cancel it, another file is turned away |
 | **Your Fables** | Lists what you saved, to open or delete |
-| **Plan picture** | The picture of the floor on show, with the walls, doors, windows and stairs that were found, and anything worth checking. **Read this plan again** is here too, also for the sample home. You stay in the view and at the place you're in. If that fails, your home stays as it was |
-| **Roof** | The shape, the ridge and the pitch of the roof |
+| **Plan picture** | The picture of the floor on show, with the walls, doors, windows and stairs that were found, each drawn in its own way, how many doors and windows there are, and anything worth checking. **Enlarge**, or a click on the picture, shows it across the whole window. **Read this plan again** is here too, also for the sample home. You stay in the view and at the place you're in. If that fails, your home stays as it was |
+| **Roof** | The shape, the ridge and the pitch of the roof, from 3:12 to 12:12, or as steep as the document says. A change shows the house from outside. When you leave the page, you're back on your floor, or at your place on a walk |
 | **Admin** | Shows for admins only. Opens the page to see and manage [people](#managing-people), to choose [who can create an account](#who-can-create-an-account), to [invite people](#inviting-someone) and to read what admins did, in a new tab |
 | **Sign out** | Below your email |
 

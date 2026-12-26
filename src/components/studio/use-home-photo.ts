@@ -5,10 +5,17 @@ import { photoSubject } from "./photo-subject.ts";
 import { roofsOver } from "./roofs-over.ts";
 import type { Homes } from "./use-homes.ts";
 
-export function useHomePhoto(homes: Homes): Photo {
+export function useHomePhoto(homes: Homes, stay: () => void): Photo {
   const { userId } = useSession();
-  return usePhoto(
+  const photo = usePhoto(
     () => roofsOver(homes),
     () => photoSubject(homes, userId),
   );
+  return {
+    ...photo,
+    onTake: () => {
+      stay();
+      photo.onTake();
+    },
+  };
 }

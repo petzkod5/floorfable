@@ -59,7 +59,13 @@ export function HomeMenu(props: HomeMenuProps & { onOpen: (id: string) => void }
   if (page === "roof") {
     return (
       <MenuView title="Roof" onBack={goBack}>
-        <RoofView roof={home.roof} onChange={changeRoof} />
+        <RoofView
+          roof={home.roof}
+          onChange={(roof) => {
+            changeRoof(roof);
+            menu.showOutside(true);
+          }}
+        />
       </MenuView>
     );
   }

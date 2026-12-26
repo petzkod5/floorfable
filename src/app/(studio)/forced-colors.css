@@ -58,7 +58,7 @@
     outline: 3px solid Highlight;
   }
 
-  .key span::before,
+  .found,
   .crosshair,
   .action-wheel {
     forced-color-adjust: none;
