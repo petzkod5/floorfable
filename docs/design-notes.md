@@ -24,6 +24,29 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **A failed reading answers 500 or 503, never 502 or 504.** Cloudflare may replace those two with a page of its own.
 - **Who is signed in is asked again right before we call Claude,** because an upload can take minutes. An answer that is already on its way is finished and saved, because it's paid for.
 
+## The queue for readings
+
+A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`src/server/readings`) only starts a reading, says how it stands and cancels it. A reading is a search or a home, and its tasks are the search itself or the floors. A question is what Claude is asked and paid for, and several tasks can wait for one. Nothing in the studio uses this yet.
+
+- **A lease says that somebody is working, whatever the state says.** A cancelled question keeps its lease until its call has ended, so the limit on calls holds meanwhile too.
+- **Time is `clock_timestamp()`, never `now()`,** which is when the transaction began. After waiting for a lock, that would still see a lease that has run out.
+- **Whatever decides about a person's readings holds that person's row first,** and waits in a line for it. So a task can't join a question that is just ending, and eight floors waiting for one row don't use up every connection.
+- **Work is taken behind a lock of its own** (`holdTaking`). Two workers could otherwise both count 19 calls under way and both begin the last one.
+- **A worker also counts its own calls** (`run-worker.ts`), because their leases run out when Postgres is away for a minute. If only one of several workers loses Postgres, the others can't know about its calls, and together they can pass `CLAUDE_CALLS_AT_ONCE`.
+- **Calls for a deleted account are counted by the row for their price** (`claude_calls`), which is all that's left of them.
+- **Leave to ask Claude is good for 30 seconds, by the worker's own clock** (`ask-question.ts`). If the database replies later, the lease may be over or the person blocked, so the worker asks for leave again.
+- **Whoever looks writes down what was interrupted** (`noteInterrupted`). Everything else can then trust the states, even if no worker is left.
+- **A question only notes a first answer that a home can be built from** (`first_answer_id`), so the database alone can decide what an interrupted second look leaves behind.
+- **The id of a reading only counts together with its person,** because the browser picks it. Refusing somebody else's id would tell that it exists.
+- **Cancel works for an id that isn't there yet,** because it can overtake the request it's meant for.
+- **Nothing asks Claude twice.** The SDK's own repeats are off (`src/server/claude.ts`), and so is its log, which would print what it can't read.
+- **A model that declined can cost something too** (`src/server/claude-cost.ts`), and only `usage.iterations` says so. [Some reasons are free](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing) if nothing was written yet.
+- **A connection that breaks in the middle of an answer counts as unreachable,** not as a bad answer. After a bad answer the studio reads the whole picture instead, which would be the next paid request.
+- **Room for pictures is given out in the worker** (`room.ts`), because the size of a page is only known once it's prepared. Only one search at a time may ask for more, and nothing new is taken while it waits, so none waits for good.
+- **After the storage failed, a worker takes nothing until it answers again** (`storage-trouble.ts`). An outage of a minute would otherwise turn the whole queue into failures.
+- **The log never quotes** (`report-problem.ts`). The message of a failed `JSON.parse` contains a piece of the text, which can be the name of a room.
+- **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off.
+
 ## Uploads and pictures
 
 - **A refusal is sent at once, but part of the rest is still read and thrown away** (`src/server/capped-body.ts`). Closing at once cost clients such as `cloudflared` 4 to 9 answers in 100.
@@ -95,6 +118,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Pages and API routes each have their own copy of the server's modules** in a production build, with their own pools. What must exist once is kept on `globalThis`.
 - **The app stops itself if the database doesn't fit** (`src/instrumentation.ts`). After an error there, Next.js would go on and answer everything with 500.
 - **A connection in use has its own error listener.** `pg` only listens to idle ones, so Postgres ending one transaction would stop the whole app.
+- **A connection that is silent for 35 seconds is ended** (`src/server/database.ts`), because no statement may take that long. `query_timeout` of `pg` would put it back into the pool, where the next query hangs too. Migrations have no such limit.
 - **Plans and furniture are `json`, not `jsonb`,** which refuses the character U+0000 that text from a PDF can contain.
 - **The times in our tables are exact to the millisecond,** as in JavaScript. Finer ones would be rounded on the way, and the audit log would skip entries.
 - **The Postgres for tests belongs to a process of its own** (`scripts/keep-test-postgres.ts`), because Vitest doesn't clean up after Ctrl+C.

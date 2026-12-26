@@ -54,6 +54,13 @@ export async function readFile(key: string, reader: AbortSignal): Promise<Uint8A
   });
 }
 
+export async function checkStorage(): Promise<void> {
+  const { client, bucket } = currentStore();
+  await inTime(new AbortController().signal, async (signal) => {
+    await client.send(new HeadBucketCommand({ Bucket: bucket }), { abortSignal: signal });
+  });
+}
+
 async function putFile(key: string, { content, size, type }: NewFile, signal: AbortSignal): Promise<void> {
   const { client, bucket } = currentStore();
   const file = { Bucket: bucket, Key: key, Body: content, ContentLength: size, ContentType: type };

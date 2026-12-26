@@ -19,6 +19,7 @@
     "lint:fix": "oxlint --fix --disable-nested-config && oxfmt --disable-nested-config",
     "typecheck": "next typegen && tsc --noEmit",
     "migrate": "node --env-file-if-exists=.env.local scripts/migrate.ts",
+    "worker": "node --env-file-if-exists=.env.local scripts/worker.ts",
     "test": "vitest run --testTimeout=30000",
     "make-sample": "node scripts/make-sample.ts",
     "eval": "node --env-file-if-exists=.env.local scripts/eval/run.ts"
