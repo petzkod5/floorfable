@@ -30,7 +30,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = { themeColor: "#1a1c1f", colorScheme: "dark" };
 
-export default function RootLayout({ children }: { children: ReactNode }): ReactNode {
+export default async function RootLayout({ children }: { children: ReactNode }): Promise<ReactNode> {
+  await connection();
   return (
     <html lang="en">
       <body>{children}</body>

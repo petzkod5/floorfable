@@ -1,11 +1,10 @@
 import type { NextConfig } from "next";
 
+import { contentPolicy, POLICY_HEADER, WEB_ASSEMBLY } from "./src/server/content-policy.ts";
 import { findSetting } from "./src/server/env.ts";
 
-const PAGE_POLICY = {
-  key: "Content-Security-Policy",
-  value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
-};
+const FILE_POLICY = { key: POLICY_HEADER, value: contentPolicy("") };
+const PDF_READER_POLICY = { key: POLICY_HEADER, value: contentPolicy(WEB_ASSEMBLY) };
 const SECURITY_HEADERS = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -23,13 +22,17 @@ const MISSING_UNTIL_THREE_188 = {
 
 const config: NextConfig = {
   ...(findSetting("NEXT_OUTPUT") === "standalone" && { output: "standalone" }),
-  turbopack: { ignoreIssue: [MISSING_UNTIL_THREE_188] },
+  turbopack: {
+    ignoreIssue: [MISSING_UNTIL_THREE_188],
+    resolveAlias: { zod: { browser: "./src/components/zod-without-eval.ts" } },
+  },
   devIndicators: false,
   logging: { incomingRequests: { ignore: [/^\/invite\//u] } },
   poweredByHeader: false,
   headers: () => [
     { source: "/:path*", headers: [...SECURITY_HEADERS, NOT_IN_SEARCH_ENGINES] },
-    { source: "/((?!api/).*)", headers: [PAGE_POLICY] },
+    { source: "/((?!api/).*)", headers: [FILE_POLICY] },
+    { source: "/pdfjs/:file*", headers: [PDF_READER_POLICY] },
     { source: "/sign-in/:file*", headers: [KEPT_FOR_A_WEEK] },
   ],
 };

@@ -416,6 +416,8 @@ The header named in `VISITOR_ADDRESS_HEADER` has to hold exactly one address. Re
 
 Set `ADMIN_EMAILS` to your own address, or nobody can open **Admin** or join. Set up an [email service](#sending-email) too, or nobody can sign up or reset a password with an email.
 
+Pages may only load and run what comes from Floorfable itself (`src/server/content-policy.ts`). A proxy that adds scripts of its own to pages has them blocked, so switch such features off. At Cloudflare these are Web Analytics and Rocket Loader. Pictures of store products are the one thing from elsewhere: set `CATALOG_PICTURES_URL` to the `S3_PUBLIC_URL` of the [catalog](#furniture-catalog), or they stay empty.
+
 A limit on how many plans each person can have read is still missing.
 
 ### Shared links, search engines and missing pages
