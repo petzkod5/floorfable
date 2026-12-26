@@ -1,15 +1,15 @@
 # Floorfable
 
-Upload a floor plan, explore your home in 3D, and get it furnished to your style and budget.
+Turn a floor plan into a 3D home you can walk through, paint and furnish.
 
-> **Status:** early prototype. You can turn a floor plan, as a PDF or a picture, into a 3D model and walk through it. If a document has several floors, basements included, they become one house with stairs and a roof. Everything you do is saved by itself as a **Fable** in your account, to come back to. Room photos, and the style questionnaire aren't built yet.
+Floorfable is an invite-only Alpha. Open the link in your invitation to join, and explore the sample house before you upload your own plan.
 
 ## Run it
 
-You need Node 22.18 or later and [Docker](https://docs.docker.com/get-started/get-docker/).
+You need Node 22.18 or later and [Docker](https://docs.docker.com/get-started/get-docker/). On Windows, clone the repository with `git clone --config core.autocrlf=false`, or `npm run lint` finds fault with the line endings of every file.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -31,7 +31,9 @@ To use a key, copy `.env.example` to `.env.local` and paste the key there. Never
 
 ### Run it with Docker
 
-Each release has an image for Intel and ARM. It needs a database of Postgres 18 and storage with an S3 interface, such as RustFS. Copy `.env.example` to `.env.docker` and fill in `DATABASE_URL` (`postgres://floorfable:<password>@floorfable-postgres:5432/floorfable` for the database below), `S3_ENDPOINT` (`http://floorfable-rustfs:9000`), `S3_BUCKET` (`floorfable`), a key of your own choice in `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`, `BETTER_AUTH_URL` (`http://localhost:3000` on your own computer), `BETTER_AUTH_SECRET` and your own address in `ADMIN_EMAILS`. Then start both, prepare them and start the app:
+Each release has an image for Intel and ARM. It needs a database of Postgres 18 and storage with an S3 interface, such as RustFS. Copy `.env.example` to `.env.docker` and fill in `DATABASE_URL` (`postgres://floorfable:<password>@floorfable-postgres:5432/floorfable` for the database below), `S3_ENDPOINT` (`http://floorfable-rustfs:9000`), `S3_BUCKET` (`floorfable`), a key of your own choice in `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`, `BETTER_AUTH_URL` (`http://localhost:3000` on your own computer), `BETTER_AUTH_SECRET`, your own address in `ADMIN_EMAILS`, and an [email service](#sending-email). Without an email service, set up [another way to sign in](#signing-in) instead, or nobody can create an account.
+
+These steps need a version after 0.2.0. Until it's released, build the image yourself with `docker build --tag floorfable .` and write `floorfable` in place of `ghcr.io/petzkod5/floorfable:latest`. Start the database and the storage, prepare them and start the app:
 
 ```bash
 docker network create floorfable
@@ -48,6 +50,8 @@ docker run --rm --network floorfable --env-file .env.docker \
 docker run --detach --name floorfable --network floorfable --publish 127.0.0.1:3000:3000 \
   --env-file .env.docker --volume floorfable:/data ghcr.io/petzkod5/floorfable:latest
 ```
+
+**To create the first account,** open http://localhost:3000, choose **Forgot password?** and type your address from `ADMIN_EMAILS`. The email has a link to choose a password. Without an email service, use the button of the other service, with an account that has this address. Then sign in and [invite people](#inviting-someone) from **Admin** in the home menu.
 
 Accounts and Fables are kept in the database and their pictures in RustFS, so back both up, the database first. The bucket has to stay private: only the app needs the key, and it asks who may see a picture. The `floorfable` volume only holds saved readings. To update, remove the app's container with `docker rm --force floorfable`, which keeps the volumes, and run the last two commands with the new version. The app checks its settings when it starts. If one is damaged or only partly set up, it stops, and `docker logs floorfable` names the setting. `/api/health` says whether the app can use its database.
 
@@ -67,7 +71,7 @@ To check that an image was built by this repo, run `gh attestation verify oci://
 6. `src/lib/plan/furniture/furnish.ts` chooses furniture for each room, unless the Fable has an arrangement of its own.
 7. `src/components/stage/Stage.tsx` draws the result. `src/lib/plan/walk.ts` stops you walking through walls and furniture.
 
-An answer from Claude is kept, so the same picture costs nothing the next time. Answers that no home can be built from aren't kept: upload the file again and Claude is asked again.
+An answer from Claude is kept, so the same picture costs nothing the next time, until a new version of the app changes the instructions or the model. Answers that no home can be built from aren't kept: upload the file again and Claude is asked again.
 
 ## The home menu
 
@@ -300,7 +304,7 @@ Living rooms, dining rooms, kitchens, bedrooms, bathrooms, laundries and offices
 
 Fixed rules in the browser place it, so it costs nothing and the same plan always looks the same. Large pieces stand against walls, 80 cm stays clear on both sides of every door and passage, and nothing taller than 1 m stands in front of a window. `src/lib/plan/furniture/ground.ts` checks that every room can still be reached on foot. Whatever doesn't fit is left out, so a small or oddly shaped room may stay nearly empty. These are ordinary pieces for judging space. You can swap them for [real products](#furniture-from-stores).
 
-The models are Kenney's Furniture Kit, which is in the public domain (CC0). `public/furniture/SOURCES.md` lists where each came from. To change a size, edit `src/lib/plan/furniture/catalog.ts` and run `scripts/make-furniture.ts`.
+The models are Kenney's Furniture Kit, which is in the public domain (CC0). `public/furniture/SOURCES.md` lists where each came from. To change a size, edit `src/lib/plan/furniture/catalog.ts` and run `node scripts/make-furniture.ts <folder>` with the `Models` folder of the kit, which isn't in this repo. `SOURCES.md` says where to download it.
 
 ## Accounts and Fables
 
@@ -325,7 +329,7 @@ The pictures of all your Fables may take up 1 GB, which is enough for hundreds o
 
 If the storage for pictures can't be reached, your Fables still open and are saved. Only the plan picture and new uploads have to wait, and a message says so.
 
-Fables are kept in Postgres, and their pictures in RustFS or any other storage with an S3 interface. `npm run dev` has [both of its own](#run-it), and everything else uses those in `DATABASE_URL` and the `S3_` settings. Back both up, because they are the only copy. Answers from Claude are files in `.cache/readings`, or in the folder that `FLOORFABLE_CACHE_DIR` names. Without them, a plan that is uploaded again is paid for again. You can delete `.data/` if an earlier version left it there, because nothing reads it any more.
+Fables are kept in Postgres, and their pictures in RustFS or any other storage with an S3 interface. `npm run dev` has [both of its own](#run-it), and everything else uses those in `DATABASE_URL` and the `S3_` settings. Back both up, because they are the only copy. Answers from Claude are files in `.cache/readings`, or in the folder that `FLOORFABLE_CACHE_DIR` names. Without them, a plan that is uploaded again is paid for again. If 0.1.0 or 0.2.0 left a `.data/` folder, it holds the accounts and Fables from then. This version doesn't read it.
 
 ### Signing in
 
@@ -344,7 +348,7 @@ You can also offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org).
 - Signing up with an email that's taken looks the same as any other sign-up: the page says to check the email for the next step. The owner gets a message about it. If the address was never confirmed, the message has a link to choose the password, and any password chosen before stops working.
 - Requests that another website makes through your browser are refused, and other websites can't show Floorfable inside a frame.
 - If one service's keys are wrong, only its button stops working.
-- There's no account deletion yet.
+- You can't delete your own account yet. An [admin](#managing-people) can do it for you.
 
 Signing out goes back to the sign-in page and empties any open Admin tab. If your session ends while you work, the home stays on screen with a note. Its link opens the sign-in page in a new tab, so nothing is lost.
 
@@ -551,7 +555,7 @@ On a walk at the High quality level, each room is lit by its own windows. Rooms 
 
 ![A living room, a kitchen, a bedroom and a room without a window at noon, on Low and on High](docs/indoor-light-low-high.webp)
 
-![A kitchen at dusk and a living room at night, before and after lamps lit the rooms](docs/lamps-before-after.webp)
+![A living room at dusk and at night, lit by its ceiling lamp](docs/lamps.webp)
 
 The light is worked out on your device when you set off, in a few seconds and without holding up the view, and fades in when it's ready. Moving the sun or painting updates it within half a second; new furniture takes as long as setting off. From sunset, a plain lamp on the ceiling of every indoor room lights it, and so do floor and bedside lamps, all with shadows. Ceiling lamps are part of the house and not furniture: nothing is saved for them, and they can't be moved. From above, they're gone with the ceilings. On Low the same lamps light all rooms evenly and without shadows, as long as you're indoors. The code is in `src/components/stage/indoor-light`.
 
@@ -588,7 +592,7 @@ Tile reflects windows and walls more clearly than oak, concrete barely does, and
 
 A mirror hangs above every washbasin that stands against a wall, unless a door or window is in the way (`src/lib/plan/mirrors.ts`). It's only drawn, never saved, and you can walk as if it weren't there. While you walk, mirrors show the room, and so do windows, faintly, once it's darker outside than in. The home is drawn once more for the one wall that fills most of your view (`src/components/stage/reflections/wall-reflection.ts`). Everything else, and every mirror on Low or seen from above, shows a general picture of a room.
 
-![Before and after: a mirror at noon and at dusk, and windows at night](docs/mirrors-and-night-windows.webp)
+![A bathroom mirror at noon, and a bedroom that shows faintly in its windows at night](docs/mirror-and-night-windows.webp)
 
 `src/lib/quality.ts` holds these rules, `src/components/quality/use-quality.ts` the level in use, and `use-ambient-occlusion.ts` and `use-depth-of-field.ts` beside it the two that are set by themselves; anything that should differ between levels calls `useQuality()`. `src/components/stage/effects/Effects.tsx` sets up the effects, which draw only when the view does. `three` stays below 0.188 because `postprocessing`, which the sky's package asks for, needs it to.
 
@@ -610,7 +614,7 @@ If the 3D view can't start, a message takes its place and says what to try. The 
 
 The last two have a **Try again**, which keeps everything you changed. If the graphics card goes away in the middle, for example during sleep, the view starts again by itself. The message only comes if that fails, or if it happens again within half a minute.
 
-Reloading the page goes back to the sample. Readings are kept in `.cache/readings`, so uploading the same picture again is instant and free. Delete that folder to clear them.
+Reloading the page goes back to the sample. Readings are kept in `.cache/readings`, so uploading the same picture again is instant and free while the instructions and the model stay the same. Delete that folder to clear them.
 
 ## What a reading costs
 
@@ -620,22 +624,13 @@ About 1 to 2 cents for a simple plan and about 5 for each floor of a detailed on
 - **Claude Haiku 5.5 finds the floors,** for less than a tenth of a cent on a two-page brochure and under half a cent on 18 pages of construction drawings. Only the floors you pick are read in detail.
 - **Replies are bare lists of numbers.** The length of the reply is a large part of the price.
 - **The instructions are cached,** which makes plans read within five minutes of each other cheaper.
-- **The same picture is never paid for twice,** unless someone asks for a new reading.
+- **Readings are kept,** so the same picture is only paid for again if someone asks for a new reading, if a new version changes the instructions or the model, or if the kept readings were deleted.
 
 The terminal running the app prints the price of every reading. For a hard limit, set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. When it's reached, or the credit runs out, people read that readings are paused and that their Fables are safe. Plans that were read before still open.
 
 People never see what went wrong with a key, a limit or the connection to Claude. The terminal has that, with what to change and the id of the request.
 
-Average over five test plans with known measurements, December 2026:
-
-| Model and effort | Price | Doors, windows and passages missed | Typical position error |
-| --- | --- | --- | --- |
-| Opus 5.6, low | 2.6¢ | 0 of 184 | under 1 cm |
-| **Sonnet 5.6, medium** | **1.4¢** | **0 of 184** | **under 1 cm** |
-| Haiku 5.5, high | 0.3¢ | 2 of 184 | 4 cm |
-| Haiku 5.5, medium | 0.2¢ | 6 of 184 | 4 cm |
-
-Prices include the caching discount; a one-off reading costs up to half a cent more on Sonnet. Haiku's misses came without any warning, which is why it isn't the default. The test plans are computer-drawn, so expect real ones to be harder.
+To measure price and accuracy yourself, run [`npm run eval`](#check-it). Its five test plans have 92 doors, windows and passages between them, and for each plan it prints the price and how well the size, walls, openings and rooms match. When the models were compared in December 2026, Haiku missed a few openings without any warning, which is why it isn't the default. The test plans are computer-drawn, so expect real ones to be harder.
 
 ## Furniture catalog
 
@@ -645,7 +640,10 @@ It has its own dependencies, database and containers. How to run it, the API and
 
 ## Check it
 
+`npm run lint` checks the furniture catalog too, so its packages have to be installed first.
+
 ```bash
+npm ci --prefix services/catalog --ignore-scripts   # once
 npm test                # needs no key and no Docker, and costs nothing
 npm run lint            # code rules, the ban on comments, and formatting
 npm run lint:fix        # fixes what can be fixed automatically
