@@ -8,10 +8,15 @@ import { People } from "./People.tsx";
 import type { PersonChange } from "./use-person-change.ts";
 
 export type PageProps = { me: User; settings: AccessSettings | null; change: PersonChange };
-export type Section = { key: string; label: string; Page: (props: PageProps) => ReactNode };
+export type SectionKey = "people" | "invites" | "log";
+export type Section = { key: SectionKey; label: string; Page: (props: PageProps) => ReactNode };
 
 export const SECTIONS: [Section, ...Section[]] = [
   { key: "people", label: "People", Page: People },
   { key: "invites", label: "Invites", Page: Invites },
   { key: "log", label: "Audit log", Page: AuditLog },
 ];
+
+export function findSection(key: string | null): Section {
+  return SECTIONS.find((section) => section.key === key) ?? SECTIONS[0];
+}

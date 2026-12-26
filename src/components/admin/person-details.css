@@ -123,6 +123,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.person-history-older {
+  margin-top: 14px;
+}
+
+.person-history-older button {
+  color: var(--ink);
+}
+
 @media (max-width: 820px) {
   .desk-details {
     position: fixed;
@@ -149,7 +157,8 @@
     margin: -11px -12px -11px 0;
   }
 
-  .person-actions > button {
+  .person-actions > button,
+  .person-history-older button {
     min-height: 44px;
   }
 }

@@ -8,15 +8,18 @@ import { SignInSwitch } from "./SignInSwitch.tsx";
 import { TryAgain } from "./TryAgain.tsx";
 import type { SettingsControl } from "./use-settings.ts";
 
-type SettingsProps = { role: Role; control: SettingsControl };
+type SettingsProps = { id: string; role: Role; control: SettingsControl; isOpen: boolean };
+type KnownSettingsProps = Pick<SettingsProps, "role" | "control"> & { settings: AccessSettings };
 
-export function Settings({ role, control }: SettingsProps): ReactNode {
+export function Settings({ id, role, control, isOpen }: SettingsProps): ReactNode {
   const { settings, refresh } = control;
   return (
     <section
+      id={id}
       className="desk-access"
       aria-label="Settings"
       tabIndex={-1}
+      data-open={isOpen || undefined}
       data-off={settings?.isSignInOn === false || undefined}
     >
       {settings === null ? (
@@ -32,7 +35,7 @@ export function Settings({ role, control }: SettingsProps): ReactNode {
   );
 }
 
-function KnownSettings({ role, control, settings }: SettingsProps & { settings: AccessSettings }): ReactNode {
+function KnownSettings({ role, control, settings }: KnownSettingsProps): ReactNode {
   const { saving, problems, change, refresh } = control;
   if (!mayChangeSettings(role)) {
     return <SettingsNow settings={settings} />;

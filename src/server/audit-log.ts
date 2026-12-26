@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { actionsIn } from "../lib/audit.ts";
 import type { AuditEntry, AuditGroup, AuditPart } from "../lib/audit.ts";
+import type { HistoryReply } from "../lib/people.ts";
 import { currentDatabase } from "./current-database.ts";
 import type { Tables } from "./tables.ts";
 
@@ -35,9 +36,12 @@ export async function readAuditLog({ group, before }: AuditQuestion): Promise<Au
   return { entries, older: last && found.length > PART_SIZE ? `${last.at}-${last.id}` : null };
 }
 
-export async function readHistory(about: string): Promise<AuditEntry[]> {
-  const rows = await newestEntries().where("about", "=", about).limit(HISTORY_SIZE).execute();
-  return rows.map((row) => toEntry(row));
+export async function readHistory(about: string): Promise<HistoryReply> {
+  const rows = await newestEntries()
+    .where("about", "=", about)
+    .limit(HISTORY_SIZE + 1)
+    .execute();
+  return { entries: rows.slice(0, HISTORY_SIZE).map((row) => toEntry(row)), hasOlder: rows.length > HISTORY_SIZE };
 }
 
 function newestEntries(): SelectQueryBuilder<Tables, "audit_log", EntryRow> {

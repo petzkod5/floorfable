@@ -1,13 +1,13 @@
 import { accessSettingsSchema } from "../../lib/access-rules.ts";
 import type { AccessSettings } from "../../lib/access-rules.ts";
 import { auditPartSchema } from "../../lib/audit.ts";
-import type { AuditEntry, AuditGroup, AuditPart } from "../../lib/audit.ts";
+import type { AuditGroup, AuditPart } from "../../lib/audit.ts";
 import { emergencyReplySchema } from "../../lib/emergency.ts";
 import type { EmergencyReply } from "../../lib/emergency.ts";
 import { inviteLinkReplySchema, invitesReplySchema, sentInviteReplySchema } from "../../lib/invites.ts";
 import type { Invite, SentInviteReply } from "../../lib/invites.ts";
 import { historyReplySchema, peopleReplySchema } from "../../lib/people.ts";
-import type { ListedPerson } from "../../lib/people.ts";
+import type { HistoryReply, ListedPerson } from "../../lib/people.ts";
 import { RefusedError } from "../refused-error.ts";
 import { request } from "../request.ts";
 import { SignedOutError } from "../signed-out-error.ts";
@@ -68,10 +68,9 @@ export async function loadPeople(): Promise<ListedPerson[]> {
   return people;
 }
 
-export async function loadHistory(id: string): Promise<AuditEntry[]> {
+export async function loadHistory(id: string): Promise<HistoryReply> {
   const question = new URLSearchParams({ id });
-  const { entries } = historyReplySchema.parse(await ask(`/api/admin/people/history?${question.toString()}`, {}));
-  return entries;
+  return historyReplySchema.parse(await ask(`/api/admin/people/history?${question.toString()}`, {}));
 }
 
 export async function setAdmin(id: string, isAdmin: boolean): Promise<void> {

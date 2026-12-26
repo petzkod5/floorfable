@@ -11,8 +11,8 @@ async function read(request: Request): Promise<Response> {
   if (!person) {
     return failGoneAccount();
   }
-  const entries = await readHistory(person.email);
-  return Response.json({ entries } satisfies HistoryReply, { headers: { "cache-control": "private, no-store" } });
+  const history = await readHistory(person.email);
+  return Response.json(history satisfies HistoryReply, { headers: { "cache-control": "private, no-store" } });
 }
 
 export const { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS } = adminRoute({ GET: read });

@@ -1,21 +1,27 @@
 import Link from "next/link";
+import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { User } from "../../lib/user.ts";
 import { LogoMark } from "../Icons.tsx";
+import { openSection } from "./section-address.ts";
 import { SECTIONS } from "./sections.ts";
 import type { Section } from "./sections.ts";
 import { Settings } from "./Settings.tsx";
+import { SettingsLine } from "./SettingsLine.tsx";
 import type { SettingsControl } from "./use-settings.ts";
+
+import "./rail.css";
 
 type RailProps = {
   me: User;
   section: Section;
   control: SettingsControl;
-  onGo: (section: Section) => void;
 };
 
-export function Rail({ me, section, control, onGo }: RailProps): ReactNode {
+export function Rail({ me, section, control }: RailProps): ReactNode {
+  const settingsId = useId();
+  const [isOpen, setIsOpen] = useState(false);
   return (
     <aside className="desk-rail">
       <p className="desk-brand">
@@ -30,13 +36,19 @@ export function Rail({ me, section, control, onGo }: RailProps): ReactNode {
             key={other.key}
             type="button"
             aria-current={other.key === section.key ? "page" : undefined}
-            onClick={() => onGo(other)}
+            onClick={() => openSection(other.key)}
           >
             {other.label}
           </button>
         ))}
       </nav>
-      <Settings role={me.role} control={control} />
+      <SettingsLine
+        settings={control.settings}
+        opens={settingsId}
+        isOpen={isOpen}
+        onToggle={() => setIsOpen(!isOpen)}
+      />
+      <Settings id={settingsId} role={me.role} control={control} isOpen={isOpen} />
     </aside>
   );
 }

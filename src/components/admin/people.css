@@ -17,7 +17,12 @@
 
 .desk .desk-people td {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.desk .desk-people td:first-child {
   overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .desk-people tbody tr {
@@ -55,7 +60,9 @@
     width: 100%;
     font-size: 16px;
   }
+}
 
+@container desk-main (max-width: 600px) {
   .desk-people thead {
     position: absolute;
     width: 1px;

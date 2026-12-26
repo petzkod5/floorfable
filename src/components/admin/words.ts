@@ -13,6 +13,15 @@ export function nameSignIn(isSignInOn: boolean): string {
   return isSignInOn ? "On" : "Off";
 }
 
+export function describeSettings(settings: AccessSettings | null): string {
+  if (!settings) {
+    return "Not certain which settings are saved";
+  }
+  const { newAccounts, isSignInOn } = settings;
+  const joining = newAccounts === "invited" ? "Invite only" : `New accounts ${newAccounts}`;
+  return `${joining} · Sign-in ${nameSignIn(isSignInOn).toLowerCase()}`;
+}
+
 export function explainSignIn(isSignInOn: boolean): string {
   return isSignInOn
     ? "People can sign in as usual."
