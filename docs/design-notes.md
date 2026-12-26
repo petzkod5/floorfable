@@ -156,6 +156,23 @@ Every page comes with a list of what it may load and run (`src/server/content-po
 - **The error page of Next.js loses the colors of its buttons,** because it brings a style element. It can still be read and used.
 - **Development allows `eval` and style elements,** which React and the error overlay of Next.js need. The choice is made while building, so a production build doesn't even contain it.
 
+## The database
+
+Postgres is ready, but nothing uses it yet. Accounts and Fables are still in SQLite.
+
+- **Migrations are a list in `src/server/migrations`,** and a database remembers which it has. Each run is one transaction behind one lock, so two runs at once, or one that fails halfway, leave nothing half done. Only add to the end. If the database has a migration that isn't at the same place in the list, it counts as newer, which also catches two branches that each added one.
+- **The app waits for a migration by asking for the same lock,** in its shared form. If nothing is running it gets the lock at once and decides right away. After a minute it gives up.
+- **The limits of a connection build on each other.** A transaction that does nothing ends after 10 seconds, so whoever waits for it gets through before giving up at 15. A query may take 30, so a wait for a lock is reported as one. Migrations may take as long as they need.
+- **A connection in use has its own error listener,** because `pg` only listens to those that are idle. Without it, Postgres ending one transaction would stop the whole app.
+- **Counts arrive as numbers.** `pg` gives `bigint` as text by default, and nothing we count comes near the size where a number loses precision.
+- **Postgres sorts by its own rules** (`C.UTF-8`, built in since version 17) and not by those of the system, which differ between Alpine, Debian and the package for tests.
+- **Tests share one Postgres per run.** Starting one takes about 0.35 seconds, and copying a migrated database for each file about 6 milliseconds. It doesn't wait for the disk, since nothing has to survive.
+- **That Postgres belongs to a process of its own** (`scripts/keep-test-postgres.ts`), which cleans up as soon as its pipe to Vitest closes. Vitest doesn't clean up after Ctrl+C, and this even works after `kill -9`.
+- **`embedded-postgres` needs links that npm can't pack,** which its install script makes. Where npm skipped that script, the tests make them.
+- **`npm run dev` never replaces a container that exists** (`--no-recreate`), even if `docker-compose.dev.yml` changed, because another checkout may be using it.
+- **Whoever starts the containers holds port 15431.** Two checkouts that create the same containers at once make each other fail. Unlike a file, a port is free again as soon as its process is gone.
+- **The ports are below 32768,** because Linux gives the ones above to outgoing connections.
+
 ## Building the model
 
 - **Positions** are metres on the floor: x runs right and z runs down the page.
