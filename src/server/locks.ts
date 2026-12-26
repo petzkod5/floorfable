@@ -43,14 +43,14 @@ async function findAddresses({ email, inviteId }: Joining): Promise<string[]> {
 
 async function holdAddresses(addresses: string[]): Promise<void> {
   await sql`
-    SELECT pg_advisory_xact_lock(${ADDRESS_LOCKS}, key)
-    FROM (SELECT DISTINCT hashtext(address) AS key FROM unnest(${addresses}::text[]) AS address ORDER BY key) AS keys
+    SELECT pg_advisory_xact_lock(key)
+    FROM (SELECT DISTINCT hashtextextended(address, ${ADDRESS_LOCKS}) AS key FROM unnest(${addresses}::text[]) AS address ORDER BY key) AS keys
   `.execute(currentDatabase());
 }
 
 async function holdAtOnce(addresses: string[]): Promise<void> {
   const { rows } = await sql<{ areFree: boolean }>`
-    SELECT bool_and(pg_try_advisory_xact_lock(${ADDRESS_LOCKS}, hashtext(address))) AS "areFree"
+    SELECT bool_and(pg_try_advisory_xact_lock(hashtextextended(address, ${ADDRESS_LOCKS}))) AS "areFree"
     FROM unnest(${addresses}::text[]) AS address
   `.execute(currentDatabase());
   if (!rows.every(({ areFree }) => areFree)) {
