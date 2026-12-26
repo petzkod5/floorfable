@@ -1,9 +1,10 @@
 import { Color } from "three";
 import type { Texture } from "three";
-import { normalMap, reference, uniform, uv, vec4 } from "three/tsl";
+import { normalMap, output, reference, uniform, uv, vec4 } from "three/tsl";
 import type { Node } from "three/webgpu";
 
 import type { Surface } from "../../lib/materials.ts";
+import { exposure } from "./effects/film-color.ts";
 import { ReflectingMaterial } from "./reflections/reflecting-material.ts";
 import { pictureNode, samplePlain, sampleVaried } from "./surface-shader.ts";
 
@@ -13,10 +14,12 @@ export class SurfaceMaterial extends ReflectingMaterial {
   averageRoughness = 1;
   readonly plain = new Color();
   glows = false;
+  readonly isOutdoors: boolean;
   private readonly pictures;
 
-  constructor(pictures: Pictures, { meters, variety }: Surface, at: Node<"vec2"> = uv()) {
+  constructor(pictures: Pictures, { meters, variety, isOutdoors = false }: Surface, at: Node<"vec2"> = uv()) {
     super();
+    this.isOutdoors = isOutdoors;
     this.pictures = {
       color: pictureNode(pictures.color),
       normal: pictureNode(pictures.normal),
@@ -29,6 +32,9 @@ export class SurfaceMaterial extends ReflectingMaterial {
       normalNode: normalMap(sample(this.pictures.normal).xyz).xyz,
       roughnessNode: reference("roughness", "float", this).mul(sample(this.pictures.roughness).g),
     });
+    if (isOutdoors) {
+      this.outputNode = vec4(output.rgb.div(exposure), output.a);
+    }
     this.show(pictures);
   }
 

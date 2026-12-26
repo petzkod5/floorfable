@@ -464,9 +464,9 @@ The sky needs the High quality level. It loads only once you switch sunlight on:
 
 ## Daylight in the rooms
 
-On a walk at the High quality level, each room is lit by its own windows. Rooms with large windows are brighter, light fades with distance from them, and sun on a wooden floor or a painted wall colours what's around it. A room without windows stays dim, but bright enough to judge its paint.
+On a walk at the High quality level, each room is lit by its own windows. Rooms with large windows are brighter, light fades with distance from them, and sun on a wooden floor or a painted wall colours what's around it. By day, white walls are about as bright as on Low. A room without windows stays dimmer, but bright enough to judge its paint.
 
-![A living room, a study, a bathroom and a powder room at noon, before and after](docs/indoor-light-before-after.webp)
+![A living room, a kitchen, a bedroom and a room without a window at noon, on Low and on High](docs/indoor-light-low-high.webp)
 
 ![A kitchen at dusk and a living room at night, before and after lamps lit the rooms](docs/lamps-before-after.webp)
 

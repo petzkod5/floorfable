@@ -37,7 +37,7 @@ function middleOfPart(part: number): Vector3 {
   return new Vector3(across * Math.cos(around), y, across * Math.sin(around));
 }
 
-function findSun(scene: Scene): Sun {
+export function findSun(scene: Scene): Sun {
   const suns: DirectionalLight[] = [];
   scene.traverseVisible((thing) => {
     if (isSun(thing)) {

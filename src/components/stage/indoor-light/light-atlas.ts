@@ -1,4 +1,4 @@
-import { Color, DataTexture, HalfFloatType, LinearFilter, RedFormat, RGBAFormat } from "three";
+import { Color, DataTexture, HalfFloatType, LinearFilter, RedFormat, RGBAFormat, Vector4 } from "three";
 import { texture, uniform } from "three/tsl";
 
 import { ATLAS_SIZE, SPOTS } from "./chart.ts";
@@ -12,7 +12,7 @@ const lampPicture = smoothed(new DataTexture(lampNumbers, LAMP_SHEET_SIZE, LAMP_
 export const lightAtlas = { numbers, picture, node: texture(picture) };
 export const lampAtlas = { numbers: lampNumbers, picture: lampPicture, node: texture(lampPicture) };
 export const lampColor = uniform(new Color(0, 0, 0));
-export const measuredShare = uniform(0);
+export const measuredShare = uniform(new Vector4(0, 0, 0, 0));
 export const evenShare = uniform(1);
 export const cornerShare = uniform(1);
 

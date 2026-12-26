@@ -3,6 +3,8 @@ import type { DirectionalLight, MeshStandardMaterial, Object3D, Vector3 } from "
 
 import type { Slab } from "../../../lib/plan/roof.ts";
 import { FurnitureMaterial } from "../furniture-material.ts";
+import type { PhotoLight } from "../ground-material.ts";
+import { findSun } from "../indoor-light/daylight-now.ts";
 import { CEILING_GLOW } from "./indoors.ts";
 import { photoLamps, splitByFinish } from "./photo-furniture.ts";
 import { fadingGround } from "./photo-ground.ts";
@@ -13,13 +15,14 @@ import { createOneWayRoof } from "./photo-roof.ts";
 import { CEILINGS, CONTACT_SHADOW, GROUND } from "./scene-parts.ts";
 
 type Shape = Mesh<BufferGeometry, MeshStandardMaterial>;
-type Setting = { roof: Slab[]; eye: Vector3; fade: Fade | null };
+type Setting = { roof: Slab[]; eye: Vector3; fade: Fade | null; exposure: number };
 export type PhotoScene = { scene: Scene; isIndoors: boolean; dispose: () => void };
 
-export function prepareScene(live: Scene, { roof, eye, fade }: Setting): PhotoScene {
+export function prepareScene(live: Scene, { roof, eye, fade, exposure }: Setting): PhotoScene {
   live.updateMatrixWorld();
   const scene = new Scene();
   const { sky, fromAbove } = surroundingLight(live);
+  const light = { exposure, onGround: sunOnGround(live).add(fromAbove) };
   scene.environment = sky;
   scene.background = live.background;
   let isIndoors = false;
@@ -33,7 +36,7 @@ export function prepareScene(live: Scene, { roof, eye, fade }: Setting): PhotoSc
     if (isPlainMesh(thing) && thing.material instanceof FurnitureMaterial) {
       scene.add(...photoLamps(thing));
     }
-    for (const copy of copyShapes(thing)) {
+    for (const copy of copyShapes(thing, light)) {
       scene.add(copy);
       if (thing.parent?.name === CEILINGS) {
         isIndoors = true;
@@ -56,6 +59,11 @@ function paintOn({ geometry }: Shape): Color {
   return geometry.hasAttribute("color") ? paint.fromBufferAttribute(geometry.getAttribute("color"), 0) : paint;
 }
 
+function sunOnGround(live: Scene): Color {
+  const { toward, color } = findSun(live);
+  return new Color(...color).multiplyScalar(Math.max(0, toward[1]) / Math.PI);
+}
+
 function copySun(sun: DirectionalLight): DirectionalLight {
   const copy = sun.clone();
   copy.castShadow = false;
@@ -64,18 +72,19 @@ function copySun(sun: DirectionalLight): DirectionalLight {
   return copy;
 }
 
-function copyShapes(thing: Object3D): Shape[] {
+function copyShapes(thing: Object3D, light: PhotoLight): Shape[] {
   if (!isPlainMesh(thing) || thing.name === CONTACT_SHADOW || !thing.geometry.hasAttribute("position")) {
     return [];
   }
   if (thing.material instanceof FurnitureMaterial) {
-    return splitByFinish(thing.geometry, thing.material.relief).map(({ geometry, material, hidesLight }) => {
+    const look = { relief: thing.material.relief, exposure: light.exposure };
+    return splitByFinish(thing.geometry, look).map(({ geometry, material, hidesLight }) => {
       const shape = place(geometry, material, thing);
       shape.visibleToShadowRays = hidesLight;
       return shape;
     });
   }
-  const material = toPhotoMaterial(thing.material);
+  const material = toPhotoMaterial(thing.material, light);
   return material ? [place(standUp(thing.geometry.clone()), material, thing)] : [];
 }
 

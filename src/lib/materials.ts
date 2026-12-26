@@ -8,6 +8,7 @@ export type Surface = {
   meters: number;
   roughness: number;
   reflects: number;
+  isOutdoors?: boolean;
   plain: string;
   variety?: Pieces | "blend";
 };
@@ -44,6 +45,7 @@ export const SURFACES: Record<SurfaceName, Surface> = {
     meters: 2,
     roughness: 0.9,
     reflects: 0,
+    isOutdoors: true,
     plain: "#b3a68f",
     variety: PAVERS,
   },
@@ -57,6 +59,7 @@ export const SURFACES: Record<SurfaceName, Surface> = {
     meters: 2,
     roughness: 0.95,
     reflects: 0,
+    isOutdoors: true,
     plain: "#565d63",
   },
 };
