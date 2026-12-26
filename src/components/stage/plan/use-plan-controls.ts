@@ -12,13 +12,14 @@ type PlanControls = {
   arranging: Arranging | null;
   tour: () => string[];
   steering: Steering;
+  onSay: (text: string) => void;
 };
 
 export function usePlanControls(board: RefObject<HTMLElement | null>, controls: PlanControls): void {
-  const { person, arranging, tour, steering } = controls;
+  const { person, arranging, tour, steering, onSay } = controls;
   const { hand, climbs, poses } = steering;
   useSteering(board, steering);
   usePlanFocus({ board, person, chosen: hand.piece?.id ?? null, added: arranging?.added ?? null });
   usePlanKeys(board, { person, hand, climbs, tour, onTakeStairs: (climb) => takeStairs(steering, climb) });
-  useHeadingWords(person, poses, arranging?.onSay);
+  useHeadingWords(person, poses, onSay);
 }

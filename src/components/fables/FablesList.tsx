@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { MAX_FABLES } from "../../lib/fable.ts";
+import type { FableSummary } from "../../lib/fable.ts";
 import { FableItem } from "./FableItem.tsx";
 import { FableMessage } from "./FableMessage.tsx";
 import type { SavedFables } from "./use-saved-fables.ts";
@@ -23,10 +24,12 @@ export function FablesList({ saved, shownId, busy, onOpen }: FablesListProps): R
       {status === "loading" && <p>Loading your Fables…</p>}
       {status === "ready" && fables.length === 0 && <p>Your saved homes appear here.</p>}
       <ul className="fable-list">
-        {fables.map((fable) => (
+        {fables.map((fable, index) => (
           <FableItem
             key={fable.id}
             fable={fable}
+            id={rowIdOf(fable)}
+            heir={heirOf(fables[index + 1] ?? fables[index - 1])}
             isShown={fable.id === shownId}
             busy={busy || isWorking}
             onOpen={() => onOpen(fable.id)}
@@ -41,4 +44,12 @@ export function FablesList({ saved, shownId, busy, onOpen }: FablesListProps): R
       )}
     </div>
   );
+}
+
+function rowIdOf({ id }: FableSummary): string {
+  return `fable-${id}`;
+}
+
+function heirOf(neighbor: FableSummary | undefined): string {
+  return neighbor ? `#${rowIdOf(neighbor)} button:enabled` : "#home-panel h2";
 }

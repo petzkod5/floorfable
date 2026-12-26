@@ -1,20 +1,30 @@
-import type { ReactNode } from "react";
+import { useRef } from "react";
+import type { ReactNode, RefObject } from "react";
 
+import { stayOnEscape } from "../../stay-on-escape.ts";
+import { useBorrowedFocus } from "../../use-borrowed-focus.ts";
 import type { Question } from "../saving/use-saving.ts";
 import { WaitingReminder } from "./WaitingReminder.tsx";
 
-type LeaveNoteProps = { question: Question; reminders: number };
+type LeaveNoteProps = { question: Question; reminders: number; homeButton: RefObject<HTMLElement | null> };
 
-export function LeaveNote({ question, reminders }: LeaveNoteProps): ReactNode {
+export function LeaveNote({ question, reminders, homeButton }: LeaveNoteProps): ReactNode {
   const { title, answer } = question;
+  const stay = useRef<HTMLButtonElement>(null);
+  useBorrowedFocus(stay, true, homeButton);
   return (
-    <div className="note problem choices">
+    <div
+      ref={stayOnEscape(() => answer("stay"))}
+      className="note problem choices"
+      role="group"
+      aria-label={`Leave ${title} without saving?`}
+    >
       <p role="alert">
         The last changes to {title} aren&apos;t saved yet.
         <small>If you leave now, they&apos;re lost.</small>
       </p>
       <WaitingReminder reminders={reminders} question={question} />
-      <button type="button" onClick={() => answer("stay")}>
+      <button ref={stay} type="button" onClick={() => answer("stay")}>
         Stay here
       </button>
       <button type="button" onClick={() => answer("left")}>

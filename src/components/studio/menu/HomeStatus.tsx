@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import { CloseIcon } from "../../Icons.tsx";
 import type { Saving } from "../saving/use-saving.ts";
@@ -16,9 +16,11 @@ type HomeStatusProps = {
   opener: FableOpener;
   menu: HomeMenuControl;
   wasSignedOut: boolean;
+  homeButton: RefObject<HTMLElement | null>;
 };
 
-export function HomeStatus({ homes, saving, opener, menu, wasSignedOut }: HomeStatusProps): ReactNode {
+export function HomeStatus(props: HomeStatusProps): ReactNode {
+  const { homes, saving, opener, menu, wasSignedOut, homeButton } = props;
   const { progress, problem, reminders, cancel, clearProblem } = homes;
   const { autosave, question } = saving;
   const { offerFloors, offerFables } = menu;
@@ -29,7 +31,7 @@ export function HomeStatus({ homes, saving, opener, menu, wasSignedOut }: HomeSt
         {progress?.task}
       </p>
       {question ? (
-        <LeaveNote question={question} reminders={reminders} />
+        <LeaveNote question={question} reminders={reminders} homeButton={homeButton} />
       ) : (
         progress && <ProgressNote key={progress.task} progress={progress} reminders={reminders} onCancel={cancel} />
       )}

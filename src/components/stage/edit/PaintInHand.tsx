@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { paintName } from "../../../lib/paint-colors.ts";
 import { ChevronIcon, RoomsIcon } from "../../Icons.tsx";
+import { useSingleKeys } from "../../single-keys.ts";
 import { MODE_IN_USE, useFocusHeir } from "../../use-focus-heir.ts";
 import { ColorChip } from "./ColorChip.tsx";
 import type { Editor, Paint } from "./editing.ts";
@@ -11,7 +12,8 @@ type PaintInHandProps = {
   paint: Paint;
   editor: Editor;
   isHidden: boolean;
-  onChange: (() => void) | null;
+  walking: boolean;
+  onChange: () => void;
   onList: () => void;
 };
 
@@ -19,25 +21,27 @@ export function PaintInHand({
   paint: { color },
   editor: { onPutAway },
   isHidden,
+  walking,
   onChange,
   onList,
 }: PaintInHandProps): ReactNode {
   const box = useRef<HTMLDivElement>(null);
   useFocusHeir(box, MODE_IN_USE);
+  const isColorOnWheel = useSingleKeys() && walking;
   const name = color === null ? "Remove paint" : paintName(color);
   return (
     <div ref={box} className="paint-in-hand" role="group" aria-label="Paint in hand" hidden={isHidden}>
-      {onChange ? (
+      {isColorOnWheel ? (
+        <p>
+          <ColorChip color={color} />
+          {name}
+        </p>
+      ) : (
         <button type="button" title="Change color" onClick={onChange}>
           <ColorChip color={color} />
           {name}
           <ChevronIcon />
         </button>
-      ) : (
-        <p>
-          <ColorChip color={color} />
-          {name}
-        </p>
       )}
       <button
         type="button"

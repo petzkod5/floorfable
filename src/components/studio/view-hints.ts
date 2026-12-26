@@ -11,6 +11,8 @@ type Situation = {
   isTouch: boolean;
   hasFurniture: boolean;
   hasStairs: boolean;
+  hasSingleKeys: boolean;
+  hasButtons: boolean;
 };
 type Wording = Record<"mouse" | "touch", string>;
 
@@ -29,25 +31,45 @@ const PAINTING: Record<"model" | "walk", Wording> = {
   },
 };
 
+const PAINTING_WITHOUT_E: Record<"choosing" | "painting", string> = {
+  choosing: "Esc frees the mouse. Switch Paint off and on to choose a color",
+  painting: "Click to paint what you're looking at. Esc frees the mouse.",
+};
+
 export function hintFor(now: Situation): Hint {
   const { mode, editor, isTouch } = now;
+  const isPainting = editor !== null && editor.paint !== null;
   if (mode === "plan") {
     return { ...(now.isAdding ? adding() : arranging(now)), whileFocused: withKeys(now) };
   }
   if (editor?.isOn === true) {
-    const wording = (editor.paint ? PAINTING : CHOOSING)[mode];
-    const text = now.isOutside ? "Pick a floor to paint its walls" : wording[isTouch ? "touch" : "mouse"];
-    return { text, until: [], whileFocused: [keysFor(mode, editor.paint !== null)] };
+    const text = now.isOutside ? "Pick a floor to paint its walls" : aboutPaint(now, mode, isPainting);
+    return { text, until: [], whileFocused: [keysFor(now, isPainting)] };
   }
-  return { ...(mode === "walk" ? walking(isTouch) : turning(isTouch)), whileFocused: [keysFor(mode, false)] };
+  return { ...(mode === "walk" ? walking(isTouch) : turning(isTouch)), whileFocused: [keysFor(now, false)] };
 }
 
-function keysFor(mode: "model" | "walk", isPainting: boolean): Hint["whileFocused"][number] {
+function aboutPaint({ isTouch, hasSingleKeys }: Situation, mode: "model" | "walk", isPainting: boolean): string {
+  if (mode === "walk" && !isTouch && !hasSingleKeys) {
+    return PAINTING_WITHOUT_E[isPainting ? "painting" : "choosing"];
+  }
+  return (isPainting ? PAINTING : CHOOSING)[mode][isTouch ? "touch" : "mouse"];
+}
+
+function keysFor(now: Situation, isPainting: boolean): Hint["whileFocused"][number] {
+  const toPaint = "pick a wall from the list and press Enter";
   const text =
-    mode === "walk"
-      ? `Look around with J L I K, ${isPainting ? "pick a wall from the list and press Enter" : "walk with W A S D"}`
-      : `Turn the home with J L I K, zoom with + and −${isPainting ? ", pick a wall from the list and press Enter" : ""}`;
+    now.mode === "walk"
+      ? `Look around with J L I K, ${isPainting ? toPaint : "walk with W A S D"}`
+      : `${howToTurn(now)}${isPainting ? `. To paint, ${toPaint}` : ""}`;
   return { on: "with-keys", text };
+}
+
+function howToTurn({ hasSingleKeys, hasButtons }: Situation): string {
+  if (hasSingleKeys) {
+    return "Turn the home with J L I K, zoom with + and −";
+  }
+  return hasButtons ? "Turn the home with the buttons at the left" : "Settings has buttons to turn the home";
 }
 
 type ViewHint = Omit<Hint, "whileFocused">;

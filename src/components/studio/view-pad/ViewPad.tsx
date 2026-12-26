@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { CloseIcon } from "../../Icons.tsx";
 import { MODE_IN_USE, useFocusHeir } from "../../use-focus-heir.ts";
-import { keyForScreenReader, keyLabel } from "../dock/shortcuts.ts";
+import { keyLabel, keysForScreenReader } from "../dock/shortcuts.ts";
 import { showViewButtons, useViewButtons } from "./view-buttons.ts";
 import type { ViewMove } from "./view-moves.ts";
 
@@ -16,21 +16,8 @@ function Pad({ moves }: { moves: ViewMove[] }): ReactNode {
   useFocusHeir(box, MODE_IN_USE);
   return (
     <div ref={box} className="view-pad" role="group" aria-label="Turn the view">
-      {moves.map(({ name, label, shortcut, otherShortcut, Icon, use }) => (
-        <button
-          key={name}
-          type="button"
-          className={name}
-          aria-label={label}
-          aria-keyshortcuts={[shortcut, otherShortcut ?? []]
-            .flat()
-            .map((one) => keyForScreenReader(one, false))
-            .join(" ")}
-          title={`${label} (${keyLabel(shortcut, false)})`}
-          onClick={use}
-        >
-          <Icon />
-        </button>
+      {moves.map((move) => (
+        <MoveButton key={move.name} move={move} />
       ))}
       <button
         type="button"
@@ -43,4 +30,25 @@ function Pad({ moves }: { moves: ViewMove[] }): ReactNode {
       </button>
     </div>
   );
+}
+
+function MoveButton({ move }: { move: ViewMove }): ReactNode {
+  const { name, label, Icon, use } = move;
+  return (
+    <button
+      type="button"
+      className={name}
+      aria-label={label}
+      aria-keyshortcuts={keysForScreenReader(move, false)}
+      title={titleOf(move)}
+      onClick={use}
+    >
+      <Icon />
+    </button>
+  );
+}
+
+function titleOf({ label, shortcut, otherShortcut }: ViewMove): string {
+  const key = shortcut ?? otherShortcut;
+  return typeof key === "string" ? `${label} (${keyLabel(key, false)})` : label;
 }

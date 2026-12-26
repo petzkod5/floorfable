@@ -23,11 +23,12 @@ type StudioStageProps = {
   decorating: Decorating;
   arranging: Arranging | null;
   turns: ViewTurns;
+  onSay: (text: string) => void;
   onGoToRoom: (destination: Destination) => void;
 };
 
 export function StudioStage(props: StudioStageProps): ReactNode {
-  const { stage: Stage, homes, settings, graphics, photo, decorating, arranging, turns, onGoToRoom } = props;
+  const { stage: Stage, homes, settings, graphics, photo, decorating, arranging, turns, onSay, onGoToRoom } = props;
   const { home, mode, restarts, destination, poses, changeMode, changeFloor } = homes;
   const isAwake = useIsAwake();
 
@@ -66,6 +67,7 @@ export function StudioStage(props: StudioStageProps): ReactNode {
               />
             }
             onChangeFloor={changeFloor}
+            onSay={onSay}
             onGoToRoom={onGoToRoom}
             onLeaveWalk={leaveWalk}
           />

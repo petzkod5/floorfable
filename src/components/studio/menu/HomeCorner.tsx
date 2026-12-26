@@ -38,7 +38,14 @@ export function HomeCorner({ user, homes, units, saving, opener, menu, openPanel
       <h1>
         <HomeButton ref={button} name={titleOf({ title })} menu={menu} autosave={saving.autosave} />
       </h1>
-      <HomeStatus homes={homes} saving={saving} opener={opener} menu={menu} wasSignedOut={wasSignedOut} />
+      <HomeStatus
+        homes={homes}
+        saving={saving}
+        opener={opener}
+        menu={menu}
+        wasSignedOut={wasSignedOut}
+        homeButton={button}
+      />
       <DockPanel name="home" label="Home menu" open={openPanel} toggle={button}>
         <HomeMenu
           user={wasSignedOut ? null : user}

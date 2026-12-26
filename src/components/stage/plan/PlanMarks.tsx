@@ -27,7 +27,7 @@ type PlanMarksProps = {
 const NOTHING: ShownPiece[] = [];
 
 export function PlanMarks({ onPlan, board, climbs, scale, widthOfView }: PlanMarksProps): ReactNode {
-  const { house, level, pieces, pieceMoves: moves, arranging, coats, units, poses, onChangeFloor } = onPlan;
+  const { house, level, pieces, pieceMoves: moves, arranging, coats, units, poses, onChangeFloor, onSay } = onPlan;
   const index = house.levels.indexOf(level);
   const { floor, grounds, sightlines, toName } = useFloorFacts({ house, level, pieces, climbs, units });
   const { marker, sight, names } = usePerson({ poses, floor: index, onPlan: toName, sightlines, widthOfView, scale });
@@ -38,6 +38,7 @@ export function PlanMarks({ onPlan, board, climbs, scale, widthOfView }: PlanMar
     arranging,
     tour: () => (arranging ? tourOf(level, floor, poses.get()?.room ?? null) : []),
     steering: { poses, house, level, grounds, climbs, scale, hand, onChangeFloor },
+    onSay,
   });
   return (
     <>

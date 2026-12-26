@@ -477,6 +477,26 @@ An answer never takes over from what someone did while it was on its way. The tw
 - **A step is added to what's left of the last one, up to a limit** (`use-pending-turn.ts`). So holding a key turns evenly, however fast the keyboard repeats it. People who prefer less motion get the whole step at once, and at most ten a second.
 - **The buttons aren't there for everyone,** to keep the view calm. The line about dragging offers them, and it only goes away for people who have dragged. After that they're in **Settings**.
 
+## Keys that can be switched off
+
+- **A key is a shortcut if it does something from anywhere** and has a button as well: the tools of the dock, M, E, and the keys that turn the home from above. W A S D and J L I K on a walk, and comma and period for a chosen piece, are how you use what's in front of you, so they stay.
+- **Only single characters can be switched off** (`withoutSingleKeys` in `shortcuts.ts`). Speech programs type characters by mistake, but never Ctrl, Esc or Page Up.
+- **The keys are taken from the tools themselves,** so the tips in the dock and what a screen reader hears follow without a rule of their own.
+- **A slider keeps every key that has no Ctrl or Cmd** (`isTyping` in `keys.ts`). Undo still works there, because a slider has no undo of its own.
+
+## Asking before something is lost
+
+- **The answer that changes nothing gets the focus,** so a second Enter by mistake deletes nothing. Esc gives the same answer, and stops there, so the panel stays open.
+- **The question names the home in its group and not in its buttons.** A screen reader says the group first, and the row beside it shows the name.
+- **After a deletion the focus goes to the next row** and not to its **Delete** button.
+- **The photo view remembers the focus before it's drawn** (`use-focus-return.ts`). By the time its effects run, its own button already has the focus. If nothing had the focus, nothing gets it back, or the arrow keys would stop turning the home for someone with a mouse.
+
+## Marks for what's chosen
+
+- **A chosen setting has a line around it** (`--chosen-edge` in `globals.css`), because the lighter gray alone is too close to the panel. The line keeps 3 to 1 even with a white floor behind the panel, and is dimmer than words so that a panel full of them stays calm.
+- **Sizes on room names have a color of their own** (`--ink-over-view`). The label lets the floor through, and the usual soft gray would need a nearly solid one.
+- **`forced-colors.css` comes last** and holds what a system with its own colors needs. Those systems drop backgrounds, gradients and shadows, so paint keeps its color on the swatch alone, and what's chosen gets the system's highlight.
+
 ## Raising the walls
 
 - **Only the drawing changes.** The plan always has full-height walls, so walking and sunlight are worked out as usual.

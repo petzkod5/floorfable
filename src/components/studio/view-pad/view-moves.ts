@@ -8,7 +8,7 @@ import type { Command } from "../dock/tool.ts";
 import { MinusIcon, TiltDownIcon, TiltUpIcon } from "./PadIcons.tsx";
 
 export type MoveName = "left" | "right" | "up" | "down" | "closer" | "farther";
-export type ViewMove = Command & { name: MoveName; label: string; shortcut: string; Icon: () => ReactNode };
+export type ViewMove = Command & { name: MoveName; label: string; Icon: () => ReactNode };
 type MoveKind = Omit<ViewMove, "use" | "label" | "otherShortcut"> & {
   by: Partial<Turn>;
   arrow?: string;
