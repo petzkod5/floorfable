@@ -331,6 +331,10 @@
     .studio {
       --over-dock: 124px;
     }
+
+    .touch-pad:has(~ .paint-in-hand) {
+      bottom: calc(var(--over-dock) + 52px);
+    }
   }
 
   @media (max-width: 620px) and (not (max-width: 540px)) {
