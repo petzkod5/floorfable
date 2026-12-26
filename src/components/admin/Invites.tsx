@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { loadInvites } from "./admin-api.ts";
 import { ChangeLine } from "./ChangeLine.tsx";
+import { withoutEnded } from "./invite-news.ts";
 import type { InviteEvents } from "./InviteActions.tsx";
 import { InviteForm } from "./InviteForm.tsx";
 import { InviteNotes } from "./InviteNotes.tsx";
@@ -15,15 +16,18 @@ import { whyInvitesFail } from "./words.ts";
 
 import "./invites.css";
 
+type DatedNews = { news: InviteNews | null; since: number };
+
 export function Invites({ settings, change }: PageProps): ReactNode {
   const { loaded, loadProblem, reload } = useLoaded(loadInvites);
   const [actionProblem, setActionProblem] = useState<string | null>(null);
-  const [news, setNews] = useState<InviteNews | null>(null);
+  const [latestNews, setLatestNews] = useState<DatedNews>({ news: null, since: 0 });
   const hindrance = settings && whyInvitesFail(settings);
   const notes = useRef<HTMLDivElement>(null);
+  const shownNews = withoutEnded(latestNews.news, loaded && loaded.loadedAt >= latestNews.since ? loaded.data : null);
 
   function showNews(latest: InviteNews | null): void {
-    setNews(latest);
+    setLatestNews({ news: latest, since: Date.now() });
     setActionProblem(null);
     if (latest) {
       void reload();
@@ -51,7 +55,7 @@ export function Invites({ settings, change }: PageProps): ReactNode {
       goToNotes();
     },
     onRefused: (problem) => {
-      setNews(null);
+      setLatestNews({ news: null, since: 0 });
       showProblem(problem);
       goToNotes();
     },
@@ -66,7 +70,7 @@ export function Invites({ settings, change }: PageProps): ReactNode {
       <InviteForm hindrance={hindrance} onStart={() => showNews(null)} onSent={(sent) => showNews({ sent })} />
       <InviteNotes
         ref={notes}
-        news={news}
+        news={shownNews}
         problem={actionProblem}
         canJoin={hindrance === null}
         onProblem={showProblem}

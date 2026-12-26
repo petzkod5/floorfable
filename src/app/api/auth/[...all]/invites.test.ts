@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { INVITE_LASTS_MS } from "../../../../lib/access-rules.ts";
 import { currentDatabase } from "../../../../server/current-database.ts";
 import { sendEmail } from "../../../../server/email.ts";
+import { listInvites } from "../../../../server/invites.ts";
 import { callAuth, cookieFrom, newUser, setNewAccounts, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
 import {
@@ -241,6 +242,24 @@ describe("an invite", () => {
     expect(afterwards).toBe("/login?error=INVITE_REPLACED");
     await expect(confirmed("stopped")).resolves.toStrictEqual(["stopped-new@example.com"]);
     await expect(changesTo(email)).resolves.toStrictEqual(["sent-invite", "cancelled-invite", "sent-invite-again"]);
+  });
+
+  it("still works when its email couldn't be sent, and the list and the audit log say so", async () => {
+    const email = "unreached@example.com";
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error("The email service is down."));
+    const sent = await sendInvite(email);
+    const failed = await listInvites();
+    await sendInviteAgain(await newestInvite(email));
+    const again = await listInvites();
+
+    await expect(sent.json()).resolves.toMatchObject({ wasEmailed: false, invite: { state: "waiting" } });
+    expect(failed.find((one) => one.email === email)).toMatchObject({ state: "waiting", hasFailedEmail: true });
+    expect(again.find((one) => one.email === email)).toMatchObject({ state: "waiting", hasFailedEmail: false });
+    await expect(changesTo(email)).resolves.toStrictEqual([
+      "sent-invite",
+      "failed-to-email-invite",
+      "sent-invite-again",
+    ]);
   });
 
   it("can't be sent again or cancelled once it's used, nor sent again to someone with an account", async () => {

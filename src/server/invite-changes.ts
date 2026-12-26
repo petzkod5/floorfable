@@ -4,11 +4,13 @@ import { answerCancel, answerSendAgain, mayInvite } from "../lib/access-rules.ts
 import type { InviteRefusal } from "../lib/access-rules.ts";
 import type { Invite, SentInviteReply } from "../lib/invites.ts";
 import type { User } from "../lib/user.ts";
-import { changeAsAdmin } from "./admin-change.ts";
+import { changeAsAdmin, saveEntry } from "./admin-change.ts";
 import type { Admin, AdminChange } from "./admin-change.ts";
+import { transact } from "./current-database.ts";
 import { emailInvite } from "./invite-email.ts";
 import { inviteLink } from "./invite-link.ts";
-import { addInvite, endInvite, findInvite, replaceUnusedInvite } from "./invites.ts";
+import { addInvite, endInvite, findInvite, noteFailedEmail, replaceUnusedInvite } from "./invites.ts";
+import { shareAccess } from "./locks.ts";
 import { hasConfirmedAccount } from "./people.ts";
 import { fail, readJson } from "./requests.ts";
 
@@ -55,6 +57,9 @@ export function cancelInvite(id: string): InviteChange {
 
 export async function answerSent(sent: Invite, headers: Headers): Promise<Response> {
   const wasEmailed = await emailInvite(sent.email, await inviteLink(sent.id, headers));
+  if (!wasEmailed) {
+    await saveUnsent(sent);
+  }
   return Response.json({ invite: sent, wasEmailed } satisfies SentInviteReply, { status: 201 });
 }
 
@@ -83,6 +88,14 @@ function changeInvite(id: string, change: (invite: Invite, admin: User) => Promi
       return invite ? change(invite, admin) : { result: { refusal: "That invite doesn't exist." }, entry: null };
     },
   };
+}
+
+async function saveUnsent({ id, email, sentBy }: Invite): Promise<void> {
+  await transact(async () => {
+    await shareAccess();
+    await noteFailedEmail(id);
+    await saveEntry(sentBy, { action: "failed-to-email-invite", about: email, before: null, after: null });
+  });
 }
 
 async function sendNew(email: string, admin: User): Promise<Applied> {

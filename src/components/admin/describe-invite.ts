@@ -14,7 +14,7 @@ export function asOf(now: number, invites: Invite[]): Invite[] {
   );
 }
 
-export function describeState({ state, expiresAt }: Invite, now: number): string {
+export function describeState({ state, expiresAt, hasFailedEmail }: Invite, now: number): string {
   const words: Record<InviteState, string> = {
     waiting: `Waiting, ${describeLength(expiresAt - now)} left`,
     expired: `Expired ${describeAgo(expiresAt, now)}`,
@@ -22,7 +22,8 @@ export function describeState({ state, expiresAt }: Invite, now: number): string
     replaced: "Replaced",
     cancelled: "Cancelled",
   };
-  return words[state];
+  const isUnsent = hasFailedEmail && (state === "waiting" || state === "expired");
+  return isUnsent ? `${words[state]}. Email not sent` : words[state];
 }
 
 export function describeAgo(at: number, now: number): string {

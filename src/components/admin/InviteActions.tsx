@@ -5,6 +5,7 @@ import { answerCancel, answerSendAgain, hasLinkToCopy } from "../../lib/access-r
 import type { Invite, SentInviteReply } from "../../lib/invites.ts";
 import { cancelInvite, sendInviteAgain } from "./admin-api.ts";
 import { CopyLink } from "./CopyLink.tsx";
+import { isDoubleClick, noteButtonsChanged } from "./double-click.ts";
 import { explainProblem } from "./explain-problem.ts";
 
 export type InviteEvents = {
@@ -22,7 +23,7 @@ export function InviteActions({ invite, events }: InviteActionsProps): ReactNode
   const [working, setWorking] = useState<"again" | "cancel" | null>(null);
 
   async function run(kind: "again" | "cancel", work: () => Promise<void>): Promise<void> {
-    if (working !== null) {
+    if (working !== null || isDoubleClick()) {
       return;
     }
     setWorking(kind);
@@ -31,6 +32,7 @@ export function InviteActions({ invite, events }: InviteActionsProps): ReactNode
     } catch (error) {
       onRefused(explainProblem(error));
     }
+    noteButtonsChanged();
     setWorking(null);
   }
 

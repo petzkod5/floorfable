@@ -36,6 +36,10 @@ const ACTIONS = {
   "turned-sign-in-on": { group: "access", describe: () => "turned sign-in back on" },
   "sent-invite": { group: "invites", describe: ({ about }) => `sent an invite to ${about}` },
   "sent-invite-again": { group: "invites", describe: ({ about }) => `sent a new invite to ${about}` },
+  "failed-to-email-invite": {
+    group: "invites",
+    describe: ({ about }) => `tried to email the invite to ${about}, but it couldn't be sent`,
+  },
   "cancelled-invite": { group: "invites", describe: ({ about }) => `cancelled the invite to ${about}` },
   "copied-invite-link": { group: "invites", describe: ({ about }) => `copied the invite link of ${about}` },
   "made-admin": { group: "people", describe: ({ about }) => `made ${about} an admin` },

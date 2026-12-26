@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { noteButtonsChanged } from "./double-click.ts";
 import { explainProblem, wasRefused } from "./explain-problem.ts";
 import type { PersonAction } from "./person-actions.ts";
 
@@ -22,6 +23,7 @@ export function usePersonChange(): PersonChange {
     setState(({ finished }) => ({ note: waiting, isWorking: true, finished }));
     const problem = await findProblem(action, typed);
     const note = { text: problem ?? action.done, isProblem: problem !== null };
+    noteButtonsChanged();
     setState(({ finished }) => ({ note, isWorking: false, finished: finished + 1 }));
     return problem;
   }

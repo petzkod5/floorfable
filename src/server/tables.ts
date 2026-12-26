@@ -74,6 +74,7 @@ type InvitesTable = {
   account_id: string | null;
   made_account: Generated<boolean>;
   offered_to: string | null;
+  email_failed: Generated<boolean>;
 };
 
 type AuditLogTable = {
