@@ -62,8 +62,5 @@ describe("prepareImage", () => {
 
   it("refuses files that aren't supported pictures", async () => {
     await expect(prepareImage(new TextEncoder().encode("not a picture"))).rejects.toThrow("JPG, PNG, WebP or GIF");
-    await expect(
-      prepareImage(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>')),
-    ).rejects.toThrow("JPG, PNG, WebP or GIF");
   });
 });

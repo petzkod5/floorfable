@@ -1,4 +1,3 @@
-import sharp from "sharp";
 import { z } from "zod";
 
 import { arrangementSchema } from "../lib/arrangement.ts";
@@ -12,6 +11,7 @@ import {
 import type { ChangedFable } from "../lib/fable.ts";
 import { itemAt } from "../lib/item-at.ts";
 import { rawPlanSchema } from "../lib/plan/schema.ts";
+import { openPicture } from "./open-picture.ts";
 import { fail, parseJson, readJson, readUpload, TOO_MUCH } from "./requests.ts";
 import type { NewFable, StoredPicture } from "./save-fable.ts";
 
@@ -22,16 +22,9 @@ type FableForm<Stamp> = { stamp: Stamp; fable: NewFable };
 const MAX_PLAN_LENGTH = 2_000_000;
 const MAX_ARRANGEMENT_LENGTH = 1_000_000;
 const MAX_FLOOR_LENGTH = MAX_PLAN_LENGTH + MAX_ARRANGEMENT_LENGTH;
-const MAX_PIXELS = 100_000_000;
 const MOST_FULL_PICTURES = 3;
 const NOT_SAVED = "That Fable couldn't be saved.";
 const NOT_A_PICTURE = "That file couldn't be opened. Use a JPG, PNG, WebP or GIF picture.";
-const PICTURE_TYPES = new Map<string, string>([
-  ["jpeg", "image/jpeg"],
-  ["png", "image/png"],
-  ["webp", "image/webp"],
-  ["gif", "image/gif"],
-]);
 
 const jsonSchema = z.string().max(MAX_PLAN_LENGTH).transform(parseJson);
 const arrangementJsonSchema = z.string().max(MAX_ARRANGEMENT_LENGTH).transform(parseJson);
@@ -107,9 +100,8 @@ async function readPictures(files: File[]): Promise<StoredPicture[] | null> {
 async function readPicture(file: File): Promise<StoredPicture | null> {
   const picture = new Uint8Array(await file.arrayBuffer());
   try {
-    const { format } = await sharp(picture, { limitInputPixels: MAX_PIXELS }).metadata();
-    const pictureType = PICTURE_TYPES.get(format);
-    return pictureType === undefined ? null : { picture, pictureType };
+    const { pictureType } = await openPicture(picture);
+    return { picture, pictureType };
   } catch {
     return null;
   }
