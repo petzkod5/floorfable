@@ -216,7 +216,7 @@ Press **Paint** in the dock and choose a color. You can paint inside walls, ceil
 - **On a walk:** you don't need the button. Hold **E**, push the mouse toward **Paint** and let go. Choose a color, and a click paints whatever you're looking at. Hold **E** again for another color. Ceilings can only be painted here, because they're hidden from above.
 - **On a touchscreen:** press **Paint**, choose a color and tap a wall.
 
-You paint the floor you're on, so in a house with several floors, switch to a floor or walk there first. You paint one side of a wall up to the next corner, so each room keeps its own colors. **Done** or Esc puts the paint away and switches **Paint** off. **Read this plan again** starts with bare walls, because the walls may move. **Undo** brings the paint back.
+You paint the floor you're on, so in a house with several floors, switch to a floor or walk there first. You paint one side of a wall up to the next corner, so each room keeps its own colors. **Done** or Esc puts the paint away and switches **Paint** off, also before you've chosen a color. **Read this plan again** starts with bare walls, because the walls may move. **Undo** brings the paint back.
 
 ## Homes with several floors
 

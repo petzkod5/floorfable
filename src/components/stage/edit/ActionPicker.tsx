@@ -70,8 +70,16 @@ type ColorStepProps = { choice: ChoosingColor; editing: Editing; onClose: () => 
 
 function ColorStep({ choice, editing: { editor, onChoice }, onClose }: ColorStepProps): ReactNode {
   const { target, place, trying } = choice;
+
+  function closeOrPutAway(): void {
+    onClose();
+    if (!editor.paint) {
+      editor.onPutAway();
+    }
+  }
+
   return (
-    <Popover label="Paint" place={place} onClose={onClose}>
+    <Popover label="Paint" place={place} onClose={onClose} onEscape={closeOrPutAway}>
       <PaintPicker
         title={(place && target?.name) ?? "Paint"}
         inHand={editor.paint}

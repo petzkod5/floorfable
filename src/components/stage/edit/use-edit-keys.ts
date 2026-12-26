@@ -7,7 +7,7 @@ export const WHEEL_KEY = "KeyE";
 
 export function useEditKeys({ editor, choice, aimedAt, onChoice }: Editing, walking: boolean): void {
   const press = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === "Escape" && !walking && editor.paint) {
+    if (event.key === "Escape" && !walking && editor.isOn) {
       editor.onPutAway();
     } else if (isWheelKey(event) && walking && choice?.step !== "wheel") {
       onChoice({ step: "wheel", target: aimedAt.current });

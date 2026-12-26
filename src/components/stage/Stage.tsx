@@ -116,7 +116,7 @@ function stay(): void {
 }
 
 function stepBack(editing: Editing | null, onLeaveWalk?: () => void): void {
-  if (editing?.editor.paint) {
+  if (editing?.editor.isOn === true) {
     editing.editor.onPutAway();
   } else {
     onLeaveWalk?.();

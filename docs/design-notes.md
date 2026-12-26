@@ -306,6 +306,7 @@ Every page comes with a list of what it may load and run (`src/server/content-po
 - **A ceiling is painted a room at a time** (`ceilings.ts`). In photos it glows in its own colour, or dark paint would look grey.
 - **Paint is saved by its place and whether that's a wall, frame or ceiling,** not by the number of its wall (`coats.ts`). Paint saved without a kind is on a wall. If a later version builds the plan differently, paint whose wall has moved is left out instead of landing on another wall.
 - **Each coat knows its floor** (`storey` in `coats.ts`), because rooms above each other share their places. Places are those of the floor's own plan, so paint stays put when another floor is added and the house lines up differently. Paint saved without a floor is on the main one.
+- **Esc in the colors switches Paint off, but a click beside them only closes them** (`ActionPicker.tsx`). That click is often on a wall, and the next one there opens the menu of that wall. With a color already in the hand, Esc closes the colors first and puts the paint away the second time.
 - **Only the floor you're on can be pointed at.** Pointing goes straight through floors, and would find the walls below your feet.
 - **The last coat on a spot is the one that shows,** and only the coats that show are saved.
 
