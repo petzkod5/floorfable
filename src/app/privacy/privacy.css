@@ -1,0 +1,87 @@
+.long-page {
+  max-width: 680px;
+  margin-inline: auto;
+  padding: 40px 24px 96px;
+  font-size: 17px;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+.long-page .plain-brand {
+  margin-bottom: 40px;
+}
+
+.long-page .plain-brand a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.long-page :is(p, ul) {
+  margin-bottom: 14px;
+}
+
+.long-page li {
+  margin-bottom: 8px;
+}
+
+.long-page .last-changed {
+  margin-block: 10px 24px;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.long-page h2 {
+  margin: 48px 0 14px;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  scroll-margin-top: 24px;
+}
+
+.long-page h3 {
+  margin: 28px 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.long-page strong {
+  font-weight: 600;
+}
+
+.long-page li a,
+.long-page p a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.long-page table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.long-page tbody :is(th, td) {
+  width: 50%;
+  padding: 12px 16px 12px 0;
+  border-top: 1px solid var(--edge);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.long-page tbody td {
+  padding-right: 0;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 600px) {
+  .long-page {
+    padding: 24px 20px 72px;
+    font-size: 16px;
+  }
+
+  .long-page .plain-brand {
+    margin-bottom: 28px;
+  }
+}

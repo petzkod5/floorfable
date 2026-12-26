@@ -18,6 +18,10 @@ export function UploadRow({ busy, onFile }: UploadRowProps): ReactNode {
           </small>
         </span>
       </button>
+      <a className="menu-note" href="/privacy#who-sees-your-plans" target="_blank" rel="noreferrer">
+        Who sees your plans
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
       <input
         ref={picker}
         type="file"
