@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { homeWithBasementDoors, waysOut } from "../../test/basement-doors.ts";
 import { inFeet, levelsOf, sampleHouse } from "../../test/sample-house.ts";
 import { itemAt } from "../item-at.ts";
+import { spanOf } from "../plan/path.ts";
 import type { Point } from "../plan/path.ts";
 import { furnishHouse } from "./furnish-house.ts";
 import { STOREY_HEIGHT } from "./level.ts";
@@ -59,6 +61,15 @@ describe("walking through a house", () => {
 
     expect(outside.y).toBe(0);
     expect(outside.x).toBeCloseTo(inFeet(-17, 0).x);
+  });
+
+  it("steps out of every basement door along its whole width, whatever is beside it", () => {
+    const home = homeWithBasementDoors();
+    const ways = waysOut(itemAt(home.levels, 0));
+    const ends = ways.map(({ from, way }) => spanOf(from, walk(from, way, groundsOf(home, []))));
+
+    expect(ends).toHaveLength(15);
+    expect(ends.filter((reached) => reached < 1.19)).toStrictEqual([]);
   });
 
   it.each([

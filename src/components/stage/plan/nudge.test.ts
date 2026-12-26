@@ -12,6 +12,7 @@ import type { Hold } from "./take-hold.ts";
 
 const { house } = createSampleHome();
 const level = itemAt(house.levels, 1);
+const armchair = floorToArrange(house, level).onShow.pieces.find(({ id }) => id.startsWith("armchair"));
 
 function arrangeLast(floors: FloorToArrange[], edit: FurnitureEdit): boolean {
   const floor = itemAt(floors, floors.length - 1);
@@ -41,7 +42,7 @@ function nudgingLast(floors: FloorToArrange[]): Nudging {
     },
     putBack: () => hold.current?.putBack(),
   };
-  return { control, piece: pieceOn(floor, "armchair-11"), level, units: "m", arranging: null };
+  return { control, piece: pieceOn(floor, armchair?.id), level, units: "m", arranging: null };
 }
 
 describe("moving a piece with the arrow keys", () => {

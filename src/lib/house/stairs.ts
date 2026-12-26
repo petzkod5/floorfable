@@ -13,7 +13,7 @@ export type HouseStair = { ramps: Ramp[]; bottom: number; top: number; isOpen: b
 const HEADROOM = 2.2;
 const NEXT_STEP = 0.3;
 const FARTHEST_DOOR = 3;
-const SEARCH_STEP = 0.1;
+const SEARCH_STEP = 0.02;
 const CLEARANCE = 0.9;
 
 export function placeStair(leg: Leg, level: Level, above?: Level): HouseStair {
