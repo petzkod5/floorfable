@@ -235,7 +235,7 @@ While you walk, every floor is there: take the stairs, or use the stack to go st
 - `align.ts` finds how the floors sit on top of each other, by matching outside walls and stairs.
 - `join-stairs.ts` joins the two halves of each staircase, because a plan only shows its own side of it. If no stairs are found between two floors, you're told, and the floor stack still gets you there.
 - `roofs.ts` builds the roof over the top floor, and lower roofs over whatever sticks out below it, such as a garage or a porch. The shape, the pitch and the way the ridge runs come from the outside views. Without those it's a guess. You can change all three under **Roof** in the home menu.
-- `wells.ts` digs out window wells and outside steps for a basement.
+- `wells.ts` digs out window wells, outside steps and a pit as wide as its door for a basement.
 - `walk-house.ts` decides where you can stand, so you can climb stairs but never fall into a stairwell.
 
 Every floor is 2.5 m high with 30 cm between floors, whatever the drawings say. Dormers and decorative gables aren't built, and the ground is flat.

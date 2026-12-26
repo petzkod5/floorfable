@@ -164,6 +164,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The ground lies inside the floor of the main storey,** 3 cm below its surface. That's why it hides no basement and needs holes only for stairs and window wells.
 - **Nothing may lie at exactly the height of a floor,** or the two flicker through each other as you move. The tops of the walls below stop 6 mm short (`blockUnderFloor`), while their sides go all the way up, so no line shows between storeys outside. A well's concrete replaces the white edge of the floor beside it (`walledSides`) for the same reason.
 - **An unseen sheet under the ground keeps the sun out of the basement.** The ground itself doesn't cast shadows, because it would shade itself in stripes.
+- **Every basement door has a pit of its own, as wide as the door, and the outside steps start in it** (`wells.ts`). Steps are often narrower than their door, and the sky would show beside them. Where pits meet, no wall stands between them. Pits and window wells start in the middle of the wall, or a slit of sky would show at the threshold, and they end where another part of the basement begins.
 - **The ground isn't faded in photos of a home with a basement.** The faded ground is one round sheet, which would close the stairwell.
 
 ## Roofs

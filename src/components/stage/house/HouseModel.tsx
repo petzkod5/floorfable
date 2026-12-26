@@ -52,7 +52,7 @@ function HouseModelView({ furniture, ...shell }: HouseModelProps): ReactNode {
   const { house, surfaces, entry } = shell;
   const scene = useThree((state) => state.scene);
   const overhead = useRef<Group>(null);
-  const earth = useMemo(() => house.wells.flatMap((well) => wellFaces(well)), [house.wells]);
+  const earth = useMemo(() => wellFaces(house.wells), [house.wells]);
   const { shingles, trim, walls } = house.roofs;
 
   useFrame(() => {

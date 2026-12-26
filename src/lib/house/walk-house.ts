@@ -1,7 +1,8 @@
-import { footprint } from "../plan/box.ts";
+import { distanceToBox, footprint } from "../plan/box.ts";
 import type { Box } from "../plan/box.ts";
 import { isRug } from "../plan/furniture/catalog.ts";
 import type { ShownPiece } from "../plan/furniture/catalog.ts";
+import { distance } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
 import type { Wall } from "../plan/model.ts";
 import { spanOf } from "../plan/path.ts";
@@ -13,6 +14,7 @@ import type { House } from "./house.ts";
 import { isFloorAt, STOREY_HEIGHT } from "./level.ts";
 import type { Level } from "./level.ts";
 import { heightOn } from "./ramps.ts";
+import { isPit, pitSides } from "./wells.ts";
 
 type TallBarrier = Barrier & { bottom: number; top: number };
 type HopGrounds = { house: House; barriers: Barrier[]; mayStandAt: (feet: number) => boolean };
@@ -37,7 +39,15 @@ export function groundsOf(house: House, piecesByLevel: ShownPiece[][]): Grounds 
   const closedStairs = house.stairs
     .filter(({ isOpen }) => !isOpen)
     .flatMap(({ ramps, bottom, top }) => ramps.map(({ box }) => boxBarrier(box, bottom, top + STEP_UP)));
-  return { house, barriers: [...walls, ...furniture, ...closedStairs] };
+  const pits = pitSides(house.wells).map(({ start, end }) => ({
+    start,
+    end,
+    length: distance(start, end),
+    halfThickness: 0,
+    bottom: -STOREY_HEIGHT,
+    top: 0,
+  }));
+  return { house, barriers: [...walls, ...furniture, ...closedStairs, ...pits] };
 }
 
 export function walk(from: Point, move: Spot, { house, barriers }: Grounds, onlyOn?: Level): Point {
@@ -59,14 +69,17 @@ export function barriersAt(barriers: TallBarrier[], feet: number): Barrier[] {
   return barriers.filter(({ bottom, top }) => bottom < feet + HEAD && top > feet + KNEE);
 }
 
-export function standAt({ levels, stairs }: House, spot: Spot, feet: number): number | null {
+export function standAt({ levels, stairs, wells }: House, spot: Spot, feet: number): number | null {
   const floors = levels.filter((level) => isFloorAt(level, spot)).map(({ base }) => base);
+  const pits = wells
+    .filter((well) => isPit(well) && distanceToBox(spot, well.box) < LONGEST_HOP)
+    .map(({ floor }) => floor);
   const treads = stairs
     .filter(({ isOpen }) => isOpen)
     .flatMap(({ ramps }) => ramps.map((ramp) => heightOn(ramp, spot)))
     .filter((height) => height !== null);
   const isUnderStairs = treads.some((height) => height > feet + STEP_UP && height < feet + HEAD);
-  const highest = Math.max(...[...floors, ...treads].filter((height) => height <= feet + STEP_UP));
+  const highest = Math.max(...[...floors, ...pits, ...treads].filter((height) => height <= feet + STEP_UP));
   return isUnderStairs || highest < feet - STEP_DOWN ? null : highest;
 }
 
