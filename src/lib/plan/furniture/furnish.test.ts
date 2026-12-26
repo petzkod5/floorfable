@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { EVAL_HOMES, SAMPLE_HOME } from "../../../test/furnished-homes.ts";
 import { findFaults } from "../../../test/furniture-faults.ts";
 import { around, rect } from "../../../test/homes.ts";
-import type { Corner } from "../../../test/homes.ts";
+import type { Corner, Line } from "../../../test/homes.ts";
 import { drawHome, roomInAnL, singleRoom } from "../../../test/turned-homes.ts";
 import { lostRooms } from "../../../test/walk-about.ts";
 import { itemAt } from "../../item-at.ts";
@@ -52,6 +52,34 @@ const isInWall = (spot: Spot, { start, end, length, thickness }: Wall) => {
 const standsAgainstWall = ({ at, angle, depth }: Piece, { walls }: Plan) => {
   const behind = away(at, facing(angle), -(depth / 2 + 0.05));
   return walls.some((wall) => isInWall(behind, wall));
+};
+
+const DOOR_WIDTH = 0.75;
+const placesForDoor = (length: number) => [0.12, (length - DOOR_WIDTH) / 2, length - DOOR_WIDTH - 0.12];
+
+const problemsInBathrooms = (name: string, needed: FurnitureType[][], [width, depth]: Corner) => {
+  const corners = rect(0, 0, width, depth);
+  const above = placesForDoor(width).map((from) => ({
+    door: [from, 0, from + DOOR_WIDTH, 0] satisfies Line,
+    window: [width / 2 - 0.4, depth, width / 2 + 0.4, depth] satisfies Line,
+  }));
+  const beside = placesForDoor(depth).map((from) => ({
+    door: [0, from, 0, from + DOOR_WIDTH] satisfies Line,
+    window: [width, depth / 2 - 0.4, width, depth / 2 + 0.4] satisfies Line,
+  }));
+  return [...above, ...beside].flatMap(({ door, window }) => {
+    const plan = drawHome({
+      walls: around(corners),
+      doors: [door],
+      windows: [window],
+      rooms: [[name, "bathroom", ...corners]],
+    });
+    const pieces = furnish(plan);
+    const types = pieces.map(({ type }) => type);
+    const isRight = types.length === needed.length && needed.every((any) => any.some((type) => types.includes(type)));
+    const problems = [...findFaults(plan, pieces), ...(isRight ? [] : [`holds ${types.join(", ") || "nothing"}`])];
+    return problems.map((problem) => `${name}, ${width} by ${depth} m, door at ${door.join(" ")}: ${problem}`);
+  });
 };
 
 describe("furnish", () => {
@@ -109,6 +137,21 @@ describe("furnish", () => {
     });
 
     expect(results).toStrictEqual(rooms.map((room) => ({ ...room, ...NO_PROBLEMS })));
+  });
+
+  it("puts a toilet and a washbasin before a shower, which rooms with only a toilet never get", () => {
+    const toilet: FurnitureType[][] = [["toilet"], ["washbasin"]];
+    const bath: FurnitureType[][] = [...toilet, ["bathtub", "shower"]];
+
+    expect([
+      ...problemsInBathrooms("Bathroom", toilet, [1.5, 1.5]),
+      ...problemsInBathrooms("Bathroom", toilet, [1.8, 1.8]),
+      ...problemsInBathrooms("Bathroom", bath, [2.1, 2.4]),
+      ...problemsInBathrooms("Bath/WC", bath, [2.4, 3.6]),
+      ...problemsInBathrooms("Powder room", toilet, [2.4, 2.4]),
+      ...problemsInBathrooms("1/2 Bath", toilet, [1.8, 2.1]),
+      ...problemsInBathrooms("Guest WC", toilet, [2.4, 3.6]),
+    ]).toStrictEqual([]);
   });
 
   it("keeps the way open through a living room too narrow for a sofa facing a television", () => {

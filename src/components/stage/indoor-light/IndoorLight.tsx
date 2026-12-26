@@ -9,8 +9,9 @@ import { useQuality } from "../../quality/use-quality.ts";
 import { exposure, USUAL_EXPOSURE } from "../effects/film-color.ts";
 import type { EntryRef } from "../entry.ts";
 import { longerIndoors } from "../photo/indoors.ts";
-import { prefersStillness } from "../prefers-stillness.ts";
 import type { SceneProps } from "../scene-props.ts";
+import { EvenLamps } from "./EvenLamps.tsx";
+import { adjustTo, LONGEST_FRAME } from "./eyes.ts";
 import { cornerShare, evenShare, measuredShare } from "./light-atlas.ts";
 import { LightKeeper } from "./light-keeper.ts";
 import { FIRST_FADE_SECONDS } from "./shown-light.ts";
@@ -21,14 +22,18 @@ type Eyes = { arrived: number; indoors: number };
 
 const BEFORE_THE_BACKDROP = -0.6;
 const AFTER_THE_LIGHTS = 0.2;
-const SECONDS_TO_ADJUST = 1.2;
 const CORNERS_WHEN_MEASURED = 0.45;
 const UNMEASURED_AMONG_MEASURED = 0.5;
-const LONGEST_FRAME = 1 / 30;
 
 export function IndoorLight({ scene, home }: IndoorLightProps): ReactNode {
   const isHigh = useQuality() === "high";
-  return isHigh && <MeasuredLight scene={scene} home={home} />;
+  const { house, shown, walking, entry } = scene;
+  return (
+    <>
+      {walking && <EvenLamps floor={shown ?? house.ground} entry={entry} />}
+      {isHigh && <MeasuredLight scene={scene} home={home} />}
+    </>
+  );
 }
 
 function MeasuredLight({ scene, home }: IndoorLightProps): ReactNode {
@@ -87,8 +92,7 @@ function adjustEyes(eyes: Eyes, seen: { hasLight: boolean; isIndoors: boolean },
   const seconds = Math.min(delta, LONGEST_FRAME);
   const before = { ...eyes };
   eyes.arrived = seen.hasLight ? Math.min(1, eyes.arrived + seconds / FIRST_FADE_SECONDS) : 0;
-  const step = prefersStillness() ? 1 : seconds / SECONDS_TO_ADJUST;
-  eyes.indoors = Math.min(1, Math.max(0, eyes.indoors + (seen.isIndoors ? step : -step)));
+  eyes.indoors = adjustTo(seen.isIndoors, eyes.indoors, delta);
   return eyes.arrived !== before.arrived || eyes.indoors !== before.indoors;
 }
 

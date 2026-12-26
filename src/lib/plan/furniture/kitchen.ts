@@ -35,7 +35,7 @@ export function furnishKitchen(layout: Layout, room: Room, needsTable: boolean):
   const turns = ROUND_THE_CORNER.flatMap((types) => rowsRoundCorner(layout, room, types));
   LINE_UPS.some((choices) => addKitchen(layout, room, choices, turns));
   if (needsTable) {
-    addTable(layout, room, ["table-for-four", "table-for-two"]);
+    addTable(layout, room, { types: ["table-for-four", "table-for-two"] });
   }
 }
 

@@ -545,7 +545,12 @@ An answer never takes over from what someone did while it was on its way. The tw
 - **A room's outline may follow the middle of its walls or their faces,** so `wall-faces.ts` looks for the face at a few depths.
 - **All four corners of a box can be inside an L-shaped room while the room's inner corner pokes into the box,** so `isBoxInside` checks the room's edges too.
 - **A wall that stops just short of another counts as a way through** (`ways-through.ts`), since those are read as passages or not at all. Past a corner it only counts if a wall carries on in the same line. Otherwise it's open floor.
-- **Only eight places are tried for each piece.** Checking that nothing gets cut off is the slow part. Right next to a place that failed, the same would happen again, so those are skipped.
+- **Rooms get what people need most, and the rest only beside it.** A small bathroom gets its toilet and washbasin before a shower, a dining room its table and a study its desk. What belongs together is looked for together (`together.ts`), because the best place for the first piece often leaves none for the second. Without a table, desk or bed, a dining room, study or bedroom stays empty rather than getting a sideboard, bookcase or wardrobe alone.
+- **A room with only a toilet is known by the name on the plan** (`only-toilet.ts`), because its kind is "bathroom" too. These are the few names from the ticket and no dictionary: other languages say "WC" as well, or get a shower if there's room. "Bath/WC" is a whole bathroom.
+- **Below 5.5 m² the space behind a door is 55 cm deep instead of 80,** and places are tried every 5 cm instead of 10. In a powder room of 1.5 by 1.5 m, a toilet and a washbasin only fit within a few centimeters.
+- **In front of a toilet or washbasin there are 50 cm,** as wide as the narrowest way people are led through. With less, both could face each other so closely that nobody reached either.
+- **In a home without a dining room or kitchen, the table stays out of the view from the sofa to the television,** or is left out.
+- **Only sixteen places are tried for each piece.** Checking that nothing gets cut off is the slow part. Right next to a place that failed, the same would happen again, so those are skipped.
 - **Each room only checks what stands within 1.25 m of it** (`room-to-furnish.ts`). No piece in the room, the space to use it or the chairs around a table reach further.
 - **Distances near a limit are measured again with `Math.hypot`** (`isShorterThan` in `geometry.ts`). Comparing squares is faster, but it rounds differently. Homes have many places that score the same, so one rounding can move a piece.
 
@@ -556,7 +561,7 @@ An answer never takes over from what someone did while it was on its way. The tw
 - **Three sets of runs are kept.** One lets people walk round outside. One counts the outdoors as a solid, so nobody has to leave the home to get to another room. The last does so with a little more room to pass, so a narrow gap never replaces an easier way.
 - **If it's too close to call whether two touches are one, they count as two,** so the piece is left out rather than a room shut off.
 - **Squares are only used to see that a piece doesn't fill a room.** A square counts as open when the straight step to the next one is clear too. Rooms too tight for squares keep every spot where someone can stand (`tight-spots.ts`).
-- **Pieces stay clear of both sides of a gap narrower than 50 cm,** so getting in and out stays as easy as it was.
+- **Pieces stay clear of both sides of a gap narrower than 50 cm,** so getting in and out stays as easy as it was. Windows count as wall for that. Cut up at its window, a wall seemed to leave such a gap at the corner of the room, and small rooms with a window stayed nearly empty.
 - **When furniture appears around someone, `stepAside` takes the shortest walk to clear floor,** never through a wall. Someone right beside a piece may stay, unless it has shut them in.
 
 ## Drawing furniture
@@ -712,7 +717,13 @@ An answer never takes over from what someone did while it was on its way. The tw
 - **Only the lamps' own light is that fine.** What bounces off the walls is added up with the daylight.
 - **Four corners decide whether a lamp can reach a point's dots.** Most lamps stand behind a wall. Asking for every dot made the light take 10 seconds instead of 4.
 - **Close to a lamp the light levels off** (`NEAREST` in `lamps-on-points.ts`). By the true law the wall behind a shade gets as bright as the shade, which then can't be seen.
-- **In lamplight, what surfaces reflect takes the colour of the light in the room.** The picture they reflect is the sky, so lamp stands were bright blue at night.
+- **In lamplight, what surfaces reflect takes the colour of the light in the room.** The picture they reflect is the sky, so lamp stands were bright blue at night. Metal is brightened by the colour of the sky as well (`sheenBoost`), which loses its blue as the lamps come on.
+- **Every indoor room has a plain lamp on its ceiling** (`src/lib/house/ceiling-lamps.ts`). It belongs to the house and not to the furniture. A home whose furniture was changed has it too without a change to what is saved, it can't count as a piece in a bad place, and it stays when furniture is hidden.
+- **A ceiling lamp hangs near the middle of its room,** at least 10 cm from walls, the edges of the room and openings for stairs, and is smaller where there's little space. It's 10 cm high, so its underside is at 2.4 m, above every piece the rules place. Taller store furniture in the middle of a room would touch it.
+- **By day, a ceiling lamp glows as faintly as the ceiling** (`CEILING_LAMPS` in `scene-parts.ts`), in photos too. The light from the floor alone left it as a brown disc on white.
+- **Its strength grows with the room,** so that white walls get about as bright as beside a bedside lamp. In bedrooms it's half as strong, because the bedside lamps make them pleasant and more light would wash that out.
+- **A map of how far each lamp sees decides which points are worth a closer look** (`lamp-reach.ts`). Most lamps are behind a wall. The sample went from 9 lamps to 26, which would have made their part of the work four times as long. With the map, the first light comes about 1.5 seconds later than with 9 lamps, instead of 6. One dot in 150 comes out differently, along the edges of shadows.
+- **Until the measured light arrives, and on Low for good, lamps light everything evenly** (`EvenLamps.tsx`). That's a colour added in the shader and not a light in the scene, because photos read those and trace the lamps by themselves. It takes the place of about half the blue light of the night, or white walls would turn grey. It fades as you go outside, since the shader can't tell the outside of a wall from the inside. So on Low, rooms look dark from the garden.
 
 ## The plan with the keyboard and a screen reader
 
@@ -747,7 +758,7 @@ An answer never takes over from what someone did while it was on its way. The tw
 - **The open sky only glows as far as you've come in.** From above, the plain backdrop has the same depth as the sky.
 - **The glow takes the place of some of the light it falls on.** Only adding it made bright windows and the walls beside them wash out. It never darkens anything, so a sunny wall beside a dim sky stays as it is.
 - **Bright dots count for less in the first step of the blur** (`shrinkSteadily` in `soft-blur.ts`). The sun covers few pixels, so its glow would flicker as it moves across them.
-- **Lamps come on as the sun sets** (`lampsAt` in `src/lib/daylight.ts`), from 3° above the horizon to 1° below. On a walk on High they light the room (see "Daylight in the rooms"). From above and on Low they only look lit, because the light on the surfaces isn't worked out there.
+- **Lamps come on as the sun sets** (`lampsAt` in `src/lib/daylight.ts`), from 3° above the horizon to 1° below. On a walk they light the rooms (see "Daylight in the rooms"). From above they only look lit, because the light on the surfaces isn't worked out there, and the ceiling lamps are hidden with the ceilings.
 - **Glass writes no depth,** so corner shadows and the distance blur work on what's behind it and the panes never look smudged.
 - **Nothing is drawn as far off as the sky,** so a depth of 1 means sky. The graphics card may round it to a hair less, differently from frame to frame, and `isSkyDepth` allows for that. Asking for exactly 1 made windows flicker in the floors: for a frame, the sky in them counted as something dim that touches the floor. The limits for everything else start above a white wall in even light.
 - **The glow and the distance blur are worked out at half size,** because they end up blurred. Only putting the pictures together happens at full size, in the last step.

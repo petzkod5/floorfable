@@ -3,6 +3,7 @@ import type { BufferGeometry, Object3D } from "three";
 
 import { GroundMaterial } from "../ground-material.ts";
 import { lampsOf } from "../lamps.ts";
+import { CEILING_LAMPS } from "../photo/scene-parts.ts";
 import { SurfaceMaterial } from "../surface-material.ts";
 import { ATLAS_SIZE, dot, unit } from "./chart.ts";
 import type { Chart, PlacedLamp, Surface, Triple } from "./chart.ts";
@@ -122,7 +123,9 @@ function averageColor(shape: BufferGeometry, triangles: number[]): Color {
 
 export function glowsOf({ patches }: Survey, glow: Color): Float32Array<ArrayBuffer> {
   const dark = new Color(0, 0, 0);
-  return new Float32Array(patches.flatMap(({ mesh }) => (isCeiling(mesh) ? glow : dark).toArray()));
+  return new Float32Array(
+    patches.flatMap(({ mesh }) => (isCeiling(mesh) || mesh.name === CEILING_LAMPS ? glow : dark).toArray()),
+  );
 }
 
 function isCeiling({ material }: Mesh): boolean {

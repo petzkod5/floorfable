@@ -1,5 +1,5 @@
 import { BufferGeometry, Color, Material, Mesh, Scene } from "three";
-import type { DirectionalLight, MeshStandardMaterial, Object3D, Vector3 } from "three";
+import type { DirectionalLight, MeshStandardMaterial, Object3D, PointLight, Vector3 } from "three";
 
 import type { Slab } from "../../../lib/plan/roof.ts";
 import { FurnitureMaterial } from "../furniture-material.ts";
@@ -12,7 +12,7 @@ import type { Fade } from "./photo-ground.ts";
 import { isSun, surroundingLight } from "./photo-light.ts";
 import { letsSunThrough, toPhotoMaterial } from "./photo-materials.ts";
 import { createOneWayRoof } from "./photo-roof.ts";
-import { CEILINGS, CONTACT_SHADOW, GROUND } from "./scene-parts.ts";
+import { CEILING_LAMPS, CEILINGS, CONTACT_SHADOW, GROUND } from "./scene-parts.ts";
 
 type Shape = Mesh<BufferGeometry, MeshStandardMaterial>;
 type Setting = { roof: Slab[]; eye: Vector3; fade: Fade | null; exposure: number };
@@ -33,14 +33,14 @@ export function prepareScene(live: Scene, { roof, eye, fade, exposure }: Setting
       scene.add(sun, sun.target);
       return;
     }
-    if (isPlainMesh(thing) && thing.material instanceof FurnitureMaterial) {
-      scene.add(...photoLamps(thing));
+    for (const lamp of lampsIn(thing)) {
+      scene.add(lamp);
     }
     for (const copy of copyShapes(thing, light)) {
       scene.add(copy);
-      if (thing.parent?.name === CEILINGS) {
-        isIndoors = true;
-        copy.material.emissive.copy(fromAbove).multiplyScalar(CEILING_GLOW).multiply(paintOn(copy));
+      isIndoors ||= isCeiling(thing);
+      if (isCeiling(thing) || thing.name === CEILING_LAMPS) {
+        copy.material.emissive.add(fromAbove.clone().multiplyScalar(CEILING_GLOW).multiply(paintOn(copy)));
       }
       if (fade && thing.name === GROUND) {
         fadeOut(copy, eye, fade);
@@ -52,6 +52,14 @@ export function prepareScene(live: Scene, { roof, eye, fade, exposure }: Setting
     scene.add(createOneWayRoof(roof, fromAbove));
   }
   return { scene, isIndoors, dispose: () => disposeOf(scene) };
+}
+
+function isCeiling({ parent }: Object3D): boolean {
+  return parent?.name === CEILINGS;
+}
+
+function lampsIn(thing: Object3D): PointLight[] {
+  return isPlainMesh(thing) && thing.material instanceof FurnitureMaterial ? photoLamps(thing) : [];
 }
 
 function paintOn({ geometry }: Shape): Color {

@@ -1,8 +1,9 @@
 import { Light } from "three";
-import { attribute, float, luminance, max, min, mix, varying, vec3, vec4 } from "three/tsl";
+import { attribute, float, luminance, max, min, mix, normalWorld, varying, vec3, vec4 } from "three/tsl";
 import { AnalyticLightNode, PhysicalLightingModel } from "three/webgpu";
 import type { Node, NodeBuilder } from "three/webgpu";
 
+import { evenLamps } from "../lamps.ts";
 import { evenShare, lampAtlas, lampColor, lightAtlas, measuredShare, readsAtlas } from "./light-atlas.ts";
 import { LIGHT_SPOT } from "./patches.ts";
 
@@ -12,6 +13,8 @@ type LightHere = { measured: Node<"vec4">; even: Node<"float"> };
 
 const BRIGHTEST_SHEEN = 1.5;
 const DARKEST = 1e-4;
+const FROM_OVERHEAD = 0.12;
+const OUTSHONE = 0.55;
 
 export class MeasuredLighting extends PhysicalLightingModel {
   private light: LightHere | null = null;
@@ -30,8 +33,12 @@ export class MeasuredLighting extends PhysicalLightingModel {
 
   override indirect(builder: NodeBuilder): void {
     const { context } = builder;
-    if (this.light && isIndirectLight(context)) {
-      swapLight(context, this.light);
+    if (isIndirectLight(context)) {
+      const usual = max(luminance(context.irradiance.add(context.iblIrradiance)), DARKEST).toVar();
+      addEvenLamps(context);
+      if (this.light) {
+        swapLight(context, this.light, usual);
+      }
     }
     super.indirect(builder);
   }
@@ -45,8 +52,17 @@ function lightHere({ geometry }: NodeBuilder): LightHere {
   return { measured, even: float(1).sub(measured.a).mul(evenShare).toVar() };
 }
 
-function swapLight({ irradiance, iblIrradiance, radiance }: IndirectLight, { measured, even }: LightHere): void {
-  const usual = max(luminance(irradiance.add(iblIrradiance)), DARKEST);
+function addEvenLamps({ irradiance, iblIrradiance }: IndirectLight): void {
+  const fromSky = evenLamps.r.mul(OUTSHONE).oneMinus();
+  irradiance.assign(irradiance.mul(fromSky).add(evenLamps.mul(normalWorld.y.mul(FROM_OVERHEAD).add(1))));
+  iblIrradiance.mulAssign(fromSky);
+}
+
+function swapLight(
+  { irradiance, iblIrradiance, radiance }: IndirectLight,
+  { measured, even }: LightHere,
+  usual: Node<"float">,
+): void {
   const sheen = min(luminance(measured.rgb).div(usual), BRIGHTEST_SHEEN).toVar();
   irradiance.assign(irradiance.mul(even).add(measured.rgb));
   iblIrradiance.mulAssign(even);

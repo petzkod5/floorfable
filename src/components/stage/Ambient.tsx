@@ -5,7 +5,8 @@ import { Color, MathUtils } from "three";
 import type { DirectionalLight, HemisphereLight } from "three";
 
 import type { Daylight } from "../../lib/daylight.ts";
-import { splitAmbient } from "./room-light.ts";
+import { evenLamps } from "./lamps.ts";
+import { brightnessOf, splitAmbient } from "./room-light.ts";
 import { HasRoomPicture } from "./room-picture.ts";
 import { sheenBoost } from "./room-sheen.ts";
 
@@ -28,6 +29,7 @@ export function Ambient({ light, corners, from = light, progress = alreadyThere 
     const room = MathUtils.lerp(first.room, last.room, share);
     scene.environmentIntensity = room;
     sheenBoost.value.lerpColors(first.whole, last.whole, share).multiplyScalar(room > 0 ? 1 / room : 0);
+    sheenBoost.value.lerp(goal.setScalar(brightnessOf(sheenBoost.value)), Math.min(1, evenLamps.value.r));
     if (even.current) {
       even.current.intensity = MathUtils.lerp(first.sky, last.sky, share);
       even.current.color.set(from.color).lerp(goal.set(light.color), share);

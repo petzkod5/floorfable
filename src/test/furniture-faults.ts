@@ -2,13 +2,12 @@ import { itemAt } from "../lib/item-at.ts";
 import { cornersOf, footprint, wallBox } from "../lib/plan/box.ts";
 import type { Box } from "../lib/plan/box.ts";
 import type { Piece } from "../lib/plan/furniture/catalog.ts";
-import { DOOR_CLEARANCE } from "../lib/plan/furniture/layout.ts";
-import { TALL } from "../lib/plan/furniture/room-to-furnish.ts";
+import { doorClearance, TALL } from "../lib/plan/furniture/room-to-furnish.ts";
 import { isInside } from "../lib/plan/geometry.ts";
 import type { Spot } from "../lib/plan/geometry.ts";
-import type { Plan } from "../lib/plan/model.ts";
+import type { Plan, Room } from "../lib/plan/model.ts";
 
-type Outlines = { walls: Spot[][]; doors: Spot[][]; windows: Spot[][] };
+type Outlines = { walls: Spot[][]; doorsBy: (room: Room) => Spot[][]; windows: Spot[][] };
 
 const SPACING = 0.05;
 const SHRUNK_BY = 0.002;
@@ -20,12 +19,13 @@ export function findFaults(plan: Plan, pieces: Piece[]): string[] {
     const { width, depth } = piece;
     const points = pointsIn({ ...footprint(piece), width: width - SHRUNK_BY, depth: depth - SHRUNK_BY });
     const isIn = (outline: Spot[]) => points.some((point) => isInside(point, outline));
-    const isInOneRoom = plan.rooms.some(({ corners }) => points.every((point) => isInside(point, corners)));
+    const room = plan.rooms.find(({ corners }) => points.every((point) => isInside(point, corners)));
+    const doors = room ? outlines.doorsBy(room) : [];
     const others = pieces.filter((other) => other !== piece && isIn(cornersOf(footprint(other))));
     return [
-      ...(isInOneRoom ? [] : [`${piece.type} isn't inside one room`]),
+      ...(room ? [] : [`${piece.type} isn't inside one room`]),
       ...(outlines.walls.some(isIn) ? [`${piece.type} is in a wall`] : []),
-      ...(outlines.doors.some(isIn) ? [`${piece.type} is in front of a door`] : []),
+      ...(doors.some((door) => isIn(door)) ? [`${piece.type} is in front of a door`] : []),
       ...(piece.height > TALL && outlines.windows.some(isIn) ? [`${piece.type} covers a window`] : []),
       ...others.map(({ type }) => `${piece.type} is in a ${type}`),
     ];
@@ -37,9 +37,10 @@ function outlinesOf({ walls }: Plan): Outlines {
   const isWindow = ({ opening }: (typeof openings)[number]) => opening.kind === "window";
   return {
     walls: walls.map((wall) => cornersOf(wallBox(wall))),
-    doors: openings
-      .filter((place) => !isWindow(place))
-      .map(({ wall, opening }) => cornersOf(wallBox(wall, opening, DOOR_CLEARANCE))),
+    doorsBy: (room) =>
+      openings
+        .filter((place) => !isWindow(place))
+        .map(({ wall, opening }) => cornersOf(wallBox(wall, opening, doorClearance(room)))),
     windows: openings
       .filter((place) => isWindow(place))
       .map(({ wall, opening }) => cornersOf(wallBox(wall, opening, KEPT_CLEAR_AT_WINDOWS))),
