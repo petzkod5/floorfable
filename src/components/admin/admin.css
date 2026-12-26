@@ -205,6 +205,7 @@
 }
 
 .desk-main {
+  container: desk-main / inline-size;
   padding: 22px 26px;
   overflow: auto;
 }
@@ -296,28 +297,19 @@
 
 @media (max-width: 820px) {
   .desk {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
+    display: flex;
+    flex-direction: column;
     height: auto;
     min-height: 100dvh;
-  }
-
-  .desk-rail {
-    border-right: 0;
-    border-bottom: 1px solid var(--edge);
-  }
-
-  .desk-rail nav {
-    grid-auto-flow: column;
-  }
-
-  .desk-rail nav button {
-    justify-content: center;
   }
 
   .desk-main {
     padding: 18px 16px;
     overflow: visible;
+  }
+
+  .desk:has(.desk-settings-line[data-off]) .desk-done:not(:empty) {
+    top: 52px;
   }
 }
 

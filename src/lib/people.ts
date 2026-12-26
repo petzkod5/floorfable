@@ -18,7 +18,7 @@ const listedPersonSchema = z.object({
 });
 
 export const peopleReplySchema = z.object({ people: z.array(listedPersonSchema) });
-export const historyReplySchema = z.object({ entries: z.array(auditEntrySchema) });
+export const historyReplySchema = z.object({ entries: z.array(auditEntrySchema), hasOlder: z.boolean() });
 
 export type ListedPerson = z.infer<typeof listedPersonSchema>;
 export type PeopleReply = z.infer<typeof peopleReplySchema>;

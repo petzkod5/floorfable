@@ -1,0 +1,80 @@
+.desk-settings-line {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .desk > .desk-rail {
+    display: contents;
+  }
+
+  .desk > .desk-rail > :is(.desk-brand, nav, .desk-access) {
+    background: var(--graphite-deep);
+  }
+
+  .desk > .desk-rail > .desk-brand {
+    padding: 12px 18px 6px;
+  }
+
+  .desk > .desk-rail nav {
+    grid-auto-flow: column;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .desk > .desk-rail nav button {
+    justify-content: center;
+  }
+
+  .desk .desk-settings-line {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 4px 18px;
+    border: 0;
+    border-bottom: 1px solid var(--edge);
+    background: var(--graphite-deep);
+    font-size: 14px;
+    text-align: left;
+  }
+
+  .desk .desk-settings-line:not([data-off]) {
+    position: static;
+    color: var(--ink-soft);
+  }
+
+  .desk .desk-settings-line[data-off] {
+    background: linear-gradient(var(--problem), var(--problem)), var(--graphite-deep);
+    font-weight: 600;
+  }
+
+  .desk .desk-settings-line:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .desk .desk-settings-line svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  .desk .desk-settings-line[aria-expanded="true"] svg {
+    rotate: 180deg;
+  }
+
+  .desk > .desk-rail > .desk-access {
+    margin: 0;
+    padding: 14px 18px 18px;
+    border-bottom: 1px solid var(--edge);
+    border-radius: 0;
+    font-size: 14px;
+  }
+
+  .desk > .desk-rail > .desk-access:not([data-open], :has(dialog[open])) {
+    display: none;
+  }
+}

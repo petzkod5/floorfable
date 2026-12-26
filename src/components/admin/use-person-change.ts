@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { noteButtonsChanged } from "./double-click.ts";
 import { explainProblem, wasRefused } from "./explain-problem.ts";
@@ -28,11 +28,9 @@ export function usePersonChange(): PersonChange {
     return problem;
   }
 
-  function dismiss(): void {
-    if (!isWorking) {
-      setState((now) => ({ ...now, note: null }));
-    }
-  }
+  const dismiss = useCallback(() => {
+    setState((now) => (now.isWorking ? now : { ...now, note: null }));
+  }, []);
 
   return { ...state, run, dismiss };
 }

@@ -1,21 +1,21 @@
-import { useState } from "react";
 import type { ReactNode } from "react";
 
 import type { Invite } from "../../lib/invites.ts";
 import { copyInviteLink } from "./copy-invite-link.ts";
 import { explainProblem } from "./explain-problem.ts";
+import { useCopied } from "./use-copied.ts";
 
 type CopyLinkProps = { invite: Invite; onProblem: (problem: string | null) => void };
 
 export function CopyLink({ invite, onProblem }: CopyLinkProps): ReactNode {
-  const [isCopied, setIsCopied] = useState(false);
+  const { isCopied, noteCopied, forget } = useCopied();
 
   async function copy(): Promise<void> {
-    setIsCopied(false);
+    forget();
     onProblem(null);
     try {
       await copyInviteLink(invite.id);
-      setIsCopied(true);
+      noteCopied();
     } catch (error) {
       onProblem(explainProblem(error));
     }
