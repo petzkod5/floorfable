@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { isDoubleClick, noteButtonsChanged } from "./double-click.ts";
 import type { Question } from "./person-actions.ts";
+import { stayOpenWhile } from "./stay-open.ts";
 
 import "./confirm-dialog.css";
 
@@ -18,12 +20,16 @@ export function ConfirmDialog({ question, action, onClose }: ConfirmDialogProps)
   const [typed, setTyped] = useState("");
   const [isWorking, setIsWorking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const { onCancel, onKeyDown } = stayOpenWhile(isWorking);
   const isTyped = toType === null || typed.trim().toLowerCase() === toType.toLowerCase();
 
-  useEffect(() => dialog.current?.showModal(), []);
+  useEffect(() => {
+    dialog.current?.showModal();
+    noteButtonsChanged();
+  }, []);
 
   async function agree(): Promise<void> {
-    if (isWorking || !isTyped) {
+    if (isWorking || !isTyped || isDoubleClick()) {
       return;
     }
     setIsWorking(true);
@@ -42,6 +48,8 @@ export function ConfirmDialog({ question, action, onClose }: ConfirmDialogProps)
       className="confirm-dialog"
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-text`}
+      onCancel={onCancel}
+      onKeyDown={onKeyDown}
       onClose={onClose}
     >
       <form
@@ -58,16 +66,29 @@ export function ConfirmDialog({ question, action, onClose }: ConfirmDialogProps)
             {problem}
           </p>
         )}
-        <footer>
-          <button type="button" onClick={() => dialog.current?.close()}>
-            Cancel
-          </button>
-          <button type="submit" disabled={!isTyped} aria-disabled={isWorking}>
-            {isWorking ? "One moment…" : action.label}
-          </button>
-        </footer>
+        <Answers
+          label={action.label}
+          isTyped={isTyped}
+          isWorking={isWorking}
+          onCancel={() => dialog.current?.close()}
+        />
       </form>
     </dialog>
+  );
+}
+
+type AnswersProps = { label: string; isTyped: boolean; isWorking: boolean; onCancel: () => void };
+
+function Answers({ label, isTyped, isWorking, onCancel }: AnswersProps): ReactNode {
+  return (
+    <footer>
+      <button type="button" disabled={isWorking} onClick={onCancel}>
+        Cancel
+      </button>
+      <button type="submit" disabled={!isTyped} aria-disabled={isWorking}>
+        {isWorking ? "One moment…" : label}
+      </button>
+    </footer>
   );
 }
 

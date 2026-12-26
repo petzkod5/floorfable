@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import type { AuditEntry, AuditGroup, AuditPart } from "../../lib/audit.ts";
 import { requestAuditPart } from "./admin-api.ts";
 import type { AuditQuestion } from "./admin-api.ts";
 import { explainProblem } from "./explain-problem.ts";
+import { useReturn } from "./use-return.ts";
 
-type Question = Pick<AuditQuestion, "before">;
+type Question = Pick<AuditQuestion, "before"> & { isQuiet: boolean };
 type Answer = AuditPart & { problem: string | null };
 type Loaded = Answer & { answers: Question | null };
 type AuditEntries = {
@@ -17,9 +18,11 @@ type AuditEntries = {
 };
 
 export function useAuditEntries(group: AuditGroup | null): AuditEntries {
-  const [question, setQuestion] = useState<Question>({ before: null });
+  const [question, setQuestion] = useState<Question>({ before: null, isQuiet: false });
   const [loaded, setLoaded] = useState<Loaded>({ entries: [], older: null, problem: null, answers: null });
-  const isLoading = loaded.answers !== question;
+  const isAsking = loaded.answers !== question;
+  const isLoading = isAsking && !question.isQuiet;
+  const { older, problem } = loaded;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -27,34 +30,50 @@ export function useAuditEntries(group: AuditGroup | null): AuditEntries {
     async function load(): Promise<void> {
       const answer = await answerTo({ group, before: question.before }, signal);
       if (!signal.aborted) {
-        setLoaded(({ entries, older }) => ({
-          entries: [...entries, ...answer.entries],
-          older: answer.problem === null ? answer.older : older,
-          problem: answer.problem,
-          answers: question,
-        }));
+        setLoaded((known) => ({ ...join(known, answer, question), problem: answer.problem, answers: question }));
       }
     }
     void load();
     return () => controller.abort();
   }, [group, question]);
 
+  const lookForNewer = useCallback(() => {
+    if (!isAsking) {
+      setQuestion({ before: null, isQuiet: true });
+    }
+  }, [isAsking]);
+  useReturn(lookForNewer);
+
   return {
     entries: loaded.entries,
-    hasOlder: loaded.older !== null,
+    hasOlder: older !== null,
     isLoading,
-    problem: isLoading ? null : loaded.problem,
+    problem: isLoading ? null : problem,
     loadMore: () => {
       if (!isLoading) {
-        setQuestion({ before: loaded.older });
+        setQuestion({ before: problem === null ? older : question.before, isQuiet: false });
       }
     },
   };
 }
 
-async function answerTo(question: AuditQuestion, signal: AbortSignal): Promise<Answer> {
+function join(known: AuditPart, answer: Answer, { before }: Question): AuditPart {
+  if (answer.problem !== null) {
+    return { entries: known.entries, older: known.older };
+  }
+  if (before !== null) {
+    return { entries: [...known.entries, ...answer.entries], older: answer.older };
+  }
+  const newest = known.entries[0]?.id;
+  const amountNew = answer.entries.findIndex(({ id }) => id === newest);
+  return amountNew === -1
+    ? { entries: answer.entries, older: answer.older }
+    : { entries: [...answer.entries.slice(0, amountNew), ...known.entries], older: known.older };
+}
+
+async function answerTo({ group, before }: AuditQuestion, signal: AbortSignal): Promise<Answer> {
   try {
-    return { ...(await requestAuditPart(question, signal)), problem: null };
+    return { ...(await requestAuditPart({ group, before }, signal)), problem: null };
   } catch (error) {
     return { entries: [], older: null, problem: signal.aborted ? null : explainProblem(error) };
   }

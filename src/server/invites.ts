@@ -62,6 +62,10 @@ export async function addInvite(email: string, sentBy: string): Promise<Invite> 
   return toInvite(await selectInvites().where("invites.id", "=", id).executeTakeFirstOrThrow());
 }
 
+export async function noteFailedEmail(id: string): Promise<void> {
+  await currentDatabase().updateTable("invites").set({ email_failed: true }).where("id", "=", id).execute();
+}
+
 export async function saveInvite(inviteId: string, { id: accountId, isNew }: Account): Promise<void> {
   await dropAccountMadeWith(inviteId, accountId);
   await currentDatabase()
@@ -145,8 +149,18 @@ function selectInvites(): SelectQueryBuilder<Tables, "invites", InviteRow> {
     );
 }
 
-function toInvite({ id, email, sent_by, sent_at, expires_at, outcome, hasAccount }: InviteRow): Invite {
+function toInvite({ sent_by, sent_at, expires_at, outcome, email_failed, ...row }: InviteRow): Invite {
+  const { id, email, hasAccount } = row;
   const expiresAt = expires_at.getTime();
   const state = stateOfInvite({ outcome, expiresAt }, Date.now());
-  return { id, email, sentBy: sent_by, sentAt: sent_at.getTime(), expiresAt, state, hasAccount };
+  return {
+    id,
+    email,
+    sentBy: sent_by,
+    sentAt: sent_at.getTime(),
+    expiresAt,
+    state,
+    hasAccount,
+    hasFailedEmail: email_failed,
+  };
 }

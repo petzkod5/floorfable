@@ -3,7 +3,7 @@ import { useEffect } from "react";
 const LOOK_EVERY_MS = 5000;
 const ASLEEP_AFTER_MS = 15_000;
 
-export function useReturn(onReturn: () => Promise<void>): void {
+export function useReturn(onReturn: () => Promise<void> | void): void {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;

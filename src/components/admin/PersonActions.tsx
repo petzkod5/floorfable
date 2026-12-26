@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { ListedPerson } from "../../lib/people.ts";
 import type { User } from "../../lib/user.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
+import { isDoubleClick } from "./double-click.ts";
 import { actionsFor, whyNoActions } from "./person-actions.ts";
 import type { PersonAction } from "./person-actions.ts";
 import type { PersonChange } from "./use-person-change.ts";
@@ -16,7 +17,7 @@ export function PersonActions({ me, person, isOutdated, change }: PersonActionsP
   const isBusy = change.isWorking || isOutdated;
 
   function start(action: PersonAction): void {
-    if (isBusy) {
+    if (isBusy || isDoubleClick()) {
       return;
     }
     if (action.question) {

@@ -1,11 +1,9 @@
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
-import { askToTurnOff } from "./ask-to-turn-off.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
-import { explainProblem } from "./explain-problem.ts";
-import type { Question } from "./person-actions.ts";
 import type { SavedSettings } from "./saved-settings.ts";
+import { useTurningOff } from "./use-turning-off.ts";
 import { explainSignIn, nameSignIn } from "./words.ts";
 
 type SignInSwitchProps = {
@@ -19,20 +17,15 @@ type SignInSwitchProps = {
 export function SignInSwitch(props: SignInSwitchProps): ReactNode {
   const { isSignInOn, wanted, problem: saveProblem, onChange, onAsked } = props;
   const id = useId();
-  const [question, setQuestion] = useState<Question | null>(null);
+  const { question, ask, agree, forget } = useTurningOff({ change: onChange, refresh: onAsked });
   const [isAsking, setIsAsking] = useState(false);
   const [askProblem, setAskProblem] = useState<string | null>(null);
   const isBusy = wanted !== null || isAsking;
   const problem = askProblem ?? saveProblem;
 
-  async function ask(): Promise<void> {
+  async function askFirst(): Promise<void> {
     setIsAsking(true);
-    try {
-      setQuestion(await askToTurnOff());
-      await onAsked();
-    } catch (error) {
-      setAskProblem(explainProblem(error));
-    }
+    setAskProblem(await ask());
     setIsAsking(false);
   }
 
@@ -41,7 +34,7 @@ export function SignInSwitch(props: SignInSwitchProps): ReactNode {
       return;
     }
     setAskProblem(null);
-    void (isSignInOn ? ask() : onChange({ isSignInOn: true }));
+    void (isSignInOn ? askFirst() : onChange({ isSignInOn: true }));
   }
 
   return (
@@ -68,11 +61,7 @@ export function SignInSwitch(props: SignInSwitchProps): ReactNode {
         </p>
       )}
       {question && (
-        <ConfirmDialog
-          question={question}
-          action={{ label: "Turn sign-in off", run: async () => onChange({ isSignInOn: false }) }}
-          onClose={() => setQuestion(null)}
-        />
+        <ConfirmDialog question={question} action={{ label: "Turn sign-in off", run: agree }} onClose={forget} />
       )}
     </>
   );

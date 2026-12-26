@@ -49,7 +49,7 @@ async function findStillAdmin(asked: Admin): Promise<User | null> {
   return user && mayOpenPanel(user.role) ? user : null;
 }
 
-async function saveEntry(admin: string, entry: AuditEntry): Promise<void> {
+export async function saveEntry(admin: string, entry: AuditEntry): Promise<void> {
   const { action, about, before, after, signedOut } = entry;
   await currentDatabase()
     .insertInto("audit_log")
