@@ -11,11 +11,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Blank borders are searched at full size, one color at a time** (`src/server/find-content.ts`). A shrunken copy would be smaller, but it loses what plans are made of: a light grey outline two dots wide is gone at a quarter of the size. Red, green or blue alone needs a third of the memory of the whole and misses nothing, as an outline may show in one of them only. Most photos fill the page, which red alone shows, and then the others are skipped. The memory is given back at once, because waiting for the garbage collector left several copies around.
 - **The search is our own** (`src/server/content-edges.ts`), because sharp's `trim` smooths the whole picture first, which took most of the time. Ours smooths only near dots that differ from the background, looking inwards from the edges. It has to agree with `trim` to the pixel, or saved readings wouldn't be recognised. Pictures under 3 pixels across are refused, as `trim` did. The background is the dot at the top left once the page is upright.
 - **That search may only take so many looks** (`MAX_LOOKS`), because it holds up everyone else's requests. A small file full of single dots could make it look at every pixel for seconds. Once the looks are spent, `trim` does the work instead, away from the main thread.
-- **Pictures are prepared one at a time, for everybody together** (`src/server/picture-line.ts`). Several at once would add up their memory. The lines are kept on `globalThis`, because each API route may load its own copy of a module.
-- **Before that line there is one for each person,** for loading and preparing. So nobody has more than one picture in everybody's line, whatever they send, and others get their turn between the pages of a long document or the floors of a home. Without it, 60 requests of one person made someone else wait 20 seconds.
+- **Each worker prepares one picture at a time** (`src/server/picture-line.ts`). Several at once would add up their memory.
+- **A person has one picture at a time in preparation,** whatever they send (`src/server/worker/take-task.ts`). So others get their turn between the floors of a home. Without it, 60 pictures of one person made someone else wait 20 seconds.
 - **Four files are loaded ahead of the line,** and not inside it. One that hangs then takes one place of four and holds up nobody, and at most 80 MB wait in memory. If the files of four people hang at the same moment, a fifth waits up to 10 seconds.
-- **Loading or storing a picture may take 10 seconds in all,** however slowly it moves. If the storage fails for one of a person's pictures, those waiting behind it in that person's line get the same answer. Otherwise eight floors would each wait their own 10 seconds, one after another. Someone who cancels leaves the lines at once and takes nobody along.
-- **Requests for one upload take turns too,** and look for the prepared picture again when it's theirs. Otherwise each would prepare and store one of its own, past the storage limit.
+- **Loading or storing a picture may take 10 seconds in all,** however slowly it moves. Whoever cancels frees the place within a second.
 - **sharp's cache is off** (`src/server/open-picture.ts`). It remembers the last 100 steps, and with them the unpacked pictures they worked on. Its limit of 50 MB doesn't count what the decoders for JPG, GIF and others hold. Every progressive photo stayed in memory with 280 MB.
 - **Fewer memory arenas** (`MALLOC_ARENA_MAX` in the `Dockerfile`). glibc gives each thread its own and rarely returns what it held. With two, a hundred pictures of all formats peak at 900 MB instead of 1,020, and the slowest take half as long.
 - **A picture may have 50 megapixels, rounded.** That covers phones that call themselves 48 or 50 megapixels, some of which take 50.3. The size is read from the start of the file, before anything is unpacked.
@@ -26,10 +25,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Each step of a PDF page is finished before the next one** (`finishEachStep` in `src/components/studio/document.ts`). Chromium draws several steps together, and a line's edges can come out slightly different depending on which steps it draws at once. That follows the timing of frames, so the same page had different bytes each time it was opened, and Claude was asked and paid again. Reading back one dot makes the browser finish what it has. Steps that only choose a color or move the pen don't need it.
 - **PDFs are recognised by searching the first 1024 bytes,** because some have stray bytes before the marker.
 - **Positions of a floor are pixels of the prepared picture,** the one that Claude saw and that is kept. Nothing has to be shifted, and a plan that is read again starts from the very same bytes, so it's recognised. Only a search still refers to the whole page (`offset` and `full` in `src/server/image.ts`), because the browser cuts the floors out of the original.
-- **A picture of a single floor is read as it was uploaded,** not from a redrawn copy. If the search for floors fails on a picture, it is still read whole; that also reports what's wrong if Claude can't be reached.
-- **Saved readings are keyed by the settings, instructions, schema and picture,** so changing any of them asks Claude again.
-- **Only answers that a home can be built from are kept** (`src/lib/plan/judge-reading.ts`, and `hasFloors` in `src/lib/floors.ts` for a list of floors). A refusal can be a mistake, and if it were kept, the same picture could never be read. The rule is checked again when a kept answer is used, so bad ones from before it existed don't count.
-- **A kept reading only gives way to one that's at least as good.** A plan is good if nearly all its doors and windows sit in a wall, and doubtful otherwise. Of two that are equal, the newer one wins: it comes from the more careful model, and someone asked for it because something was wrong. The person who asked sees what was just read either way, and can undo it.
+- **A picture of a single floor is read as it was uploaded,** not from a redrawn copy. It's also read whole if no floor is found on it, or if Claude can't make anything of the page (`isAboutThePicture` in `src/components/studio/readings/reading-error.ts`). After any other problem the studio stops. Otherwise a busy Claude would lead straight to the next paid request.
+- **Saved answers are keyed by the settings, instructions, schema and picture,** so changing any of them asks Claude again.
+- **Only good answers are used again** (`src/server/worker/judge.ts`): a plan that can be built and didn't look wrong, or a list with a floor in it. A refusal can be a mistake, and if it were used again, the same picture could never be read. The rule is checked again when a saved answer is used, so bad ones from before it existed don't count.
+- **Of several good answers, the one asked for last counts.** It comes from the more careful model, and someone asked for it because something was wrong. A failed or useless **Read this plan again** changes nothing. A plan is good if nearly all its doors and windows sit in a wall, and doubtful otherwise. Of two looks at the same plan, the better one is shown, and the second if they're equal.
 - **Uploads from other websites are refused** (`src/server/requests.ts`), because every answer costs money.
 
 ## Talking to Claude
@@ -39,13 +38,13 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The instructions are cached.** Requests within five minutes of each other share them at a discount.
 - **A spent budget is partly recognized by its words** (`isOutOfMoney` in `src/server/claude-error.ts`). The cap of the usage tier has a code and a payment problem has a type, but a limit set in the Console, for the organization or a workspace, and an empty credit balance look like any other invalid request. Only their message tells them apart, so we look for a few words in it, not for a whole sentence. A `retry-after` header means it passes by itself, so that is never a spent budget. See [spend limits](https://platform.claude.com/docs/en/api/rate-limits#spend-limits).
 - **When readings come back isn't shown.** The API names a date, but the limit can be raised sooner, and an empty balance has no date.
-- **What people read is kept apart from what went wrong** (`src/server/reading-problems.ts`). A problem is a short code, with words for the page and advice for the log. The API's own words only go to the log.
-- **A failed reading answers 500 or 503, never 502 or 504.** Cloudflare may put a page of its own in place of those two, and our words would be lost.
+- **What people read is kept apart from what went wrong.** A problem has a short name (`src/lib/readings.ts`), which is saved with the reading. The studio has the words for it (`reading-error.ts`), and the worker prints what to do about it (`src/server/claude-error.ts`). The API's own words only go to the log.
+- **A failed request answers 500 or 503, never 502 or 504.** Cloudflare may put a page of its own in place of those two, and our words would be lost.
 - **Prices** in `src/server/claude-cost.ts` are dollars per million tokens, from the [pricing page](https://platform.claude.com/docs/en/about-claude/pricing).
 
 ## The queue for readings
 
-`src/server/readings` is what the web app does with a reading: start it, say how it stands, hand out its answer, cancel it. `src/server/worker` does the work: it prepares pictures and asks Claude. The queue is in Postgres. Nothing in the studio uses it yet. The old routes still read inside the request.
+`src/server/readings` is what the web app does with a reading: start it, say how it stands, hand out its answer, cancel it. `src/server/worker` does the work: it prepares pictures and asks Claude. The queue is in Postgres. `src/components/studio/readings` starts readings in the browser and follows them.
 
 | Word | Meaning |
 | --- | --- |
@@ -65,12 +64,17 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **A question belongs to its first home.** A person's homes are read one after another, and the same picture can be in two of them. The unique index allows one open question for each picture and person. **Read this plan again** isn't part of it.
 - **The id of a reading only counts together with its person.** The browser picks it. Somebody else's id would otherwise have to be refused, which tells that it exists.
 - **Cancel works for an id that isn't there yet.** It can overtake the request it's meant for. That request then finds that the reading has ended.
-- **At most three unfinished searches,** as for homes, or one person could fill the queue.
+- **A fourth unfinished search ends the oldest one that still waits,** and a fourth home is refused. Nobody can see or cancel a search after a reload, so refusing it would leave people without a way out while no worker runs. With up to three tabs nothing is lost.
 - **Nothing asks Claude twice.** The SDK's own repeats are off (`src/server/claude.ts`), and so is its log, which would print what it can't read.
 - **A connection that breaks in the middle of an answer counts as unreachable,** not as a bad answer. After a bad answer the studio reads the whole picture instead, which would be the next paid request.
 - **Room for pictures is given out in the worker** (`src/server/worker/room.ts`), because the size of a page is only known once it's prepared. Whoever takes a question has room for one picture of 4 MB, and gives back what it doesn't need. A search with more pages asks for more page by page. Only one search at a time may do that, and nothing new is taken while it waits, so two can't wait for each other and none waits for good.
 - **After the storage failed, a worker takes nothing until it answers again** (`src/server/worker/storage-trouble.ts`). Everything it does needs a picture, so an outage of a minute would otherwise turn the whole queue into failures.
 - **The log never quotes** (`src/server/worker/report-problem.ts`). The message of a failed `JSON.parse` contains a piece of the text, which can be the name of a room.
+- **The studio never gives up on a reading that has started** (`follow-reading.ts`). It's paid for, and goes on without the tab. If nothing answers, or the person was signed out, it says so and keeps asking. Only **Cancel** ends it, on the server too.
+- **A start without a reply is sent again with the same id,** so it can't start twice.
+- **Nothing is asked while the tab is hidden.** When it's seen again, it asks at once.
+- **If one floor fails, the studio waits for the others** before it says so. They're paid for, and stay in the list.
+- **The web app doesn't hold the key for Claude, the instructions or sharp.** What it imports from `src/server/readings` must not lead to `src/server/worker`.
 - **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off.
 
 ## Reading requests
@@ -245,6 +249,7 @@ Every page comes with a list of what it may load and run (`src/server/content-po
 - **Tests share one Postgres per run.** Starting one takes about 0.35 seconds, and copying a migrated database for each file about 6 milliseconds. It doesn't wait for the disk, since nothing has to survive.
 - **That Postgres belongs to a process of its own** (`scripts/keep-test-postgres.ts`), which cleans up as soon as its pipe to Vitest closes. Vitest doesn't clean up after Ctrl+C, and this even works after `kill -9`. A signal closes that pipe too. `embedded-postgres` would end the process at once, and its folder would stay. Only if everything is killed with `kill -9` at once does a folder of about 70 MB stay.
 - **`embedded-postgres` needs links that npm can't pack,** which its install script makes. Where npm skipped that script, the tests make them.
+- **`npm run dev` starts a new worker when the code changes, and lets the old one finish** (`scripts/dev/workers.ts`). Two at once are no problem. The watch mode of Node isn't used: it crashes when Ctrl+C reaches it twice, once from the terminal and once from us.
 - **`npm run dev` never replaces a container that exists** (`--no-recreate`), even if `docker-compose.dev.yml` changed, because another checkout may be using it.
 - **Whoever starts the containers holds port 15431.** Two checkouts that create the same containers at once make each other fail. Unlike a file, a port is free again as soon as its process is gone.
 - **The ports are below 32768,** because Linux gives the ones above to outgoing connections.
@@ -265,7 +270,7 @@ The files are in RustFS or another S3 service, and each has a row in `pictures` 
 - **There are three messages, because three things help.** At 1 GB it's what takes up more: Fables can be deleted, and uploads that were never read go by themselves after a day. The 2 GB fill up with pictures that nothing uses any more. Deleting a Fable doesn't help there, because its pictures stay for another week.
 - **A prepared picture remembers its upload** (`made_from`). If the answer got lost or the reading was cancelled, the browser asks again with the id of the upload, which is gone by then. Without this it would have to send the picture a second time.
 - **A search ends if its pages can't be uploaded.** The studio reads a picture as a whole if no floors are found in it, but after a failed upload that would only be a second one that fails.
-- **The browser sends each picture once** (`src/components/studio/uploads.ts`). If the server doesn't have it any more, it's sent again without asking.
+- **The browser sends each picture once** (`src/components/studio/readings/uploads.ts`). If the server doesn't have it any more, it's sent again without asking.
 - **Only uploads can be searched for floors,** because they are deleted afterwards. A picture that a Fable uses must never end up there.
 - **The names of the sample's pictures stay for good** (`src/lib/picture.ts`). Saved Fables refer to them.
 - **The plan picture is an ordinary address, not something the studio loads first.** A home opens without it, and if it can't be loaded there is a message in its place.
@@ -518,7 +523,7 @@ An answer never takes over from what someone did while it was on its way. The tw
 - **A reading names the Fable it's for.** The server checks that it exists and belongs to the reader. Otherwise the limit applies.
 - **The note about a duplicate that wasn't made stays until you close it,** press **Duplicate** again or open another home. The next try to save often works seconds later, and the note would be gone before anyone could read it.
 - **A deleted Fable is taken off the list before the list is loaded again** (`use-saved-fables.ts`), because loading it can fail.
-- **The small pictures in Your Fables are made when they're first asked for** (`src/server/thumbnails.ts`) and kept in memory by the id of the picture, up to 1,000 of them. The database is asked every time whether the Fable is the person's own, so nobody gets another person's. They have a line of their own, so they don't hold up plans that are being read, and the browser only asks for those near the view. The sample's pictures are small already, so their own files are used.
+- **The small pictures in Your Fables are drawn by the worker** together with the prepared picture, and kept in its row (`thumbnail`), at about 2 kB each. So the web app opens no picture, and there is no second file to delete or back up. A picture from before that has none, and the list shows a sign instead. The sample's pictures are small already, so their own files are used.
 - **Deleting has no revision.** You're asked first, and it's meant to win over whatever else was changed.
 
 ## Choosing what to paint
@@ -1038,6 +1043,7 @@ These are about `services/catalog`. What it does is in [its README](../services/
 - **It reads what is installed on the computer that builds,** so sharp and libvips are listed for that system. The image is right because each architecture is built on its own kind of machine.
 - **The texts of the LGPL and the GPL, version 3, aren't in `licences.txt`.** libvips comes without them, and only the image contains libvips. The base image has both texts, and CI checks that they're still there.
 - **`NEXT_OUTPUT=standalone` is only set in the Dockerfile.** `npm start` doesn't work with that output.
+- **The image has whole packages for the worker** (`scripts/copy-worker-packages.ts`). Next.js only copies the files that the web app needs, and the worker runs from its TypeScript files, which Node reads as they are. If a package is missing from the list, the Container job fails, because the worker can't start.
 - **The image has no shell or package manager** (the distroless base in `Dockerfile`), so there's less to attack and update. To look inside, start its Node: `docker run --rm -it --entrypoint /nodejs/bin/node floorfable`.
 - **The release pull request's checks wait for someone to approve them.** GitHub does that for pull requests opened with the default token. Starting them from the release workflow wouldn't help, because the rules on `main` don't count checks from a run started that way. The way around it is a GitHub App or a personal token to look after.
 - **The image is published by the same workflow that makes the release,** because a tag made with the default token doesn't start another one.

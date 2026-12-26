@@ -23,6 +23,8 @@ To use a key, copy `.env.example` to `.env.local` and paste the key there. Never
 
 `npm run dev` also starts Postgres, which keeps accounts and Fables, and RustFS, which keeps the pictures of floor plans, in two Docker containers. All checkouts on your computer share the containers, and each has its own database and bucket in them. They only accept connections from your own computer, on ports 15432 and 15433, and keep running when you stop the app. To remove them, for example after `docker-compose.dev.yml` changed, run `docker compose --file docker-compose.dev.yml down`. With `--volumes` that also deletes everything in them, for every checkout.
 
+It also starts the [worker](#the-worker), which reads the plans, and starts it anew when you change something in `src/lib` or `src/server`. Ctrl+C lets the worker finish the plan it's reading, because that's already paid for. Press it again to stop at once.
+
 `npm run dev` brings the tables in its database up to date. For any other database, set `DATABASE_URL` and the `S3_` settings and run `npm run migrate`, which also makes the bucket. The app doesn't start on a database that is older or newer than itself, and says which. After switching to an older branch, `npm run dev` may say that the database is newer. To start over, delete it with the name from the message: `docker exec floorfable-dev-postgres-1 dropdb --username floorfable --force <name>`.
 
 **Fables in a database from before pictures moved to RustFS are deleted** when it's brought up to date, because their pictures were in the database. Accounts, invites and settings stay, and there is nothing else to do.
@@ -48,12 +50,16 @@ until docker exec floorfable-postgres pg_isready --host 127.0.0.1 --username flo
 docker run --rm --network floorfable --env-file .env.docker \
   ghcr.io/petzkod5/floorfable:latest scripts/migrate.ts
 docker run --detach --name floorfable --network floorfable --publish 127.0.0.1:3000:3000 \
-  --env-file .env.docker --volume floorfable:/data ghcr.io/petzkod5/floorfable:latest
+  --env-file .env.docker ghcr.io/petzkod5/floorfable:latest
+docker run --detach --name floorfable-worker --network floorfable --no-healthcheck --stop-timeout 960 \
+  --env-file .env.docker --env ANTHROPIC_API_KEY=<key> ghcr.io/petzkod5/floorfable:latest scripts/worker.ts
 ```
+
+The last container is the [worker](#the-worker), which reads the plans. Only it needs the key for Claude, so leave that out of `.env.docker`.
 
 **To create the first account,** open http://localhost:3000, choose **Forgot password?** and type your address from `ADMIN_EMAILS`. The email has a link to choose a password. Without an email service, use the button of the other service, with an account that has this address. Then sign in and [invite people](#inviting-someone) from **Admin** in the home menu.
 
-Accounts and Fables are kept in the database and their pictures in RustFS, so back both up, the database first. The bucket has to stay private: only the app needs the key, and it asks who may see a picture. The `floorfable` volume only holds saved readings. To update, remove the app's container with `docker rm --force floorfable`, which keeps the volumes, and run the last two commands with the new version. The app checks its settings when it starts. If one is damaged or only partly set up, it stops, and `docker logs floorfable` names the setting. `/api/health` says whether the app can use its database.
+Accounts and Fables are kept in the database and their pictures in RustFS, so back both up, the database first. The bucket has to stay private: only the app needs the key, and it asks who may see a picture. The app and the worker keep nothing in their containers. To update, run `docker stop floorfable-worker`, which lets it finish what it's reading, remove both containers with `docker rm --force floorfable floorfable-worker`, and run the last three commands with the new version. The app checks its settings when it starts. If one is damaged or only partly set up, it stops, and `docker logs floorfable` names the setting. `/api/health` says whether the app can use its database.
 
 **Accounts and Fables from 0.1.0 and 0.2.0 aren't taken over.** Those versions kept everything in SQLite, so this one starts with an empty database.
 
@@ -64,14 +70,26 @@ To check that an image was built by this repo, run `gh attestation verify oci://
 ## How it works
 
 1. `src/components/studio/document.ts` opens the file in the browser and draws its pages. A PDF itself never leaves the browser, only pictures of its first 20 pages.
-2. `src/server/find-floors.ts` asks Claude where each complete floor is, leaving out photos, optional extras and engineers' drawings such as framing and wall bracing. It also looks up the roof's shape. With more than one floor, you build the whole home or pick one.
-3. `src/server/take-upload.ts` passes each picture on to the storage in small pieces, without ever holding it whole. `src/server/image.ts` then turns the picture of a floor the right way up, cuts off blank borders and resizes it, so the positions Claude reports match its pixels. It takes JPG, PNG, WebP and GIF pictures of up to 20 MB and 50 megapixels, one at a time to save memory. This prepared picture is the one that is kept, without the place and the camera that a phone writes into a photo. The upload is deleted.
-4. `src/server/read-plan.ts` sends it to Claude, which returns walls, doors, windows, rooms, stairs and printed measurements in the compact format set by `src/server/reply.ts`.
-5. `src/lib/plan/build.ts` works out the real-world scale, squares up the walls, closes the corners and cuts the openings.
-6. `src/lib/plan/furniture/furnish.ts` chooses furniture for each room, unless the Fable has an arrangement of its own.
-7. `src/components/stage/Stage.tsx` draws the result. `src/lib/plan/walk.ts` stops you walking through walls and furniture.
+2. The browser uploads the pictures and starts a reading, which waits in a queue in the database. The [worker](#the-worker) takes it from there, and the browser asks every few seconds how it stands.
+3. `src/server/find-floors.ts` asks Claude where each complete floor is, leaving out photos, optional extras and engineers' drawings such as framing and wall bracing. It also looks up the roof's shape. With more than one floor, you build the whole home or pick one.
+4. `src/server/take-upload.ts` passes each picture on to the storage in small pieces, without ever holding it whole. `src/server/image.ts` then turns the picture of a floor the right way up, cuts off blank borders and resizes it, so the positions Claude reports match its pixels. It takes JPG, PNG, WebP and GIF pictures of up to 20 MB and 50 megapixels, one at a time to save memory. This prepared picture is the one that is kept, without the place and the camera that a phone writes into a photo. The upload is deleted.
+5. `src/server/read-plan.ts` sends it to Claude, which returns walls, doors, windows, rooms, stairs and printed measurements in the compact format set by `src/server/reply.ts`.
+6. `src/lib/plan/build.ts` works out the real-world scale, squares up the walls, closes the corners and cuts the openings.
+7. `src/lib/plan/furniture/furnish.ts` chooses furniture for each room, unless the Fable has an arrangement of its own.
+8. `src/components/stage/Stage.tsx` draws the result. `src/lib/plan/walk.ts` stops you walking through walls and furniture.
 
-An answer from Claude is kept, so the same picture costs nothing the next time, until a new version of the app changes the instructions or the model. Answers that no home can be built from aren't kept: upload the file again and Claude is asked again.
+Claude's answer is kept for the person who asked, so the same picture costs them nothing the next time, until a new version of the app changes the instructions or the model. An answer that looked wrong, or that no home can be built from, isn't used again: upload the file again and Claude is asked again.
+
+## The worker
+
+The web app never asks Claude and never opens a picture. A second process does both: `npm run worker`, or `scripts/worker.ts` in the Docker image. `npm run dev` starts one by itself. Without a worker everything else works, and the studio says that readings are paused.
+
+- **It needs** `DATABASE_URL`, the `S3_` settings, `ADMIN_EMAILS` and the key for Claude. It doesn't start on a database that is older or newer than itself.
+- **`CLAUDE_CALLS_AT_ONCE`** is how many questions Claude is asked at once, by all workers together. It's 20 if not set. Above the [rate limits](https://platform.claude.com/docs/en/api/rate-limits) of your Anthropic account, readings fail and people read that Claude is busy. The Claude Console shows your limits. If that happens, use a smaller number.
+- **For each person,** one home and one search run at a time. The next home waits, and more than three unfinished ones are refused.
+- **You can start several.** They share the work and never take the same plan.
+- **To stop it,** send SIGTERM or press Ctrl+C. It finishes what it's reading, which can take up to 16 minutes, and leaves the rest to the next worker. If it's killed, its readings show as interrupted after a minute. Nothing is asked again by itself.
+- **It prints a line for every floor and every search:** how long it waited, how long Claude took and what it cost. Names, addresses and anything from a plan are left out.
 
 ## The home menu
 
@@ -89,7 +107,7 @@ The home fills the window. The button at the top left, with the name of the home
 | **Admin** | Shows for admins only. Opens the page to see and manage [people](#managing-people), to choose [who can create an account](#who-can-create-an-account), to [invite people](#inviting-someone) and to read what admins did, in a new tab |
 | **Sign out** | Below your email |
 
-What Claude is doing shows under the button in every mode, also while the menu is closed, with **Cancel**. Problems show in the same place, and a red dot on the button means that your last changes aren't saved. When a document has several floors, the list of floors opens by itself. If you close it, a note keeps offering it until you pick one.
+What Claude is doing shows under the button in every mode, also while the menu is closed, with **Cancel**. If a plan has to wait, it says so, and how many homes are ahead. Problems show in the same place, and a red dot on the button means that your last changes aren't saved. When a document has several floors, the list of floors opens by itself. If you close it, a note keeps offering it until you pick one.
 
 The menu counts as one of the panels of the dock: opening one closes the other, and Esc closes it. The code is in `src/components/studio/menu`. `use-home-menu.ts` knows which page of the menu is open, and `SaveLine.tsx` is everything about saving on the first page.
 
@@ -277,7 +295,7 @@ Hold a key to keep turning. J, L, I and K go by their place on the keyboard, lik
 
 ## Homes with several floors
 
-**Build the whole home** reads every floor and joins them into one house. You can also pick floors one at a time; each one you read is added. Add every floor you want before you leave the page, open another Fable or upload another plan: after that, this home can't get more floors. If a document shows two versions of the same floor, the house uses the one you picked last. The other one stays in the list as you left it, with its furniture but without its paint.
+**Build the whole home** reads every floor and joins them into one house. If one can't be read, a message says why. The others stay in the list, and pressing the button again only reads what's missing. You can also pick floors one at a time; each one you read is added. Add every floor you want before you leave the page, open another Fable or upload another plan: after that, this home can't get more floors. If a document shows two versions of the same floor, the house uses the one you picked last. The other one stays in the list as you left it, with its furniture but without its paint.
 
 A floor that is already in the house stays as it is, with its furniture and paint. That is also true for a floor you read again: **Build the whole home** only adds the missing floors, and picking the floor in the list shows it.
 
@@ -614,7 +632,7 @@ If the 3D view can't start, a message takes its place and says what to try. The 
 
 The last two have a **Try again**, which keeps everything you changed. If the graphics card goes away in the middle, for example during sleep, the view starts again by itself. The message only comes if that fails, or if it happens again within half a minute.
 
-Reloading the page goes back to the sample. Readings are kept in `.cache/readings`, so uploading the same picture again is instant and free while the instructions and the model stay the same. Delete that folder to clear them.
+Reloading the page goes back to the sample. A plan that was being read is still read, and Claude's answer is kept, so uploading the same picture again costs nothing while the instructions and the model stay the same.
 
 ## What a reading costs
 
@@ -624,11 +642,11 @@ About 1 to 2 cents for a simple plan and about 5 for each floor of a detailed on
 - **Claude Haiku 5.5 finds the floors,** for less than a tenth of a cent on a two-page brochure and under half a cent on 18 pages of construction drawings. Only the floors you pick are read in detail.
 - **Replies are bare lists of numbers.** The length of the reply is a large part of the price.
 - **The instructions are cached,** which makes plans read within five minutes of each other cheaper.
-- **Readings are kept,** so the same picture is only paid for again if someone asks for a new reading, if a new version changes the instructions or the model, or if the kept readings were deleted.
+- **Answers are kept,** so the same person only pays for a picture again if they ask for a new reading, if the answer looked wrong, or if a new version changes the instructions or the model. Two tabs that read the same picture at once share one answer.
 
-The terminal running the app prints the price of every reading. For a hard limit, set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. When it's reached, or the credit runs out, people read that readings are paused and that their Fables are safe. Plans that were read before still open.
+The [worker](#the-worker) prints the price of every reading, and the database keeps it in `claude_calls`. For a hard limit, set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. When it's reached, or the credit runs out, people read that readings are paused and that their Fables are safe. Plans that were read before still open.
 
-People never see what went wrong with a key, a limit or the connection to Claude. The terminal has that, with what to change and the id of the request.
+People never see what went wrong with a key, a limit or the connection to Claude. The worker prints that, with what to change and the id of the request.
 
 To measure price and accuracy yourself, run [`npm run eval`](#check-it). Its five test plans have 92 doors, windows and passages between them, and for each plan it prints the price and how well the size, walls, openings and rooms match. When the models were compared in December 2026, Haiku missed a few openings without any warning, which is why it isn't the default. The test plans are computer-drawn, so expect real ones to be harder.
 
