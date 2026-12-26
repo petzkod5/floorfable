@@ -9,11 +9,12 @@ import { removeFable } from "../saving/remove-fable.ts";
 import { useSaveState } from "../saving/use-save-state.ts";
 import { titleOf } from "../saving/work.ts";
 import type { Work } from "../saving/work.ts";
+import type { HomeMenuControl } from "./use-home-menu.ts";
 
-type ShelfOptions = { ownerId: string; title: string; isMenuOpen: boolean };
-export type Shelf = SavedFables & { shownId: string | null; isFull: boolean };
+type ShelfOptions = { ownerId: string; title: string; menu: HomeMenuControl };
+export type Shelf = SavedFables & { shownId: string | null; isFull: boolean; titles: string[] };
 
-export function useShelf(autosave: Autosave<Work>, { ownerId, title, isMenuOpen }: ShelfOptions): Shelf {
+export function useShelf(autosave: Autosave<Work>, { ownerId, title, menu }: ShelfOptions): Shelf {
   const { wasSignedOut, noteSignedOut, noteSignedIn } = useSession();
   const shownId = useSaveState(autosave, ({ fableId }) => fableId);
   const isStoppedAtLimit = useSaveState(autosave, ({ status }) => status === "full");
@@ -27,7 +28,8 @@ export function useShelf(autosave: Autosave<Work>, { ownerId, title, isMenuOpen 
   const saved = useSavedFables({
     ownerId,
     wasSignedOut,
-    reloadKey: [shownId, isMenuOpen, isStoppedAtLimit].join(" "),
+    isListOpen: menu.isOpen && menu.page === "fables",
+    reloadKey: [shownId, menu.isOpen, isStoppedAtLimit].join(" "),
     onDelete: async (id) => removeFable(autosave, id, ownerId),
     onSignedOut: noteSignedOut,
     onLoaded: ({ length }) => {
@@ -39,5 +41,6 @@ export function useShelf(autosave: Autosave<Work>, { ownerId, title, isMenuOpen 
     },
   });
   const fables = saved.fables.map((fable) => (fable.id === shownId ? { ...fable, title: titleOf({ title }) } : fable));
-  return { ...saved, fables, shownId, isFull: fables.length >= MAX_FABLES };
+  const titles = fables.map((fable) => fable.title);
+  return { ...saved, fables, titles, shownId, isFull: fables.length >= MAX_FABLES };
 }

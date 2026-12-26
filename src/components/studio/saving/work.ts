@@ -48,16 +48,26 @@ export function changesBetween(before: Work, after: Work): FableChanges | null {
   };
 }
 
-export function asCopy(work: Work): Work {
-  const title = titleOf(work.home);
-  const { name = title, number = "1" } = COPY.exec(title)?.groups ?? {};
-  const ending = title === name ? " copy" : ` copy ${Number(number) + 1}`;
-  return { ...work, home: { ...work.home, title: `${name.slice(0, MAX_TITLE - ending.length)}${ending}` } };
+export function asCopy(taken: string[]): (work: Work) => Work {
+  return (work) => {
+    const title = titleOf(work.home);
+    const { name = title, number = "1" } = COPY.exec(title)?.groups ?? {};
+    const first = title === name ? 1 : Number(number) + 1;
+    return { ...work, home: { ...work.home, title: freeCopyTitle(name, first, new Set(taken)) } };
+  };
 }
 
-export function asCopyAgain(work: Work, kept: Work | null): Work {
-  const isNamed = kept !== null && titleOf(kept.home) !== titleOf(work.home);
-  return isNamed ? work : asCopy(work);
+export function asCopyAgain(taken: string[]): (work: Work, kept: Work | null) => Work {
+  return (work, kept) => {
+    const isNamed = kept !== null && titleOf(kept.home) !== titleOf(work.home);
+    return isNamed ? work : asCopy(taken)(work);
+  };
+}
+
+function freeCopyTitle(name: string, number: number, taken: Set<string>): string {
+  const ending = number === 1 ? " copy" : ` copy ${number}`;
+  const title = `${name.slice(0, MAX_TITLE - ending.length)}${ending}`;
+  return taken.has(title) ? freeCopyTitle(name, number + 1, taken) : title;
 }
 
 function isSameView(before: View, after: View, scope: Scope): boolean {

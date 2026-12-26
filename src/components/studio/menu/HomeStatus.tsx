@@ -4,6 +4,7 @@ import { CloseIcon } from "../../Icons.tsx";
 import type { Saving } from "../saving/use-saving.ts";
 import type { FableOpener } from "../use-fable-opener.ts";
 import type { Homes } from "../use-homes.ts";
+import { CopyUnmadeNote } from "./CopyUnmadeNote.tsx";
 import { LeaveNote } from "./LeaveNote.tsx";
 import { ProgressNote } from "./ProgressNote.tsx";
 import { SaveNote } from "./SaveNote.tsx";
@@ -15,16 +16,17 @@ type HomeStatusProps = {
   saving: Saving;
   opener: FableOpener;
   menu: HomeMenuControl;
+  titles: string[];
   wasSignedOut: boolean;
   homeButton: RefObject<HTMLElement | null>;
 };
 
 export function HomeStatus(props: HomeStatusProps): ReactNode {
-  const { homes, saving, opener, menu, wasSignedOut, homeButton } = props;
+  const { homes, saving, opener, menu, titles, wasSignedOut, homeButton } = props;
   const { progress, problem, reminders, cancel, clearProblem } = homes;
   const { autosave, question } = saving;
   const { offerFloors, offerFables } = menu;
-  const { loadNewer } = opener;
+  const { loadNewer, isLoadingNewer } = opener;
   return (
     <div className="home-status">
       <p className="sr-only" role="status">
@@ -39,7 +41,10 @@ export function HomeStatus(props: HomeStatusProps): ReactNode {
         <SignedOutNote problem={problem} />
       ) : (
         <>
-          {!question && <SaveNote autosave={autosave} onLoadNewer={loadNewer} onSeeFables={offerFables} />}
+          <CopyUnmadeNote autosave={autosave} />
+          {!question && !isLoadingNewer && (
+            <SaveNote autosave={autosave} titles={titles} onLoadNewer={loadNewer} onSeeFables={offerFables} />
+          )}
           {problem !== null && <ProblemNote problem={problem} onDismiss={clearProblem} />}
         </>
       )}

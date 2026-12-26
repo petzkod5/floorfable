@@ -7,7 +7,7 @@ import { requestFables } from "./fables-api.ts";
 
 type LoadedFables = { status: "ready"; fables: FableSummary[] } | { status: "failed" | "signed-out"; fables: [] };
 type LoadedList = { status: "loading" | "ready" | "failed"; fables: FableSummary[]; loadedFor: string | null };
-export type FableList = Pick<LoadedList, "status" | "fables"> & { isUpdating: boolean };
+export type FableList = Pick<LoadedList, "status" | "fables"> & { isUpdating: boolean; drop: (id: string) => void };
 export type FableListOptions = {
   ownerId: string;
   reloadKey: string;
@@ -27,7 +27,9 @@ export function useFableList(options: FableListOptions): FableList {
       onSignedOut();
       return;
     }
-    setList((now) => (status === "failed" && now.status === "ready" ? now : { status, fables, loadedFor }));
+    setList((now) =>
+      status === "failed" && now.status === "ready" ? { ...now, loadedFor } : { status, fables, loadedFor },
+    );
     if (status === "ready") {
       onLoaded(fables);
     }
@@ -57,7 +59,12 @@ export function useFableList(options: FableListOptions): FableList {
     };
   }, [ownerId, reloadKey, wasSignedOut]);
 
-  return { status: list.status, fables: list.fables, isUpdating: list.loadedFor !== reloadKey };
+  return {
+    status: list.status,
+    fables: list.fables,
+    isUpdating: list.loadedFor !== reloadKey,
+    drop: (id) => setList((now) => ({ ...now, fables: now.fables.filter((fable) => fable.id !== id) })),
+  };
 }
 
 async function loadFables(ownerId: string, signal: AbortSignal): Promise<LoadedFables> {

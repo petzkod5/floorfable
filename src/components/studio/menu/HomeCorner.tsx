@@ -32,7 +32,7 @@ export function HomeCorner({ user, homes, units, saving, opener, menu, openPanel
   const { isOpen } = menu;
   const { open } = opener;
   const { title } = homes.home;
-  const shelf = useShelf(saving.autosave, { ownerId: user.id, title, isMenuOpen: isOpen });
+  const shelf = useShelf(saving.autosave, { ownerId: user.id, title, menu });
   return (
     <div className={`home-corner ${homes.mode} ${isOpen ? "open" : ""} ${menu.showsOutside ? "outside" : ""}`}>
       <h1>
@@ -43,6 +43,7 @@ export function HomeCorner({ user, homes, units, saving, opener, menu, openPanel
         saving={saving}
         opener={opener}
         menu={menu}
+        titles={shelf.titles}
         wasSignedOut={wasSignedOut}
         homeButton={button}
       />

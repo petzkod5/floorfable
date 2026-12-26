@@ -1,5 +1,5 @@
-import { copyOf, isSameState, newDesk, packed, pauseAfter, revise, workToSave } from "./desk.ts";
-import type { Desk, Outcome, Save, SavedAs, SaveState, SaveStatus, Scope, Stop } from "./desk.ts";
+import { copyOf, describeDesk, isSameState, newDesk, packed, pauseAfter, revise, workToSave } from "./desk.ts";
+import type { Desk, Outcome, Save, SavedAs, SaveState, Scope, Stop } from "./desk.ts";
 
 type AutosaveOptions<Work> = {
   send: (save: Save<Work>) => Promise<Outcome>;
@@ -22,7 +22,7 @@ export class Autosave<Work> {
   constructor(sample: Work, options: AutosaveOptions<Work>) {
     this.#options = options;
     this.#desk = newDesk({ now: sample, kept: sample });
-    this.#state = this.#describe();
+    this.#state = describeDesk(this.#desk, this.isUnsaved);
   }
 
   readonly getState = (): SaveState => this.#state;
@@ -113,15 +113,22 @@ export class Autosave<Work> {
       return;
     }
     const copied = toCopy(original, kept);
-    desk.copying = original;
+    revise(desk, { copying: original, isCopyUnmade: false });
     this.#onCopying?.(original, copied);
     const isReady = stop !== null || (await this.finish());
     desk.copying = null;
     if (desk === this.#desk && isReady) {
       this.#sitDown(copyOf(desk, original, copied));
     } else if (desk === this.#desk) {
+      desk.isCopyUnmade = true;
       this.#onCopying?.(copied, original);
+      this.#publish();
     }
+  }
+
+  dismissUnmadeCopy(): void {
+    this.#desk.isCopyUnmade = false;
+    this.#publish();
   }
 
   keepOriginal(): void {
@@ -257,28 +264,12 @@ export class Autosave<Work> {
   }
 
   #publish(): void {
-    const next = this.#describe();
+    const next = describeDesk(this.#desk, this.isUnsaved);
     if (!isSameState(next, this.#state)) {
       this.#state = next;
       for (const listener of this.#listeners) {
         listener();
       }
     }
-  }
-
-  #describe(): SaveState {
-    const { id, revision, why, copyStop, isNewCopy } = this.#desk;
-    return { status: this.#status(), fableId: revision === null ? null : id, why, copyStop, isNewCopy };
-  }
-
-  #status(): SaveStatus {
-    const { stop, failures, revision } = this.#desk;
-    if (stop) {
-      return stop;
-    }
-    if (this.isUnsaved) {
-      return failures > 0 ? "retrying" : "saving";
-    }
-    return revision === null ? "unkept" : "saved";
   }
 }

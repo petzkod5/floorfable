@@ -9,19 +9,20 @@ import type { Work } from "../saving/work.ts";
 
 type SaveNoteProps = {
   autosave: Autosave<Work>;
+  titles: string[];
   onLoadNewer: (fableId: string) => void;
   onSeeFables: () => void;
 };
 
 const COPY_NOTE_MS = 8000;
 
-export function SaveNote({ autosave, onLoadNewer, onSeeFables }: SaveNoteProps): ReactNode {
+export function SaveNote({ autosave, titles, onLoadNewer, onSeeFables }: SaveNoteProps): ReactNode {
   const { status, fableId, why, isNewCopy } = useSaveState(autosave, (state) => state);
   if (status === "outdated") {
-    return <OutdatedNote autosave={autosave} onLoadNewer={onLoadNewer} onSeeFables={onSeeFables} />;
+    return <OutdatedNote autosave={autosave} titles={titles} onLoadNewer={onLoadNewer} onSeeFables={onSeeFables} />;
   }
   if (status === "copy-refused") {
-    return <CopyRefusedNote autosave={autosave} onSeeFables={onSeeFables} />;
+    return <CopyRefusedNote autosave={autosave} titles={titles} onSeeFables={onSeeFables} />;
   }
   if (status === "gone") {
     return (
@@ -57,34 +58,34 @@ export function SaveNote({ autosave, onLoadNewer, onSeeFables }: SaveNoteProps):
   return isNewCopy ? <CopyNote key={fableId} /> : null;
 }
 
-function OutdatedNote({ autosave, onLoadNewer, onSeeFables }: SaveNoteProps): ReactNode {
+function OutdatedNote({ autosave, titles, onLoadNewer, onSeeFables }: SaveNoteProps): ReactNode {
   const { fableId, why, copyStop } = useSaveState(autosave, (state) => state);
   return (
     <div className="note problem choices">
       <p role="alert">
-        This Fable was changed in another tab or on another device.
-        <small>What you see here isn&apos;t saved any more. Which one do you want to go on with?</small>
+        This Fable was changed elsewhere.
+        <small>Loading that version discards what you changed here.</small>
         {copyStop && <small>The duplicate couldn&apos;t be made. {copyStop === "full" ? NO_ROOM : why}</small>}
       </p>
       {fableId !== null && (
         <button type="button" onClick={() => onLoadNewer(fableId)}>
-          Load the newer version
+          Discard mine and load
         </button>
       )}
       <button
         type="button"
         onClick={() => {
-          void autosave.copy(asCopy);
+          void autosave.copy(asCopy(titles));
         }}
       >
-        Keep this one as a duplicate
+        Keep mine as a duplicate
       </button>
       {copyStop === "full" && <SeeFables onClick={onSeeFables} />}
     </div>
   );
 }
 
-function CopyRefusedNote({ autosave, onSeeFables }: Omit<SaveNoteProps, "onLoadNewer">): ReactNode {
+function CopyRefusedNote({ autosave, titles, onSeeFables }: Omit<SaveNoteProps, "onLoadNewer">): ReactNode {
   const { why, copyStop } = useSaveState(autosave, (state) => state);
   return (
     <div className="note problem choices">
@@ -98,7 +99,7 @@ function CopyRefusedNote({ autosave, onSeeFables }: Omit<SaveNoteProps, "onLoadN
       <button
         type="button"
         onClick={() => {
-          void autosave.copy(asCopyAgain);
+          void autosave.copy(asCopyAgain(titles));
         }}
       >
         Try the duplicate again

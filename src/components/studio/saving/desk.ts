@@ -19,6 +19,7 @@ export type SaveState = {
   why: string | null;
   copyStop: Stop | null;
   isNewCopy: boolean;
+  isCopyUnmade: boolean;
 };
 
 type Place<Work> = { id: string; revision: number | null; kept: Work | null; stop: Stop | null };
@@ -32,6 +33,7 @@ export type Desk<Work> = Place<Work> & {
   isHeld: boolean;
   copyStop: Stop | null;
   isNewCopy: boolean;
+  isCopyUnmade: boolean;
   failures: number;
   retryAt: number;
   changedAt: number;
@@ -54,6 +56,7 @@ export function newDesk<Work>(first: FirstWork<Work>): Desk<Work> {
     isHeld: false,
     copyStop: null,
     isNewCopy: false,
+    isCopyUnmade: false,
     failures: 0,
     retryAt: 0,
     changedAt: -Infinity,
@@ -81,13 +84,30 @@ export function revise<Work>(desk: Desk<Work>, changes: Partial<Desk<Work>>): vo
   Object.assign(desk, changes);
 }
 
+export function describeDesk<Work>(desk: Desk<Work>, isUnsaved: boolean): SaveState {
+  const { id, revision, why, copyStop, isNewCopy, isCopyUnmade } = desk;
+  const fableId = revision === null ? null : id;
+  return { status: statusOf(desk, isUnsaved), fableId, why, copyStop, isNewCopy, isCopyUnmade };
+}
+
+function statusOf<Work>({ stop, failures, revision }: Desk<Work>, isUnsaved: boolean): SaveStatus {
+  if (stop) {
+    return stop;
+  }
+  if (isUnsaved) {
+    return failures > 0 ? "retrying" : "saving";
+  }
+  return revision === null ? "unkept" : "saved";
+}
+
 export function isSameState(first: SaveState, second: SaveState): boolean {
   return (
     first.status === second.status &&
     first.fableId === second.fableId &&
     first.why === second.why &&
     first.copyStop === second.copyStop &&
-    first.isNewCopy === second.isNewCopy
+    first.isNewCopy === second.isNewCopy &&
+    first.isCopyUnmade === second.isCopyUnmade
   );
 }
 
