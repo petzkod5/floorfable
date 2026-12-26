@@ -1,7 +1,8 @@
 import type { Editor } from "../stage/edit/editing.ts";
 import type { ViewMode } from "../stage/view-mode.ts";
+import type { Deed } from "../used-hints.ts";
 
-export type Hint = { text: string; whileFocused: { on: string; text: string }[] };
+export type Hint = { text: string; until: Deed[]; whileFocused: { on: string; text: string }[] };
 export type Situation = {
   mode: ViewMode;
   editor: Editor | null;
@@ -36,7 +37,7 @@ export function hintFor(now: Situation): Hint {
   if (editor?.isOn === true) {
     const wording = (editor.paint ? PAINTING : CHOOSING)[mode];
     const text = now.isOutside ? "Pick a floor to paint its walls" : wording[isTouch ? "touch" : "mouse"];
-    return { text, whileFocused: [] };
+    return { text, until: [], whileFocused: [] };
   }
   return { ...(mode === "walk" ? walking(isTouch) : turning(isTouch)), whileFocused: [] };
 }
@@ -44,25 +45,26 @@ export function hintFor(now: Situation): Hint {
 type ViewHint = Omit<Hint, "whileFocused">;
 
 function turning(isTouch: boolean): ViewHint {
-  return { text: `Drag to turn, ${isTouch ? "pinch" : "scroll"} to zoom` };
+  return { text: `Drag to turn, ${isTouch ? "pinch" : "scroll"} to zoom`, until: ["orbit", "zoom"] };
 }
 
 function walking(isTouch: boolean): ViewHint {
-  const text = isTouch
-    ? "Drag to look around, walk with the arrows"
-    : "Click to look around, move with W A S D or the arrow keys, hold Shift to run, hold E to paint, press M for the plan";
-  return { text };
+  const text = isTouch ? "Drag to look around, walk with the arrows" : "Click to look around, W A S D to move";
+  return { text, until: ["look", "walk"] };
 }
 
 function adding(): ViewHint {
   return {
     text: "Pick a piece and click the plan, hold Shift to place more, press , or . to turn it, hold Alt to snap to a wall",
+    until: ["place-piece", "turn-piece"],
   };
 }
 
 function arranging({ isTouch, hasFurniture, hasStairs }: Situation): ViewHint {
   if (isTouch) {
-    return hasStairs ? { text: "Drag to move, tap stairs to change floors" } : { text: "Drag to move" };
+    return hasStairs
+      ? { text: "Drag to move, tap stairs to change floors", until: ["drag", "take-stairs"] }
+      : { text: "Drag to move", until: ["drag"] };
   }
   const parts = [
     hasFurniture
@@ -70,7 +72,7 @@ function arranging({ isTouch, hasFurniture, hasStairs }: Situation): ViewHint {
       : "Drag yourself, drag the white dot to turn",
     ...(hasStairs ? ["click stairs to change floors"] : []),
   ];
-  return { text: parts.join(", ") };
+  return { text: parts.join(", "), until: ["drag", "turn"] };
 }
 
 function withKeys({ hasFurniture }: Situation): Hint["whileFocused"] {

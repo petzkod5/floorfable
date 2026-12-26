@@ -5,6 +5,7 @@ import type { ComponentRef, ReactNode } from "react";
 import { PerspectiveCamera, Vector3 } from "three";
 
 import type { Direction } from "./seen-from.ts";
+import { useSeenMoves } from "./use-seen-moves.ts";
 
 export type Extent = { width: number; depth: number; height: number };
 type OverviewProps = { extent: Extent; size: number; seenFrom: Direction };
@@ -15,6 +16,7 @@ export function Overview({ extent, size, seenFrom }: OverviewProps): ReactNode {
   const { camera, size: view, gl } = useThree();
   const placed = useRef(false);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
+  const { start, end } = useSeenMoves(controls);
 
   useEffect(() => {
     const aspect = aspectOf(gl.domElement.parentElement);
@@ -41,6 +43,8 @@ export function Overview({ extent, size, seenFrom }: OverviewProps): ReactNode {
       maxPolarAngle={Math.PI / 2.1}
       minDistance={2}
       maxDistance={size * 5}
+      onStart={start}
+      onEnd={end}
     />
   );
 }

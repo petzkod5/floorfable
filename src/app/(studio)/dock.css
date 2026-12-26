@@ -141,13 +141,16 @@
 }
 
 .hint {
-  padding: 3px 11px;
-  border-radius: 8px;
-  background: rgb(26 28 31 / 0.62);
-  color: var(--ink);
   font-size: 12px;
   text-align: center;
   transition: opacity 0.12s;
+}
+
+.hint span {
+  display: block;
+  padding: 3px 11px;
+  border-radius: 8px;
+  background: rgb(26 28 31 / 0.62);
 }
 
 @media not (pointer: coarse) {
@@ -168,7 +171,7 @@
 .studio:has(.person:focus-visible) .on-you,
 .studio:has(.plan-piece:focus-visible) .on-piece,
 .studio:has(.piece-tile:focus-visible) .on-tiles {
-  display: inline;
+  display: block;
 }
 
 @media (pointer: coarse) {
