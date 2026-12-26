@@ -16,7 +16,8 @@ type PixelBounds = { left: number; right: number; top: number; bottom: number };
 const FEWEST_WALLS = 3;
 const SHORTEST_WALL_PIXELS = 2;
 const SMALLEST_ROOM = 0.3;
-const MISPLACED_SHARE = 0.1;
+const SMALLEST_HOME = 0.5;
+const LARGEST_HOME = 200;
 
 export class UnusablePlanError extends Error {
   override name = "UnusablePlanError";
@@ -24,9 +25,12 @@ export class UnusablePlanError extends Error {
 
 export function buildPlan(raw: RawPlan): Plan {
   const drawn = findUsableWalls(raw);
-  const bounds = findBounds(drawn);
+  const corners = drawn.flatMap(({ start, end }) => [start, end]);
+  const bounds = findBounds(corners);
   const { scale, warnings } = findScale(raw, bounds.right - bounds.left);
   const { metersPerPixel } = scale;
+  requirePossibleSize(corners, metersPerPixel);
+  requirePossibleSize([...corners, ...cornersBesideWalls(raw)], metersPerPixel);
   const toSpot = makeToSpot(bounds, metersPerPixel);
 
   const openings = raw.openings
@@ -48,17 +52,6 @@ export function buildPlan(raw: RawPlan): Plan {
   };
 }
 
-export function looksWrong(raw: RawPlan): boolean {
-  if (hasText(raw.problem)) {
-    return false;
-  }
-  try {
-    return buildPlan(raw).unplaced > raw.openings.length * MISPLACED_SHARE;
-  } catch {
-    return true;
-  }
-}
-
 function findUsableWalls(raw: RawPlan): RawWall[] {
   if (hasText(raw.problem)) {
     throw new UnusablePlanError(raw.problem);
@@ -70,9 +63,25 @@ function findUsableWalls(raw: RawPlan): RawWall[] {
   return drawn;
 }
 
-function findBounds(walls: RawWall[]): PixelBounds {
-  const across = walls.flatMap(({ start, end }) => [start.x, end.x]);
-  const down = walls.flatMap(({ start, end }) => [start.y, end.y]);
+function requirePossibleSize(corners: Pixel[], metersPerPixel: number): void {
+  const { left, right, top, bottom } = findBounds(corners);
+  const longestSide = Math.max(right - left, bottom - top) * metersPerPixel;
+  const isPossible = longestSide >= SMALLEST_HOME && longestSide <= LARGEST_HOME;
+  if (!isPossible) {
+    throw new UnusablePlanError(
+      "The size of this home couldn't be worked out. Try again, or use a picture that shows its measurements clearly.",
+    );
+  }
+}
+
+function cornersBesideWalls({ rooms, stairs }: RawPlan): Pixel[] {
+  const outlines = [...rooms.map(({ corners }) => corners), ...stairs.map(({ path }) => path)];
+  return outlines.flat().filter((pixel) => isFinitePixel(pixel));
+}
+
+function findBounds(corners: Pixel[]): PixelBounds {
+  const across = corners.map(({ x }) => x);
+  const down = corners.map(({ y }) => y);
   return { left: Math.min(...across), right: Math.max(...across), top: Math.min(...down), bottom: Math.max(...down) };
 }
 

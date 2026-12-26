@@ -15,6 +15,8 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **PDFs are recognised by searching the first 1024 bytes,** because some have stray bytes before the marker.
 - **A picture of a single floor is read as it was uploaded,** not from a redrawn copy. If the search for floors fails on a picture, it is still read whole; that also reports what's wrong if Claude can't be reached.
 - **Saved readings are keyed by the settings, instructions, schema and picture,** so changing any of them asks Claude again.
+- **Only answers that a home can be built from are kept** (`src/lib/plan/judge-reading.ts`, and `hasFloors` in `src/lib/floors.ts` for a list of floors). A refusal can be a mistake, and if it were kept, the same picture could never be read. The rule is checked again when a kept answer is used, so bad ones from before it existed don't count.
+- **A kept reading only gives way to one that's at least as good.** A plan is good if nearly all its doors and windows sit in a wall, and doubtful otherwise. Of two that are equal, the newer one wins: it comes from the more careful model, and someone asked for it because something was wrong. The person who asked sees what was just read either way, and can undo it.
 - **Uploads from other websites are refused** (`src/server/requests.ts`), because every answer costs money.
 
 ## Talking to Claude
@@ -109,6 +111,8 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Positions** are metres on the floor: x runs right and z runs down the page.
 - **Walls within 3 degrees of square are squared up,** since they are almost always meant to be.
 - **The scale comes from the longest printed measurements.** Room sizes may run between wall faces or wall middles, and across a small room that difference is large.
+- **A home is 0.5 to 200 m along its longer side,** or it's refused as misread. The smallest thing anyone draws by itself, a toilet or a closet, is about 0.9 m, the sample is 17 m, and a floor of a long block of flats rarely passes 100 m. A home drawn ten times too small usually still counts as doubtful, because its doors and windows are too narrow to place. Rooms and stairs outside the walls count toward the 200 m too. The upper limit matters most, because the roof and the furniture are worked out on a grid: at 200 m that takes about a second, and an estimated width of 1e100 m stopped with an error or froze the page.
+- **A width of zero counts as no width at all.** The home then gets the usual 12 m and the warning that its size is a guess.
 - **Walls traced in pieces are joined across an opening,** because otherwise the opening has no wall to sit in.
 - **Wall ends move only along their own line** when corners are closed, so walls stay straight.
 - **`findRoof` covers everything the outside walls enclose,** not just the named rooms, which would leave holes over stairs and cupboards. It stops short of the outer faces, because an overhang would shade them like eaves the home may not have.

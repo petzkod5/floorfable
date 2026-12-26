@@ -1,6 +1,6 @@
 import type { ReadPlanReply } from "../../../lib/api-replies.ts";
 import { itemAt } from "../../../lib/item-at.ts";
-import { looksWrong } from "../../../lib/plan/build.ts";
+import { canBeBuilt, looksWrong, pickBetter } from "../../../lib/plan/judge-reading.ts";
 import { rawPlanSchema } from "../../../lib/plan/schema.ts";
 import type { RawPlan } from "../../../lib/plan/schema.ts";
 import { describeCost } from "../../../server/claude-cost.ts";
@@ -45,24 +45,32 @@ export async function POST(request: Request): Promise<Response> {
 
 async function readAgain(image: PreparedImage, asker: Asker): Promise<RawPlan> {
   const plan = await look(image, asker, SECOND_LOOK);
-  await saveReading(readingKey(image), plan);
+  await keepIfBetter(readingKey(image), plan);
   return plan;
 }
 
 async function readOnce(image: PreparedImage, asker: Asker): Promise<RawPlan> {
   const key = readingKey(image);
   const saved = await findReading(key, rawPlanSchema);
-  if (saved) {
+  if (saved && canBeBuilt(saved)) {
     console.info("Used a saved reading: $0");
     return saved;
   }
   const firstPlan = await look(image, asker, FIRST_LOOK);
-  const plan = looksWrong(firstPlan) ? await lookAgain(image, asker) : firstPlan;
-  if (!plan) {
+  const secondPlan = looksWrong(firstPlan) ? await lookAgain(image, asker) : firstPlan;
+  if (!secondPlan) {
     return firstPlan;
   }
-  await saveReading(key, plan);
+  const plan = pickBetter(secondPlan, firstPlan);
+  await keepIfBetter(key, plan);
   return plan;
+}
+
+async function keepIfBetter(key: string, plan: RawPlan): Promise<void> {
+  const saved = await findReading(key, rawPlanSchema);
+  if (canBeBuilt(plan) && (!saved || pickBetter(plan, saved) === plan)) {
+    await saveReading(key, plan);
+  }
 }
 
 async function lookAgain(image: PreparedImage, asker: Asker): Promise<RawPlan | null> {
