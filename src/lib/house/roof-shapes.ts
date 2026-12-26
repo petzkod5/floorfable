@@ -13,7 +13,7 @@ type Frame = { length: number; span: number; at: Local };
 const OVERHANG = 0.35;
 const THICKNESS = 0.16;
 const FLAT_THICKNESS = 0.25;
-const LIFT = 0.02;
+const LIFT = 0.05;
 
 export function gableRoof(area: RoofArea, ridge: Axis): RoofFaces {
   const { length, span, at } = frameOf(area.bounds, ridge);

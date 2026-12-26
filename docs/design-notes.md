@@ -183,7 +183,8 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The corners of a roof face go counterclockwise, seen from outside.** That gives the direction it faces, and with it its light. A gable that faced into the attic was lit like nothing around it.
 - **A part that sticks out gets a ridge in the direction it sticks out,** and reaches halfway into the main roof, so its far end is hidden.
 - **Lower roofs lean against the storey above** if they're narrow, and rise no more than a metre, to stay under its windows.
-- **The roof stands on the outer faces of the walls.** `findRoof` stops short of those, so 10 cm is added.
+- **The roof stands on the outer faces of the walls.** `findRoof` stops short of those, so 10 cm is added. That's only right to within 5 cm, so walls may stick out a little. `LIFT` holds the roof high enough to cover their tops up to a pitch of 12 in 12. With less, they showed as a dotted line above the eave.
+- **No roof hangs below a ceiling** (`keepAboveCeilings` in `src/lib/house/roofs.ts`). Where simple roofs run into each other, the overhang of one ends up above a room or a porch of its own storey. On a steep roof, its boards reached through the ceiling as white beams. Only what's below the ceiling is cut away, so nothing changes outside. The cut takes in a centimetre more than the ceilings, because a board may lie exactly on their edge.
 - **Lower roofs are cut off at the walls of the storey above** (`cutAtHouse` in `src/lib/house/roofs.ts`). The added 10 cm and the overhang would otherwise stick into its rooms. The cut lies 2 cm inside the wall, so no gap shows from outside.
 
 ## Finding floors
