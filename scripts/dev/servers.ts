@@ -11,6 +11,8 @@ const RUSTFS = "http://127.0.0.1:15433";
 const RUSTFS_KEY = { accessKeyId: "floorfable", secretAccessKey: "floorfable" };
 const REGION = "us-east-1";
 const DUPLICATE_DATABASE = "42P04";
+const CREATED_MEANWHILE = "23505";
+const EXISTING = new Set<string | undefined>([DUPLICATE_DATABASE, CREATED_MEANWHILE]);
 const PATIENCE_MS = 2000;
 
 export async function areAnswering(): Promise<boolean> {
@@ -34,7 +36,7 @@ async function createDatabase(name: string): Promise<void> {
   try {
     await askPostgres(`CREATE DATABASE "${name}"`);
   } catch (error) {
-    if (!(error instanceof DatabaseError) || error.code !== DUPLICATE_DATABASE) {
+    if (!(error instanceof DatabaseError) || !EXISTING.has(error.code)) {
       throw error;
     }
   }
