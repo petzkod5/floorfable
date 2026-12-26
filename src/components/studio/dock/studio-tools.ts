@@ -88,7 +88,7 @@ function viewTools({ homes: { mode, changeMode }, painting }: Parts): Tool[] {
 
 function historyTools({ homes, painting, say }: Parts): Tool[] {
   const step = (take: () => string | null) => (): void => {
-    painting.stopChoosing();
+    painting.stopAsking();
     const words = take();
     if (words !== null) {
       say(words);

@@ -20,7 +20,7 @@ type ViewpointControl = {
   isUntouched: () => boolean;
 };
 
-const AFTER_CONTROLS = -0.9;
+export const AFTER_CONTROLS = -0.9;
 const GLIDE_SECONDS = 0.8;
 const FIRST_FRAME = 1 / 60;
 const LONGEST_FRAME = 0.1;
@@ -100,7 +100,7 @@ function stopTurning(controls: Controls, camera: PerspectiveCamera): void {
   takeViewpoint(camera, { position, target });
 }
 
-function orbitOf({ position, target }: Viewpoint): Orbit {
+export function orbitOf({ position, target }: Viewpoint): Orbit {
   return { target: target.clone(), offset: new Spherical().setFromVector3(position.clone().sub(target)) };
 }
 

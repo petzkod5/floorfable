@@ -1,14 +1,22 @@
 import { useMemo, useState } from "react";
 
+import type { House } from "../../lib/house/house.ts";
 import { addCoat } from "../../lib/plan/paint/coats.ts";
 import type { PaintColor, PaintTarget } from "../../lib/plan/paint/coats.ts";
 import { describeCoat } from "../../lib/plan/paint/describe-coat.ts";
-import { CHOOSING_COLOR } from "../stage/edit/editing.ts";
+import { CHOOSING_COLOR, isAsking } from "../stage/edit/editing.ts";
 import type { Choice, Decorating, Editor, Paint } from "../stage/edit/editing.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
+import type { HomeEdit } from "./home-history.ts";
 import type { Homes } from "./use-homes.ts";
 
-export type Painting = { isOn: boolean; decorating: Decorating; toggle: () => void; stopChoosing: () => void };
+export type Painting = {
+  isOn: boolean;
+  decorating: Decorating;
+  toggle: () => void;
+  stopChoosing: () => void;
+  stopAsking: () => void;
+};
 
 export function usePainting({ home, mode, edit }: Homes, panel: OpenPanel): Painting {
   const [isOn, setIsOn] = useState(false);
@@ -22,37 +30,30 @@ export function usePainting({ home, mode, edit }: Homes, panel: OpenPanel): Pain
     setChoice(null);
   }
 
-  const editor = useMemo<Editor>(() => {
-    const layCoat = (target: PaintTarget, color: PaintColor): void => {
-      const storey = target.at.storey ?? 0;
-      const plan = house.levels.find((level) => level.storey === storey)?.plan ?? house.ground.plan;
-      edit({
-        words: describeCoat(target, color, plan),
-        storey,
-        apply: (now) => ({ ...now, paint: addCoat(now.paint, { ...target.at, color }) }),
-      });
-    };
-    return {
+  const editor = useMemo<Editor>(
+    () => ({
       isOn,
       paint,
       onPick: (picked, firstCoatOn) => {
         setIsOn(true);
         setPaint(picked);
         if (firstCoatOn) {
-          layCoat(firstCoatOn, picked.color);
+          edit(newCoat(house, firstCoatOn, picked.color));
         }
       },
       onPaint: (target) => {
         if (paint) {
-          layCoat(target, paint.color);
+          edit(newCoat(house, target, paint.color));
         }
       },
       onPutAway: () => {
         setIsOn(false);
         setPaint(null);
+        setChoice(null);
       },
-    };
-  }, [house, isOn, paint, edit]);
+    }),
+    [house, isOn, paint, edit],
+  );
 
   const decorating = useMemo<Decorating>(() => {
     const onChoice = (next: Choice | null): void => {
@@ -70,5 +71,21 @@ export function usePainting({ home, mode, edit }: Homes, panel: OpenPanel): Pain
     decorating.onChoice(isOn ? null : CHOOSING_COLOR);
   }
 
-  return { isOn, decorating, toggle, stopChoosing: () => setChoice(null) };
+  return {
+    isOn,
+    decorating,
+    toggle,
+    stopChoosing: () => setChoice(null),
+    stopAsking: () => setChoice((now) => (isAsking(now) ? null : now)),
+  };
+}
+
+function newCoat(house: House, target: PaintTarget, color: PaintColor): HomeEdit {
+  const storey = target.at.storey ?? 0;
+  const plan = house.levels.find((level) => level.storey === storey)?.plan ?? house.ground.plan;
+  return {
+    words: describeCoat(target, color, plan),
+    storey,
+    apply: (now) => ({ ...now, paint: addCoat(now.paint, { ...target.at, color }) }),
+  };
 }

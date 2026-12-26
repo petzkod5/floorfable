@@ -12,6 +12,7 @@ import type { SunSettings } from "../../lib/sun.ts";
 import type { Destination } from "./destination.ts";
 import type { Decorating, Editing } from "./edit/editing.ts";
 import { useEditing } from "./edit/use-editing.ts";
+import { useMark } from "./edit/use-mark.ts";
 import { onTheGround } from "./entry.ts";
 import type { Graphics } from "./graphics.ts";
 import { PhotoBooth } from "./photo/PhotoBooth.tsx";
@@ -26,6 +27,7 @@ import { StageOverlay } from "./StageOverlay.tsx";
 import { useFurniture } from "./use-furniture.ts";
 import type { FurnitureLoading } from "./use-furniture.ts";
 import type { ViewMode } from "./view-mode.ts";
+import type { ViewTurns } from "./view-turns.ts";
 import type { WalkAction } from "./walk-actions.ts";
 
 type StageProps = {
@@ -43,6 +45,7 @@ type StageProps = {
   decorating?: Decorating;
   arranging?: Arranging | null;
   poses?: PoseStore;
+  turns?: ViewTurns;
   windowTools?: ReactNode;
   onChangeFloor?: (floor: number) => void;
   onGoToRoom?: (destination: Destination) => void;
@@ -65,9 +68,10 @@ export function Stage(props: StageProps): ReactNode {
   const size = Math.max(house.width, house.depth, SMALLEST_STAGE);
   const editing = useEditing(decorating, isPaused);
   const changeFloor = (next: number): void => props.onChangeFloor?.(next);
+  const shown = levelOn(house, floor);
   const scene: SceneProps = {
     house,
-    shown: levelOn(house, floor),
+    shown,
     size,
     walking: mode !== "model",
     restarts: props.restarts,
@@ -81,7 +85,9 @@ export function Stage(props: StageProps): ReactNode {
     labels,
     coats: coatsOn(decorating),
     editing,
+    mark: useMark(editing, shown, mode === "walk"),
     poses: props.poses,
+    turns: props.turns,
     onReachFloor: (level) => changeFloor(house.levels.indexOf(level)),
     onLeaveWalk: () => stepBack(editing, isPaused ? stay : onLeaveWalk),
   };

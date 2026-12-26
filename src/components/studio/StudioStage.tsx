@@ -7,6 +7,7 @@ import type { Decorating } from "../stage/edit/editing.ts";
 import type { Graphics } from "../stage/graphics.ts";
 import type { Photo } from "../stage/photo/use-photo.ts";
 import type { Arranging } from "../stage/plan/arranging.ts";
+import type { ViewTurns } from "../stage/view-turns.ts";
 import { useIsAwake } from "../use-is-awake.ts";
 import { LoadingHome } from "./LoadingHome.tsx";
 import { PlanWindowTools } from "./plan/PlanWindowTools.tsx";
@@ -21,11 +22,12 @@ type StudioStageProps = {
   photo: Photo;
   decorating: Decorating;
   arranging: Arranging | null;
+  turns: ViewTurns;
   onGoToRoom: (destination: Destination) => void;
 };
 
 export function StudioStage(props: StudioStageProps): ReactNode {
-  const { stage: Stage, homes, settings, graphics, photo, decorating, arranging, onGoToRoom } = props;
+  const { stage: Stage, homes, settings, graphics, photo, decorating, arranging, turns, onGoToRoom } = props;
   const { home, mode, restarts, destination, poses, changeMode, changeFloor } = homes;
   const isAwake = useIsAwake();
 
@@ -54,6 +56,7 @@ export function StudioStage(props: StudioStageProps): ReactNode {
             decorating={decorating}
             arranging={arranging}
             poses={poses}
+            turns={turns}
             windowTools={
               <PlanWindowTools
                 home={home}

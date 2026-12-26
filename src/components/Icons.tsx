@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-function Icon({ children }: { children: ReactNode }): ReactNode {
+export function Icon({ children }: { children: ReactNode }): ReactNode {
   return (
     <svg
       viewBox="0 0 24 24"

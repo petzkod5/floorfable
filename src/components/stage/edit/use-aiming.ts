@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { PaintTarget } from "../../../lib/plan/paint/coats.ts";
 import { isHeldBy } from "../use-mouse-look.ts";
-import { isPointing } from "./editing.ts";
+import { isAsking, isPointing } from "./editing.ts";
 import type { Editing } from "./editing.ts";
 import { paintCursor } from "./paint-cursor.ts";
 import { findPreview } from "./preview.ts";
@@ -58,7 +58,7 @@ export function useAiming(editing: Editing | null, walking: boolean): Aiming {
       leave: () => aim(null),
       press: (hit) => {
         hit.stopPropagation();
-        press.current = { clientX: hit.clientX, clientY: hit.clientY, wasChoosing: now.choice !== null };
+        press.current = { clientX: hit.clientX, clientY: hit.clientY, wasChoosing: isAsking(now.choice) };
       },
       release: (hit) => {
         hit.stopPropagation();

@@ -2,26 +2,21 @@ import type { ReactNode } from "react";
 
 import { GraphicsSettings } from "../../quality/GraphicsSettings.tsx";
 import { SettingsSection } from "../../settings/SettingsSection.tsx";
+import { Toggle } from "../../settings/Toggle.tsx";
 import { SmallLinks } from "../../SmallLinks.tsx";
 import { PlaceField } from "../../sun/PlaceField.tsx";
 import { Switch } from "../../Switch.tsx";
 import type { SunControl } from "../use-sun.ts";
+import { showViewButtons, useViewButtons } from "../view-pad/view-buttons.ts";
 import type { ViewSettings } from "../view-settings.ts";
 
 export function SettingsPanel({ settings }: { settings: ViewSettings }): ReactNode {
   const { units, changeUnits, daylight } = settings;
+  const hasViewButtons = useViewButtons();
   return (
     <>
       <SettingsSection title="Daylight">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={daylight.isOn}
-          className="sun-toggle"
-          onClick={() => daylight.toggle()}
-        >
-          Real sunlight
-        </button>
+        <Toggle label="Real sunlight" isOn={daylight.isOn} onToggle={() => daylight.toggle()} />
         <p className="setting-note">{explainLight(daylight)}</p>
         {daylight.isOn && daylight.asksForCity && (
           <div className="sun-controls sun-setup">
@@ -42,6 +37,14 @@ export function SettingsPanel({ settings }: { settings: ViewSettings }): ReactNo
             onChange={changeUnits}
           />
         </div>
+      </SettingsSection>
+      <SettingsSection title="View">
+        <Toggle
+          label="Buttons to turn the view"
+          isOn={hasViewButtons}
+          onToggle={() => showViewButtons(!hasViewButtons)}
+        />
+        <p className="setting-note">Turn, tilt and zoom with single taps, without dragging.</p>
       </SettingsSection>
       <GraphicsSettings />
       <SmallLinks />

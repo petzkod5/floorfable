@@ -1,10 +1,16 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { optionToward, pushFurther } from "../../../lib/action-wheel.ts";
+import { optionToward, pushFurther, WHEEL_RADIUS } from "../../../lib/action-wheel.ts";
 import type { Push } from "../../../lib/action-wheel.ts";
 import { WHEEL_KEY } from "./use-edit-keys.ts";
 
 const CENTER: Push = { x: 0, y: 0 };
+const ARROWS = new Map<string, Push>([
+  ["ArrowUp", { x: 0, y: -WHEEL_RADIUS }],
+  ["ArrowDown", { x: 0, y: WHEEL_RADIUS }],
+  ["ArrowLeft", { x: -WHEEL_RADIUS, y: 0 }],
+  ["ArrowRight", { x: WHEEL_RADIUS, y: 0 }],
+]);
 
 export function useWheelPush(count: number, onLetGo: (option: number | null) => void): Push {
   const [shown, setShown] = useState(CENTER);
@@ -16,18 +22,26 @@ export function useWheelPush(count: number, onLetGo: (option: number | null) => 
     const beforeOthers = { signal: listeners.signal, capture: true };
     const hold = (event: Event): void => event.stopPropagation();
 
+    const moveBy = (by: Push): void => {
+      push.current = pushFurther(push.current, by);
+      setShown(push.current);
+    };
     const steer = (event: PointerEvent): void => {
       hold(event);
-      push.current = pushFurther(push.current, { x: event.movementX, y: event.movementY });
-      setShown(push.current);
+      moveBy({ x: event.movementX, y: event.movementY });
     };
     const release = ({ code }: KeyboardEvent): void => {
       if (code === WHEEL_KEY) {
         letGo(optionToward(push.current, count));
       }
     };
-    const cancelOnEscape = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
+    const pressKey = (event: KeyboardEvent): void => {
+      const by = ARROWS.get(event.key);
+      if (by) {
+        hold(event);
+        event.preventDefault();
+        moveBy(by);
+      } else if (event.key === "Escape") {
         hold(event);
         letGo(null);
       }
@@ -37,7 +51,7 @@ export function useWheelPush(count: number, onLetGo: (option: number | null) => 
     globalThis.addEventListener("pointerdown", hold, beforeOthers);
     globalThis.addEventListener("pointerup", hold, beforeOthers);
     globalThis.addEventListener("keyup", release, beforeOthers);
-    globalThis.addEventListener("keydown", cancelOnEscape, beforeOthers);
+    globalThis.addEventListener("keydown", pressKey, beforeOthers);
     globalThis.addEventListener("blur", () => letGo(null), beforeOthers);
     return () => listeners.abort();
   }, [count]);

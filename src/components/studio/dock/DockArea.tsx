@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Destination } from "../../stage/destination.ts";
+import { isAsking } from "../../stage/edit/editing.ts";
 import type { Decorating } from "../../stage/edit/editing.ts";
 import { FurnitureMissing } from "../plan/FurnitureMissing.tsx";
 import type { Homes } from "../use-homes.ts";
@@ -32,7 +33,7 @@ export function DockArea(props: DockAreaProps): ReactNode {
   const { furnishing } = settings;
   const isSaidInPanel = mode === "plan" && open === "add";
   const isRoomForHint =
-    (has3d || mode === "plan") && (open === null || open === "add") && decorating.choice === null && notice === null;
+    (has3d || mode === "plan") && (open === null || open === "add") && !isAsking(decorating.choice) && notice === null;
   return (
     <div className="dock-area" hidden={isHidden}>
       <NoticeLine notice={notice} />

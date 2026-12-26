@@ -23,6 +23,8 @@ export function Viewer({ scene, rise, lift }: ViewerProps): ReactNode {
         entry={entry}
         lift={lift}
         paint={scene.editing?.editor.paint ?? null}
+        turns={scene.turns}
+        mark={scene.mark}
         poses={scene.poses}
         isInWindow={scene.isInWindow}
         onReachFloor={onReachFloor}
@@ -33,7 +35,7 @@ export function Viewer({ scene, rise, lift }: ViewerProps): ReactNode {
   const key = shown ? "floor" : "whole";
   return (
     <>
-      <Overview key={key} outlook={outlookOn(house, shown)} size={size} restarts={scene.restarts} />
+      <Overview key={key} outlook={outlookOn(house, shown)} size={size} restarts={scene.restarts} turns={scene.turns} />
       {shown && <LabelTracker rooms={shown.plan.rooms} labels={labels} rise={rise} />}
     </>
   );

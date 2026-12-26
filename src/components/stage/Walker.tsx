@@ -10,6 +10,7 @@ import { surroundingsOf } from "../../lib/plan/surroundings.ts";
 import { EYE_HEIGHT } from "../../lib/plan/walk.ts";
 import type { Destination } from "./destination.ts";
 import type { Paint } from "./edit/editing.ts";
+import type { Mark } from "./edit/use-mark.ts";
 import type { EntryRef } from "./entry.ts";
 import type { LiftRef } from "./lift.ts";
 import type { Look } from "./look.ts";
@@ -20,6 +21,7 @@ import type { FurnitureState } from "./use-furniture.ts";
 import { useLooking } from "./use-looking.ts";
 import { useStride } from "./use-stride.ts";
 import { useWalkKeys } from "./use-walk-keys.ts";
+import type { ViewTurns } from "./view-turns.ts";
 import type { HeldActions } from "./walk-actions.ts";
 
 type WalkerProps = {
@@ -31,6 +33,8 @@ type WalkerProps = {
   entry: EntryRef;
   lift: LiftRef;
   paint: Paint | null;
+  turns: ViewTurns | undefined;
+  mark: Mark | null;
   poses: PoseStore | undefined;
   isInWindow: boolean;
   onReachFloor: (level: Level) => void;
@@ -67,7 +71,7 @@ export function Walker(props: WalkerProps): ReactNode {
   const takeStride = useStride(held);
 
   useWalkKeys(held, entry, onLeave);
-  useLooking(canvas, { look, entry, paint, mayHoldMouse: !isInWindow });
+  useLooking(canvas, { look, entry, paint, turns: props.turns, mark: props.mark, mayHoldMouse: !isInWindow });
 
   useFrame((_, delta) => {
     if (fly(delta)) {

@@ -101,13 +101,13 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | **Paint** | hold E, on a walk | Lets you paint walls, ceilings and frames |
 | **Rooms** | R | Lists the rooms of the floor on show, with its size. Click one to go there |
 | **Time of day** | | Shows once real sunlight is on. Sets the time, city, date and direction |
-| **Settings** | | Daylight, units and graphics, and the [licences](#licence) of the software inside |
+| **Settings** | | Daylight, units, [buttons to turn the view](#painting-and-turning-with-the-keyboard) and graphics, and the [licences](#licence) of the software inside |
 | **Take a photo** | P | Turns the view into a picture |
 | **Saved photos** | | Opens the pictures you took in this browser |
 
 Panels open above the dock, one at a time, and Esc closes them. The one for adding furniture stands beside the plan, so it can stay open. Keys do nothing while you type. On a Mac, use Cmd in place of Ctrl. **M** goes back and forth between **Plan** and **Walk**, and opens **Plan** from **Model**.
 
-A short line above the dock says what you can do in the view. It goes away once you've done both things it names, such as looking around and walking. This browser remembers that for everyone who uses it. The lines for the keyboard and for painting stay. `src/components/studio/view-hints.ts` has the words, and `src/components/used-hints.ts` remembers what was done.
+A short line above the dock says what you can do in the view. It goes away once you've done both things it names, such as looking around and walking. This browser remembers that for everyone who uses it. The lines for the keyboard and for painting stay. The ones for the keyboard show once you move the focus with Tab. `src/components/studio/view-hints.ts` has the words, and `src/components/used-hints.ts` remembers what was done.
 
 You can also click a room's name on the home from above, or on the compass while you walk. From above, names never cover each other: where they'd meet, their sizes go first, and then the names of the smaller rooms. Zoom in to see them all, or find any room under **Rooms**. However you pick a room, a short fade puts you on free floor in it, looking along its longest clear line, without the flight in. In **Plan**, picking a room moves you there on the plan. If your system asks for reduced motion, there is no fade. While you paint from above, the names can't be clicked, so you can paint next to them. `src/lib/house/place-in-room.ts` finds the spot, and furniture and stairwells count as taken even while the furniture is hidden.
 
@@ -228,10 +228,36 @@ The list keeps your last 100 changes and empties when you open another home. The
 Press **Paint** in the dock and choose a color. You can paint inside walls, ceilings, and the frames of doors, windows and passages.
 
 - **From above:** a click paints a wall, or its top edge. To see a color on the wall first, right-click the wall, choose **Paint** and point at the colors. The one you choose goes on that wall.
-- **On a walk:** you don't need the button. Hold **E**, push the mouse toward **Paint** and let go. Choose a color, and a click paints whatever you're looking at. Hold **E** again for another color. Ceilings can only be painted here, because they're hidden from above.
+- **On a walk:** you don't need the button. Hold **E**, push the mouse toward **Paint** and let go. Choose a color, and a click paints whatever you're looking at. Hold **E** again for another color. Ceilings can only be pointed at here, because they're hidden from above.
 - **On a touchscreen:** press **Paint**, choose a color and tap a wall.
+- **From a list:** the list button beside the color names everything you can paint in a room. See [Painting and turning with the keyboard](#painting-and-turning-with-the-keyboard).
 
 You paint the floor you're on, so in a house with several floors, switch to a floor or walk there first. You paint one side of a wall up to the next corner, so each room keeps its own colors. **Done** or Esc puts the paint away and switches **Paint** off, also before you've chosen a color. **Read this plan again** starts with bare walls, because the walls may move. **Undo** brings the paint back.
+
+### Painting and turning with the keyboard
+
+Press **Paint** in the dock and choose a color. A list then opens with the walls, the ceiling and the frames of one room, each with a name such as "Wall to the kitchen" or "Door frame to the hall". Where two would have the same name, the way they lie is added, by the same compass as on a walk.
+
+- **From above,** choose the room at the top of the list. This is also how you paint a ceiling from there, though you only see it on a walk.
+- **On a walk,** the list shows the room you stand in, and changes as you walk into another.
+- **Tab** goes from one to the next. The one with the focus gets a bright frame in the 3D view, also behind other walls, and on a walk you turn to face it.
+- **Enter** paints it. A message says what was painted. To take paint off, choose **Remove paint** as the color.
+- **Esc** closes the list, and once more puts the paint away.
+
+These keys turn the view:
+
+| Key | From above | On a walk |
+| --- | --- | --- |
+| **J** and **L** | Go around the home to the left or the right | Look left or right |
+| **I** and **K** | Look from higher up or lower down | Look up or down |
+| **+** and **−** | Closer, or farther away | |
+| **Arrow keys** | The same as J, L, I and K, while no button or list has the focus | Up and Down walk, Left and Right turn |
+
+Hold a key to keep turning. J, L, I and K go by their place on the keyboard, like W A S D. With **E** held on a walk, an arrow key pushes toward an action in place of the mouse.
+
+**Without dragging:** press **Use buttons instead** in the line above the dock, or switch on **Buttons to turn the view** in **Settings**. Small buttons at the left then turn, tilt and zoom with single taps, or look around on a walk. This browser remembers that.
+
+`src/lib/plan/paint/paintable-rooms.ts` makes the list and `src/components/studio/paint` shows it. `src/components/studio/view-pad/view-moves.ts` has the keys and buttons that turn the view.
 
 ## Homes with several floors
 
@@ -477,7 +503,7 @@ From above, a home opens as a flat plan, and its walls rise in a wave from left 
 
 From **Model**, **Walk** flies you down from above and in through the front door, which takes about three seconds. A drag, a tap or any walking key skips to the end, and Esc takes you back above. If your system asks for reduced motion, you start at eye level straight away.
 
-Click the view to look around with the mouse, as in a first-person game; the first Esc gives the mouse back and the second leaves. Dragging works too, and is how you look around on a touch screen. Move with W A S D or the arrow keys, and hold Shift to run. The garden reaches 15 m from the home. The last 5 m slow you down until you stop.
+Click the view to look around with the mouse, as in a first-person game; the first Esc gives the mouse back and the second leaves. Dragging works too, and is how you look around on a touch screen. Move with W A S D or the arrow keys, look around with J, L, I and K, and hold Shift to run. The garden reaches 15 m from the home. The last 5 m slow you down until you stop.
 
 The compass at the top shows north, east, south and west, and the rooms in front of you on the same floor, with the distance to the middle of each. Click one to go there. If names would overlap, the nearer room shows. North follows **Top of the plan faces** in the time panel, even while the sunlight is off, and is the top of the plan until you set it. The name and size of the room you're in are at the bottom left, or at the top on a touch screen or in a small window. That keeps the lower corners free for your thumbs. The compass isn't in the Tab order: with the keyboard, press **R** for the list of rooms.
 

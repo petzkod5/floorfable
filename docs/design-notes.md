@@ -453,6 +453,21 @@ An answer never takes over from what someone did while it was on its way. The tw
 - **Holding E finds the wall you face only once the wheel is open,** so what the wheel aims at is read when the key is let go.
 - **Putting the paint away switches Paint off too,** because the button stands for the tool in your hand.
 
+- **The list of surfaces is a step of choosing that asks nothing** (`isAsking` in `editing.ts`). While it's open, clicks on walls still paint, and Undo leaves it open.
+- **It opens by itself only after a color was chosen with the keyboard** (`wasPointedLast`). With a mouse or a finger it stays behind its button. For the same reason a color chosen with the keyboard on a walk doesn't take the mouse.
+- **A long wall is in the list of every room it borders,** but it's one surface with one spot, the same as for the mouse.
+- **Walls are told apart by the compass,** not by left and right, which stop being true once the model is turned.
+- **The color of a surface describes its button and isn't in its name.** Some screen readers read a name again when it changes, and the message has just said it.
+- **The mark is drawn over everything, with a dark rim,** or it couldn't be seen behind a wall or on a light one. Its shape and materials are never disposed, and it doesn't count for the early shaders. Otherwise each press of Tab on a walk would build the shaders of the home again, or take one away while it's being built.
+
+## Turning the view with keys
+
+- **I J K L and not letters that stand for something.** They're free in every view, form the same shape as W A S D for the other hand, and lie in the same places on QWERTY, QWERTZ and AZERTY keyboards. They go by place (`KeyJ` in `shortcuts.ts`), and the letters for tools go by what's printed on the key.
+- **Plus counts with and without Shift,** because `=` shares its key on some keyboards. With Ctrl or Cmd it stays the zoom of the browser.
+- **Arrow keys only turn the model while nothing has the focus,** or a button that turns it. Anywhere else they belong to the control. On a walk they walk, as before.
+- **A step is added to what's left of the last one, up to a limit** (`use-pending-turn.ts`). So holding a key turns evenly, however fast the keyboard repeats it. People who prefer less motion get the whole step at once, and at most ten a second.
+- **The buttons aren't there for everyone,** to keep the view calm. The line about dragging offers them, and it only goes away for people who have dragged. After that they're in **Settings**.
+
 ## Raising the walls
 
 - **Only the drawing changes.** The plan always has full-height walls, so walking and sunlight are worked out as usual.

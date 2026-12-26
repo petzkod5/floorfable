@@ -14,6 +14,7 @@ import { useGraphics } from "./use-graphics.ts";
 import { useHomePhoto } from "./use-home-photo.ts";
 import type { Homes } from "./use-homes.ts";
 import { usePainting } from "./use-painting.ts";
+import { useViewMoves } from "./view-pad/use-view-moves.ts";
 import type { ViewSettings } from "./view-settings.ts";
 
 type HomeStageProps = { stage: LazyStage; homes: Homes; panel: OpenPanel; settings: ViewSettings };
@@ -29,7 +30,8 @@ export function HomeStage({ stage, homes, panel, settings }: HomeStageProps): Re
   const isPicking = panel.name === "add" && adding.swapping === null;
   const isAdding = homes.mode === "plan" && (isPicking || Boolean(arranging?.coming));
   const isBusy = photo.isOpen || painting.decorating.choice?.step === "wheel";
-  useShortcuts(isBusy ? [] : [...tools.flat(), floors.up, floors.down]);
+  const { turns, moves } = useViewMoves(homes.mode, has3d);
+  useShortcuts(isBusy ? [] : [...tools.flat(), floors.up, floors.down, ...moves]);
 
   function goToRoom(next: Destination): void {
     panel.close();
@@ -47,6 +49,7 @@ export function HomeStage({ stage, homes, panel, settings }: HomeStageProps): Re
         photo={photo}
         decorating={painting.decorating}
         arranging={arranging}
+        turns={turns}
         onGoToRoom={goToRoom}
       />
       {!photo.isOpen && (
@@ -58,6 +61,8 @@ export function HomeStage({ stage, homes, panel, settings }: HomeStageProps): Re
           arranging={arranging}
           adding={adding}
           has3d={has3d}
+          coloring={{ decorating: painting.decorating, say }}
+          moves={moves}
           onGoToRoom={goToRoom}
         />
       )}
