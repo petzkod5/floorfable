@@ -1,6 +1,8 @@
 export type Trouble = "unsupported" | "blocked" | "failed";
 export type Graphics = {
   trouble: Trouble | null;
+  isLoading: boolean;
+  onShow: (isShown: boolean) => void;
   onFail: () => void;
   onTryAgain: () => void;
   onOpenPlan: (() => void) | null;

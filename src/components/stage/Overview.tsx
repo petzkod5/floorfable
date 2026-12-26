@@ -1,39 +1,54 @@
 import { OrbitControls } from "@react-three/drei";
-import { invalidate, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
-import type { ComponentRef, ReactNode } from "react";
-import { PerspectiveCamera, Vector3 } from "three";
+import { useThree } from "@react-three/fiber";
+import { useEffect, useEffectEvent, useRef } from "react";
+import type { ReactNode } from "react";
 
-import type { Direction } from "./seen-from.ts";
+import { viewpointOn } from "./outlook.ts";
+import type { Outlook, Viewpoint } from "./outlook.ts";
+import { asPerspective } from "./perspective.ts";
 import { useSeenMoves } from "./use-seen-moves.ts";
+import { useViewpoint } from "./use-viewpoint.ts";
+import type { Controls } from "./use-viewpoint.ts";
 
-export type Extent = { width: number; depth: number; height: number };
-type OverviewProps = { extent: Extent; size: number; seenFrom: Direction };
+type OverviewProps = { outlook: Outlook; size: number; restarts: number };
 
-const LOOK_AT_SHARE = 0.4;
+const FARTHEST_IN_SIZES = 5;
 
-export function Overview({ extent, size, seenFrom }: OverviewProps): ReactNode {
+export function Overview({ outlook, size, restarts }: OverviewProps): ReactNode {
   const { camera, size: view, gl } = useThree();
-  const placed = useRef(false);
-  const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
+  const controls = useRef<Controls>(null);
+  const restartsSeen = useRef(restarts);
   const { start, end } = useSeenMoves(controls);
+  const { jumpTo, glideTo, letGo, isUntouched } = useViewpoint(controls, size * FARTHEST_IN_SIZES);
+
+  const findStart = (): Viewpoint | null => {
+    const { clientWidth: width = 0, clientHeight: height = 0 } = gl.domElement.parentElement ?? {};
+    return width > 0 && height > 0 ? viewpointOn(outlook, asPerspective(camera), { width, height }) : null;
+  };
+  const fitToFrame = useEffectEvent(() => {
+    const viewpoint = isUntouched() ? findStart() : null;
+    if (viewpoint) {
+      jumpTo(viewpoint);
+    }
+  });
+  const startOver = useEffectEvent(() => {
+    const viewpoint = findStart();
+    if (viewpoint) {
+      glideTo(viewpoint);
+    }
+  });
 
   useEffect(() => {
-    const aspect = aspectOf(gl.domElement.parentElement);
-    if (placed.current || view.width === 0 || aspect === null || !(camera instanceof PerspectiveCamera)) {
-      return;
+    if (view.width > 0 && view.height > 0) {
+      fitToFrame();
     }
-    placed.current = true;
-    const target = new Vector3(0, extent.height * LOOK_AT_SHARE, 0);
-    const distance = distanceToFit(extent, camera.fov, aspect);
-    camera.position
-      .set(...seenFrom)
-      .multiplyScalar(distance)
-      .add(target);
-    camera.lookAt(target);
-    controls.current?.target.copy(target);
-    invalidate();
-  }, [camera, gl, view, extent, seenFrom]);
+  }, [view.width, view.height]);
+  useEffect(() => {
+    if (restarts !== restartsSeen.current) {
+      restartsSeen.current = restarts;
+      startOver();
+    }
+  }, [restarts]);
 
   return (
     <OrbitControls
@@ -42,19 +57,11 @@ export function Overview({ extent, size, seenFrom }: OverviewProps): ReactNode {
       enableDamping
       maxPolarAngle={Math.PI / 2.1}
       minDistance={2}
-      maxDistance={size * 5}
-      onStart={start}
+      onStart={() => {
+        letGo();
+        start();
+      }}
       onEnd={end}
     />
   );
-}
-
-function aspectOf(frame: HTMLElement | null): number | null {
-  return frame && frame.clientHeight > 0 ? frame.clientWidth / frame.clientHeight : null;
-}
-
-function distanceToFit({ width, depth, height }: Extent, fov: number, aspect: number): number {
-  const halfHeight = Math.tan((fov * Math.PI) / 360);
-  const reach = Math.max(depth * 0.7 + height * 0.3, ((width + height * 0.5) * 0.7) / aspect) + 1;
-  return reach / halfHeight;
 }

@@ -6,6 +6,7 @@ import { itemAt } from "../item-at.ts";
 import { spanOf } from "../plan/path.ts";
 import type { Point } from "../plan/path.ts";
 import { furnishHouse } from "./furnish-house.ts";
+import { distanceFrom } from "./garden.ts";
 import { STOREY_HEIGHT } from "./level.ts";
 import { groundsOf, levelOf, walk } from "./walk-house.ts";
 
@@ -22,6 +23,10 @@ function walkBy(start: Feet, height: number, ...stops: Feet[]): Point {
     at = walk(at, { x: goal.x - at.x, z: goal.z - at.z }, grounds);
   }
   return at;
+}
+
+function gap(at: Point): number {
+  return distanceFrom(grounds.home, at);
 }
 
 describe("walking through a house", () => {
@@ -70,6 +75,20 @@ describe("walking through a house", () => {
 
     expect(ends).toHaveLength(15);
     expect(ends.filter((reached) => reached < 1.19)).toStrictEqual([]);
+  });
+
+  it("stops in the garden 15 m from the home, and lets everyone walk back, even from farther out", () => {
+    const ways = Array.from({ length: 24 }, (_, turn) => ({ x: Math.cos(turn), z: Math.sin(turn) }));
+    const trips = ways.flatMap((way) =>
+      [14, 50].map((start) => {
+        const from = { x: way.x * start, y: 0, z: way.z * start };
+        const edge = walk(from, { x: way.x * 60, z: way.z * 60 }, grounds);
+        return { from, edge, back: walk(edge, { x: -edge.x, z: -edge.z }, grounds) };
+      }),
+    );
+
+    expect(trips.filter(({ from, edge }) => Math.abs(gap(edge) - Math.max(gap(from), 15)) > 0.1)).toStrictEqual([]);
+    expect(trips.filter(({ back }) => gap(back) > 5)).toStrictEqual([]);
   });
 
   it.each([

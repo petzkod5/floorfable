@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { freeMouse } from "../../held-mouse.ts";
-import { asWebGpu } from "../create-renderer.ts";
 import type { PhotoProgress } from "./develop-photo.ts";
 import type { PhotoBlur } from "./photo-blur.ts";
 import { photoFileName } from "./photo-name.ts";
@@ -129,7 +128,7 @@ async function develop({ view, options, subject, canvas, session, onProgress }: 
   }
   try {
     const { takePhoto } = await import("./take-photo.ts");
-    const picture = await takePhoto({ ...view, gl: asWebGpu(view.gl) }, options, {
+    const picture = await takePhoto(view, options, {
       device,
       canvas,
       view: { ...view.size, ratio: view.viewport.dpr * timesItFits(view) },

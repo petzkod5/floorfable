@@ -291,6 +291,14 @@ Every page comes with a list of what it may load and run (`src/server/content-po
 - **The sky's data must match checksums kept in the code** (`src/lib/sky-data.ts`). Data damaged without a change in size would otherwise draw a sky in the wrong colours instead of leaving the flat one.
 - **A little noise hides the steps between dark colours,** which would show as bands at dusk.
 
+## Loading the home
+
+- **The page from the server has `inert` until React is running** (`DropArea.tsx`). It's drawn seconds before its buttons work on a slow connection, and clicks until then would be lost.
+- **After that, tools work before the home is there, instead of staying off.** They only change what will be shown, which the 3D view reads when it starts. The camera is put above the home before the first frame, so a walk that was asked for early sets off from there. Only a photo needs a picture that exists.
+- **The words are timed by the style sheet,** because on a slow connection they're needed before any script runs. They aren't read out, since a screen reader only announces what changes later. A second, hidden line does that.
+- **Three.js isn't in the first scripts.** `use-photo.ts` once brought it in for one check, and the dock was dead until all of it had arrived.
+- **The 3D view's code is asked for again after Try again** (`StageSection.tsx`). React's `lazy` remembers a failure for ever.
+
 ## Drawing the home
 
 - **Frames are only drawn when something changes.** Anything that starts a movement calls `invalidate()` to ask for the first one, and `Walker` asks for the next while a key is held.
@@ -609,6 +617,9 @@ An answer never takes over from what someone did while it was on its way. The tw
 - **There is one 3D view in all modes** (`src/components/stage/Stage.tsx`). In Plan its frame gets small, and the walker stays as it was, so nothing is loaded or compiled again and the place and direction can't change.
 - **The 3D picture fills its frame at any size** (`.view canvas` in `globals.css`). For a few frames after a change of mode, the canvas still has its old size. Without this it would sit in a corner with nothing around it.
 - **The camera from above asks the page for its size** (`Overview.tsx`), because the canvas still has the size of the small window when you come from the plan.
+- **It stands where all eight corners of the home's box are in view** (`outlook.ts`), with room for the dock and the floor stack. A rule of thumb from width and depth alone cut off homes that are small, deep or tall.
+- **When the window changes, it only moves if it's still where it started,** so nobody loses a view they chose. Another floor doesn't move it either.
+- **What's left of a turn is taken out before the way back** (`stopTurning` in `use-viewpoint.ts`). The controls let a drag run out over about a second, and would pull the camera off its place again.
 - **The marker, the area in view and the names are moved without React** (`use-person.ts`), like the marks of the compass. They lie in layers of their own over the drawing, so 500 pieces aren't drawn again for each step.
 - **A place is only complete with its height,** or you couldn't tell someone on the stairs from someone under them.
 - **Coming back to a place may overlap a wall by up to one hop of walking** (`stay-or-step-aside.ts`). Someone stopped by a wall touches it, and in a tight corner walking itself leaves them up to 4 cm too close. Without the leeway, going to Model and back would move them.
