@@ -7,16 +7,27 @@ import { forgetCounts, PASSWORD_LINK_SECONDS } from "./lockout.ts";
 import { emailPasswordChanged, emailPasswordLink } from "./password-emails.ts";
 import { checkInTurn, hashOnce } from "./password-turns.ts";
 import { admitToSignIn } from "./sign-in-guard.ts";
+import { storedIdentifier } from "./stored-identifier.ts";
 import { checkProfile } from "./unconfirmed-accounts.ts";
 import { findVisitorAddress } from "./visitor-address.ts";
 
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 
+const WITHOUT_KEYS = Promise.resolve({
+  data: {
+    accessToken: null,
+    refreshToken: null,
+    idToken: null,
+    accessTokenExpiresAt: null,
+    refreshTokenExpiresAt: null,
+  },
+});
+
 export const tables = {
   user: { modelName: "users", validateUserInfo: checkProfile },
   session: { modelName: "sessions", expiresIn: SESSION_SECONDS, disableSessionRefresh: true },
-  verification: { modelName: "verifications" },
-  account: { modelName: "accounts", encryptOAuthTokens: true },
+  verification: { modelName: "verifications", storeIdentifier: { hash: storedIdentifier } },
+  account: { modelName: "accounts", updateAccountOnSignIn: false },
   rateLimit: {
     enabled: true,
     storage: "database",
@@ -26,6 +37,7 @@ export const tables = {
   databaseHooks: {
     user: { create: { before: admitNewUser } },
     session: { create: { before: admitToSignIn } },
+    account: { create: { before: async () => WITHOUT_KEYS } },
   },
 } satisfies BetterAuthOptions;
 
