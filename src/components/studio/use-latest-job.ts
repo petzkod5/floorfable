@@ -2,8 +2,9 @@ import { useRef, useState } from "react";
 
 import { SignedOutError } from "../signed-out-error.ts";
 import { explainToUser } from "./explain-to-user.ts";
+import type { Patience } from "./patience.ts";
 
-export type Progress = { task: string; patience: string; pictures: Blob[] };
+export type Progress = { task: string; patience: Patience; pictures: Blob[] };
 type Job = (signal: AbortSignal) => Promise<void>;
 export type LatestJob = {
   progress: Progress | null;

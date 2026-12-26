@@ -6,6 +6,7 @@ import type { Reader } from "./floor-reading.ts";
 import { hasRoomForFloor, isDrawnIn, joinFloors, rememberFloors, shownFloor, storeysToRead } from "./home.ts";
 import type { Building, FloorChoice, Home, HomeFloor } from "./home.ts";
 import { putReadingIn } from "./late-answers.ts";
+import { WHILE_READING } from "./patience.ts";
 import { useFloorAdder } from "./use-floor-adder.ts";
 import type { FloorAdderOptions } from "./use-floor-adder.ts";
 import type { LatestJob } from "./use-latest-job.ts";
@@ -16,8 +17,6 @@ type FloorReader = {
   readAll: (building: Building) => void;
   readAgain: (picture: Blob) => void;
 };
-
-export const PATIENCE = "A detailed plan can take a few minutes.";
 
 export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorReader {
   const { home, latest, building, edit, setBuilding, createUrl } = options.shownHome;
@@ -39,7 +38,7 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
       requireFloorRoom(hasRoomForFloor(home, building, choice.storey));
       let next = floor;
       if (!next) {
-        report({ task: `Reading ${name}`, patience: PATIENCE, pictures: [picture] });
+        report({ task: `Reading ${name}`, patience: WHILE_READING, pictures: [picture] });
         const reader = await findReader(building.id, signal);
         next = await read(choice, reader);
       }
@@ -57,7 +56,7 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
     const task = unread.length === 1 ? itemAt(unread, 0).name : `${unread.length} floors`;
     void run(async (signal) => {
       requireFloorRoom(choices.length <= MAX_FLOORS);
-      report({ task: `Reading ${task}`, patience: PATIENCE, pictures: unread.map(({ picture }) => picture) });
+      report({ task: `Reading ${task}`, patience: WHILE_READING, pictures: unread.map(({ picture }) => picture) });
       const reader = await findReader(whole.id, signal);
       const floors = await Promise.all(choices.map(async (choice) => choice.floor ?? read(choice, reader)));
       const join = (now: Home): Home => ({ ...joinFloors(now, whole, floors), shown: null });
@@ -68,7 +67,7 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
   function readAgain(picture: Blob): void {
     const { name, storey } = shownFloor(home);
     void run(async (signal) => {
-      report({ task: `Reading ${name}`, patience: PATIENCE, pictures: [picture] });
+      report({ task: `Reading ${name}`, patience: WHILE_READING, pictures: [picture] });
       const reader = await findReader(home.id, signal);
       const reading = await readFloor({ name, storey, picture }, reader, true);
       const floor = { ...reading, src: createUrl(picture) };

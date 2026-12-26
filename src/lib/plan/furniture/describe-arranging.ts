@@ -51,7 +51,8 @@ export function describeMove(piece: ArrangedPiece, by: Spot, units: Units): stri
 }
 
 export function describeTurn(piece: ArrangedPiece, angle: number): string {
-  return `The ${nameOf(piece)} faces ${wayOf(facing(angle))}`;
+  const name = nameOf(piece);
+  return `The ${name} ${isPlural(name) ? "face" : "faces"} ${wayOf(facing(angle))}`;
 }
 
 export function describeRefusal(refusal: Refusal, moved: ArrangedPiece | null): string {
@@ -67,8 +68,12 @@ export function asSentence(words: string): string {
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
+function isPlural(name: string): boolean {
+  return name === nameOfType("drawers");
+}
+
 export function oneOf(name: string): string {
-  if (name === nameOfType("drawers")) {
+  if (isPlural(name)) {
     return name;
   }
   return `${/^[aeiou]/iu.test(name) ? "an" : "a"} ${name}`;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
-import { NO_ROOM } from "../../../lib/fable.ts";
+import { MAX_FABLES, NO_ROOM } from "../../../lib/fable.ts";
 import type { Autosave } from "../saving/autosave.ts";
 import { useSaveState } from "../saving/use-save-state.ts";
 import { asCopy, asCopyAgain } from "../saving/work.ts";
@@ -39,10 +39,7 @@ export function SaveNote({ autosave, onLoadNewer, onSeeFables }: SaveNoteProps):
   if (status === "full") {
     return (
       <div className="note problem choices">
-        <p role="alert">
-          This home isn&apos;t saved. {NO_ROOM}
-          <small>It&apos;s saved by itself once there&apos;s room.</small>
-        </p>
+        <p role="alert">This home isn&apos;t saved. Delete one of your {MAX_FABLES} Fables, and it will be.</p>
         <SeeFables onClick={onSeeFables} />
       </div>
     );

@@ -17,7 +17,7 @@ export function ProgressNote({ progress, reminders, onCancel }: ProgressNoteProp
       <p>
         {progress.task}
         <small>
-          {seconds} s so far. {progress.patience}
+          {seconds} s so far. {seconds < progress.patience.seconds && progress.patience.text}
         </small>
         <WaitingReminder reminders={reminders} question={null} />
       </p>

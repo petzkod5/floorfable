@@ -9,8 +9,8 @@ import { chooseQuality, useQuality, useQualityChoice } from "./use-quality.ts";
 
 const NAMES: Record<Quality, string> = { high: "High", low: "Low" };
 const EXPLANATIONS: Record<Quality, string> = {
-  high: "Adds soft sun shadows, reflections in floors, mirrors and dark windows, a real sky, cloth and wood textures on furniture, a glow around the sky and lamps, light in the rooms from windows and lamps on a walk, distance blur from above and smoother edges when you stand still.",
-  low: "Leaves out soft shadows, reflections, the real sky, furniture textures, glow, light from windows and lamps, blur and the extra smoothing, so it runs faster.",
+  high: "Adds reflections, softer shadows and more detailed lighting. May run more slowly.",
+  low: "Simpler lighting and textures, for smoother movement.",
 };
 
 export function GraphicsSettings(): ReactNode {
@@ -33,7 +33,7 @@ export function GraphicsSettings(): ReactNode {
         />
       </div>
       <p className="setting-note" role="status">
-        {choice ? EXPLANATIONS[choice] : `Suits the level to this device. Now using ${NAMES[quality]}.`}
+        {choice ? EXPLANATIONS[choice] : `Chosen for this device. Currently ${NAMES[quality]}.`}
       </p>
       <div className="setting">
         <span>Ambient occlusion</span>

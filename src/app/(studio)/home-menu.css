@@ -272,15 +272,10 @@ a.menu-row:hover,
   outline: none;
 }
 
-.account-row,
-.visitor-note {
+.account-row {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.visitor-note {
-  flex-wrap: wrap;
 }
 
 .account-row p {
@@ -303,8 +298,7 @@ a.menu-row:hover,
   font-weight: 600;
 }
 
-.account-row button,
-.visitor-note a {
+.account-row button {
   display: grid;
   flex: none;
   place-items: center;
@@ -318,18 +312,7 @@ a.menu-row:hover,
   text-decoration: none;
 }
 
-.visitor-note a {
-  flex: 1;
-  min-height: 40px;
-}
-
-.visitor-note p + a {
-  background: var(--accent);
-  color: var(--ink-dark);
-}
-
-.account-row button:hover:enabled,
-.visitor-note a:hover {
+.account-row button:hover:enabled {
   background: var(--ink);
   color: var(--ink-dark);
 }
@@ -380,8 +363,7 @@ a.menu-row:hover,
 
   .home-name input,
   .save-line button,
-  .account-row button,
-  .visitor-note a {
+  .account-row button {
     min-height: 44px;
   }
 }

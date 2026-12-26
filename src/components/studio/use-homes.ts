@@ -7,8 +7,9 @@ import { readFloor } from "./floor-reading.ts";
 import { makeHome } from "./home.ts";
 import type { Building, FloorChoice } from "./home.ts";
 import { openFile } from "./open-file.ts";
+import { WHILE_READING, WHILE_SEARCHING } from "./patience.ts";
 import type { Saving } from "./saving/use-saving.ts";
-import { PATIENCE, useFloorReader } from "./use-floor-reader.ts";
+import { useFloorReader } from "./use-floor-reader.ts";
 import { useLatestJob } from "./use-latest-job.ts";
 import type { LatestJob } from "./use-latest-job.ts";
 import { useLeaveHome } from "./use-leave-home.ts";
@@ -37,7 +38,7 @@ export function useHomes({ ownerId, saving, onSignedOut, onFloorsFound }: HomesO
 
   async function openOnlyFloor(upload: Upload, cut: CutFloor, signal: AbortSignal): Promise<void> {
     const { id, title, roof } = upload;
-    report({ task: `Reading ${title}`, patience: PATIENCE, pictures: [cut.picture] });
+    report({ task: `Reading ${title}`, patience: WHILE_READING, pictures: [cut.picture] });
     const read = await readFloor(cut, { ownerId, fableId: null, signal });
     const leaving = await leaveHome(signal);
     const floor = { ...read, src: createUrl(cut.picture) };
@@ -50,7 +51,7 @@ export function useHomes({ ownerId, saving, onSignedOut, onFloorsFound }: HomesO
   }
 
   async function open(file: File, signal: AbortSignal): Promise<void> {
-    report({ task: `Looking for floors in ${file.name}`, patience: "Usually under 15 seconds.", pictures: [] });
+    report({ task: `Looking for floors in ${file.name}`, patience: WHILE_SEARCHING, pictures: [] });
     await requireRoom(ownerId, signal);
     const { floors, ...found } = await openFile(file, { ownerId, signal });
     const upload = { id: crypto.randomUUID(), ...found };

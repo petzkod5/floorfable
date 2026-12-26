@@ -13,7 +13,7 @@ export function ShelfList({ shelves, shown, here, onOpen }: ShelfListProps): Rea
             {shelf.name}
             {shelf === here && (
               <span className="here">
-                <span className="sr-only">, you&apos;re here</span>
+                <span className="sr-only">, suggested for this room</span>
               </span>
             )}
           </button>

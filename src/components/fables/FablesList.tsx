@@ -21,9 +21,7 @@ export function FablesList({ saved, shownId, busy, onOpen }: FablesListProps): R
         <FableMessage text="Your Fables couldn't be loaded. Open this menu again to retry." isProblem />
       )}
       {status === "loading" && <p>Loading your Fables…</p>}
-      {status === "ready" && fables.length === 0 && (
-        <p>Nothing here yet. A floor plan you upload is saved here by itself.</p>
-      )}
+      {status === "ready" && fables.length === 0 && <p>Your saved homes appear here.</p>}
       <ul className="fable-list">
         {fables.map((fable) => (
           <FableItem
@@ -41,7 +39,6 @@ export function FablesList({ saved, shownId, busy, onOpen }: FablesListProps): R
           {fables.length} of {MAX_FABLES} Fables used.
         </p>
       )}
-      <p>A Fable keeps the plan, its furniture and paint, the name and your settings: units, and the sun.</p>
     </div>
   );
 }

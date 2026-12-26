@@ -63,7 +63,7 @@ function walking(isTouch: boolean): ViewHint {
 
 function adding(): ViewHint {
   return {
-    text: "Drag a piece onto the plan, or click it and then the plan. Hold Shift to place more, press , or . to turn it, hold Alt to snap to a wall",
+    text: "Drag a piece onto the plan, or click it and then the plan. Hold Shift to place more, press comma or period to turn it, hold Alt to snap to a wall",
     until: ["place-piece", "turn-piece"],
   };
 }
@@ -89,7 +89,7 @@ function withKeys({ hasFurniture }: Situation): Hint["whileFocused"] {
     { on: "on-you", text: `${walk} ${hasFurniture ? "Tab for the furniture, " : ""}Esc and then Tab to leave` },
     {
       on: "on-piece",
-      text: "Move it with the arrow keys, turn it with , or . and remove it with Delete, press Enter for its buttons, Esc to let go",
+      text: "Move it with the arrow keys, turn it with comma or period and remove it with Delete, press Enter for its buttons, Esc to let go",
     },
     { on: "on-tiles", text: "Press Enter to put a piece in the nearest free place in your room" },
   ];

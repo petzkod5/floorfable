@@ -32,8 +32,7 @@ type Session = { cancel: AbortController; finish: AbortController };
 
 const WAITING: PhotoState = { step: "waiting" };
 const NOT_STARTED: PhotoProgress = { isVisible: false, share: 0 };
-const UNSUPPORTED =
-  "This device can't take photos. They're drawn with WebGPU, which needs an up-to-date browser, such as Chrome, Edge or Safari, and a graphics card it can use. Everything else still works.";
+const UNSUPPORTED = "Photos don't work in this browser. Try updating it, or use another device.";
 const FAILED = "The photo couldn't be finished. Check your connection and try again, or make the window smaller.";
 
 export function usePhoto(findRoofs: () => RoofsOver, findSubject: () => PhotoSubject): Photo {
