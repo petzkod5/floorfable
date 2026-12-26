@@ -7,11 +7,13 @@ import { moved } from "../../../lib/house/move-plan.ts";
 import { outlinesOf, undersideOf } from "../../../lib/house/shell.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
 import { withKeys } from "../../../lib/with-keys.ts";
+import { CeilingLamps } from "../CeilingLamps.tsx";
 import { Ceilings } from "../Ceilings.tsx";
 import type { Editing } from "../edit/editing.ts";
 import { useAiming } from "../edit/use-aiming.ts";
 import type { EntryRef } from "../entry.ts";
 import { Floor } from "../Floor.tsx";
+import type { FurnitureRelief } from "../relief/furniture-relief.ts";
 import type { RiseRef } from "../rise.ts";
 import type { SurfaceMaterials } from "../surface-materials.ts";
 import { Walls } from "../Walls.tsx";
@@ -21,6 +23,7 @@ type StoreyProps = {
   level: Level;
   above: Level | undefined;
   surfaces: SurfaceMaterials;
+  relief: FurnitureRelief | null;
   rise: RiseRef;
   entry: EntryRef;
   walking: boolean;
@@ -31,7 +34,7 @@ type StoreyProps = {
 export const Storey = memo<StoreyProps>(StoreyView);
 
 function StoreyView(props: StoreyProps): ReactNode {
-  const { level, above, surfaces, rise, entry, walking, coats, editing } = props;
+  const { level, above, surfaces, relief, rise, entry, walking, coats, editing } = props;
   const { plan, storey, shift, base } = level;
   const aiming = useAiming(editing, walking);
   const underside = useMemo(() => undersideOf(level, above), [level, above]);
@@ -56,6 +59,7 @@ function StoreyView(props: StoreyProps): ReactNode {
       >
         <Faces faces={underside} material={surfaces.ceiling} castShadow={false} at={[-shift.x, -base, -shift.z]} />
       </Ceilings>
+      <CeilingLamps plan={plan} openings={holesAbove} relief={relief} entry={entry} />
     </group>
   );
 }

@@ -101,7 +101,7 @@ function nameFinish(model: BufferGeometry): BufferGeometry {
   return model.setAttribute("finish", model.getAttribute(FINISH_IN_FILE)).deleteAttribute(FINISH_IN_FILE);
 }
 
-function shadeEachFace(model: BufferGeometry): BufferGeometry {
+export function shadeEachFace(model: BufferGeometry): BufferGeometry {
   const shape = model.toNonIndexed();
   shape.computeVertexNormals();
   return layTexture(withoutEmptyFaces(shape));

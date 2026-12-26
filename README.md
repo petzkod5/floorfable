@@ -257,7 +257,7 @@ Every floor is 2.5 m high with 30 cm between floors, whatever the drawings say. 
 
 ## Furniture
 
-Living rooms, dining rooms, kitchens, bedrooms, bathrooms, laundries and offices get simple furniture at real sizes. Other rooms stay empty. **Furniture** in the dock hides it, and then you can walk where it stood. You can [change it on the plan](#changing-the-furniture).
+Living rooms, dining rooms, kitchens, bedrooms, bathrooms, laundries and offices get simple furniture at real sizes. Other rooms stay empty. A small room gets what it needs most and nothing else: a bathroom a toilet and a washbasin before a shower, a dining room a table, a study a desk. A room called powder room, half bath, WC, toilet or lavatory never gets a shower. **Furniture** in the dock hides it, and then you can walk where it stood. You can [change it on the plan](#changing-the-furniture).
 
 Fixed rules in the browser place it, so it costs nothing and the same plan always looks the same. Large pieces stand against walls, 80 cm stays clear on both sides of every door and passage, and nothing taller than 1 m stands in front of a window. `src/lib/plan/furniture/ground.ts` checks that every room can still be reached on foot. Whatever doesn't fit is left out, so a small or oddly shaped room may stay nearly empty. These are ordinary pieces for judging space. You can swap them for [real products](#furniture-from-stores).
 
@@ -509,7 +509,7 @@ On a walk at the High quality level, each room is lit by its own windows. Rooms 
 
 ![A kitchen at dusk and a living room at night, before and after lamps lit the rooms](docs/lamps-before-after.webp)
 
-The light is worked out on your device when you set off, in a few seconds and without holding up the view, and fades in when it's ready. Moving the sun or painting updates it within half a second; new furniture takes as long as setting off. From sunset, floor and bedside lamps light the rooms too, with shadows. The code is in `src/components/stage/indoor-light`.
+The light is worked out on your device when you set off, in a few seconds and without holding up the view, and fades in when it's ready. Moving the sun or painting updates it within half a second; new furniture takes as long as setting off. From sunset, a plain lamp on the ceiling of every indoor room lights it, and so do floor and bedside lamps, all with shadows. Ceiling lamps are part of the house and not furniture: nothing is saved for them, and they can't be moved. From above, they're gone with the ceilings. On Low the same lamps light all rooms evenly and without shadows, as long as you're indoors. The code is in `src/components/stage/indoor-light`.
 
 ## Taking a photo
 
@@ -532,7 +532,7 @@ The view has two quality levels, set under **Quality** in **Settings**:
 | | Ambient occlusion | Film-style colour | Reflections in floors, mirrors and dark windows | Glow around the sky and lit lamps | Distance blur, from above only | Real sky, in sunlight | Sun shadows | Light from windows and lamps, on a walk only |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **High** | High | yes | yes | yes | yes | yes | softer with distance | yes |
-| **Low** | Low | yes | no | no | no | no | equally soft everywhere | no |
+| **Low** | Low | yes | no | no | no | no | equally soft everywhere | lamps only, evenly |
 
 **Auto**, which is on until you pick a level, starts on High, or on Low for touch screens and devices with two cores or 2 GB of memory. If frames then prove slow, below about 40 a second while the view stands still or well below 60 while it moves, it drops to Low until the page is reloaded. A level you pick yourself is remembered in the browser and never overruled; pick **Auto** to undo that.
 

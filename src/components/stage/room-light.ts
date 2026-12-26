@@ -21,6 +21,6 @@ export function splitAmbient(sky: Daylight["sky"], hasPicture: boolean): Ambient
   return { room: brightnessOf(whole) * share, sky: sky.intensity * (1 - share), whole };
 }
 
-function brightnessOf({ r: red, g: green, b: blue }: Color): number {
+export function brightnessOf({ r: red, g: green, b: blue }: Color): number {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }

@@ -2,9 +2,10 @@ import { DataUtils } from "three";
 
 import { itemAt } from "../../../lib/item-at.ts";
 import { along, ATLAS_SIZE } from "./chart.ts";
-import type { Chart, PlacedLamp, Triple } from "./chart.ts";
+import type { Chart, Triple } from "./chart.ts";
 import { offTheEdge } from "./find-points.ts";
 import type { HomeTracer } from "./home-tracer.ts";
+import type { LampReach } from "./lamp-reach.ts";
 import { lampsOnPoint, lampsReaching } from "./lamps-on-points.ts";
 import { spotsOf } from "./smooth.ts";
 
@@ -20,7 +21,7 @@ type Share = { part: number; parts: number };
 
 export function traceLampSheet(
   charts: (Chart | null)[],
-  lamps: PlacedLamp[],
+  lamps: LampReach[],
   tracer: HomeTracer,
   { part, parts }: Share,
 ): LampSheet {
@@ -35,7 +36,7 @@ export function traceLampSheet(
   return sheet;
 }
 
-function traceSpot(sheet: LampSheet, dots: Dot[], lamps: PlacedLamp[], tracer: HomeTracer): void {
+function traceSpot(sheet: LampSheet, dots: Dot[], lamps: LampReach[], tracer: HomeTracer): void {
   const corners = CORNERS.map((corner) => itemAt(dots, corner));
   const reaching = lampsReaching(corners, lamps, tracer);
   if (reaching.length > 0) {

@@ -9,13 +9,19 @@ export type Lamp = { at: Vector3; radius: number; strength: number };
 export const LAMPSHADE = FINISH_NAMES.indexOf("lampshade");
 export const SHADE_COLOR = new Color(3, 2.1, 1.1);
 export const LAMP_COLOR = new Color(1, 0.75, 0.48);
+export const EVEN_LAMP_COLOR = new Color(0.87, 0.63, 0.35);
 export const lampLight = uniform(0);
+export const evenLamps = uniform(new Color(0, 0, 0));
 
 const STRENGTH_PER_METER = 3.8;
 const known = new WeakMap<BufferGeometry, Lamp[]>();
 
 export function lampsOf(shape: BufferGeometry): Lamp[] {
   return known.get(shape) ?? [];
+}
+
+export function setLamps(shape: BufferGeometry, lamps: Lamp[]): void {
+  known.set(shape, lamps);
 }
 
 export function findLamps(shape: BufferGeometry, pieces: { corners: number }[]): void {
@@ -25,7 +31,7 @@ export function findLamps(shape: BufferGeometry, pieces: { corners: number }[]):
     start += corners;
     return lampIn(shape, first, start);
   });
-  known.set(shape, lamps);
+  setLamps(shape, lamps);
 }
 
 function lampIn(shape: BufferGeometry, first: number, end: number): Lamp[] {

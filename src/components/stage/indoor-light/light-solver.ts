@@ -6,6 +6,7 @@ import type { Point, Points } from "./find-points.ts";
 import { gatherSeen, RAYS } from "./gather.ts";
 import { HomeTracer } from "./home-tracer.ts";
 import type { Shapes } from "./home-tracer.ts";
+import { LampReach } from "./lamp-reach.ts";
 import { addLampSheet, traceLampSheet } from "./lamp-sheet.ts";
 import type { LampSheet } from "./lamp-sheet.ts";
 import { lampsOnPoint } from "./lamps-on-points.ts";
@@ -38,7 +39,7 @@ export class LightSolver {
   private readonly tracer: HomeTracer;
   private readonly points: Points;
   private readonly seen: Uint16Array;
-  private readonly lamps: PlacedLamp[];
+  private readonly lamps: LampReach[];
   private readonly lamplit: Float32Array;
   private inView: Point[] | null = null;
   private readonly waitingFor: Set<number>;
@@ -52,7 +53,7 @@ export class LightSolver {
     const isMeasured = new Set(this.points.list.map(({ surface }) => surface));
     this.charts = charts.map((chart, surface) => (isMeasured.has(surface) ? chart : null));
     this.seen = new Uint16Array(this.points.list.length * RAYS);
-    this.lamps = lamps;
+    this.lamps = lamps.map((lamp) => new LampReach(lamp, this.tracer));
     this.lamplit = new Float32Array(this.points.list.length);
     this.parts = parts;
     this.waitingFor = new Set(Array.from({ length: parts }, (_, part) => part));
