@@ -7,7 +7,7 @@ COPY . .
 RUN npm run build \
   && cp -r public .next/standalone/ \
   && cp -r .next/static .next/standalone/.next/ \
-  && mkdir /data
+  && node scripts/copy-worker-packages.ts .next/standalone
 
 FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1999add58ac3e8267655ac284abb7a518edd4bc39c2d41fa77beb50844421661
 LABEL org.opencontainers.image.title="Floorfable" \
@@ -19,16 +19,12 @@ ENV NODE_ENV=production \
   NEXT_TELEMETRY_DISABLED=1 \
   HOSTNAME=0.0.0.0 \
   PORT=3000 \
-  MALLOC_ARENA_MAX=2 \
-  FLOORFABLE_CACHE_DIR=/data/readings
+  MALLOC_ARENA_MAX=2
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/LICENSE.md ./
-COPY --from=build /app/node_modules/kysely ./node_modules/kysely
-COPY --from=build /app/scripts/migrate.ts ./scripts/
-COPY --from=build /app/src/lib/has-text.ts ./src/lib/
+COPY --from=build /app/scripts/migrate.ts /app/scripts/worker.ts ./scripts/
+COPY --from=build /app/src/lib ./src/lib
 COPY --from=build /app/src/server ./src/server
-COPY --from=build --chown=nonroot:nonroot /data /data
-VOLUME /data
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=1s \
   CMD ["/nodejs/bin/node", "--eval", "fetch(`http://127.0.0.1:${process.env.PORT}/api/health`).then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))"]
