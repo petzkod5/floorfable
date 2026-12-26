@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.3.0](https://github.com/petzkod5/floorfable/compare/v0.2.0...v0.3.0) (2026-12-26)
+
+
+### Features
+
+* browse store furniture and place it in the home ([#217](https://github.com/petzkod5/floorfable/issues/217)) ([99890ac](https://github.com/petzkod5/floorfable/commit/99890ac679bd458c7e96e603be031171cf873217))
+* draw store products as furniture instead of blocks ([#214](https://github.com/petzkod5/floorfable/issues/214)) ([edbec28](https://github.com/petzkod5/floorfable/commit/edbec2869800608cffd2e4fe6fb439b7bcf8078d))
+* give missing pages and shared links Floorfable's look ([#236](https://github.com/petzkod5/floorfable/issues/236)) ([fc54722](https://github.com/petzkod5/floorfable/commit/fc547220330533e802bb9e901a28f5ebb94de0e7))
+* give store furniture better general models ([#221](https://github.com/petzkod5/floorfable/issues/221)) ([e3e27ac](https://github.com/petzkod5/floorfable/commit/e3e27aca7f81c645e63d16b8bcde8a0fa04a7d7e))
+* help people whose browser can't show 3D ([#241](https://github.com/petzkod5/floorfable/issues/241)) ([f1d4590](https://github.com/petzkod5/floorfable/commit/f1d45909ecc5e3e9cfa297a16a53b189a13ce32b))
+* keep accounts, invites and Fables in Postgres ([#228](https://github.com/petzkod5/floorfable/issues/228)) ([7ab3c2f](https://github.com/petzkod5/floorfable/commit/7ab3c2f6c3939f7ebd8d75dca632cf295bca111c))
+* model ten more standout store designs ([#224](https://github.com/petzkod5/floorfable/issues/224)) ([cbbb2ac](https://github.com/petzkod5/floorfable/commit/cbbb2acb857b9551b5659393ef62eaaa24f7a4a6))
+* restrict which scripts pages may run ([#240](https://github.com/petzkod5/floorfable/issues/240)) ([405183a](https://github.com/petzkod5/floorfable/commit/405183a73db3716aa185842109dc31baa2abff1e))
+* show a helpful page when the app crashes ([#244](https://github.com/petzkod5/floorfable/issues/244)) ([48494ee](https://github.com/petzkod5/floorfable/commit/48494ee985fa5929e4fd7355b098f60cb07803b6))
+* start Postgres and RustFS for development and tests ([#218](https://github.com/petzkod5/floorfable/issues/218)) ([91a77f0](https://github.com/petzkod5/floorfable/commit/91a77f0c3ea7dd472b906ef7f4018a93accfcae2))
+* warn that floors can't be added to a home later ([#239](https://github.com/petzkod5/floorfable/issues/239)) ([5d160f7](https://github.com/petzkod5/floorfable/commit/5d160f7f8c5a39380ca13117f1f419a0395be9b7))
+
+
+### Bug Fixes
+
+* check what visitors send when they start signing in ([#200](https://github.com/petzkod5/floorfable/issues/200)) ([1094afa](https://github.com/petzkod5/floorfable/commit/1094afa960d8518a04b7500237e5057b6c07060d))
+* clear up the dock's hints, tips and arrows ([#242](https://github.com/petzkod5/floorfable/issues/242)) ([e417c88](https://github.com/petzkod5/floorfable/commit/e417c882959a0ff95d946f424ca8dbb3b47b657f))
+* explain reading problems without technical details ([#215](https://github.com/petzkod5/floorfable/issues/215)) ([5cf6b0a](https://github.com/petzkod5/floorfable/commit/5cf6b0ae7610561f7722e1630b279933c4408999))
+* get the city, the date and the location right for real sunlight ([#247](https://github.com/petzkod5/floorfable/issues/247)) ([ac3b457](https://github.com/petzkod5/floorfable/commit/ac3b45732c22278d2c8a63b1f0c013a6237b82fd))
+* keep a floor that was read again when others are added ([#225](https://github.com/petzkod5/floorfable/issues/225)) ([48205e1](https://github.com/petzkod5/floorfable/commit/48205e1d2e97f7c6efad4ab42ab19e8a42196e12))
+* keep Admin in step with what is saved and who is signed in ([#229](https://github.com/petzkod5/floorfable/issues/229)) ([7749f11](https://github.com/petzkod5/floorfable/commit/7749f11946066caf3fa883e6654292c55e28119e))
+* keep room names apart and open the room that was tapped ([#231](https://github.com/petzkod5/floorfable/issues/231)) ([9a88740](https://github.com/petzkod5/floorfable/commit/9a8874079222c5ec6db83b7714456ca045c4035e))
+* keep saved photos apart for each person ([#232](https://github.com/petzkod5/floorfable/issues/232)) ([2288217](https://github.com/petzkod5/floorfable/commit/2288217a14a34a6b1ee7b8bf85fea13d59ce2e93))
+* keep the dock and the floor buttons visible on small screens ([#237](https://github.com/petzkod5/floorfable/issues/237)) ([80538dc](https://github.com/petzkod5/floorfable/commit/80538dcbea4457f11f7b30f92b62ff5c4ee75bb8))
+* keep the roof out of the rooms below it ([#238](https://github.com/petzkod5/floorfable/issues/238)) ([e6ee7c5](https://github.com/petzkod5/floorfable/commit/e6ee7c50aea02bc06527c4632cd6af3c5433f58b))
+* keep what people type, drop or do while the app is busy ([#243](https://github.com/petzkod5/floorfable/issues/243)) ([169a0a5](https://github.com/petzkod5/floorfable/commit/169a0a5641b94784aae72efe22c921280257195d))
+* keep white walls white on a walk ([#230](https://github.com/petzkod5/floorfable/issues/230)) ([c8c24a2](https://github.com/petzkod5/floorfable/commit/c8c24a25d2ab74c6d1697f03fe41422be2d8e6d2))
+* let people try again after a plan was refused ([#199](https://github.com/petzkod5/floorfable/issues/199)) ([212e976](https://github.com/petzkod5/floorfable/commit/212e97601a1236b9f73f7e42f9e25baccdbe32c3))
+* let the arrow keys move furniture again after Undo ([#227](https://github.com/petzkod5/floorfable/issues/227)) ([33d8540](https://github.com/petzkod5/floorfable/commit/33d8540521d6f85854ea4aabd641ce5b400e87bb))
+* limit password emails per address ([#222](https://github.com/petzkod5/floorfable/issues/222)) ([52f3c51](https://github.com/petzkod5/floorfable/commit/52f3c51f983d275ae8b23f8df128f4f8255e8857))
+* refuse unsupported pictures before opening them ([#197](https://github.com/petzkod5/floorfable/issues/197)) ([cc57eb0](https://github.com/petzkod5/floorfable/commit/cc57eb02d434f7cda7a333bb74089902d8ac2a6d))
+* remove the white and black edges around stairs, windows and gables ([#233](https://github.com/petzkod5/floorfable/issues/233)) ([ffa1156](https://github.com/petzkod5/floorfable/commit/ffa1156596c3afdf21351f349c2bb459757bab0e))
+* repair and furnish the sample house ([#234](https://github.com/petzkod5/floorfable/issues/234)) ([537ce48](https://github.com/petzkod5/floorfable/commit/537ce482e7e5b0ec6a69ce76c332dba76a844d6e))
+* shrink pictures while they are unpacked ([#226](https://github.com/petzkod5/floorfable/issues/226)) ([e11441c](https://github.com/petzkod5/floorfable/commit/e11441c48369833b44faf6b607347258f2192368))
+* stop reading a request at its size limit ([#216](https://github.com/petzkod5/floorfable/issues/216)) ([57fe005](https://github.com/petzkod5/floorfable/commit/57fe00553872afe9aa52d2fcccd28209e391dcc8))
+
 ## [0.2.0](https://github.com/petzkod5/floorfable/compare/v0.1.0...v0.2.0) (2026-12-25)
 
 
