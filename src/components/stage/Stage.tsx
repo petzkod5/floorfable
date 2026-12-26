@@ -73,6 +73,7 @@ export function Stage(props: StageProps): ReactNode {
     walking: mode !== "model",
     restarts: props.restarts,
     isInWindow,
+    isPaused,
     destination: props.destination,
     sun: props.sun,
     furniture,

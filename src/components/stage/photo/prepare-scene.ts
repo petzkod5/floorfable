@@ -7,7 +7,7 @@ import type { PhotoLight } from "../ground-material.ts";
 import { findSun } from "../indoor-light/daylight-now.ts";
 import { CEILING_GLOW } from "./indoors.ts";
 import { photoLamps, splitByFinish } from "./photo-furniture.ts";
-import { fadingGround } from "./photo-ground.ts";
+import { fadingPicture, spreadAround } from "./photo-ground.ts";
 import type { Fade } from "./photo-ground.ts";
 import { isSun, surroundingLight } from "./photo-light.ts";
 import { letsSunThrough, toPhotoMaterial } from "./photo-materials.ts";
@@ -121,11 +121,9 @@ function standUp(geometry: BufferGeometry): BufferGeometry {
 }
 
 function fadeOut(ground: Shape, eye: Vector3, fade: Fade): void {
-  ground.geometry.dispose();
-  ground.geometry = fadingGround(eye, fade).translate(0, ground.matrix.elements[13], 0);
-  ground.matrix.identity();
+  spreadAround(ground.geometry, eye, { far: fade.far, matrix: ground.matrix });
+  ground.material.alphaMap = fadingPicture(fade);
   ground.material.transparent = true;
-  ground.material.vertexColors = true;
 }
 
 function disposeOf(scene: Scene): void {

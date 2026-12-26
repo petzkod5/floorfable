@@ -59,7 +59,7 @@ export function makeSurfaceMaterials(kinds: RoomKind[]): SurfaceMaterials {
   drawRisen(walls.material);
   const trim = cover("plaster", SURFACES.plaster.plain, { side: DoubleSide });
   const roof = cover("shingles", SURFACES.shingles.plain, { side: DoubleSide });
-  const concrete = cover("concrete", SURFACES.concrete.plain, { side: DoubleSide });
+  const concrete = withoutGlare(cover("concrete", SURFACES.concrete.plain, { side: DoubleSide }));
   const coverings = [...floors, ceiling, walls, trim, roof, concrete];
   const room = createRoomInFloor();
 
@@ -87,6 +87,11 @@ export function makeSurfaceMaterials(kinds: RoomKind[]): SurfaceMaterials {
       }
     },
   };
+}
+
+function withoutGlare(covering: Covering): Covering {
+  covering.material.hideGlare();
+  return covering;
 }
 
 function glowing(covering: Covering): Covering {

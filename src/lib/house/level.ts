@@ -14,7 +14,8 @@ export type StoreyPlan = {
   uploadedPicture?: Blob | null;
 };
 export type Hole = { corners: Spot[]; exit: number | null; hasRail: boolean; walledSides: number[] };
-export type Level = StoreyPlan & { placed: Plan; shift: Spot; base: number; cover: Slab[]; holes: Hole[] };
+export type LevelShape = { placed: Plan; base: number; cover: Slab[]; holes: Hole[] };
+export type Level = StoreyPlan & LevelShape & { shift: Spot };
 
 export const FLOOR_THICKNESS = 0.3;
 export const STOREY_HEIGHT = WALL_HEIGHT + FLOOR_THICKNESS;
@@ -39,7 +40,7 @@ export function isCoveredOutside({ kind, name }: Room): boolean {
   return kind === "outdoor" && COVERED.test(name);
 }
 
-export function isFloorAt({ base, cover, holes, placed }: Level, spot: Spot): boolean {
+export function isFloorAt({ base, cover, holes, placed }: LevelShape, spot: Spot): boolean {
   if (holes.some(({ corners }) => isInside(spot, corners))) {
     return false;
   }

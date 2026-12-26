@@ -10,6 +10,7 @@ type PieceInShape = { angle: number; corners: number };
 
 const BETWEEN_POINTS = 0.6;
 const BETWEEN_LAYERS = 0.1;
+const ON_THE_FLOOR = 0.01;
 const SIDES: Triple[] = [
   [1, 0, 0],
   [-1, 0, 0],
@@ -24,7 +25,9 @@ export function furniturePatches(shape: BufferGeometry, pieces: PieceInShape[]):
   return pieces.flatMap(({ angle, corners }) => {
     const first = start;
     start += corners / 3;
-    const triangles = Array.from({ length: corners / 3 }, (_, index) => first + index);
+    const triangles = Array.from({ length: corners / 3 }, (_, index) => first + index).filter(
+      (triangle) => !liesOnFloor(shape, triangle),
+    );
     const bySide = Map.groupBy(triangles, (triangle) => sideFacing(turned(facingOf(shape, triangle), -angle)));
     return [...bySide].flatMap(([side, group]) => {
       const facing = turned(side, angle);
@@ -35,6 +38,11 @@ export function furniturePatches(shape: BufferGeometry, pieces: PieceInShape[]):
       }));
     });
   });
+}
+
+function liesOnFloor(shape: BufferGeometry, triangle: number): boolean {
+  const position = shape.getAttribute("position");
+  return cornersOf(shape, triangle).every((corner) => position.getY(corner) < ON_THE_FLOOR);
 }
 
 function byDepth(shape: BufferGeometry, facing: Triple, triangles: number[]): number[][] {

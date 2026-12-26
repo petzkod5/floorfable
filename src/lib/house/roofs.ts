@@ -1,6 +1,7 @@
 import { cornersOf, wallBox } from "../plan/box.ts";
 import { boundsOf, isInside } from "../plan/geometry.ts";
 import type { Bounds, Spot } from "../plan/geometry.ts";
+import type { Room, Wall } from "../plan/model.ts";
 import { isUnderRoof } from "../plan/roof.ts";
 import type { Slab } from "../plan/roof.ts";
 import { WALL_HEIGHT } from "../plan/walls.ts";
@@ -9,16 +10,16 @@ import { triangulate } from "./cut.ts";
 import { isCoveredOutside, STOREY_HEIGHT } from "./level.ts";
 import type { Level } from "./level.ts";
 import { boundsOfBlock, CELL, clearBlock, largestBlock, maskWithin, shareMarked } from "./mask.ts";
-import type { Block, Mask } from "./mask.ts";
+import type { Block, InRow, Mask } from "./mask.ts";
 import { porchFaces } from "./porches.ts";
 import { USUAL_ROOF } from "./roof-plan.ts";
 import type { RoofPlan } from "./roof-plan.ts";
-import { flatRoof, gableRoof, hipRoof, leanToRoof, longerAxis, mergeRoofs } from "./roof-shapes.ts";
+import { flatRoof, flushWithWalls, gableRoof, hipRoof, leanToRoof, longerAxis, mergeRoofs } from "./roof-shapes.ts";
 import type { Axis, RoofFaces } from "./roof-shapes.ts";
 import { cornersOfSlab } from "./shell.ts";
 
 type Way = { axis: Axis; way: number };
-type Site = { region: Mask; above: Mask | null; eave: number; plan: RoofPlan };
+type Site = { walls: Wall[]; region: Mask; above: Mask | null; eave: number; plan: RoofPlan };
 
 const SMALLEST_AREA = 0.8;
 const NARROWEST = 0.4;
@@ -43,9 +44,13 @@ export function findRoofs(levels: Level[], roofPlan: RoofPlan | null): RoofFaces
   const pieces = roofed.flatMap((level) => {
     const next = roofed.find(({ base }) => base > level.base);
     const extent = boundsOf(roofed.flatMap(({ placed }) => outlineOf(placed.walls, placed.rooms)));
-    const above = next ? maskWithin(extent, (spot) => isBuiltOver(spot, next)) : null;
-    const region = maskWithin(extent, (spot) => isRoofedOver(spot, level) && !(next && isBuiltOver(spot, next)));
-    const site = { region, above, eave: level.base + STOREY_HEIGHT, plan };
+    const above = next ? maskWithin(extent, (z) => builtOverInRow(z, next)) : null;
+    const region = maskWithin(extent, (z) => {
+      const isRoofed = roofedOverInRow(z, level);
+      const isBuilt = next && builtOverInRow(z, next);
+      return (x) => isRoofed(x) && isBuilt?.(x) !== true;
+    });
+    const site = { walls: level.placed.walls, region, above, eave: level.base + STOREY_HEIGHT, plan };
     const roof = keepAboveCeilings(mergeRoofs(coverRegion(site)), level);
     return [next ? cutAtHouse(roof, next) : roof, porchFaces(level)];
   });
@@ -78,14 +83,17 @@ function outlineOf(walls: Level["placed"]["walls"], rooms: Level["placed"]["room
   return [...walls.flatMap(({ start, end }) => [start, end]), ...rooms.flatMap(({ corners }) => corners)];
 }
 
-function isRoofedOver(spot: Spot, { cover, placed }: Level): boolean {
-  return (
-    isUnderRoof(spot, cover) || placed.rooms.some((room) => isCoveredOutside(room) && isInside(spot, room.corners))
-  );
+function roofedOverInRow(z: number, { cover, placed }: Level): InRow {
+  return coveredInRow(z, { cover, rooms: placed.rooms.filter((room) => isCoveredOutside(room)) });
 }
 
-function isBuiltOver(spot: Spot, { cover, placed }: Level): boolean {
-  return isUnderRoof(spot, cover) || placed.rooms.some(({ corners }) => isInside(spot, corners));
+function builtOverInRow(z: number, { cover, placed }: Level): InRow {
+  return coveredInRow(z, { cover, rooms: placed.rooms });
+}
+
+function coveredInRow(z: number, { cover, rooms }: { cover: Slab[]; rooms: Room[] }): InRow {
+  const slabs = cover.filter((slab) => z >= slab.z && z <= slab.z + slab.depth);
+  return (x) => isUnderRoof({ x, z }, slabs) || rooms.some(({ corners }) => isInside({ x, z }, corners));
 }
 
 function coverRegion(site: Site): RoofFaces[] {
@@ -122,8 +130,8 @@ function sideRoof(block: Block, main: Block, site: Site): RoofFaces {
   return roofOver(grown, axis, site);
 }
 
-function roofOver(block: Block, axis: Axis, { region, above, eave, plan }: Site): RoofFaces {
-  const bounds = toOuterFaces(boundsOfBlock(region, block));
+function roofOver(block: Block, axis: Axis, { walls, region, above, eave, plan }: Site): RoofFaces {
+  const bounds = flushWithWalls(toOuterFaces(boundsOfBlock(region, block)), walls);
   const area = { bounds, eave, slope: (above ? Math.min(plan.pitch, LOW_PITCH) : plan.pitch) / 12 };
   if (plan.shape === "flat") {
     return flatRoof(area);

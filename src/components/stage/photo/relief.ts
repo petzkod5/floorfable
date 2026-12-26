@@ -10,6 +10,8 @@ const REACH = 8;
 const SAME_SIDE = 0.09;
 const SAME_COLOR = 0.01;
 const FLAT = 0.0002;
+const ALL_AROUND = 289.0;
+const DARKEST = 0.5;
 
 @group(0) @binding(0) var traced: texture_2d<f32>;
 @group(0) @binding(1) var colors: texture_2d<f32>;
@@ -64,12 +66,13 @@ fn restoreRelief( @builtin( global_invocation_id ) id: vec3u ) {
   }
   tilt /= count;
   lost /= count;
-  let flatness = mat3x3f( FLAT, 0.0, 0.0, 0.0, FLAT, 0.0, 0.0, 0.0, FLAT );
+  let doubt = FLAT * ALL_AROUND / count;
+  let flatness = mat3x3f( doubt, 0.0, 0.0, 0.0, doubt, 0.0, 0.0, 0.0, doubt );
   let spread = tiltPairs * ( 1.0 / count ) - pairs( tilt, tilt ) + flatness;
   let relief = solve( spread, -tilt ) * ( lostPairs * ( 1.0 / count ) - pairs( tilt, lost ) );
   let index = here.y * size.x + here.x;
   let clean = denoised[ index ];
-  restored[ index ] = vec4f( clean.rgb + clamp( relief, -clean.rgb, clean.rgb ), clean.a );
+  restored[ index ] = vec4f( clean.rgb + clamp( relief, -clean.rgb * DARKEST, clean.rgb ), clean.a );
 }
 `;
 

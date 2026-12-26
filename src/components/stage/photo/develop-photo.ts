@@ -18,6 +18,7 @@ type Shot = { scene: Scene; camera: PerspectiveCamera; exposure: number };
 
 const SAMPLES = 64;
 const SAMPLES_WITHOUT_DENOISER = 600;
+const FEWEST_SAMPLES = 4;
 const BOUNCES = 8;
 
 export async function developPhoto({ scene, camera, exposure }: Shot, darkroom: Darkroom): Promise<Blob> {
@@ -72,7 +73,7 @@ async function untilSharp(tracer: WebGPUPathTracer, { cancelled, enough, onProgr
     }
     const everywhere = stage === "rendering" && samples ? samples.min : 0;
     onProgress({ isVisible: everywhere >= 1, share: progress ?? 0 });
-    if (enough.aborted && everywhere >= 1 && everywhere < tracer.maxSamples) {
+    if (enough.aborted && everywhere >= FEWEST_SAMPLES && everywhere < tracer.maxSamples) {
       tracer.maxSamples = everywhere;
     }
   });

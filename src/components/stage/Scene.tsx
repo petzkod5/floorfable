@@ -16,7 +16,7 @@ import type { SceneProps } from "./scene-props.ts";
 import { Viewer } from "./Viewer.tsx";
 
 export function Scene({ scene }: { scene: SceneProps }): ReactNode {
-  const { house, shown, size, walking, sun, entry, editing, mark } = scene;
+  const { house, shown, size, walking, isPaused, sun, entry, editing, mark } = scene;
   const rise = useRef(notRisen());
   const motion = useRef({ isMoving: false });
   const lift = useRef({ height: 0 });
@@ -29,7 +29,7 @@ export function Scene({ scene }: { scene: SceneProps }): ReactNode {
   return (
     <>
       <FrameGuard />
-      <RiseClock plan={plan} rise={rise} isStill={isWhole} />
+      <RiseClock plan={plan} rise={rise} isStill={isWhole || isPaused} />
       <Lighting
         sun={sun}
         plan={plan}

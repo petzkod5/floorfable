@@ -41,12 +41,7 @@ export function Ground({ level, size, sun, holes, walking, entry }: GroundProps)
   return (
     <>
       <group rotation-x={-Math.PI / 2} scale-y={-1}>
-        <mesh
-          name={holes.length === 0 ? GROUND : ""}
-          position-z={GROUND_HEIGHT}
-          geometry={ground}
-          material={material}
-        />
+        <mesh name={GROUND} position-z={GROUND_HEIGHT} geometry={ground} material={material} />
         {shade > 0 && (
           <mesh position-z={SUN_SHADOW_HEIGHT} renderOrder={GROUND_SHADOWS_FIRST} receiveShadow>
             <shapeGeometry args={[shapes]} />

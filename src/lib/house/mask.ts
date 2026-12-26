@@ -1,14 +1,15 @@
 import { itemAt } from "../item-at.ts";
-import type { Bounds, Spot } from "../plan/geometry.ts";
+import type { Bounds } from "../plan/geometry.ts";
 
 export type Mask = { left: number; top: number; columns: number; rows: number; cells: Uint8Array };
 export type Block = { column: number; row: number; columns: number; rows: number };
+export type InRow = (x: number) => boolean;
 type Bar = { column: number; height: number };
 
 export const CELL = 0.1;
 const MARGIN = 5;
 
-export function maskWithin({ left, right, top, bottom }: Bounds, isMarked: (spot: Spot) => boolean): Mask {
+export function maskWithin({ left, right, top, bottom }: Bounds, markedInRow: (z: number) => InRow): Mask {
   const columns = Math.ceil((right - left) / CELL) + MARGIN * 2;
   const rows = Math.ceil((bottom - top) / CELL) + MARGIN * 2;
   const mask = {
@@ -18,12 +19,11 @@ export function maskWithin({ left, right, top, bottom }: Bounds, isMarked: (spot
     rows,
     cells: new Uint8Array(columns * rows),
   };
-  for (let index = 0; index < mask.cells.length; index++) {
-    const spot = {
-      x: mask.left + ((index % columns) + 0.5) * CELL,
-      z: mask.top + (Math.floor(index / columns) + 0.5) * CELL,
-    };
-    mask.cells[index] = isMarked(spot) ? 1 : 0;
+  for (let row = 0; row < rows; row++) {
+    const isMarked = markedInRow(mask.top + (row + 0.5) * CELL);
+    for (let column = 0; column < columns; column++) {
+      mask.cells[row * columns + column] = isMarked(mask.left + (column + 0.5) * CELL) ? 1 : 0;
+    }
   }
   return mask;
 }

@@ -1,5 +1,8 @@
 import { itemAt } from "../item-at.ts";
+import { boxAround, cornersOf, wallBox } from "../plan/box.ts";
+import { boundsOf } from "../plan/geometry.ts";
 import type { Bounds } from "../plan/geometry.ts";
+import type { Wall } from "../plan/model.ts";
 import type { Point } from "../plan/path.ts";
 import { edgesOfFace } from "./faces.ts";
 import type { Face } from "./faces.ts";
@@ -14,6 +17,8 @@ export const OVERHANG = 0.35;
 const THICKNESS = 0.16;
 const FLAT_THICKNESS = 0.25;
 const LIFT = 0.05;
+const NEARLY_FLUSH = 0.06;
+const JUST_BEHIND = 0.005;
 
 export function gableRoof(area: RoofArea, ridge: Axis): RoofFaces {
   const { length, span, at } = frameOf(area.bounds, ridge);
@@ -87,6 +92,20 @@ export function flatRoof({ bounds, eave }: RoofArea): RoofFaces {
   const top = eave + FLAT_THICKNESS;
   const face = [at(-end, side, top), at(end, side, top), at(end, -side, top), at(-end, -side, top)];
   return { ...boards([face], FLAT_THICKNESS), walls: [] };
+}
+
+export function flushWithWalls(bounds: Bounds, walls: Wall[]): Bounds {
+  const beside = walls
+    .map((wall) => boundsOf(cornersOf(wallBox(wall))))
+    .filter((wall) => wall.left < bounds.right && wall.right > bounds.left)
+    .filter((wall) => wall.top < bounds.bottom && wall.bottom > bounds.top)
+    .map((wall) => boundsOf(cornersOf(boxAround(wall, -JUST_BEHIND))));
+  const flush = (side: keyof Bounds): number => {
+    const gapTo = (wall: Bounds): number => Math.abs(wall[side] - bounds[side]);
+    const [nearest] = beside.toSorted((first, second) => gapTo(first) - gapTo(second));
+    return nearest && gapTo(nearest) < NEARLY_FLUSH ? nearest[side] : bounds[side];
+  };
+  return { left: flush("left"), right: flush("right"), top: flush("top"), bottom: flush("bottom") };
 }
 
 export function longerAxis({ left, right, top, bottom }: Bounds): Axis {

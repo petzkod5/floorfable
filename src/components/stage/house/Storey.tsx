@@ -2,9 +2,9 @@ import { memo, useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { isOpenBelow } from "../../../lib/house/level.ts";
-import type { Level } from "../../../lib/house/level.ts";
+import type { Hole, Level } from "../../../lib/house/level.ts";
 import { moved } from "../../../lib/house/move-plan.ts";
-import { outlinesOf, undersideOf } from "../../../lib/house/shell.ts";
+import { NOTHING_ABOVE, outlinesOf, undersideOf } from "../../../lib/house/shell.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
 import { withKeys } from "../../../lib/with-keys.ts";
 import { CeilingLamps } from "../CeilingLamps.tsx";
@@ -35,11 +35,15 @@ export const Storey = memo<StoreyProps>(StoreyView);
 
 function StoreyView(props: StoreyProps): ReactNode {
   const { level, above, surfaces, relief, rise, entry, walking, coats, editing } = props;
-  const { plan, storey, shift, base } = level;
+  const { plan, placed, storey, shift, base, cover, holes: ownHoles } = level;
+  const { holes: ownHolesAbove } = above ?? NOTHING_ABOVE;
   const aiming = useAiming(editing, walking);
-  const underside = useMemo(() => undersideOf(level, above), [level, above]);
-  const holes = useMemo(() => holesIn(level, shift), [level, shift]);
-  const holesAbove = useMemo(() => (above ? holesIn(above, shift) : []), [above, shift]);
+  const underside = useMemo(
+    () => undersideOf({ placed, cover, base }, ownHolesAbove),
+    [placed, cover, base, ownHolesAbove],
+  );
+  const holes = useMemo(() => holesIn(ownHoles, shift), [ownHoles, shift]);
+  const holesAbove = useMemo(() => holesIn(ownHolesAbove, shift), [ownHolesAbove, shift]);
   const rooms = plan.rooms.filter((room) => base === 0 || !isOpenBelow(room));
   return (
     <group position={[shift.x, base, shift.z]}>
@@ -64,6 +68,6 @@ function StoreyView(props: StoreyProps): ReactNode {
   );
 }
 
-function holesIn({ holes }: Level, { x, z }: Level["shift"]): ReturnType<typeof outlinesOf> {
+function holesIn(holes: Hole[], { x, z }: Level["shift"]): ReturnType<typeof outlinesOf> {
   return outlinesOf(holes).map((outline) => outline.map((corner) => moved(corner, { x: -x, z: -z })));
 }

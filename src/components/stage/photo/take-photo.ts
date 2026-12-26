@@ -16,10 +16,12 @@ export type RoofsOver = { rooms: Slab[]; you: Slab[] };
 export type PhotoOptions = { roofs: RoofsOver; blur: PhotoBlur };
 
 export async function takePhoto(
-  { gl, scene, camera }: Pick<RootState, "gl" | "scene" | "camera">,
+  view: Pick<RootState, "gl" | "scene" | "camera" | "clock" | "advance">,
   { roofs, blur }: PhotoOptions,
   darkroom: Darkroom,
 ): Promise<Blob> {
+  finishRising(view);
+  const { gl, scene, camera } = view;
   const { position: eye } = camera;
   const exposure = USUAL_EXPOSURE * (isUnderRoof(eye, roofs.you) ? longerIndoors() : 1);
   const sky = findSky(scene);
@@ -36,4 +38,8 @@ export async function takePhoto(
     photo.dispose();
     panorama?.dispose();
   }
+}
+
+function finishRising({ advance, clock }: Pick<RootState, "clock" | "advance">): void {
+  advance(clock.getElapsedTime());
 }
