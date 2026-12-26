@@ -1,14 +1,16 @@
 import { Color } from "three";
 import type { Texture } from "three";
-import { normalMap, output, reference, uniform, uv, vec4 } from "three/tsl";
+import { luminance, normalMap, output, reference, uniform, uv, vec4 } from "three/tsl";
 import type { Node } from "three/webgpu";
 
 import type { Surface } from "../../lib/materials.ts";
-import { exposure } from "./effects/film-color.ts";
+import { exposure, USUAL_EXPOSURE } from "./effects/film-color.ts";
 import { ReflectingMaterial } from "./reflections/reflecting-material.ts";
 import { pictureNode, samplePlain, sampleVaried } from "./surface-shader.ts";
 
 type Pictures = { color: Texture; normal: Texture; roughness: Texture; averageRoughness: number };
+
+const GLARE_HIDDEN = 0.25;
 
 export class SurfaceMaterial extends ReflectingMaterial {
   averageRoughness = 1;
@@ -36,6 +38,12 @@ export class SurfaceMaterial extends ReflectingMaterial {
       this.outputNode = vec4(output.rgb.div(exposure), output.a);
     }
     this.show(pictures);
+  }
+
+  hideGlare(): void {
+    const longer = exposure.sub(USUAL_EXPOSURE);
+    const glare = luminance(output.rgb).mul(exposure).mul(longer).mul(GLARE_HIDDEN);
+    this.outputNode = vec4(output.rgb.div(glare.add(1)), output.a);
   }
 
   show({ color, normal, roughness, averageRoughness }: Pictures): void {
