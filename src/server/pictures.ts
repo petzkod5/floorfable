@@ -14,6 +14,7 @@ import type { PicturesTable } from "./tables.ts";
 export type FileRow = Pick<Selectable<PicturesTable>, "id" | "key">;
 export type PreparedPicture = FileRow & Look;
 type Look = { type: "image/png" | "image/jpeg"; width: number; height: number };
+type StoredLook = Look & { size: number };
 type Unwritten = "signed-out" | typeof BUSY;
 type NewPicture = Omit<Insertable<PicturesTable>, "id" | "key" | "user_id" | "is_stored">;
 
@@ -31,10 +32,13 @@ export async function reserveUpload(user: SignedInUser, size: number): Promise<F
 export async function reservePrepared(
   user: SignedInUser,
   uploadId: string,
-  { size, ...look }: Look & { size: number },
+  look: StoredLook,
 ): Promise<FileRow | Unwritten> {
-  const picture = { kind: "prepared", size, ...look, made_from: uploadId } as const;
-  return writeWhileSignedIn(user, async () => addPicture(user.id, picture));
+  return writeWhileSignedIn(user, async () => addPrepared(user.id, uploadId, look));
+}
+
+export async function addPrepared(userId: string, uploadId: string, look: StoredLook): Promise<FileRow> {
+  return addPicture(userId, { kind: "prepared", ...look, made_from: uploadId });
 }
 
 export async function noteStored(id: string): Promise<void> {
@@ -65,6 +69,24 @@ export async function deleteUploads(userId: string, ids: string[]): Promise<void
     .where("id", "in", ids)
     .where("user_id", "=", userId)
     .where("kind", "=", "upload")
+    .execute();
+}
+
+export async function deleteUnusedUploads(userId: string, ids: string[]): Promise<void> {
+  if (ids.length === 0) {
+    return;
+  }
+  await currentDatabase()
+    .deleteFrom("pictures")
+    .where("id", "in", ids)
+    .where("user_id", "=", userId)
+    .where("kind", "=", "upload")
+    .where((eb) =>
+      eb.not(eb.exists(eb.selectFrom("reading_tasks").select("position").whereRef("upload_id", "=", "pictures.id"))),
+    )
+    .where((eb) =>
+      eb.not(eb.exists(eb.selectFrom("task_pages").select("page").whereRef("upload_id", "=", "pictures.id"))),
+    )
     .execute();
 }
 

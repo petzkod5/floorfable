@@ -1,0 +1,65 @@
+import { sql } from "kysely";
+
+import type { BUSY } from "../../lib/auth-messages.ts";
+import { currentDatabase } from "../current-database.ts";
+import type { SignedInUser } from "../people.ts";
+import { deleteUnusedUploads } from "../pictures.ts";
+import { changeOwnReadings } from "./change-readings.ts";
+import { noteTasks } from "./task-log.ts";
+import type { TaskLog } from "./task-log.ts";
+
+type Address = { userId: string; id: string };
+
+export async function cancelReading(user: SignedInUser, id: string): Promise<"cancelled" | "signed-out" | typeof BUSY> {
+  const reading = { userId: user.id, id };
+  const refusal = await changeOwnReadings(user, async (log) => {
+    if (await endReading(reading)) {
+      await dropTasks(reading, log);
+    }
+    return null;
+  });
+  return refusal ?? "cancelled";
+}
+
+async function endReading({ userId, id }: Address): Promise<boolean> {
+  const { rows } = await sql`
+    INSERT INTO readings (user_id, id, ended_at) VALUES (${userId}, ${id}, clock_timestamp())
+    ON CONFLICT (user_id, id) DO UPDATE
+      SET kind = NULL, title = NULL, roof = NULL, fable_id = NULL, ended_at = clock_timestamp()
+      WHERE readings.ended_at IS NULL
+    RETURNING id
+  `.execute(currentDatabase());
+  return rows.length > 0;
+}
+
+async function dropTasks({ userId, id }: Address, log: TaskLog): Promise<void> {
+  const database = currentDatabase();
+  const isUnfinished = sql<boolean>`task.state IN ('waiting', 'preparing', 'prepared')`;
+  const theirs = sql<boolean>`task.user_id = ${userId} AND task.reading_id = ${id}`;
+  await noteTasks(sql<boolean>`${theirs} AND ${isUnfinished}`, "cancelled", log);
+  const pages = await database
+    .selectFrom("task_pages")
+    .select("upload_id")
+    .where("user_id", "=", userId)
+    .where("reading_id", "=", id)
+    .execute();
+  const { rows } = await sql<{ questionId: string | null }>`
+    DELETE FROM reading_tasks AS task WHERE ${theirs} RETURNING task.question_id AS "questionId"
+  `.execute(database);
+  await cancelUnwanted(rows.flatMap(({ questionId }) => questionId ?? []));
+  await deleteUnusedUploads(
+    userId,
+    pages.map(({ upload_id: uploadId }) => uploadId),
+  );
+}
+
+async function cancelUnwanted(questionIds: string[]): Promise<void> {
+  await sql`
+    UPDATE questions SET state = 'cancelled'
+    WHERE id = ANY(${questionIds}::uuid[]) AND state IN ('waiting', 'asking')
+      AND NOT EXISTS (
+        SELECT FROM reading_tasks AS task
+        WHERE task.question_id = questions.id AND task.state IN ('waiting', 'preparing', 'prepared')
+      )
+  `.execute(currentDatabase());
+}
