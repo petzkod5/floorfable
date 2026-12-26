@@ -4,66 +4,53 @@ import type { Refusal } from "../lib/api-replies.ts";
 import type { Arrangement } from "../lib/arrangement.ts";
 import type { BUSY } from "../lib/auth-messages.ts";
 import { MAX_FABLES } from "../lib/fable.ts";
-import type {
-  ChangedFable,
-  FableHouse,
-  FableSettings,
-  FloorChanges,
-  NewFableStamp,
-  ReplacedFableStamp,
-} from "../lib/fable.ts";
+import type { ChangedFable, FloorChanges, NewFable, ReplacedFable, WholeFable } from "../lib/fable.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
-import { itemAt } from "../lib/item-at.ts";
-import type { RawPlan } from "../lib/plan/schema.ts";
+import type { Picture } from "../lib/picture.ts";
 import { matchFloors } from "./change-floors.ts";
 import { currentDatabase } from "./current-database.ts";
 import { countFables, isAt } from "./fables.ts";
 import type { Address } from "./fables.ts";
 import { writeWhileSignedIn } from "./people.ts";
 import type { SignedInUser } from "./people.ts";
+import { markUsed, PictureGoneError } from "./pictures.ts";
 import type { Tables } from "./tables.ts";
 
-export type StoredPicture = { picture: Uint8Array; pictureType: string };
-export type NewFable = {
-  title: string;
-  plan: RawPlan;
-  arrangement: Arrangement | null;
-  settings: FableSettings;
-  width: number;
-  height: number;
-  house: FableHouse | null;
-  pictures: StoredPicture[];
-};
-export type SaveResult = { id: string; revision: number } | Refusal | "misfit" | "signed-out" | typeof BUSY;
+export type SaveResult =
+  | { id: string; revision: number }
+  | Refusal
+  | "misfit"
+  | "no-picture"
+  | "signed-out"
+  | typeof BUSY;
 type OwnFable = { owner: SignedInUser; id: string };
+type Stamp = { revision: number; saveId: string };
 type Head = Pick<Insertable<Tables["fables"]>, "title" | "settings" | "roof">;
 
-export async function createFable(owner: SignedInUser, stamp: NewFableStamp, fable: NewFable): Promise<SaveResult> {
-  const { id, saveId } = stamp;
+export async function createFable(owner: SignedInUser, { id, saveId, ...fable }: NewFable): Promise<SaveResult> {
   const { id: userId } = owner;
-  return writeWhileSignedIn(owner, async () => {
+  return saveWhole(owner, async () => {
     const hasRoom = (await countFables(userId)) < MAX_FABLES;
     const isMade = hasRoom && (await addFable({ userId, id }, saveId, fable));
     if (!isMade) {
       const known = await findSave({ userId, id }, saveId);
       return known === "gone" ? "full" : known;
     }
-    await addFloors(id, fable);
+    await addFloors({ userId, id }, fable);
     return { id, revision: 1 };
   });
 }
 
 export async function replaceFable(
   { owner, id }: OwnFable,
-  { revision, saveId }: ReplacedFableStamp,
-  fable: NewFable,
+  { revision, saveId, ...fable }: ReplacedFable,
 ): Promise<SaveResult> {
   const address = { userId: owner.id, id };
-  return writeWhileSignedIn(owner, async () => {
+  return saveWhole(owner, async () => {
     const saved = await updateFable(address, { revision, saveId }, headOf(fable));
     if (typeof saved === "object") {
       await currentDatabase().deleteFrom("fable_floors").where("fable_id", "=", id).execute();
-      await addFloors(id, fable);
+      await addFloors(address, fable);
     }
     return saved;
   });
@@ -71,6 +58,17 @@ export async function replaceFable(
 
 export async function changeFable({ owner, id }: OwnFable, changed: ChangedFable): Promise<SaveResult> {
   return writeWhileSignedIn(owner, async () => writeChanges({ userId: owner.id, id }, changed));
+}
+
+async function saveWhole(owner: SignedInUser, save: () => Promise<SaveResult>): Promise<SaveResult> {
+  try {
+    return await writeWhileSignedIn(owner, save);
+  } catch (error) {
+    if (error instanceof PictureGoneError) {
+      return "no-picture";
+    }
+    throw error;
+  }
 }
 
 async function writeChanges(address: Address, { changes, ...stamp }: ChangedFable): Promise<SaveResult> {
@@ -132,7 +130,7 @@ async function makeHouse(id: string, name: string): Promise<void> {
     .execute();
 }
 
-async function addFable({ userId, id }: Address, saveId: string, fable: NewFable): Promise<boolean> {
+async function addFable({ userId, id }: Address, saveId: string, fable: WholeFable): Promise<boolean> {
   const now = new Date();
   const { numInsertedOrUpdatedRows } = await currentDatabase()
     .insertInto("fables")
@@ -152,7 +150,7 @@ async function addFable({ userId, id }: Address, saveId: string, fable: NewFable
 
 async function updateFable(
   address: Address,
-  { revision, saveId }: ReplacedFableStamp,
+  { revision, saveId }: Stamp,
   head: Updateable<Tables["fables"]>,
 ): Promise<SaveResult> {
   const { numUpdatedRows } = await currentDatabase()
@@ -164,9 +162,13 @@ async function updateFable(
   return numUpdatedRows === 1n ? { id: address.id, revision: revision + 1 } : findSave(address, saveId);
 }
 
-async function addFloors(id: string, { house, pictures, ...main }: NewFable): Promise<void> {
+async function addFloors({ userId, id }: Address, { house, ...main }: WholeFable): Promise<void> {
   const { name = null, storey = 0, otherFloors = [] } = house ?? {};
   const floors = [{ ...main, name, storey }, ...otherFloors];
+  await markUsed(
+    userId,
+    floors.flatMap(({ picture }) => ("id" in picture ? [picture.id] : [])),
+  );
   await currentDatabase()
     .insertInto("fable_floors")
     .values(
@@ -179,11 +181,14 @@ async function addFloors(id: string, { house, pictures, ...main }: NewFable): Pr
         arrangement: toJson(floor.arrangement),
         width: floor.width,
         height: floor.height,
-        picture: itemAt(pictures, position).picture,
-        picture_type: itemAt(pictures, position).pictureType,
+        ...namePicture(floor.picture),
       })),
     )
     .execute();
+}
+
+function namePicture(picture: Picture): Pick<Insertable<Tables["fable_floors"]>, "picture_id" | "built_in_picture"> {
+  return "id" in picture ? { picture_id: picture.id } : { built_in_picture: picture.builtIn };
 }
 
 async function findSave(address: Address, saveId: string): Promise<SaveResult> {
@@ -198,7 +203,7 @@ async function findSave(address: Address, saveId: string): Promise<SaveResult> {
   return saved.last_save === saveId ? { id: address.id, revision: saved.revision } : "outdated";
 }
 
-function headOf({ title, settings, house }: NewFable): Head {
+function headOf({ title, settings, house }: WholeFable): Head {
   return { title, settings: JSON.stringify(settings), roof: toJson(house?.roof ?? null) };
 }
 

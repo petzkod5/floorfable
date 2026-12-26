@@ -6,7 +6,7 @@ import { hasText } from "../lib/has-text.ts";
 import { addUpCost } from "./claude-cost.ts";
 import type { Cost } from "./claude-cost.ts";
 import { ClaudeError, toClaudeError } from "./claude-error.ts";
-import type { PreparedImage } from "./image.ts";
+import type { PictureForClaude } from "./image.ts";
 import { MayNotAskError } from "./may-not-ask-error.ts";
 
 export type Effort = "low" | "medium" | "high";
@@ -37,10 +37,10 @@ export async function askClaude<Answer>(question: Question<Answer>): Promise<Cos
   }
 }
 
-export function toImageBlock(image: PreparedImage): BetaContentBlockParam {
+export function toImageBlock({ data, type }: PictureForClaude): BetaContentBlockParam {
   return {
     type: "image",
-    source: { type: "base64", media_type: image.mediaType, data: image.data },
+    source: { type: "base64", media_type: type, data: Buffer.from(data).toString("base64") },
     transformations: { oversized_image: "error" },
   };
 }

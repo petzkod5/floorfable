@@ -1,48 +1,25 @@
 import { MAX_FLOOR_NAME } from "../../lib/fable.ts";
-import type { Fable, FableHouse } from "../../lib/fable.ts";
+import type { Fable, FableHouse, WholeFable } from "../../lib/fable.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
-import { requestFable, requestPicture, requestSavedPicture } from "../fables/fables-api.ts";
-import type { StoredHome } from "../fables/fables-api.ts";
 import { groundFloor, makeHome } from "./home.ts";
 import type { Home, HomeFloor } from "./home.ts";
 import { titleOf } from "./saving/work.ts";
 import type { View } from "./saving/work.ts";
 
-type SavedFloor = Omit<HomeFloor, "src" | "uploadedPicture" | "plan">;
-export type LoadedFable = { fable: Fable; pictures: Blob[] };
+type Drawing = Pick<WholeFable, "plan" | "arrangement" | "picture" | "width" | "height">;
 
-export async function toStoredHome(home: Home): Promise<StoredHome> {
+export function toStoredHome(home: Home): Omit<WholeFable, "settings"> {
   const main = itemAt(home.floors, groundFloor(home));
   const others = home.floors.filter((floor) => floor !== main);
-  const pictures = await Promise.all([main, ...others].map(async (floor) => pictureOf(floor)));
-  const { raw: plan, arrangement, width, height } = main;
-  return {
-    title: titleOf(home),
-    plan,
-    arrangement,
-    width,
-    height,
-    house: describeHouse(home, main, others),
-    pictures,
-  };
+  return { title: titleOf(home), ...drawingOf(main), house: describeHouse(home, main, others) };
 }
 
-export async function loadFable(id: string, ownerId: string, signal: AbortSignal): Promise<LoadedFable> {
-  const fable = await requestFable({ id, ownerId }, signal);
-  const pictures = await Promise.all(
-    savedFloorsOf(fable).map(async (_, floor) => requestSavedPicture({ id, ownerId }, floor, signal)),
-  );
-  signal.throwIfAborted();
-  return { fable, pictures };
-}
-
-export function homeFromFable({ fable, pictures }: LoadedFable, createUrl: (picture: Blob) => string): Home {
-  const { id, title, house, settings } = fable;
-  const floors = savedFloorsOf(fable).map((floor, index): HomeFloor => {
-    const uploadedPicture = itemAt(pictures, index);
-    return { ...floor, plan: buildPlan(floor.raw), uploadedPicture, src: createUrl(uploadedPicture) };
-  });
+export function homeFromFable({ id, title, house, settings, ...main }: Fable): Home {
+  const floors = [
+    floorFrom({ name: house?.name ?? title, storey: house?.storey ?? 0 }, main),
+    ...(house?.otherFloors ?? []).map(({ name, storey, ...drawing }) => floorFrom({ name, storey }, drawing)),
+  ];
   const home = makeHome({ id, title, floors, roof: house?.roof ?? null, paint: settings.paint, shown: null });
   return { ...home, shown: groundFloor(home) };
 }
@@ -52,27 +29,20 @@ export function viewFromFable({ settings: { units, sun } }: Fable): View {
 }
 
 function describeHouse({ roof }: Home, main: HomeFloor, others: HomeFloor[]): FableHouse {
-  return {
-    name: main.name.slice(0, MAX_FLOOR_NAME),
-    storey: main.storey,
-    roof,
-    otherFloors: others.map(({ name, storey, raw: plan, arrangement, width, height }) => ({
-      name: name.slice(0, MAX_FLOOR_NAME),
-      storey,
-      plan,
-      arrangement,
-      width,
-      height,
-    })),
-  };
+  return { ...labelOf(main), roof, otherFloors: others.map((floor) => ({ ...labelOf(floor), ...drawingOf(floor) })) };
 }
 
-function savedFloorsOf({ title, plan, arrangement, width, height, house }: Fable): SavedFloor[] {
-  const main = { name: house?.name ?? title, storey: house?.storey ?? 0, raw: plan, arrangement, width, height };
-  const others = house?.otherFloors ?? [];
-  return [main, ...others.map(({ plan: raw, ...floor }) => ({ ...floor, raw }))];
+function labelOf({ name, storey }: HomeFloor): Pick<HomeFloor, "name" | "storey"> {
+  return { name: name.slice(0, MAX_FLOOR_NAME), storey };
 }
 
-async function pictureOf({ uploadedPicture, src }: HomeFloor): Promise<Blob> {
-  return uploadedPicture ?? requestPicture(src);
+function drawingOf({ raw: plan, arrangement, picture, width, height }: HomeFloor): Drawing {
+  return { plan, arrangement, picture, width, height };
+}
+
+function floorFrom(
+  label: Pick<HomeFloor, "name" | "storey">,
+  { plan: raw, arrangement, picture, width, height }: Drawing,
+): HomeFloor {
+  return { ...label, raw, plan: buildPlan(raw), arrangement, picture, width, height };
 }

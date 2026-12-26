@@ -1,4 +1,5 @@
 import type { Arrangement } from "../arrangement.ts";
+import type { Picture } from "../picture.ts";
 import { isInside } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
 import type { Plan, Room } from "../plan/model.ts";
@@ -11,7 +12,7 @@ export type StoreyPlan = {
   storey: number;
   plan: Plan;
   arrangement?: Arrangement | null;
-  uploadedPicture?: Blob | null;
+  picture?: Picture;
 };
 export type Hole = { corners: Spot[]; exit: number | null; hasRail: boolean; walledSides: number[] };
 export type LevelShape = { placed: Plan; base: number; cover: Slab[]; holes: Hole[] };

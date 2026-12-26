@@ -22,10 +22,10 @@ async function send(ownerId: string, { id, revision, saveId, before, work }: Sav
   if (revision !== null && changes) {
     return changeFable({ id, ownerId }, { revision, saveId, changes });
   }
-  const fable = { ...(await toStoredHome(work.home)), settings: settingsOf(work) };
+  const fable = { ...toStoredHome(work.home), settings: settingsOf(work) };
   return revision === null
-    ? createFable(ownerId, { id, saveId }, fable)
-    : replaceFable({ id, ownerId }, { revision, saveId }, fable);
+    ? createFable(ownerId, { id, saveId, ...fable })
+    : replaceFable({ id, ownerId }, { revision, saveId, ...fable });
 }
 
 function outcomeOf(error: unknown): Outcome {

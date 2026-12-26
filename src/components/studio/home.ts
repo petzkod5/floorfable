@@ -6,6 +6,8 @@ import type { House } from "../../lib/house/house.ts";
 import { USUAL_ROOF } from "../../lib/house/roof-plan.ts";
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import { itemAt } from "../../lib/item-at.ts";
+import { isSamePicture } from "../../lib/picture.ts";
+import type { Picture } from "../../lib/picture.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
 import { arrange } from "../../lib/plan/furniture/arrange.ts";
 import type { FurnitureEdit } from "../../lib/plan/furniture/arrange.ts";
@@ -17,13 +19,12 @@ import { SAMPLE_FLOORS, SAMPLE_ROOF } from "../../lib/sample-house.ts";
 export type HomeFloor = {
   name: string;
   storey: number;
-  src: string;
+  picture: Picture;
   width: number;
   height: number;
   raw: RawPlan;
   plan: Plan;
   arrangement: Arrangement | null;
-  uploadedPicture: Blob | null;
 };
 export type HomeContent = { floors: HomeFloor[]; roof: RoofPlan | null; paint: Coat[] };
 type HomeParts = HomeContent & {
@@ -43,12 +44,7 @@ export type Building = {
 };
 
 export function createSampleHome(): Home {
-  const floors = SAMPLE_FLOORS.map((floor) => ({
-    ...floor,
-    plan: buildPlan(floor.raw),
-    arrangement: null,
-    uploadedPicture: null,
-  }));
+  const floors = SAMPLE_FLOORS.map((floor) => ({ ...floor, plan: buildPlan(floor.raw), arrangement: null }));
   return makeHome({ id: "sample", title: "Sample house", floors, roof: SAMPLE_ROOF, shown: 1, paint: [] });
 }
 
@@ -67,19 +63,28 @@ export function joinFloors(home: Home, building: Building, floors: HomeFloor[]):
 }
 
 function joinFloor(home: Home, floor: HomeFloor): Home {
-  const alreadyAt = home.floors.findIndex((one) => isDrawnIn(one, floor.uploadedPicture));
+  const alreadyAt = home.floors.findIndex((one) => isDrawnIn(one, floor.picture));
   return alreadyAt === -1 ? withFloor(home, floor) : { ...home, shown: alreadyAt };
 }
 
-export function isDrawnIn({ uploadedPicture }: HomeFloor, picture: Blob | null): boolean {
-  return uploadedPicture !== null && uploadedPicture === picture;
+export function isDrawnIn(floor: HomeFloor, picture: Picture): boolean {
+  return isSamePicture(floor.picture, picture);
+}
+
+export function isAmong(floors: HomeFloor[], { floor: read }: FloorChoice): boolean {
+  return read !== null && floors.some((floor) => isDrawnIn(floor, read.picture));
+}
+
+export function rememberReading(building: Building, picture: Blob, floor: HomeFloor): Building {
+  const choices = building.floors.map((choice) => (choice.picture === picture ? { ...choice, floor } : choice));
+  return { ...building, floors: choices };
 }
 
 export function rememberFloors(building: Building, floors: HomeFloor[]): Building {
-  const choices = building.floors.map((choice) => ({
-    ...choice,
-    floor: floors.find((floor) => isDrawnIn(floor, choice.picture)) ?? choice.floor,
-  }));
+  const choices = building.floors.map((choice) => {
+    const { floor: read } = choice;
+    return { ...choice, floor: read && (floors.find((floor) => isDrawnIn(floor, read.picture)) ?? read) };
+  });
   return { ...building, floors: choices };
 }
 
@@ -134,9 +139,7 @@ export function haveSameFloors(first: Pick<Home, "floors">, second: Pick<Home, "
 function haveSamePlans(first: Pick<Home, "floors">, second: Pick<Home, "floors">): boolean {
   return (
     first.floors.length === second.floors.length &&
-    first.floors.every(
-      ({ plan, src }, index) => plan === second.floors[index]?.plan && src === second.floors[index].src,
-    )
+    first.floors.every(({ plan }, index) => plan === second.floors[index]?.plan)
   );
 }
 
@@ -161,8 +164,7 @@ export function hasRoomForFloor(home: Home, building: Building, storey: number):
 export function floorsToAdd(building: Building, home: Home): FloorChoice[] {
   const chosen = home.id === building.id ? home.floors : [];
   return storeysToRead(building, home).filter(
-    ({ picture, storey }) =>
-      hasRoomForFloor(home, building, storey) && !chosen.some((floor) => isDrawnIn(floor, picture)),
+    (choice) => hasRoomForFloor(home, building, choice.storey) && !isAmong(chosen, choice),
   );
 }
 
@@ -170,8 +172,7 @@ export function storeysToRead(building: Building, home: Home): FloorChoice[] {
   const chosen = home.id === building.id ? home.floors : [];
   const choices = new Map<number, FloorChoice>();
   for (const choice of building.floors) {
-    const isChosen = chosen.some((floor) => isDrawnIn(floor, choice.picture));
-    if (isChosen || !choices.has(choice.storey)) {
+    if (isAmong(chosen, choice) || !choices.has(choice.storey)) {
       choices.set(choice.storey, choice);
     }
   }

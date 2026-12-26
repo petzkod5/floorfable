@@ -109,9 +109,26 @@ type FableFloorsTable = {
   arrangement: JSONColumnType<Arrangement | null, string | null, string | null>;
   width: number;
   height: number;
-  picture: Uint8Array;
-  picture_type: string;
+  picture_id: string | null;
+  built_in_picture: string | null;
 };
+
+export type PicturesTable = {
+  id: string;
+  user_id: string;
+  kind: "upload" | "prepared";
+  key: string;
+  size: number;
+  is_stored: Generated<boolean>;
+  type: "image/png" | "image/jpeg" | null;
+  width: number | null;
+  height: number | null;
+  made_from: string | null;
+  created_at: Generated<Date>;
+  unused_since: Date | null;
+};
+
+type DeletedFilesTable = { key: string; deleted_at: Generated<Date> };
 
 export type Tables = {
   schema_migrations: MigrationsTable;
@@ -126,4 +143,6 @@ export type Tables = {
   audit_log: AuditLogTable;
   fables: FablesTable;
   fable_floors: FableFloorsTable;
+  pictures: PicturesTable;
+  deleted_files: DeletedFilesTable;
 };

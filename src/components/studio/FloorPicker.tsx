@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { ReactNode } from "react";
 
 import { FLOOR_LIMIT, MAX_FLOORS } from "../../lib/fable.ts";
-import { floorsToAdd, hasRoomForFloor, isDrawnIn, storeysToRead } from "./home.ts";
+import { floorsToAdd, hasRoomForFloor, isAmong, storeysToRead } from "./home.ts";
 import type { Building, FloorChoice, Home } from "./home.ts";
 import type { Progress } from "./use-latest-job.ts";
 
@@ -90,10 +90,9 @@ function describeStatus(choice: FloorChoice, home: Home, progress: Progress | nu
   if (choice.floor === null) {
     return "Not read";
   }
-  return home.floors.some((floor) => isDrawnIn(floor, choice.picture)) ? "In the house" : "Ready";
+  return isAmong(home.floors, choice) ? "In the house" : "Ready";
 }
 
-function isOnShow({ picture }: FloorChoice, { floors, shown }: Home): boolean {
-  const floor = shown === null ? undefined : floors[shown];
-  return floor !== undefined && isDrawnIn(floor, picture);
+function isOnShow(choice: FloorChoice, { floors, shown }: Home): boolean {
+  return shown !== null && isAmong(floors.slice(shown, shown + 1), choice);
 }

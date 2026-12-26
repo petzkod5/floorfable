@@ -5,9 +5,11 @@ import { rawPlanSchema } from "./plan/schema.ts";
 
 export const findFloorsReplySchema = foundHomeSchema;
 
+export const uploadReplySchema = z.object({ id: z.uuid() });
+
 export const readPlanReplySchema = z.object({
   plan: rawPlanSchema,
-  image: z.object({ width: z.number(), height: z.number() }),
+  picture: z.object({ id: z.uuid(), width: z.number(), height: z.number() }),
 });
 
 const refusalSchema = z.enum(["outdated", "full", "gone"]);
@@ -17,6 +19,7 @@ export const errorReplySchema = z.object({
   reason: refusalSchema.optional(),
 });
 
+export type UploadReply = z.infer<typeof uploadReplySchema>;
 export type FindFloorsReply = z.infer<typeof findFloorsReplySchema>;
 export type ReadPlanReply = z.infer<typeof readPlanReplySchema>;
 export type Refusal = z.infer<typeof refusalSchema>;

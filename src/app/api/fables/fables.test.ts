@@ -1,4 +1,3 @@
-import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import { errorReplySchema } from "../../../lib/api-replies.ts";
@@ -6,8 +5,7 @@ import { MAX_FABLES, OWNER_HEADER } from "../../../lib/fable.ts";
 import { SAMPLE_IMAGE, samplePlan } from "../../../lib/sample.ts";
 import { currentDatabase } from "../../../server/current-database.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
-import { change, open, post, read, readSample, save, settings, titles, withId } from "../../../test/fables.ts";
-import { GET as getPicture } from "./[id]/picture/route.ts";
+import { change, open, post, read, save, settings, titles, withId } from "../../../test/fables.ts";
 import { DELETE as deleteFable, GET as getFable } from "./[id]/route.ts";
 import { GET as list } from "./route.ts";
 
@@ -28,7 +26,6 @@ const remove = (headers: Headers) => new Request(ADDRESS, { method: "DELETE", he
 async function statusesFor(headers: Headers, id: string) {
   const responses = [
     await getFable(read(headers), withId(id)),
-    await getPicture(read(headers), withId(id)),
     await change(headers, id, { title: "Mine now" }),
     await deleteFable(remove(headers), withId(id)),
   ];
@@ -36,7 +33,7 @@ async function statusesFor(headers: Headers, id: string) {
 }
 
 describe("saving and opening Fables", () => {
-  it("keeps the plan, the picture and the settings for later", async () => {
+  it("keeps the plan, its picture and the settings for later", async () => {
     const person = await newUser("saver@example.com");
     const withSun = { units: "m", sun: { on: true, settings: sunSettings } };
     const id = await save(person, { title: "  Our flat  ", settings: withSun });
@@ -48,23 +45,9 @@ describe("saving and opening Fables", () => {
       width,
       height,
       plan: samplePlan,
+      picture: { builtIn: "sample-main-floor" },
       settings: withSun,
     });
-
-    const image = await getPicture(read(person), withId(id));
-
-    expect(image.headers.get("content-type")).toBe("image/png");
-    expect(image.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(new Uint8Array(await image.arrayBuffer())).toStrictEqual(await readSample());
-  });
-
-  it("still saves a picture that was read when larger ones were allowed", async () => {
-    const person = await newUser("large@example.com");
-    const large = sharp({ create: { width: 10_000, height: 10_000, channels: 3, background: "#fff" } });
-    const picture = await large.png({ compressionLevel: 1 }).toBuffer();
-    const { status } = await post(person, {}, new File([new Uint8Array(picture)], "plan.png"));
-
-    expect(status).toBe(201);
   });
 
   it("keeps the paint on the walls, and opens Fables saved before there was any", async () => {
@@ -118,7 +101,7 @@ describe("whose Fables they are", () => {
     const id = await save(ann, { title: "Ann's house" });
 
     await expect(titles(bob)).resolves.toStrictEqual([]);
-    await expect(statusesFor(bob, id)).resolves.toStrictEqual([404, 404, 404, 404]);
+    await expect(statusesFor(bob, id)).resolves.toStrictEqual([404, 404, 404]);
     await expect(open(ann, id)).resolves.toMatchObject({ title: "Ann's house" });
   });
 
@@ -130,7 +113,7 @@ describe("whose Fables they are", () => {
     const listed = await list(read(oldTab));
 
     expect([saved.status, listed.status]).toStrictEqual([401, 401]);
-    await expect(statusesFor(oldTab, id)).resolves.toStrictEqual([401, 401, 401, 401]);
+    await expect(statusesFor(oldTab, id)).resolves.toStrictEqual([401, 401, 401]);
     await expect(titles(bob)).resolves.toStrictEqual(["Flat"]);
   });
 
@@ -140,9 +123,9 @@ describe("whose Fables they are", () => {
     const saved = await post({});
 
     expect([listed.status, saved.status]).toStrictEqual([401, 401]);
-    await expect(statusesFor({}, id)).resolves.toStrictEqual([401, 401, 401, 401]);
+    await expect(statusesFor({}, id)).resolves.toStrictEqual([401, 401, 401]);
     await expect(statusesFor({ cookie: "better-auth.session_token=made-up" }, id)).resolves.toStrictEqual([
-      401, 401, 401, 401,
+      401, 401, 401,
     ]);
   });
 
@@ -176,9 +159,11 @@ describe("bad Fables", () => {
   it.each([
     ["a name that's too long", { title: "x".repeat(81) }, "80 characters"],
     ["a name that can't be saved", { title: "Home\0" }, "can't be saved"],
-    ["a plan that isn't JSON", { plan: "{oops" }, ""],
+    ["a plan that isn't one", { plan: "{oops" }, ""],
     ["settings with a made-up time zone", { settings: { units: "ft", sun: { on: true, settings: onMars } } }, ""],
-    ["no size", { width: "" }, ""],
+    ["no size", { width: null }, ""],
+    ["no picture", { picture: null }, ""],
+    ["a built-in picture that doesn't exist", { picture: { builtIn: "sample-attic" } }, ""],
   ])("rejects %s", async (name, fields, words) => {
     const person = await newUser(`${name.replaceAll(/\W/gu, "-")}@example.com`);
     const response = await post(person, fields);
@@ -187,14 +172,6 @@ describe("bad Fables", () => {
     expect(response.status).toBe(400);
     expect(error).toContain(words);
     await expect(titles(person)).resolves.toStrictEqual([]);
-  });
-
-  it("rejects a file that isn't a picture, or no picture at all", async () => {
-    const person = await newUser("notapicture@example.com");
-    const drawing = await post(person, {}, new File(["<svg onload=alert(1)>"], "plan.svg", { type: "image/svg+xml" }));
-    const nothing = await post(person, {}, null);
-
-    expect([drawing.status, nothing.status]).toStrictEqual([415, 400]);
   });
 
   it.each([{}, { floors: [{ storey: 0, plan: { walls: 1 } }] }])("rejects the change %o", async (changes) => {

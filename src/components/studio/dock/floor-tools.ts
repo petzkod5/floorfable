@@ -1,3 +1,4 @@
+import { addressOf } from "../../../lib/picture.ts";
 import type { Homes } from "../use-homes.ts";
 import type { Painting } from "../use-painting.ts";
 import type { Command } from "./tool.ts";
@@ -38,7 +39,9 @@ function stopsFromTheTop({ homes: { home, mode, changeFloor }, painting }: Parts
     },
   });
   const isSingle = home.floors.length === 1;
-  const floors = home.floors.map(({ src, name }, index) => stopAt(index, src, isSingle ? "Inside" : name));
+  const floors = home.floors.map(({ picture, name }, index) =>
+    stopAt(index, addressOf(picture), isSingle ? "Inside" : name),
+  );
   const outside = mode === "model" ? [stopAt(null, "outside", "Outside")] : [];
   return [...outside, ...floors.toReversed()];
 }

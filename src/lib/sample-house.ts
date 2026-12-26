@@ -1,9 +1,17 @@
 import type { RoofPlan } from "./house/roof-plan.ts";
+import type { BuiltInPicture } from "./picture.ts";
 import type { RawPlan } from "./plan/schema.ts";
 import { box, pictureSize, sketchFrom } from "./sample-sketch.ts";
 import type { Feet } from "./sample-sketch.ts";
 
-type SampleFloor = { name: string; storey: number; src: string; width: number; height: number; raw: RawPlan };
+type SampleFloor = {
+  name: string;
+  storey: number;
+  picture: BuiltInPicture;
+  width: number;
+  height: number;
+  raw: RawPlan;
+};
 
 const BASEMENT_CORNER: Feet = [-17, 0];
 const UPSTAIRS_CORNER: Feet = [-2, -1];
@@ -142,7 +150,25 @@ function sketchBasement(): RawPlan {
 export const SAMPLE_ROOF: RoofPlan = { shape: "gable", pitch: 7, ridge: "across" };
 
 export const SAMPLE_FLOORS: SampleFloor[] = [
-  { name: "Basement", storey: -1, src: "/sample-basement.png", ...pictureSize([53, 28]), raw: sketchBasement() },
-  { name: "Main floor", storey: 0, src: "/sample-main-floor.png", ...pictureSize([56, 34]), raw: sketchMainFloor() },
-  { name: "Upstairs", storey: 1, src: "/sample-upstairs.png", ...pictureSize([40, 30]), raw: sketchUpstairs() },
+  {
+    name: "Basement",
+    storey: -1,
+    picture: { builtIn: "sample-basement" },
+    ...pictureSize([53, 28]),
+    raw: sketchBasement(),
+  },
+  {
+    name: "Main floor",
+    storey: 0,
+    picture: { builtIn: "sample-main-floor" },
+    ...pictureSize([56, 34]),
+    raw: sketchMainFloor(),
+  },
+  {
+    name: "Upstairs",
+    storey: 1,
+    picture: { builtIn: "sample-upstairs" },
+    ...pictureSize([40, 30]),
+    raw: sketchUpstairs(),
+  },
 ];

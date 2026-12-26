@@ -5,23 +5,11 @@ import { OWNER_HEADER } from "../lib/fable.ts";
 import { hasText } from "../lib/has-text.ts";
 import { currentSession } from "./auth.ts";
 import { readCapped } from "./capped-body.ts";
-import { ClaudeError } from "./claude-error.ts";
 import type { Asker } from "./claude.ts";
-import { isDevelopment } from "./env.ts";
-import { UnreadableImageError } from "./image.ts";
 import { noteSeen } from "./last-seen.ts";
-import { MayNotAskError } from "./may-not-ask-error.ts";
-import { TooManyPixelsError } from "./open-picture.ts";
 import type { SignedInUser } from "./people.ts";
-import { READING_PROBLEMS } from "./reading-problems.ts";
 
-type Upload = { form: FormData; files: File[] };
-type Allowance = { extraBytes?: number; pictures?: number };
-
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
-const FORM_OVERHEAD_BYTES = 10_000;
 export const TOO_MUCH = "That's too much to save in one go.";
-const TOO_BIG = "That picture is over 20 MB. Upload a smaller one.";
 
 export function fail(status: number, error: string, reason?: Refusal): Response {
   return Response.json({ error, reason } satisfies ErrorReply, { status });
@@ -74,29 +62,6 @@ export function parseJson(text: string): unknown {
   }
 }
 
-export async function readUpload(
-  request: Request,
-  field: string,
-  { extraBytes = 0, pictures = 1 }: Allowance = {},
-): Promise<Upload | Response> {
-  const maxPictureBytes = MAX_UPLOAD_BYTES * pictures;
-  const form = await readForm(request, maxPictureBytes + FORM_OVERHEAD_BYTES + extraBytes);
-  if (form instanceof Response) {
-    return form;
-  }
-  const files = form
-    .getAll(field)
-    .filter((entry) => entry instanceof File)
-    .filter(({ size }) => size > 0);
-  if (files.length === 0) {
-    return fail(400, "Choose a floor plan to upload.");
-  }
-  if (files.reduce((sum, { size }) => sum + size, 0) > maxPictureBytes) {
-    return fail(413, TOO_BIG);
-  }
-  return { form, files };
-}
-
 export function isFromAnotherSite(request: Request): boolean {
   const site = request.headers.get("sec-fetch-site");
   if (hasText(site)) {
@@ -108,30 +73,4 @@ export function isFromAnotherSite(request: Request): boolean {
 
 function hostOf(address: string): string | null {
   return URL.canParse(address) ? new URL(address).host : null;
-}
-
-async function readForm(request: Request, maxBytes: number): Promise<FormData | Response> {
-  try {
-    return await readCapped(request, { maxBytes, refusal: fail(413, TOO_BIG) }, async (body) => body.formData());
-  } catch {
-    return fail(400, "The upload didn't arrive in one piece. Try again.");
-  }
-}
-
-export function explainFailure(request: Request, error: unknown): Response {
-  if (request.signal.aborted) {
-    return new Response(null, { status: 499 });
-  }
-  if (error instanceof UnreadableImageError) {
-    return fail(415, error.message);
-  }
-  if (error instanceof TooManyPixelsError) {
-    return fail(413, error.message);
-  }
-  if (error instanceof MayNotAskError) {
-    return failSignedOut();
-  }
-  console.error(error);
-  const { status, words } = READING_PROBLEMS[error instanceof ClaudeError ? error.problem : "failed"];
-  return fail(status, isDevelopment() ? `${words} The terminal has the details.` : words);
 }

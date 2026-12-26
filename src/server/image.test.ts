@@ -66,14 +66,14 @@ describe("prepareImage", () => {
     expect(image.width).toBeLessThan(420);
     expect(image.full).toStrictEqual({ width: 1000, height: 800 });
 
-    const seen = await sharp(Buffer.from(image.data, "base64"))
+    const seen = await sharp(image.data)
       .extract({ left: 310 - image.offset.x, top: 210 - image.offset.y, width: 1, height: 1 })
       .raw()
       .toBuffer();
 
     expect(seen[0]).toBe(0);
 
-    const before = await sharp(Buffer.from(image.data, "base64"))
+    const before = await sharp(image.data)
       .extract({ left: 309 - image.offset.x, top: 209 - image.offset.y, width: 1, height: 1 })
       .raw()
       .toBuffer();

@@ -6,17 +6,11 @@ import {
   OWNER_HEADER,
   savedFableReplySchema,
 } from "../../lib/fable.ts";
-import type { ChangedFable, Fable, FableSummary, NewFableStamp, ReplacedFableStamp } from "../../lib/fable.ts";
+import type { ChangedFable, Fable, FableSummary, NewFable, ReplacedFable } from "../../lib/fable.ts";
 import { AppError } from "../app-error.ts";
 import { RefusedError } from "../refused-error.ts";
 import { request } from "../request.ts";
-import { SignedOutError } from "../signed-out-error.ts";
 import { forgetLastView } from "./last-views.ts";
-
-export type StoredHome = Pick<Fable, "title" | "plan" | "arrangement" | "house" | "width" | "height"> & {
-  pictures: Blob[];
-};
-type WholeFable = StoredHome & Pick<Fable, "settings">;
 
 type SavedFable = { id: string; ownerId: string };
 
@@ -39,49 +33,18 @@ export async function requestFable({ id, ownerId }: SavedFable, signal: AbortSig
   return fableSchema.parse(await requestOne(id, { signal, headers: ownedBy(ownerId) }));
 }
 
-export async function requestSavedPicture(
-  { id, ownerId }: SavedFable,
-  floor: number,
-  signal: AbortSignal,
-): Promise<Blob> {
-  return requestPicture(`/api/fables/${id}/picture?floor=${floor}`, { signal, headers: ownedBy(ownerId) });
-}
-
-export async function requestPicture(address: string, init: RequestInit = {}): Promise<Blob> {
-  const response = await fetch(address, init);
-  if (response.status === 401) {
-    throw new SignedOutError("Sign in again to open that floor plan.");
-  }
-  if (!response.ok) {
-    throw new AppError("The picture of that floor plan couldn't be loaded. Try again.");
-  }
-  return response.blob();
-}
-
-export async function createFable(ownerId: string, stamp: NewFableStamp, fable: WholeFable): Promise<number> {
-  const reply = await request("/api/fables", wholeOf({ method: "POST", ownerId, body: formOf(stamp, fable) }));
+export async function createFable(ownerId: string, fable: NewFable): Promise<number> {
+  const reply = await request("/api/fables", savingOf({ method: "POST", ownerId }, fable));
   return savedFableReplySchema.parse(reply).revision;
 }
 
-export async function replaceFable(
-  { id, ownerId }: SavedFable,
-  stamp: ReplacedFableStamp,
-  fable: WholeFable,
-): Promise<number> {
-  const reply = await requestOne(id, wholeOf({ method: "PUT", ownerId, body: formOf(stamp, fable) }));
+export async function replaceFable({ id, ownerId }: SavedFable, fable: ReplacedFable): Promise<number> {
+  const reply = await requestOne(id, savingOf({ method: "PUT", ownerId }, fable));
   return savedFableReplySchema.parse(reply).revision;
 }
 
 export async function changeFable({ id, ownerId }: SavedFable, changed: ChangedFable): Promise<number> {
-  const body = new Blob([JSON.stringify(changed)]);
-  const isSmall = body.size <= MOST_KEPT_ALIVE_BYTES;
-  const reply = await requestOne(id, {
-    method: "PATCH",
-    body,
-    headers: { "content-type": "application/json", ...ownedBy(ownerId) },
-    keepalive: isSmall,
-    signal: AbortSignal.timeout(isSmall ? PATIENCE_MS : PATIENCE_WITH_MUCH_MS),
-  });
+  const reply = await requestOne(id, savingOf({ method: "PATCH", ownerId }, changed));
   return savedFableReplySchema.parse(reply).revision;
 }
 
@@ -105,23 +68,14 @@ function ownedBy(ownerId: string): Record<string, string> {
   return { [OWNER_HEADER]: ownerId };
 }
 
-type Whole = { method: "POST" | "PUT"; ownerId: string; body: FormData };
-
-function wholeOf({ method, ownerId, body }: Whole): RequestInit {
-  return { method, body, signal: AbortSignal.timeout(PATIENCE_WITH_MUCH_MS), headers: ownedBy(ownerId) };
-}
-
-function formOf(stamp: NewFableStamp | ReplacedFableStamp, { title, pictures, ...parts }: WholeFable): FormData {
-  const body = new FormData();
-  body.set("title", title);
-  for (const [name, value] of Object.entries(stamp)) {
-    body.set(name, String(value));
-  }
-  for (const [name, value] of Object.entries(parts)) {
-    body.set(name, JSON.stringify(value));
-  }
-  for (const picture of pictures) {
-    body.append("picture", picture);
-  }
-  return body;
+function savingOf({ method, ownerId }: { method: string; ownerId: string }, save: object): RequestInit {
+  const body = new Blob([JSON.stringify(save)]);
+  const isSmall = body.size <= MOST_KEPT_ALIVE_BYTES;
+  return {
+    method,
+    body,
+    headers: { "content-type": "application/json", ...ownedBy(ownerId) },
+    keepalive: isSmall,
+    signal: AbortSignal.timeout(isSmall ? PATIENCE_MS : PATIENCE_WITH_MUCH_MS),
+  };
 }

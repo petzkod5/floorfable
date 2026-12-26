@@ -1,5 +1,6 @@
 import { MAX_TITLE } from "../../../lib/fable.ts";
 import type { FableChanges, FableSettings, FloorChanges } from "../../../lib/fable.ts";
+import { isSamePicture } from "../../../lib/picture.ts";
 import { visibleCoats } from "../../../lib/plan/paint/coats.ts";
 import type { Home, HomeFloor } from "../home.ts";
 import type { Scope } from "./desk.ts";
@@ -76,7 +77,7 @@ function isSameDrawing(floor: HomeFloor, other: HomeFloor | undefined): boolean 
     floor.name === other.name &&
     floor.width === other.width &&
     floor.height === other.height &&
-    (floor.uploadedPicture ?? floor.src) === (other.uploadedPicture ?? other.src)
+    isSamePicture(floor.picture, other.picture)
   );
 }
 

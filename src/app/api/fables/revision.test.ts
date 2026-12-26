@@ -3,11 +3,10 @@ import { describe, expect, it } from "vitest";
 import { errorReplySchema } from "../../../lib/api-replies.ts";
 import { savedFableReplySchema } from "../../../lib/fable.ts";
 import { samplePlan } from "../../../lib/sample.ts";
-import { currentDatabase } from "../../../server/current-database.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { arrangement } from "../../../test/arrangements.ts";
 import { change, open, patch, post, save, settings, storedFables } from "../../../test/fables.ts";
-import { dot, house, put, threeDots } from "../../../test/houses.ts";
+import { house, mainFloor, put } from "../../../test/houses.ts";
 
 tempAccounts();
 
@@ -19,15 +18,6 @@ async function reasonOf(response: Response) {
   return [response.status, reason];
 }
 
-async function storedPictures() {
-  return currentDatabase()
-    .selectFrom("fable_floors")
-    .select(["position", "picture", "picture_type"])
-    .orderBy("fable_id")
-    .orderBy("position")
-    .execute();
-}
-
 async function revisionIn(response: Response) {
   return savedFableReplySchema.parse(await response.json()).revision;
 }
@@ -36,12 +26,11 @@ describe("saving from an old revision", () => {
   it("changes nothing at all: not the plan, the pictures of the floors or the date", async () => {
     const person = await newUser("two-tabs@example.com");
     const id = await save(person);
-    await put(person, id, await threeDots());
+    await put(person, id);
     const before = await storedFables();
-    const old = { revision: 1, title: "Old" };
     const refused = [
       await patch(person, id, newSave(1, "Old")),
-      await put(person, id, [await dot("#fff"), await dot("#eee"), await dot("#ddd")], old),
+      await put(person, id, { revision: 1, title: "Old", house: null }),
     ];
 
     await expect(Promise.all(refused.map(async (response) => reasonOf(response)))).resolves.toStrictEqual([
@@ -83,8 +72,7 @@ describe("saving one part of a house", () => {
   it("changes the furniture of one floor, the roof or a plan, and leaves the rest", async () => {
     const person = await newUser("upstairs@example.com");
     const id = await save(person);
-    await put(person, id, await threeDots(), { settings: { ...settings, paint } });
-    const before = await storedPictures();
+    await put(person, id, { settings: { ...settings, paint } });
     const roof = { shape: "hip", pitch: 4, ridge: null };
     const floors = [
       { storey: 1, arrangement },
@@ -101,9 +89,9 @@ describe("saving one part of a house", () => {
       title: "House",
       plan: samplePlan,
       arrangement: null,
+      picture: mainFloor.picture,
       settings: { paint },
       house: { ...house, roof, otherFloors: [basement, { ...upstairs, arrangement }] },
     });
-    await expect(storedPictures()).resolves.toStrictEqual(before);
   });
 });

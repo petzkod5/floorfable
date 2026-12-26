@@ -2,9 +2,9 @@ import type { Floor, FoundHome } from "../../lib/floors.ts";
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { requestFloors } from "./api.ts";
-import type { Reader } from "./api.ts";
 import { openDocument } from "./document.ts";
 import type { OpenDocument } from "./document.ts";
+import type { Reader } from "./uploads.ts";
 
 export type CutFloor = { name: string; storey: number; picture: Blob };
 type FloorSearch = { picture: Blob | null; floors: CutFloor[]; roof: RoofPlan | null; note: string | null };

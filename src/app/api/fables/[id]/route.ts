@@ -1,5 +1,5 @@
 import { BUSY } from "../../../../lib/auth-messages.ts";
-import { replacedFableStampSchema } from "../../../../lib/fable.ts";
+import { replacedFableSchema } from "../../../../lib/fable.ts";
 import { readChanges, readFable } from "../../../../server/fable-form.ts";
 import { failBusy, failGone, replyToSave } from "../../../../server/fable-replies.ts";
 import { deleteFable, getFable } from "../../../../server/fables.ts";
@@ -38,12 +38,12 @@ export async function PUT(request: Request, { params }: Context): Promise<Respon
   if (user instanceof Response) {
     return user;
   }
-  const form = await readFable(request, replacedFableStampSchema);
-  if (form instanceof Response) {
-    return form;
+  const fable = await readFable(request, replacedFableSchema);
+  if (fable instanceof Response) {
+    return fable;
   }
   const { id } = await params;
-  return replyToSave(await replaceFable({ owner: user, id }, form.stamp, form.fable));
+  return replyToSave(await replaceFable({ owner: user, id }, fable));
 }
 
 export async function DELETE(request: Request, { params }: Context): Promise<Response> {

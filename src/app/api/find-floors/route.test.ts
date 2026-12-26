@@ -4,48 +4,38 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { errorReplySchema, findFloorsReplySchema } from "../../../lib/api-replies.ts";
 import { MAX_PAGES } from "../../../lib/floors.ts";
 import { itemAt } from "../../../lib/item-at.ts";
+import { finishBackground } from "../../../server/background.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { fillAllRoom } from "../../../test/fables.ts";
 import { fakeClaude } from "../../../test/fake-claude.ts";
-import { POST } from "./route.ts";
+import { fakeStorage } from "../../../test/fake-storage.ts";
+import { picturesOf, searchUploads, upload } from "../../../test/pictures.ts";
 
 const claude = fakeClaude();
+fakeStorage();
 tempAccounts();
 
 let cookie = "";
 
 const drawing = { create: { width: 400, height: 400, channels: 3 as const, background: "#000" } };
 
-async function page() {
-  const picture = await sharp({ create: { width: 1000, height: 800, channels: 3, background: "#fff" } })
+async function page(height = 800) {
+  const picture = await sharp({ create: { width: 1000, height, channels: 3, background: "#fff" } })
     .composite([{ input: drawing, left: 400, top: 200 }])
     .png()
     .toBuffer();
-  return new File([new Uint8Array(picture)], "page.png", { type: "image/png" });
+  return new Uint8Array(picture);
 }
 
-async function post(pages: File[], headers: Record<string, string> = {}) {
-  const body = new FormData();
-  for (const file of pages) {
-    body.append("page", file);
-  }
-  return POST(
-    new Request("http://localhost/api/find-floors", { method: "POST", body, headers: { cookie, ...headers } }),
-  );
+async function post(pages: Uint8Array<ArrayBuffer>[]) {
+  const headers = { cookie };
+  return searchUploads(headers, await Promise.all(pages.map(async (picture) => upload(headers, picture))));
 }
 
-async function search(pages: File[]) {
+async function search(pages: Uint8Array<ArrayBuffer>[]) {
   const response = await post(pages);
   const reply = findFloorsReplySchema.parse(await response.json());
   return { status: response.status, ...reply };
-}
-
-async function expectRefusal(status: number, pages: File[], headers: Record<string, string> = {}) {
-  const response = await post(pages, headers);
-  const reply = errorReplySchema.parse(await response.json());
-
-  expect(response.status).toBe(status);
-  expect(reply.error).not.toBe("");
 }
 
 const roof = { shape: "gable", small_gable_rise: 12, rise: 8, seen_from_front: "shingles" };
@@ -143,7 +133,7 @@ describe("POST /api/find-floors", () => {
   it("says how large a picture is that has too many dots", async () => {
     const huge = sharp({ create: { width: 9000, height: 6000, channels: 3, background: "#fff" } });
     const picture = await huge.png({ compressionLevel: 1 }).toBuffer();
-    const response = await post([await page(), new File([new Uint8Array(picture)], "page.png")]);
+    const response = await post([await page(), new Uint8Array(picture)]);
 
     expect(response.status).toBe(413);
     await expect(response.json()).resolves.toMatchObject({
@@ -153,20 +143,38 @@ describe("POST /api/find-floors", () => {
   });
 
   it("never calls Claude for bad uploads, visitors, requests from other sites or a 51st Fable", async () => {
-    const one = await page();
+    const headers = { cookie };
+    const one = await upload(headers, await page());
+    const damaged = await upload(headers, new TextEncoder().encode("hello"));
     const full = await newUser("full@example.com");
     await fillAllRoom(full);
+    const responses = [
+      await searchUploads(headers, []),
+      await searchUploads(
+        headers,
+        Array.from({ length: MAX_PAGES + 1 }, () => one),
+      ),
+      await searchUploads({}, [one]),
+      await searchUploads({ ...headers, "sec-fetch-site": "cross-site" }, [one]),
+      await searchUploads(full, [await upload(full, await page())]),
+      await searchUploads(headers, [damaged]),
+    ];
+    const replies = await Promise.all(responses.map(async (response) => errorReplySchema.parse(await response.json())));
 
-    await expectRefusal(400, []);
-    await expectRefusal(415, [new File(["hello"], "page.png")]);
-    await expectRefusal(
-      413,
-      Array.from({ length: MAX_PAGES + 1 }, () => one),
-    );
-    await expectRefusal(401, [one], { cookie: "" });
-    await expectRefusal(403, [one], { "sec-fetch-site": "cross-site" });
-    await expectRefusal(409, [one], full);
-
+    expect(responses.map(({ status }) => status)).toStrictEqual([400, 400, 401, 403, 409, 415]);
+    expect(replies.map(({ error }) => error)).not.toContain("");
     expect(claude.requests).toHaveLength(0);
+  });
+
+  it("leaves no page behind, whether the search worked or not", async () => {
+    const leaver = await newUser("leaves-nothing@example.com");
+    claude.reply = found([{ name: "Main level", page: 1, box: [8, 8, 408, 408] }]);
+    const responses = [await searchUploads(leaver, [await upload(leaver, await page())])];
+    claude.reply = { stop: "refusal" };
+    responses.push(await searchUploads(leaver, [await upload(leaver, await page(900))]));
+    await finishBackground();
+
+    expect(responses.map(({ status }) => status)).toStrictEqual([200, 422]);
+    await expect(picturesOf("leaves-nothing@example.com")).resolves.toStrictEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { newFableStampSchema } from "../../../lib/fable.ts";
+import { newFableSchema } from "../../../lib/fable.ts";
 import { readFable } from "../../../server/fable-form.ts";
 import { replyToSave } from "../../../server/fable-replies.ts";
 import { listFables } from "../../../server/fables.ts";
@@ -20,9 +20,9 @@ export async function POST(request: Request): Promise<Response> {
   if (user instanceof Response) {
     return user;
   }
-  const form = await readFable(request, newFableStampSchema);
-  if (form instanceof Response) {
-    return form;
+  const fable = await readFable(request, newFableSchema);
+  if (fable instanceof Response) {
+    return fable;
   }
-  return replyToSave(await createFable(user, form.stamp, form.fable), 201);
+  return replyToSave(await createFable(user, fable), 201);
 }

@@ -1,9 +1,18 @@
 import { FLOOR_LIMIT, MAX_FLOORS } from "../../lib/fable.ts";
 import { itemAt } from "../../lib/item-at.ts";
+import type { Picture } from "../../lib/picture.ts";
 import { AppError } from "../app-error.ts";
 import { readFloor } from "./floor-reading.ts";
 import type { Reader } from "./floor-reading.ts";
-import { hasRoomForFloor, isDrawnIn, joinFloors, rememberFloors, shownFloor, storeysToRead } from "./home.ts";
+import {
+  hasRoomForFloor,
+  isDrawnIn,
+  joinFloors,
+  rememberFloors,
+  rememberReading,
+  shownFloor,
+  storeysToRead,
+} from "./home.ts";
 import type { Building, FloorChoice, Home, HomeFloor } from "./home.ts";
 import { putReadingIn } from "./late-answers.ts";
 import { WHILE_READING } from "./patience.ts";
@@ -15,17 +24,17 @@ type FloorReaderOptions = FloorAdderOptions & { job: LatestJob };
 type FloorReader = {
   pick: (choice: FloorChoice) => void;
   readAll: (building: Building) => void;
-  readAgain: (picture: Blob) => void;
+  readAgain: (picture: Picture) => void;
 };
 
 export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorReader {
-  const { home, latest, building, edit, setBuilding, createUrl } = options.shownHome;
+  const { home, latest, building, edit, setBuilding } = options.shownHome;
   const { report, run } = job;
   const { findReader, add } = useFloorAdder(options);
 
   async function read(choice: FloorChoice, reader: Reader): Promise<HomeFloor> {
-    const floor = { ...(await readFloor(choice, reader)), src: createUrl(choice.picture) };
-    setBuilding((now) => now && rememberFloors(now, [floor]));
+    const floor = await readFloor(choice, reader);
+    setBuilding((now) => now && rememberReading(now, choice.picture, floor));
     return floor;
   }
 
@@ -64,13 +73,12 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
     });
   }
 
-  function readAgain(picture: Blob): void {
+  function readAgain(picture: Picture): void {
     const { name, storey } = shownFloor(home);
     void run(async (signal) => {
-      report({ task: `Reading ${name}`, patience: WHILE_READING, pictures: [picture] });
+      report({ task: `Reading ${name}`, patience: WHILE_READING, pictures: [] });
       const reader = await findReader(home.id, signal);
-      const reading = await readFloor({ name, storey, picture }, reader, true);
-      const floor = { ...reading, src: createUrl(picture) };
+      const floor = await readFloor({ name, storey, picture }, reader, true);
       if (!latest().floors.some((one) => isDrawnIn(one, picture))) {
         setBuilding((now) => now && rememberFloors(now, [floor]));
         throw new AppError(

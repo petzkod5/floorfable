@@ -1,20 +1,19 @@
-import { readFile } from "node:fs/promises";
-
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { readPlanReplySchema } from "../../../lib/api-replies.ts";
 import type { RawPlan } from "../../../lib/plan/schema.ts";
-import { SAMPLE_IMAGE } from "../../../lib/sample.ts";
 import { prepareImage } from "../../../server/image.ts";
 import { readingKey } from "../../../server/read-plan.ts";
 import type { Reply } from "../../../server/reply.ts";
 import { saveReading } from "../../../server/saved-readings.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
+import { readSample } from "../../../test/fables.ts";
 import { fakeClaude } from "../../../test/fake-claude.ts";
+import { fakeStorage } from "../../../test/fake-storage.ts";
 import { oneRoom } from "../../../test/one-room.ts";
-import { POST } from "./route.ts";
+import { readPlanIn, upload } from "../../../test/pictures.ts";
 
 const claude = fakeClaude();
+fakeStorage();
 tempAccounts();
 
 let cookie = "";
@@ -29,21 +28,10 @@ function willSay(...replies: Reply[]): void {
   };
 }
 
-async function readSample(): Promise<File> {
-  const picture = await readFile(`public${SAMPLE_IMAGE.src}`);
-  return new File([new Uint8Array(picture)], "plan.png", { type: "image/png" });
-}
-
-async function upload(again = false): Promise<RawPlan> {
-  const body = new FormData();
-  body.set("plan", await readSample());
-  if (again) {
-    body.set("again", "yes");
-  }
-  const response = await POST(
-    new Request("http://localhost/api/read-plan", { method: "POST", body, headers: { cookie } }),
-  );
-  return readPlanReplySchema.parse(await response.json()).plan;
+async function read(again = false): Promise<RawPlan> {
+  const headers = { cookie };
+  const { plan } = await readPlanIn(headers, await upload(headers, await readSample()), { again });
+  return plan;
 }
 
 describe("the readings that are kept", () => {
@@ -57,44 +45,45 @@ describe("the readings that are kept", () => {
     ["an impossible size", { ...oneRoom, measurements: [], guessed_width: 1e100 }],
   ])("never include %s, not even one saved earlier", async (_, answer) => {
     willSay(answer);
-    const bad = await upload();
+    const bad = await read();
     willSay(oneRoom);
-    const good = await upload();
+    const good = await read();
 
     expect(good.walls).toHaveLength(4);
     expect(claude.requests).toHaveLength(1);
 
     willSay(answer);
-    await upload(true);
+    await read(true);
 
-    await expect(upload()).resolves.toStrictEqual(good);
+    await expect(read()).resolves.toStrictEqual(good);
     expect(claude.requests).toHaveLength(1);
 
-    await saveReading(readingKey(await prepareImage(await readSample())), bad);
+    const image = await prepareImage(new Blob([await readSample()]));
+    await saveReading(readingKey(image), bad);
     willSay(oneRoom);
 
-    await expect(upload()).resolves.toStrictEqual(good);
+    await expect(read()).resolves.toStrictEqual(good);
     expect(claude.requests).toHaveLength(1);
   });
 
   it("change from doubtful to good, but not back", async () => {
     willSay(doubtful);
-    await upload();
+    await read();
     willSay(oneRoom);
-    const good = await upload(true);
+    const good = await read(true);
     willSay(doubtful);
-    await upload(true);
+    await read(true);
 
-    await expect(upload()).resolves.toStrictEqual(good);
+    await expect(read()).resolves.toStrictEqual(good);
     expect(claude.requests).toHaveLength(1);
   });
 
   it("include the first look when the second one is worse", async () => {
     willSay(doubtful, refused);
-    const plan = await upload();
+    const plan = await read();
 
     expect(plan.problem).toBeNull();
-    await expect(upload()).resolves.toStrictEqual(plan);
+    await expect(read()).resolves.toStrictEqual(plan);
     expect(claude.requests).toHaveLength(2);
   });
 });

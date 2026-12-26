@@ -15,7 +15,8 @@
   color: var(--ink-soft);
 }
 
-.floors-warning {
+.floors-warning,
+.picture-missing {
   margin-top: 8px;
   font-weight: 500;
 }
