@@ -7,6 +7,7 @@ export const MAX_PIECES = 500;
 const MAX_PIECE_ID = 64;
 const MAX_CATALOG_ID = 300;
 const MAX_PRODUCT_TITLE = 500;
+const MAX_CATEGORY = 64;
 const FARTHEST = 10_000;
 const LONGEST_SIDE = 20;
 
@@ -23,12 +24,21 @@ const placementSchema = z.object({
 
 const simplePieceSchema = placementSchema.extend({ kind: z.literal("simple"), type: z.enum(FURNITURE_TYPES) });
 
+const lookSchema = z.object({
+  category: z.string().min(1).max(MAX_CATEGORY),
+  color: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/iu)
+    .nullable(),
+});
+
 const productPieceSchema = placementSchema.extend({
   kind: z.literal("product"),
   productId: catalogIdSchema,
   optionId: catalogIdSchema,
   title: z.string().min(1).max(MAX_PRODUCT_TITLE),
   size: z.object({ width: sideSchema, depth: sideSchema, height: sideSchema }),
+  look: lookSchema.exactOptional(),
 });
 
 const arrangedPieceSchema = z.discriminatedUnion("kind", [simplePieceSchema, productPieceSchema]);

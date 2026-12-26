@@ -118,7 +118,16 @@ describe("furniture models", () => {
 
   it("lays textures in metres, which stay with a piece when it's turned", () => {
     const at = { x: 1, z: 2 };
-    const block = { type: "product" as const, width: 2.4, depth: 0.5, height: 1.9, at, angle: 0 };
+    const block = {
+      type: "product" as const,
+      productId: "store:1",
+      title: "Piece",
+      width: 2.4,
+      depth: 0.5,
+      height: 1.9,
+      at,
+      angle: 0,
+    };
     const straight = [...FURNITURE_TYPES.map((type) => ({ type, ...FURNITURE[type], at, angle: 0 })), block];
     const wrong = straight.filter((piece) => {
       const before = furnitureShape([piece], models);
@@ -131,12 +140,92 @@ describe("furniture models", () => {
 
   it("draws a product as a block of its true size, in one shape with the rest", () => {
     const size = { width: 2.4, depth: 0.5, height: 1.9 };
-    const block = { type: "product" as const, at: { x: 1, z: 2 }, angle: Math.PI / 2, ...size };
+    const block = {
+      type: "product" as const,
+      productId: "store:1",
+      title: "Piece",
+      at: { x: 1, z: 2 },
+      angle: Math.PI / 2,
+      ...size,
+    };
     const wanted = { left: 0.75, right: 1.25, top: 0.8, bottom: 3.2, lowest: 0, highest: 1.9 };
     const alone = furnitureShape([block], models).getAttribute("position").count;
     const others = furnitureShape(pieces, models).getAttribute("position").count;
 
     expect(largestDifference(boxOf(furnitureShape([block], models)), wanted)).toBeLessThan(0.001);
     expect(furnitureShape([...pieces, block], models).getAttribute("position").count).toBe(others + alone);
+  });
+
+  it("draws a store's bed, sofa and shelves as our own models, at their own size and in their own colour", () => {
+    const at = { x: 0, z: 0 };
+    const products = [
+      { width: 1.7, depth: 2.18, height: 0.8, look: { category: "bed", color: "#ff0000" } },
+      { width: 2.03, depth: 0.97, height: 0.89, look: { category: "sofa", color: "#ff0000" } },
+      { width: 2.39, depth: 0.32, height: 1.98, look: { category: "bookcase", color: "#ff0000" } },
+    ];
+    const drawn = products.map((product) => {
+      const shape = furnitureShape(
+        [{ type: "product", productId: "store:1", title: "Piece", at, angle: 0, ...product }],
+        models,
+      );
+      const [right, bottom] = [product.width / 2, product.depth / 2];
+      const wanted = { left: -right, right, top: -bottom, bottom, lowest: 0, highest: product.height };
+      const reds = pointsIn(shape, "color").filter(({ x, y, z }) => Math.max(x - 255, y, z) === 0);
+      return {
+        isModel: shape.getAttribute("position").count > 36,
+        isRed: reds.length > 0,
+        isTrueSize: largestDifference(boxOf(shape), wanted) < 0.02,
+      };
+    });
+
+    expect(drawn).toStrictEqual(products.map(() => ({ isModel: true, isRed: true, isTrueSize: true })));
+  });
+
+  it("draws a queen canopy bed as a double bed, however tall its posts are", () => {
+    const place = { at: { x: 0, z: 0 }, angle: 0 };
+    const look = { category: "bed", color: null };
+    const canopy = {
+      type: "product" as const,
+      productId: "store:1",
+      title: "Piece",
+      width: 1.68,
+      depth: 2.18,
+      height: 2.13,
+      look,
+      ...place,
+    };
+    const double = { type: "double-bed" as const, ...FURNITURE["double-bed"], ...place };
+    const [drawn, wanted] = [canopy, double].map((piece) => furnitureShape([piece], models).getAttribute("position"));
+
+    expect(drawn?.count).toBe(wanted?.count);
+  });
+
+  it("draws the products we modelled ourselves at their own size, and borrows a model for an option far from it", () => {
+    const place = { type: "product" as const, at: { x: 0, z: 0 }, angle: 0 };
+    const look = { category: "bed", color: null };
+    const chair = {
+      ...place,
+      productId: "medley:1",
+      title: "Clara Swivel Chair - Performance Velvet",
+      width: 0.86,
+      depth: 0.86,
+      height: 0.76,
+    };
+    const twin = {
+      ...place,
+      productId: "floyd:1",
+      title: "The Floyd Bed - Original",
+      width: 1.14,
+      depth: 2.18,
+      height: 0.19,
+      look,
+    };
+    const wanted = { left: -0.43, right: 0.43, top: -0.43, bottom: 0.43, lowest: 0, highest: 0.76 };
+    const position = furnitureShape([chair], models).getAttribute("position");
+
+    expect(position.count).toBeGreaterThan(1000);
+    expect(position.array.every((part) => Number.isFinite(part))).toBe(true);
+    expect(largestDifference(boxOf(furnitureShape([chair], models)), wanted)).toBeLessThan(0.001);
+    expect(furnitureShape([twin], models).getAttribute("position").count).toBe(36);
   });
 });

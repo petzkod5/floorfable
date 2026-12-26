@@ -35,7 +35,9 @@ export const FURNITURE = {
 export type FurnitureType = keyof typeof FURNITURE;
 export type Standing = Size & { at: Spot; angle: number };
 export type Piece = Standing & { type: FurnitureType };
-export type ShownPiece = Piece | (Standing & { type: "product" });
+export type ProductLook = { category: string; color: string | null };
+export type ShownProduct = Standing & { type: "product"; productId: string; title: string; look?: ProductLook };
+export type ShownPiece = Piece | ShownProduct;
 
 export const FURNITURE_TYPES = Object.keys(FURNITURE).filter((name) => isFurnitureType(name));
 

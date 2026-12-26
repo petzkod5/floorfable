@@ -30,6 +30,8 @@ describe("the furniture in a home", () => {
     expect(first).toStrictEqual({ type: "sofa", at: sofa.at, angle: sofa.angle, ...FURNITURE.sofa });
     expect(second).toStrictEqual({
       type: "product",
+      productId: "burrow:bookshelf",
+      title: "Triple bookshelf",
       at: bookcase.at,
       angle: bookcase.angle,
       width: 2.31,

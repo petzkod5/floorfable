@@ -11,9 +11,10 @@ import { setPatches } from "./indoor-light/patches.ts";
 import { findLamps } from "./lamps.ts";
 import { layTexture } from "./lay-texture.ts";
 import type { PieceMove } from "./piece-moves.ts";
-import { CORNERS_OF_BLOCK, productBlock } from "./product-block.ts";
+import { productShape } from "./product-shape.ts";
+import type { FurnitureModels } from "./product-shape.ts";
 
-export type FurnitureModels = Map<FurnitureType, BufferGeometry>;
+export type { FurnitureModels } from "./product-shape.ts";
 type Furnishing = { pieces: ShownPiece[]; models: FurnitureModels };
 type ShapePart = ReturnType<BufferGeometry["getAttribute"]>;
 
@@ -77,15 +78,15 @@ function copyInto(whole: ShapePart, part: ShapePart, before: number): void {
 }
 
 function cornersIn(piece: ShownPiece, models: FurnitureModels): number {
-  return piece.type === "product" ? CORNERS_OF_BLOCK : modelOf(piece.type, models).getAttribute("position").count;
+  return shapeOf(piece, models).getAttribute("position").count;
 }
 
 function placedShape(piece: ShownPiece, models: FurnitureModels): BufferGeometry {
-  return shapeOf(piece, models).rotateY(piece.angle).translate(piece.at.x, 0, piece.at.z);
+  return shapeOf(piece, models).clone().rotateY(piece.angle).translate(piece.at.x, 0, piece.at.z);
 }
 
 function shapeOf(piece: ShownPiece, models: FurnitureModels): BufferGeometry {
-  return piece.type === "product" ? productBlock(piece) : modelOf(piece.type, models).clone();
+  return piece.type === "product" ? productShape(piece, models) : modelOf(piece.type, models);
 }
 
 function modelOf(type: FurnitureType, models: FurnitureModels): BufferGeometry {
