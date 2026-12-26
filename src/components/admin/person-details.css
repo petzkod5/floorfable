@@ -84,8 +84,13 @@
   background: var(--problem);
 }
 
+.person-actions > button[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
 @media (hover: hover) {
-  .person-actions > button:hover {
+  .person-actions > button:not([aria-disabled="true"]):hover {
     background: var(--ink);
     color: var(--ink-dark);
   }

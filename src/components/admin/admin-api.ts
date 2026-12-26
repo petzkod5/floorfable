@@ -11,6 +11,7 @@ import type { ListedPerson } from "../../lib/people.ts";
 import { RefusedError } from "../refused-error.ts";
 import { request } from "../request.ts";
 import { SignedOutError } from "../signed-out-error.ts";
+import { noteAccessLost } from "./access-lost.ts";
 import type { SettingChange } from "./saved-settings.ts";
 
 export type AuditQuestion = { group: AuditGroup | null; before: string | null };
@@ -94,6 +95,7 @@ async function ask(url: string, { signal, ...init }: RequestInit): Promise<unkno
     return await request(url, { ...init, signal: signal ? AbortSignal.any([signal, patience]) : patience });
   } catch (error) {
     if (error instanceof RefusedError && error.status === NOT_FOUND) {
+      noteAccessLost();
       throw new SignedOutError("You can't use Admin any more. You're signed out or no longer an admin.", {
         cause: error,
       });

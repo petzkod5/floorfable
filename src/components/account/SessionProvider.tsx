@@ -1,12 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
+import { announceSignedIn } from "./signed-in-user.ts";
 import { SessionContext } from "./use-session.ts";
 
-export function SessionProvider({ children }: { children: ReactNode }): ReactNode {
+type SessionProviderProps = { userId: string; children: ReactNode };
+
+export function SessionProvider({ userId, children }: SessionProviderProps): ReactNode {
   const [hasEnded, setHasEnded] = useState(false);
+  useEffect(() => announceSignedIn(userId), [userId]);
   const session = useMemo(
     () => ({
       wasSignedOut: hasEnded,

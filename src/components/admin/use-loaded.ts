@@ -1,39 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { explainProblem } from "./explain-problem.ts";
+import { useReturn } from "./use-return.ts";
 
-type Loaded<Data> = { data: Data; loadedAt: number };
-type Loading<Data> = { loaded: Loaded<Data> | null; loadProblem: string | null; reload: () => void };
+type Loaded<Data> = { data: Data; loadedAt: number; version: number };
+type State<Data> = { loaded: Loaded<Data> | null; loadProblem: string | null };
+type Loading<Data> = State<Data> & { isOutdated: boolean; reload: () => Promise<void> };
 
-export function useLoaded<Data>(load: () => Promise<Data>): Loading<Data> {
-  const [loaded, setLoaded] = useState<Loaded<Data> | null>(null);
-  const [loadProblem, setLoadProblem] = useState<string | null>(null);
+export function useLoaded<Data>(load: () => Promise<Data>, version = 0): Loading<Data> {
+  const [state, setState] = useState<State<Data>>({ loaded: null, loadProblem: null });
+  const { loaded } = state;
   const newest = useRef(0);
 
-  const reload = useCallback(() => {
+  const reload = useCallback(async () => {
     newest.current += 1;
     const turn = newest.current;
-    async function loadAgain(): Promise<void> {
-      try {
-        const data = await load();
-        if (turn === newest.current) {
-          setLoaded({ data, loadedAt: Date.now() });
-          setLoadProblem(null);
-        }
-      } catch (error) {
-        if (turn === newest.current) {
-          setLoadProblem(explainProblem(error));
-        }
-      }
+    const latest = await loadNow(load, version);
+    if (turn === newest.current) {
+      setState(latest);
     }
-    void loadAgain();
-  }, [load]);
+  }, [load, version]);
 
   useEffect(() => {
-    reload();
-    window.addEventListener("focus", reload);
-    return () => window.removeEventListener("focus", reload);
+    void reload();
   }, [reload]);
+  useReturn(reload);
 
-  return { loaded, loadProblem, reload };
+  return { ...state, isOutdated: loaded !== null && loaded.version !== version, reload };
+}
+
+async function loadNow<Data>(load: () => Promise<Data>, version: number): Promise<State<Data>> {
+  try {
+    const data = await load();
+    return { loaded: { data, loadedAt: Date.now(), version }, loadProblem: null };
+  } catch (error) {
+    return { loaded: null, loadProblem: explainProblem(error) };
+  }
 }

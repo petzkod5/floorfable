@@ -10,6 +10,7 @@ import { describeAccess, describeEmergency, describeSeen, describeWaysIn, ROLE_N
 import { PersonActions } from "./PersonActions.tsx";
 import { PersonHistory } from "./PersonHistory.tsx";
 import { useCloseOnEscape } from "./use-close-on-escape.ts";
+import type { PersonChange } from "./use-person-change.ts";
 
 import "./person-details.css";
 
@@ -18,15 +19,16 @@ type PersonDetailsProps = {
   person: ListedPerson;
   settings: SignInSetting | null;
   loadedAt: number;
+  isOutdated: boolean;
+  change: PersonChange;
   whenGone: RefObject<HTMLElement | null>;
   onClose: () => void;
-  onChanged: (done: string) => void;
 };
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 export function PersonDetails(props: PersonDetailsProps): ReactNode {
-  const { me, person, settings, loadedAt, whenGone, onClose, onChanged } = props;
+  const { me, person, settings, loadedAt, isOutdated, change, whenGone, onClose } = props;
   const { id, email, role, isBlocked, isException, fables, joinedAt, lastSeenAt, signsInWith, invitedBy } = person;
   const box = useRef<HTMLElement>(null);
   const titleId = useId();
@@ -59,7 +61,7 @@ export function PersonDetails(props: PersonDetailsProps): ReactNode {
           </div>
         ))}
       </dl>
-      <PersonActions me={me} person={person} onChanged={onChanged} />
+      <PersonActions me={me} person={person} isOutdated={isOutdated} change={change} />
       <PersonHistory key={[role, isBlocked, isException].join(" ")} id={id} />
     </aside>
   );

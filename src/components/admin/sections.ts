@@ -5,8 +5,9 @@ import type { User } from "../../lib/user.ts";
 import { AuditLog } from "./AuditLog.tsx";
 import { Invites } from "./Invites.tsx";
 import { People } from "./People.tsx";
+import type { PersonChange } from "./use-person-change.ts";
 
-export type PageProps = { me: User; settings: AccessSettings | null };
+export type PageProps = { me: User; settings: AccessSettings | null; change: PersonChange };
 export type Section = { key: string; label: string; Page: (props: PageProps) => ReactNode };
 
 export const SECTIONS: [Section, ...Section[]] = [

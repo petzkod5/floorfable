@@ -185,6 +185,24 @@
   cursor: progress;
 }
 
+.desk-closed {
+  display: grid;
+  place-content: center;
+  justify-items: start;
+  gap: 10px;
+  min-height: 100dvh;
+  padding: 24px;
+}
+
+.desk-closed h2:focus {
+  outline: none;
+}
+
+.desk-closed a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
 .desk-main {
   padding: 22px 26px;
   overflow: auto;
@@ -228,6 +246,22 @@
 .desk-filters button[aria-pressed="true"] {
   background: var(--fill-strong);
   color: var(--ink);
+}
+
+.desk-done:not(:empty) {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: linear-gradient(var(--fill), var(--fill)), var(--graphite);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.desk-done[data-problem]:not(:empty) {
+  background: linear-gradient(var(--problem), var(--problem)), var(--graphite);
 }
 
 .desk-table {
@@ -281,6 +315,7 @@
 
   .desk-main {
     padding: 18px 16px;
+    overflow: visible;
   }
 }
 

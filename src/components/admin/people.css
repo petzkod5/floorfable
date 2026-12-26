@@ -15,15 +15,6 @@
   font-size: 13px;
 }
 
-.desk-done:not(:empty) {
-  margin-bottom: 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--fill);
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
 .desk .desk-people td {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
