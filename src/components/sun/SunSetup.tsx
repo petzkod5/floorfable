@@ -1,52 +1,20 @@
-import { useState } from "react";
 import type { ReactNode } from "react";
 
 import type { SunSettings } from "../../lib/sun.ts";
-import { CitySelect } from "./CitySelect.tsx";
-import { findMyLocation } from "./my-location.ts";
+import { DateField } from "./DateField.tsx";
+import { PlaceField } from "./PlaceField.tsx";
 
 type SunSetupProps = { id: string; sun: SunSettings; onChange: (changes: Partial<SunSettings>) => void };
 
 const BEARINGS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 
 export function SunSetup({ id, sun, onChange }: SunSetupProps): ReactNode {
-  const [problem, setProblem] = useState<string | null>(null);
   const { place, date, facing } = sun;
-
-  function locateMe(): void {
-    setProblem(null);
-    findMyLocation(
-      (found) => onChange({ place: found }),
-      () => setProblem("Your browser didn't share a location. Pick the nearest city instead."),
-    );
-  }
-
   return (
     <div className="sun-setup">
-      <div className="sun-field">
-        <label htmlFor={`${id}-place`}>Nearest city</label>
-        <CitySelect id={`${id}-place`} place={place} onChange={(next) => onChange({ place: next })} />
-      </div>
-      <div className="sun-field">
-        <label htmlFor={`${id}-date`}>Date</label>
-        <input
-          id={`${id}-date`}
-          type="date"
-          value={date}
-          min="1950-01-01"
-          max="2050-12-31"
-          required
-          onChange={(event) => {
-            if (event.target.validity.valid) {
-              onChange({ date: event.target.value });
-            }
-          }}
-        />
-      </div>
-      <button type="button" onClick={locateMe}>
-        Use my location
-      </button>
-      {problem !== null && <p role="alert">{problem}</p>}
+      <PlaceField place={place} onChange={(next) => onChange({ place: next })}>
+        <DateField date={date} onChange={(next) => onChange({ date: next })} />
+      </PlaceField>
       <div className="sun-field wide">
         <label htmlFor={`${id}-facing`}>
           Top of the plan faces {BEARINGS[Math.round(facing / 45) % BEARINGS.length]} ({facing}°)

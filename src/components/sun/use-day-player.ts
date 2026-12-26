@@ -8,6 +8,7 @@ type Span = { from: number; to: number };
 
 const SUN_MINUTES_PER_SECOND = 40;
 const ALMOST_OVER_MINUTES = 5;
+const LONGEST_STEP_MS = 250;
 
 export function useDayPlayer(minutes: number, { from, to }: Span, onChange: ChangeSun): DayPlayer {
   const [playing, setPlaying] = useState(false);
@@ -28,7 +29,7 @@ export function useDayPlayer(minutes: number, { from, to }: Span, onChange: Chan
     let last = performance.now();
     let frame = 0;
     const tick = (now: number): void => {
-      advance(now - last);
+      advance(Math.min(now - last, LONGEST_STEP_MS));
       last = now;
       frame = requestAnimationFrame(tick);
     };

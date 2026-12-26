@@ -5,13 +5,13 @@ import { US_CITIES, WORLD_CITIES } from "../../lib/places.ts";
 import type { Place } from "../../lib/sun.ts";
 import { MY_LOCATION } from "./my-location.ts";
 
-type CitySelectProps = { id: string; place: Place; onChange: (place: Place) => void };
+type CitySelectProps = { id: string; place: Place | null; onChange: (place: Place) => void };
 
 export function CitySelect({ id, place, onChange }: CitySelectProps): ReactNode {
   return (
     <select
       id={id}
-      value={place.name}
+      value={place?.name ?? ""}
       onChange={(event) => {
         const next = [...US_CITIES, ...WORLD_CITIES].find(({ name }) => name === event.target.value);
         if (next) {
@@ -19,7 +19,12 @@ export function CitySelect({ id, place, onChange }: CitySelectProps): ReactNode 
         }
       }}
     >
-      {place.name === MY_LOCATION && <option>{MY_LOCATION}</option>}
+      {place === null && (
+        <option value="" disabled>
+          Choose a city
+        </option>
+      )}
+      {place?.name === MY_LOCATION && <option>{MY_LOCATION}</option>}
       <CityGroup label="United States" places={US_CITIES} />
       <CityGroup label="Rest of the world" places={WORLD_CITIES} />
     </select>

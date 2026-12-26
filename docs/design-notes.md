@@ -258,8 +258,13 @@ Every page comes with a list of what it may load and run (`src/server/content-po
 
 - **The sun's position** uses the low-precision formulas of the Astronomical Almanac, good to about 0.01 degrees until 2050.
 - **The horizon is at -0.833 degrees,** because of the sun's size and the way air bends light.
-- **A day's clock offset is worked out twice.** The first pass can land on the wrong side of a clock change; the second can't.
-- **The first city listed for a time zone** in `src/lib/places.ts` is the one guessed for a computer set to that zone.
+- **A day has two clock offsets when the clocks change,** the one of the day before and the one of the day after (`dayIn` in `src/lib/sun.ts`). The first counts until the change. The hour that a clock skips in spring shows the sun of the hour before it.
+- **The test for those days uses positions from NASA's JPL Horizons,** without the bending of light by the air, as our formulas leave it out too.
+- **The first city listed for a time zone** in `src/lib/places.ts` is the one guessed for a computer set to that zone. Only the end of the zone's name counts, because browsers still use old names such as `America/Buenos_Aires`.
+- **Without a city of that zone, the first one with the same clock is guessed.** Vienna is listed before Madrid for that: it's nearer to most places without a city of their own, such as Prague.
+- **Browsers don't say which side of the equator a time zone is on,** so `src/lib/southern-zones.ts` lists the southern ones, from the coordinates in the time zone database (`zone.tab`). A city on the other side would put the noon sun in the wrong half of the sky.
+- **React never sets the date field while a date is typed** (`src/components/sun/DateField.tsx`). A half-typed date counts as empty or as the year 2. Setting the field to that, even to what it already says, makes Firefox forget the parts typed so far.
+- **A step of the playing day counts for a quarter of a second at most,** so the day goes on where it was after sleep or in a tab that was hidden.
 - **Shared locations are rounded to a tenth of a degree.** That moves the sun by nothing you could see and doesn't pin down a home.
 - **Clock formatters are kept** (`src/lib/sun.ts`). Making one is slow, and playing the day needs several for every frame.
 - **The sun's settings know how often a Fable has set them** (`src/components/studio/sun-state.ts`). While the day plays, one more change may already be on its way when a Fable opens. It belongs to an earlier count, so it's refused and the saved time stays.

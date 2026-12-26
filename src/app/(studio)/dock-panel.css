@@ -209,6 +209,19 @@
   border-top: 1px solid var(--edge);
 }
 
+.settings-section .sun-setup {
+  padding-top: 8px;
+  border-top: 0;
+}
+
+.sun-setup button {
+  align-self: end;
+}
+
+.sun-setup [role="status"] {
+  align-self: center;
+}
+
 .sun-setup label {
   color: var(--ink-soft);
   font-size: 12px;
