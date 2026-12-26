@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { FLOOR_LIMIT, MAX_FLOORS } from "../../lib/fable.ts";
-import { hasRoomForFloor, storeysToRead } from "./home.ts";
+import { hasRoomForFloor, isDrawnIn, storeysToRead } from "./home.ts";
 import type { Building, FloorChoice, Home } from "./home.ts";
 import type { Progress } from "./use-latest-job.ts";
 
@@ -78,9 +78,10 @@ function describeStatus(choice: FloorChoice, home: Home, progress: Progress | nu
   if (choice.floor === null) {
     return "Not read";
   }
-  return home.floors.some(({ src }) => src === choice.floor?.src) ? "In the house" : "Ready";
+  return home.floors.some((floor) => isDrawnIn(floor, choice.picture)) ? "In the house" : "Ready";
 }
 
-function isOnShow({ floor }: FloorChoice, { floors, shown }: Home): boolean {
-  return floor !== null && shown !== null && floors[shown]?.src === floor.src;
+function isOnShow({ picture }: FloorChoice, { floors, shown }: Home): boolean {
+  const floor = shown === null ? undefined : floors[shown];
+  return floor !== undefined && isDrawnIn(floor, picture);
 }

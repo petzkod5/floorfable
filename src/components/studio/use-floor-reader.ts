@@ -4,7 +4,7 @@ import { itemAt } from "../../lib/item-at.ts";
 import { AppError } from "../app-error.ts";
 import { readFloor } from "./floor-reading.ts";
 import type { Reader } from "./floor-reading.ts";
-import { hasRoomForFloor, joinFloors, rememberFloor, shownFloor, storeysToRead, withFloor } from "./home.ts";
+import { hasRoomForFloor, joinFloors, rememberFloors, shownFloor, storeysToRead, withFloor } from "./home.ts";
 import type { Building, FloorChoice, Home, HomeFloor } from "./home.ts";
 import { useFloorAdder } from "./use-floor-adder.ts";
 import type { FloorAdderOptions } from "./use-floor-adder.ts";
@@ -20,13 +20,13 @@ type FloorReader = {
 export const PATIENCE = "A detailed plan can take a few minutes.";
 
 export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorReader {
-  const { home, building, editFromAbove, setBuilding, createUrl } = options.shownHome;
+  const { home, latest, building, editFromAbove, setBuilding, createUrl } = options.shownHome;
   const { report, run } = job;
   const { findReader, add } = useFloorAdder(options);
 
   async function read(choice: FloorChoice, reader: Reader): Promise<HomeFloor> {
     const floor = { ...(await readFloor(choice, reader)), src: createUrl(choice.picture) };
-    setBuilding((now) => now && rememberFloor(now, floor));
+    setBuilding((now) => now && rememberFloors(now, [floor]));
     return floor;
   }
 
@@ -44,6 +44,8 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
         next = await read(choice, reader);
       }
       const added = next;
+      const { floors } = latest();
+      setBuilding((now) => now && rememberFloors(now, floors));
       const join = (now: Home): Home => joinFloors(now, building, [added]);
       await add({ words: `added ${name}`, source: building, join }, signal);
     });

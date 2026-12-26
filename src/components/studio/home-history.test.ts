@@ -5,8 +5,8 @@ import type { FurnitureEdit } from "../../lib/plan/furniture/arrange.ts";
 import { addCoat } from "../../lib/plan/paint/coats.ts";
 import { editHome, openHome, picturesIn, redoStep, undoStep } from "./home-history.ts";
 import type { HomeEdit } from "./home-history.ts";
-import { createSampleHome, withFloor, withFurniture } from "./home.ts";
-import type { Home, HomeFloor } from "./home.ts";
+import { createSampleHome, joinFloors, storeysToRead, withFloor, withFurniture } from "./home.ts";
+import type { Building, Home, HomeFloor } from "./home.ts";
 
 const at = { x: 1, z: 2, part: "wall" } as const;
 
@@ -56,5 +56,35 @@ describe("undoing a new reading", () => {
     expect(redoStep(undone).home).toStrictEqual(read.home);
     expect(picturesIn(read)).toContain("blob:first");
     expect(picturesIn(undone)).toContain("blob:second");
+  });
+});
+
+describe("building the whole home after reading a floor again", () => {
+  it("keeps what is in the house, also once the new reading was undone", () => {
+    const sample = createSampleHome();
+    const olderUpper = { ...itemAt(sample.floors, 2), src: "blob:older" };
+    const choices = [olderUpper, ...sample.floors].map((floor) => {
+      const picture = new Blob();
+      return { ...floor, picture, floor: { ...floor, uploadedPicture: picture } };
+    });
+    const building: Building = { id: "uploaded", title: "Two versions", note: null, roof: null, floors: choices };
+    const upper = itemAt(choices, 3).floor;
+    const reread: HomeFloor = { ...upper, src: "blob:second", plan: { ...upper.plan } };
+
+    const first = editHome(openHome(joinFloors(sample, building, [upper])), paint(upper.storey));
+    const again = editHome(first, readAgain(reread));
+    const moved = editHome(again, rearrangeUpstairs({ kind: "remove", id: "plant-6" }));
+    const changed = editHome(moved, paint(upper.storey));
+
+    expect(changed.home.floors[0]).toMatchObject({ src: "blob:second", arrangement: { version: 1 } });
+
+    for (const { home } of [changed, undoStep(again)]) {
+      const read = storeysToRead(building, home).flatMap(({ floor }) => [floor].filter((one) => one !== null));
+      const whole = joinFloors(home, building, read);
+
+      expect(whole.floors).toHaveLength(3);
+      expect(whole.floors[2]).toBe(home.floors[0]);
+      expect(whole.paint).toStrictEqual(home.paint);
+    }
   });
 });
