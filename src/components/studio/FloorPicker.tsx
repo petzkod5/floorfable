@@ -1,7 +1,8 @@
+import { useId } from "react";
 import type { ReactNode } from "react";
 
 import { FLOOR_LIMIT, MAX_FLOORS } from "../../lib/fable.ts";
-import { hasRoomForFloor, isDrawnIn, storeysToRead } from "./home.ts";
+import { floorsToAdd, hasRoomForFloor, isDrawnIn, storeysToRead } from "./home.ts";
 import type { Building, FloorChoice, Home } from "./home.ts";
 import type { Progress } from "./use-latest-job.ts";
 
@@ -19,6 +20,8 @@ export function FloorPicker({ building, home, progress, onPick, onReadAll }: Flo
   const storeys = storeysToRead(building, home);
   const unread = storeys.filter(({ floor }) => floor === null).length;
   const isJoined = home.id === building.id && home.floors.length === storeys.length;
+  const warning = useId();
+  const isLastChance = storeys.length > 1 && isAnyLeftOut(floorsToAdd(building, home), progress);
   return (
     <>
       {storeys.length > 1 && storeys.length <= MAX_FLOORS && !isJoined && (
@@ -32,27 +35,38 @@ export function FloorPicker({ building, home, progress, onPick, onReadAll }: Flo
         </button>
       )}
       <p className="floors-help">{describeChoice(storeys.length, unread)}</p>
-      <ul className="floors">
-        {building.floors.map((choice) => (
-          <li key={choice.src}>
-            <button
-              type="button"
-              aria-pressed={isOnShow(choice, home)}
-              disabled={progress !== null || !hasRoomForFloor(home, building, choice.storey)}
-              onClick={() => onPick(choice)}
-            >
-              <img src={choice.src} alt="" />
-              <strong>{choice.name}</strong>
-              <span>
-                {hasRoomForFloor(home, building, choice.storey) ? describeStatus(choice, home, progress) : "No room"}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {isLastChance && (
+        <p id={warning} className="floors-warning">
+          Add every floor you want before you leave this page or open something else: you can&apos;t add more later.
+        </p>
+      )}
+      <div role="group" aria-label="Floors" aria-describedby={isLastChance ? warning : undefined}>
+        <ul className="floors">
+          {building.floors.map((choice) => (
+            <li key={choice.src}>
+              <button
+                type="button"
+                aria-pressed={isOnShow(choice, home)}
+                disabled={progress !== null || !hasRoomForFloor(home, building, choice.storey)}
+                onClick={() => onPick(choice)}
+              >
+                <img src={choice.src} alt="" />
+                <strong>{choice.name}</strong>
+                <span>
+                  {hasRoomForFloor(home, building, choice.storey) ? describeStatus(choice, home, progress) : "No room"}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
       {building.note !== null && <p className="floors-help">{building.note}</p>}
     </>
   );
+}
+
+function isAnyLeftOut(missing: FloorChoice[], progress: Progress | null): boolean {
+  return missing.some(({ picture }) => progress?.pictures.includes(picture) !== true);
 }
 
 function describeChoice(storeys: number, unread: number): string {

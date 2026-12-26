@@ -220,7 +220,7 @@ You paint the floor you're on, so in a house with several floors, switch to a fl
 
 ## Homes with several floors
 
-**Build the whole home** reads every floor and joins them into one house. You can also pick floors one at a time; each one you read is added. If a document shows two versions of the same floor, the house uses the one you picked last. The other one stays in the list as you left it, with its furniture but without its paint.
+**Build the whole home** reads every floor and joins them into one house. You can also pick floors one at a time; each one you read is added. Add every floor you want before you leave the page, open another Fable or upload another plan: after that, this home can't get more floors. If a document shows two versions of the same floor, the house uses the one you picked last. The other one stays in the list as you left it, with its furniture but without its paint.
 
 A floor that is already in the house stays as it is, with its furniture and paint. That is also true for a floor you read again: **Build the whole home** only adds the missing floors, and picking the floor in the list shows it.
 
