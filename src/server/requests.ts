@@ -5,7 +5,6 @@ import { OWNER_HEADER } from "../lib/fable.ts";
 import { hasText } from "../lib/has-text.ts";
 import { currentSession } from "./auth.ts";
 import { readCapped } from "./capped-body.ts";
-import type { Asker } from "./claude.ts";
 import { noteSeen } from "./last-seen.ts";
 import type { SignedInUser } from "./people.ts";
 
@@ -32,13 +31,6 @@ export async function requireUser(request: Request): Promise<SignedInUser | Resp
 
 export async function requireUserOnThisSite(request: Request): Promise<SignedInUser | Response> {
   return isFromAnotherSite(request) ? fail(403, "Use Floorfable from its own page.") : requireUser(request);
-}
-
-export function askerOf(request: Request): Asker {
-  return {
-    signal: request.signal,
-    mayStillAsk: async () => !((await requireUser(request)) instanceof Response),
-  };
 }
 
 export async function readJson<Output>(

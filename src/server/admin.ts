@@ -11,6 +11,9 @@ type Method = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
 type AdminHandler = (request: Request, admin: Admin) => Promise<Response>;
 type Handler = (request: Request) => Promise<Response>;
 
+const NOTHING_HERE =
+  "There's nothing here. If this page has been open for a while, it may be from an older version of Floorfable. Reload it to go on.";
+
 export async function findAdmin(headers: Headers): Promise<User | null> {
   const signedIn = await findAdminSession(headers);
   return signedIn?.user ?? null;
@@ -57,5 +60,5 @@ async function answerWhileAdmin(answer: Promise<Response>): Promise<Response> {
 }
 
 function nothingHere(): Response {
-  return fail(404, "There's nothing here.");
+  return fail(404, NOTHING_HERE);
 }

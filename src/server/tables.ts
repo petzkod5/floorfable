@@ -124,6 +124,7 @@ export type PicturesTable = {
   type: "image/png" | "image/jpeg" | null;
   width: number | null;
   height: number | null;
+  thumbnail: Buffer | null;
   made_from: string | null;
   created_at: Generated<Date>;
   unused_since: Date | null;

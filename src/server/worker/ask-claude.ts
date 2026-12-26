@@ -4,7 +4,6 @@ import type { Cost } from "../claude-cost.ts";
 import { ClaudeError } from "../claude-error.ts";
 import { readAnswer, sendToClaude } from "../claude.ts";
 import type { ClaudeQuestion } from "../claude.ts";
-import { READING_PROBLEMS } from "../reading-problems.ts";
 import type { Content } from "./judge.ts";
 import { reportProblem } from "./report-problem.ts";
 
@@ -36,9 +35,8 @@ function nameProblem(error: unknown): ReadingProblem {
     reportProblem("A question to Claude failed", error);
     return "interrupted";
   }
-  const { name, advice } = READING_PROBLEMS[error.problem];
-  if (advice !== undefined) {
+  if (error.advice !== null) {
     reportProblem("Claude can't read plans", error);
   }
-  return name;
+  return error.problem;
 }

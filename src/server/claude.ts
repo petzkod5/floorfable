@@ -3,15 +3,11 @@ import type { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaContentBlockParam, BetaMessage } from "@anthropic-ai/sdk/resources/beta/messages";
 
 import { hasText } from "../lib/has-text.ts";
-import { costOf } from "./claude-cost.ts";
-import type { Cost } from "./claude-cost.ts";
 import { ClaudeError, toClaudeError } from "./claude-error.ts";
 import type { PictureForClaude } from "./image.ts";
-import { MayNotAskError } from "./may-not-ask-error.ts";
 
 export type Effort = "low" | "medium" | "high";
 export type Settings = { model: string; effort: Effort };
-export type Asker = { signal: AbortSignal; mayStillAsk: () => Promise<boolean> };
 
 type Format<Answer> = Pick<ReturnType<typeof betaZodOutputFormat>, "type" | "schema"> & {
   parse: (text: string) => Answer;
@@ -27,20 +23,9 @@ export type ClaudeQuestion<Answer> = {
 const MAX_REPLY_TOKENS = 32_000;
 const WITHOUT_REPEATS_OR_LOG = { maxRetries: 0, logLevel: "off" } as const;
 
-export async function askClaude<Answer>(
-  question: ClaudeQuestion<Answer>,
-  asker: Asker | null,
-): Promise<Cost & { answer: Answer }> {
-  if (asker && !(await asker.mayStillAsk())) {
-    throw new MayNotAskError();
-  }
-  const message = await sendToClaude(question, asker?.signal);
-  return { answer: readAnswer(question, message), ...costOf(message, question.settings.model) };
-}
-
 export async function sendToClaude<Answer>(
   { settings, system, format, content }: ClaudeQuestion<Answer>,
-  signal: AbortSignal | undefined,
+  signal: AbortSignal,
 ): Promise<BetaMessage> {
   const { model, effort } = settings;
   const hasFallback = !model.includes("haiku");
@@ -68,7 +53,7 @@ export function readAnswer<Answer>({ format }: ClaudeQuestion<Answer>, message: 
   try {
     return format.parse(text);
   } catch {
-    throw new ClaudeError("incomplete");
+    throw new ClaudeError({ problem: "bad-answer", advice: null });
   }
 }
 
@@ -82,14 +67,14 @@ export function toImageBlock({ data, type }: PictureForClaude): BetaContentBlock
 
 function readText({ stop_reason: whyItStopped, content }: BetaMessage): string {
   if (whyItStopped === "refusal") {
-    throw new ClaudeError("declined");
+    throw new ClaudeError({ problem: "declined", advice: null });
   }
   if (whyItStopped === "max_tokens") {
-    throw new ClaudeError("too-detailed");
+    throw new ClaudeError({ problem: "too-detailed", advice: null });
   }
   const text = content.findLast((block) => block.type === "text")?.text;
   if (whyItStopped !== "end_turn" || !hasText(text)) {
-    throw new ClaudeError("incomplete");
+    throw new ClaudeError({ problem: "bad-answer", advice: null });
   }
   return text;
 }

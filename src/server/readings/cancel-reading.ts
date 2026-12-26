@@ -11,14 +11,17 @@ import type { TaskLog } from "./task-log.ts";
 type Address = { userId: string; id: string };
 
 export async function cancelReading(user: SignedInUser, id: string): Promise<"cancelled" | "signed-out" | typeof BUSY> {
-  const reading = { userId: user.id, id };
   const refusal = await changeOwnReadings(user, async (log) => {
-    if (await endReading(reading)) {
-      await dropTasks(reading, log);
-    }
+    await endEarly({ userId: user.id, id }, log);
     return null;
   });
   return refusal ?? "cancelled";
+}
+
+export async function endEarly(reading: Address, log: TaskLog): Promise<void> {
+  if (await endReading(reading)) {
+    await dropTasks(reading, log);
+  }
 }
 
 async function endReading({ userId, id }: Address): Promise<boolean> {

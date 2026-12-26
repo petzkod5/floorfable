@@ -1,10 +1,4 @@
-import path from "node:path";
-
 import { hasText } from "../lib/has-text.ts";
-
-export function readingsFolder(): string {
-  return process.env["FLOORFABLE_CACHE_DIR"] ?? path.join(process.cwd(), ".cache", "readings");
-}
 
 export function isProduction(): boolean {
   return process.env.NODE_ENV === "production";

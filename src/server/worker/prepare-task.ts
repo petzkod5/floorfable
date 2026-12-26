@@ -1,5 +1,5 @@
 import type { ReadingProblem } from "../../lib/readings.ts";
-import { prepareImage, UnreadableImageError } from "../image.ts";
+import { drawThumbnail, prepareImage, UnreadableImageError } from "../image.ts";
 import { TooManyPixelsError } from "../open-picture.ts";
 import { addPrepared, deletePicture, findPrepared, findUpload, PictureGoneError } from "../pictures.ts";
 import type { PreparedPicture } from "../pictures.ts";
@@ -56,8 +56,9 @@ async function prepareUpload(task: TakenTask, cancelled: AbortSignal): Promise<K
     { maxTiles: undefined, signal: cancelled },
   );
   const { data, type, width, height } = image;
+  const thumbnail = await drawThumbnail(image);
   const row = await changeReadingsOf(task.userId, async () =>
-    addPrepared(task.userId, upload.id, { type, width, height, size: data.byteLength }),
+    addPrepared(task.userId, upload.id, { type, width, height, thumbnail, size: data.byteLength }),
   );
   if (row === "no-account") {
     return null;

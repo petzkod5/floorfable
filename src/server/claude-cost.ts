@@ -1,7 +1,5 @@
 import type { BetaMessage } from "@anthropic-ai/sdk/resources/beta/messages";
 
-import type { Settings } from "./claude.ts";
-
 type Price = { input: number; output: number; cacheRead: number };
 
 export type Cost = { model: string; dollars: number; inputTokens: number; cachedTokens: number; outputTokens: number };
@@ -31,8 +29,4 @@ export function costOf({ model, usage }: BetaMessage, requestedModel: string): C
     cachedTokens: cached,
     outputTokens: usage.output_tokens,
   };
-}
-
-export function describeCost({ model }: Settings, cost: Cost): string {
-  return `${model}: $${cost.dollars.toFixed(4)} (${cost.inputTokens} tokens in, ${cost.cachedTokens} of them discounted, ${cost.outputTokens} out)`;
 }

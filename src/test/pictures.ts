@@ -1,11 +1,9 @@
 import type { Selectable } from "kysely";
 
-import { POST as search } from "../app/api/find-floors/route.ts";
+import { GET as thumbnailOf } from "../app/api/fables/[id]/thumbnail/route.ts";
 import { GET as open } from "../app/api/pictures/[id]/route.ts";
 import { POST as take } from "../app/api/pictures/route.ts";
-import { POST as read } from "../app/api/read-plan/route.ts";
-import { readPlanReplySchema, uploadReplySchema } from "../lib/api-replies.ts";
-import type { ReadPlanReply } from "../lib/api-replies.ts";
+import { uploadReplySchema } from "../lib/api-replies.ts";
 import { currentDatabase } from "../server/current-database.ts";
 import type { PicturesTable } from "../server/tables.ts";
 import { withId } from "./fables.ts";
@@ -13,7 +11,6 @@ import { idOf } from "./people.ts";
 
 type Headers = Record<string, string>;
 type PictureRow = Pick<Selectable<PicturesTable>, "kind" | "key" | "is_stored" | "unused_since">;
-type Question = { again?: boolean; fable?: string | null; signal?: AbortSignal };
 
 const ADDRESS = "http://localhost/api/pictures";
 
@@ -27,28 +24,12 @@ export async function upload(headers: Headers, picture: Uint8Array<ArrayBuffer>)
   return uploadReplySchema.parse(await response.json()).id;
 }
 
-export async function readUpload(
-  headers: Headers,
-  picture: string,
-  { signal, ...question }: Question = {},
-): Promise<Response> {
-  const body = JSON.stringify({ picture, fable: null, again: false, ...question });
-  const init = { method: "POST", body, headers, signal: signal ?? null };
-  return read(new Request("http://localhost/api/read-plan", init));
-}
-
-export async function readPlanIn(headers: Headers, picture: string, question?: Question): Promise<ReadPlanReply> {
-  const response = await readUpload(headers, picture, question);
-  return readPlanReplySchema.parse(await response.json());
-}
-
-export async function searchUploads(headers: Headers, pages: string[]): Promise<Response> {
-  const body = JSON.stringify({ pages });
-  return search(new Request("http://localhost/api/find-floors", { method: "POST", body, headers }));
-}
-
 export async function openPicture(headers: Headers, id: string): Promise<Response> {
   return open(new Request(`${ADDRESS}/${id}`, { headers }), withId(id));
+}
+
+export async function openThumbnail(headers: Headers, fable: string): Promise<Response> {
+  return thumbnailOf(new Request("http://localhost/api/fables", { headers }), withId(fable));
 }
 
 export async function picturesOf(email: string): Promise<PictureRow[]> {
