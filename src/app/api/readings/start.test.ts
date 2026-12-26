@@ -67,7 +67,7 @@ describe("starting a reading", () => {
     await expect(start(me, reading)).resolves.toMatchObject({ status: 410 });
   });
 
-  it("refuses a fourth unfinished home, also of several at once, but not one that comes again", async () => {
+  it("refuses a fourth unfinished home or search, also of several at once, but not one that comes again", async () => {
     const pictures = await uploadDrawings(me, 340);
     const readings = Array.from({ length: 5 }, () => homeOf(pictures));
     const statuses = await statusesOf(readings.map(async (reading) => start(me, reading)));
@@ -79,7 +79,12 @@ describe("starting a reading", () => {
     await expect(start(me, itemAt(started, 0))).resolves.toMatchObject({ status: 200 });
     await expect(start(stranger, homeOf(await uploadDrawings(stranger, 400)))).resolves.toMatchObject({ status: 200 });
 
-    await startSearch(me, await uploadDrawings(me, 500));
+    const pages = await uploadDrawings(me, 345);
+    const searches = Array.from({ length: 5 }, () => ({ kind: "search", id: crypto.randomUUID(), pages }));
+    const searched = await statusesOf(searches.map(async (reading) => start(me, reading)));
+
+    expect(searched.toSorted((first, second) => first - second)).toStrictEqual([200, 200, 200, 409, 409]);
+
     await work();
 
     await expect(start(me, homeOf(pictures))).resolves.toMatchObject({ status: 200 });

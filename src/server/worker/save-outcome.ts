@@ -45,10 +45,10 @@ export async function saveOutcome(question: TakenQuestion, call: Call, heard: He
 
 async function completeCall({ id }: Call, cost: Cost | null): Promise<void> {
   if (cost) {
-    const { inputTokens, cachedTokens, outputTokens, dollars } = cost;
+    const { model, inputTokens, cachedTokens, outputTokens, dollars } = cost;
     await currentDatabase()
       .updateTable("claude_calls")
-      .set({ input_tokens: inputTokens, cached_tokens: cachedTokens, output_tokens: outputTokens, dollars })
+      .set({ model, input_tokens: inputTokens, cached_tokens: cachedTokens, output_tokens: outputTokens, dollars })
       .where("id", "=", id)
       .execute();
   }

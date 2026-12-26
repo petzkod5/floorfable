@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { itemAt } from "../../../lib/item-at.ts";
 import { currentDatabase } from "../../../server/current-database.ts";
 import type { FakeError } from "../../../test/fake-claude.ts";
 import { noPlan, oneRoom } from "../../../test/one-room.ts";
@@ -18,6 +19,7 @@ import { work } from "../../../test/worker.ts";
 
 const { claude, me } = tempReaders();
 
+const WHO_ANSWERS = "claude-opus-5-6";
 const SECRET = "Sauna in the cellar";
 
 const refusals: [string, number, FakeError][] = [
@@ -42,9 +44,13 @@ const answers: [string, typeof claude.reply][] = [
   ["unusable-plan", { text: JSON.stringify(noPlan) }],
 ];
 
-async function pricesOf(): Promise<(number | null)[]> {
-  const calls = await currentDatabase().selectFrom("claude_calls").select("dollars").orderBy("asked_at").execute();
-  return calls.map(({ dollars }) => dollars);
+async function pricesOf(): Promise<string[]> {
+  const calls = await currentDatabase()
+    .selectFrom("claude_calls")
+    .select(["model", "dollars"])
+    .orderBy("asked_at")
+    .execute();
+  return calls.map(({ model, dollars }) => `${model} ${dollars}`);
 }
 
 describe("what Claude says", () => {
@@ -53,13 +59,13 @@ describe("what Claude says", () => {
 
     expect(refused).toStrictEqual(refusals.map(([name]) => name));
     expect(claude.requests).toHaveLength(refusals.length);
-    await expect(pricesOf()).resolves.toStrictEqual(refusals.map(() => null));
+    await expect(pricesOf()).resolves.toStrictEqual(refusals.map(() => "claude-sonnet-5-6 null"));
 
     await forgetReadings();
     const useless = await Array.fromAsync(answers, async ([, reply]) => readOne(reply));
 
     expect(useless).toStrictEqual(answers.map(([name]) => name));
-    await expect(pricesOf()).resolves.toStrictEqual(answers.map(() => 0.00044));
+    await expect(pricesOf()).resolves.toStrictEqual(answers.map(() => `${WHO_ANSWERS} 0.00044`));
   });
 
   it("still tells why no home can be built from it", async () => {
@@ -80,6 +86,9 @@ describe("what Claude says", () => {
     claude.reply = { text: `{"problem": "${SECRET}", ${SECRET}` };
     const search = await startSearch(me, await uploadDrawings(me, 320));
     await work();
+    claude.reply = { damaged: SECRET };
+    await startSearch(me, await uploadDrawings(me, 325));
+    await work();
     const cancelled = await startHome(me, await uploadDrawings(me, 330), { title: "Villa Rosa" });
     await cancel(me, cancelled);
     const lines = [...info.mock.calls, ...error.mock.calls].flat().join("\n");
@@ -89,11 +98,27 @@ describe("what Claude says", () => {
     );
     expect(lines).toContain(`Task ${search}/0 failed: bad-answer`);
     expect(lines).toContain(`Task ${cancelled}/0 cancelled`);
+    expect(lines).toContain("SyntaxError");
     expect(lines).not.toMatch(/Sauna|Villa|Floor 0|example\.com/u);
   });
 });
 
 describe("the pages of a search", () => {
+  it("are asked about in the order they were sent in", async () => {
+    await startSearch(me, await uploadDrawings(me, 330, 310, 340, 320));
+    await work();
+    const { content } = itemAt(itemAt(claude.requests, 0).messages, 0);
+    const words = content.filter(({ type }) => type === "text").map(({ text }) => text);
+
+    expect(words).toStrictEqual([
+      "Page 1, 344 by 214 pixels:",
+      "Page 2, 324 by 214 pixels:",
+      "Page 3, 354 by 214 pixels:",
+      "Page 4, 334 by 214 pixels:",
+      "Find the complete floors.",
+    ]);
+  });
+
   it("are gone once it ends, also when it fails or is cancelled, but not those that another one needs", async () => {
     claude.reply = { stop: "refusal" };
     const pages = await uploadDrawings(me, 310, 320);
@@ -114,7 +139,7 @@ describe("the pages of a search", () => {
 
 async function readOne(reply: typeof claude.reply): Promise<string | undefined> {
   claude.reply = reply;
-  const id = await startHome(me, await uploadDrawings(me, 310), { again: true });
+  const id = await startHome(me, await uploadDrawings(me, 310));
   await work();
   const [state] = await tasksOf(me, id);
   return state;

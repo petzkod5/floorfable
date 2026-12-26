@@ -26,7 +26,7 @@ const sentRequestSchema = z.object({
 
 type SentRequest = z.infer<typeof sentRequestSchema>;
 export type FakeError = { type: string; message: string; details?: { error_code: string } };
-type FakeReply = { status?: number; error?: FakeError; text?: string; stop?: string };
+type FakeReply = { status?: number; error?: FakeError; text?: string; stop?: string; damaged?: string };
 type FakeClaude = { requests: SentRequest[]; reply: FakeReply; whileAsked: (() => Promise<void> | void) | null };
 
 export function fakeClaude(): FakeClaude {
@@ -95,7 +95,10 @@ async function answer(claude: FakeClaude, request: IncomingMessage, response: Se
   }
 }
 
-function toEventStream({ text: reply = "", stop = "end_turn" }: FakeReply): string {
+function toEventStream({ text: reply = "", stop = "end_turn", damaged }: FakeReply): string {
+  if (damaged !== undefined) {
+    return `event: content_block_delta\ndata: ${damaged}\n\n`;
+  }
   const usage = { input_tokens: 10, output_tokens: 20 };
   const message = {
     id: "msg_1",

@@ -4,7 +4,7 @@ import type { Settings } from "./claude.ts";
 
 type Price = { input: number; output: number; cacheRead: number };
 
-export type Cost = { dollars: number; inputTokens: number; cachedTokens: number; outputTokens: number };
+export type Cost = { model: string; dollars: number; inputTokens: number; cachedTokens: number; outputTokens: number };
 
 const TOKENS_PER_PRICE = 1_000_000;
 const CACHE_WRITE_SURCHARGE = 1.25;
@@ -25,6 +25,7 @@ export function costOf({ model, usage }: BetaMessage, requestedModel: string): C
     cached * price.cacheRead +
     usage.output_tokens * price.output;
   return {
+    model,
     dollars: priceOfTokens / TOKENS_PER_PRICE,
     inputTokens: usage.input_tokens + written + cached,
     cachedTokens: cached,
