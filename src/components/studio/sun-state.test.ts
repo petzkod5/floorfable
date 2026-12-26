@@ -7,7 +7,7 @@ import type { SunSettings } from "../../lib/sun.ts";
 import { changeSun, restoreSun } from "./sun-state.ts";
 
 const sun = defaultSun(itemAt(WORLD_CITIES, 0));
-const noon = { isOn: true, sun: { ...sun, minutes: 720 }, timesRestored: 0 };
+const noon = { isOn: true, sun: { ...sun, minutes: 720 }, asksForCity: false, timesRestored: 0 };
 const beforeMidnight = { on: true, settings: { ...sun, minutes: 1435 } };
 const moveToEvening = (settings: SunSettings) => ({ ...settings, minutes: 1260 });
 

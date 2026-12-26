@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 
 import { GraphicsSettings } from "../../quality/GraphicsSettings.tsx";
 import { SettingsSection } from "../../settings/SettingsSection.tsx";
+import { PlaceField } from "../../sun/PlaceField.tsx";
 import { Switch } from "../../Switch.tsx";
+import type { SunControl } from "../use-sun.ts";
 import type { ViewSettings } from "../view-settings.ts";
 
 export function SettingsPanel({ settings }: { settings: ViewSettings }): ReactNode {
@@ -19,9 +21,12 @@ export function SettingsPanel({ settings }: { settings: ViewSettings }): ReactNo
         >
           Real sunlight
         </button>
-        <p className="setting-note">
-          {daylight.isOn ? "Set the time and the place with the sun in the dock." : "Even light, whatever the time."}
-        </p>
+        <p className="setting-note">{explainLight(daylight)}</p>
+        {daylight.isOn && daylight.asksForCity && (
+          <div className="sun-controls sun-setup">
+            <PlaceField place={daylight.sun?.place ?? null} onChange={(place) => daylight.choosePlace(place)} />
+          </div>
+        )}
       </SettingsSection>
       <SettingsSection title="Units">
         <div className="setting">
@@ -40,4 +45,11 @@ export function SettingsPanel({ settings }: { settings: ViewSettings }): ReactNo
       <GraphicsSettings />
     </>
   );
+}
+
+function explainLight({ isOn, shown }: SunControl): string {
+  if (shown) {
+    return "Set the time and the place with the sun in the dock.";
+  }
+  return isOn ? "Where is your home? The sun needs a city nearby." : "Even light, whatever the time.";
 }

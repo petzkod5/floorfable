@@ -4,7 +4,7 @@ export type SunSettings = { place: Place; date: string; minutes: number; facing:
 export type SunTimes = { sunrise: number | null; sunset: number | null };
 export type Direction = [x: number, y: number, z: number];
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
 const MINUTES_PER_DAY = 1440;
 const DEGREE = Math.PI / 180;
@@ -50,11 +50,20 @@ function sunCoordinates(days: number): { rightAscension: number; declination: nu
   };
 }
 
-export function startOfDay(date: string, zone: string): number {
-  const noon = Date.parse(`${date}T12:00:00Z`);
-  const firstGuess = clockAt(noon, zone) - noon;
-  const offset = clockAt(noon - firstGuess, zone) - (noon - firstGuess);
-  return noon - offset - DAY_MS / 2;
+export function dayIn(zone: string, date: string): (minutes: number) => number {
+  const midnight = Date.parse(`${date}T00:00:00Z`);
+  const before = clockOffset(midnight - DAY_MS, zone);
+  const after = clockOffset(midnight + 2 * DAY_MS, zone);
+  return (minutes) => {
+    const shown = midnight + minutes * MINUTE_MS;
+    const isChanged = before !== after && clockOffset(shown - before, zone) !== before;
+    return shown - (isChanged ? after : before);
+  };
+}
+
+function clockOffset(time: number, zone: string): number {
+  const wholeMinute = Math.floor(time / MINUTE_MS) * MINUTE_MS;
+  return clockAt(wholeMinute, zone) - wholeMinute;
 }
 
 const clocks = new Map<string, Intl.DateTimeFormat>();
@@ -77,7 +86,7 @@ function clockFor(zone: string): Intl.DateTimeFormat {
   return clock;
 }
 
-function clockAt(time: number, zone: string): number {
+export function clockAt(time: number, zone: string): number {
   const parts = clockFor(zone).formatToParts(time);
   const read = (type: Intl.DateTimeFormatPartTypes): number => Number(parts.find((part) => part.type === type)?.value);
   return Date.UTC(read("year"), read("month") - 1, read("day"), read("hour"), read("minute"));
@@ -89,12 +98,12 @@ export function localTime(time: number, zone: string): { date: string; minutes: 
 }
 
 export function sunTimes(date: string, place: Place): SunTimes {
-  const start = startOfDay(date, place.zone);
+  const timeAt = dayIn(place.zone, date);
   let sunrise: number | null = null;
   let sunset: number | null = null;
-  let wasUp = sunPosition(start, place).altitude > HORIZON;
+  let wasUp = sunPosition(timeAt(0), place).altitude > HORIZON;
   for (let minute = 1; minute < MINUTES_PER_DAY; minute++) {
-    const isUp = sunPosition(start + minute * MINUTE_MS, place).altitude > HORIZON;
+    const isUp = sunPosition(timeAt(minute), place).altitude > HORIZON;
     if (isUp && !wasUp) {
       sunrise ??= minute;
     }
@@ -118,5 +127,5 @@ export function defaultSun(place: Place, now = Date.now()): SunSettings {
 }
 
 export function sunAt({ place, date, minutes }: SunSettings): SunPosition {
-  return sunPosition(startOfDay(date, place.zone) + minutes * MINUTE_MS, place);
+  return sunPosition(dayIn(place.zone, date)(minutes), place);
 }

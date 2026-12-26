@@ -1,4 +1,5 @@
-import { itemAt } from "./item-at.ts";
+import { SOUTHERN_ZONES } from "./southern-zones.ts";
+import { clockAt, DAY_MS } from "./sun.ts";
 import type { Place } from "./sun.ts";
 
 export const US_CITIES: Place[] = [
@@ -87,6 +88,7 @@ export const WORLD_CITIES: Place[] = [
   { name: "Edinburgh, United Kingdom", latitude: 55.95, longitude: -3.19, zone: "Europe/London" },
   { name: "Dublin, Ireland", latitude: 53.35, longitude: -6.26, zone: "Europe/Dublin" },
   { name: "Lisbon, Portugal", latitude: 38.72, longitude: -9.14, zone: "Europe/Lisbon" },
+  { name: "Vienna, Austria", latitude: 48.21, longitude: 16.37, zone: "Europe/Vienna" },
   { name: "Madrid, Spain", latitude: 40.42, longitude: -3.7, zone: "Europe/Madrid" },
   { name: "Paris, France", latitude: 48.86, longitude: 2.35, zone: "Europe/Paris" },
   { name: "Amsterdam, Netherlands", latitude: 52.37, longitude: 4.9, zone: "Europe/Amsterdam" },
@@ -94,7 +96,6 @@ export const WORLD_CITIES: Place[] = [
   { name: "Zurich, Switzerland", latitude: 47.38, longitude: 8.54, zone: "Europe/Zurich" },
   { name: "Berlin, Germany", latitude: 52.52, longitude: 13.4, zone: "Europe/Berlin" },
   { name: "Rome, Italy", latitude: 41.9, longitude: 12.5, zone: "Europe/Rome" },
-  { name: "Vienna, Austria", latitude: 48.21, longitude: 16.37, zone: "Europe/Vienna" },
   { name: "Copenhagen, Denmark", latitude: 55.68, longitude: 12.57, zone: "Europe/Copenhagen" },
   { name: "Oslo, Norway", latitude: 59.91, longitude: 10.75, zone: "Europe/Oslo" },
   { name: "Stockholm, Sweden", latitude: 59.33, longitude: 18.07, zone: "Europe/Stockholm" },
@@ -124,7 +125,28 @@ export const WORLD_CITIES: Place[] = [
   { name: "Auckland, New Zealand", latitude: -36.85, longitude: 174.76, zone: "Pacific/Auckland" },
 ];
 
-export function guessPlace(zone: string): Place {
+const DAYS_COMPARED = 365;
+
+export function guessPlace(zone: string, now = Date.now()): Place | null {
   const all = [...US_CITIES, ...WORLD_CITIES];
-  return all.find((place) => place.zone === zone) ?? itemAt(all, 0);
+  const namesake = all.find((place) => cityOf(place.zone) === cityOf(zone));
+  return namesake ?? all.find((place) => isInSamePart(place, zone) && hasSameClock(place.zone, zone, now)) ?? null;
+}
+
+function cityOf(zone: string): string {
+  return zone.slice(zone.lastIndexOf("/") + 1);
+}
+
+function isInSamePart(place: Place, zone: string): boolean {
+  const isSouthern = place.latitude < 0;
+  return continentOf(place.zone) === continentOf(zone) && isSouthern === SOUTHERN_ZONES.has(zone);
+}
+
+function continentOf(zone: string): string {
+  return zone.slice(0, zone.indexOf("/"));
+}
+
+function hasSameClock(first: string, second: string, now: number): boolean {
+  const days = Array.from({ length: DAYS_COMPARED }, (_, day) => now + day * DAY_MS);
+  return days.every((time) => clockAt(time, first) === clockAt(time, second));
 }

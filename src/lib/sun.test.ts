@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { US_CITIES, WORLD_CITIES } from "./places.ts";
-import { localTime, startOfDay, sunDirection, sunTimes } from "./sun.ts";
+import { dayIn, localTime, sunAt, sunDirection, sunTimes } from "./sun.ts";
 import type { Direction, Place, SunTimes } from "./sun.ts";
 
 const cities = [...US_CITIES, ...WORLD_CITIES];
@@ -52,13 +52,27 @@ describe("sun position", () => {
 
 describe("clocks", () => {
   it("follows summer time", () => {
-    expect(new Date(startOfDay("2026-01-15", "America/New_York")).toISOString()).toBe("2026-01-15T05:00:00.000Z");
-    expect(new Date(startOfDay("2026-07-15", "America/New_York")).toISOString()).toBe("2026-07-15T04:00:00.000Z");
-    expect(new Date(startOfDay("2026-07-15", "Pacific/Auckland")).toISOString()).toBe("2026-07-14T12:00:00.000Z");
+    expect(new Date(dayIn("America/New_York", "2026-01-15")(0)).toISOString()).toBe("2026-01-15T05:00:00.000Z");
+    expect(new Date(dayIn("America/New_York", "2026-07-15")(0)).toISOString()).toBe("2026-07-15T04:00:00.000Z");
+    expect(new Date(dayIn("Pacific/Auckland", "2026-07-15")(0)).toISOString()).toBe("2026-07-14T12:00:00.000Z");
     expect(localTime(Date.parse("2026-07-15T03:30:00Z"), "America/New_York")).toStrictEqual({
       date: "2026-07-14",
       minutes: clock(23, 30),
     });
+  });
+});
+
+describe("a day when the clocks change", () => {
+  it.each([
+    ["New York", "2026-03-08", clock(1, 0), { altitude: -52.23, azimuth: 21.96 }],
+    ["New York", "2026-03-08", clock(8, 0), { altitude: 6.87, azimuth: 102.37 }],
+    ["Phoenix", "2026-03-08", clock(1, 0), { altitude: -60.98, azimuth: 10.81 }],
+    ["Phoenix", "2026-03-08", clock(8, 0), { altitude: 14.03, azimuth: 105.48 }],
+  ])("has the sun where NASA's Horizons puts it: %s, %s, minute %i", (name, date, minutes, expected) => {
+    const { altitude, azimuth } = sunAt({ place: city(name), date, minutes, facing: 0 });
+
+    expect(Math.abs(altitude - expected.altitude)).toBeLessThan(0.05);
+    expect(Math.abs(azimuth - expected.azimuth)).toBeLessThan(0.05);
   });
 });
 

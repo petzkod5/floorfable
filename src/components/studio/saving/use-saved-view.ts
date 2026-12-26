@@ -8,8 +8,9 @@ import type { View, Work } from "./work.ts";
 type ViewOnShow = { homeId: string; units: Units; daylight: SunControl };
 
 export function useSavedView(autosave: Autosave<Work>, { homeId, units, daylight }: ViewOnShow): void {
-  const { isOn, sun } = daylight;
-  const view = useMemo<View>(() => ({ units, sun: { on: isOn, settings: sun } }), [units, isOn, sun]);
+  const { shown, sun } = daylight;
+  const isShown = shown !== null;
+  const view = useMemo<View>(() => ({ units, sun: { on: isShown, settings: sun } }), [units, isShown, sun]);
 
   useEffect(() => {
     const { home } = autosave.work;
