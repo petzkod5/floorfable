@@ -30,7 +30,7 @@ import { isSkyDepth } from "../sky/sky-depth.ts";
 import { aheadOf, lastOf, load, placeAt, thisPixel } from "./lens.ts";
 import type { Lens, Pixel, Place } from "./lens.ts";
 
-export type HalfLens = Lens & {
+type HalfLens = Lens & {
   halfAhead: TextureNode;
   facing: TextureNode;
   falloff: number;

@@ -4,9 +4,8 @@ import type { ReactNode } from "react";
 import { describeEntry } from "../../lib/audit.ts";
 import type { AuditGroup } from "../../lib/audit.ts";
 import { useFocusHeir } from "../use-focus-heir.ts";
+import { Moment } from "./Moment.tsx";
 import { useAuditEntries } from "./use-audit-entries.ts";
-
-const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 export function AuditEntries({ group }: { group: AuditGroup | null }): ReactNode {
   const { entries, hasOlder, isLoading, problem, loadMore } = useAuditEntries(group);
@@ -27,7 +26,7 @@ export function AuditEntries({ group }: { group: AuditGroup | null }): ReactNode
                 <td>{entry.admin}</td>
                 <td>{describeEntry(entry)}</td>
                 <td>
-                  <time dateTime={new Date(entry.at).toISOString()}>{timeFormat.format(entry.at)}</time>
+                  <Moment at={entry.at} />
                 </td>
               </tr>
             ))}

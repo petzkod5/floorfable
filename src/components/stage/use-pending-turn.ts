@@ -15,7 +15,7 @@ const FIRST_FRAME = 1 / 60;
 const LONGEST_FRAME = 0.1;
 const MILLISECONDS_BETWEEN_JUMPS = 100;
 
-export function usePendingTurn(turns: ViewTurns | undefined): PendingTurn {
+export function usePendingTurn(turns: ViewTurns): PendingTurn {
   const pending = useRef(NO_TURN);
   const isTurning = useRef(false);
   const lastJump = useRef(-Infinity);
@@ -49,7 +49,7 @@ export function usePendingTurn(turns: ViewTurns | undefined): PendingTurn {
 
   useEffect(
     () =>
-      turns?.subscribe((by) => {
+      turns.subscribe((by) => {
         const now = performance.now();
         if (prefersStillness() && now - lastJump.current < MILLISECONDS_BETWEEN_JUMPS) {
           return;

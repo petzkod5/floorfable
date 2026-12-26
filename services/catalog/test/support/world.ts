@@ -24,7 +24,7 @@ import { createTestWorker } from "./test-worker.ts";
 
 const OPEN_SHOP = makeSource({ imageRightsConfirmed: true });
 
-export type Standing = { state: string; reasons: string[] };
+type Standing = { state: string; reasons: string[] };
 
 export class World {
   readonly pool: Pool;

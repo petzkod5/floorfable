@@ -8,7 +8,7 @@ import { SKY_AROUND, SKY_PARTS, SKY_UPWARD } from "./chart.ts";
 import type { Triple } from "./chart.ts";
 import type { Sun } from "./light-solver.ts";
 
-export type Daylight = { name: string; ambient: Ambient; sun: Sun; lamps: Triple };
+type Daylight = { name: string; ambient: Ambient; sun: Sun; lamps: Triple };
 
 const NO_SUN: Sun = { toward: [0, 1, 0], color: [0, 0, 0] };
 

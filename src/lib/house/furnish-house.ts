@@ -7,7 +7,7 @@ import type { Level } from "./level.ts";
 import { movePieces } from "./move-plan.ts";
 import { clearOfStairs } from "./stairs.ts";
 
-export type Unfurnished = Pick<House, "levels" | "stairs">;
+type Unfurnished = Pick<House, "levels" | "stairs">;
 
 const onShow = new WeakMap<Level, ShownPiece[]>();
 const fromRules = new WeakMap<Plan, Piece[]>();

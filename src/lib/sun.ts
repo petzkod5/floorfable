@@ -20,7 +20,7 @@ export function cosDegrees(degrees: number): number {
   return Math.cos(degrees * DEGREE);
 }
 
-export function sunPosition(time: number, { latitude, longitude }: Pick<Place, "latitude" | "longitude">): SunPosition {
+function sunPosition(time: number, { latitude, longitude }: Pick<Place, "latitude" | "longitude">): SunPosition {
   const days = time / DAY_MS + 2_440_587.5 - 2_451_545;
   const { rightAscension, declination } = sunCoordinates(days);
   const hourAngle = 280.46062 + 360.98564737 * days + longitude - rightAscension;

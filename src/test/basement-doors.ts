@@ -11,7 +11,7 @@ import type { Point } from "../lib/plan/path.ts";
 import { pointOnWall } from "../lib/plan/walls.ts";
 import { box, sketchFrom } from "../lib/sample-sketch.ts";
 
-export type WayOut = { from: Point; way: Spot };
+type WayOut = { from: Point; way: Spot };
 
 const WIDTH = 9;
 const IN_FRONT = 0.6;

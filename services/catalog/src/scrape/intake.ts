@@ -6,7 +6,7 @@ import { normalizeProduct } from "../products/normalize.ts";
 import type { Source } from "../sources.ts";
 import type { ProductRecord, RawProduct } from "../types.ts";
 
-export type IntakeOptions = {
+type IntakeOptions = {
   store: IngestStore;
   lease: Lease;
   source: Source;

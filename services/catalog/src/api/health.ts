@@ -4,7 +4,7 @@ import type { CatalogReader } from "../read/types.ts";
 import { ApiError } from "./api-error.ts";
 import { respond } from "./respond.ts";
 
-export type HealthOptions = { store: CatalogReader; staleAfterMs: number; now: () => number; log: Logger };
+type HealthOptions = { store: CatalogReader; staleAfterMs: number; now: () => number; log: Logger };
 
 export async function checkHealth(path: string, options: HealthOptions): Promise<Response> {
   switch (path) {

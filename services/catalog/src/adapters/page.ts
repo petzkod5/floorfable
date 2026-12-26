@@ -10,7 +10,7 @@ import type { Reading } from "./page-dimensions.ts";
 import { hasType, imagesIn, nodesOf, textIn } from "./page-nodes.ts";
 import { offersOf } from "./page-offers.ts";
 
-export type PageData = {
+type PageData = {
   title: string | null;
   brand: string | null;
   description: string | null;

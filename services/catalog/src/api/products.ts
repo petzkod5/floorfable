@@ -3,7 +3,7 @@ import type { CatalogReader, ProductQuery } from "../read/types.ts";
 import { ApiError } from "./api-error.ts";
 import { presentFound, presentProduct } from "./present.ts";
 
-export type Shelf = { store: CatalogReader; imageBaseUrl: string };
+type Shelf = { store: CatalogReader; imageBaseUrl: string };
 
 export async function listProducts(query: ProductQuery, { store, imageBaseUrl }: Shelf): Promise<ProductList> {
   const { items, total } = await store.query(query);

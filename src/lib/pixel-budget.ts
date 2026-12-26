@@ -1,7 +1,7 @@
 import { itemAt } from "./item-at.ts";
 import { clamp } from "./plan/geometry.ts";
 
-export type View = { width: number; height: number };
+type View = { width: number; height: number };
 type MovingPicture = { pixels: number; softest: number; loadPerPixel: number };
 
 const PLAIN_LOAD = 0.5;
@@ -14,7 +14,6 @@ export const MOVING_PICTURES: MovingPicture[] = [
   { pixels: 650_000, softest: 0.4, loadPerPixel: PLAIN_LOAD },
   { pixels: 400_000, softest: 0.4, loadPerPixel: PLAIN_LOAD },
 ];
-export const LAST_STEP = MOVING_PICTURES.length - 1;
 
 export function ratioWhileMoving({ width, height }: View, sharpest: number, step = 0): number {
   const { pixels, softest } = itemAt(MOVING_PICTURES, step);

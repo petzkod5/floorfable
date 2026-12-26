@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 export type Notice = { text: string; count: number };
-export type Notices = { notice: Notice | null; say: (text: string) => void };
+type Notices = { notice: Notice | null; say: (text: string) => void };
 
 const SHOWN_FOR = 5000;
 

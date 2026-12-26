@@ -10,7 +10,7 @@ import type { Undo } from "./undo.ts";
 type Solid = { box: Box; reach: number; run: number };
 type Touch = { at: Spot; solids: Solid[] };
 type FindTouch = (at: Spot) => Touch;
-export type Edge = { spots: Spot[]; entersOutdoors: number[] };
+type Edge = { spots: Spot[]; entersOutdoors: number[] };
 
 const OUTDOORS_RUN = 0;
 const OUTDOORS: Solid = {

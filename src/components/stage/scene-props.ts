@@ -31,8 +31,8 @@ export type SceneProps = {
   coats: Coat[];
   editing: Editing | null;
   mark: Mark | null;
-  poses: PoseStore | undefined;
-  turns: ViewTurns | undefined;
+  poses: PoseStore;
+  turns: ViewTurns;
   onReachFloor: (level: Level) => void;
   onLeaveWalk: () => void;
 };

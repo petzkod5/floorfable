@@ -3,7 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { hasText } from "../has-text.ts";
 import { ApiError } from "./api-error.ts";
 
-export type Access = { token: string | null; loopbackOnly: boolean };
+type Access = { token: string | null; loopbackOnly: boolean };
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 

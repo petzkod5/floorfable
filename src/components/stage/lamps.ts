@@ -4,7 +4,7 @@ import { uniform } from "three/tsl";
 
 import { FINISH_NAMES } from "../../lib/finishes.ts";
 
-export type Lamp = { at: Vector3; radius: number; strength: number };
+type Lamp = { at: Vector3; radius: number; strength: number };
 
 export const LAMPSHADE = FINISH_NAMES.indexOf("lampshade");
 export const SHADE_COLOR = new Color(3, 2.1, 1.1);

@@ -3,10 +3,9 @@ import type { ReactNode } from "react";
 
 import { describeEntry } from "../../lib/audit.ts";
 import { loadHistory } from "./admin-api.ts";
+import { Moment } from "./Moment.tsx";
 import { TryAgain } from "./TryAgain.tsx";
 import { useLoaded } from "./use-loaded.ts";
-
-const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 export function PersonHistory({ id }: { id: string }): ReactNode {
   const load = useCallback(async () => loadHistory(id), [id]);
@@ -20,7 +19,7 @@ export function PersonHistory({ id }: { id: string }): ReactNode {
         {loaded?.data.map((entry) => (
           <li key={entry.id}>
             {entry.admin} {describeEntry(entry)}
-            <time dateTime={new Date(entry.at).toISOString()}>{timeFormat.format(entry.at)}</time>
+            <Moment at={entry.at} />
           </li>
         ))}
       </ul>

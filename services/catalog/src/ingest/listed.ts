@@ -3,7 +3,7 @@ import { itemAt } from "../item-at.ts";
 import { whileLeased } from "./leases.ts";
 import type { ArchiveOutcome, Lease, Suspicion } from "./types.ts";
 
-export const SHRINK_CONFIRMATIONS = 3;
+const SHRINK_CONFIRMATIONS = 3;
 
 export async function markListed(pool: Pool, lease: Lease, externalIds: readonly string[]): Promise<void> {
   if (externalIds.length > 0) {

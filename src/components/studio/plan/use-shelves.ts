@@ -10,7 +10,7 @@ import type { Home } from "../home.ts";
 import { usePose } from "../walk/use-pose.ts";
 
 export type Sorting = "room" | "type";
-export type Shelves = {
+type Shelves = {
   sorting: Sorting;
   shelves: Shelf[];
   shown: Shelf;

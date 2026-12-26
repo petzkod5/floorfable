@@ -22,7 +22,7 @@ type ArrangingOptions = {
   say: (text: string) => void;
 };
 export type Adding = Pick<Arranging, "onPickUp" | "onAddNearby"> & Omit<Swapping, "onSwap">;
-export type ArrangingControl = { arranging: Arranging | null; adding: Adding };
+type ArrangingControl = { arranging: Arranging | null; adding: Adding };
 
 export function useArranging({ homes, panel, settings, isPhotoOpen, say }: ArrangingOptions): ArrangingControl {
   const { home, mode, latest } = homes;

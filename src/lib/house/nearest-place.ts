@@ -9,7 +9,7 @@ import { BODY_RADIUS, forward } from "../plan/walk.ts";
 import type { Level } from "./level.ts";
 import { roomAt } from "./room-at.ts";
 
-export type Person = Spot & { heading: number; room: number | null };
+type Person = Spot & { heading: number; room: number | null };
 type Search = { level: Level; floor: FloorToArrange; piece: ArrangedPiece; person: Person; angle: number | null };
 
 const FINEST_STEP = 0.1;

@@ -5,7 +5,7 @@ import { hasText } from "./has-text.ts";
 import { findSetting, readNumber, requireSetting } from "./settings.ts";
 import type { Env } from "./settings.ts";
 
-export type ApiConfig = {
+type ApiConfig = {
   databaseUrl: string;
   host: string;
   port: number;

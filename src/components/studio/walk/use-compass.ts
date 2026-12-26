@@ -8,7 +8,7 @@ import type { Units } from "../../../lib/plan/units.ts";
 import type { PoseStore } from "../../stage/pose-store.ts";
 import { aimMarks, aimNames } from "./aim-compass.ts";
 
-export type OtherRoom = { index: number; room: Room };
+type OtherRoom = { index: number; room: Room };
 type CompassOptions = { poses: PoseStore; bearings: number[]; rooms: OtherRoom[]; facing: number; units: Units };
 type Compass = { strip: RefObject<HTMLDivElement | null>; list: RefObject<HTMLDivElement | null> };
 

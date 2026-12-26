@@ -5,7 +5,7 @@ import { JSON_TYPE } from "./respond.ts";
 
 type Make = () => Promise<unknown>;
 
-export type AnswersOptions = { cache: ResponseCache; ttlMs: number; now: () => number };
+type AnswersOptions = { cache: ResponseCache; ttlMs: number; now: () => number };
 
 const ETAG_CHARS = 27;
 

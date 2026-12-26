@@ -6,7 +6,7 @@ import type { Triple } from "./chart.ts";
 import { cornersOf, facingOf, patchOver } from "./patches.ts";
 import type { Patch } from "./patches.ts";
 
-export type PieceInShape = { angle: number; corners: number };
+type PieceInShape = { angle: number; corners: number };
 
 const BETWEEN_POINTS = 0.6;
 const BETWEEN_LAYERS = 0.1;

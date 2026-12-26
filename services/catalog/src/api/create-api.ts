@@ -24,7 +24,7 @@ export type ApiOptions = {
   now?: () => number;
 };
 
-export type Api = (request: Request) => Promise<Response>;
+type Api = (request: Request) => Promise<Response>;
 
 type Reader = { answers: Answers; options: ApiOptions };
 

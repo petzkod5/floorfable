@@ -1,4 +1,4 @@
-export type Chance = () => number;
+type Chance = () => number;
 
 const STEP = 48_271;
 const LIMIT = 2_147_483_647;

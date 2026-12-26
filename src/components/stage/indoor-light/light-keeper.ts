@@ -13,7 +13,7 @@ import { showLampSheet, ShownLight } from "./shown-light.ts";
 import { colorsOf, glowsOf, pointToAtlas, surveyHome } from "./survey-home.ts";
 import type { Survey } from "./survey-home.ts";
 
-export type Shown = Pick<SceneProps, "house" | "furniture" | "coats">;
+type Shown = Pick<SceneProps, "house" | "furniture" | "coats">;
 type Measured = { survey: Survey; workers: LightWorkers; colors: Float32Array<ArrayBuffer> };
 
 const LONGEST_FRAME = 1 / 30;

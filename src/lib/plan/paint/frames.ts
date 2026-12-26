@@ -4,8 +4,8 @@ import { pointOnWall, WALL_HEIGHT } from "../walls.ts";
 import type { WallPiece } from "../walls.ts";
 import type { PaintTarget } from "./coats.ts";
 
-export type Frame = PaintTarget & { opening: Opening };
-export type FrameSides = Record<"start" | "end" | "top" | "bottom", PaintTarget | null>;
+type Frame = PaintTarget & { opening: Opening };
+type FrameSides = Record<"start" | "end" | "top" | "bottom", PaintTarget | null>;
 
 const NAMES: Record<OpeningKind, string> = { door: "Door frame", window: "Window frame", passage: "Passage frame" };
 

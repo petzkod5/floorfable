@@ -22,7 +22,7 @@ export type FurnitureEdit =
   | { kind: "put-back" };
 type Change = Exclude<FurnitureEdit, { kind: "add" | "put-back" }>;
 export type Refusal = { because: BadFooting | "too-many" } | { because: "piece"; piece: ArrangedPiece };
-export type Arranged = { refusal: null; arrangement: Arrangement | null } | { refusal: Refusal };
+type Arranged = { refusal: null; arrangement: Arrangement | null } | { refusal: Refusal };
 export type FloorToArrange = { footing: Footing; shift: Spot; saved: Arrangement | null; onShow: Arrangement };
 type Other = { piece: ArrangedPiece; box: Box; isRug: boolean };
 

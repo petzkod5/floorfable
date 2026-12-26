@@ -1,7 +1,7 @@
 import { Matrix4, Vector4, WebGPUCoordinateSystem } from "three";
 import type { Camera, PerspectiveCamera, Plane } from "three";
 
-export type Reflector = { plane: Plane; margin: number };
+type Reflector = { plane: Plane; margin: number };
 
 const CUT_BEHIND = 0.005;
 const FLIP_UP = new Matrix4().makeScale(1, -1, 1);

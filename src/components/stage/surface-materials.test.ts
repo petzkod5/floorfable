@@ -44,7 +44,7 @@ describe("makeSurfaceMaterials", () => {
     expect(surfaces.floor("bedroom").map).toBe(before);
     expect(surfaces.floor("bedroom").color.equals(oakPlain)).toBe(true);
     expect(onArrival).not.toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledTimes(4);
 
     warn.mockRestore();
   });

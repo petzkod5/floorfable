@@ -2,8 +2,8 @@ import type { Editor } from "../stage/edit/editing.ts";
 import type { ViewMode } from "../stage/view-mode.ts";
 import type { Deed } from "../used-hints.ts";
 
-export type Hint = { text: string; until: Deed[]; whileFocused: { on: string; text: string }[] };
-export type Situation = {
+type Hint = { text: string; until: Deed[]; whileFocused: { on: string; text: string }[] };
+type Situation = {
   mode: ViewMode;
   editor: Editor | null;
   isOutside: boolean;

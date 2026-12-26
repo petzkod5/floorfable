@@ -3,7 +3,7 @@ import { message } from "./message.ts";
 import { assertPublicUrl } from "./net.ts";
 import type { Ask, Requester } from "./requester.ts";
 
-export type Checked = Ask & { check?: (url: URL) => Promise<void> };
+type Checked = Ask & { check?: (url: URL) => Promise<void> };
 
 export type Landed = { status: number; bytes: Buffer; url: string };
 

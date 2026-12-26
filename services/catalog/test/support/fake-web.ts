@@ -4,7 +4,7 @@ import { itemAt } from "../../src/item-at.ts";
 type Reply = (() => Response) | Error;
 type Call = { url: string; at: number; headers: Headers };
 
-export type Replies = Readonly<Record<string, Reply | readonly Reply[]>>;
+type Replies = Readonly<Record<string, Reply | readonly Reply[]>>;
 
 export type FakeWeb = FetcherOptions & { calls: Call[]; waits: number[]; fetch: FetchLike };
 

@@ -5,7 +5,7 @@ import type { Bounds, Spot } from "../geometry.ts";
 import type { Standing } from "./catalog.ts";
 import { edgeAround } from "./edge-around.ts";
 
-export type Patch = { corners: Spot[]; bounds: Bounds };
+type Patch = { corners: Spot[]; bounds: Bounds };
 export type Ground = { floors: Patch[]; fringes: Patch[]; holes: Patch[]; voids: Patch[] };
 export type Footing = Ground & { walls: Box[]; stairs: Box[]; stairOpenings: Box[] };
 export type BadFooting = "wall" | "stairs" | "stair-opening" | "no-floor";

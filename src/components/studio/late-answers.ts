@@ -1,7 +1,7 @@
 import { isDrawnIn, withContent, withoutStorey } from "./home.ts";
 import type { Home, HomeFloor } from "./home.ts";
 
-export type NewReading = Pick<HomeFloor, "src" | "width" | "height" | "raw" | "plan">;
+type NewReading = Pick<HomeFloor, "src" | "width" | "height" | "raw" | "plan">;
 
 export function replaceUnlessChanged<Value>(now: Value, before: Value, after: Value): Value {
   return now === before ? after : now;

@@ -6,8 +6,8 @@ import type { SeenPose } from "../../stage/pose-store.ts";
 import { asideOfBearing, asideOfSpot, isInFront, placeNames, placeOnStrip } from "./bearings.ts";
 import type { NamePlace } from "./bearings.ts";
 
-export type Mark = { bearing: number; element: HTMLElement };
-export type RoomName = { room: number; middle: Spot; element: HTMLElement };
+type Mark = { bearing: number; element: HTMLElement };
+type RoomName = { room: number; middle: Spot; element: HTMLElement };
 
 export function aimMarks(marks: Mark[], pose: SeenPose, { facing, width }: { facing: number; width: number }): void {
   for (const { bearing, element } of marks) {

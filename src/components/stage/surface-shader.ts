@@ -23,7 +23,7 @@ type Variety = NonNullable<Surface["variety"]>;
 type Spot = Node<"vec2">;
 type Spots = { first: Spot; second: Spot; share: Node<"float"> };
 type Slopes = { across: Spot; down: Spot };
-export type SamplePicture = (picture: TextureNode) => Node<"vec4">;
+type SamplePicture = (picture: TextureNode) => Node<"vec4">;
 
 const PATCH_SIZE = 2.3;
 const PATCH_STEPS = 8;

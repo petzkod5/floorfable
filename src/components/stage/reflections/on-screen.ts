@@ -1,7 +1,7 @@
 import { Box2, Vector2, Vector4 } from "three";
 import type { Matrix4, Vector3 } from "three";
 
-export type OnScreen = { share: number; bounds: Box2 };
+type OnScreen = { share: number; bounds: Box2 };
 type Edge = (corner: Vector4) => number;
 
 const NEAREST = 0.05;

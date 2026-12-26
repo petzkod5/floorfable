@@ -2,7 +2,7 @@ import { decodeHTML } from "entities";
 
 import { itemAt } from "./item-at.ts";
 
-export type SitemapFile = { urls: string[]; isIndex: boolean; isSitemap: boolean };
+type SitemapFile = { urls: string[]; isIndex: boolean; isSitemap: boolean };
 
 const LOCATION = /<loc>\s*(?:<!\[CDATA\[)?\s*(?<address>[^<\]]+?)\s*(?:\]\]>)?\s*<\/loc>/giu;
 

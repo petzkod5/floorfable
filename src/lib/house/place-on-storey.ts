@@ -7,8 +7,8 @@ import { heightAt, stayOrStepAside } from "./stay-or-step-aside.ts";
 import { groundsOf, levelOf } from "./walk-house.ts";
 
 type Facing = { heading: number };
-export type PlaceInHouse = Point & Facing & { floor: number };
-export type PlaceOnStorey = Point & Facing & { storey: number };
+type PlaceInHouse = Point & Facing & { floor: number };
+type PlaceOnStorey = Point & Facing & { storey: number };
 
 export function placeOnStorey({ x, y, z, heading, floor }: PlaceInHouse, { levels }: House): PlaceOnStorey {
   const { shift, base, storey } = itemAt(levels, floor);

@@ -3,7 +3,7 @@ import type { BufferGeometry } from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
 export type Triple = [number, number, number];
-export type Turns = { tilt?: number; roll?: number; turn?: number };
+type Turns = { tilt?: number; roll?: number; turn?: number };
 type Softness = Turns & { round?: number; puff?: number };
 type Disc = { radius: number; from: number; to: number; edge: number; puff?: number };
 

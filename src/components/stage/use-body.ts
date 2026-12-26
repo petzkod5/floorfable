@@ -34,7 +34,7 @@ type BodyOptions = {
   look: RefObject<Look>;
   lift: LiftRef;
   entry: EntryRef;
-  poses: PoseStore | undefined;
+  poses: PoseStore;
   canvas: HTMLCanvasElement;
   mayChangeFloor: boolean;
   onReachFloor: (level: Level) => void;

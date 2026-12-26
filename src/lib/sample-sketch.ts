@@ -3,7 +3,7 @@ import type { OpeningKind, Pixel, RawPlan, RoomKind } from "./plan/schema.ts";
 export type Feet = [x: number, y: number];
 type RawWall = RawPlan["walls"][number];
 type RawStair = RawPlan["stairs"][number];
-export type Sketch = {
+type Sketch = {
   outerWall: (from: Feet, to: Feet) => RawWall;
   innerWall: (from: Feet, to: Feet) => RawWall;
   opening: (kind: OpeningKind, from: Feet, to: Feet) => RawPlan["openings"][number];

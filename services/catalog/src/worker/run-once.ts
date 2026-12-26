@@ -26,7 +26,7 @@ export async function runOnce({ worker, sources, mirrorImages, log, signal }: On
       break;
     }
   }
-  return allWell;
+  return allWell && !signal.aborted;
 }
 
 async function* readEach(worker: Worker, sources: readonly Source[], signal: AbortSignal): AsyncGenerator<Reading> {
