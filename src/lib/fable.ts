@@ -80,7 +80,7 @@ export const changedFableSchema = z.object({
   changes: fableChangesSchema,
 });
 
-const floorLabelSchema = z.object({
+export const floorLabelSchema = z.object({
   name: z
     .string()
     .max(MAX_FLOOR_NAME)
