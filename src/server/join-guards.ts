@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { MAX_NAME, MAX_PICTURE_ADDRESS } from "./auth-bodies.ts";
 import { authRefusal } from "./auth-refusal.ts";
-import { db } from "./db.ts";
+import { db, takeTurnAfterChanges } from "./db.ts";
 import { findOpenedInvite } from "./invite-link.ts";
 import { saveInvite } from "./invites.ts";
 import { admit, answerVisitor, confirmAccount, offerToUnconfirmed, openForSuperAdmin } from "./joining.ts";
@@ -19,9 +19,9 @@ type Reset = { body: unknown; context: Pick<AuthContext, "internalAdapter"> };
 const emailSchema = z.object({ email: z.string() });
 const tokenSchema = z.object({ token: z.string() });
 
-export async function refuseStrangers(headers: Headers | undefined): Promise<void> {
-  const { answer } = await answerVisitor(new Headers(headers));
-  refuseUnless(answer);
+export async function admitToSignUp(headers: Headers | undefined): Promise<void> {
+  await refuseStrangers(headers);
+  await takeTurnAfterChanges(async () => refuseStrangers(headers));
 }
 
 export const admitNewUser: BeforeCreatingUser = async (user, call) => {
@@ -58,6 +58,11 @@ export async function confirmThroughPassword({ body, context: { internalAdapter 
   if (link && link.expiresAt > new Date()) {
     refuseUnless(await confirmAccount(link.value, "nothing"));
   }
+}
+
+async function refuseStrangers(headers: Headers | undefined): Promise<void> {
+  const { answer } = await answerVisitor(new Headers(headers));
+  refuseUnless(answer);
 }
 
 function shortProfile({ name, image }: NewUser): Pick<NewUser, "name" | "image"> {

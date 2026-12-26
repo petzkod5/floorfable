@@ -20,7 +20,12 @@ export const tables = {
   session: { modelName: "sessions", expiresIn: SESSION_SECONDS, disableSessionRefresh: true },
   verification: { modelName: "verifications" },
   account: { modelName: "accounts", encryptOAuthTokens: true },
-  rateLimit: { enabled: true, storage: "database", modelName: "rate_limits" },
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    modelName: "rate_limits",
+    customRules: { "/reset-password/*": false },
+  },
   databaseHooks: {
     user: { create: { before: admitNewUser } },
     session: { create: { before: admitToSignIn } },

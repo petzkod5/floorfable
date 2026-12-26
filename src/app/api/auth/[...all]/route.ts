@@ -1,6 +1,7 @@
 import { setTimeout as pause } from "node:timers/promises";
 
 import { explainAuthFailure } from "../../../../lib/auth-messages.ts";
+import { isInUse } from "../../../../server/auth-guards.ts";
 import { auth } from "../../../../server/auth.ts";
 import { readCapped } from "../../../../server/capped-body.ts";
 import { fail } from "../../../../server/requests.ts";
@@ -9,7 +10,6 @@ export const runtime = "nodejs";
 
 const TELLS_NOTHING = new Set(["/api/auth/request-password-reset", "/api/auth/sign-up/email"]);
 const SAME_FOR_EVERYONE_MS = 500;
-const MAX_PATH = 100;
 const MAX_BYTES = 8 * 1024;
 
 export async function GET(request: Request): Promise<Response> {
@@ -29,7 +29,7 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 async function answer(request: Request): Promise<Response> {
-  if (new URL(request.url).pathname.length > MAX_PATH) {
+  if (!isInUse(new URL(request.url).pathname)) {
     return new Response(null, { status: 404 });
   }
   const { handler } = await auth();

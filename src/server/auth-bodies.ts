@@ -5,6 +5,8 @@ import { MAX_RETURN_ADDRESS } from "../lib/redirect.ts";
 import { SIGN_IN_SERVICES } from "../lib/sign-in-button.ts";
 import { authRefusal } from "./auth-refusal.ts";
 
+type Call = { path: string; body?: unknown; query?: unknown };
+
 const UNEXPECTED = "UNEXPECTED_REQUEST";
 const MAX_EMAIL = 254;
 const MAX_TOKEN = 100;
@@ -12,13 +14,16 @@ export const MAX_NAME = MAX_EMAIL;
 export const MAX_PICTURE_ADDRESS = 2000;
 
 const email = z.email("INVALID_EMAIL").max(MAX_EMAIL, "INVALID_EMAIL");
-const name = z.string(UNEXPECTED).max(MAX_NAME, UNEXPECTED);
+const text = z.string(UNEXPECTED).refine((value) => value.isWellFormed(), UNEXPECTED);
+const name = text.max(MAX_NAME, UNEXPECTED);
 const password = z.string("INVALID_PASSWORD").max(MAX_PASSWORD, "PASSWORD_TOO_LONG");
 const newPassword = password.min(MIN_PASSWORD, "PASSWORD_TOO_SHORT");
 const provider = z.enum(SIGN_IN_SERVICES, UNEXPECTED);
-const returnAddress = z.string(UNEXPECTED).max(MAX_RETURN_ADDRESS, UNEXPECTED).optional();
+const returnAddress = text.max(MAX_RETURN_ADDRESS, UNEXPECTED).optional();
 const resetPage = z.literal("/reset-password", UNEXPECTED);
 const token = z.string("INVALID_TOKEN").min(1, "INVALID_TOKEN").max(MAX_TOKEN, "INVALID_TOKEN");
+
+const nothing = onlyThese({}).optional();
 
 const BODIES = new Map<string, z.ZodType>([
   ["/sign-in/email", onlyThese({ email, password, callbackURL: returnAddress })],
@@ -27,11 +32,16 @@ const BODIES = new Map<string, z.ZodType>([
   ["/send-verification-email", onlyThese({ email, callbackURL: returnAddress })],
   ["/request-password-reset", onlyThese({ email, redirectTo: resetPage })],
   ["/reset-password", onlyThese({ newPassword, token })],
-  ["/sign-out", onlyThese({}).optional()],
+  ["/sign-out", nothing],
 ]);
 
-export function refuseUnexpected(path: string, body: unknown): void {
-  const problem = BODIES.get(path)?.safeParse(body).error?.issues[0];
+export function refuseUnexpected({ path, body, query }: Call): void {
+  const expected = BODIES.get(path);
+  if (!expected) {
+    return;
+  }
+  const { error } = z.object({ body: expected, query: nothing }).safeParse({ body, query });
+  const [problem] = error?.issues ?? [];
   if (problem) {
     throw authRefusal("BAD_REQUEST", problem.message);
   }
