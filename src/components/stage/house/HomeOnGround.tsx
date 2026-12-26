@@ -31,7 +31,8 @@ export function HomeOnGround({ scene, rise, lift, motion, home }: HomeOnGroundPr
   const { house, shown, size, walking, sun, furniture, pieceMoves, entry, coats, editing } = scene;
   const surfaces = useSurfaces(house);
   const relief = useRelief();
-  const groundHoles = useMemo(() => outlinesOf(house.ground.holes), [house.ground]);
+  const { holes } = house.ground;
+  const groundHoles = useMemo(() => outlinesOf(holes), [holes]);
   const floor = walking ? null : shown;
   return (
     <>

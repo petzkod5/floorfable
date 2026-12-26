@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import type { House } from "../../../lib/house/house.ts";
-import type { Level } from "../../../lib/house/level.ts";
+import type { Level, LevelShape } from "../../../lib/house/level.ts";
 import { stepFaces } from "../../../lib/house/ramps.ts";
 import { liningOf, railsOf } from "../../../lib/house/shell.ts";
 import type { HouseStair } from "../../../lib/house/stairs.ts";
@@ -15,18 +15,22 @@ import { PaintedStairs } from "./PaintedStairs.tsx";
 type StairFlightsProps = { house: House; level: Level; surfaces: SurfaceMaterials };
 
 export function StairFlights({ house: { stairs }, level, surfaces }: StairFlightsProps): ReactNode {
-  const { steps, edges } = useMemo(() => shapesOf(stairs, level), [stairs, level]);
-  const closed = stairs.filter(({ top, isOpen }) => !isOpen && top === level.base);
+  const { placed, cover, holes, base } = level;
+  const { steps, edges } = useMemo(
+    () => shapesOf(stairs, { placed, cover, holes, base }),
+    [stairs, placed, cover, holes, base],
+  );
+  const closed = stairs.filter(({ top, isOpen }) => !isOpen && top === base);
   return (
     <>
       <Faces faces={steps} material={surfaces.floor(STEPS)} />
       <Faces faces={edges} material={surfaces.trim} />
-      <PaintedStairs stairs={closed} height={level.base} />
+      <PaintedStairs stairs={closed} height={base} />
     </>
   );
 }
 
-function shapesOf(stairs: HouseStair[], level: Level): Record<"steps" | "edges", ReturnType<typeof stepFaces>> {
+function shapesOf(stairs: HouseStair[], level: LevelShape): Record<"steps" | "edges", ReturnType<typeof stepFaces>> {
   const leading = stairs.filter(({ bottom, isOpen, top }) => bottom === level.base && (isOpen || top !== level.base));
   return {
     steps: leading.flatMap(({ ramps, isOpen }) => stepFaces(ramps, isOpen ? Infinity : level.base + WALL_HEIGHT)),

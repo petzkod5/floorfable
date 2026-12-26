@@ -5,7 +5,7 @@ import { away } from "../plan/path.ts";
 import { distanceToWall } from "../plan/walls.ts";
 import { signedArea } from "./cut.ts";
 import { isFloorAt } from "./level.ts";
-import type { Hole, Level } from "./level.ts";
+import type { Hole, LevelShape } from "./level.ts";
 import { heightOn } from "./ramps.ts";
 import type { HouseStair } from "./stairs.ts";
 
@@ -17,7 +17,7 @@ const JUST_OUTSIDE = 0.08;
 const BESIDE_A_WALL = 0.2;
 const SHORTEST_RAIL = 0.25;
 
-export function openEdges(level: Level): Segment[] {
+export function openEdges(level: LevelShape): Segment[] {
   return level.holes.flatMap((hole) =>
     findRuns(
       sidesOf(hole).filter((_, index) => !hole.walledSides.includes(index)),
@@ -26,7 +26,7 @@ export function openEdges(level: Level): Segment[] {
   );
 }
 
-export function railedEdges(level: Level, stairs: HouseStair[]): Segment[] {
+export function railedEdges(level: LevelShape, stairs: HouseStair[]): Segment[] {
   const ramps = stairs.filter(({ bottom }) => bottom === level.base).flatMap((stair) => stair.ramps);
   const isRailed: IsWanted = (spot, { outward }) =>
     isOpen(level, spot, outward) &&
@@ -43,7 +43,7 @@ export function railedEdges(level: Level, stairs: HouseStair[]): Segment[] {
     .filter(({ start, end }) => distance(start, end) > SHORTEST_RAIL);
 }
 
-function isOpen(level: Level, spot: Spot, outward: Spot): boolean {
+function isOpen(level: LevelShape, spot: Spot, outward: Spot): boolean {
   return isFloorAt(level, away(spot, outward, JUST_OUTSIDE));
 }
 

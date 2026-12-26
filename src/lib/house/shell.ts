@@ -8,7 +8,7 @@ import { cutOut } from "./cut.ts";
 import { blockFaces, blockUnderFloor, facingDown, facingUp, upright } from "./faces.ts";
 import type { Face } from "./faces.ts";
 import { FLOOR_THICKNESS, isCoveredOutside, JUST_BELOW_FLOOR, STOREY_HEIGHT } from "./level.ts";
-import type { Hole, Level } from "./level.ts";
+import type { Hole, Level, LevelShape } from "./level.ts";
 import { openEdges, railedEdges } from "./open-edges.ts";
 import { directionFrom } from "./ramps.ts";
 import type { HouseStair } from "./stairs.ts";
@@ -19,38 +19,43 @@ const RAIL = 0.05;
 const BALUSTER = 0.022;
 const BALUSTER_GAP = 0.12;
 
-export function undersideOf(level: Level, above: Level | undefined): Face[] {
-  const holes = above ? outlinesOf(above.holes) : [];
-  const porches = level.placed.rooms.filter((room) => isCoveredOutside(room)).map(({ corners }) => corners);
-  return [...level.cover.map((slab) => cornersOfSlab(slab)), ...porches]
+type Overhead = Pick<Level, "cover" | "holes">;
+
+export const NOTHING_ABOVE: Overhead = { cover: [], holes: [] };
+
+export function undersideOf(
+  { placed, cover, base }: Pick<Level, "placed" | "cover" | "base">,
+  holesAbove: Hole[],
+): Face[] {
+  const holes = outlinesOf(holesAbove);
+  const porches = placed.rooms.filter((room) => isCoveredOutside(room)).map(({ corners }) => corners);
+  return [...cover.map((slab) => cornersOfSlab(slab)), ...porches]
     .flatMap((outline) => cutOut(outline, holes))
-    .map((piece) => facingDown(piece, level.base + JUST_ABOVE_WALLS));
+    .map((piece) => facingDown(piece, base + JUST_ABOVE_WALLS));
 }
 
-export function deckOver(level: Level, above: Level | undefined): Face[] {
-  const holes = above ? outlinesOf(above.holes) : [];
-  const height = level.base + STOREY_HEIGHT - JUST_BELOW_FLOOR;
-  const own = level.cover.map((slab) => cornersOfSlab(slab));
-  const next = above ? above.cover.map((slab) => cornersOfSlab(slab)) : [];
+export function deckOver({ cover, base }: Pick<Level, "cover" | "base">, above: Overhead): Face[] {
+  const holes = outlinesOf(above.holes);
+  const height = base + STOREY_HEIGHT - JUST_BELOW_FLOOR;
+  const own = cover.map((slab) => cornersOfSlab(slab));
+  const next = above.cover.map((slab) => cornersOfSlab(slab));
   return [
     ...[...own, ...next].flatMap((outline) => cutOut(outline, holes)).map((piece) => facingUp(piece, height)),
-    ...next
-      .flatMap((outline) => cutOut(outline, holes))
-      .map((piece) => facingDown(piece, level.base + WALL_HEIGHT + 0.004)),
+    ...next.flatMap((outline) => cutOut(outline, holes)).map((piece) => facingDown(piece, base + WALL_HEIGHT + 0.004)),
   ];
 }
 
-export function rimOf({ placed, base }: Level): Face[] {
+export function rimOf({ placed, base }: Pick<Level, "placed" | "base">): Face[] {
   return placed.walls.flatMap((wall) =>
     blockUnderFloor(wallBox(wall), { bottom: base + WALL_HEIGHT, top: base + STOREY_HEIGHT }),
   );
 }
 
-export function liningOf(level: Level): Face[] {
+export function liningOf(level: LevelShape): Face[] {
   return openEdges(level).map((edge) => upright(edge, { bottom: level.base - FLOOR_THICKNESS, top: level.base }));
 }
 
-export function railsOf(level: Level, stairs: HouseStair[]): Face[] {
+export function railsOf(level: LevelShape, stairs: HouseStair[]): Face[] {
   const edges = railedEdges(level, stairs);
   return edges.flatMap((edge) => {
     const isJoined = edges.some(({ end }) => distance(end, edge.start) < RAIL / 2);
