@@ -19,6 +19,7 @@ export function Invites({ settings, change }: PageProps): ReactNode {
   const { loaded, loadProblem, reload } = useLoaded(loadInvites);
   const [actionProblem, setActionProblem] = useState<string | null>(null);
   const [news, setNews] = useState<InviteNews | null>(null);
+  const hindrance = settings && whyInvitesFail(settings);
   const notes = useRef<HTMLDivElement>(null);
 
   function showNews(latest: InviteNews | null): void {
@@ -62,12 +63,14 @@ export function Invites({ settings, change }: PageProps): ReactNode {
         <h1>Invites</h1>
       </header>
       <ChangeLine note={change.note} />
-      <InviteForm
-        hindrance={settings && whyInvitesFail(settings)}
-        onStart={() => showNews(null)}
-        onSent={(sent) => showNews({ sent })}
+      <InviteForm hindrance={hindrance} onStart={() => showNews(null)} onSent={(sent) => showNews({ sent })} />
+      <InviteNotes
+        ref={notes}
+        news={news}
+        problem={actionProblem}
+        canJoin={hindrance === null}
+        onProblem={showProblem}
       />
-      <InviteNotes ref={notes} news={news} problem={actionProblem} onProblem={showProblem} />
       {loadProblem !== null && (
         <TryAgain problem={`The invites couldn't be loaded. ${loadProblem}`} heir=".desk-invite-notes" onTry={reload} />
       )}

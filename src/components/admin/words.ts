@@ -16,7 +16,7 @@ export function nameSignIn(isSignInOn: boolean): string {
 export function explainSignIn(isSignInOn: boolean): string {
   return isSignInOn
     ? "People can sign in as usual."
-    : "Floorfable is paused. Only admins and emergency exceptions can sign in, and nobody new can join.";
+    : "Only admins and people with an emergency exception can sign in, and nobody new can join.";
 }
 
 export function whyInvitesFail(settings: AccessSettings): string | null {

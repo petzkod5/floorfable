@@ -15,20 +15,19 @@ import { useAuthAttempt } from "./use-auth-attempt.ts";
 
 export function ForgotPassword(): ReactNode {
   const [email, setEmail] = useState("");
-  const [isSent, setIsSent] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const { working, problem, problemId, errorIdFor, attempt } = useAuthAttempt();
-  const askForLink: AuthCall = async () =>
-    authClient.requestPasswordReset({ email: email.trim(), redirectTo: "/reset-password" });
 
   async function submit(): Promise<void> {
-    const failure = await attempt(askForLink);
-    setIsSent(failure === null);
+    const wanted = email.trim();
+    const failure = await attempt(askForLink(wanted));
+    setSentTo(failure ? null : wanted);
   }
 
-  if (isSent) {
+  if (sentTo !== null) {
     return (
-      <CheckEmail onResend={askForLink} onBack={() => setIsSent(false)}>
-        If <strong>{email.trim()}</strong> has an account, a link to set a new password is on its way.
+      <CheckEmail onResend={askForLink(sentTo)} onBack={() => setSentTo(null)}>
+        If <strong>{sentTo}</strong> has an account, look there for a link to set a new password.
       </CheckEmail>
     );
   }
@@ -41,7 +40,7 @@ export function ForgotPassword(): ReactNode {
       </header>
       <AuthProblem id={problemId} problem={problem} />
       <AccountForm onSubmit={submit}>
-        <EmailField value={email} errorId={errorIdFor("email")} onChange={setEmail} />
+        <EmailField isLocked={working} value={email} errorId={errorIdFor("email")} onChange={setEmail} />
         <SubmitButton label="Send the link" working={working} />
       </AccountForm>
       <p>
@@ -49,4 +48,8 @@ export function ForgotPassword(): ReactNode {
       </p>
     </>
   );
+}
+
+function askForLink(email: string): AuthCall {
+  return async () => authClient.requestPasswordReset({ email, redirectTo: "/reset-password" });
 }

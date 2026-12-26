@@ -17,10 +17,11 @@ import { startReset } from "./replaced-passwords.ts";
 type UserHooks = NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["user"]>;
 type BeforeCreatingUser = NonNullable<NonNullable<UserHooks["create"]>["before"]>;
 type NewUser = Parameters<BeforeCreatingUser>[0];
-type Reset = { body: unknown; context: Pick<AuthContext, "internalAdapter"> };
+type Reset = { body: unknown; context: Pick<AuthContext, "internalAdapter">; request?: Request | undefined };
 
 const emailSchema = z.object({ email: z.string() });
 const tokenSchema = z.object({ token: z.string() });
+const requestsToJoin = new WeakSet<Request>();
 
 export async function admitToSignUp(body: unknown, headers: Headers | undefined): Promise<void> {
   const { email } = emailSchema.parse(body);
@@ -58,7 +59,7 @@ export async function prepareToChoosePassword(body: unknown, headers: Headers | 
   await prepareForPassword(asked.email, invite?.state === "waiting" ? invite : null);
 }
 
-export async function confirmThroughPassword({ body, context: { internalAdapter } }: Reset): Promise<void> {
+export async function confirmThroughPassword({ body, context: { internalAdapter }, request }: Reset): Promise<void> {
   const { token } = tokenSchema.parse(body);
   const link = await internalAdapter.findVerificationValue(`reset-password:${token}`);
   if (!link || link.expiresAt <= new Date()) {
@@ -66,7 +67,14 @@ export async function confirmThroughPassword({ body, context: { internalAdapter 
   }
   const user = await internalAdapter.findUserById(link.value);
   refuseUnless(user ? await confirmAccount(user, null) : "INVALID_TOKEN");
+  if (request && user?.emailVerified === false) {
+    requestsToJoin.add(request);
+  }
   beginResetWith(async () => startReset(link), lineForLinksOf(link.value));
+}
+
+export function hasJustJoined(request: Request | undefined): boolean {
+  return request !== undefined && requestsToJoin.has(request);
 }
 
 async function holdArrival(email: string, headers: Headers | undefined): Promise<void> {

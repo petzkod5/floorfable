@@ -1,8 +1,8 @@
-import { sendEmail } from "./email.ts";
+import { sendPatiently } from "./patient-email.ts";
 
 export async function emailInvite(to: string, link: string): Promise<boolean> {
   try {
-    await sendEmail({
+    await sendPatiently("invite", {
       to,
       subject: "You're invited to Floorfable",
       text: [

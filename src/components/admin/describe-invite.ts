@@ -1,9 +1,18 @@
+import { stateOfInvite } from "../../lib/access-rules.ts";
 import type { InviteState } from "../../lib/access-rules.ts";
 import type { Invite } from "../../lib/invites.ts";
 
-const MINUTE = 60_000;
+export const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
+
+export function asOf(now: number, invites: Invite[]): Invite[] {
+  return invites.map((invite) =>
+    invite.state === "waiting"
+      ? { ...invite, state: stateOfInvite({ expiresAt: invite.expiresAt, outcome: null }, now) }
+      : invite,
+  );
+}
 
 export function describeState({ state, expiresAt }: Invite, now: number): string {
   const words: Record<InviteState, string> = {

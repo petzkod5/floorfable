@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 
 import type { Invite } from "../../lib/invites.ts";
-import { describeAgo, describeState } from "./describe-invite.ts";
+import { asOf, describeAgo, describeState } from "./describe-invite.ts";
 import { InviteActions } from "./InviteActions.tsx";
 import type { InviteEvents } from "./InviteActions.tsx";
+import { useInviteClock } from "./use-invite-clock.ts";
 
 type InvitesTableProps = {
   invites: Invite[];
@@ -12,6 +13,7 @@ type InvitesTableProps = {
 };
 
 export function InvitesTable({ invites, loadedAt, events }: InvitesTableProps): ReactNode {
+  const now = useInviteClock(invites, loadedAt);
   if (invites.length === 0) {
     return <p className="desk-empty">Nobody has been invited yet.</p>;
   }
@@ -29,11 +31,11 @@ export function InvitesTable({ invites, loadedAt, events }: InvitesTableProps): 
         </tr>
       </thead>
       <tbody>
-        {invites.map((invite) => (
+        {asOf(now, invites).map((invite) => (
           <tr key={invite.id}>
             <td>{invite.email}</td>
-            <td>{describeState(invite, loadedAt)}</td>
-            <td>{describeAgo(invite.sentAt, loadedAt)}</td>
+            <td>{describeState(invite, now)}</td>
+            <td>{describeAgo(invite.sentAt, now)}</td>
             <td>{invite.sentBy}</td>
             <td>
               <InviteActions invite={invite} events={events} />

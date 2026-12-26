@@ -12,7 +12,7 @@ const inviteSchema = z.object({
   hasAccount: z.boolean(),
 });
 
-export const invitesReplySchema = z.object({ invites: z.array(inviteSchema) });
+export const invitesReplySchema = z.object({ invites: z.array(inviteSchema), now: z.number() });
 export const sentInviteReplySchema = z.object({ invite: inviteSchema, wasEmailed: z.boolean() });
 export const inviteLinkReplySchema = z.object({ link: z.string() });
 

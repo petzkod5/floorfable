@@ -2,10 +2,9 @@ import type { BetterAuthOptions } from "better-auth";
 
 import { MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
 import { runInBackground } from "./background.ts";
-import { sendEmail } from "./email.ts";
-import { admitNewUser } from "./join-guards.ts";
-import { sendLimited } from "./limited-email.ts";
+import { admitNewUser, hasJustJoined } from "./join-guards.ts";
 import { forgetCounts, PASSWORD_LINK_SECONDS } from "./lockout.ts";
+import { emailPasswordChanged, emailPasswordLink } from "./password-emails.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
 import { admitToSignIn } from "./sign-in-guard.ts";
 import { checkProfile } from "./unconfirmed-accounts.ts";
@@ -38,21 +37,10 @@ export const emailAndPassword = {
   revokeSessionsOnPasswordReset: true,
   resetPasswordTokenExpiresIn: PASSWORD_LINK_SECONDS,
   password: { hash: hashPassword, verify: async ({ password, hash }) => checkPassword(password, hash) },
-  sendResetPassword: async ({ user, url }) =>
-    sendLimited("password link", {
-      to: user.email,
-      subject: user.emailVerified ? "Reset your password" : "Choose a password to finish creating your account",
-      text: `Choose a new password: ${url}\nIf you didn't ask for this, ignore it.`,
-    }),
-  onPasswordReset: async ({ user }) => {
+  sendResetPassword: async ({ user, url }) => emailPasswordLink(user, url),
+  onPasswordReset: async ({ user }, request) => {
     await forgetCounts(user.email);
-    runInBackground(async () =>
-      sendEmail({
-        to: user.email,
-        subject: "Your password was changed",
-        text: "Everyone signed in to your account was signed out. If this wasn't you, choose Forgot password to take it back.",
-      }),
-    );
+    runInBackground(async () => emailPasswordChanged({ to: user.email, hasJustJoined: hasJustJoined(request) }));
   },
 } satisfies BetterAuthOptions["emailAndPassword"];
 

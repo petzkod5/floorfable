@@ -59,7 +59,11 @@ export async function sendConfirmation(recipient: Recipient, url: string): Promi
     sendLimited("anything else", {
       to: user.email,
       subject: "Verify your email",
-      text: `Finish creating your account: ${url}\nIf you didn't ask for this, don't open the link.`,
+      text: [
+        `Finish creating your account: ${url}`,
+        "Open the link in the browser you signed up in. Anywhere else, you'll be asked to choose a new password.",
+        "If you didn't ask for this, don't open the link.",
+      ].join("\n"),
     }),
   );
 }

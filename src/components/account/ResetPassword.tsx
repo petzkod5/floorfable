@@ -4,60 +4,65 @@ import Link from "next/link";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import { explainErrorCode } from "../../lib/auth-messages.ts";
+import type { Answer, SignInRefusal } from "../../lib/access-rules.ts";
+import { BLOCKED, explainErrorCode } from "../../lib/auth-messages.ts";
 import { AccountForm } from "./AccountForm.tsx";
 import { authClient } from "./auth-client.ts";
 import { AuthProblem } from "./AuthProblem.tsx";
-import { FocusedHeading } from "./FocusedHeading.tsx";
+import { PasswordChosen } from "./PasswordChosen.tsx";
 import { PasswordField } from "./PasswordField.tsx";
 import { SubmitButton } from "./SubmitButton.tsx";
 import { useAuthAttempt } from "./use-auth-attempt.ts";
 
-export function ResetPassword({ token }: { token: string | null }): ReactNode {
+type PasswordLink = { token: string; answer: Answer<SignInRefusal> };
+
+export function ResetPassword({ link }: { link: PasswordLink | null }): ReactNode {
   const [password, setPassword] = useState("");
-  const [isDone, setIsDone] = useState(false);
+  const [chosenAs, setChosenAs] = useState<PasswordLink["answer"] | null>(null);
   const { working, problem, problemId, errorIdFor, attempt } = useAuthAttempt();
 
-  if (token === null) {
+  if (chosenAs !== null) {
+    return <PasswordChosen answer={chosenAs} />;
+  }
+
+  if (!link) {
     return (
       <div className="account-message">
-        <h2>Set a new password</h2>
+        <h2>Choose a password</h2>
         <AuthProblem problem={explainErrorCode("INVALID_TOKEN")} />
         <Link href="/forgot-password">Ask for a new link</Link>
       </div>
     );
   }
 
-  if (isDone) {
-    return (
-      <div className="account-message" role="status">
-        <FocusedHeading>Password changed</FocusedHeading>
-        <p>You&apos;ve been signed out everywhere. Sign in with your new password.</p>
-        <Link href="/login">Sign in</Link>
-      </div>
-    );
-  }
+  const { token, answer } = link;
+  const isJoining = answer === "UNCONFIRMED";
 
   async function submit(): Promise<void> {
-    const failure = await attempt(async () =>
-      authClient.resetPassword({ newPassword: password, token: token ?? undefined }),
-    );
-    setIsDone(failure === null);
+    const failure = await attempt(async () => authClient.resetPassword({ newPassword: password, token }));
+    setChosenAs(failure ? null : answer);
   }
 
   return (
     <>
-      <h2>Set a new password</h2>
+      <header>
+        <h2>{isJoining ? "Choose a password" : "Set a new password"}</h2>
+        {isJoining && (
+          <p>This is the last step to join. If you already chose one while signing up, the new one replaces it.</p>
+        )}
+        {answer === BLOCKED && <p>{explainErrorCode(answer)}</p>}
+      </header>
       <AuthProblem id={problemId} problem={problem} />
       <AccountForm onSubmit={submit}>
         <PasswordField
-          label="New password"
+          label={isJoining ? "Password" : "New password"}
           isNew
+          isLocked={working}
           value={password}
           errorId={errorIdFor("password")}
           onChange={setPassword}
         />
-        <SubmitButton label="Change password" working={working} />
+        <SubmitButton label={isJoining ? "Finish joining" : "Change password"} working={working} />
       </AccountForm>
       <p>
         <Link href="/forgot-password">Ask for a new link</Link>

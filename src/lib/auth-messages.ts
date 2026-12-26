@@ -16,12 +16,14 @@ type AuthFailure = { code?: string | undefined; status?: number | undefined };
 
 const EXPIRED_LINK = "That link has expired or was already used. Ask for a new one.";
 
+const CANCELLED = "Signing in was cancelled.";
+
 const INTERRUPTED = "That took too long or was interrupted. Try signing in again.";
 
 export const JOIN_REFUSALS: Record<JoinRefusal, { title: string; text: string }> = {
   PAUSED: {
-    title: "Floorfable is paused",
-    text: "Most people can't sign in for the moment. Your Fables are safe.",
+    title: "Sign-in is paused",
+    text: "Please try again later.",
   },
   INVITE_ONLY: {
     title: "Floorfable is in Alpha and is invite-only",
@@ -52,7 +54,10 @@ export const JOIN_REFUSALS: Record<JoinRefusal, { title: string; text: string }>
 const MESSAGES = new Map([
   ...Object.entries(JOIN_REFUSALS).map(([code, { title, text }]) => [code, `${title}. ${text}`] as const),
   ["INVALID_EMAIL_OR_PASSWORD", "That email and password don't match."],
-  [BLOCKED, "This account is blocked. You can't sign in with it."],
+  [
+    BLOCKED,
+    "This account is blocked. A new password won't change that. If someone invited you, ask that person for help.",
+  ],
   ["INVALID_EMAIL", "Enter a valid email address."],
   ["PASSWORD_TOO_SHORT", `Use a password of at least ${MIN_PASSWORD} characters.`],
   ["PASSWORD_TOO_LONG", "That password is too long."],
@@ -69,14 +74,11 @@ const MESSAGES = new Map([
   ["state_mismatch", INTERRUPTED],
   ["state_invalid", INTERRUPTED],
   ["state_not_found", INTERRUPTED],
-  ["access_denied", "Signing in was cancelled."],
+  ["access_denied", CANCELLED],
+  ["user_cancelled_authorize", CANCELLED],
   [
     EMAIL_UNCONFIRMED_THERE,
     "That service hasn't confirmed your email address. Confirm it there, then try again, or sign up here with your email.",
-  ],
-  [
-    PASSWORD_NEEDED,
-    "To show that the account is yours, choose a password for it. We've sent you an email with a link.",
   ],
   ["email_not_found", "That service didn't share an email address, which an account needs."],
 ]);

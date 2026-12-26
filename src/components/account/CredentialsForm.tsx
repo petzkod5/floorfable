@@ -24,6 +24,7 @@ export function CredentialsForm(props: CredentialsFormProps): ReactNode {
     <AccountForm onSubmit={onSubmit}>
       <EmailField
         acceptsUsername={acceptsUsername}
+        isLocked={working}
         value={credentials.email}
         errorId={errorIdFor("email")}
         onChange={(email) => onChange({ ...credentials, email })}
@@ -31,6 +32,7 @@ export function CredentialsForm(props: CredentialsFormProps): ReactNode {
       <PasswordField
         label="Password"
         isNew={isCreating}
+        isLocked={working}
         value={credentials.password}
         errorId={errorIdFor("password")}
         onChange={(password) => onChange({ ...credentials, password })}
