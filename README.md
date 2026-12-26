@@ -36,13 +36,14 @@ docker network create floorfable
 docker run --detach --name floorfable-postgres --network floorfable \
   --env POSTGRES_USER=floorfable --env POSTGRES_PASSWORD=<password> \
   --volume floorfable-postgres:/var/lib/postgresql postgres:18
+until docker exec floorfable-postgres pg_isready --host 127.0.0.1 --username floorfable; do sleep 1; done
 docker run --rm --network floorfable --env-file .env.docker \
   ghcr.io/petzkod5/floorfable:latest scripts/migrate.ts
 docker run --detach --name floorfable --network floorfable --publish 127.0.0.1:3000:3000 \
   --env-file .env.docker --volume floorfable:/data ghcr.io/petzkod5/floorfable:latest
 ```
 
-Accounts and Fables are kept in the database, so back that up. The `floorfable` volume only holds saved readings. To update, stop the app, run the third command with the new version and start that. `/api/health` says whether the app can use its database.
+Accounts and Fables are kept in the database, so back that up. The `floorfable` volume only holds saved readings. To update, stop the app, run `scripts/migrate.ts` with the new version as above and start that. `/api/health` says whether the app can use its database.
 
 **Accounts and Fables from 0.1.0 and 0.2.0 aren't taken over.** Those versions kept everything in SQLite, so this one starts with an empty database.
 
