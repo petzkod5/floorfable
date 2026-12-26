@@ -1,4 +1,6 @@
 import { facing, footprint } from "../box.ts";
+import type { Box } from "../box.ts";
+import { distance, middleOf } from "../geometry.ts";
 import type { Spot } from "../geometry.ts";
 import type { Room } from "../model.ts";
 import { away } from "../path.ts";
@@ -8,7 +10,7 @@ import { addInCorner, addPlant, addTable } from "./extras.ts";
 import type { Layout } from "./layout.ts";
 import { placesAlongWalls } from "./places.ts";
 import type { Place } from "./places.ts";
-import { addBest, addBestGroup, addTogether } from "./placing.ts";
+import { addBestGroup, addTogether } from "./placing.ts";
 import { facesOpeningView, inFrontOf, nextTo, pose, SIDES } from "./poses.ts";
 
 type ScoredScreen = { screen: Piece; score: number };
@@ -24,13 +26,16 @@ const SMALLEST_ROOM_FOR_LARGE_TABLE = 18;
 const SMALLEST_ROOM_FOR_BOOKCASE = 12;
 
 export function furnishLivingRoom(layout: Layout, room: Room, needsTable: boolean): void {
-  const sofa = addSofa(layout, room);
+  const [sofa, screen] = addSofa(layout, room);
   if (sofa) {
     addAroundSofa(layout, room, sofa);
   }
   if (needsTable) {
     const isLarge = room.area > SMALLEST_ROOM_FOR_LARGE_TABLE;
-    addTable(layout, room, isLarge ? ["table-for-four", "table-for-two"] : ["table-for-two"]);
+    addTable(layout, room, {
+      types: isLarge ? ["table-for-four", "table-for-two"] : ["table-for-two"],
+      keepClear: sofa && screen ? viewBetween(sofa, screen) : null,
+    });
   }
   if (room.area > SMALLEST_ROOM_FOR_BOOKCASE) {
     addInCorner(layout, room, "bookcase");
@@ -38,7 +43,7 @@ export function furnishLivingRoom(layout: Layout, room: Room, needsTable: boolea
   addPlant(layout, room);
 }
 
-function addSofa(layout: Layout, room: Room): Piece | null {
+function addSofa(layout: Layout, room: Room): Piece[] {
   const sofas = placesAlongWalls(layout, room, "sofa");
   const screens = placesAlongWalls(layout, room, "television");
   const pairs = sofas.flatMap(({ piece: sofa, fromMiddle }) => {
@@ -47,15 +52,20 @@ function addSofa(layout: Layout, room: Room): Piece | null {
       return [];
     }
     const score = best.score - fromMiddle * 0.5 + layout.awayFromDoors(sofa) * 0.15 + facesOpeningView(sofa) * 0.4;
-    return [{ pieces: [sofa, best.screen], sofa, score }];
+    return [{ pieces: [sofa, best.screen], score }];
   });
-  return (
-    addBestGroup(layout, pairs)?.sofa ??
-    addBest(
-      layout,
-      sofas.map(({ piece, fromMiddle }) => ({ piece, score: -fromMiddle })),
-    )
-  );
+  const alone = sofas.map(({ piece, fromMiddle }) => ({ pieces: [piece], score: -fromMiddle }));
+  return (addBestGroup(layout, pairs) ?? addBestGroup(layout, alone))?.pieces ?? [];
+}
+
+function viewBetween(sofa: Piece, screen: Piece): Box {
+  const { along } = footprint(sofa);
+  return {
+    at: middleOf({ start: sofa.at, end: screen.at }),
+    along,
+    width: screen.width,
+    depth: distance(sofa.at, screen.at),
+  };
 }
 
 function findBestScreen(layout: Layout, sofa: Piece, screens: Place[]): ScoredScreen | null {

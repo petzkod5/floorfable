@@ -8,23 +8,48 @@ import { findWallFaces } from "./wall-faces.ts";
 import type { WallFace } from "./wall-faces.ts";
 
 export type Placed = { piece: Piece; box: Box; space: Box | null };
-export type Fixed = { walls: Box[]; doors: Box[]; windows: Box[] };
+export type Fixed = { walls: Box[]; ways: Box[]; keepClear: Box[]; windows: Box[] };
+type Nearby = { walls: Box[]; doors: Box[]; windows: Box[] };
 
 export const TALL = 1;
 const FURTHEST_USE = 1.25;
+const DOOR_CLEARANCE = 0.8;
+const SMALL_ROOM = 5.5;
+const DOOR_CLEARANCE_IN_SMALL_ROOMS = 0.55;
+
+export function isSmall({ area }: Room): boolean {
+  return area < SMALL_ROOM;
+}
+
+export function doorClearance(room: Room): number {
+  return isSmall(room) ? DOOR_CLEARANCE_IN_SMALL_ROOMS : DOOR_CLEARANCE;
+}
+
+export function canStandTogether(first: Placed, second: Placed): boolean {
+  if (overlaps(first.box, second.box)) {
+    return false;
+  }
+  return (
+    mayShareSpace(first.piece, second.piece) ||
+    ((first.space === null || !overlaps(first.space, second.box)) &&
+      (second.space === null || !overlaps(second.space, first.box)))
+  );
+}
 
 export class RoomToFurnish {
   readonly faces: WallFace[];
   private readonly outline: Outline;
   private readonly reach: Box;
-  private readonly fixed: Fixed;
+  private readonly nearby: Nearby;
   private readonly placed: Placed[] = [];
 
-  constructor(room: Room, { walls, doors, windows }: Fixed, placed: Placed[]) {
+  constructor(room: Room, { walls, ways, keepClear, windows }: Fixed, placed: Placed[]) {
     this.faces = findWallFaces(room, walls);
     this.outline = outlineOf(room.corners);
     this.reach = boxAround(boundsOf(room.corners), FURTHEST_USE);
-    this.fixed = { walls: this.nearby(walls), doors: this.nearby(doors), windows: this.nearby(windows) };
+    const clearance = doorClearance(room);
+    const doors = [...ways.map((way) => ({ ...way, depth: way.depth + clearance * 2 })), ...keepClear];
+    this.nearby = { walls: this.within(walls), doors: this.within(doors), windows: this.within(windows) };
     this.add(placed);
   }
 
@@ -38,7 +63,7 @@ export class RoomToFurnish {
 
   fits(piece: Piece): boolean {
     const box = footprint(piece);
-    const { doors, windows } = this.fixed;
+    const { doors, windows } = this.nearby;
     const isUnderWindow = (): boolean => windows.some((window) => overlaps(box, window));
     if (doors.some((door) => overlaps(box, door)) || !isBoxInside(box, this.outline) || !this.isFree(box)) {
       return false;
@@ -53,7 +78,7 @@ export class RoomToFurnish {
   isFree(box: Box, owner?: Piece): boolean {
     const isShared = (other: Piece): boolean => owner !== undefined && mayShareSpace(other, owner);
     return (
-      !this.fixed.walls.some((wall) => overlaps(box, wall)) &&
+      !this.nearby.walls.some((wall) => overlaps(box, wall)) &&
       !this.placed.some((other) => overlaps(box, other.box) && !isShared(other.piece))
     );
   }
@@ -64,7 +89,7 @@ export class RoomToFurnish {
     );
   }
 
-  private nearby(boxes: Box[]): Box[] {
+  private within(boxes: Box[]): Box[] {
     return boxes.filter((box) => overlaps(box, this.reach));
   }
 }

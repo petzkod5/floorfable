@@ -545,7 +545,12 @@ An answer never takes over from what someone did while it was on its way. The tw
 - **A room's outline may follow the middle of its walls or their faces,** so `wall-faces.ts` looks for the face at a few depths.
 - **All four corners of a box can be inside an L-shaped room while the room's inner corner pokes into the box,** so `isBoxInside` checks the room's edges too.
 - **A wall that stops just short of another counts as a way through** (`ways-through.ts`), since those are read as passages or not at all. Past a corner it only counts if a wall carries on in the same line. Otherwise it's open floor.
-- **Only eight places are tried for each piece.** Checking that nothing gets cut off is the slow part. Right next to a place that failed, the same would happen again, so those are skipped.
+- **Rooms get what people need most, and the rest only beside it.** A small bathroom gets its toilet and washbasin before a shower, a dining room its table and a study its desk. What belongs together is looked for together (`together.ts`), because the best place for the first piece often leaves none for the second. Without a table, desk or bed, a dining room, study or bedroom stays empty rather than getting a sideboard, bookcase or wardrobe alone.
+- **A room with only a toilet is known by the name on the plan** (`only-toilet.ts`), because its kind is "bathroom" too. These are the few names from the ticket and no dictionary: other languages say "WC" as well, or get a shower if there's room. "Bath/WC" is a whole bathroom.
+- **Below 5.5 m² the space behind a door is 55 cm deep instead of 80,** and places are tried every 5 cm instead of 10. In a powder room of 1.5 by 1.5 m, a toilet and a washbasin only fit within a few centimeters.
+- **In front of a toilet or washbasin there are 50 cm,** as wide as the narrowest way people are led through. With less, both could face each other so closely that nobody reached either.
+- **In a home without a dining room or kitchen, the table stays out of the view from the sofa to the television,** or is left out.
+- **Only sixteen places are tried for each piece.** Checking that nothing gets cut off is the slow part. Right next to a place that failed, the same would happen again, so those are skipped.
 - **Each room only checks what stands within 1.25 m of it** (`room-to-furnish.ts`). No piece in the room, the space to use it or the chairs around a table reach further.
 - **Distances near a limit are measured again with `Math.hypot`** (`isShorterThan` in `geometry.ts`). Comparing squares is faster, but it rounds differently. Homes have many places that score the same, so one rounding can move a piece.
 

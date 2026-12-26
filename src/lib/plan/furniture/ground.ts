@@ -32,7 +32,7 @@ export class Ground {
     const grid = new FloorGrid([...outline, ...plan.rooms.flatMap(({ corners }) => corners)]);
     const squaresByRoom = plan.rooms.map(({ corners }) => grid.squaresIn(corners));
     this.outdoors = new Outdoors(plan, grid, squaresByRoom);
-    const walls = findBarriers(plan).map((barrier) => barrierBox(barrier));
+    const walls = findBarriers(withoutWindows(plan)).map((barrier) => barrierBox(barrier));
 
     this.narrowGaps = findNarrowGaps(walls);
     this.runs = [
@@ -78,6 +78,14 @@ export class Ground {
     steps.push(...this.runs.map((runs) => runs.add(box, PASSING_ROOM)));
     return true;
   }
+}
+
+function withoutWindows(plan: Plan): Plan {
+  const walls = plan.walls.map((wall) => ({
+    ...wall,
+    openings: wall.openings.filter(({ kind }) => kind !== "window"),
+  }));
+  return { ...plan, walls };
 }
 
 function findNarrowGaps(walls: Box[]): NarrowGap[] {

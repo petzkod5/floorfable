@@ -11,7 +11,6 @@ import { spaceToUse } from "./space-to-use.ts";
 import type { WallFace } from "./wall-faces.ts";
 import { waysThrough } from "./ways-through.ts";
 
-export const DOOR_CLEARANCE = 0.8;
 const WINDOW_CLEARANCE = 0.4;
 const FAR_FROM_DOORS = 4;
 const SIGHT_WIDTH = 0.1;
@@ -25,7 +24,8 @@ export class Layout {
   constructor(plan: Plan, keepClear: Box[]) {
     this.fixed = {
       walls: plan.walls.map((wall) => wallBox(wall)),
-      doors: [...waysThrough(plan).map((way) => ({ ...way, depth: way.depth + DOOR_CLEARANCE * 2 })), ...keepClear],
+      ways: waysThrough(plan),
+      keepClear,
       windows: plan.walls.flatMap((wall) =>
         wall.openings
           .filter(({ kind }) => kind === "window")
@@ -71,7 +71,7 @@ export class Layout {
 
   awayFromDoors({ at }: Piece): number {
     let nearest = FAR_FROM_DOORS;
-    for (const door of this.fixed.doors) {
+    for (const door of [...this.fixed.ways, ...this.fixed.keepClear]) {
       if (isShorterThan(nearest, door.at.x - at.x, door.at.z - at.z)) {
         nearest = distance(door.at, at);
       }

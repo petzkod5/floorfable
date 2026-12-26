@@ -1,26 +1,33 @@
 import { footprint } from "../box.ts";
 import { boundsOf } from "../geometry.ts";
 import type { Room } from "../model.ts";
+import { away } from "../path.ts";
 import { FURNITURE } from "./catalog.ts";
 import type { FurnitureType, Piece } from "./catalog.ts";
 import { evenSteps } from "./even-steps.ts";
 import type { Layout } from "./layout.ts";
 import { against, FINGER_WIDTH, pose } from "./poses.ts";
+import { isSmall } from "./room-to-furnish.ts";
 import type { WallFace } from "./wall-faces.ts";
 
 export type Place = { piece: Piece; fromCorner: number; fromMiddle: number };
 type Candidate = { piece: Piece; reach: number };
+type Search = { spacing: number | undefined; fits: (piece: Piece) => boolean };
+
+const SPACING_IN_SMALL_ROOMS = 0.05;
 
 export function placesAlongWalls(layout: Layout, room: Room, type: FurnitureType): Place[] {
-  return layout.facesOf(room).flatMap((face) => placesAlong(face, type, (piece) => layout.fits(piece, room)));
+  const spacing = isSmall(room) ? SPACING_IN_SMALL_ROOMS : undefined;
+  const fits = (piece: Piece): boolean => layout.fits(piece, room);
+  return layout.facesOf(room).flatMap((face) => placesAlong(face, type, { spacing, fits }));
 }
 
-function placesAlong(face: WallFace, type: FurnitureType, fits: (piece: Piece) => boolean): Place[] {
+function placesAlong(face: WallFace, type: FurnitureType, { spacing, fits }: Search): Place[] {
   const { width } = FURNITURE[type];
   const first = face.from + FINGER_WIDTH + width / 2;
   const last = face.to - FINGER_WIDTH - width / 2;
   const stretches: Candidate[][] = [[]];
-  for (const reach of evenSteps(first, last)) {
+  for (const reach of evenSteps(first, last, spacing)) {
     const piece = against(face, reach, type);
     if (fits(piece)) {
       stretches.at(-1)?.push({ piece, reach });
@@ -35,6 +42,18 @@ function placesAlong(face: WallFace, type: FurnitureType, fits: (piece: Piece) =
       fromCorner: Math.min(reach - first, last - reach),
       fromMiddle: Math.abs(reach - middle),
     }));
+  });
+}
+
+export function placesBesideWalls(layout: Layout, room: Room, type: FurnitureType, space: number): Piece[] {
+  const { width, depth } = FURNITURE[type];
+  const reach = depth / 2 + space;
+  return layout.facesOf(room).flatMap(({ origin, along, inward, from, to }) => {
+    const line = away(origin, inward, FINGER_WIDTH + width / 2);
+    return evenSteps(from + reach, to - reach)
+      .map((step) => pose(type, away(line, along, step), Math.atan2(along.x, along.z)))
+      .filter((piece) => layout.fits(piece, room))
+      .filter((piece) => layout.isFree({ ...footprint(piece), depth: reach * 2 }, room));
   });
 }
 
