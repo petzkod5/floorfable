@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { SmallLinks } from "../SmallLinks.tsx";
 import { BrandMark } from "./BrandMark.tsx";
 import { Room } from "./room/Room.tsx";
 
@@ -12,6 +13,7 @@ export function AccountFrame({ children }: { children: ReactNode }): ReactNode {
         </h1>
         {children}
       </main>
+      <SmallLinks />
       <Room />
     </div>
   );

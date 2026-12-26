@@ -1,4 +1,5 @@
 *
+!LICENSE.md
 !package.json
 !package-lock.json
 !next.config.ts
@@ -7,5 +8,6 @@
 !scripts
 !src
 public/pdfjs
+public/licences.txt
 !services/catalog/src/contract.ts
 !services/catalog/src/rooms.ts

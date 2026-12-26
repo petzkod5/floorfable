@@ -6,9 +6,10 @@
   "type": "module",
   "scripts": {
     "copy-pdfjs": "node scripts/copy-pdfjs.ts",
-    "predev": "npm run copy-pdfjs",
+    "collect-licences": "node scripts/collect-licences.ts",
+    "predev": "npm run copy-pdfjs && npm run collect-licences",
     "dev": "node scripts/dev/run.ts",
-    "prebuild": "npm run copy-pdfjs",
+    "prebuild": "npm run copy-pdfjs && npm run collect-licences",
     "build": "next build",
     "start": "next start -H 127.0.0.1",
     "lint": "npm run lint:code && npm run lint:comments && npm run lint:format",
