@@ -59,11 +59,24 @@ export function PersonActions({ me, person, onChanged }: PersonActionsProps): Re
       {asked?.question && (
         <ConfirmDialog
           question={asked.question}
-          action={asked}
+          action={{ label: asked.label, run: async (typed) => runAsked(asked, typed, onChanged) }}
           onClose={() => setAsked(null)}
-          onDone={() => onChanged(asked.done)}
         />
       )}
     </div>
   );
+}
+
+async function runAsked(
+  action: PersonAction,
+  typed: string,
+  onChanged: PersonActionsProps["onChanged"],
+): Promise<string | null> {
+  try {
+    await action.run(typed);
+    onChanged(action.done);
+    return null;
+  } catch (error) {
+    return explainProblem(error);
+  }
 }

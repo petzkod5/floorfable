@@ -99,6 +99,14 @@
   color: var(--ink);
 }
 
+.desk-try-again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
 .desk-choice {
   display: grid;
   gap: 1px;
@@ -138,6 +146,10 @@
 
 .desk-choice button[aria-pressed="true"]::before {
   border: 5px solid var(--accent);
+}
+
+.desk-choice button[data-wanted]::before {
+  border-color: var(--accent);
 }
 
 .desk-choice[aria-busy="true"] button {

@@ -1,37 +1,47 @@
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
-import { saveSignIn } from "./admin-api.ts";
 import { askToTurnOff } from "./ask-to-turn-off.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { explainProblem } from "./explain-problem.ts";
 import type { Question } from "./person-actions.ts";
+import type { SavedSettings } from "./saved-settings.ts";
 import { explainSignIn, nameSignIn } from "./words.ts";
 
-type SignInSwitchProps = { isSignInOn: boolean; onSaved: (isSignInOn: boolean) => void };
+type SignInSwitchProps = {
+  isSignInOn: boolean;
+  wanted: boolean | null;
+  problem: string | null;
+  onChange: SavedSettings["change"];
+  onAsked: SavedSettings["refresh"];
+};
 
-export function SignInSwitch({ isSignInOn, onSaved }: SignInSwitchProps): ReactNode {
+export function SignInSwitch(props: SignInSwitchProps): ReactNode {
+  const { isSignInOn, wanted, problem: saveProblem, onChange, onAsked } = props;
   const id = useId();
   const [question, setQuestion] = useState<Question | null>(null);
-  const [isWorking, setIsWorking] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [isAsking, setIsAsking] = useState(false);
+  const [askProblem, setAskProblem] = useState<string | null>(null);
+  const isBusy = wanted !== null || isAsking;
+  const problem = askProblem ?? saveProblem;
 
-  async function flip(): Promise<void> {
-    if (isWorking) {
+  async function ask(): Promise<void> {
+    setIsAsking(true);
+    try {
+      setQuestion(await askToTurnOff());
+      await onAsked();
+    } catch (error) {
+      setAskProblem(explainProblem(error));
+    }
+    setIsAsking(false);
+  }
+
+  function flip(): void {
+    if (isBusy) {
       return;
     }
-    setIsWorking(true);
-    setProblem(null);
-    try {
-      const asked = await turnOnOrAsk(isSignInOn);
-      setQuestion(asked);
-      if (!asked) {
-        onSaved(!isSignInOn);
-      }
-    } catch (error) {
-      setProblem(explainProblem(error));
-    }
-    setIsWorking(false);
+    setAskProblem(null);
+    void (isSignInOn ? ask() : onChange({ isSignInOn: true }));
   }
 
   return (
@@ -44,15 +54,13 @@ export function SignInSwitch({ isSignInOn, onSaved }: SignInSwitchProps): ReactN
         aria-checked={isSignInOn}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-meaning`}
-        aria-disabled={isWorking}
-        onClick={() => {
-          void flip();
-        }}
+        aria-disabled={isBusy}
+        onClick={flip}
       >
         {nameSignIn(isSignInOn)}
       </button>
       <p id={`${id}-meaning`} role="status">
-        {explainSignIn(isSignInOn)}
+        {wanted === null ? explainSignIn(isSignInOn) : `Turning sign-in ${wanted ? "on" : "off"}…`}
       </p>
       {problem !== null && (
         <p className="desk-problem" role="alert">
@@ -62,19 +70,10 @@ export function SignInSwitch({ isSignInOn, onSaved }: SignInSwitchProps): ReactN
       {question && (
         <ConfirmDialog
           question={question}
-          action={{ label: "Turn sign-in off", run: async () => saveSignIn(false) }}
+          action={{ label: "Turn sign-in off", run: async () => onChange({ isSignInOn: false }) }}
           onClose={() => setQuestion(null)}
-          onDone={() => onSaved(false)}
         />
       )}
     </>
   );
-}
-
-async function turnOnOrAsk(isSignInOn: boolean): Promise<Question | null> {
-  if (isSignInOn) {
-    return askToTurnOff();
-  }
-  await saveSignIn(true);
-  return null;
 }

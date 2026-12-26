@@ -16,7 +16,7 @@ import "./person-details.css";
 type PersonDetailsProps = {
   me: User;
   person: ListedPerson;
-  settings: SignInSetting;
+  settings: SignInSetting | null;
   loadedAt: number;
   whenGone: RefObject<HTMLElement | null>;
   onClose: () => void;
@@ -34,7 +34,7 @@ export function PersonDetails(props: PersonDetailsProps): ReactNode {
   useCloseOnEscape(box, onClose);
   const facts = [
     ["Role", ROLE_NAMES[role]],
-    ["Status", describeAccess(person, settings)],
+    ["Status", settings ? describeAccess(person, settings) : "Not certain right now"],
     ["Joined", dateFormat.format(joinedAt)],
     ["Last seen", describeSeen(lastSeenAt, loadedAt)],
     ["Signs in with", describeWaysIn(signsInWith)],
