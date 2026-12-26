@@ -1,6 +1,12 @@
 import { createContext, use } from "react";
 
-export type Session = { wasSignedOut: boolean; noteSignedOut: () => void; noteSignedIn: () => void };
+export type Session = {
+  userId: string;
+  isSignedIn: boolean;
+  wasSignedOut: boolean;
+  noteSignedOut: () => void;
+  noteSignedIn: () => void;
+};
 
 export const SessionContext = createContext<Session | null>(null);
 

@@ -75,11 +75,24 @@
 
 .photo-album li {
   display: grid;
+  grid-template-rows: auto 1fr;
   gap: 6px;
+  min-width: 0;
+}
+
+:is(.photo-album li, .large-photo) p {
+  overflow-wrap: anywhere;
+}
+
+:is(.photo-album li, .large-photo) small {
+  display: block;
+  color: var(--ink-soft);
 }
 
 .photo-thumbnail {
   position: relative;
+  padding: 0;
+  border: 0;
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: 6px;
@@ -116,7 +129,63 @@
   color: var(--ink-dark);
 }
 
+.photo-actions .photo-danger {
+  background: var(--wall);
+  color: var(--ink-dark);
+}
+
 .photo-actions > :disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+.large-photo {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--graphite-deep);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.large-photo[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.large-photo-frame {
+  position: relative;
+}
+
+.large-photo-frame img {
+  object-fit: contain;
+}
+
+.large-photo footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  background: var(--sheet);
+}
+
+.large-photo footer .photo-actions {
+  flex: 1 0 auto;
+}
+
+.large-photo footer p {
+  flex: 99 1 240px;
+  max-height: 4.5em;
+  overflow: auto;
+}
+
+@media (pointer: coarse) {
+  .photo-actions > * {
+    min-height: 44px;
+  }
 }

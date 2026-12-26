@@ -12,14 +12,14 @@ export function announceSignedIn(userId: string | null): void {
   }
 }
 
-export function watchSignedIn(userId: string, onOver: () => void): () => void {
+export function watchSignedIn(userId: string, onCheck: (isSignedIn: boolean) => void): () => void {
   announceSignedIn(userId);
   const canBeRead = readSignedIn() === userId;
   const controller = new AbortController();
   const { signal } = controller;
   const check = (): void => {
-    if (canBeRead && readSignedIn() !== userId) {
-      onOver();
+    if (canBeRead) {
+      onCheck(readSignedIn() === userId);
     }
   };
   globalThis.addEventListener("storage", check, { signal });

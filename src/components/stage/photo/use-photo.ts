@@ -6,7 +6,9 @@ import { freeMouse } from "../../held-mouse.ts";
 import { asWebGpu } from "../create-renderer.ts";
 import type { PhotoProgress } from "./develop-photo.ts";
 import type { PhotoBlur } from "./photo-blur.ts";
+import { photoFileName } from "./photo-name.ts";
 import { savePhoto } from "./photo-store.ts";
+import type { PhotoSubject } from "./photo-store.ts";
 import { requestGpu } from "./request-gpu.ts";
 import type { PhotoOptions, RoofsOver } from "./take-photo.ts";
 
@@ -14,7 +16,7 @@ export type PhotoState =
   | { step: "waiting" }
   | { step: "album" }
   | { step: "developing"; canvas: HTMLCanvasElement; progress: PhotoProgress }
-  | { step: "ready"; url: string; isSaved: boolean }
+  | { step: "ready"; url: string; fileName: string; isSaved: boolean }
   | { step: "failed"; reason: string };
 export type Photo = {
   live: RefObject<RootState | null>;
@@ -35,7 +37,7 @@ const UNSUPPORTED =
   "This device can't take photos. They're drawn with WebGPU, which needs an up-to-date browser, such as Chrome, Edge or Safari, and a graphics card it can use. Everything else still works.";
 const FAILED = "The photo couldn't be finished. Check your connection and try again, or make the window smaller.";
 
-export function usePhoto(findRoofs: () => RoofsOver): Photo {
+export function usePhoto(findRoofs: () => RoofsOver, findSubject: () => PhotoSubject): Photo {
   const live = useRef<RootState | null>(null);
   const [state, setState] = useState<PhotoState>(WAITING);
   const [blur, setBlur] = useState<PhotoBlur>("off");
@@ -62,16 +64,12 @@ export function usePhoto(findRoofs: () => RoofsOver): Photo {
       await develop({
         view,
         options: { roofs: findRoofs(), blur: wanted },
+        subject: findSubject(),
         canvas,
         session: mine,
         onProgress: (progress) => show({ step: "developing", canvas, progress }),
       }),
     );
-  }
-
-  function onTake(): void {
-    freeMouse();
-    void take(blur);
   }
 
   function stop(): void {
@@ -95,7 +93,10 @@ export function usePhoto(findRoofs: () => RoofsOver): Photo {
     state,
     blur,
     isOpen: state.step !== "waiting",
-    onTake,
+    onTake: () => {
+      freeMouse();
+      void take(blur);
+    },
     onChangeBlur: changeBlur,
     onOpenAlbum: () => setState({ step: "album" }),
     onFinish: () => session.current?.finish.abort(),
@@ -115,12 +116,13 @@ function timesItFits({ gl, size }: RootState): number {
 type Order = {
   view: RootState;
   options: PhotoOptions;
+  subject: PhotoSubject;
   canvas: HTMLCanvasElement;
   session: Session;
   onProgress: (progress: PhotoProgress) => void;
 };
 
-async function develop({ view, options, canvas, session, onProgress }: Order): Promise<PhotoState> {
+async function develop({ view, options, subject, canvas, session, onProgress }: Order): Promise<PhotoState> {
   const device = await requestGpu();
   if (!device) {
     return { step: "failed", reason: UNSUPPORTED };
@@ -136,8 +138,9 @@ async function develop({ view, options, canvas, session, onProgress }: Order): P
       onProgress,
     });
     session.cancel.signal.throwIfAborted();
-    const isSaved = await savePhoto(picture);
-    return { step: "ready", url: URL.createObjectURL(picture), isSaved };
+    const photo = { ...subject, takenAt: Date.now(), picture };
+    const isSaved = await savePhoto(photo);
+    return { step: "ready", url: URL.createObjectURL(picture), fileName: photoFileName(photo), isSaved };
   } catch (error) {
     if (!session.cancel.signal.aborted) {
       console.error(error);

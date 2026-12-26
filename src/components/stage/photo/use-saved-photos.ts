@@ -3,13 +3,13 @@ import { useEffect, useState } from "react";
 import { deletePhoto, listPhotos } from "./photo-store.ts";
 import type { SavedPhoto } from "./photo-store.ts";
 
-export type ShownPhoto = { id: number; takenAt: number; url: string };
+export type ShownPhoto = Omit<SavedPhoto, "picture"> & { url: string };
 type Album = { photos: ShownPhoto[] | null; problem: string | null; onDelete: (id: number) => void };
 
 const NOT_OPENED = "This browser couldn't open your saved photos.";
 const NOT_DELETED = "That photo couldn't be deleted. Try again.";
 
-export function useSavedPhotos(): Album {
+export function useSavedPhotos(ownerId: string): Album {
   const [photos, setPhotos] = useState<ShownPhoto[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -18,14 +18,14 @@ export function useSavedPhotos(): Album {
     let isOpen = true;
     function show(saved: SavedPhoto[]): void {
       if (isOpen) {
-        const shown = saved.map(({ id, takenAt, picture }) => ({ id, takenAt, url: URL.createObjectURL(picture) }));
+        const shown = saved.map(({ picture, ...photo }) => ({ ...photo, url: URL.createObjectURL(picture) }));
         urls.push(...shown.map(({ url }) => url));
         setPhotos(shown);
       }
     }
     async function load(): Promise<void> {
       try {
-        show(await listPhotos());
+        show(await listPhotos(ownerId));
       } catch (error) {
         console.error(error);
         setProblem(NOT_OPENED);
@@ -38,7 +38,7 @@ export function useSavedPhotos(): Album {
         URL.revokeObjectURL(url);
       }
     };
-  }, []);
+  }, [ownerId]);
 
   async function remove(id: number): Promise<void> {
     try {
