@@ -86,6 +86,27 @@ describe("walking through a house", () => {
     expect(inHall.x).toBeLessThan(inFeet(22, 24).x);
   });
 
+  it("walks over a rug, but not through a sofa in the same place", () => {
+    const from = { ...inFeet(20, 24), y: 0 };
+    const reached = ["rug", "sofa"].map((category) => {
+      const look = { category, color: null };
+      const size = { width: 1, depth: 1, height: 0.8 };
+      const piece = {
+        ...size,
+        type: "product",
+        productId: "a",
+        title: category,
+        look,
+        at: inFeet(20, 20),
+        angle: 0,
+      } as const;
+      return walk(from, { x: 0, z: inFeet(0, 20).z - from.z }, groundsOf(house, [[], [piece], []]), main).z;
+    });
+
+    expect(reached[0]).toBeCloseTo(inFeet(0, 20).z);
+    expect(reached[1]).toBeGreaterThan(inFeet(0, 20).z + 0.5);
+  });
+
   it("can't walk through the side of a flight of stairs", () => {
     const at = walkBy([18.6, 21.5], 0, [15.8, 21.5]);
 

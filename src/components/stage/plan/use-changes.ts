@@ -8,6 +8,7 @@ export type Changes = {
   turn: (by: number, isPointed: boolean) => void;
   remove: (isPointed: boolean) => void;
   duplicate: (isPointed: boolean) => void;
+  swap: () => void;
 };
 type ChangeOptions = {
   control: HoldControl;
@@ -50,5 +51,11 @@ export function useChanges({ control, piece, arranging, letGo }: ChangeOptions):
     }
   }
 
-  return { turn, remove, duplicate };
+  function swap(): void {
+    if (piece) {
+      arranging?.onSwap(piece);
+    }
+  }
+
+  return { turn, remove, duplicate, swap };
 }

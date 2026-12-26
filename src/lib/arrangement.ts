@@ -13,7 +13,10 @@ const LONGEST_SIDE = 20;
 
 const metersSchema = z.number().min(-FARTHEST).max(FARTHEST);
 const sideSchema = z.number().positive().max(LONGEST_SIDE);
-const catalogIdSchema = z.string().min(1).max(MAX_CATALOG_ID);
+export const sizeSchema = z.object({ width: sideSchema, depth: sideSchema, height: sideSchema });
+export const productTitleSchema = z.string().min(1).max(MAX_PRODUCT_TITLE);
+export const categorySlugSchema = z.string().min(1).max(MAX_CATEGORY);
+export const catalogIdSchema = z.string().min(1).max(MAX_CATALOG_ID);
 
 const placementSchema = z.object({
   id: z.string().min(1).max(MAX_PIECE_ID),
@@ -25,7 +28,7 @@ const placementSchema = z.object({
 const simplePieceSchema = placementSchema.extend({ kind: z.literal("simple"), type: z.enum(FURNITURE_TYPES) });
 
 const lookSchema = z.object({
-  category: z.string().min(1).max(MAX_CATEGORY),
+  category: categorySlugSchema,
   color: z
     .string()
     .regex(/^#[0-9a-f]{6}$/iu)
@@ -36,8 +39,8 @@ const productPieceSchema = placementSchema.extend({
   kind: z.literal("product"),
   productId: catalogIdSchema,
   optionId: catalogIdSchema,
-  title: z.string().min(1).max(MAX_PRODUCT_TITLE),
-  size: z.object({ width: sideSchema, depth: sideSchema, height: sideSchema }),
+  title: productTitleSchema,
+  size: sizeSchema,
   look: lookSchema.exactOptional(),
 });
 

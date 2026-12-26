@@ -33,7 +33,7 @@ export function searchSql(query: ProductQuery): SearchSql {
   return {
     count: `SELECT count(*)::int AS total FROM ${candidates}`,
     countValues,
-    page: `SELECT p.id, p.source_id, p.state, p.published, p.first_seen_at, p.updated_at,
+    page: `SELECT p.id, p.source_id, p.state, p.mounting, p.published, p.first_seen_at, p.updated_at,
         (SELECT array_agg(v.id ORDER BY v.position) FROM product_variants v WHERE ${option}) AS ids
       FROM (SELECT p.id, ${sortValue} AS sort_value FROM ${candidates} ORDER BY ${order} ${paging}) page
       JOIN products p ON p.id = page.id ORDER BY ${order}`,
@@ -59,10 +59,11 @@ function sortValues(option: string, words: string | null): Record<SortOrder, str
   };
 }
 
-function productConditions({ categories, sources }: ProductQuery): Condition[] {
+function productConditions({ categories, sources, mountings }: ProductQuery): Condition[] {
   return [
     [categories, (parameter) => `p.category = ANY(${parameter})`],
     [sources, (parameter) => `p.source_id = ANY(${parameter})`],
+    [mountings, (parameter) => `p.mounting = ANY(${parameter})`],
   ];
 }
 

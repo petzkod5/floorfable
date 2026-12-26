@@ -98,7 +98,7 @@ export function useSteering(board: RefObject<HTMLElement | null>, steering: Stee
 
 function isForFurniture(event: PointerEvent, { isAdding }: Hand): boolean {
   const { target } = event;
-  const isOnTools = target instanceof Element && target.closest(".plan-tools") !== null;
+  const isOnTools = target instanceof Element && target.closest(".plan-tools, .product-note") !== null;
   return isOnTools || (isAdding && canArrange(event));
 }
 

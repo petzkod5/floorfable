@@ -1,7 +1,7 @@
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
 import { floorToArrange } from "../../../lib/house/floor-to-arrange.ts";
 import { nearestPlace } from "../../../lib/house/nearest-place.ts";
-import { describeEdit, nameOf, oneOf } from "../../../lib/plan/furniture/describe-arranging.ts";
+import { asSentence, describeEdit, nameOf, oneOf } from "../../../lib/plan/furniture/describe-arranging.ts";
 import type { Room } from "../../../lib/plan/model.ts";
 import type { Homes } from "../use-homes.ts";
 import { arrangeOn } from "./arrange-on.ts";
@@ -31,8 +31,4 @@ export function addNearby(homes: Homes, { piece, angle, say }: Addition): boolea
 
 function describeLack(piece: ArrangedPiece, room: Room | undefined): string {
   return `There's no free place for ${oneOf(nameOf(piece))} ${room ? `in ${room.name}` : "here"}`;
-}
-
-function asSentence(words: string): string {
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }

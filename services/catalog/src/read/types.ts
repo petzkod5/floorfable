@@ -1,3 +1,4 @@
+import type { Mounting } from "../contract.ts";
 import type { PublishedProduct } from "../types.ts";
 
 export type SortOrder = "relevance" | "newest" | "price_asc" | "price_desc" | "name";
@@ -5,6 +6,7 @@ export type SortOrder = "relevance" | "newest" | "price_asc" | "price_desc" | "n
 export type ProductQuery = {
   categories?: readonly string[] | undefined;
   sources?: readonly string[] | undefined;
+  mountings?: readonly string[] | undefined;
   search?: string | undefined;
   currency?: string | undefined;
   minPriceCents?: number | undefined;
@@ -22,6 +24,7 @@ export type StoredProduct = {
   id: string;
   source: string;
   listed: boolean;
+  mounting: Mounting;
   published: PublishedProduct;
   firstSeenAt: Date;
   updatedAt: Date;

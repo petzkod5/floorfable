@@ -159,6 +159,14 @@ export function TurnRightIcon(): ReactNode {
   );
 }
 
+export function SwapIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M4 8.5h15.5M15.5 4.5l4 4-4 4M20 15.5H4.5M8.5 11.5l-4 4 4 4" />
+    </Icon>
+  );
+}
+
 export function DuplicateIcon(): ReactNode {
   return (
     <Icon>

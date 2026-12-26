@@ -51,6 +51,15 @@
             }
           },
           {
+            "name": "mounting",
+            "in": "query",
+            "required": false,
+            "description": "Any of floor, tabletop, wall, ceiling, unknown.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,
@@ -455,6 +464,11 @@
                   "required": ["slug", "label", "group", "rooms"],
                   "additionalProperties": false
                 },
+                "mounting": {
+                  "type": "string",
+                  "enum": ["floor", "tabletop", "wall", "ceiling", "unknown"],
+                  "description": "What it stands on or hangs from. Unknown when its name doesn't say."
+                },
                 "images": {
                   "minItems": 1,
                   "type": "array",
@@ -652,6 +666,7 @@
                 "brand",
                 "description",
                 "category",
+                "mounting",
                 "images",
                 "variants",
                 "firstSeenAt",
@@ -734,6 +749,11 @@
                 },
                 "required": ["slug", "label", "group", "rooms"],
                 "additionalProperties": false
+              },
+              "mounting": {
+                "type": "string",
+                "enum": ["floor", "tabletop", "wall", "ceiling", "unknown"],
+                "description": "What it stands on or hangs from. Unknown when its name doesn't say."
               },
               "images": {
                 "minItems": 1,
@@ -900,6 +920,7 @@
               "brand",
               "description",
               "category",
+              "mounting",
               "images",
               "variants",
               "firstSeenAt",

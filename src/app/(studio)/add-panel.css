@@ -14,12 +14,27 @@
 
 .dock-panel.add .panel-scroll {
   display: grid;
-  grid-template: auto minmax(0, 1fr) / 112px minmax(0, 1fr);
-  gap: 10px 12px;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 8px;
   height: 100%;
   max-height: none;
   padding: 10px 0 0 10px;
   overflow: hidden;
+}
+
+.simple-pieces {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 112px minmax(0, 1fr);
+  gap: 10px 12px;
+}
+
+.add-source {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding-right: 10px;
 }
 
 .add-top {

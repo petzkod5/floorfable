@@ -3,6 +3,7 @@ import { distance } from "../geometry.ts";
 import type { Spot } from "../geometry.ts";
 import type { Plan } from "../model.ts";
 import { BODY_RADIUS, findBarriers, step } from "../walk.ts";
+import { isRug } from "./catalog.ts";
 import type { Standing } from "./catalog.ts";
 import { PASSING_ROOM } from "./ground.ts";
 
@@ -16,7 +17,7 @@ const STRIDES: Spot[] = [
 const NOT_WORTH_MOVING = 0.15;
 
 export function stepAside(at: Spot, plan: Plan, pieces: Standing[]): Spot {
-  const boxes = pieces.map((piece) => footprint(piece));
+  const boxes = pieces.filter((piece) => !isRug(piece)).map((piece) => footprint(piece));
   const hasRoom = (spot: Spot, room: number): boolean => boxes.every((box) => distanceToBox(spot, box) >= room);
   if (hasRoom(at, PASSING_ROOM)) {
     return at;

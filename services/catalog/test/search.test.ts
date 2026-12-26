@@ -13,6 +13,7 @@ const MISUNDERSTOOD = [
   "category=spaceship",
   "group=constructor",
   "room=attic",
+  "mounting=shelf",
   "limit=0",
   "limit=101",
   "q=",
@@ -90,6 +91,20 @@ it("finds things by category, room, group and other words for them", async () =>
   expect(await world.ids("?q=restful")).toEqual(["shop:bed"]);
   expect(await world.ids("?q=beds")).toEqual(["shop:bed"]);
   expect(await world.ids(`?q=${encodeURIComponent("' OR 1=1 --")}`)).toEqual([]);
+});
+
+it("can leave out what doesn't stand on the floor", async () => {
+  const lamp = { productType: "Lighting", description: 'Warm. 12"W x 12"D x 60"H' };
+  await world.publish(
+    makeRaw("sofa"),
+    makeRaw("floor", { ...lamp, title: "Arc Floor Lamp" }),
+    makeRaw("pendant", { ...lamp, title: "Globe Pendant" }),
+    makeRaw("lamp", { ...lamp, title: "Nora Lamp" }),
+  );
+  expect(await world.ids("?mounting=floor")).toEqual(["shop:floor", "shop:sofa"]);
+  expect(await world.product("shop:pendant")).toMatchObject({ mounting: "ceiling" });
+  await world.scrape([makeRaw("sofa"), makeRaw("lamp", { ...lamp, title: "Nora Lamp", productType: "Floor Lamp" })]);
+  expect(await world.product("shop:lamp")).toMatchObject({ mounting: "floor" });
 });
 
 it("refuses what it doesn't understand instead of ignoring it", async () => {

@@ -1,3 +1,4 @@
+import type { Mounting } from "./contract.ts";
 import type { Room } from "./rooms.ts";
 import type { Dimensions, DimensionSource } from "./size.ts";
 
@@ -60,6 +61,7 @@ export type ProductRecord = {
   brand: string | null;
   description: string | null;
   category: string | null;
+  mounting: Mounting;
   searchTerms: string;
   fromPage: boolean;
   images: string[];

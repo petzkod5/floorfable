@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import { DEFAULT_LIMIT, listQuerySchema } from "../contract.ts";
+import { DEFAULT_LIMIT, listQuerySchema, MOUNTINGS } from "../contract.ts";
 import type { ListQuery } from "../contract.ts";
 import type { ProductQuery } from "../read/types.ts";
 import { ROOMS } from "../rooms.ts";
@@ -24,6 +24,7 @@ export function parseQuery({ searchParams }: URL): ProductQuery {
   return {
     categories: categoriesFor(asked),
     sources: asked.source,
+    mountings: asked.mounting,
     search: asked.q,
     currency: asked.currency,
     minPriceCents: toCents(asked.minPrice),
@@ -49,9 +50,10 @@ function describeIssue(issue: z.core.$ZodIssue): string {
     : `${issue.path.join(".")}: ${issue.message}`;
 }
 
-function assertChoicesKnown({ group, room, category }: ListQuery): void {
+function assertChoicesKnown({ group, room, category, mounting }: ListQuery): void {
   assertKnown("group", { given: group, known: GROUPS, help: `Choose from ${GROUPS.join(", ")}.` });
   assertKnown("room", { given: room, known: ROOMS, help: `Choose from ${ROOMS.join(", ")}.` });
+  assertKnown("mounting", { given: mounting, known: MOUNTINGS, help: `Choose from ${MOUNTINGS.join(", ")}.` });
   assertKnown("category", {
     given: category,
     known: CATEGORIES.map(({ slug }) => slug),

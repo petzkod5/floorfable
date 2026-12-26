@@ -1,16 +1,15 @@
+import { useState } from "react";
 import type { ReactNode } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
-import { newPiece } from "../../../lib/plan/furniture/new-piece.ts";
+import { nameOf } from "../../../lib/plan/furniture/describe-arranging.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import type { PoseStore } from "../../stage/pose-store.ts";
+import { StoreFurniture } from "../../stores/StoreFurniture.tsx";
 import { Switch } from "../../Switch.tsx";
 import type { Home } from "../home.ts";
-import { PieceTile } from "./PieceTile.tsx";
-import { ShelfList } from "./ShelfList.tsx";
+import { SimplePieces } from "./SimplePieces.tsx";
 import type { Adding } from "./use-arranging.ts";
-import { useShelves } from "./use-shelves.ts";
-import type { Sorting } from "./use-shelves.ts";
 
 type AddPanelProps = {
   home: Home;
@@ -19,53 +18,47 @@ type AddPanelProps = {
   coming: ArrangedPiece | null;
   adding: Adding;
 };
+type Source = "simple" | "stores";
 
-const SORTINGS: { value: Sorting; label: string }[] = [
-  { value: "room", label: "By room" },
-  { value: "type", label: "By type" },
+const SOURCES: { value: Source; label: string }[] = [
+  { value: "simple", label: "Simple" },
+  { value: "stores", label: "From stores" },
 ];
 
 export function AddPanel({ home, poses, units, coming, adding }: AddPanelProps): ReactNode {
-  const { sorting, shelves, shown, here, query, open, sortBy, search } = useShelves(home, poses);
-  const inHand = coming?.kind === "simple" ? coming.type : null;
+  const { swapping, onPickUp, onAddNearby, onSwapIn, onKeep } = adding;
+  const [source, setSource] = useState<Source>("simple");
 
   function pick(piece: ArrangedPiece, byPointer: boolean): void {
-    if (byPointer) {
-      adding.onPickUp(piece);
+    if (swapping) {
+      onSwapIn(piece);
+    } else if (byPointer) {
+      onPickUp(piece);
     } else {
-      adding.onAddNearby(piece, null);
+      onAddNearby(piece, null);
     }
   }
 
   return (
     <>
       <h2 className="sr-only">Add furniture</h2>
-      <div className="add-top">
-        <input
-          type="search"
-          aria-label="Search furniture"
-          placeholder="Search"
-          value={query}
-          onChange={({ target }) => search(target.value)}
-        />
-        <Switch label="Sort furniture" options={SORTINGS} value={sorting} onChange={sortBy} />
-      </div>
-      <ShelfList shelves={shelves} shown={shown} here={here} onOpen={open} />
-      <div key={shown.name} className="shelf">
-        <h3>{shown.name}</h3>
-        <ul className="piece-tiles">
-          {shown.types.map((type) => (
-            <li key={type}>
-              <PieceTile
-                type={type}
-                units={units}
-                isInHand={type === inHand}
-                onPick={(byPointer) => pick(newPiece(type), byPointer)}
-              />
-            </li>
-          ))}
-        </ul>
-      </div>
+      {swapping ? (
+        <div className="add-source">
+          <p>Swapping the {nameOf(swapping)}</p>
+          <button type="button" className="store-action" onClick={onKeep}>
+            Keep it
+          </button>
+        </div>
+      ) : (
+        <div className="add-source">
+          <Switch label="Where the furniture comes from" options={SOURCES} value={source} onChange={setSource} />
+        </div>
+      )}
+      {swapping || source === "stores" ? (
+        <StoreFurniture key={swapping?.id} units={units} swapping={swapping} onPick={pick} />
+      ) : (
+        <SimplePieces home={home} poses={poses} units={units} coming={coming} onPick={pick} />
+      )}
     </>
   );
 }

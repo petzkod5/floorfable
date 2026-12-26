@@ -14,7 +14,7 @@ import { findSurfaces } from "../../../lib/plan/paint/surfaces.ts";
 import { withKeys } from "../../../lib/with-keys.ts";
 import { describePieces } from "./describe-plan.ts";
 import { PieceMark } from "./PieceMark.tsx";
-import { cornersOfSlab, pathAround, pointsOf } from "./shapes.ts";
+import { cornersOfSlab, pathAround, pointsOf, rugsFirst } from "./shapes.ts";
 import { StairMarks } from "./StairMarks.tsx";
 import { WallMarks } from "./WallMarks.tsx";
 
@@ -45,7 +45,8 @@ function DrawnPlan({ level, climbs, pieces, floor, coats }: PlanDrawingProps): R
         />
       ))}
       <StairMarks climbs={climbs} />
-      {pieces.map((piece, index) => {
+      {rugsFirst(pieces).map((piece) => {
+        const index = pieces.indexOf(piece);
         const { id } = itemAt(floor.onShow.pieces, index);
         return (
           <PieceMark key={id} id={id} label={itemAt(labels, index)} piece={piece} isMisplaced={misplaced.has(id)} />

@@ -534,6 +534,11 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **A new piece gets a random id** (`new-piece.ts`). A number would come back after an undo, or be given twice in two tabs.
 - **After placing with Shift, the next piece only shows once the pointer moves.** It would stand exactly on the last one, and red right after a success looks like a mistake.
 - **With Shift held, comma and period go by the key and not by what it types** (`use-hand-keys.ts`), because Shift turns them into other characters.
+- **A swap keeps the back of the piece where it was** (`arrange.ts`), because most furniture stands against a wall and a deeper sofa would otherwise go into it. If that doesn't fit, the same middle is tried. It keeps the id too, so the piece stays chosen.
+- **Rugs only get in the way of other rugs.** Everything stands on them, and people walk over them, so no walk or free place counts them. The plan draws them first, or they would hide what stands on them and take its clicks.
+- **Browsing goes through our own routes** (`src/app/api/furniture`), so the catalog's token never reaches a browser, and they need an account like everything else.
+- **A product a Fable couldn't save isn't listed** (`browse.ts`), such as one more than 20 m wide. The number found still counts it.
+- **Store pictures load without a referrer,** so a picture's address doesn't tell anyone where it's shown.
 - **You step aside within the room you're in** if there is space (`stay-or-step-aside.ts`). The nearest free spot is often on the other side of the wall.
 
 ## Daylight in the rooms
@@ -690,6 +695,8 @@ These are about `services/catalog`. What it does is in [its README](../services/
 - **Two bare numbers are read with the longer one as the width,** or as the depth of something you lie on, because the text doesn't say which side is the front.
 - **The height of a sofa's back is used when no other height is given,** because that is how tall it stands.
 - **The rule whose match ends last names the product** (`src/taxonomy`). In English the last noun names the thing: a "table lamp" is a lamp. The earlier rule wins a tie, which is how "coffee table" beats "table", so keep specific rules first.
+- **A lamp or mirror whose name doesn't say where it goes has an unknown mounting** (`mounting.ts`), and the app leaves it out. Guessing "floor" would put pendants on the ground. Other furniture stands on the floor unless its name says otherwise.
+- **The migration that adds the mounting only marks what is surely on the floor.** The rest stays unknown until its store is read again, so for a while a few lamps are missing rather than wrong.
 - **Tags are ignored.** Stores tag pillows "Sofas" so that people find them there.
 - **A price of zero means no price.** Stores print 0.00 for things you configure first.
 

@@ -1,4 +1,4 @@
-export type Rule = { slug: string; pattern: RegExp };
+export type Rule<Slug extends string = string> = { slug: Slug; pattern: RegExp };
 
 export const RULES: readonly Rule[] = [
   { slug: "desk", pattern: /\b(?:vanity|dressing|makeup) (?:tables?|desks?)\b|\bmakeup vanit(?:y|ies)\b/gu },

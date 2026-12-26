@@ -4,7 +4,7 @@ import { asShown } from "../../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange } from "../../../lib/plan/furniture/arrange.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { nameOf } from "../../../lib/plan/furniture/describe-arranging.ts";
-import { DuplicateIcon, RemoveIcon, TurnLeftIcon, TurnRightIcon } from "../../Icons.tsx";
+import { DuplicateIcon, RemoveIcon, SwapIcon, TurnLeftIcon, TurnRightIcon } from "../../Icons.tsx";
 import { isPointed } from "../../keys.ts";
 import { TO_TURN_HANDLE } from "./mark-held.ts";
 import { PieceShape } from "./PieceMark.tsx";
@@ -27,7 +27,7 @@ const HANDLE = 8;
 const REACH_OF_HANDLE = 15;
 
 export function PieceInHand({ hand, floor, scale }: PieceInHandProps): ReactNode {
-  const { piece, marks, turn, remove, duplicate } = hand;
+  const { piece, marks, turn, remove, duplicate, swap } = hand;
   if (!piece) {
     return <NewPieceMark newPiece={hand.newPiece} scale={scale} />;
   }
@@ -63,6 +63,7 @@ export function PieceInHand({ hand, floor, scale }: PieceInHandProps): ReactNode
           onUse={(byPointer) => turn(-EIGHTH_TURN, byPointer)}
         />
         <PieceTool label="Duplicate" Icon={DuplicateIcon} onUse={duplicate} />
+        <PieceTool label="Swap" Icon={SwapIcon} onUse={swap} />
         <PieceTool label="Remove" keyName="Del" shortcut="Delete" Icon={RemoveIcon} onUse={remove} />
       </div>
     </>

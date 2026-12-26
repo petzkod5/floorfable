@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 
+import { savedListing } from "../../test/support/saved-stores.ts";
+import { inTurn } from "../in-turn.ts";
 import { classify } from "./classify.ts";
+import { mountingOf } from "./mounting.ts";
 
 type Name = [title: string, productType?: string, breadcrumbs?: string[]];
 
@@ -68,6 +71,30 @@ it("throws out what isn't furniture", () => {
   expect(slug("Free Fabric Swatch")).toBe("not-furniture");
   expect(slug("Gift Card")).toBe("not-furniture");
   expect(slug("The Lumbar Pillow in Cactus Leather")).toBeNull();
+});
+
+function mounting(...[title, productType, breadcrumbs]: Name): string {
+  return mountingOf(slug(title, productType, breadcrumbs), { title, productType, breadcrumbs });
+}
+
+it("tells what stands on the floor from what hangs or stands on something else", async () => {
+  const saved = await inTurn(["medley", "floyd", "albany-park", "maiden-home", "burrow"], savedListing);
+  expect(saved.flat().filter((product) => product.mounting !== "floor")).toEqual([]);
+  expect(saved.flat()).toHaveLength(12);
+  expect(["Arc Floor Lamp", "Leaning Floor Mirror", "Floating Platform Bed"].map((title) => mounting(title))).toEqual([
+    "floor",
+    "floor",
+    "floor",
+  ]);
+  expect(["Brass Table Lamp", "Tabletop Mirror"].map((title) => mounting(title))).toEqual(["tabletop", "tabletop"]);
+  expect(mounting("Wall-Mounted Swing Arm Lamp")).toBe("wall");
+  expect(mounting("Halo", "Wall Sconce")).toBe("wall");
+  expect(mounting("Round Wall Mirror")).toBe("wall");
+  expect(mounting("Floating Oak Shelf")).toBe("wall");
+  expect(mounting("Globe Pendant")).toBe("ceiling");
+  expect(mounting("Flush-Mount Ceiling Lighting")).toBe("ceiling");
+  expect(mounting("Arch Mirror")).toBe("unknown");
+  expect(mounting("Nora Lamp")).toBe("unknown");
 });
 
 it("keeps furniture whose extras sound like accessories", () => {

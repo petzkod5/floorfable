@@ -3,6 +3,7 @@ import { z } from "zod";
 export const MAX_LIMIT = 100;
 export const DEFAULT_LIMIT = 24;
 export const MAX_OFFSET = 10_000;
+export const MOUNTINGS = ["floor", "tabletop", "wall", "ceiling", "unknown"] as const;
 
 export const dimensionsSchema = z.object({
   widthCm: z.number().positive().describe("Left to right, seen from the front. For beds and chaises, the narrow side."),
@@ -46,6 +47,7 @@ export const productSchema = z.object({
   brand: z.string().nullable(),
   description: z.string().min(1),
   category: z.object({ slug: z.string(), label: z.string(), group: z.string(), rooms: z.array(z.string()) }),
+  mounting: z.enum(MOUNTINGS).describe("What it stands on or hangs from. Unknown when its name doesn't say."),
   images: z.array(imageSchema).min(1),
   variants: z.array(variantSchema).min(1),
   firstSeenAt: z.iso.datetime(),
@@ -123,6 +125,7 @@ export const sourcesSchema = z.object({ sources: z.array(sourceSchema) });
 export const refreshSchema = z.object({ queued: z.array(z.string()) });
 export const errorSchema = z.object({ error: z.string() });
 
+export type Mounting = (typeof MOUNTINGS)[number];
 export type Product = z.infer<typeof productSchema>;
 export type ListedProduct = z.infer<typeof listedProductSchema>;
 export type ProductVariant = z.infer<typeof variantSchema>;
@@ -150,6 +153,7 @@ export const listQuerySchema = z
     group: list,
     room: list.describe("Room kinds, the same as in a floor plan."),
     source: list,
+    mounting: list.describe(`Any of ${MOUNTINGS.join(", ")}.`),
     q: z
       .string()
       .trim()

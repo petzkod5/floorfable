@@ -2,6 +2,7 @@ import type { DefaultUnit } from "../dimensions/measure.ts";
 import { itemAt } from "../item-at.ts";
 import { classify } from "../taxonomy/classify.ts";
 import { searchTermsFor, shapeOf } from "../taxonomy/describe.ts";
+import { mountingOf } from "../taxonomy/mounting.ts";
 import type { Category, ProductRecord, RawProduct, RawVariant, VariantRecord } from "../types.ts";
 import { withNominalHeight } from "./nominal-height.ts";
 import { cleanPictures } from "./pictures.ts";
@@ -46,6 +47,7 @@ function toRecord(raw: RawProduct, setting: Setting): ProductRecord {
     brand: orNull(tidy(raw.brand)),
     description: toDescription(text),
     category: category?.slug ?? null,
+    mounting: mountingOf(category?.slug ?? null, raw),
     searchTerms: category ? searchTermsFor(category) : "",
     fromPage: raw.fromPage ?? false,
     images: cleanPictures(raw.images),
