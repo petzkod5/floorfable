@@ -1,19 +1,13 @@
-import { setTimeout as pause } from "node:timers/promises";
-
+import { sql } from "kysely";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { adminRoute } from "../../../../server/admin.ts";
 import { currentDatabase } from "../../../../server/current-database.ts";
-import { hashPassword } from "../../../../server/passwords.ts";
 import { readSettings } from "../../../../server/settings.ts";
-import { callAuth, countJoining, newUser, setUnconfirmed, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import { callAuth, newUser, setUnconfirmed, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import { overlap } from "../../../../test/overlap.ts";
 import { slowBody } from "../../../../test/slow-body.ts";
 import { PUT as change } from "./route.ts";
-
-vi.mock(import("../../../../server/passwords.ts"), async (load) => {
-  const passwords = await load();
-  return { ...passwords, hashPassword: vi.fn<typeof hashPassword>(passwords.hashPassword) };
-});
 
 type Route = ReturnType<typeof adminRoute>;
 type Visit = { method: keyof Route; headers: Record<string, string> };
@@ -90,24 +84,18 @@ describe("changing who can create an account", () => {
 
   it("is kept, with its audit entry, when a sign-up that was being saved fails", async () => {
     const { cookie } = await newUser("boss@example.com");
-    const { body, reading, arrive } = slowBody(CLOSED);
-    const changing = change(ask("PUT", { cookie }, body));
-    await reading;
-    const hashing = Promise.withResolvers<null>();
-    const failure = Promise.withResolvers<string>();
-    vi.mocked(hashPassword).mockImplementationOnce(async () => {
-      hashing.resolve(null);
-      return failure.promise;
-    });
-    const joining = signUp({ email: "unlucky@example.com" });
-    await hashing.promise;
-    arrive();
-    await pause(50);
-    const wasSaving = await countJoining();
-    failure.reject(new Error("The password couldn't be hashed."));
-    const [joined, changed] = await Promise.all([joining, changing]);
+    const accounts = sql.table("accounts");
+    await sql`ALTER TABLE ${accounts} ADD CONSTRAINT nobody CHECK ("providerId" = '') NOT VALID`.execute(
+      currentDatabase(),
+    );
+    const [joined, changed] = await overlap(
+      sql`LOCK TABLE ${accounts} IN SHARE MODE`,
+      async () => signUp({ email: "unlucky@example.com" }),
+      async () => change(ask("PUT", { cookie }, new Blob([CLOSED]).stream())),
+    );
+    await sql`ALTER TABLE ${accounts} DROP CONSTRAINT nobody`.execute(currentDatabase());
 
-    expect([wasSaving, joined.status, changed.status]).toStrictEqual([1, 500, 200]);
+    expect([joined.status, changed.status]).toStrictEqual([500, 200]);
     await expect(readSettings()).resolves.toMatchObject({ newAccounts: "closed" });
     await expect(currentDatabase().selectFrom("audit_log").selectAll().execute()).resolves.toMatchObject([
       { admin: "boss@example.com", action: "changed-new-accounts", value_before: "open", value_after: "closed" },

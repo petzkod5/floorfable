@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 
 import { findCookie } from "./cookies.ts";
-import { checkPassword } from "./passwords.ts";
+import { wasCheckedAgainst } from "./password-turns.ts";
 import { findUnconfirmedAccount } from "./people.ts";
 import { findCredential } from "./replaced-passwords.ts";
 
@@ -43,7 +43,7 @@ export async function credentialFromSignUp(answer: unknown): Promise<string | nu
 export async function credentialFromSignIn({ email, password }: Tried): Promise<string | null> {
   const userId = await findUnconfirmedAccount(email);
   const credential = userId === null ? null : await findCredential(userId);
-  return credential && (await checkPassword(password, credential.password)) ? credential.id : null;
+  return credential && wasCheckedAgainst(password, credential.password) ? credential.id : null;
 }
 
 function proofOf(credentialId: string | Buffer): string {

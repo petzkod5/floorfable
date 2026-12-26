@@ -32,6 +32,11 @@ export async function findOpenedInvite(headers: Headers): Promise<Invite | null>
   return id === null ? null : findInvite(id);
 }
 
+export async function findUnusedInvite(headers: Headers): Promise<Invite | null> {
+  const invite = await findOpenedInvite(headers);
+  return invite?.state === "waiting" ? invite : null;
+}
+
 async function readCode(code: string): Promise<string | null> {
   const id = code.replace(/\..*$/su, "");
   const given = Buffer.from(code);

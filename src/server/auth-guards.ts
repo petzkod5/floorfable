@@ -2,14 +2,14 @@ import type { AuthContext } from "better-auth";
 import { APIError, createAuthMiddleware, formCsrfMiddleware, isAPIError } from "better-auth/api";
 import { z } from "zod";
 
-import { BLOCKED, EMAIL_UNAVAILABLE, LOCKED_OUT, MAX_PASSWORD, PAUSED } from "../lib/auth-messages.ts";
+import { BLOCKED, BUSY, EMAIL_UNAVAILABLE, LOCKED_OUT, MAX_PASSWORD, PAUSED } from "../lib/auth-messages.ts";
 import { SIGN_IN_SERVICES } from "../lib/sign-in-button.ts";
 import { refuseUnexpected } from "./auth-bodies.ts";
 import { authRefusal } from "./auth-refusal.ts";
 import { canSendEmail } from "./email.ts";
 import { admitToSignUp, confirmThroughPassword, prepareToChoosePassword } from "./join-guards.ts";
 import { credentialFromSignIn, credentialFromSignUp, knownBrowser } from "./known-browser.ts";
-import { forgetPasswordTries, startPasswordTry } from "./lockout.ts";
+import { forgetPasswordTries, startPasswordTry, takeBackPasswordTry } from "./lockout.ts";
 import { endIfPasswordWasReplaced } from "./replaced-passwords.ts";
 import { sessionWhileLetIn } from "./sign-in-guard.ts";
 
@@ -108,6 +108,9 @@ async function settleTry({ email, password }: PasswordTry, { newSession, returne
   }
   if (newSession || ONLY_AFTER_RIGHT_PASSWORD.has(codeOf(returned))) {
     await forgetPasswordTries(email);
+  }
+  if (codeOf(returned) === BUSY) {
+    await takeBackPasswordTry(email);
   }
 }
 

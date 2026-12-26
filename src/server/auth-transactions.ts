@@ -8,6 +8,9 @@ import { poolFor, repeatIfUndone, shareTransaction } from "./current-database.ts
 import { openDatabase } from "./database.ts";
 import type { Database } from "./database.ts";
 import { shareAccess } from "./locks.ts";
+import { hashAhead, rememberHashes } from "./password-turns.ts";
+import type { NewPassword } from "./password-turns.ts";
+import { hideTheRest } from "./same-time.ts";
 import type { Tables } from "./tables.ts";
 import { leaveLinesWith, takeTurn } from "./turns.ts";
 
@@ -28,16 +31,22 @@ export function authPool(): Database {
 }
 
 export function rememberOpenings(handler: Handler): Handler {
-  return async (request) =>
-    leaveLinesWith(request.signal, async () => requests.run({ opening: USUAL }, async () => handler(request)));
+  const answer: Handler = async (request) => requests.run({ opening: USUAL }, async () => handler(request));
+  return async (request) => leaveLinesWith(request.signal, async () => rememberHashes(async () => answer(request)));
 }
 
-export function beginSignUpWith(firstStep: Opening["firstStep"]): void {
+export async function beginSignUpWith(firstStep: Opening["firstStep"], chosen: NewPassword): Promise<void> {
+  await hashAhead(chosen);
+  hideTheRest();
   beginWith({ firstStep, line: SIGN_UPS });
 }
 
-export function beginResetWith(firstStep: Opening["firstStep"], lineName: string): void {
-  beginWith({ firstStep, line: { name: lineName, atOnce: 1 } });
+export async function beginResetWith(
+  firstStep: Opening["firstStep"],
+  chosen: NewPassword & { link: string },
+): Promise<void> {
+  await hashAhead(chosen);
+  beginWith({ firstStep, line: { name: chosen.link, atOnce: 1 } });
 }
 
 function beginWith(opening: Opening): void {

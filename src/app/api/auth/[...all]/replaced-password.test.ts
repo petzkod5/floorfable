@@ -76,8 +76,11 @@ describe("a reset while someone with the old password keeps saving", () => {
       async () => callAuth("/reset-password", { token, newPassword: "the owner's new one" }),
     );
 
+    const saved = saves.filter(({ ok }) => ok);
+    const signedOutOrTooLate = saves.filter(({ status }) => [401, 409].includes(status));
+
     expect(reset.status).toBe(200);
-    expect(saves.map(({ status }) => status).toSorted((x, y) => x - y)).toStrictEqual([200, 401, 401]);
+    expect([saved.length, signedOutOrTooLate.length]).toStrictEqual([1, 2]);
   });
 });
 
