@@ -1,10 +1,11 @@
 import type { Floor, FoundHome } from "../../lib/floors.ts";
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import { itemAt } from "../../lib/item-at.ts";
-import { requestFloors, uploadPages } from "./api.ts";
 import { openDocument } from "./document.ts";
 import type { OpenDocument } from "./document.ts";
-import type { Reader } from "./uploads.ts";
+import type { Reader } from "./readings/follow-reading.ts";
+import { ReadingError } from "./readings/reading-error.ts";
+import { searchPages } from "./readings/search-pages.ts";
 
 export type CutFloor = { name: string; storey: number; picture: Blob };
 type FloorSearch = { picture: Blob | null; floors: CutFloor[]; roof: RoofPlan | null; note: string | null };
@@ -15,7 +16,7 @@ export async function findFloorsInFile(file: File, reader: Reader): Promise<Floo
   try {
     signal.throwIfAborted();
     const overviews = await Array.fromAsync(opened.pages, async (page) => page.overview());
-    const found = await searchPages(opened, await uploadPages(overviews, reader), reader);
+    const found = await search(opened, overviews, reader);
     const floors = await cutOut(opened, found.floors);
     signal.throwIfAborted();
     return { picture: opened.picture, floors, roof: found.roof, note: describeSkippedPages(opened) };
@@ -24,12 +25,11 @@ export async function findFloorsInFile(file: File, reader: Reader): Promise<Floo
   }
 }
 
-async function searchPages({ picture }: OpenDocument, pages: string[], reader: Reader): Promise<FoundHome> {
+async function search({ picture }: OpenDocument, pages: Blob[], reader: Reader): Promise<FoundHome> {
   try {
-    return await requestFloors(pages, reader);
+    return await searchPages(pages, reader);
   } catch (error) {
-    const canBeReadWhole = picture !== null && !reader.signal.aborted;
-    if (canBeReadWhole) {
+    if (picture !== null && error instanceof ReadingError && error.isAboutThePicture) {
       return { floors: [], roof: null };
     }
     throw error;
