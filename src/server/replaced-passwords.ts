@@ -1,6 +1,6 @@
 import { currentDatabase } from "./current-database.ts";
 import { shareAccess } from "./locks.ts";
-import { checkPassword } from "./passwords.ts";
+import { wasCheckedAgainst } from "./password-turns.ts";
 
 type SignIn = { userId: string; token: string; password: string };
 type ResetLink = { value: string; identifier: string };
@@ -19,7 +19,7 @@ export async function findCredential(userId: string): Promise<Credential | null>
 
 export async function endIfPasswordWasReplaced({ userId, token, password }: SignIn): Promise<boolean> {
   const credential = await findCredential(userId);
-  if (await checkPassword(password, credential?.password ?? "")) {
+  if (credential && wasCheckedAgainst(password, credential.password)) {
     return false;
   }
   await currentDatabase().deleteFrom("sessions").where("token", "=", token).execute();

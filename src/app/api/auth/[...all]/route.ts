@@ -1,15 +1,13 @@
-import { setTimeout as pause } from "node:timers/promises";
-
 import { explainAuthFailure } from "../../../../lib/auth-messages.ts";
 import { isInUse } from "../../../../server/auth-guards.ts";
 import { auth } from "../../../../server/auth.ts";
 import { readCapped } from "../../../../server/capped-body.ts";
 import { fail } from "../../../../server/requests.ts";
+import { hideWorkTime } from "../../../../server/same-time.ts";
 
 export const runtime = "nodejs";
 
 const TELLS_NOTHING = new Set(["/api/auth/request-password-reset", "/api/auth/sign-up/email"]);
-const SAME_FOR_EVERYONE_MS = 500;
 const MAX_BYTES = 8 * 1024;
 const ENCODED_NULL = "%00";
 
@@ -25,8 +23,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const arrived = new Request(request.url, { method: "POST", headers: request.headers, body, signal: request.signal });
   const { pathname } = new URL(request.url);
-  const [response] = await Promise.all([answer(arrived), TELLS_NOTHING.has(pathname) && pause(SAME_FOR_EVERYONE_MS)]);
-  return response;
+  return TELLS_NOTHING.has(pathname) ? hideWorkTime(async () => answer(arrived)) : answer(arrived);
 }
 
 async function answer(request: Request): Promise<Response> {

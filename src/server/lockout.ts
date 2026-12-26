@@ -27,17 +27,26 @@ export async function startEmail(address: string, max: number, now = Date.now())
   return countOne({ kind: "email", person: fingerprint(address), max, now });
 }
 
+export async function takeBackPasswordTry(email: string): Promise<void> {
+  await takeBack("password", email);
+}
+
 export async function takeBackEmail(address: string): Promise<void> {
-  await currentDatabase()
-    .updateTable("password_tries")
-    .set({ count: sql`count - 1` })
-    .where("person", "=", fingerprint(address))
-    .where("kind", "=", "email")
-    .execute();
+  await takeBack("email", address);
 }
 
 export async function forgetCounts(email: string): Promise<void> {
   await currentDatabase().deleteFrom("password_tries").where("person", "=", fingerprint(email)).execute();
+}
+
+async function takeBack(kind: Kind, email: string): Promise<void> {
+  await currentDatabase()
+    .updateTable("password_tries")
+    .set({ count: sql`count - 1` })
+    .where("person", "=", fingerprint(email))
+    .where("kind", "=", kind)
+    .where("count", ">", 0)
+    .execute();
 }
 
 async function countOne({ kind, person, max, now }: Count): Promise<boolean> {

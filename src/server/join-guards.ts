@@ -7,7 +7,7 @@ import { BUSY } from "../lib/auth-messages.ts";
 import { MAX_NAME, MAX_PICTURE_ADDRESS } from "./auth-bodies.ts";
 import { authRefusal, refuseBusy } from "./auth-refusal.ts";
 import { beginResetWith, beginSignUpWith } from "./auth-transactions.ts";
-import { findOpenedInvite } from "./invite-link.ts";
+import { findOpenedInvite, findUnusedInvite } from "./invite-link.ts";
 import { saveInvite } from "./invites.ts";
 import { admit, answerVisitor, confirmAccount, lineForLinksOf, prepareForPassword } from "./joining.ts";
 import type { Confirmation } from "./joining.ts";
@@ -20,16 +20,20 @@ type NewUser = Parameters<BeforeCreatingUser>[0];
 type Reset = { body: unknown; context: Pick<AuthContext, "internalAdapter">; request?: Request | undefined };
 
 const emailSchema = z.object({ email: z.string() });
-const tokenSchema = z.object({ token: z.string() });
+const signUpSchema = emailSchema.extend({ password: z.string() });
+const resetSchema = z.object({ token: z.string(), newPassword: z.string() });
 const requestsToJoin = new WeakSet<Request>();
 
 export async function admitToSignUp(body: unknown, headers: Headers | undefined): Promise<void> {
-  const { email } = emailSchema.parse(body);
+  const { email, password } = signUpSchema.parse(body);
   await refuseStrangers(headers);
-  beginSignUpWith(async () => {
+  const invite = await findUnusedInvite(new Headers(headers));
+  const checkAgain = async (): Promise<void> => refuseStrangers(headers);
+  const firstStep = async (): Promise<void> => {
     await holdArrival(email, headers);
-    await refuseStrangers(headers);
-  });
+    await checkAgain();
+  };
+  await beginSignUpWith(firstStep, { password, link: invite && `sign-ups with ${invite.id}`, checkAgain });
 }
 
 export const admitNewUser: BeforeCreatingUser = async (user, call) => {
@@ -55,12 +59,11 @@ export async function prepareToChoosePassword(body: unknown, headers: Headers | 
   if (!asked) {
     return;
   }
-  const invite = await findOpenedInvite(new Headers(headers));
-  await prepareForPassword(asked.email, invite?.state === "waiting" ? invite : null);
+  await prepareForPassword(asked.email, await findUnusedInvite(new Headers(headers)));
 }
 
 export async function confirmThroughPassword({ body, context: { internalAdapter }, request }: Reset): Promise<void> {
-  const { token } = tokenSchema.parse(body);
+  const { token, newPassword } = resetSchema.parse(body);
   const link = await internalAdapter.findVerificationValue(`reset-password:${token}`);
   if (!link || link.expiresAt <= new Date()) {
     return;
@@ -70,7 +73,7 @@ export async function confirmThroughPassword({ body, context: { internalAdapter 
   if (request && user?.emailVerified === false) {
     requestsToJoin.add(request);
   }
-  beginResetWith(async () => startReset(link), lineForLinksOf(link.value));
+  await beginResetWith(async () => startReset(link), { password: newPassword, link: lineForLinksOf(link.value) });
 }
 
 export function hasJustJoined(request: Request | undefined): boolean {

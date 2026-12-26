@@ -6,7 +6,6 @@ import type { sendEmail } from "../../../../server/email.ts";
 import {
   callAuth,
   cookieFrom,
-  countJoining,
   newUser,
   setNewAccounts,
   signIn,
@@ -173,7 +172,7 @@ describe("turning sign-in off", () => {
     const joining = Array.from({ length: 6 }, async (_, index) =>
       codeOf(signUp({ email: `flood${index}@example.com` })),
     );
-    await vi.waitFor(async () => expect(countJoining()).resolves.toBeGreaterThan(0));
+    await Promise.race(joining);
     await turnSignIn("off");
     const codes = await Promise.all(joining);
 

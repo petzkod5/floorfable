@@ -5,7 +5,7 @@ import { runInBackground } from "./background.ts";
 import { admitNewUser, hasJustJoined } from "./join-guards.ts";
 import { forgetCounts, PASSWORD_LINK_SECONDS } from "./lockout.ts";
 import { emailPasswordChanged, emailPasswordLink } from "./password-emails.ts";
-import { checkPassword, hashPassword } from "./passwords.ts";
+import { checkInTurn, hashOnce } from "./password-turns.ts";
 import { admitToSignIn } from "./sign-in-guard.ts";
 import { checkProfile } from "./unconfirmed-accounts.ts";
 import { findVisitorAddress } from "./visitor-address.ts";
@@ -36,7 +36,7 @@ export const emailAndPassword = {
   maxPasswordLength: MAX_PASSWORD,
   revokeSessionsOnPasswordReset: true,
   resetPasswordTokenExpiresIn: PASSWORD_LINK_SECONDS,
-  password: { hash: hashPassword, verify: async ({ password, hash }) => checkPassword(password, hash) },
+  password: { hash: hashOnce, verify: async ({ password, hash }) => checkInTurn(password, hash) },
   sendResetPassword: async ({ user, url }) => emailPasswordLink(user, url),
   onPasswordReset: async ({ user }, request) => {
     await forgetCounts(user.email);
