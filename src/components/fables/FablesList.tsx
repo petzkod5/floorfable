@@ -33,7 +33,7 @@ export function FablesList({ saved, shownId, busy, onOpen }: FablesListProps): R
             isShown={fable.id === shownId}
             busy={busy || isWorking}
             onOpen={() => onOpen(fable.id)}
-            onDelete={() => discard(fable.id)}
+            onDelete={() => discard(fable)}
           />
         ))}
       </ul>

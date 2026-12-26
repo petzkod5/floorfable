@@ -22,7 +22,7 @@ export function MenuStart({ user, homes, units, saving, menu, shelf }: HomeMenuP
     <>
       <section className="menu-section" aria-label="This home">
         <HomeName home={home} units={units} onRename={rename} />
-        {user && <SaveLine autosave={saving.autosave} busy={isBusy} isFull={shelf.isFull} />}
+        {user && <SaveLine autosave={saving.autosave} busy={isBusy} shelf={shelf} />}
       </section>
       <section className="menu-section" aria-label="Plans and Fables">
         {building && (

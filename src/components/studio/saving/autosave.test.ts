@@ -128,6 +128,20 @@ describe("saving by itself", () => {
     expect(sent.at(-1)).toMatchObject({ id: "flat", revision: 3, work: "meant for the duplicate" });
   });
 
+  it("says that no duplicate was made when the last changes couldn't be saved first", async () => {
+    const { autosave, sent, answer } = startSaving();
+    autosave.openSaved("original", { id: "flat", revision: 3 });
+    autosave.change("last change");
+    const copied = autosave.copy((work) => `${work}, copied`);
+    await vi.advanceTimersByTimeAsync(0);
+    await answer({ kind: "unsure" });
+    await copied;
+    await answer({ kind: "saved", revision: 4 });
+
+    expect(autosave.getState()).toMatchObject({ status: "saved", fableId: "flat", isCopyUnmade: true });
+    expect(sent.every(({ id }) => id === "flat")).toBe(true);
+  });
+
   it("keeps a name typed while a duplicate is made, for the duplicate only", async () => {
     const { autosave, sent, answer } = startSaving();
     autosave.whenCopying((before, after) => autosave.change(replaceUnlessChanged(autosave.work, before, after)));

@@ -462,11 +462,12 @@ An answer never takes over from what someone did while it was on its way. The tw
 | You leave in a second way while a question is open | The first question ends as if you had stayed |
 | The other Fable can't be opened after all | The home stays, and so do its changes |
 | You delete the Fable on show | A running save ends first, and no other starts. If deleting fails, saving goes on |
-| You duplicate it | It's saved first, as it was when you pressed. What you change from then on goes to the duplicate. If the duplicate is refused, you're back in the original, and saving waits until you choose where those changes go |
+| You duplicate it | It's saved first, as it was when you pressed. What you change from then on goes to the duplicate. If the duplicate is refused, you're back in the original, and saving waits until you choose where those changes go. If your last changes can't be saved first, no duplicate is made and a note says so |
 | The session ends | Saving stops. It goes on once the same person is back |
 | Someone else signs in | Saving stays stopped, because each request names its owner |
 | The reply is lost | The same save is sent again, and the server recognizes it |
 | Another tab saved first | Saving stops until you choose |
+| You change more while the other tab's version loads | It isn't shown, your changes stay, and you're asked again |
 | Another tab deleted the Fable | Saving stops until you save it as a new one |
 | There's no room for a new Fable | Saving stops until there is |
 | The server says it can never be saved | It says why, and tries again only after another change |
@@ -485,6 +486,9 @@ An answer never takes over from what someone did while it was on its way. The tw
 - **A refusal has a reason the code can read** (`reason` in `src/lib/api-replies.ts`). An old revision, 50 Fables and a deleted one need different answers, and the text may change.
 - **At 50 Fables a saved reading is refused too,** though it costs nothing. The home it makes would have no place, and one rule is easier to understand than two.
 - **A reading names the Fable it's for.** The server checks that it exists and belongs to the reader. Otherwise the limit applies.
+- **The note about a duplicate that wasn't made stays until you close it,** press **Duplicate** again or open another home. The next try to save often works seconds later, and the note would be gone before anyone could read it.
+- **A deleted Fable is taken off the list before the list is loaded again** (`use-saved-fables.ts`), because loading it can fail.
+- **The small pictures in Your Fables are made when they're first asked for** (`src/server/thumbnails.ts`) and kept in memory by the id of the picture, up to 1,000 of them. The database is asked every time whether the Fable is the person's own, so nobody gets another person's. They have a line of their own, so they don't hold up plans that are being read, and the browser only asks for those near the view. The sample's pictures are small already, so their own files are used.
 - **Deleting has no revision.** You're asked first, and it's meant to win over whatever else was changed.
 
 ## Choosing what to paint

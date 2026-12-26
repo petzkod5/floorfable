@@ -7,6 +7,7 @@ import { currentDatabase } from "../../../server/current-database.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { change, open, post, read, save, settings, titles, withId } from "../../../test/fables.ts";
 import { DELETE as deleteFable, GET as getFable } from "./[id]/route.ts";
+import { GET as getThumbnail } from "./[id]/thumbnail/route.ts";
 import { GET as list } from "./route.ts";
 
 tempAccounts();
@@ -26,6 +27,7 @@ const remove = (headers: Headers) => new Request(ADDRESS, { method: "DELETE", he
 async function statusesFor(headers: Headers, id: string) {
   const responses = [
     await getFable(read(headers), withId(id)),
+    await getThumbnail(read(headers), withId(id)),
     await change(headers, id, { title: "Mine now" }),
     await deleteFable(remove(headers), withId(id)),
   ];
@@ -101,7 +103,7 @@ describe("whose Fables they are", () => {
     const id = await save(ann, { title: "Ann's house" });
 
     await expect(titles(bob)).resolves.toStrictEqual([]);
-    await expect(statusesFor(bob, id)).resolves.toStrictEqual([404, 404, 404]);
+    await expect(statusesFor(bob, id)).resolves.toStrictEqual([404, 404, 404, 404]);
     await expect(open(ann, id)).resolves.toMatchObject({ title: "Ann's house" });
   });
 
@@ -113,7 +115,7 @@ describe("whose Fables they are", () => {
     const listed = await list(read(oldTab));
 
     expect([saved.status, listed.status]).toStrictEqual([401, 401]);
-    await expect(statusesFor(oldTab, id)).resolves.toStrictEqual([401, 401, 401]);
+    await expect(statusesFor(oldTab, id)).resolves.toStrictEqual([401, 401, 401, 401]);
     await expect(titles(bob)).resolves.toStrictEqual(["Flat"]);
   });
 
@@ -123,9 +125,9 @@ describe("whose Fables they are", () => {
     const saved = await post({});
 
     expect([listed.status, saved.status]).toStrictEqual([401, 401]);
-    await expect(statusesFor({}, id)).resolves.toStrictEqual([401, 401, 401]);
+    await expect(statusesFor({}, id)).resolves.toStrictEqual([401, 401, 401, 401]);
     await expect(statusesFor({ cookie: "better-auth.session_token=made-up" }, id)).resolves.toStrictEqual([
-      401, 401, 401,
+      401, 401, 401, 401,
     ]);
   });
 

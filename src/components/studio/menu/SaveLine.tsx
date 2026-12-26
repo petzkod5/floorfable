@@ -6,11 +6,13 @@ import { describeStatus, isFailing } from "../saving/describe-status.ts";
 import { useSaveState } from "../saving/use-save-state.ts";
 import { asCopy } from "../saving/work.ts";
 import type { Work } from "../saving/work.ts";
+import type { Shelf } from "./use-shelf.ts";
 
-type SaveLineProps = { autosave: Autosave<Work>; busy: boolean; isFull: boolean };
+type SaveLineProps = { autosave: Autosave<Work>; busy: boolean; shelf: Shelf };
 
-export function SaveLine({ autosave, busy, isFull }: SaveLineProps): ReactNode {
+export function SaveLine({ autosave, busy, shelf }: SaveLineProps): ReactNode {
   const { status, fableId } = useSaveState(autosave, (state) => state);
+  const { isFull, titles } = shelf;
   const isFable = fableId !== null;
   const canCopy = isFable && !busy && !isFull && !isFailing(status);
   return (
@@ -23,7 +25,7 @@ export function SaveLine({ autosave, busy, isFull }: SaveLineProps): ReactNode {
           type="button"
           disabled={!canCopy}
           onClick={() => {
-            void autosave.copy(asCopy);
+            void autosave.copy(asCopy(titles));
           }}
         >
           Duplicate
