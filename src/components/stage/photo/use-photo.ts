@@ -2,14 +2,13 @@ import type { RootState } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
-import type { Slab } from "../../../lib/plan/roof.ts";
 import { freeMouse } from "../../held-mouse.ts";
 import { asWebGpu } from "../create-renderer.ts";
 import type { PhotoProgress } from "./develop-photo.ts";
 import type { PhotoBlur } from "./photo-blur.ts";
 import { savePhoto } from "./photo-store.ts";
 import { requestGpu } from "./request-gpu.ts";
-import type { PhotoOptions } from "./take-photo.ts";
+import type { PhotoOptions, RoofsOver } from "./take-photo.ts";
 
 export type PhotoState =
   | { step: "waiting" }
@@ -28,7 +27,6 @@ export type Photo = {
   onFinish: () => void;
   onClose: () => void;
 };
-type FindRoof = () => Slab[];
 type Session = { cancel: AbortController; finish: AbortController };
 
 const WAITING: PhotoState = { step: "waiting" };
@@ -37,7 +35,7 @@ const UNSUPPORTED =
   "This device can't take photos. They're drawn with WebGPU, which needs an up-to-date browser, such as Chrome, Edge or Safari, and a graphics card it can use. Everything else still works.";
 const FAILED = "The photo couldn't be finished. Check your connection and try again, or make the window smaller.";
 
-export function usePhoto(findRoof: FindRoof): Photo {
+export function usePhoto(findRoofs: () => RoofsOver): Photo {
   const live = useRef<RootState | null>(null);
   const [state, setState] = useState<PhotoState>(WAITING);
   const [blur, setBlur] = useState<PhotoBlur>("off");
@@ -63,7 +61,7 @@ export function usePhoto(findRoof: FindRoof): Photo {
     show(
       await develop({
         view,
-        options: { roof: findRoof(), blur: wanted },
+        options: { roofs: findRoofs(), blur: wanted },
         canvas,
         session: mine,
         onProgress: (progress) => show({ step: "developing", canvas, progress }),

@@ -30,7 +30,7 @@ const DOWN = new Vector3(0, -1, 0);
 
 function photograph(...things: Object3D[]): PhotoScene {
   const live = new Scene().add(new HemisphereLight("#ffffff", "#ffffff", 1), ...things);
-  return prepareScene(live, { roof, eye, fade: null });
+  return prepareScene(live, { roof, eye, fade: null, exposure: 1 });
 }
 
 function block(material: Material): Mesh {

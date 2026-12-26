@@ -9,7 +9,7 @@ import { useNotice } from "./dock/use-notice.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
 import { useShortcuts } from "./dock/use-shortcuts.ts";
 import { useArranging } from "./plan/use-arranging.ts";
-import { roofOver } from "./roof-over.ts";
+import { roofsOver } from "./roofs-over.ts";
 import { StudioStage } from "./StudioStage.tsx";
 import type { Homes } from "./use-homes.ts";
 import { usePainting } from "./use-painting.ts";
@@ -19,7 +19,7 @@ type HomeStageProps = { homes: Homes; panel: OpenPanel; settings: ViewSettings }
 
 export function HomeStage({ homes, panel, settings }: HomeStageProps): ReactNode {
   const painting = usePainting(homes, panel);
-  const photo = usePhoto(() => roofOver(homes));
+  const photo = usePhoto(() => roofsOver(homes));
   const { notice, say } = useNotice();
   const { arranging, adding } = useArranging({ homes, panel, settings, isPhotoOpen: photo.isOpen, say });
   const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, say });

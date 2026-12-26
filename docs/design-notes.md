@@ -569,8 +569,6 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 ## Daylight in the rooms
 
-![A living room, a kitchen, a powder room and a bathroom in even light, at noon and at dusk, each before and after](indoor-light-hours.webp)
-
 - **Light is stored on the surfaces, not at points in the air.** We tried three.js's `LightProbeGrid` first. Light leaked through walls: a sealed room got about half the light of the sunny one next to it. It also held up an integrated Radeon for 2.5 seconds, and took 7 to 14 seconds in all. Points on a surface always belong to one room, so nothing can leak.
 - **Workers trace the light on the processor** (`light-workers.ts`), so the view never waits for it, and WebGPU and WebGL 2 show the same light. Each home gets its own workers. A change of home or furniture stops them, so nobody waits for light that's already out of date.
 - **Each point remembers which other points it sees, not how bright they were** (`gather.ts`). When the sun moves or a wall is painted, the light is only added up again, which takes about 30 ms instead of seconds.
@@ -581,9 +579,14 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Furniture gets a sheet for each side of each piece,** and more where a side has parts at different depths (`furniture-patches.ts`). The inside of a bath would otherwise get the light of its outside, which is dark against a wall.
 - **The new light replaces the even light in the shader** (`measured-lighting.ts`), and the lights in the scene stay as they are. Photos read those, so they notice nothing. Lamps without shadows stand in for the sky, so they count as even light too.
 - **Every shape carries `lightSpot` from the start,** even before there is any light. Adding it later would make every shader again. A shape without light points at one empty dot, which means even light.
-- **Indoors the exposure doubles, as in photos,** and ceilings glow by the same small amount (`photo/indoors.ts`). Rooms lit by real windows are much darker than outside. The even light is divided by the longer exposure, so what isn't measured keeps its brightness.
-- **Only the floor you stand on decides whether you're indoors.** On a porch, the room above it is no roof.
-- **The first light takes 1.2 seconds to arrive,** like eyes getting used to a room. It's usually ready just after you've come in through the door, and a quick change there looked like a lamp going out. Later changes take 0.3 seconds.
+- **Indoors the exposure is five times as long by daylight, as in photos,** and ceilings glow by the same small amount (`photo/indoors.ts`). Rooms lit by real windows are much darker than outside. In 27 rooms of four homes, from tiny windows to glass all around, walls got 4 to 14 times less light than by even light. Twice as long, as we had it before, left white walls brown. At five times they're about as bright as on Low, and the home with glass all around still doesn't burn out.
+- **The exposure is the same in every room,** so nothing gets brighter or darker as you walk through the home, and a photo needs no measuring first. Following the light of each room would gain little, because white walls look white in every room with a window, and a room without one should stay the darker one.
+- **As the lamps come on, the exposure goes back to twice as long.** The wall behind a lamp gets nearly as bright as its shade, which couldn't be seen with a longer one.
+- **What isn't measured is divided by the exposure,** so it keeps its brightness: the even light, the sky and the ground. So are roof shingles and paving (`isOutdoors` in `src/lib/materials.ts`), or a roof in the sun would be white from an upstairs window, below a sky that isn't.
+- **New light is shown at the full exposure from its first moment** (`measuredShare`), while the exposure itself still grows. With both growing from nothing, rooms got darker halfway and then lighter again.
+- **Only the floor you stand on decides whether you're indoors.** On a porch, the room above it is no roof. Photos ask the same question (`roofs-over.ts`), so one taken in the garden isn't exposed like a room.
+- **Your eyes take 1.2 seconds to adjust when you go outside or come in.** The exposure changes by the same share in every moment. By equal steps, it would seem to speed up on the way out. For people who prefer less motion, it changes at once.
+- **The first light takes 1.2 seconds to arrive,** because it's usually ready just after you've come in through the door, and a quick change there would catch the eye. Later changes take 0.3 seconds.
 - **While the sun moves, the fade asks for no frames of its own** (`patient-frames.ts`). Every step of the sun draws one anyway, and more between them made an integrated card fall behind. The fade finishes once the sun has rested for a moment.
 - **While the sun moves, the fade is shown 20 times a second at most** (`light-keeper.ts`). Handing the light to an integrated card takes over 3 ms each time, and the steps are too small to see.
 - **Corners are shaded less in measured light,** which already darkens them.
@@ -680,9 +683,9 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The photo is drawn from a copy of the scene,** because the tracer rewrites shapes to search them quickly. Pictures on them are shared and must not be disposed of.
 - **From above, the roof only faces inwards.** The camera and light from outside pass its back as if it weren't there, and rays from inside hit it, so the sun can't get in. It glows as brightly as the open sky would, or the rooms would be dark.
 - **While you walk, the house's own roof is in the photo and the ceilings glow faintly.** Real rooms get light from more bounces and lamps than we trace. Without it, rooms with small windows would be nearly black.
-- **Indoor photos are exposed twice as long,** as a photographer would, and the view outside is dimmed to match so it looks as it does on screen.
+- **Indoor photos are exposed as long as the live view** (`longerIndoors`), as a photographer would, on Low too. The view outside is dimmed to match, so it looks as it does on screen.
 - **Hemisphere and shadowless lights become a small picture of the sky,** because the tracer ignores the first, and the second would cast hard shadows that the live view doesn't have.
-- **The ground gets a colour of its own in photos** (`inPhotos` in `ground-material.ts`), because there it's lit like everything else. The soft shadow is left out: real light makes one.
+- **The ground gets a colour of its own in photos** (`inPhotos` in `ground-material.ts`), because there it's lit like everything else. It's worked out from the light it gets, so that it looks as it does in the live view, and it has no sheen. Otherwise it was white in the sun. Window glass is dimmed by the exposure too, or it would look milky. The soft shadow is left out: real light makes one.
 - **Mirrors become perfectly smooth metal,** and window glass is left to the tracer.
 - **Each lit lamp becomes a point of light** of the same strength as in the live view, and the tracer follows it. A shade lets that light through, or its own lamp would sit in the dark. The small glowing shade alone would light the room too, but far too grainily.
 - **Reflective floors become smoother floors.** The live reflection is a trick of the shader; the tracer reflects for real. The shader that varies repeated floor boards isn't copied either, so a pattern can repeat.
