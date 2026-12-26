@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { arrangementSchema } from "./arrangement.ts";
+import { hasNull } from "./has-null.ts";
 import { roofPlanSchema } from "./house/roof-plan.ts";
 import { coatsSchema } from "./plan/paint/coats.ts";
 import { rawPlanSchema } from "./plan/schema.ts";
@@ -18,6 +19,8 @@ export const MAX_FLOOR_NAME = 200;
 export const NO_ROOM = `You have ${MAX_FABLES} Fables, which is the most there's room for. Delete one first.`;
 
 export const FLOOR_LIMIT = `A Fable has room for ${MAX_FLOORS} floors.`;
+
+const UNREADABLE_NAME = "A name has a character in it that can't be saved. Type it again.";
 
 const OLD_PAGE = "This page is from an older version of Floorfable. Reload it to go on.";
 
@@ -46,7 +49,8 @@ export const fableTitleSchema = z
   .string({ error: "Give the Fable a name." })
   .trim()
   .min(1, "Give the Fable a name.")
-  .max(MAX_TITLE, `Use a name of ${MAX_TITLE} characters or fewer.`);
+  .max(MAX_TITLE, `Use a name of ${MAX_TITLE} characters or fewer.`)
+  .refine((title) => !hasNull(title), UNREADABLE_NAME);
 
 const saveIdSchema = z.uuid({ error: OLD_PAGE });
 const revisionSchema = z.int({ error: OLD_PAGE }).min(1);
@@ -78,7 +82,13 @@ export const replacedFableStampSchema = z.object({
   saveId: saveIdSchema,
 });
 
-const floorLabelSchema = z.object({ name: z.string().max(MAX_FLOOR_NAME), storey: z.int().min(-9).max(99) });
+const floorLabelSchema = z.object({
+  name: z
+    .string()
+    .max(MAX_FLOOR_NAME)
+    .refine((name) => !hasNull(name), UNREADABLE_NAME),
+  storey: z.int().min(-9).max(99),
+});
 
 export const fableHouseSchema = floorLabelSchema.extend({
   roof: roofPlanSchema.nullable(),

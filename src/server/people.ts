@@ -1,84 +1,108 @@
-import type { DatabaseSync } from "node:sqlite";
-
-import { z } from "zod";
-
 import { answerSignIn, roleOf } from "../lib/access-rules.ts";
 import type { Account, Person, SignInRefusal } from "../lib/access-rules.ts";
+import type { BUSY } from "../lib/auth-messages.ts";
+import { hasNull } from "../lib/has-null.ts";
 import type { User } from "../lib/user.ts";
-import { writeAlone } from "./db.ts";
+import { currentDatabase, transact } from "./current-database.ts";
 import { readSettings } from "./settings.ts";
 import { findSuperAdmins } from "./super-admins.ts";
+import { takeTurn } from "./turns.ts";
 
 export type SignedInUser = User & { sessionId: string };
 
-const idSchema = z.object({ id: z.string() });
-const personSchema = z
-  .object({
-    email: z.string(),
-    isConfirmed: z.number(),
-    isAdmin: z.number(),
-    isBlocked: z.number(),
-    isException: z.number(),
-  })
-  .transform(({ email, isConfirmed, isAdmin, isBlocked, isException }): Person => ({
-    email,
-    isConfirmed: isConfirmed === 1,
-    isAdmin: isAdmin === 1,
-    isBlocked: isBlocked === 1,
-    isException: isException === 1,
-  }));
+const PERSON_COLUMNS = [
+  "email",
+  "emailVerified as isConfirmed",
+  "is_admin as isAdmin",
+  "is_blocked as isBlocked",
+  "is_exception as isException",
+] as const;
 
-export function findPerson(database: DatabaseSync, userId: string): Person | null {
-  const row = database
-    .prepare(
-      `SELECT email, emailVerified AS isConfirmed, is_admin AS isAdmin, is_blocked AS isBlocked,
-         is_exception AS isException
-       FROM users WHERE id = ?`,
-    )
-    .get(userId);
-  return row ? personSchema.parse(row) : null;
+export async function findPerson(userId: string): Promise<Person | null> {
+  if (hasNull(userId)) {
+    return null;
+  }
+  const person = await currentDatabase()
+    .selectFrom("users")
+    .select(PERSON_COLUMNS)
+    .where("id", "=", userId)
+    .executeTakeFirst();
+  return person ?? null;
 }
 
-export function findUnconfirmedAccount(database: DatabaseSync, email: string): string | null {
-  const row = database.prepare("SELECT id FROM users WHERE email = ? AND emailVerified = 0").get(email.toLowerCase());
-  return row ? idSchema.parse(row).id : null;
+export async function findUnconfirmedAccount(email: string): Promise<string | null> {
+  const account = await currentDatabase()
+    .selectFrom("users")
+    .select("id")
+    .where("email", "=", email.toLowerCase())
+    .where("emailVerified", "=", false)
+    .executeTakeFirst();
+  return account?.id ?? null;
 }
 
-export function findConfirmedAccount(database: DatabaseSync, id: string): Account | null {
-  const account = findAccount(database, id);
+export async function findConfirmedAccount(id: string): Promise<Account | null> {
+  const account = await findAccount(id);
   return account?.isConfirmed === true ? account : null;
 }
 
-export function hasConfirmedAccount(database: DatabaseSync, email: string): boolean {
-  return database.prepare("SELECT 1 FROM users WHERE email = ? AND emailVerified = 1").get(email) !== undefined;
+export async function hasConfirmedAccount(email: string): Promise<boolean> {
+  const account = await currentDatabase()
+    .selectFrom("users")
+    .select("id")
+    .where("email", "=", email)
+    .where("emailVerified", "=", true)
+    .executeTakeFirst();
+  return account !== undefined;
 }
 
-export function letIn(database: DatabaseSync, id: string): User | SignInRefusal | "NO_ACCOUNT" {
-  const account = findAccount(database, id);
+export async function letIn(id: string): Promise<User | SignInRefusal | "NO_ACCOUNT"> {
+  const account = await findAccount(id);
   if (!account) {
     return "NO_ACCOUNT";
   }
   const { email, role } = account;
-  const answer = answerSignIn(readSettings(database), account);
+  const answer = answerSignIn(await readSettings(), account);
   return answer === "yes" ? { id, email, role } : answer;
 }
 
-export function findStillSignedIn(database: DatabaseSync, { id, sessionId }: SignedInUser): User | null {
-  const session = database
-    .prepare("SELECT 1 FROM sessions WHERE id = ? AND userId = ? AND expiresAt > ?")
-    .get(sessionId, id, new Date().toISOString());
-  const user = session ? letIn(database, id) : "NO_ACCOUNT";
+export async function findStillSignedIn({ id, sessionId }: SignedInUser): Promise<User | null> {
+  const database = currentDatabase();
+  await database.selectFrom("users").select("id").where("id", "=", id).forNoKeyUpdate().execute();
+  const session = await database
+    .selectFrom("sessions")
+    .select("id")
+    .where("id", "=", sessionId)
+    .where("userId", "=", id)
+    .where("expiresAt", ">", new Date())
+    .forKeyShare()
+    .executeTakeFirst();
+  const user = session ? await letIn(id) : "NO_ACCOUNT";
   return typeof user === "string" ? null : user;
+}
+
+export async function findSessionHolders(workingAfter: Date): Promise<Account[]> {
+  const people = await currentDatabase()
+    .selectFrom("users")
+    .select(["id", ...PERSON_COLUMNS])
+    .where("id", "in", (eb) => eb.selectFrom("sessions").select("userId").where("expiresAt", ">", workingAfter))
+    .execute();
+  return people.map(({ id, ...person }) => toAccount(id, person));
 }
 
 export async function writeWhileSignedIn<Result>(
   user: SignedInUser,
-  write: (database: DatabaseSync) => Result,
-): Promise<Result | "signed-out"> {
-  return writeAlone((database) => (findStillSignedIn(database, user) ? write(database) : "signed-out"));
+  write: () => Promise<Result>,
+): Promise<Result | "signed-out" | typeof BUSY> {
+  return takeTurn(user.id, async () =>
+    transact(async () => ((await findStillSignedIn(user)) ? write() : "signed-out")),
+  );
 }
 
-function findAccount(database: DatabaseSync, id: string): Account | null {
-  const person = findPerson(database, id);
-  return person && { ...person, id, role: roleOf(person, findSuperAdmins()) };
+async function findAccount(id: string): Promise<Account | null> {
+  const person = await findPerson(id);
+  return person && toAccount(id, person);
+}
+
+function toAccount(id: string, person: Person): Account {
+  return { ...person, id, role: roleOf(person, findSuperAdmins()) };
 }

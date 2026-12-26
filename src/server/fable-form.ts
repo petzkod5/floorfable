@@ -9,7 +9,6 @@ import {
   MAX_FLOORS,
 } from "../lib/fable.ts";
 import type { ChangedFable } from "../lib/fable.ts";
-import { itemAt } from "../lib/item-at.ts";
 import { rawPlanSchema } from "../lib/plan/schema.ts";
 import { openPicture } from "./open-picture.ts";
 import { fail, parseJson, readJson, readUpload, TOO_MUCH } from "./requests.ts";
@@ -66,9 +65,7 @@ export async function readFable<Stamp>(
     return fail(400, "Every floor needs its picture.");
   }
   const pictures = await readPictures(files);
-  return pictures
-    ? { stamp, fable: { ...fields, ...itemAt(pictures, 0), floorPictures: pictures.slice(1) } }
-    : fail(415, NOT_A_PICTURE);
+  return pictures ? { stamp, fable: { ...fields, pictures } } : fail(415, NOT_A_PICTURE);
 }
 
 async function readForm<Stamp>(request: Request, stampSchema: z.ZodType<Stamp>): Promise<Form<Stamp> | Response> {

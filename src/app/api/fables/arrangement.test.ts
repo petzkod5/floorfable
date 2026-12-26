@@ -2,11 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { MAX_PIECES } from "../../../lib/arrangement.ts";
 import { OWNER_HEADER } from "../../../lib/fable.ts";
-import { samplePlan } from "../../../lib/sample.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { arrangement, bookcase, manyPlants, sofa } from "../../../test/arrangements.ts";
 import { change, open, post, save, titles } from "../../../test/fables.ts";
-import { goBackToVersion } from "../../../test/older-database.ts";
 
 tempAccounts();
 
@@ -100,21 +98,5 @@ describe("arrangements that can't be saved", () => {
     expect([byBob.status, forSomeoneElse.status]).toStrictEqual([404, 401]);
     await expect(byBob.text()).resolves.not.toContain("sofa");
     await expect(open(ann, id)).resolves.toMatchObject({ arrangement });
-  });
-});
-
-describe("Fables from before furniture was kept", () => {
-  it("open as they were, and can hold an arrangement from then on", async () => {
-    const person = await newUser("early@example.com");
-    const id = await save(person, { title: "Old flat" });
-    const before = await open(person, id);
-    await goBackToVersion(3);
-
-    await expect(open(person, id)).resolves.toStrictEqual(before);
-    expect(before).toMatchObject({ title: "Old flat", plan: samplePlan, arrangement: null });
-
-    await change(person, id, onFloor(arrangement));
-
-    await expect(open(person, id)).resolves.toMatchObject({ arrangement });
   });
 });

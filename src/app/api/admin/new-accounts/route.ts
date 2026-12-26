@@ -27,14 +27,14 @@ async function change(request: Request, admin: Admin): Promise<Response> {
 function setNewAccounts(after: NewAccounts): AdminChange<AccessSettings> {
   return {
     isAllowed: ({ role }) => mayChangeSettings(role),
-    apply: (database) => {
-      const settings = readSettings(database);
+    apply: async () => {
+      const settings = await readSettings();
       const { newAccounts: before } = settings;
       const result = { ...settings, newAccounts: after };
       if (before === after) {
         return { result, entry: null };
       }
-      saveNewAccounts(database, after);
+      await saveNewAccounts(after);
       return { result, entry: { action: "changed-new-accounts", about: null, before, after } };
     },
   };

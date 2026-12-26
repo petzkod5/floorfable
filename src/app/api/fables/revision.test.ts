@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { errorReplySchema } from "../../../lib/api-replies.ts";
 import { savedFableReplySchema } from "../../../lib/fable.ts";
-import { itemAt } from "../../../lib/item-at.ts";
 import { samplePlan } from "../../../lib/sample.ts";
+import { currentDatabase } from "../../../server/current-database.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
-import { arrangement, manyPlants } from "../../../test/arrangements.ts";
-import { change, open, patch, post, save, settings } from "../../../test/fables.ts";
+import { arrangement } from "../../../test/arrangements.ts";
+import { change, open, patch, post, save, settings, storedFables } from "../../../test/fables.ts";
 import { dot, house, put, threeDots } from "../../../test/houses.ts";
-import { goBackToVersion, storedFables } from "../../../test/older-database.ts";
 
 tempAccounts();
 
@@ -18,6 +17,15 @@ const newSave = (revision: number, title: string) => ({ revision, saveId: crypto
 async function reasonOf(response: Response) {
   const { reason } = errorReplySchema.parse(await response.json());
   return [response.status, reason];
+}
+
+async function storedPictures() {
+  return currentDatabase()
+    .selectFrom("fable_floors")
+    .select(["position", "picture", "picture_type"])
+    .orderBy("fable_id")
+    .orderBy("position")
+    .execute();
 }
 
 async function revisionIn(response: Response) {
@@ -76,7 +84,7 @@ describe("saving one part of a house", () => {
     const person = await newUser("upstairs@example.com");
     const id = await save(person);
     await put(person, id, await threeDots(), { settings: { ...settings, paint } });
-    const { floorPictures } = await storedFables();
+    const before = await storedPictures();
     const roof = { shape: "hip", pitch: 4, ridge: null };
     const floors = [
       { storey: 1, arrangement },
@@ -96,26 +104,6 @@ describe("saving one part of a house", () => {
       settings: { paint },
       house: { ...house, roof, otherFloors: [basement, { ...upstairs, arrangement }] },
     });
-    await expect(storedFables()).resolves.toMatchObject({ floorPictures });
-  });
-});
-
-describe("a database from before Fables had revisions", () => {
-  it("keeps every byte, and saves from the first revision on", async () => {
-    const person = await newUser("before-revisions@example.com");
-    const id = await save(person, { arrangement: manyPlants(3) });
-    await save(person, { title: "Étage 🏠" });
-    await put(person, id, await threeDots(), { arrangement, settings: { ...settings, paint } });
-    const { floorPictures } = await storedFables();
-    const older = await goBackToVersion(5);
-    const upgraded = await storedFables();
-
-    expect(itemAt(older, 0)).not.toHaveProperty("revision");
-    expect(upgraded.fables).toStrictEqual(older.map((row) => ({ ...row, revision: 1, last_save: null })));
-    expect(upgraded.floorPictures).toStrictEqual(floorPictures);
-
-    const saved = await patch(person, id, newSave(1, "Changed"));
-
-    await expect(saved.json()).resolves.toStrictEqual({ id, revision: 2 });
+    await expect(storedPictures()).resolves.toStrictEqual(before);
   });
 });

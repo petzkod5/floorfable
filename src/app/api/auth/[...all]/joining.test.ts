@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { currentUser } from "../../../../server/auth.ts";
-import { db } from "../../../../server/db.ts";
+import { currentDatabase } from "../../../../server/current-database.ts";
 import { sendEmail } from "../../../../server/email.ts";
 import { inviteLink } from "../../../../server/invite-link.ts";
 import { addInvite } from "../../../../server/invites.ts";
@@ -36,10 +36,9 @@ async function codeOf(response: Response) {
   return codeSchema.parse(await response.json()).code;
 }
 
-async function endedInvite(ending: string) {
-  const database = await db();
-  const { id } = addInvite(database, `${ending}@example.com`, "owner@example.com");
-  database.prepare(`UPDATE invites SET ${ending} WHERE id = ?`).run(id);
+async function endedInvite(ending: { outcome: "used" } | { expires_at: Date }) {
+  const { id } = await addInvite("ended@example.com", "owner@example.com");
+  await currentDatabase().updateTable("invites").set(ending).where("id", "=", id).execute();
   return openInvite(await inviteLink(id, new Headers()));
 }
 
@@ -58,8 +57,7 @@ async function differentAnswers(cookie: string) {
 }
 
 async function accountsOf(email: string) {
-  const database = await db();
-  return database.prepare("SELECT emailVerified FROM users WHERE email = ?").all(email);
+  return currentDatabase().selectFrom("users").select("emailVerified").where("email", "=", email).execute();
 }
 
 describe("joining", () => {
@@ -92,7 +90,7 @@ describe("joining", () => {
     await newUser("taken@example.com");
     await signUp({ email: "unconfirmed@example.com" });
     await setNewAccounts("invited");
-    const visitors = ["", await endedInvite("outcome = 'used'"), await endedInvite("expires_at = 0")];
+    const visitors = ["", await endedInvite({ outcome: "used" }), await endedInvite({ expires_at: new Date(0) })];
     const answers = await Promise.all(visitors.map(async (cookie) => differentAnswers(cookie)));
 
     expect(answers).toMatchObject([
@@ -134,7 +132,7 @@ describe("joining", () => {
     const second = await signInWithGitHub("second@example.com");
 
     expect(new Set(answers).size).toBe(1);
-    expect(made).toMatchObject([{ emailVerified: 0 }]);
+    expect(made).toMatchObject([{ emailVerified: false }]);
     await expect(accountsOf("nobody@example.com")).resolves.toStrictEqual([]);
     expect([owner?.role, second.user?.role]).toStrictEqual(["super", "super"]);
   });

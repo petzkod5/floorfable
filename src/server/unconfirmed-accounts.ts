@@ -5,10 +5,8 @@ import { EMAIL_UNCONFIRMED_THERE, PASSWORD_NEEDED } from "../lib/auth-messages.t
 import { hasText } from "../lib/has-text.ts";
 import { authRefusal, backToSignIn } from "./auth-refusal.ts";
 import { runInBackground } from "./background.ts";
-import { db } from "./db.ts";
 import { findOpenedInvite } from "./invite-link.ts";
-import { answerNewcomer, answerUnconfirmed, confirmAccount, startAgain } from "./joining.ts";
-import type { Confirmation } from "./joining.ts";
+import { answerNewcomer, confirmAccount, startAgain } from "./joining.ts";
 import { isKnownBrowser } from "./known-browser.ts";
 import { sendLimited } from "./limited-email.ts";
 import { findPerson } from "./people.ts";
@@ -40,7 +38,7 @@ export const checkProfile: ValidateUserInfo = async ({ user, source }) => {
 };
 
 export async function answerSignUpAgain({ api, user, headers }: Recipient): Promise<void> {
-  if (await startAgain(user.id, await findOpenedInvite(headers))) {
+  if (await startAgain(user, await findOpenedInvite(headers))) {
     await sendPasswordLink({ api, user, headers });
     return;
   }
@@ -54,10 +52,10 @@ export async function answerSignUpAgain({ api, user, headers }: Recipient): Prom
 export async function sendConfirmation(recipient: Recipient, url: string): Promise<void> {
   const { user } = recipient;
   if ((await findCredential(user.id)) === null) {
-    runInBackground(sendPasswordLink(recipient));
+    runInBackground(async () => sendPasswordLink(recipient));
     return;
   }
-  runInBackground(
+  runInBackground(async () =>
     sendLimited("anything else", {
       to: user.email,
       subject: "Verify your email",
@@ -68,33 +66,28 @@ export async function sendConfirmation(recipient: Recipient, url: string): Promi
 
 export async function confirmThroughLink(recipient: Recipient): Promise<void> {
   const { user, headers } = recipient;
-  sendBackUnless(await answerUnconfirmed(user.id));
-  if (!(await isKnownBrowser(user.id, headers))) {
-    runInBackground(sendPasswordLink(recipient));
-    throw backToSignIn(PASSWORD_NEEDED);
+  const answer = await confirmAccount(user, async () => isKnownBrowser(user.id, headers));
+  if (answer === PASSWORD_NEEDED) {
+    runInBackground(async () => sendPasswordLink(recipient));
   }
-  sendBackUnless(await confirmAccount(user.id, "password"));
+  if (answer !== "yes") {
+    throw backToSignIn(answer);
+  }
 }
 
 function isUnconfirmedThere({ email, emailVerified }: TheirProfile): boolean {
   return hasText(email) && String(emailVerified) !== "true";
 }
 
-function sendBackUnless(answer: Confirmation): void {
-  if (answer !== "yes") {
-    throw backToSignIn(answer);
-  }
-}
-
 async function refuseProfile({ id, email, emailVerified }: Profile, action: Action): Promise<string | null> {
   if (emailVerified !== true) {
     return EMAIL_UNCONFIRMED_THERE;
   }
-  const database = await db();
-  if (action === "create-user" || findPerson(database, String(id))?.isConfirmed === true) {
+  const person = action === "create-user" ? null : await findPerson(String(id));
+  if (action === "create-user" || person?.isConfirmed === true) {
     return null;
   }
-  const answer = answerNewcomer(database, { email: String(email), invite: null });
+  const answer = await answerNewcomer({ email: String(email), invite: null });
   return answer === "yes" ? null : answer;
 }
 

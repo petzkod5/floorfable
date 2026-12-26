@@ -7,6 +7,7 @@ export const MAX_PASSWORD = 200;
 export const LOCKED_OUT = "LOCKED_OUT";
 export const BLOCKED = "BLOCKED";
 export const PAUSED = "PAUSED";
+export const BUSY = "BUSY";
 export const EMAIL_UNAVAILABLE = "EMAIL_UNAVAILABLE";
 export const PASSWORD_NEEDED = "PASSWORD_NEEDED";
 export const EMAIL_UNCONFIRMED_THERE = "EMAIL_UNCONFIRMED_THERE";
@@ -57,6 +58,7 @@ const MESSAGES = new Map([
   ["PASSWORD_TOO_LONG", "That password is too long."],
   [LOCKED_OUT, "Too many wrong passwords for that email. Wait 15 minutes, then try again."],
   [EMAIL_UNAVAILABLE, "Email isn't set up here yet, so this can't be done with an email address."],
+  [BUSY, "Floorfable is busy right now. Try again in a moment."],
   ["INVALID_TOKEN", EXPIRED_LINK],
   ["TOKEN_EXPIRED", EXPIRED_LINK],
   ["USER_NOT_FOUND", EXPIRED_LINK],

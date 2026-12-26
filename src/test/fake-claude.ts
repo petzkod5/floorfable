@@ -27,7 +27,7 @@ const sentRequestSchema = z.object({
 type SentRequest = z.infer<typeof sentRequestSchema>;
 export type FakeError = { type: string; message: string; details?: { error_code: string } };
 type FakeReply = { status?: number; error?: FakeError; text?: string; stop?: string };
-type FakeClaude = { requests: SentRequest[]; reply: FakeReply; whileAsked: (() => void) | null };
+type FakeClaude = { requests: SentRequest[]; reply: FakeReply; whileAsked: (() => Promise<void> | void) | null };
 
 export function fakeClaude(): FakeClaude {
   const claude: FakeClaude = { requests: [], reply: {}, whileAsked: null };
@@ -67,7 +67,7 @@ export function fakeClaude(): FakeClaude {
 async function answer(claude: FakeClaude, request: IncomingMessage, response: ServerResponse): Promise<void> {
   const body = await text(request);
   claude.requests.push(sentRequestSchema.parse(JSON.parse(body)));
-  claude.whileAsked?.();
+  await claude.whileAsked?.();
   const { status, error } = claude.reply;
   if (status === undefined) {
     response.writeHead(200, { "content-type": "text/event-stream" });

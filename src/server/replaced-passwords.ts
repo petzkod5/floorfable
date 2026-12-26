@@ -1,19 +1,20 @@
-import { z } from "zod";
-
-import { db } from "./db.ts";
+import { currentDatabase } from "./current-database.ts";
+import { shareAccess } from "./locks.ts";
 import { checkPassword } from "./passwords.ts";
 
 type SignIn = { userId: string; token: string; password: string };
-
-const credentialSchema = z.object({ id: z.string(), password: z.string() });
-type Credential = z.infer<typeof credentialSchema>;
+type ResetLink = { value: string; identifier: string };
+type Credential = { id: string; password: string };
 
 export async function findCredential(userId: string): Promise<Credential | null> {
-  const database = await db();
-  const row = database
-    .prepare("SELECT id, password FROM accounts WHERE userId = ? AND providerId = 'credential'")
-    .get(userId);
-  return credentialSchema.safeParse(row).data ?? null;
+  const credential = await currentDatabase()
+    .selectFrom("accounts")
+    .select(["id", "password"])
+    .where("userId", "=", userId)
+    .where("providerId", "=", "credential")
+    .executeTakeFirst();
+  const password = credential?.password ?? null;
+  return credential && password !== null ? { id: credential.id, password } : null;
 }
 
 export async function endIfPasswordWasReplaced({ userId, token, password }: SignIn): Promise<boolean> {
@@ -21,12 +22,18 @@ export async function endIfPasswordWasReplaced({ userId, token, password }: Sign
   if (await checkPassword(password, credential?.password ?? "")) {
     return false;
   }
-  const database = await db();
-  database.prepare("DELETE FROM sessions WHERE token = ?").run(token);
+  await currentDatabase().deleteFrom("sessions").where("token", "=", token).execute();
   return true;
 }
 
-export async function dropResetLinks(userId: string): Promise<void> {
-  const database = await db();
-  database.prepare("DELETE FROM verifications WHERE value = ? AND identifier LIKE 'reset-password:%'").run(userId);
+export async function startReset({ value: userId, identifier }: ResetLink): Promise<void> {
+  await shareAccess();
+  const database = currentDatabase();
+  await database.selectFrom("users").select("id").where("id", "=", userId).forUpdate().execute();
+  await database
+    .deleteFrom("verifications")
+    .where("value", "=", userId)
+    .where("identifier", "like", "reset-password:%")
+    .where("identifier", "<>", identifier)
+    .execute();
 }

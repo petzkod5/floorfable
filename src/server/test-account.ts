@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type { DatabaseSync } from "node:sqlite";
 
 import type { TestAccount } from "../lib/test-account.ts";
+import { currentDatabase, transact } from "./current-database.ts";
 import { findSetting, isDevelopment } from "./env.ts";
+import { holdJoining } from "./locks.ts";
 import { hashPassword } from "./passwords.ts";
 
 const TEST_ACCOUNT: TestAccount = { username: "dev", password: "dev", email: "dev@floorfable.test" };
@@ -11,41 +12,41 @@ export function findTestAccount(): TestAccount | null {
   return isDevelopment() && findSetting("FLOORFABLE_TEST_ACCOUNT") !== "off" ? TEST_ACCOUNT : null;
 }
 
-export async function prepareTestAccount(database: DatabaseSync): Promise<void> {
+export async function prepareTestAccount(): Promise<void> {
   const account = findTestAccount();
-  if (account) {
-    openTestAccount(database, account.email, await hashPassword(account.password));
-  } else {
-    closeTestAccount(database);
-  }
+  const password = account && (await hashPassword(account.password));
+  await transact(async () => {
+    await holdJoining({ email: TEST_ACCOUNT.email, inviteId: null });
+    await (password === null ? closeTestAccount() : openTestAccount(password));
+  });
 }
 
-function openTestAccount(database: DatabaseSync, email: string, passwordHash: string): void {
-  const now = new Date().toISOString();
-  database
-    .prepare(
-      `INSERT INTO users (id, name, email, emailVerified, createdAt, updatedAt) VALUES (?, ?, ?, 1, ?, ?)
-       ON CONFLICT (email) DO UPDATE SET emailVerified = 1`,
-    )
-    .run(randomUUID(), TEST_ACCOUNT.username, email, now, now);
-  dropCredentials(database);
-  database
-    .prepare(
-      `INSERT INTO accounts (id, accountId, providerId, userId, password, createdAt, updatedAt)
-       SELECT ?, id, 'credential', id, ?, ?, ? FROM users WHERE email = ?`,
-    )
-    .run(randomUUID(), passwordHash, now, now, email);
+async function openTestAccount(password: string): Promise<void> {
+  const database = currentDatabase();
+  const { username: name, email } = TEST_ACCOUNT;
+  const { id } = await database
+    .insertInto("users")
+    .values({ id: randomUUID(), name, email, emailVerified: true })
+    .onConflict((conflict) => conflict.column("email").doUpdateSet({ emailVerified: true }))
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  await database.deleteFrom("accounts").where("userId", "=", id).execute();
+  await database
+    .insertInto("accounts")
+    .values({
+      id: randomUUID(),
+      accountId: id,
+      providerId: "credential",
+      userId: id,
+      password,
+      updatedAt: new Date(),
+    })
+    .execute();
 }
 
-function closeTestAccount(database: DatabaseSync): void {
-  dropCredentials(database);
-  database
-    .prepare("DELETE FROM sessions WHERE userId IN (SELECT id FROM users WHERE email = ?)")
-    .run(TEST_ACCOUNT.email);
-}
-
-function dropCredentials(database: DatabaseSync): void {
-  database
-    .prepare("DELETE FROM accounts WHERE userId IN (SELECT id FROM users WHERE email = ?)")
-    .run(TEST_ACCOUNT.email);
+async function closeTestAccount(): Promise<void> {
+  const database = currentDatabase();
+  const account = database.selectFrom("users").select("id").where("email", "=", TEST_ACCOUNT.email);
+  await database.deleteFrom("accounts").where("userId", "in", account).execute();
+  await database.deleteFrom("sessions").where("userId", "in", account).execute();
 }

@@ -20,9 +20,12 @@ ENV NODE_ENV=production \
   HOSTNAME=0.0.0.0 \
   PORT=3000 \
   MALLOC_ARENA_MAX=2 \
-  FLOORFABLE_DATA_DIR=/data \
   FLOORFABLE_CACHE_DIR=/data/readings
 COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/node_modules/kysely ./node_modules/kysely
+COPY --from=build /app/scripts/migrate.ts ./scripts/
+COPY --from=build /app/src/lib/has-text.ts ./src/lib/
+COPY --from=build /app/src/server ./src/server
 COPY --from=build --chown=nonroot:nonroot /data /data
 VOLUME /data
 EXPOSE 3000

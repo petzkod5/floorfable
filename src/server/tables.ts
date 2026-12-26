@@ -1,5 +1,128 @@
-import type { Generated } from "kysely";
+import type { Generated, GeneratedAlways, JSONColumnType } from "kysely";
+
+import type { inviteOutcomeSchema } from "../lib/access-rules.ts";
+import type { Arrangement } from "../lib/arrangement.ts";
+import type { FableSettings } from "../lib/fable.ts";
+import type { RoofPlan } from "../lib/house/roof-plan.ts";
+import type { RawPlan } from "../lib/plan/schema.ts";
 
 type MigrationsTable = { version: number; name: string; applied_at: Generated<Date> };
 
-export type Tables = { schema_migrations: MigrationsTable };
+type UsersTable = {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  image: string | null;
+  createdAt: Generated<Date>;
+  updatedAt: Generated<Date>;
+  is_admin: Generated<boolean>;
+  is_blocked: Generated<boolean>;
+  is_exception: Generated<boolean>;
+  last_seen_at: Date | null;
+};
+
+type SessionsTable = {
+  id: string;
+  expiresAt: Date;
+  token: string;
+  createdAt: Generated<Date>;
+  updatedAt: Date;
+  ipAddress: string | null;
+  userAgent: string | null;
+  userId: string;
+};
+
+type AccountsTable = {
+  id: string;
+  accountId: string;
+  providerId: string;
+  userId: string;
+  accessToken: string | null;
+  refreshToken: string | null;
+  idToken: string | null;
+  accessTokenExpiresAt: Date | null;
+  refreshTokenExpiresAt: Date | null;
+  scope: string | null;
+  password: string | null;
+  createdAt: Generated<Date>;
+  updatedAt: Date;
+};
+
+type VerificationsTable = {
+  id: string;
+  identifier: string;
+  value: string;
+  expiresAt: Date;
+  createdAt: Generated<Date>;
+  updatedAt: Generated<Date>;
+};
+
+type RateLimitsTable = { id: string; key: string; count: number; lastRequest: number };
+
+type PasswordTriesTable = { person: string; kind: "password" | "email"; count: number; since: Date };
+
+type SettingsTable = { name: string; value: string };
+
+type InvitesTable = {
+  id: string;
+  email: string;
+  sent_by: string;
+  sent_at: Date;
+  expires_at: Date;
+  outcome: (typeof inviteOutcomeSchema.options)[number] | null;
+  account_id: string | null;
+  made_account: Generated<boolean>;
+  offered_to: string | null;
+};
+
+type AuditLogTable = {
+  id: GeneratedAlways<number>;
+  at: Date;
+  admin: string;
+  action: string;
+  about: string | null;
+  value_before: string | null;
+  value_after: string | null;
+  signed_out: number | null;
+};
+
+type FablesTable = {
+  id: string;
+  user_id: string;
+  title: string;
+  settings: JSONColumnType<FableSettings>;
+  roof: JSONColumnType<RoofPlan | null, string | null, string | null>;
+  revision: number;
+  last_save: string;
+  created_at: Date;
+  updated_at: Date;
+};
+
+type FableFloorsTable = {
+  fable_id: string;
+  position: number;
+  name: string | null;
+  storey: number;
+  plan: JSONColumnType<RawPlan>;
+  arrangement: JSONColumnType<Arrangement | null, string | null, string | null>;
+  width: number;
+  height: number;
+  picture: Uint8Array;
+  picture_type: string;
+};
+
+export type Tables = {
+  schema_migrations: MigrationsTable;
+  users: UsersTable;
+  sessions: SessionsTable;
+  accounts: AccountsTable;
+  verifications: VerificationsTable;
+  rate_limits: RateLimitsTable;
+  password_tries: PasswordTriesTable;
+  settings: SettingsTable;
+  invites: InvitesTable;
+  audit_log: AuditLogTable;
+  fables: FablesTable;
+  fable_floors: FableFloorsTable;
+};

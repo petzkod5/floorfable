@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { db } from "../../../../server/db.ts";
+import { currentDatabase } from "../../../../server/current-database.ts";
 import { sendEmail } from "../../../../server/email.ts";
-import { callAuth, cookieFrom, newUser, signIn, tempAccounts } from "../../../../test/accounts.ts";
+import { callAuth, cookieFrom, newUser, setUnconfirmed, signIn, tempAccounts } from "../../../../test/accounts.ts";
+import { tracesOf } from "../../../../test/database.ts";
 import { post, save, titles } from "../../../../test/fables.ts";
 import { offerApple, signInWithApple } from "../../../../test/fake-apple.ts";
 import { fakeClaude } from "../../../../test/fake-claude.ts";
@@ -22,7 +23,6 @@ import {
   roleNow,
   setAdmin,
   setBlocked,
-  tracesOf,
   tryEverything,
 } from "../../../../test/people.ts";
 
@@ -30,8 +30,6 @@ vi.mock(import("../../../../server/email.ts"), () => ({
   canSendEmail: () => true,
   sendEmail: vi.fn<typeof sendEmail>(),
 }));
-
-const SESSION_COLUMNS = "id, expiresAt, token, createdAt, updatedAt, ipAddress, userAgent, userId";
 
 const claude = fakeClaude();
 tempAccounts();
@@ -55,12 +53,13 @@ describe("managing people", () => {
     const elsewhere = { cookie: cookieFrom(await signIn({ email })) };
     await save(here, { title: "Kept" });
     const id = await idOf(email);
-    const database = await db();
-    database.exec(`CREATE TEMP TABLE under_way AS SELECT ${SESSION_COLUMNS} FROM sessions WHERE userId = '${id}'`);
+    const database = currentDatabase();
+    const sessionsOf = database.selectFrom("sessions").selectAll().where("userId", "=", id);
+    const underWay = await sessionsOf.execute();
     const reading = await holdReading(here);
     const blocked = await setBlocked(id, true);
-    const sessions = database.prepare("SELECT 1 FROM sessions WHERE userId = ?").all(id);
-    database.exec(`INSERT INTO sessions (${SESSION_COLUMNS}) SELECT * FROM under_way`);
+    const sessions = await sessionsOf.execute();
+    await database.insertInto("sessions").values(underWay).execute();
     const read = await reading.finish();
 
     expect([blocked.status, sessions, read, claude.requests]).toStrictEqual([204, [], 401, []]);
@@ -104,10 +103,6 @@ describe("managing people", () => {
     const person = await newUser(email);
     const id = await idOf(email);
     const fable = await save(person);
-    const database = await db();
-    database
-      .prepare("INSERT INTO fable_floor_pictures (fable_id, floor, picture, picture_type) VALUES (?, 1, '', '')")
-      .run(fable);
     await callAuth("/request-password-reset", { email, redirectTo: "/reset-password" });
     await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
     const token = await resetToken();
@@ -117,7 +112,7 @@ describe("managing people", () => {
     const wasKept = await isSignedIn(person);
     const deleted = await remove(id, " Deleted@example.com ");
     const saved = await saving.finish();
-    const traces = await tracesOf(id, email);
+    const traces = await tracesOf(id, email, fable);
     const again = await newUser(email);
     const reset = await callAuth("/reset-password", { token, newPassword: "chosen from an old link" });
 
@@ -137,10 +132,12 @@ describe("managing people", () => {
         newUser(email),
       ),
     );
-    const database = await db();
-    database.exec("UPDATE users SET emailVerified = 0 WHERE email = 'unconfirmed@example.com'");
-    const everyone = database.prepare("SELECT email, is_admin, is_blocked, is_exception FROM users");
-    const before = everyone.all();
+    await setUnconfirmed("unconfirmed@example.com");
+    const everyone = currentDatabase()
+      .selectFrom("users")
+      .select(["email", "is_admin", "is_blocked", "is_exception"])
+      .orderBy("email");
+    const before = await everyone.execute();
     const refused = {
       superOnSuper: await tryEverything(OTHER_BOSS),
       superOnSelf: await tryEverything(BOSS),
@@ -150,7 +147,7 @@ describe("managing people", () => {
       adminOnSelf: await tryEverything("admin@example.com", admin),
       userOnUser: await tryEverything("victim@example.com", user),
     };
-    const after = everyone.all();
+    const after = await everyone.execute();
     const allowed = {
       adminOnUser: await tryEverything("victim@example.com", admin),
       superOnAdmin: await tryEverything("other-admin@example.com"),

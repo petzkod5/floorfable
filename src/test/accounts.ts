@@ -1,14 +1,13 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-
+import { sql } from "kysely";
 import { afterAll, beforeAll, vi } from "vitest";
 
 import type { NewAccounts } from "../lib/access-rules.ts";
 import { auth } from "../server/auth.ts";
-import { closeDatabases, db } from "../server/db.ts";
+import { finishBackground } from "../server/background.ts";
+import { closeDatabases, currentDatabase } from "../server/current-database.ts";
 import { startPasswordTry } from "../server/lockout.ts";
 import { saveNewAccounts } from "../server/settings.ts";
+import { tempDatabase } from "./database.ts";
 
 type Person = { email: string; password?: string; cookie?: string };
 
@@ -16,28 +15,27 @@ const PASSWORD = "correct horse battery";
 let requestCount = 0;
 
 export function tempAccounts(): void {
-  let folder = "";
+  const temp = tempDatabase();
 
   beforeAll(async () => {
-    folder = await mkdtemp(path.join(tmpdir(), "floorfable-accounts-"));
-    vi.stubEnv("FLOORFABLE_DATA_DIR", folder);
+    vi.stubEnv("DATABASE_URL", temp.url);
     await setNewAccounts("open");
   });
 
   afterAll(async () => {
+    await finishBackground();
     await closeDatabases();
     vi.unstubAllEnvs();
-    await rm(folder, { recursive: true, force: true });
   });
 }
 
 export async function setNewAccounts(newAccounts: NewAccounts): Promise<void> {
-  saveNewAccounts(await db(), newAccounts);
+  await saveNewAccounts(newAccounts);
 }
 
 export async function callAuth(route: string, body: object, headers: Record<string, string> = {}): Promise<Response> {
   const { handler } = await auth();
-  return handler(
+  const answer = await handler(
     new Request(`http://localhost/api/auth${route}`, {
       method: "POST",
       body: JSON.stringify(body),
@@ -49,6 +47,8 @@ export async function callAuth(route: string, body: object, headers: Record<stri
       },
     }),
   );
+  await finishBackground();
+  return answer;
 }
 
 export async function signUp({ email, password = PASSWORD, cookie = "" }: Person): Promise<Response> {
@@ -65,9 +65,28 @@ export async function askForPassword(email: string): Promise<Response> {
 
 export async function newUser(email: string): Promise<{ cookie: string }> {
   await signUp({ email });
-  const database = await db();
-  database.prepare("UPDATE users SET emailVerified = 1 WHERE email = ?").run(email.toLowerCase());
+  await currentDatabase()
+    .updateTable("users")
+    .set({ emailVerified: true, last_seen_at: new Date() })
+    .where("email", "=", email.toLowerCase())
+    .execute();
   return { cookie: cookieFrom(await signIn({ email })) };
+}
+
+export async function setUnconfirmed(email: string): Promise<void> {
+  await currentDatabase()
+    .updateTable("users")
+    .set({ emailVerified: false })
+    .where("email", "=", email.toLowerCase())
+    .execute();
+}
+
+export async function countJoining(): Promise<number> {
+  const { rows } = await sql<{ joining: number }>`
+    SELECT count(*) AS joining FROM pg_locks JOIN pg_database ON pg_database.oid = pg_locks.database
+    WHERE datname = current_database() AND locktype = 'advisory' AND mode = 'ShareLock' AND granted
+  `.execute(currentDatabase());
+  return rows[0]?.joining ?? 0;
 }
 
 export async function tryPasswords(email: string, times: number, now?: number): Promise<boolean[]> {
@@ -79,6 +98,16 @@ export function cookieFrom(response: Response): string {
     .getSetCookie()
     .map((cookie) => cookie.replace(/;.*$/u, ""))
     .join("; ");
+}
+
+export async function shapeOf(response: Response): Promise<string> {
+  const body = await response.text();
+  const seen = JSON.stringify([response.status, [...response.headers], body]);
+  return seen
+    .replace(/(?:taken|free)@/u, "someone@")
+    .replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z/gu, "time")
+    .replaceAll(/\b[\da-f]{64}\b/gu, "64 hex digits")
+    .replaceAll(/\b[\dA-Za-z]{32}\b/gu, "32 letters");
 }
 
 function differentAddress(): string {

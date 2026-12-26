@@ -1,23 +1,32 @@
+import { sql } from "kysely";
+
 import { runInBackground } from "./background.ts";
-import { db } from "./db.ts";
+import { currentDatabase } from "./current-database.ts";
 import { writeWhileSignedIn } from "./people.ts";
 import type { SignedInUser } from "./people.ts";
 
 const ONE_HOUR = 60 * 60_000;
 
 export function noteSeen(user: SignedInUser): void {
-  runInBackground(saveSeen(user, Date.now()));
+  runInBackground(async () => saveSeen(user, Date.now()));
 }
 
 async function saveSeen(user: SignedInUser, now: number): Promise<void> {
-  const database = await db();
-  const isDue = database.prepare("SELECT 1 FROM users WHERE id = ? AND ifnull(last_seen_at, 0) <= ?");
-  if (!isDue.get(user.id, now - ONE_HOUR)) {
-    return;
+  const isDue = sql<boolean>`coalesce(last_seen_at, 'epoch') <= ${new Date(now - ONE_HOUR)}`;
+  const due = await currentDatabase()
+    .selectFrom("users")
+    .select("id")
+    .where("id", "=", user.id)
+    .where(isDue)
+    .executeTakeFirst();
+  if (due) {
+    await writeWhileSignedIn(user, async () =>
+      currentDatabase()
+        .updateTable("users")
+        .set({ last_seen_at: new Date(now) })
+        .where("id", "=", user.id)
+        .where(isDue)
+        .execute(),
+    );
   }
-  await writeWhileSignedIn(user, (writable) =>
-    writable
-      .prepare("UPDATE users SET last_seen_at = ? WHERE id = ? AND ifnull(last_seen_at, 0) <= ?")
-      .run(now, user.id, now - ONE_HOUR),
-  );
 }

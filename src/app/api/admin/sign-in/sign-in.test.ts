@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import { db } from "../../../../server/db.ts";
+import { currentDatabase } from "../../../../server/current-database.ts";
 import type { sendEmail } from "../../../../server/email.ts";
 import {
   callAuth,
   cookieFrom,
+  countJoining,
   newUser,
   setNewAccounts,
   signIn,
@@ -19,7 +20,6 @@ import { holdSave } from "../../../../test/held-requests.ts";
 import { invite, offerInvites } from "../../../../test/invites.ts";
 import { follow, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 import {
-  boss,
   BOSS,
   idOf,
   isSignedIn,
@@ -29,9 +29,9 @@ import {
   setAdmin,
   setBlocked,
   setException,
+  turnSignIn,
 } from "../../../../test/people.ts";
 import type { Visitor } from "../../../../test/people.ts";
-import { PUT as changeSignIn } from "./route.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({
   canSendEmail: () => true,
@@ -39,18 +39,12 @@ vi.mock(import("../../../../server/email.ts"), () => ({
 }));
 
 const codeSchema = z.object({ code: z.string().optional() });
-const SESSION_COLUMNS = "id, expiresAt, token, createdAt, updatedAt, ipAddress, userAgent, userId";
 
 tempAccounts();
 offerGitHub();
 offerApple();
 offerInvites();
 offerPeople();
-
-async function turnSignIn(state: "on" | "off", headers = boss) {
-  const body = JSON.stringify({ isSignInOn: state === "on" });
-  return changeSignIn(new Request("http://localhost/api/admin/sign-in", { method: "PUT", headers, body }));
-}
 
 async function codeOf(answer: Promise<Response>) {
   const response = await answer;
@@ -65,24 +59,28 @@ async function whoIsSignedIn(visitors: Record<string, Visitor>) {
 }
 
 async function saveSessionsAgain(change: () => Promise<unknown>) {
-  const database = await db();
-  database.exec(`CREATE TEMP TABLE under_way AS SELECT ${SESSION_COLUMNS} FROM sessions`);
+  const underWay = await currentDatabase().selectFrom("sessions").selectAll().execute();
   await change();
-  database.exec(`INSERT OR IGNORE INTO sessions (${SESSION_COLUMNS}) SELECT * FROM under_way; DROP TABLE under_way`);
+  const sessions = currentDatabase().insertInto("sessions").values(underWay);
+  await sessions.onConflict((conflict) => conflict.doNothing()).execute();
 }
 
 async function switches() {
-  const database = await db();
-  return database
-    .prepare("SELECT action, signed_out FROM audit_log WHERE action LIKE 'turned-%' ORDER BY id")
-    .all()
-    .map((entry) => Object.values(entry));
+  const entries = await currentDatabase()
+    .selectFrom("audit_log")
+    .select(["action", "signed_out"])
+    .where("action", "like", "turned-%")
+    .orderBy("id")
+    .execute();
+  return entries.map((entry) => Object.values(entry));
 }
 
 describe("turning sign-in off", () => {
   beforeEach(async () => {
-    const database = await db();
-    database.exec("DELETE FROM audit_log; DELETE FROM sessions WHERE userId IN (SELECT id FROM users WHERE is_admin)");
+    const database = currentDatabase();
+    const admins = database.selectFrom("users").select("id").where("is_admin", "=", true);
+    await database.deleteFrom("audit_log").execute();
+    await database.deleteFrom("sessions").where("userId", "in", admins).execute();
   });
 
   afterEach(async () => {
@@ -105,10 +103,9 @@ describe("turning sign-in off", () => {
       ["exception", "spared", "blocked"].map(async (name) => setException(await idOf(`${name}@example.com`), true)),
     );
     await setBlocked(await idOf("blocked@example.com"), true);
-    const database = await db();
-    database
-      .prepare("UPDATE sessions SET expiresAt = ? WHERE userId = ?")
-      .run(new Date(Date.now() - 1000).toISOString(), await idOf("idle@example.com"));
+    const database = currentDatabase();
+    const idle = database.updateTable("sessions").where("userId", "=", await idOf("idle@example.com"));
+    await idle.set({ expiresAt: new Date(Date.now() - 1000) }).execute();
     const saving = await holdSave(visitors.admin, await save(visitors.admin));
     await turnSignIn("off");
     const saved = await saving.finish();
@@ -116,7 +113,7 @@ describe("turning sign-in off", () => {
     const names = ["exception", "spared", "admin", "user", "blocked"];
     const byPassword = await Promise.all(names.map(async (name) => codeOf(signIn({ email: `${name}@example.com` }))));
     const byService = [await signInWithGitHub("user@example.com"), await signInWithApple("user@example.com")];
-    const tries = database.prepare("SELECT 1 FROM password_tries WHERE person NOT LIKE 'emails%'").all();
+    const tries = await database.selectFrom("password_tries").selectAll().where("kind", "=", "password").execute();
     await turnSignIn("on");
     const revived = await isSignedIn(visitors.user);
     const again = cookieFrom(await signIn({ email: "user@example.com" }));
@@ -173,11 +170,10 @@ describe("turning sign-in off", () => {
   });
 
   it("goes before sign-ups that are waiting, which are then refused", async () => {
-    const database = await db();
     const joining = Array.from({ length: 6 }, async (_, index) =>
       codeOf(signUp({ email: `flood${index}@example.com` })),
     );
-    await vi.waitFor(() => expect(database.isTransaction).toBe(true));
+    await vi.waitFor(async () => expect(countJoining()).resolves.toBeGreaterThan(0));
     await turnSignIn("off");
     const codes = await Promise.all(joining);
 

@@ -11,6 +11,7 @@ export const runtime = "nodejs";
 const TELLS_NOTHING = new Set(["/api/auth/request-password-reset", "/api/auth/sign-up/email"]);
 const SAME_FOR_EVERYONE_MS = 500;
 const MAX_BYTES = 8 * 1024;
+const ENCODED_NULL = "%00";
 
 export async function GET(request: Request): Promise<Response> {
   return answer(request);
@@ -22,14 +23,15 @@ export async function POST(request: Request): Promise<Response> {
   if (body instanceof Response) {
     return body;
   }
-  const arrived = new Request(request.url, { method: "POST", headers: request.headers, body });
+  const arrived = new Request(request.url, { method: "POST", headers: request.headers, body, signal: request.signal });
   const { pathname } = new URL(request.url);
   const [response] = await Promise.all([answer(arrived), TELLS_NOTHING.has(pathname) && pause(SAME_FOR_EVERYONE_MS)]);
   return response;
 }
 
 async function answer(request: Request): Promise<Response> {
-  if (!isInUse(new URL(request.url).pathname)) {
+  const { pathname, href } = new URL(request.url);
+  if (!isInUse(pathname) || href.includes(ENCODED_NULL)) {
     return new Response(null, { status: 404 });
   }
   const { handler } = await auth();

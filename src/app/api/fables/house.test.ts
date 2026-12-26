@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
-import { open, read, readSample, save, withId } from "../../../test/fables.ts";
+import { open, save, withId } from "../../../test/fables.ts";
 import { dot, house, mainFloor, put, threeDots } from "../../../test/houses.ts";
-import { goBackToVersion } from "../../../test/older-database.ts";
 import { GET as getPicture } from "./[id]/picture/route.ts";
 
 tempAccounts();
@@ -50,17 +49,5 @@ describe("a Fable of a whole house", () => {
 
     expect(taken.status).toBe(404);
     await expect(pictureOf(other, id, 1)).resolves.toMatchObject({ status: 404 });
-  });
-
-  it("opens Fables saved before houses had floors", async () => {
-    const person = await newUser("early@example.com");
-    const id = await save(person);
-    await goBackToVersion(3);
-
-    await expect(open(person, id)).resolves.toMatchObject({ house: null });
-
-    const response = await getPicture(read(person), withId(id));
-
-    expect(new Uint8Array(await response.arrayBuffer())).toStrictEqual(await readSample());
   });
 });

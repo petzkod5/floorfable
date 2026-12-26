@@ -1,6 +1,4 @@
-import type { DatabaseSync } from "node:sqlite";
-
-import { z } from "zod";
+import { sql } from "kysely";
 
 import {
   answerSignIn,
@@ -15,6 +13,7 @@ import type { AuditAction } from "../lib/audit.ts";
 import type { ListedPerson } from "../lib/people.ts";
 import { changeAsAdmin } from "./admin-change.ts";
 import type { Admin } from "./admin-change.ts";
+import { currentDatabase } from "./current-database.ts";
 import { forgetCounts } from "./lockout.ts";
 import { findConfirmedAccount } from "./people.ts";
 import { fail } from "./requests.ts";
@@ -24,67 +23,55 @@ import { findSuperAdmins } from "./super-admins.ts";
 type Outcome = "changed" | "wrong-address";
 type PersonChange = {
   isAllowed: (admin: Role, person: Role) => boolean;
-  apply: (database: DatabaseSync, person: Account) => { result: Outcome; action: AuditAction | null };
+  apply: (person: Account) => Promise<{ result: Outcome; action: AuditAction | null }>;
 };
+type PersonRow = Omit<ListedPerson, "role" | "joinedAt" | "lastSeenAt"> & {
+  isAdmin: boolean;
+  createdAt: Date;
+  lastSeenAt: Date | null;
+};
+type Mark = "is_admin" | "is_blocked" | "is_exception";
 
 const NO_LONGER_HERE = "That account doesn't exist any more.";
-const rowSchema = z.object({
-  id: z.string(),
-  email: z.string(),
-  isAdmin: z.number(),
-  isBlocked: z.number(),
-  isException: z.number(),
-  fables: z.number(),
-  createdAt: z.string(),
-  lastSeenAt: z.number().nullable(),
-  services: z.string().nullable(),
-  invitedBy: z.string().nullable(),
-});
 
-export function listPeople(database: DatabaseSync): ListedPerson[] {
+export async function listPeople(): Promise<ListedPerson[]> {
   const superAdmins = findSuperAdmins();
-  const settings = readSettings(database);
-  const rows = database
-    .prepare(
-      `SELECT id, email, is_admin AS isAdmin, is_blocked AS isBlocked, is_exception AS isException,
-         ifnull(saved.amount, 0) AS fables, createdAt, last_seen_at AS lastSeenAt,
-         (SELECT group_concat(DISTINCT providerId) FROM accounts WHERE userId = users.id) AS services,
-         (SELECT sent_by FROM invites WHERE account_id = users.id AND outcome = 'used') AS invitedBy
-       FROM users
-       LEFT JOIN (SELECT user_id, COUNT(*) AS amount FROM fables GROUP BY user_id) AS saved ON saved.user_id = users.id
-       WHERE emailVerified = 1 ORDER BY email`,
-    )
-    .all();
-  return rows.map((row) => {
-    const { isAdmin, isBlocked, isException: wasChosen, createdAt, services, ...person } = rowSchema.parse(row);
-    const role = roleOf({ email: person.email, isConfirmed: true, isAdmin: isAdmin === 1 }, superAdmins);
-    const isException = wasChosen === 1;
-    const standing = { isConfirmed: true, isBlocked: isBlocked === 1, isException, role };
+  const settings = await readSettings();
+  const { rows } = await sql<PersonRow>`
+    SELECT id, email, is_admin AS "isAdmin", is_blocked AS "isBlocked", is_exception AS "isException",
+      "createdAt", last_seen_at AS "lastSeenAt",
+      (SELECT count(*) FROM fables WHERE user_id = users.id) AS fables,
+      ARRAY(SELECT DISTINCT "providerId" FROM accounts WHERE "userId" = users.id ORDER BY 1) AS "signsInWith",
+      (SELECT sent_by FROM invites WHERE account_id = users.id AND outcome = 'used' LIMIT 1) AS "invitedBy"
+    FROM users WHERE "emailVerified" ORDER BY email
+  `.execute(currentDatabase());
+  return rows.map(({ isAdmin, isBlocked, createdAt, lastSeenAt, ...person }) => {
+    const role = roleOf({ email: person.email, isConfirmed: true, isAdmin }, superAdmins);
+    const standing = { isConfirmed: true, isBlocked, isException: person.isException, role };
     return {
       ...person,
       role,
-      isException,
       isBlocked: answerSignIn(settings, standing) === "BLOCKED",
-      joinedAt: Date.parse(createdAt),
-      signsInWith: services?.split(",") ?? [],
+      joinedAt: createdAt.getTime(),
+      lastSeenAt: lastSeenAt?.getTime() ?? null,
     };
   });
 }
 
 export async function changePerson(admin: Admin, id: string, change: PersonChange): Promise<Response> {
   const result = await changeAsAdmin<Outcome | "gone">(admin, {
-    isAllowed: (me, database) => {
-      const person = findConfirmedAccount(database, id);
+    isAllowed: async (me) => {
+      const person = await findConfirmedAccount(id);
       return person === null || change.isAllowed(me.role, person.role);
     },
-    apply: (database) => {
-      const person = findConfirmedAccount(database, id);
+    apply: async () => {
+      const person = await findConfirmedAccount(id);
       if (!person) {
         return { result: "gone", entry: null };
       }
-      const { result: outcome, action } = change.apply(database, person);
+      const { result: outcome, action } = await change.apply(person);
       if (action !== null) {
-        endOutdatedSessions(database, person);
+        await endOutdatedSessions(person);
       }
       return { result: outcome, entry: action && { action, about: person.email, before: null, after: null } };
     },
@@ -95,11 +82,11 @@ export async function changePerson(admin: Admin, id: string, change: PersonChang
 export function setBlocked(isBlocked: boolean): PersonChange {
   return {
     isAllowed: mayManage,
-    apply: (database, person) => {
-      if (person.isBlocked === isBlocked) {
+    apply: async ({ id, isBlocked: before }) => {
+      if (before === isBlocked) {
         return { result: "changed", action: null };
       }
-      database.prepare("UPDATE users SET is_blocked = ? WHERE id = ?").run(Number(isBlocked), person.id);
+      await mark(id, "is_blocked", isBlocked);
       return { result: "changed", action: isBlocked ? "blocked" : "unblocked" };
     },
   };
@@ -108,11 +95,11 @@ export function setBlocked(isBlocked: boolean): PersonChange {
 export function setAdmin(isAdmin: boolean): PersonChange {
   return {
     isAllowed: mayChangeRole,
-    apply: (database, person) => {
-      if (person.isAdmin === isAdmin) {
+    apply: async ({ id, isAdmin: before }) => {
+      if (before === isAdmin) {
         return { result: "changed", action: null };
       }
-      database.prepare("UPDATE users SET is_admin = ? WHERE id = ?").run(Number(isAdmin), person.id);
+      await mark(id, "is_admin", isAdmin);
       return { result: "changed", action: isAdmin ? "made-admin" : "removed-admin" };
     },
   };
@@ -121,11 +108,11 @@ export function setAdmin(isAdmin: boolean): PersonChange {
 export function setException(isException: boolean): PersonChange {
   return {
     isAllowed: mayChooseException,
-    apply: (database, person) => {
-      if (person.isException === isException) {
+    apply: async ({ id, isException: before }) => {
+      if (before === isException) {
         return { result: "changed", action: null };
       }
-      database.prepare("UPDATE users SET is_exception = ? WHERE id = ?").run(Number(isException), person.id);
+      await mark(id, "is_exception", isException);
       return { result: "changed", action: isException ? "made-exception" : "removed-exception" };
     },
   };
@@ -134,13 +121,14 @@ export function setException(isException: boolean): PersonChange {
 export function deleteAccount(typedEmail: string): PersonChange {
   return {
     isAllowed: mayManage,
-    apply: (database, { id, email }) => {
+    apply: async ({ id, email }) => {
       if (typedEmail !== email.toLowerCase()) {
         return { result: "wrong-address", action: null };
       }
-      database.prepare("DELETE FROM verifications WHERE value = ?").run(id);
-      forgetCounts(database, email);
-      database.prepare("DELETE FROM users WHERE id = ?").run(id);
+      const database = currentDatabase();
+      await database.deleteFrom("users").where("id", "=", id).execute();
+      await database.deleteFrom("verifications").where("value", "=", id).execute();
+      await forgetCounts(email);
       return { result: "changed", action: "deleted" };
     },
   };
@@ -150,11 +138,19 @@ export function failGoneAccount(): Response {
   return fail(410, NO_LONGER_HERE);
 }
 
-function endOutdatedSessions(database: DatabaseSync, before: Account): void {
-  const after = findConfirmedAccount(database, before.id);
-  if (after && !keepsSessions(readSettings(database), before, after)) {
-    database.prepare("DELETE FROM sessions WHERE userId = ?").run(after.id);
+async function endOutdatedSessions(before: Account): Promise<void> {
+  const after = await findConfirmedAccount(before.id);
+  if (after && !keepsSessions(await readSettings(), before, after)) {
+    await currentDatabase().deleteFrom("sessions").where("userId", "=", after.id).execute();
   }
+}
+
+async function mark(id: string, name: Mark, isSet: boolean): Promise<void> {
+  await currentDatabase()
+    .updateTable("users")
+    .set({ [name]: isSet })
+    .where("id", "=", id)
+    .execute();
 }
 
 function replyTo(result: Outcome | "gone" | "not-allowed"): Response {

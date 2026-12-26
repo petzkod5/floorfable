@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { errorReplySchema } from "../../../lib/api-replies.ts";
 import { MAX_FABLES, OWNER_HEADER } from "../../../lib/fable.ts";
 import { SAMPLE_IMAGE, samplePlan } from "../../../lib/sample.ts";
-import { db } from "../../../server/db.ts";
+import { currentDatabase } from "../../../server/current-database.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { change, open, post, read, readSample, save, settings, titles, withId } from "../../../test/fables.ts";
 import { GET as getPicture } from "./[id]/picture/route.ts";
@@ -77,6 +77,13 @@ describe("saving and opening Fables", () => {
     await expect(open(person, older)).resolves.toMatchObject({ settings: { paint: [] } });
   });
 
+  it("keeps a plan with a character that a name can't have", async () => {
+    const person = await newUser("pdf-reader@example.com");
+    const plan = { ...samplePlan, notes: ["Scale\u0000 1:100"] };
+
+    await expect(open(person, await save(person, { plan }))).resolves.toMatchObject({ plan });
+  });
+
   it("changes the name and settings, and moves the Fable to the top", async () => {
     const person = await newUser("editor@example.com");
     const id = await save(person, { title: "First" });
@@ -141,10 +148,10 @@ describe("whose Fables they are", () => {
 
   it("deletes a person's Fables along with their account", async () => {
     const id = await save(await newUser("leaver@example.com"));
-    const database = await db();
-    database.prepare("DELETE FROM users WHERE email = ?").run("leaver@example.com");
+    const database = currentDatabase();
+    await database.deleteFrom("users").where("email", "=", "leaver@example.com").execute();
 
-    expect(database.prepare("SELECT id FROM fables WHERE id = ?").get(id)).toBeUndefined();
+    await expect(database.selectFrom("fables").select("id").where("id", "=", id).execute()).resolves.toStrictEqual([]);
   });
 
   it("refuses changes that come from other websites", async () => {
@@ -168,6 +175,7 @@ describe("whose Fables they are", () => {
 describe("bad Fables", () => {
   it.each([
     ["a name that's too long", { title: "x".repeat(81) }, "80 characters"],
+    ["a name that can't be saved", { title: "Home\0" }, "can't be saved"],
     ["a plan that isn't JSON", { plan: "{oops" }, ""],
     ["settings with a made-up time zone", { settings: { units: "ft", sun: { on: true, settings: onMars } } }, ""],
     ["no size", { width: "" }, ""],

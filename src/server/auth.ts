@@ -1,5 +1,3 @@
-import type { DatabaseSync } from "node:sqlite";
-
 import { betterAuth } from "better-auth";
 import type { Auth, BetterAuthOptions } from "better-auth";
 import { genericOAuth } from "better-auth/plugins";
@@ -8,7 +6,8 @@ import type { User } from "../lib/user.ts";
 import { findAuthAddress } from "./auth-address.ts";
 import { afterAuth, beforeAuth } from "./auth-guards.ts";
 import { advanced, emailAndPassword, emailVerification, tables } from "./auth-options.ts";
-import { db } from "./db.ts";
+import { authPool, rememberOpenings } from "./auth-transactions.ts";
+import type { Database } from "./database.ts";
 import { letIn } from "./people.ts";
 import { findProviders, trustedOrigins } from "./providers.ts";
 import { checkSmtpSettings } from "./smtp-settings.ts";
@@ -18,10 +17,10 @@ import { answerSignUpAgain, confirmThroughLink, sendConfirmation } from "./uncon
 
 export type SignedIn = { user: User; sessionId: string };
 
-const auths = new WeakMap<DatabaseSync, Promise<Auth>>();
+const auths = new WeakMap<Database, Promise<Auth>>();
 
 export async function auth(): Promise<Auth> {
-  const database = await db();
+  const database = authPool();
   const made = auths.get(database) ?? createAuth(database);
   auths.set(database, made);
   try {
@@ -43,14 +42,14 @@ export async function currentSession(headers: Headers): Promise<SignedIn | null>
   if (!session) {
     return null;
   }
-  const user = letIn(await db(), session.user.id);
+  const user = await letIn(session.user.id);
   return typeof user === "string" ? null : { user, sessionId: session.session.id };
 }
 
-async function createAuth(database: DatabaseSync): Promise<Auth> {
+async function createAuth(database: Database): Promise<Auth> {
   checkSmtpSettings();
   checkSuperAdmins();
-  await prepareTestAccount(database);
+  await prepareTestAccount();
   const providers = findProviders();
   const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
   for (const { social } of providers) {
@@ -59,7 +58,7 @@ async function createAuth(database: DatabaseSync): Promise<Auth> {
   const made: Auth = betterAuth<BetterAuthOptions>({
     ...tables,
     ...(await findAuthAddress()),
-    database,
+    database: { db: database, type: "postgres", transaction: true },
     emailAndPassword: {
       ...emailAndPassword,
       onExistingUserSignUp: async ({ user }, request) =>
@@ -80,5 +79,5 @@ async function createAuth(database: DatabaseSync): Promise<Auth> {
     plugins: [genericOAuth({ config: providers.flatMap(({ oidc }) => oidc ?? []) })],
   });
   await made.$context;
-  return made;
+  return { ...made, handler: rememberOpenings(made.handler) };
 }

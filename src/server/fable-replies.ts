@@ -1,3 +1,4 @@
+import { BUSY, explainAuthFailure } from "../lib/auth-messages.ts";
 import { NO_ROOM } from "../lib/fable.ts";
 import { fail, failSignedOut } from "./requests.ts";
 import type { SaveResult } from "./save-fable.ts";
@@ -12,6 +13,10 @@ export function failFull(): Response {
   return fail(409, NO_ROOM, "full");
 }
 
+export function failBusy(): Response {
+  return fail(503, explainAuthFailure({ code: BUSY }));
+}
+
 export function replyToSave(result: SaveResult, status = 200): Response {
   if (typeof result === "object") {
     return Response.json(result, { status });
@@ -24,6 +29,9 @@ export function replyToSave(result: SaveResult, status = 200): Response {
   }
   if (result === "full") {
     return failFull();
+  }
+  if (result === BUSY) {
+    return failBusy();
   }
   return result === "outdated"
     ? fail(409, CHANGED_ELSEWHERE, "outdated")

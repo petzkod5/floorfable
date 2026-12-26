@@ -4,7 +4,6 @@ import type { EmergencyReply } from "../../../../lib/emergency.ts";
 import { changeAsAdmin } from "../../../../server/admin-change.ts";
 import type { Admin } from "../../../../server/admin-change.ts";
 import { adminRoute } from "../../../../server/admin.ts";
-import { db } from "../../../../server/db.ts";
 import { foreseeEmergency, setSignIn } from "../../../../server/emergency.ts";
 import { fail, readJson } from "../../../../server/requests.ts";
 
@@ -14,7 +13,7 @@ const MAX_LENGTH = 100;
 const wantedSchema = z.object({ isSignInOn: z.boolean() });
 
 async function foresee(): Promise<Response> {
-  const foreseen = foreseeEmergency(await db());
+  const foreseen = await foreseeEmergency();
   return Response.json(foreseen satisfies EmergencyReply, { headers: { "cache-control": "private, no-store" } });
 }
 

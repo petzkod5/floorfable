@@ -3,13 +3,16 @@ import type { AuthContext, BetterAuthOptions } from "better-auth";
 import { APIError } from "better-auth/api";
 import { z } from "zod";
 
+import { BUSY } from "../lib/auth-messages.ts";
 import { MAX_NAME, MAX_PICTURE_ADDRESS } from "./auth-bodies.ts";
-import { authRefusal } from "./auth-refusal.ts";
-import { db, takeTurnAfterChanges } from "./db.ts";
+import { authRefusal, refuseBusy } from "./auth-refusal.ts";
+import { beginResetWith, beginSignUpWith } from "./auth-transactions.ts";
 import { findOpenedInvite } from "./invite-link.ts";
 import { saveInvite } from "./invites.ts";
-import { admit, answerVisitor, confirmAccount, offerToUnconfirmed, openForSuperAdmin } from "./joining.ts";
+import { admit, answerVisitor, confirmAccount, lineForLinksOf, prepareForPassword } from "./joining.ts";
 import type { Confirmation } from "./joining.ts";
+import { holdJoining } from "./locks.ts";
+import { startReset } from "./replaced-passwords.ts";
 
 type UserHooks = NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["user"]>;
 type BeforeCreatingUser = NonNullable<NonNullable<UserHooks["create"]>["before"]>;
@@ -19,23 +22,29 @@ type Reset = { body: unknown; context: Pick<AuthContext, "internalAdapter"> };
 const emailSchema = z.object({ email: z.string() });
 const tokenSchema = z.object({ token: z.string() });
 
-export async function admitToSignUp(headers: Headers | undefined): Promise<void> {
+export async function admitToSignUp(body: unknown, headers: Headers | undefined): Promise<void> {
+  const { email } = emailSchema.parse(body);
   await refuseStrangers(headers);
-  await takeTurnAfterChanges(async () => refuseStrangers(headers));
+  beginSignUpWith(async () => {
+    await holdArrival(email, headers);
+    await refuseStrangers(headers);
+  });
 }
 
 export const admitNewUser: BeforeCreatingUser = async (user, call) => {
   const { email, emailVerified: isConfirmed } = user;
   const id = generateId();
-  const invite = await findOpenedInvite(new Headers(call?.headers));
-  const database = await db();
   if (isConfirmed) {
-    const answer = admit(database, { id, email, invite });
+    await holdArrival(email, call?.headers);
+  }
+  const invite = await findOpenedInvite(new Headers(call?.headers));
+  if (isConfirmed) {
+    const answer = await admit({ id, email, invite });
     if (answer !== "yes") {
       throw new APIError("FORBIDDEN", { code: answer });
     }
   } else if (invite) {
-    saveInvite(database, invite.id, { id, isNew: true });
+    await saveInvite(invite.id, { id, isNew: true });
   }
   return { data: { id, ...shortProfile(user) } };
 };
@@ -45,19 +54,24 @@ export async function prepareToChoosePassword(body: unknown, headers: Headers | 
   if (!asked) {
     return;
   }
-  await openForSuperAdmin(asked.email);
   const invite = await findOpenedInvite(new Headers(headers));
-  if (invite?.state === "waiting") {
-    await offerToUnconfirmed(asked.email, invite);
-  }
+  await prepareForPassword(asked.email, invite?.state === "waiting" ? invite : null);
 }
 
 export async function confirmThroughPassword({ body, context: { internalAdapter } }: Reset): Promise<void> {
   const { token } = tokenSchema.parse(body);
   const link = await internalAdapter.findVerificationValue(`reset-password:${token}`);
-  if (link && link.expiresAt > new Date()) {
-    refuseUnless(await confirmAccount(link.value, "nothing"));
+  if (!link || link.expiresAt <= new Date()) {
+    return;
   }
+  const user = await internalAdapter.findUserById(link.value);
+  refuseUnless(user ? await confirmAccount(user, null) : "INVALID_TOKEN");
+  beginResetWith(async () => startReset(link), lineForLinksOf(link.value));
+}
+
+async function holdArrival(email: string, headers: Headers | undefined): Promise<void> {
+  const invite = await findOpenedInvite(new Headers(headers));
+  await holdJoining({ email, inviteId: invite?.id ?? null });
 }
 
 async function refuseStrangers(headers: Headers | undefined): Promise<void> {
@@ -67,10 +81,13 @@ async function refuseStrangers(headers: Headers | undefined): Promise<void> {
 
 function shortProfile({ name, image }: NewUser): Pick<NewUser, "name" | "image"> {
   const hasShortPicture = (image ?? "").length <= MAX_PICTURE_ADDRESS;
-  return { name: name.slice(0, MAX_NAME), image: hasShortPicture ? image : null };
+  return { name: name.replaceAll("\0", "").slice(0, MAX_NAME), image: hasShortPicture ? image : null };
 }
 
 function refuseUnless(answer: Confirmation): void {
+  if (answer === BUSY) {
+    throw refuseBusy();
+  }
   if (answer !== "yes") {
     throw authRefusal("FORBIDDEN", answer);
   }

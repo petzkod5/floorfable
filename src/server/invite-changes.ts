@@ -1,5 +1,3 @@
-import type { DatabaseSync } from "node:sqlite";
-
 import { z } from "zod";
 
 import { answerCancel, answerSendAgain, mayInvite } from "../lib/access-rules.ts";
@@ -16,10 +14,10 @@ import { fail, readJson } from "./requests.ts";
 
 type Refused = { refusal: string };
 type InviteChange = AdminChange<Invite | Refused>;
-type Applied = ReturnType<InviteChange["apply"]>;
+type Applied = Awaited<ReturnType<InviteChange["apply"]>>;
 
 const MAX_LENGTH = 100;
-const wantedSchema = z.object({ id: z.string() });
+const wantedSchema = z.object({ id: z.uuid() });
 
 const ENDINGS: Record<Exclude<InviteRefusal, "has-account">, string> = {
   expired: "That invite has already expired.",
@@ -31,25 +29,26 @@ const ENDINGS: Record<Exclude<InviteRefusal, "has-account">, string> = {
 export function inviteTo(email: string): InviteChange {
   return {
     isAllowed: ({ role }) => mayInvite(role),
-    apply: (database, admin) =>
-      hasConfirmedAccount(database, email) ? refuse("has-account", email) : sendNew(database, email, admin),
+    apply: async (admin) => ((await hasConfirmedAccount(email)) ? refuse("has-account", email) : sendNew(email, admin)),
   };
 }
 
 export function inviteAgain(id: string): InviteChange {
-  return changeInvite(id, (database, invite, admin) => {
+  return changeInvite(id, async (invite, admin) => {
     const answer = answerSendAgain(invite);
-    return answer === "yes" ? sendNew(database, invite.email, admin) : refuse(answer, invite.email);
+    return answer === "yes" ? sendNew(invite.email, admin) : refuse(answer, invite.email);
   });
 }
 
 export function cancelInvite(id: string): InviteChange {
-  return changeInvite(id, (database, invite) => {
+  return changeInvite(id, async (invite) => {
     const answer = answerCancel(invite);
     if (answer !== "yes") {
       return refuse(answer, invite.email);
     }
-    endInvite(database, id);
+    if (!(await endInvite(id))) {
+      return refuse("used", invite.email);
+    }
     return { result: invite, entry: { action: "cancelled-invite", about: invite.email, before: null, after: null } };
   });
 }
@@ -76,24 +75,19 @@ export async function changeAskedInvite(
   return wanted instanceof Response ? wanted : changeInviteAsAdmin(admin, changeOf(wanted.id));
 }
 
-function changeInvite(
-  id: string,
-  change: (database: DatabaseSync, invite: Invite, admin: User) => Applied,
-): InviteChange {
+function changeInvite(id: string, change: (invite: Invite, admin: User) => Promise<Applied>): InviteChange {
   return {
     isAllowed: ({ role }) => mayInvite(role),
-    apply: (database, admin) => {
-      const invite = findInvite(database, id);
-      return invite
-        ? change(database, invite, admin)
-        : { result: { refusal: "That invite doesn't exist." }, entry: null };
+    apply: async (admin) => {
+      const invite = await findInvite(id);
+      return invite ? change(invite, admin) : { result: { refusal: "That invite doesn't exist." }, entry: null };
     },
   };
 }
 
-function sendNew(database: DatabaseSync, email: string, admin: User): Applied {
-  const action = replaceUnusedInvite(database, email) ? "sent-invite-again" : "sent-invite";
-  const result = addInvite(database, email, admin.email);
+async function sendNew(email: string, admin: User): Promise<Applied> {
+  const action = (await replaceUnusedInvite(email)) ? "sent-invite-again" : "sent-invite";
+  const result = await addInvite(email, admin.email);
   return { result, entry: { action, about: email, before: null, after: null } };
 }
 

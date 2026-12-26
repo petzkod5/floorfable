@@ -6,10 +6,6 @@ export function readingsFolder(): string {
   return process.env["FLOORFABLE_CACHE_DIR"] ?? path.join(process.cwd(), ".cache", "readings");
 }
 
-export function dataFolder(): string {
-  return process.env["FLOORFABLE_DATA_DIR"] ?? path.join(process.cwd(), ".data");
-}
-
 export function isProduction(): boolean {
   return process.env.NODE_ENV === "production";
 }

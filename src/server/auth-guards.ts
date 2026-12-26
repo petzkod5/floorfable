@@ -63,7 +63,7 @@ export const beforeAuth = createAuthMiddleware(async (call) => {
   }
   refuseUnexpected(call);
   if (path === SIGN_UP) {
-    await admitToSignUp(call.headers);
+    await admitToSignUp(call.body, call.headers);
   }
   if (path === FORGOT_PASSWORD) {
     await prepareToChoosePassword(call.body, call.headers);

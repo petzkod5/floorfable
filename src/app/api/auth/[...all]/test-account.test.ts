@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { emailFor } from "../../../../lib/test-account.ts";
 import { currentUser } from "../../../../server/auth.ts";
-import { closeDatabases } from "../../../../server/db.ts";
+import { closeDatabases } from "../../../../server/current-database.ts";
 import { findTestAccount } from "../../../../server/test-account.ts";
 import { cookieFrom, signIn, tempAccounts } from "../../../../test/accounts.ts";
 

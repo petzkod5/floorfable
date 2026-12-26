@@ -7,7 +7,6 @@ import type { ReactNode } from "react";
 import { LazyDesk } from "../../components/admin/LazyDesk.tsx";
 import type { User } from "../../lib/user.ts";
 import { findAdmin } from "../../server/admin.ts";
-import { db } from "../../server/db.ts";
 import { readSettings } from "../../server/settings.ts";
 
 type PageProps = { params: Promise<{ elsewhere: string[] }> };
@@ -24,7 +23,7 @@ export default async function ElsewherePage({ params }: PageProps): Promise<Reac
   if (!admin) {
     notFound();
   }
-  return <LazyDesk me={admin} settings={readSettings(await db())} />;
+  return <LazyDesk me={admin} settings={await readSettings()} />;
 }
 
 async function findAdminAt(params: PageProps["params"]): Promise<User | null> {

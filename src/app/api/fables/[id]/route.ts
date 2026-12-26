@@ -1,6 +1,7 @@
+import { BUSY } from "../../../../lib/auth-messages.ts";
 import { replacedFableStampSchema } from "../../../../lib/fable.ts";
 import { readChanges, readFable } from "../../../../server/fable-form.ts";
-import { failGone, replyToSave } from "../../../../server/fable-replies.ts";
+import { failBusy, failGone, replyToSave } from "../../../../server/fable-replies.ts";
 import { deleteFable, getFable } from "../../../../server/fables.ts";
 import { requireUser, requireUserOnThisSite } from "../../../../server/requests.ts";
 import { changeFable, replaceFable } from "../../../../server/save-fable.ts";
@@ -51,5 +52,9 @@ export async function DELETE(request: Request, { params }: Context): Promise<Res
     return user;
   }
   const { id } = await params;
-  return (await deleteFable(user.id, id)) ? new Response(null, { status: 204 }) : failGone();
+  const isDeleted = await deleteFable(user.id, id);
+  if (isDeleted === BUSY) {
+    return failBusy();
+  }
+  return isDeleted ? new Response(null, { status: 204 }) : failGone();
 }
