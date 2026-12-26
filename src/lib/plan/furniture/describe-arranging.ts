@@ -35,7 +35,8 @@ export function describeEdit(edit: FurnitureEdit, floor: FloorToArrange): string
     return `added ${oneOf(nameOf(edit.piece))}`;
   }
   const piece = pieceOn(floor, edit.id);
-  return `${DONE[edit.kind]} ${piece ? `the ${nameOf(piece)}` : "furniture"}`;
+  const name = piece ? `the ${nameOf(piece)}` : "furniture";
+  return edit.kind === "swap" ? `swapped ${name} for ${oneOf(nameOf(edit.piece))}` : `${DONE[edit.kind]} ${name}`;
 }
 
 export function describeMove(piece: ArrangedPiece, by: Spot, units: Units): string {
@@ -60,6 +61,10 @@ export function describeRefusal(refusal: Refusal, moved: ArrangedPiece | null): 
   const name = nameOf(refusal.piece);
   const isAlike = moved !== null && nameOf(moved) === name;
   return `That overlaps ${isAlike ? "another" : "the"} ${name}`;
+}
+
+export function asSentence(words: string): string {
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
 export function oneOf(name: string): string {

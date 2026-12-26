@@ -13,6 +13,7 @@ import "./paint.css";
 import "./photo.css";
 import "./plan-furniture.css";
 import "./plan.css";
+import "./stores.css";
 
 export default function StudioLayout({ children }: { children: ReactNode }): ReactNode {
   return children;

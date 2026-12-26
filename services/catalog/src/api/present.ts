@@ -14,6 +14,7 @@ export function presentProduct(stored: StoredProduct, imageBaseUrl: string): Pro
     brand,
     description,
     category: presentCategory(category),
+    mounting: stored.mounting,
     images: images.map(({ key, thumbnailKey, widthPx, heightPx }) => ({
       url: `${imageBaseUrl}/${key}`,
       thumbnailUrl: `${imageBaseUrl}/${thumbnailKey}`,

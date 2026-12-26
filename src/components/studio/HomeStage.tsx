@@ -21,7 +21,7 @@ export function HomeStage({ homes, panel, settings }: HomeStageProps): ReactNode
   const painting = usePainting(homes, panel);
   const photo = usePhoto(() => roofOver(homes));
   const { notice, say } = useNotice();
-  const { arranging, adding } = useArranging({ homes, settings, isPhotoOpen: photo.isOpen, say });
+  const { arranging, adding } = useArranging({ homes, panel, settings, isPhotoOpen: photo.isOpen, say });
   const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, say });
   const isAdding = homes.mode === "plan" && (panel.name === "add" || Boolean(arranging?.coming));
   const isBusy = photo.isOpen || painting.decorating.choice?.step === "wheel";

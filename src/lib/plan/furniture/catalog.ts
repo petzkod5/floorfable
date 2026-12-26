@@ -39,6 +39,12 @@ export type ProductLook = { category: string; color: string | null };
 export type ShownProduct = Standing & { type: "product"; productId: string; title: string; look?: ProductLook };
 export type ShownPiece = Piece | ShownProduct;
 
+const RUG = "rug";
+
+export function isRug({ look }: Standing & { look?: ProductLook }): boolean {
+  return look?.category === RUG;
+}
+
 export const FURNITURE_TYPES = Object.keys(FURNITURE).filter((name) => isFurnitureType(name));
 
 function isFurnitureType(name: string): name is FurnitureType {

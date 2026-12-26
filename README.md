@@ -2,7 +2,7 @@
 
 Upload a floor plan, explore your home in 3D, and get it furnished to your style and budget.
 
-> **Status:** early prototype. You can turn a floor plan, as a PDF or a picture, into a 3D model and walk through it. If a document has several floors, basements included, they become one house with stairs and a roof. Everything you do is saved by itself as a **Fable** in your account, to come back to. Room photos, the style questionnaire and furniture search aren't built yet.
+> **Status:** early prototype. You can turn a floor plan, as a PDF or a picture, into a 3D model and walk through it. If a document has several floors, basements included, they become one house with stairs and a roof. Everything you do is saved by itself as a **Fable** in your account, to come back to. Room photos, and the style questionnaire aren't built yet.
 
 ## Run it
 
@@ -128,9 +128,10 @@ In **Plan**, with the furniture shown, you can make the home agree with your own
 - **Line up with a wall:** hold **Alt** while you drag. A wall within half a meter takes the piece, with its back to the wall. Nothing else pulls at it.
 - **Remove:** press **Delete**, or the button beside the piece.
 - **Duplicate:** press the button beside the piece. The copy is in your hand, turned the same way.
+- **Swap:** press the button beside the piece to put [something from a store](#furniture-from-stores) in its place.
 - **Let go:** click an empty place, or press Esc. Esc during a drag puts the piece back.
 
-A piece you hold is green where it can stand. Where it can't, it's red, with a dashed edge and a cross. It can't stand in a wall, in another piece, on the stairs, over their opening, or off the floor. Everything else is up to you: doorways, windows, and ways you can't walk any more. Porches, patios and balconies on the plan are floor too, and in an outer door up to half of a piece may stick out. If you let go where it's red, the piece goes back to where it was, and a message says why. In the window, it waits at its last good place. If you put a piece on yourself, you step aside.
+A piece you hold is green where it can stand. Where it can't, it's red, with a dashed edge and a cross. It can't stand in a wall, in another piece, on the stairs, over their opening, or off the floor. Rugs may lie under other furniture, but not on another rug. Everything else is up to you: doorways, windows, and ways you can't walk any more. Porches, patios and balconies on the plan are floor too, and in an outer door up to half of a piece may stick out. If you let go where it's red, the piece goes back to where it was, and a message says why. In the window, it waits at its last good place. If you put a piece on yourself, you step aside.
 
 A piece can be in a bad place already, for example after a new reading of the plan. It stays there in red, with a dashed edge, until you move or remove it, and you can change everything else meanwhile.
 
@@ -144,7 +145,7 @@ A finger can't do this: on a piece it moves you, not the piece.
 
 ![Adding an armchair on the plan](docs/plan-add.webp)
 
-**Add furniture** in the dock opens a panel below the window, with 27 simple types. **By room** starts with what suits the room you're in and follows you, until you pick another room in the list. **By type** sorts by kind. The search knows other common names too, such as "couch" or "TV".
+**Add furniture** in the dock opens a panel below the window, with 27 simple types under **Simple**, and [products](#furniture-from-stores) under **From stores**. **By room** starts with what suits the room you're in and follows you, until you pick another room in the list. **By type** sorts by kind. The search knows other common names too, such as "couch" or "TV".
 
 - **Place:** click a type, then click the plan. The piece follows the pointer, green or red by the same rules, and the window shows it at its last good place. If you click where it's red, a message says why and you keep the piece.
 - **Turn and line up:** **,** and **.** and **Alt** work as they do when you move a piece.
@@ -156,6 +157,20 @@ The panel stays open while you work, and a second Esc closes it. Picking a type 
 `src/lib/plan/furniture/shelves.ts` lists what each room and each type offers, and the other names. `use-arranging.ts` in `src/components/studio/plan` knows which new piece you hold.
 
 `src/lib/house/nearest-place.ts` finds the free place for a piece that is added with the keyboard.
+
+### Furniture from stores
+
+**From stores** in the same panel shows real products, 24 at a time. Search by name, or use **Filters** for the room, the kind, the price, the width and depth, and what's in stock. Widths and depths are in centimeters or inches, as the Fable is.
+
+Pick a product to see its pictures, options, size, price and stock, and a link to the store. **Place it** puts the chosen option in your hand, and it then works like any other piece, at its true size.
+
+To replace something you have, choose it and press **Swap**. The panel then starts with similar products. The new piece keeps its back where the old one had it and faces the same way. If it doesn't fit, a message says why and nothing changes. **Keep it** stops the swap.
+
+Choosing a product on the plan shows what it is, its price today and the link. If the store has stopped selling it, it stays in your home and says **No longer sold**.
+
+Only things that stand on the floor are listed, so no pendants, wall lamps or wall mirrors. If the stores can't be reached, the panel says so, and everything else keeps working. You can't buy anything in the app.
+
+The panel is in `src/components/stores`. It asks the app's own routes in `src/app/api/furniture`, which need you to be signed in and ask the [catalog](#furniture-catalog).
 
 ### Using the plan with the keyboard
 
@@ -185,7 +200,7 @@ Hold an arrow key to keep moving. All the steps up to a short pause are one chan
 
 ## Undo and redo
 
-One list holds your changes to the paint, the furniture and the roof, and what a new reading of the plan changed. One coat of paint is one step, and so is one piece added, moved, turned or removed. So is one reading, however much it changed: undo **Read this plan again** and the old walls, rooms, furniture and paint are back together. The same goes for a floor you added and for **Build the whole home**.
+One list holds your changes to the paint, the furniture and the roof, and what a new reading of the plan changed. One coat of paint is one step, and so is one piece added, moved, turned, swapped or removed. So is one reading, however much it changed: undo **Read this plan again** and the old walls, rooms, furniture and paint are back together. The same goes for a floor you added and for **Build the whole home**.
 
 A short message above the dock says what was undone, and on which floor if you're on another one. You stay where you are. If you stand where a wall comes back, you move just beside it. If the floor you're on goes away, you see the ground floor. Undo never reads a plan, so it costs nothing, and it doesn't stop a reading that is under way.
 
@@ -227,7 +242,7 @@ Every floor is 2.5 m high with 30 cm between floors, whatever the drawings say. 
 
 Living rooms, dining rooms, kitchens, bedrooms, bathrooms, laundries and offices get simple furniture at real sizes. Other rooms stay empty. **Furniture** in the dock hides it, and then you can walk where it stood. You can [change it on the plan](#changing-the-furniture).
 
-Fixed rules in the browser place it, so it costs nothing and the same plan always looks the same. Large pieces stand against walls, 80 cm stays clear on both sides of every door and passage, and nothing taller than 1 m stands in front of a window. `src/lib/plan/furniture/ground.ts` checks that every room can still be reached on foot. Whatever doesn't fit is left out, so a small or oddly shaped room may stay nearly empty. These are ordinary pieces for judging space, not products you can buy.
+Fixed rules in the browser place it, so it costs nothing and the same plan always looks the same. Large pieces stand against walls, 80 cm stays clear on both sides of every door and passage, and nothing taller than 1 m stands in front of a window. `src/lib/plan/furniture/ground.ts` checks that every room can still be reached on foot. Whatever doesn't fit is left out, so a small or oddly shaped room may stay nearly empty. These are ordinary pieces for judging space. You can swap them for [real products](#furniture-from-stores).
 
 The models are Kenney's Furniture Kit, which is in the public domain (CC0). `public/furniture/SOURCES.md` lists where each came from. To change a size, edit `src/lib/plan/furniture/catalog.ts` and run `scripts/make-furniture.ts`.
 
@@ -519,7 +534,7 @@ Prices include the caching discount; a one-off reading costs up to half a cent m
 
 ## Furniture catalog
 
-A separate service, in `services/catalog`, reads furniture stores in the background and publishes the products that can be placed in a room: a picture of our own, a description, a category and a full width, depth and height for each option. The app asks it over HTTP through `src/server/catalog/client.ts`, so shoppers never wait on a store. Furniture search in the app isn't connected to it yet.
+A separate service, in `services/catalog`, reads furniture stores in the background and publishes the products that can be placed in a room: a picture of our own, a description, a category and a full width, depth and height for each option. The app asks it over HTTP through `src/server/catalog/client.ts`, so shoppers never wait on a store. [Furniture from stores](#furniture-from-stores) shows what it holds.
 
 It has its own dependencies, database and containers. How to run it, the API and how to add a store are in [`services/catalog/README.md`](services/catalog/README.md).
 

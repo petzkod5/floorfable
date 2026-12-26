@@ -1,5 +1,6 @@
 import { footprint } from "../plan/box.ts";
 import type { Box } from "../plan/box.ts";
+import { isRug } from "../plan/furniture/catalog.ts";
 import type { ShownPiece } from "../plan/furniture/catalog.ts";
 import type { Spot } from "../plan/geometry.ts";
 import type { Wall } from "../plan/model.ts";
@@ -29,7 +30,9 @@ const SWITCH_AT = 0.57;
 export function groundsOf(house: House, piecesByLevel: ShownPiece[][]): Grounds {
   const walls = house.levels.flatMap(({ placed, base }) => placed.walls.flatMap((wall) => wallBarriers(wall, base)));
   const furniture = house.levels.flatMap(({ base }, index) =>
-    (piecesByLevel[index] ?? []).map((piece) => boxBarrier(footprint(piece), base, base + REACH_OF_FURNITURE)),
+    (piecesByLevel[index] ?? [])
+      .filter((piece) => !isRug(piece))
+      .map((piece) => boxBarrier(footprint(piece), base, base + REACH_OF_FURNITURE)),
   );
   const closedStairs = house.stairs
     .filter(({ isOpen }) => !isOpen)

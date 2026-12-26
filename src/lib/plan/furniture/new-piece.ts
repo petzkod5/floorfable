@@ -1,8 +1,24 @@
 import type { ArrangedPiece } from "../../arrangement.ts";
+import type { StoreOption, StoreProduct } from "../../store-furniture.ts";
 import type { FurnitureType } from "./catalog.ts";
 
 export function newPiece(type: FurnitureType): ArrangedPiece {
   return { id: crypto.randomUUID(), kind: "simple", type, at: { x: 0, z: 0 }, angle: 0, placedBy: "person" };
+}
+
+export function newProductPiece({ id, title, category }: StoreProduct, option: StoreOption): ArrangedPiece {
+  return {
+    id: crypto.randomUUID(),
+    kind: "product",
+    productId: id,
+    optionId: option.id,
+    title,
+    size: option.size,
+    look: { category, color: null },
+    at: { x: 0, z: 0 },
+    angle: 0,
+    placedBy: "person",
+  };
 }
 
 export function copyOf(piece: ArrangedPiece): ArrangedPiece {

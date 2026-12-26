@@ -19,9 +19,9 @@ export async function saveListings(client: Client, lease: Lease, products: reado
 
 async function lockAndFindUnchanged(client: Client, products: readonly ProductRecord[]): Promise<Set<string>> {
   const { rows } = await client.query<{ id: string; unchanged: boolean }>(
-    `SELECT p.id, (p.url, p.title, p.brand, p.description, p.category, p.search_terms)
-       IS NOT DISTINCT FROM (r.url, r.title, r.brand, coalesce(r.description, p.description), r.category, r."searchTerms") AS unchanged
-     FROM products p JOIN jsonb_to_recordset($1::jsonb) AS r(id text, url text, title text, brand text, description text, category text, "searchTerms" text) ON r.id = p.id
+    `SELECT p.id, (p.url, p.title, p.brand, p.description, p.category, p.mounting, p.search_terms)
+       IS NOT DISTINCT FROM (r.url, r.title, r.brand, coalesce(r.description, p.description), r.category, r.mounting, r."searchTerms") AS unchanged
+     FROM products p JOIN jsonb_to_recordset($1::jsonb) AS r(id text, url text, title text, brand text, description text, category text, mounting text, "searchTerms" text) ON r.id = p.id
      ORDER BY p.id FOR UPDATE OF p`,
     [JSON.stringify(products)],
   );
@@ -45,14 +45,14 @@ async function upsertProducts(client: Client, lease: Lease, products: readonly P
     return;
   }
   await client.query(
-    `INSERT INTO products (id, source_id, external_id, url, title, brand, description, category, search_terms, last_seen_run, detail_checked_at, detail_parser_version)
-     SELECT r.id, $2, r."externalId", r.url, r.title, r.brand, r.description, r.category, r."searchTerms", $3,
+    `INSERT INTO products (id, source_id, external_id, url, title, brand, description, category, mounting, search_terms, last_seen_run, detail_checked_at, detail_parser_version)
+     SELECT r.id, $2, r."externalId", r.url, r.title, r.brand, r.description, r.category, r.mounting, r."searchTerms", $3,
        CASE WHEN r."fromPage" THEN now() END, CASE WHEN r."fromPage" THEN $4::int END
-     FROM jsonb_to_recordset($1::jsonb) AS r(id text, "externalId" text, url text, title text, brand text, description text, category text, "searchTerms" text, "fromPage" boolean)
+     FROM jsonb_to_recordset($1::jsonb) AS r(id text, "externalId" text, url text, title text, brand text, description text, category text, mounting text, "searchTerms" text, "fromPage" boolean)
      ORDER BY r.id
      ON CONFLICT (id) DO UPDATE SET url = excluded.url, title = excluded.title, brand = excluded.brand,
        description = coalesce(excluded.description, products.description),
-       category = excluded.category, search_terms = excluded.search_terms, last_seen_run = excluded.last_seen_run, last_seen_at = now(),
+       category = excluded.category, mounting = excluded.mounting, search_terms = excluded.search_terms, last_seen_run = excluded.last_seen_run, last_seen_at = now(),
        detail_checked_at = coalesce(excluded.detail_checked_at, products.detail_checked_at),
        detail_parser_version = coalesce(excluded.detail_parser_version, products.detail_parser_version),
        state = CASE WHEN products.state = 'archived' THEN 'staged' ELSE products.state END`,

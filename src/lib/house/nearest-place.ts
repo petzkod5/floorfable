@@ -2,6 +2,7 @@ import type { ArrangedPiece } from "../arrangement.ts";
 import { distanceToBox, facing, footprint, outlineOf } from "../plan/box.ts";
 import { asShown, checkerFor } from "../plan/furniture/arrange.ts";
 import type { FloorToArrange, Place } from "../plan/furniture/arrange.ts";
+import { isRug } from "../plan/furniture/catalog.ts";
 import { boundsOf, distance } from "../plan/geometry.ts";
 import type { Bounds, Spot } from "../plan/geometry.ts";
 import { BODY_RADIUS, forward } from "../plan/walk.ts";
@@ -22,8 +23,9 @@ export function nearestPlace({ level, floor, piece, person, angle }: Search): Pl
   const refusalAt = checkerFor(floor, piece);
   const size = asShown(piece, floor);
   const firstAngle = angle ?? alongLongestSide(corners);
-  const isFree = (place: Place): boolean =>
-    distanceToBox(person, footprint({ ...size, ...place })) > BODY_RADIUS + ELBOW_ROOM && refusalAt(place) === null;
+  const isClearOfPerson = (place: Place): boolean =>
+    isRug(size) || distanceToBox(person, footprint({ ...size, ...place })) > BODY_RADIUS + ELBOW_ROOM;
+  const isFree = (place: Place): boolean => isClearOfPerson(place) && refusalAt(place) === null;
   for (const at of spotsAround(person, corners ? boundsOf(corners) : boundsBeside(person))) {
     const turns = roomAt(level, at, null) === person.room ? quarterTurns(firstAngle) : [];
     const angles =

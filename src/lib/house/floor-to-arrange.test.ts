@@ -54,6 +54,27 @@ function shapeOf({ type, angle, width, depth, height }: ShownPiece): unknown[] {
   return [type, angle, width, depth, height];
 }
 
+function product(category: string, [width, depth]: [number, number], x: number, z: number): ArrangedPiece {
+  return {
+    ...simple("sofa", x, z),
+    id: category,
+    kind: "product",
+    productId: `shop:${category}`,
+    optionId: `shop:${category}:blue`,
+    title: `Blue ${category}`,
+    size: { width, depth, height: 0.8 },
+    look: { category, color: null },
+  };
+}
+
+function place(on: FloorToArrange, piece: ArrangedPiece): FurnitureEdit {
+  return { kind: "add", piece, ...placeOf(piece, on) };
+}
+
+function swapFor(depth: number): FurnitureEdit {
+  return { kind: "swap", id: "sofa 2.5", piece: product("sofa", [2.2, depth], 0, 0) };
+}
+
 describe("arranging the furniture of a floor", () => {
   it("takes over all the furniture on show at the first change, without moving any of it", () => {
     const floors = house.levels.map((level) => floorToArrange(house, level));
@@ -101,6 +122,37 @@ describe("arranging the furniture of a floor", () => {
       { id: "plant 0", at: simple("plant", 4, 3).at, angle: 1, placedBy: "person" },
     ]);
     expect(arrange(floor, addAt(2.5, 1)).refusal).toMatchObject({ because: "piece" });
+  });
+
+  it("places a product at its own size, and lets a rug lie under the furniture but not on another rug", () => {
+    const floor = slantedRoom([simple("sofa", 2.5, 1)]);
+    const other = { ...product("rug", [1, 1], 2, 2), id: "other rug" };
+    const rug = product("rug", [3, 2], 2.5, 1.5);
+    const withRug = slantedRoom(arranged(floor, place(floor, rug)).pieces);
+
+    expect(withRug.onShow.pieces[1]).toStrictEqual({ ...rug, placedBy: "person" });
+    expect(arrange(floor, place(floor, product("sofa", [2, 0.9], 2.5, 1.5))).refusal).toMatchObject({
+      because: "piece",
+    });
+    expect(arrange(withRug, place(withRug, other)).refusal).toMatchObject({
+      because: "piece",
+    });
+  });
+
+  it("swaps a piece for a product against the same wall, and keeps the old piece where the new one can't stand", () => {
+    const floor = slantedRoom([simple("sofa", 2.5, 0.6), simple("plant", 2.5, 2.5)]);
+    const { at } = simple("sofa", 2.5, 0.6 + (1 - 0.86) / 2);
+    const { pieces } = arranged(floor, swapFor(1));
+
+    expect(pieces[0]).toMatchObject({
+      id: "sofa 2.5",
+      productId: "shop:sofa",
+      size: { depth: 1 },
+      angle: -Math.PI / 6,
+    });
+    expect(distance(itemAt(pieces, 0).at, at)).toBeLessThan(1e-9);
+    expect(pieces[1]).toStrictEqual(floor.onShow.pieces[1]);
+    expect(arrange(floor, swapFor(3)).refusal).toMatchObject({ because: "piece" });
   });
 
   it.each([

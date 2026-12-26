@@ -18,7 +18,7 @@ type Held = { id: string; size: Size; place: Place; verdict: Verdict | null; isD
 
 export const TO_TURN_HANDLE = 24;
 const PAST_THE_HANDLE = 40;
-const HALF_TOOLS = { width: 81, height: 20 };
+const HALF_TOOLS = { width: 100, height: 20 };
 
 export function markOf(board: HeldMarks["board"], id: string): SVGElement | null {
   return board.current?.querySelector<SVGElement>(`[data-piece="${CSS.escape(id)}"]`) ?? null;

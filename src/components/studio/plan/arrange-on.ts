@@ -37,5 +37,5 @@ function pieceIn(change: FurnitureEdit, floor: FloorToArrange): ArrangedPiece | 
   if (change.kind === "put-back") {
     return null;
   }
-  return change.kind === "add" ? change.piece : pieceOn(floor, change.id);
+  return change.kind === "add" || change.kind === "swap" ? change.piece : pieceOn(floor, change.id);
 }

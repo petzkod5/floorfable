@@ -1,10 +1,12 @@
 import { MAX_PIECES } from "../../arrangement.ts";
 import type { ArrangedPiece, Arrangement } from "../../arrangement.ts";
+import { itemAt } from "../../item-at.ts";
 import { facing, footprint, overlaps } from "../box.ts";
 import type { Box } from "../box.ts";
 import { distance } from "../geometry.ts";
 import type { Spot } from "../geometry.ts";
 import { away } from "../path.ts";
+import { isRug } from "./catalog.ts";
 import type { ShownPiece } from "./catalog.ts";
 import { badFootingOf, spaceTakenBy } from "./footing.ts";
 import type { BadFooting, Footing } from "./footing.ts";
@@ -15,12 +17,14 @@ export type FurnitureEdit =
   | ({ kind: "add"; piece: ArrangedPiece } & Place)
   | ({ kind: "move"; id: string } & Place)
   | { kind: "turn"; id: string; angle: number }
+  | { kind: "swap"; id: string; piece: ArrangedPiece }
   | { kind: "remove"; id: string }
   | { kind: "put-back" };
+type Change = Exclude<FurnitureEdit, { kind: "add" | "put-back" }>;
 export type Refusal = { because: BadFooting | "too-many" } | { because: "piece"; piece: ArrangedPiece };
 export type Arranged = { refusal: null; arrangement: Arrangement | null } | { refusal: Refusal };
 export type FloorToArrange = { footing: Footing; shift: Spot; saved: Arrangement | null; onShow: Arrangement };
-type Other = { piece: ArrangedPiece; box: Box };
+type Other = { piece: ArrangedPiece; box: Box; isRug: boolean };
 
 const SAME_PLACE = 1e-6;
 
@@ -31,13 +35,17 @@ export function arrange(floor: FloorToArrange, edit: FurnitureEdit): Arranged {
   if (edit.kind === "add") {
     return add(floor, edit.piece, edit);
   }
-  const { saved, onShow } = floor;
   const piece = pieceOn(floor, edit.id);
-  if (!piece) {
-    return { refusal: null, arrangement: saved };
-  }
+  return piece ? change(floor, piece, edit) : { refusal: null, arrangement: floor.saved };
+}
+
+function change(floor: FloorToArrange, piece: ArrangedPiece, edit: Change): Arranged {
+  const { saved, onShow } = floor;
   if (edit.kind === "remove") {
     return keep(onShow.pieces.filter((one) => one !== piece));
+  }
+  if (edit.kind === "swap") {
+    return swap(floor, piece, edit.piece);
   }
   const next = placed(piece, edit, floor);
   if (isSamePlace(piece, next)) {
@@ -83,13 +91,34 @@ function add(floor: FloorToArrange, piece: ArrangedPiece, place: Place): Arrange
   return refusal ? { refusal } : keep([...floor.onShow.pieces, placed(piece, place, floor)]);
 }
 
+function swap(floor: FloorToArrange, old: ArrangedPiece, wanted: ArrangedPiece): Arranged {
+  const next = { ...wanted, id: old.id };
+  const refusalIn = checkerFor(floor, next);
+  const tries = placesInstead(floor, old, next).map((place) => ({ place, refusal: refusalIn(place) }));
+  const { place, refusal } = tries.find((one) => one.refusal === null) ?? itemAt(tries, 0);
+  return refusal
+    ? { refusal }
+    : keep(floor.onShow.pieces.map((one) => (one === old ? placed(next, place, floor) : one)));
+}
+
+function placesInstead(floor: FloorToArrange, old: ArrangedPiece, next: ArrangedPiece): Place[] {
+  const middle = placeOf(old, floor);
+  const deeperBy = asShown(next, floor).depth - asShown(old, floor).depth;
+  return [{ ...middle, at: away(middle.at, facing(old.angle), deeperBy / 2) }, middle];
+}
+
 function othersOn(floor: FloorToArrange): Other[] {
-  return floor.onShow.pieces.map((piece) => ({ piece, box: footprint(asShown(piece, floor)) }));
+  return floor.onShow.pieces.map((piece) => {
+    const shown = asShown(piece, floor);
+    return { piece, box: footprint(shown), isRug: isRug(shown) };
+  });
 }
 
 function findRefusal(piece: ArrangedPiece, others: Other[], floor: FloorToArrange): Refusal | null {
-  const space = spaceTakenBy(asShown(piece, floor));
-  const inTheWay = others.find((other) => other.piece.id !== piece.id && overlaps(space, other.box));
+  const shown = asShown(piece, floor);
+  const space = spaceTakenBy(shown);
+  const rivals = others.filter((other) => other.piece.id !== piece.id && other.isRug === isRug(shown));
+  const inTheWay = rivals.find(({ box }) => overlaps(space, box));
   if (inTheWay) {
     return { because: "piece", piece: inTheWay.piece };
   }

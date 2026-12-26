@@ -1,6 +1,7 @@
 export type Units = "ft" | "m";
 
 const FEET_PER_METER = 3.28084;
+const CENTIMETERS_PER_INCH = 2.54;
 
 export function formatLength(meters: number, units: Units): string {
   if (units === "m") {
@@ -26,6 +27,23 @@ export function formatDistance(meters: number, units: Units): string {
 export function formatSides({ width, depth }: { width: number; depth: number }, units: Units): string {
   const [across, deep] = [width, depth].map((side) => Math.round(side * (units === "m" ? 100 : FEET_PER_METER * 12)));
   return `${across} × ${deep} ${units === "m" ? "cm" : "in"}`;
+}
+
+export function formatSize(size: { width: number; depth: number; height: number }, units: Units): string {
+  const sides = [
+    { side: size.width, way: "wide" },
+    { side: size.depth, way: "deep" },
+    { side: size.height, way: "high" },
+  ];
+  return sides
+    .map(({ side, way }) => ({ small: Math.round(side * (units === "m" ? 100 : FEET_PER_METER * 12)), way }))
+    .filter(({ small }) => small > 0)
+    .map(({ small, way }) => `${small} ${units === "m" ? "cm" : "in"} ${way}`)
+    .join(", ");
+}
+
+export function toCentimeters(small: number, units: Units): number {
+  return units === "m" ? small : Math.round(small * CENTIMETERS_PER_INCH * 10) / 10;
 }
 
 export function formatArea(squareMeters: number, units: Units): string {

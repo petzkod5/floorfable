@@ -1,5 +1,6 @@
 import type { Category } from "../types.ts";
 import { categoryBySlug } from "./describe.ts";
+import { firstMatch, partsOf } from "./match-name.ts";
 import { NOT_FURNITURE_TITLE, NOT_FURNITURE_TYPE, OUTDOOR, RULES } from "./rules.ts";
 
 export type Classifiable = {
@@ -26,15 +27,13 @@ const OUTDOORS = new Map([
   ["table", "outdoor-table"],
 ]);
 
-const EXTRAS = /\s(?:with|in|for|by|and|plus|w\/|[-–—+&|,:])\s|[|,+:]/u;
-
 export function classify({ title, productType, breadcrumbs = [] }: Classifiable): Classification {
   const type = productType ?? "";
   if (NOT_FURNITURE_TITLE.test(partsOf(title)[0] ?? title) || NOT_FURNITURE_TYPE.test(type)) {
     return "not-furniture";
   }
   const said = [title, type, ...breadcrumbs];
-  const slug = firstMatch([title, type, ...breadcrumbs.toReversed()]) ?? chaiseIn(said);
+  const slug = firstMatch([title, type, ...breadcrumbs.toReversed()], RULES) ?? chaiseIn(said);
   if (slug === null) {
     return null;
   }
@@ -42,49 +41,6 @@ export function classify({ title, productType, breadcrumbs = [] }: Classifiable)
   return categoryBySlug(outdoors ?? slug);
 }
 
-function firstMatch(texts: readonly string[]): string | null {
-  for (const text of texts) {
-    for (const part of partsOf(text.toLowerCase())) {
-      const slug = matchName(tidy(part));
-      if (slug !== null) {
-        return slug;
-      }
-    }
-  }
-  return null;
-}
-
 function chaiseIn(texts: readonly string[]): string | null {
   return texts.some((text) => /\bchaises?\b/iu.test(text)) ? "chaise-lounge" : null;
-}
-
-function matchName(name: string): string | null {
-  let best: { slug: string | null; end: number } = { slug: null, end: -1 };
-  for (const { slug, pattern } of RULES) {
-    const end = lastEnd(name, pattern);
-    if (end > best.end) {
-      best = { slug, end };
-    }
-  }
-  return best.slug;
-}
-
-function lastEnd(name: string, pattern: RegExp): number {
-  const last = [...name.matchAll(pattern)].at(-1);
-  return last ? last.index + last[0].length : -1;
-}
-
-function partsOf(name: string): string[] {
-  const [main = ""] = name.split(/\sfor\s/iu);
-  return main
-    .replaceAll("_", " ")
-    .split(EXTRAS)
-    .filter((part) => part.trim().length > 0);
-}
-
-function tidy(text: string): string {
-  return text
-    .replaceAll(/[_\-–—/&()]+/gu, " ")
-    .replaceAll(/\s+/gu, " ")
-    .trim();
 }

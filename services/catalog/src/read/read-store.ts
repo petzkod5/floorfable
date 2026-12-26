@@ -1,3 +1,4 @@
+import type { Mounting } from "../contract.ts";
 import type { Pool } from "../database.ts";
 import { itemAt } from "../item-at.ts";
 import type { PublishedProduct } from "../types.ts";
@@ -8,6 +9,7 @@ type ProductRow = {
   id: string;
   source_id: string;
   state: string;
+  mounting: Mounting;
   published: PublishedProduct;
   first_seen_at: Date;
   updated_at: Date;
@@ -38,7 +40,7 @@ export class ReadStore implements CatalogReader {
 
   async get(id: string): Promise<StoredProduct | null> {
     const { rows } = await this.pool.query<ProductRow>(
-      "SELECT id, source_id, state, published, first_seen_at, updated_at FROM products WHERE id = $1 AND published IS NOT NULL",
+      "SELECT id, source_id, state, mounting, published, first_seen_at, updated_at FROM products WHERE id = $1 AND published IS NOT NULL",
       [id],
     );
     const [row] = rows;
@@ -80,6 +82,7 @@ function toStored(row: ProductRow): StoredProduct {
     id: row.id,
     source: row.source_id,
     listed: row.state === "published",
+    mounting: row.mounting,
     published: row.published,
     firstSeenAt: row.first_seen_at,
     updatedAt: row.updated_at,

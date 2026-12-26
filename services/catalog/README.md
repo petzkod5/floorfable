@@ -73,6 +73,7 @@ For our own servers only. Without a token it listens on `127.0.0.1` and refuses 
 | `GET /v1/products` | |
 | --- | --- |
 | `category`, `group`, `room`, `source` | Comma-separated. Rooms are the kinds a floor plan has, such as `kitchen`. |
+| `mounting` | How it is put up: `floor`, `tabletop`, `wall`, `ceiling` or `unknown`, comma-separated. |
 | `q` | Full-text search over title, brand, category (with synonyms: "couch" finds sofas) and description. |
 | `minPrice`, `maxPrice`, `currency` | In the main unit, such as dollars. Not converted. |
 | `maxWidth`, `maxDepth`, `maxHeight` | In centimetres. |

@@ -8,6 +8,7 @@ export type Arranging = {
   onArrange: (edit: FurnitureEdit) => boolean;
   onPickUp: (piece: ArrangedPiece) => void;
   onAddNearby: AddNearby;
+  onSwap: (piece: ArrangedPiece) => void;
   onPutAway: () => void;
   onSay: (text: string) => void;
 };

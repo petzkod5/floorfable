@@ -6,23 +6,24 @@ import {
   productListSchema,
   productResponseSchema,
 } from "../../../services/catalog/src/contract.ts";
-import type { Categories, Product, ProductList } from "../../../services/catalog/src/contract.ts";
+import type { Categories, Mounting, Product, ProductList } from "../../../services/catalog/src/contract.ts";
 import { hasText } from "../../lib/has-text.ts";
 import { findSetting } from "../env.ts";
 import { CatalogError } from "./catalog-error.ts";
 
 export type FurnitureSearch = {
-  category?: string[];
+  category?: string[] | undefined;
   group?: string[];
-  room?: string[];
+  room?: string[] | undefined;
   source?: string[];
-  q?: string;
-  minPrice?: number;
-  maxPrice?: number;
-  maxWidth?: number;
-  maxDepth?: number;
+  mounting?: Mounting[];
+  q?: string | undefined;
+  minPrice?: number | undefined;
+  maxPrice?: number | undefined;
+  maxWidth?: number | undefined;
+  maxDepth?: number | undefined;
   maxHeight?: number;
-  inStock?: boolean;
+  inStock?: boolean | undefined;
   currency?: string;
   sort?: "relevance" | "newest" | "price_asc" | "price_desc" | "name";
   limit?: number;
@@ -35,7 +36,9 @@ const TIMEOUT_MS = 5000;
 export async function searchFurniture(search: FurnitureSearch = {}): Promise<ProductList> {
   const query = new URLSearchParams();
   for (const [name, value] of Object.entries(search)) {
-    query.set(name, String(value));
+    if (value !== undefined) {
+      query.set(name, String(value));
+    }
   }
   return ask(`/v1/products?${query.toString()}`, productListSchema);
 }
