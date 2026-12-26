@@ -1,6 +1,7 @@
 import { useRef } from "react";
 
 import { copyOf } from "../../../lib/plan/furniture/new-piece.ts";
+import { rememberDeed } from "../../used-hints.ts";
 import { useCarry } from "./use-carry.ts";
 import type { Carry, CarryOptions } from "./use-carry.ts";
 import { useHandKeys } from "./use-hand-keys.ts";
@@ -17,6 +18,9 @@ export function useNewPiece(options: CarryOptions): NewPiece {
   function release(isMoreWanted: boolean): void {
     const placed = isPressed.current ? putDown() : null;
     isPressed.current = false;
+    if (placed) {
+      rememberDeed("place-piece");
+    }
     if (placed && isMoreWanted) {
       arranging?.onPickUp(copyOf(placed));
     } else if (placed) {
@@ -36,7 +40,10 @@ export function useNewPiece(options: CarryOptions): NewPiece {
       show({ isSnapping });
       return true;
     },
-    turn,
+    turn: (by) => {
+      turn(by);
+      rememberDeed("turn-piece");
+    },
     remove: putAway,
     escape: putAway,
   });

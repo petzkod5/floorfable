@@ -4,10 +4,16 @@ import { useBorrowedFocus } from "../../use-borrowed-focus.ts";
 import { useDismiss } from "../../use-dismiss.ts";
 import type { Place } from "./editing.ts";
 
-type PopoverProps = { label: string; place: Place | null; onClose: () => void; children: ReactNode };
+type PopoverProps = {
+  label: string;
+  place: Place | null;
+  onClose: () => void;
+  onEscape?: () => void;
+  children: ReactNode;
+};
 
-export function Popover({ label, place, onClose, children }: PopoverProps): ReactNode {
-  const box = useDismiss(true, onClose);
+export function Popover({ label, place, onClose, onEscape, children }: PopoverProps): ReactNode {
+  const box = useDismiss(true, onClose, onEscape);
   useBorrowedFocus(box, true);
   return (
     <div className="popover-layer">

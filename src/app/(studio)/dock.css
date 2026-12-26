@@ -90,6 +90,11 @@
   color: var(--accent);
 }
 
+.tool.with-words[aria-expanded] .tool-words {
+  min-width: 5em;
+  text-align: center;
+}
+
 .tip {
   position: absolute;
   display: flex;
@@ -125,6 +130,11 @@
   opacity: 1;
 }
 
+.dock:has(.tool:hover) .tool:not(:hover) .tool-tip,
+[data-pointing] .studio :focus-visible:not(:hover) > .tip {
+  opacity: 0;
+}
+
 .notice p {
   padding: 6px 13px;
   border-radius: 9px;
@@ -141,44 +151,42 @@
 }
 
 .hint {
-  padding: 3px 11px;
-  border-radius: 8px;
-  background: rgb(26 28 31 / 0.62);
-  color: var(--ink);
   font-size: 12px;
   text-align: center;
   transition: opacity 0.12s;
 }
 
-.dock-area:has(.tool:is(:hover, :focus-visible)) .hint {
-  opacity: 0;
+.hint span {
+  display: block;
+  padding: 3px 11px;
+  border-radius: 8px;
+  background: rgb(26 28 31 / 0.62);
+}
+
+@media not (pointer: coarse) {
+  .dock-area:has(.tool:hover) .hint,
+  :root:not([data-pointing]) .dock-area:has(.tool:focus-visible) .hint {
+    opacity: 0;
+  }
 }
 
 .touch-pad,
-.hint .with-touch,
 .hint :is(.on-you, .on-piece, .on-tiles) {
   display: none;
 }
 
-.studio:has(:is(.person, .plan-piece, .piece-tile):focus-visible) .hint :is(.with-keys, .with-touch) {
+.studio:has(:is(.person, .plan-piece):focus-visible) .with-view,
+:root:not([data-pointing]) .studio:has(.piece-tile:focus-visible) .with-view {
   display: none;
 }
 
 .studio:has(.person:focus-visible) .on-you,
 .studio:has(.plan-piece:focus-visible) .on-piece,
-.studio:has(.piece-tile:focus-visible) .on-tiles {
-  display: inline;
+:root:not([data-pointing]) .studio:has(.piece-tile:focus-visible) .on-tiles {
+  display: block;
 }
 
 @media (pointer: coarse) {
-  .hint .with-keys {
-    display: none;
-  }
-
-  .hint .with-touch {
-    display: inline;
-  }
-
   .tool {
     min-width: 44px;
     height: 44px;
@@ -199,6 +207,8 @@
   }
 
   .touch-pad button {
+    display: grid;
+    place-items: center;
     width: 50px;
     height: 50px;
     border: 0;
@@ -212,10 +222,12 @@
 
   .touch-pad .forward {
     grid-area: forward;
+    rotate: 180deg;
   }
 
   .touch-pad .left {
     grid-area: left;
+    rotate: 90deg;
   }
 
   .touch-pad .back {
@@ -224,6 +236,7 @@
 
   .touch-pad .right {
     grid-area: right;
+    rotate: -90deg;
   }
 }
 

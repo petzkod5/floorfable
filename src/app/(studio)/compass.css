@@ -9,13 +9,7 @@
     0 0 1px rgb(0 0 0 / 0.7),
     0 1px 5px rgb(0 0 0 / 0.65);
   pointer-events: none;
-  animation: appear 0.2s ease-out;
-}
-
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
+  animation: fade-in 0.2s ease-out;
 }
 
 .compass {

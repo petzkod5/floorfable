@@ -9,12 +9,14 @@ import { placeNear } from "../../../lib/house/place-near.ts";
 import { walk } from "../../../lib/house/walk-house.ts";
 import type { Grounds } from "../../../lib/house/walk-house.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
+import { rememberDeed } from "../../used-hints.ts";
+import type { Deed } from "../../used-hints.ts";
 import type { PoseStore } from "../pose-store.ts";
 import type { PieceDrag } from "./drag-piece.ts";
 import { spotUnder } from "./plan-scale.ts";
 import type { PlanScale } from "./plan-scale.ts";
 import { partUnder } from "./shapes.ts";
-import type { Hand } from "./use-hand.ts";
+import type { Grasp, Hand } from "./use-hand.ts";
 import { canArrange, isPlainPress } from "./use-pointer-over.ts";
 
 export type Steering = {
@@ -28,6 +30,7 @@ export type Steering = {
   onChangeFloor: (floor: number) => void;
 };
 type Drag = {
+  deed: Deed;
   onMove: (steering: Steering, goal: Spot, event: PointerEvent) => void;
   onEnd?: (isDropped: boolean) => void;
 };
@@ -70,7 +73,10 @@ export function useSteering(board: RefObject<HTMLElement | null>, steering: Stee
       now.drag = now.press.startDrag(steering);
       now.press = null;
     }
-    now.drag?.onMove(steering, spotUnder(current, steering.scale, event), event);
+    if (now.drag) {
+      now.drag.onMove(steering, spotUnder(current, steering.scale, event), event);
+      rememberDeed(now.drag.deed);
+    }
   });
   const letGo = useEffectEvent((event: PointerEvent) => {
     if (held.current?.pointer === event.pointerId) {
@@ -125,7 +131,7 @@ function reachForFurniture(steering: Steering, spot: Spot, event: PointerEvent):
   const part = partUnder(event);
   const grasp = canArrange(event) ? reachFor(part) : null;
   if (grasp) {
-    return { startDrag: ({ hand }) => carry(hand.drag(grasp, spot)) };
+    return { startDrag: ({ hand }) => carry(hand.drag(grasp, spot), grasp) };
   }
   const isFloor = part["grab"] === undefined && part["climb"] === undefined;
   return piece && isFloor
@@ -139,8 +145,9 @@ function reachForFurniture(steering: Steering, spot: Spot, event: PointerEvent):
     : null;
 }
 
-function carry(drag: PieceDrag | null): Drag | null {
-  return drag && { onMove: (_, goal, { altKey }) => drag.onMove(goal, altKey), onEnd: drag.onEnd };
+function carry(drag: PieceDrag | null, { grip }: Grasp): Drag | null {
+  const deed = grip === "body" ? "drag" : "turn";
+  return drag && { deed, onMove: (_, goal, { altKey }) => drag.onMove(goal, altKey), onEnd: drag.onEnd };
 }
 
 function standOn(steering: Steering, spot: Spot): Drag {
@@ -150,12 +157,12 @@ function standOn(steering: Steering, spot: Spot): Drag {
     const heading = poses.get()?.heading ?? LOOKING_UP;
     poses.moveTo(house, { ...place, heading, floor: house.levels.indexOf(level) });
   }
-  return { onMove: walkTo };
+  return { deed: "drag", onMove: walkTo };
 }
 
 function walkFrom(steering: Steering, spot: Spot): Drag {
   const { x, z } = steering.poses.get() ?? spot;
-  return { onMove: (now, goal) => walkTo(now, { x: goal.x + x - spot.x, z: goal.z + z - spot.z }) };
+  return { deed: "drag", onMove: (now, goal) => walkTo(now, { x: goal.x + x - spot.x, z: goal.z + z - spot.z }) };
 }
 
 function turnFrom({ poses }: Steering, spot: Spot): Drag {
@@ -165,6 +172,7 @@ function turnFrom({ poses }: Steering, spot: Spot): Drag {
   };
   const ahead = (poses.get()?.heading ?? LOOKING_UP) - headingTo(spot);
   return {
+    deed: "turn",
     onMove: ({ house }, goal) => {
       const pose = poses.get();
       if (pose) {
@@ -186,6 +194,7 @@ export function takeStairs({ poses, house, grounds, onChangeFloor }: Steering, c
   if (!climb.to) {
     return;
   }
+  rememberDeed("take-stairs");
   const floor = house.levels.indexOf(climb.to);
   const { at, heading } = farEndOf(climb);
   const place = placeNear(at, climb.to, grounds);

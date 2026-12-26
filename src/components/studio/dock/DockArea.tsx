@@ -33,7 +33,13 @@ export function DockArea(props: DockAreaProps): ReactNode {
       <NoticeLine notice={notice} />
       <DockPanels home={home} settings={settings} open={open} onGoToRoom={onGoToRoom} />
       {isRoomForHint && (
-        <ViewHint mode={mode} editor={decorating.editor} isOutside={home.shown === null} isAdding={isAdding} />
+        <ViewHint
+          home={home}
+          mode={mode}
+          editor={decorating.editor}
+          isFurnished={settings.isFurnished}
+          isAdding={isAdding}
+        />
       )}
       <Dock tools={tools} open={open} />
     </div>

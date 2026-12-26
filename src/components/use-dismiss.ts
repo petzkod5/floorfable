@@ -1,7 +1,11 @@
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-export function useDismiss(isOpen: boolean, onDismiss: () => void): RefObject<HTMLDivElement | null> {
+export function useDismiss(
+  isOpen: boolean,
+  onDismiss: () => void,
+  onEscape = onDismiss,
+): RefObject<HTMLDivElement | null> {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -16,7 +20,7 @@ export function useDismiss(isOpen: boolean, onDismiss: () => void): RefObject<HT
     function dismissOnEscape(event: KeyboardEvent): void {
       if (event.key === "Escape") {
         event.stopPropagation();
-        onDismiss();
+        onEscape();
       }
     }
     document.addEventListener("pointerdown", dismissOutside);
@@ -25,7 +29,7 @@ export function useDismiss(isOpen: boolean, onDismiss: () => void): RefObject<HT
       document.removeEventListener("pointerdown", dismissOutside);
       document.removeEventListener("keydown", dismissOnEscape);
     };
-  }, [isOpen, onDismiss]);
+  }, [isOpen, onDismiss, onEscape]);
 
   return box;
 }

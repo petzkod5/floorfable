@@ -3,11 +3,13 @@ import { useEffect } from "react";
 import type { RefObject } from "react";
 
 import { freeMouse } from "../held-mouse.ts";
+import { rememberDeed } from "../used-hints.ts";
 import { turnLook } from "./look.ts";
 import type { Look } from "./look.ts";
 
 const RADIANS_PER_PIXEL = 0.0022;
 const LONGEST_CLICK = 5;
+const FAR_ENOUGH_TO_LOOK = 80;
 
 export function useMouseLook(canvas: HTMLCanvasElement, look: RefObject<Look>, mayHoldMouse: boolean): void {
   useEffect(() => {
@@ -21,8 +23,11 @@ export function useMouseLook(canvas: HTMLCanvasElement, look: RefObject<Look>, m
     const startClick = (): void => {
       dragged = 0;
     };
-    const move = ({ movementX, movementY }: PointerEvent): void => {
+    const move = ({ movementX, movementY, pointerId }: PointerEvent): void => {
       dragged += Math.hypot(movementX, movementY);
+      if (dragged > FAR_ENOUGH_TO_LOOK && (isHeldBy(canvas) || canvas.hasPointerCapture(pointerId))) {
+        rememberDeed("look");
+      }
       if (isHeldBy(canvas)) {
         turnLook(look, -movementX * RADIANS_PER_PIXEL, -movementY * RADIANS_PER_PIXEL);
         invalidate();
