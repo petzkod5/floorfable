@@ -2,6 +2,7 @@ import Image from "next/image";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
+import { useSession } from "../../account/use-session.ts";
 import { Switch } from "../../Switch.tsx";
 import { takeFocus } from "../../take-focus.ts";
 import type { PhotoProgress } from "./develop-photo.ts";
@@ -17,7 +18,7 @@ function OpenBooth({ photo }: { photo: Photo }): ReactNode {
   useEffect(() => {
     const listeners = new AbortController();
     const leaveOnEscape = ({ key }: KeyboardEvent): void => {
-      if (key === "Escape") {
+      if (key === "Escape" && !document.querySelector("dialog[open]")) {
         leave();
       }
     };
@@ -34,6 +35,10 @@ function OpenBooth({ photo }: { photo: Photo }): ReactNode {
 
 function BoothContent({ photo }: { photo: Photo }): ReactNode {
   const { state, onFinish, onClose } = photo;
+  const { userId, isSignedIn } = useSession();
+  if (!isSignedIn && state.step !== "failed") {
+    return <Hidden onClose={onClose} />;
+  }
   const blurChoice = <BlurChoice photo={photo} />;
   if (state.step === "developing") {
     return (
@@ -44,13 +49,13 @@ function BoothContent({ photo }: { photo: Photo }): ReactNode {
   }
   if (state.step === "ready") {
     return (
-      <Ready url={state.url} isSaved={state.isSaved} onClose={onClose}>
+      <Ready url={state.url} fileName={state.fileName} isSaved={state.isSaved} onClose={onClose}>
         {blurChoice}
       </Ready>
     );
   }
   if (state.step === "album") {
-    return <PhotoAlbum onClose={onClose} />;
+    return <PhotoAlbum ownerId={userId} onClose={onClose} />;
   }
   return state.step === "failed" && <Failed reason={state.reason} onClose={onClose} />;
 }
@@ -109,9 +114,9 @@ function Developing({ canvas, progress, onFinish, onCancel, children }: Developi
   );
 }
 
-type ReadyProps = { url: string; isSaved: boolean; onClose: () => void; children: ReactNode };
+type ReadyProps = { url: string; fileName: string; isSaved: boolean; onClose: () => void; children: ReactNode };
 
-function Ready({ url, isSaved, onClose, children }: ReadyProps): ReactNode {
+function Ready({ url, fileName, isSaved, onClose, children }: ReadyProps): ReactNode {
   return (
     <>
       <div className="photo-picture">
@@ -125,7 +130,7 @@ function Ready({ url, isSaved, onClose, children }: ReadyProps): ReactNode {
         </p>
         {children}
         <div className="photo-actions">
-          <a ref={takeFocus} className="photo-main" href={url} download="floorfable-photo.png">
+          <a ref={takeFocus} className="photo-main" href={url} download={fileName}>
             Download
           </a>
           <button type="button" onClick={onClose}>
@@ -137,10 +142,26 @@ function Ready({ url, isSaved, onClose, children }: ReadyProps): ReactNode {
   );
 }
 
+function Hidden({ onClose }: { onClose: () => void }): ReactNode {
+  return (
+    <Message onClose={onClose}>
+      <p role="status">You were signed out, so your photos are hidden. Sign in again to see them.</p>
+    </Message>
+  );
+}
+
 function Failed({ reason, onClose }: { reason: string; onClose: () => void }): ReactNode {
   return (
-    <div className="photo-card">
+    <Message onClose={onClose}>
       <p role="alert">{reason}</p>
+    </Message>
+  );
+}
+
+function Message({ onClose, children }: { onClose: () => void; children: ReactNode }): ReactNode {
+  return (
+    <div className="photo-card">
+      {children}
       <div className="photo-actions">
         <button ref={takeFocus} type="button" onClick={onClose}>
           Back to the 3D view

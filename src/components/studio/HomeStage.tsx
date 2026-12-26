@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { useSession } from "../account/use-session.ts";
 import type { Destination } from "../stage/destination.ts";
 import { usePhoto } from "../stage/photo/use-photo.ts";
 import { BesideStage } from "./BesideStage.tsx";
@@ -8,6 +9,7 @@ import { studioTools } from "./dock/studio-tools.ts";
 import { useNotice } from "./dock/use-notice.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
 import { useShortcuts } from "./dock/use-shortcuts.ts";
+import { photoSubject } from "./photo-subject.ts";
 import { useArranging } from "./plan/use-arranging.ts";
 import { roofsOver } from "./roofs-over.ts";
 import { StudioStage } from "./StudioStage.tsx";
@@ -19,7 +21,11 @@ type HomeStageProps = { homes: Homes; panel: OpenPanel; settings: ViewSettings }
 
 export function HomeStage({ homes, panel, settings }: HomeStageProps): ReactNode {
   const painting = usePainting(homes, panel);
-  const photo = usePhoto(() => roofsOver(homes));
+  const { userId } = useSession();
+  const photo = usePhoto(
+    () => roofsOver(homes),
+    () => photoSubject(homes, userId),
+  );
   const { notice, say } = useNotice();
   const { arranging, adding } = useArranging({ homes, panel, settings, isPhotoOpen: photo.isOpen, say });
   const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, say });

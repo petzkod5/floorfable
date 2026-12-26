@@ -90,7 +90,7 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | **Time of day** | | Shows once real sunlight is on. Sets the time, city, date and direction |
 | **Settings** | | Daylight, units and graphics |
 | **Take a photo** | P | Turns the view into a picture |
-| **Saved photos** | | Opens the pictures kept in this browser |
+| **Saved photos** | | Opens the pictures you took in this browser |
 
 Panels open above the dock, one at a time, and Esc closes them. The one for adding furniture stands beside the plan, so it can stay open. Keys do nothing while you type. On a Mac, use Cmd in place of Ctrl. **M** goes back and forth between **Plan** and **Walk**, and opens **Plan** from **Model**.
 
@@ -480,7 +480,9 @@ The light is worked out on your device when you set off, in a few seconds and wi
 
 ![The same photo with background blur off, soft and strong](docs/background-blur.webp)
 
-Finished photos are also saved in the browser, and **Saved photos** shows them. It keeps the last 20 and drops the oldest first. They stay on that device and browser, are shared by everyone who uses that browser profile, and go if its site data is cleared.
+Finished photos are also saved in the browser, and **Saved photos** shows them with their home, room, date and time. Click one to see it large. **Delete** asks first. A download is named the same way, such as `Sample house, Kitchen, 2026-12-25 22.05.32.png`. A photo taken from above has no room.
+
+The album keeps your last 20 photos and drops the oldest first. If several people use one browser, everyone has 20 places of their own and sees only their own photos, also after signing out and in again. If the browser has no space left, a new photo isn't saved, and nobody loses one for it. Photos stay on that device and browser, and go if its site data is cleared. This keeps people apart, but it isn't a lock: someone who knows their way around the files of that browser can still find the photos.
 
 Everything is drawn on your own device and nothing is uploaded. It needs a browser with WebGPU and a graphics card it can use; otherwise the button says so. The renderer, [`three-gpu-pathtracer`](https://github.com/gkjohnson/three-gpu-pathtracer), loads with the first photo. So does Intel's [Open Image Denoise](https://www.openimagedenoise.org), a small neural network of about 1.8 MB, all from this app. The code is in `src/components/stage/photo`, and `public/denoiser/SOURCES.md` lists the network's source and licence. Without it, photos still work but take minutes.
 

@@ -9,7 +9,11 @@ export function useHasAccess(adminId: string): boolean {
   useEffect(() => {
     const lose = (): void => setHasAccess(false);
     const stopWatchingAccess = watchAccess(lose);
-    const stopWatchingSignedIn = watchSignedIn(adminId, lose);
+    const stopWatchingSignedIn = watchSignedIn(adminId, (isSignedIn) => {
+      if (!isSignedIn) {
+        lose();
+      }
+    });
     return () => {
       stopWatchingAccess();
       stopWatchingSignedIn();
