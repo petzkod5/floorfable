@@ -293,7 +293,7 @@
 
 @media (max-height: 500px) {
   .panel-scroll {
-    max-height: calc(100dvh - 146px);
+    max-height: calc(100dvh - 70px - var(--over-dock));
   }
 }
 

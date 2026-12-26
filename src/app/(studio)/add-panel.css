@@ -199,6 +199,7 @@
 @media (max-width: 620px) and (not (pointer: coarse)) {
   .stage {
     --add-bottom: 164px;
+    --add-height: min(210px, 40dvh);
   }
 
   .stage > .dock-panel.add {
@@ -207,18 +208,18 @@
     bottom: var(--add-bottom);
     left: 10px;
     width: auto;
-    height: 210px;
+    height: var(--add-height);
   }
 
   .studio:has(.dock-panel.add:not([hidden])) .plan-board {
     right: 60px;
-    bottom: calc(var(--add-bottom) + 220px);
+    bottom: calc(var(--add-bottom) + var(--add-height) + 10px);
   }
 }
 
 @media (max-height: 500px) {
   .stage {
-    --add-bottom: 76px;
+    --add-bottom: var(--over-dock);
   }
 }
 
