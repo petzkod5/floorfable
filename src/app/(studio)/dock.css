@@ -199,6 +199,8 @@
   }
 
   .touch-pad button {
+    display: grid;
+    place-items: center;
     width: 50px;
     height: 50px;
     border: 0;
@@ -212,10 +214,12 @@
 
   .touch-pad .forward {
     grid-area: forward;
+    rotate: 180deg;
   }
 
   .touch-pad .left {
     grid-area: left;
+    rotate: 90deg;
   }
 
   .touch-pad .back {
@@ -224,6 +228,7 @@
 
   .touch-pad .right {
     grid-area: right;
+    rotate: -90deg;
   }
 }
 
