@@ -1,4 +1,4 @@
-import { isSameState, newDesk, pauseAfter, revise } from "./desk.ts";
+import { copyOf, isSameState, newDesk, packed, pauseAfter, revise, workToSave } from "./desk.ts";
 import type { Desk, Outcome, Save, SavedAs, SaveState, SaveStatus, Scope, Stop } from "./desk.ts";
 
 export type AutosaveOptions<Work> = {
@@ -17,7 +17,7 @@ export class Autosave<Work> {
   #state: SaveState;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #isInHurry = false;
-  #onCopied: ((copy: Work) => void) | null = null;
+  #onCopying: ((before: Work, after: Work) => void) | null = null;
 
   constructor(sample: Work, options: AutosaveOptions<Work>) {
     this.#options = options;
@@ -34,10 +34,10 @@ export class Autosave<Work> {
     };
   };
 
-  readonly whenCopied = (listener: (copy: Work) => void): (() => void) => {
-    this.#onCopied = listener;
+  readonly whenCopying = (listener: (before: Work, after: Work) => void): (() => void) => {
+    this.#onCopying = listener;
     return () => {
-      this.#onCopied = null;
+      this.#onCopying = null;
     };
   };
 
@@ -51,14 +51,15 @@ export class Autosave<Work> {
   }
 
   get isUnsaved(): boolean {
-    const { save, kept, now, revision } = this.#desk;
-    return save !== null || kept === null || this.#options.differs(kept, now, revision === null ? "home" : "all");
+    const { save, kept, revision } = this.#desk;
+    const work = workToSave(this.#desk);
+    return save !== null || kept === null || this.#options.differs(kept, work, revision === null ? "home" : "all");
   }
 
   get isSettled(): boolean {
-    const { save, kept, now, revision } = this.#desk;
+    const { save, kept, revision } = this.#desk;
     const scope = revision === null ? "home" : "settled";
-    return save === null && kept !== null && !this.#options.differs(kept, now, scope);
+    return save === null && kept !== null && !this.#options.differs(kept, workToSave(this.#desk), scope);
   }
 
   openNew(work: Work): void {
@@ -105,17 +106,22 @@ export class Autosave<Work> {
     return promise;
   }
 
-  async copy(toCopy: (work: Work) => Work): Promise<void> {
+  async copy(toCopy: (work: Work, kept: Work | null) => Work): Promise<void> {
     const desk = this.#desk;
-    const isSaved = desk.stop !== null || (await this.finish());
-    if (!isSaved || desk !== this.#desk) {
+    const { now: original, kept, stop } = desk;
+    if (desk.copying !== null) {
       return;
     }
-    const { id, revision, kept, now, stop } = desk;
-    const copy = newDesk({ now, kept: null });
-    copy.save = packed({ ...copy, now: toCopy(now) });
-    copy.copiedFrom = { id, revision, kept, stop };
-    this.#sitDown(copy);
+    const copied = toCopy(original, kept);
+    desk.copying = original;
+    this.#onCopying?.(original, copied);
+    const isReady = stop !== null || (await this.finish());
+    desk.copying = null;
+    if (desk === this.#desk && isReady) {
+      this.#sitDown(copyOf(desk, original, copied));
+    } else if (desk === this.#desk) {
+      this.#onCopying?.(copied, original);
+    }
   }
 
   keepOriginal(): void {
@@ -214,13 +220,18 @@ export class Autosave<Work> {
     } else if (outcome.kind === "signed-out") {
       desk.stop = outcome.kind;
     } else {
-      const { kind, why = null } = outcome;
-      const { copiedFrom } = desk;
-      revise(desk, { why, save: null, failures: 0, copiedFrom: null });
-      revise(
-        desk,
-        copiedFrom ? { ...copiedFrom, stop: copiedFrom.stop ?? "copy-refused", copyStop: kind } : { stop: kind },
-      );
+      this.#refuse(save, outcome.kind, outcome.why ?? null);
+    }
+  }
+
+  #refuse(save: Save<Work>, kind: Stop, why: string | null): void {
+    const desk = this.#desk;
+    const { copiedFrom } = desk;
+    revise(desk, { why, stop: kind, save: null, failures: 0, copiedFrom: null });
+    if (copiedFrom) {
+      const { original, place } = copiedFrom;
+      revise(desk, { ...place, stop: place.stop ?? "copy-refused", copyStop: kind });
+      this.#onCopying?.(save.work, original);
     }
   }
 
@@ -228,9 +239,6 @@ export class Autosave<Work> {
     const desk = this.#desk;
     const isCopy = desk.copiedFrom !== null;
     revise(desk, { revision, kept: save.work, save: null, copiedFrom: null, failures: 0, copyStop: null });
-    if (isCopy) {
-      this.#onCopied?.(save.work);
-    }
     desk.isNewCopy ||= isCopy;
     this.#isInHurry &&= !this.isSettled;
   }
@@ -273,8 +281,4 @@ export class Autosave<Work> {
     }
     return revision === null ? "unkept" : "saved";
   }
-}
-
-function packed<Work>({ id, revision, kept, now }: Desk<Work>): Save<Work> {
-  return { saveId: crypto.randomUUID(), id, revision, before: kept, work: now };
 }

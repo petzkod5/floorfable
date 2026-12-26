@@ -59,9 +59,9 @@ The home fills the window. The button at the top left, with the name of the home
 | **Name** | Changes the name. The size of the home is below it |
 | **Saved** and **Duplicate** | Whether your work is saved, and a second Fable to try something else in. See [Accounts and Fables](#accounts-and-fables) |
 | **Choose floors** | Shows after you upload a document with several floors. Pick a floor, or **Build the whole home** |
-| **Upload a floor plan** | Opens a PDF or a picture. You can also drop a file anywhere on the page |
+| **Upload a floor plan** | Opens a PDF or a picture. You can also drop a file anywhere on the page. One plan is read at a time: until it's done or you cancel it, another file is turned away |
 | **Your Fables** | Lists what you saved, to open or delete |
-| **Plan picture** | The picture of the floor on show, with the walls, doors, windows and stairs that were found, and anything worth checking. **Read this plan again** is here too. If that fails, your home stays as it was |
+| **Plan picture** | The picture of the floor on show, with the walls, doors, windows and stairs that were found, and anything worth checking. **Read this plan again** is here too. You stay in the view and at the place you're in. If that fails, your home stays as it was |
 | **Roof** | The shape, the ridge and the pitch of the roof |
 | **Admin** | Shows for admins only. Opens the page to see and manage [people](#managing-people), to choose [who can create an account](#who-can-create-an-account), to [invite people](#inviting-someone) and to read what admins did, in a new tab |
 | **Sign out** | Below your email |
@@ -258,7 +258,7 @@ There's no save button. A floor plan becomes a Fable as soon as it's read, and t
 - **If the Fable was changed in another tab or on another device,** nothing is written over. Saving stops, and you choose: load the newer version, or keep yours as a duplicate.
 - **If it was deleted somewhere else,** you can save what you see as a new Fable.
 - **If your session ends,** sign in again in another tab. Saving then goes on by itself, but only for the same person.
-- **Duplicate** saves your last changes, makes a second Fable with its own furniture, paint and roof, and goes on in that one. Its name ends in "copy".
+- **Duplicate** saves your last changes, makes a second Fable with its own furniture, paint and roof, and goes on in that one. Its name ends in "copy" until you type another. What you change after pressing it belongs to the duplicate only.
 - **Deleting the Fable on show** leaves the home on screen. It becomes a new Fable if you change it again.
 
 You can keep 50. At 50, a new floor plan is refused before anything is sent to Claude, even if it was read before, because there'd be no place to keep it. Reading a floor of a Fable you already have still works.

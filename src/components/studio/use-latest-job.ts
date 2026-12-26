@@ -8,6 +8,7 @@ type Job = (signal: AbortSignal) => Promise<void>;
 export type LatestJob = {
   progress: Progress | null;
   problem: string | null;
+  reminders: number;
   report: (progress: Progress) => void;
   clearProblem: () => void;
   run: (job: Job) => Promise<void>;
@@ -17,17 +18,20 @@ export type LatestJob = {
 export function useLatestJob(onSignedOut: () => void): LatestJob {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [reminders, setReminders] = useState(0);
   const latest = useRef<AbortController | null>(null);
 
   async function run(job: Job): Promise<void> {
-    latest.current?.abort();
+    if (latest.current) {
+      setReminders((count) => count + 1);
+      return;
+    }
     const controller = new AbortController();
     latest.current = controller;
     setProblem(null);
     const error = await errorOf(job, controller.signal);
     if (latest.current === controller) {
-      latest.current = null;
-      setProgress(null);
+      finish();
       setProblem(error === null ? null : explainToUser(error));
       if (error instanceof SignedOutError) {
         onSignedOut();
@@ -37,11 +41,16 @@ export function useLatestJob(onSignedOut: () => void): LatestJob {
 
   function cancel(): void {
     latest.current?.abort();
-    latest.current = null;
-    setProgress(null);
+    finish();
   }
 
-  return { progress, problem, report: setProgress, clearProblem: () => setProblem(null), run, cancel };
+  function finish(): void {
+    latest.current = null;
+    setProgress(null);
+    setReminders(0);
+  }
+
+  return { progress, problem, reminders, report: setProgress, clearProblem: () => setProblem(null), run, cancel };
 }
 
 async function errorOf(job: Job, signal: AbortSignal): Promise<unknown> {

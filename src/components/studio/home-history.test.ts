@@ -7,6 +7,7 @@ import { editHome, openHome, picturesIn, redoStep, undoStep } from "./home-histo
 import type { HomeEdit } from "./home-history.ts";
 import { createSampleHome, joinFloors, storeysToRead, withFloor, withFurniture } from "./home.ts";
 import type { Building, Home, HomeFloor } from "./home.ts";
+import { putReadingIn } from "./late-answers.ts";
 
 const at = { x: 1, z: 2, part: "wall" } as const;
 
@@ -15,8 +16,8 @@ function paint(storey: number): HomeEdit {
   return { words: "painted", storey, apply };
 }
 
-function readAgain(floor: HomeFloor): HomeEdit {
-  return { words: "read the plan again", storey: floor.storey, apply: (now) => withFloor(now, floor) };
+function readAgain(picture: Blob, floor: HomeFloor): HomeEdit {
+  return { words: "read the plan again", storey: floor.storey, apply: (now) => putReadingIn(now, picture, floor) };
 }
 
 function rearrangeUpstairs(edit: FurnitureEdit): HomeEdit {
@@ -44,11 +45,17 @@ describe("undoing a new reading", () => {
   it("puts back all that a new reading replaced, also when it finishes after an undo", () => {
     const home = createSampleHome();
     const main = itemAt(home.floors, 1);
-    const arranged: HomeFloor = { ...main, src: "blob:first", arrangement: { version: 1, pieces: [] } };
-    const reread: HomeFloor = { ...main, src: "blob:second" };
+    const picture = new Blob();
+    const arranged: HomeFloor = {
+      ...main,
+      src: "blob:first",
+      arrangement: { version: 1, pieces: [] },
+      uploadedPicture: picture,
+    };
+    const reread: HomeFloor = { ...main, src: "blob:second", plan: { ...main.plan } };
     const mine = editHome(openHome(withFloor(home, arranged)), paint(main.storey));
 
-    const read = editHome(undoStep(editHome(mine, paint(2))), readAgain(reread));
+    const read = editHome(undoStep(editHome(mine, paint(2))), readAgain(picture, reread));
     const undone = undoStep(read);
 
     expect(read.home.paint).toStrictEqual([]);
@@ -68,11 +75,11 @@ describe("building the whole home after reading a floor again", () => {
       return { ...floor, picture, floor: { ...floor, uploadedPicture: picture } };
     });
     const building: Building = { id: "uploaded", title: "Two versions", note: null, roof: null, floors: choices };
-    const upper = itemAt(choices, 3).floor;
+    const { floor: upper, picture } = itemAt(choices, 3);
     const reread: HomeFloor = { ...upper, src: "blob:second", plan: { ...upper.plan } };
 
     const first = editHome(openHome(joinFloors(sample, building, [upper])), paint(upper.storey));
-    const again = editHome(first, readAgain(reread));
+    const again = editHome(first, readAgain(picture, reread));
     const moved = editHome(again, rearrangeUpstairs({ kind: "remove", id: "plant-6" }));
     const changed = editHome(moved, paint(upper.storey));
 

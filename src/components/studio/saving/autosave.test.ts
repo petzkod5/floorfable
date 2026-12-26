@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { replaceUnlessChanged } from "../late-answers.ts";
 import { Autosave } from "./autosave.ts";
 import type { Outcome, Save, Scope } from "./desk.ts";
 
@@ -125,6 +126,26 @@ describe("saving by itself", () => {
     autosave.keepOriginal();
 
     expect(sent.at(-1)).toMatchObject({ id: "flat", revision: 3, work: "meant for the duplicate" });
+  });
+
+  it("keeps a name typed while a duplicate is made, for the duplicate only", async () => {
+    const { autosave, sent, answer } = startSaving();
+    autosave.whenCopying((before, after) => autosave.change(replaceUnlessChanged(autosave.work, before, after)));
+    autosave.openSaved("Flat", { id: "flat", revision: 1 });
+    autosave.change("Flat 2");
+    const copied = autosave.copy((name) => `${name} copy`);
+
+    expect(autosave.work).toBe("Flat 2 copy");
+
+    autosave.change("Lake house");
+    await vi.advanceTimersByTimeAsync(LONG_ENOUGH);
+    await answer({ kind: "saved", revision: 2 });
+    await copied;
+    await answer({ kind: "saved", revision: 1 });
+
+    expect(autosave.work).toBe("Lake house");
+    expect(sent.map(({ work }) => work)).toStrictEqual(["Flat 2", "Flat 2 copy", "Lake house"]);
+    expect(sent[2]).toMatchObject({ id: sent[1]?.id, revision: 1 });
   });
 
   it("can be finished with, and pauses between saves, while the day keeps playing", async () => {

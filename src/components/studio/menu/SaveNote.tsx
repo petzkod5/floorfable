@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { NO_ROOM } from "../../../lib/fable.ts";
 import type { Autosave } from "../saving/autosave.ts";
 import { useSaveState } from "../saving/use-save-state.ts";
-import { asCopy } from "../saving/work.ts";
+import { asCopy, asCopyAgain } from "../saving/work.ts";
 import type { Work } from "../saving/work.ts";
 
 type SaveNoteProps = {
@@ -101,7 +101,7 @@ function CopyRefusedNote({ autosave, onSeeFables }: Omit<SaveNoteProps, "onLoadN
       <button
         type="button"
         onClick={() => {
-          void autosave.copy(asCopy);
+          void autosave.copy(asCopyAgain);
         }}
       >
         Try the duplicate again

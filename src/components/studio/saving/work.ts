@@ -54,6 +54,11 @@ export function asCopy(work: Work): Work {
   return { ...work, home: { ...work.home, title: `${name.slice(0, MAX_TITLE - ending.length)}${ending}` } };
 }
 
+export function asCopyAgain(work: Work, kept: Work | null): Work {
+  const isNamed = kept !== null && titleOf(kept.home) !== titleOf(work.home);
+  return isNamed ? work : asCopy(work);
+}
+
 function isSameView(before: View, after: View, scope: Scope): boolean {
   const parts = scope === "settled" ? SETTLED_SUN_PARTS : ALL_SUN_PARTS;
   const isSameSun = parts.every((part) => before.sun.settings?.[part] === after.sun.settings?.[part]);

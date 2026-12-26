@@ -320,6 +320,17 @@ Every page comes with a list of what it may load and run (`src/server/content-po
 - **Ctrl+Y also redoes,** because many people on Windows are used to it. Cmd+Y doesn't, because it opens the history in browsers on a Mac.
 - **Tips stay hidden while a message shows,** because they'd cover it.
 
+## Answers that arrive late
+
+An answer never takes over from what someone did while it was on its way. The two rules are in `src/components/studio/late-answers.ts`.
+
+- **A name is only replaced if it's still the old one** (`replaceUnlessChanged`). The duplicate gets its name when you press the button, not when the server answers, or the answer could arrive between choosing the old name and typing the new one. If the duplicate is refused, the old name comes back, unless you typed another.
+- **A new reading goes to the floor with the same picture** (`putReadingIn`), wherever it is by then, and changes neither the view nor the floor on show. If an undo took that floor out, the reading isn't put in, but waits in the list of floors, because it was paid for.
+- **Nothing starts while something else runs** (`use-latest-job.ts`), so only **Cancel** ends a reading. This is checked where jobs start and not only at the buttons, because files can also be dropped, or chosen in a window that was opened earlier. Progress shows before the first request, or there would be nothing to cancel.
+- **Of several files none is read,** because a reading costs money and the browser decides which file comes first.
+- **Dragged pictures of the app are marked when the drag starts** (`use-file-drop.ts`). Some browsers also offer a page's own pictures as files. A picture dragged from another page can still be a plan.
+- **Links and text are refused while they're dragged,** not ignored. Otherwise the browser would open a dropped link in place of the app.
+
 ## Saving by itself
 
 `src/components/studio/saving/autosave.ts` holds the rules. It knows nothing of React, the network or floor plans: it's given a way to send and a way to compare. What the home on show needs for saving is in one object, its desk (`desk.ts`): the Fable's id and revision, what the server has, and what's on screen.
@@ -335,7 +346,7 @@ Every page comes with a list of what it may load and run (`src/server/content-po
 | You leave in a second way while a question is open | The first question ends as if you had stayed |
 | The other Fable can't be opened after all | The home stays, and so do its changes |
 | You delete the Fable on show | A running save ends first, and no other starts. If deleting fails, saving goes on |
-| You duplicate it | It's saved first. If the duplicate is refused, you're back in the original, and saving waits until you choose where your changes since then go |
+| You duplicate it | It's saved first, as it was when you pressed. What you change from then on goes to the duplicate. If the duplicate is refused, you're back in the original, and saving waits until you choose where those changes go |
 | The session ends | Saving stops. It goes on once the same person is back |
 | Someone else signs in | Saving stays stopped, because each request names its owner |
 | The reply is lost | The same save is sent again, and the server recognizes it |
@@ -550,7 +561,7 @@ Every page comes with a list of what it may load and run (`src/server/content-po
 - **Coming back to a place may overlap a wall by up to one hop of walking** (`stay-or-step-aside.ts`). Someone stopped by a wall touches it, and in a tight corner walking itself leaves them up to 4 cm too close. Without the leeway, going to Model and back would move them.
 - **Furniture that loads after you came back leaves you alone if you have room to stand,** because you may well have stopped right beside it.
 - **Another home gets a new store for places** (`use-view-mode.ts`), and the old one isn't emptied. The old walker is still there for a moment and writes its place once more, which now goes nowhere.
-- **A kept place is found again by its storey** (`carry-place.ts`), not by its number in the list. Undoing a basement moves every floor above it down in the list, and can move the middle and the height of the house.
+- **A kept place is found again by its storey** (`carry-place.ts`), not by its number in the list. Undoing a basement moves every floor above it down in the list, and can move the middle and the height of the house. A new reading moves the middle too if it finds other outer walls. So the place is looked up on the picture, which is the same for both readings, or someone in the hall would stand in the laundry.
 - **Pressing the floor puts you there, but dragging walks you there.** With a walk to every press you'd get stuck at the first wall. Only the first spot is chosen freely, and it's always in the room you pressed.
 - **A walk that is stuck ends early** (`STUCK` in `walk-house.ts`). The pointer can be ten metres behind a wall, and every step of that way would search all walls and furniture again.
 - **The area in view ends where the roof does,** not at outer walls, because walls are sometimes wrongly marked as outer or inner. From outside, only what you see of the inside is lit.

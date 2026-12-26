@@ -31,7 +31,8 @@ export function buildPlan(raw: RawPlan): Plan {
   const { metersPerPixel } = scale;
   requirePossibleSize(corners, metersPerPixel);
   requirePossibleSize([...corners, ...cornersBesideWalls(raw)], metersPerPixel);
-  const toSpot = makeToSpot(bounds, metersPerPixel);
+  const center = { x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2 };
+  const toSpot = makeToSpot(center, metersPerPixel);
 
   const openings = raw.openings
     .filter((opening) => hasFiniteEnds(opening))
@@ -46,6 +47,7 @@ export function buildPlan(raw: RawPlan): Plan {
     stairs: traceStairs(raw, metersPerPixel, toSpot),
     width: (bounds.right - bounds.left) * metersPerPixel,
     depth: (bounds.bottom - bounds.top) * metersPerPixel,
+    center,
     scale,
     warnings: [...raw.notes, ...warnings, ...describeUnplaced(unplaced)],
     unplaced,
@@ -85,10 +87,8 @@ function findBounds(corners: Pixel[]): PixelBounds {
   return { left: Math.min(...across), right: Math.max(...across), top: Math.min(...down), bottom: Math.max(...down) };
 }
 
-function makeToSpot({ left, right, top, bottom }: PixelBounds, metersPerPixel: number): ToSpot {
-  const centerX = (left + right) / 2;
-  const centerY = (top + bottom) / 2;
-  return ({ x, y }) => ({ x: (x - centerX) * metersPerPixel, z: (y - centerY) * metersPerPixel });
+function makeToSpot(center: Pixel, metersPerPixel: number): ToSpot {
+  return ({ x, y }) => ({ x: (x - center.x) * metersPerPixel, z: (y - center.y) * metersPerPixel });
 }
 
 function traceWall(wall: RawWall, metersPerPixel: number, toSpot: ToSpot): Wall {

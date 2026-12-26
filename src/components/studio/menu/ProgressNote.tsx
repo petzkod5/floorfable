@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { Progress } from "../use-latest-job.ts";
+import { WaitingReminder } from "./WaitingReminder.tsx";
 
-type ProgressNoteProps = { progress: Progress; onCancel: () => void };
+type ProgressNoteProps = { progress: Progress; reminders: number; onCancel: () => void };
 
-export function ProgressNote({ progress, onCancel }: ProgressNoteProps): ReactNode {
+export function ProgressNote({ progress, reminders, onCancel }: ProgressNoteProps): ReactNode {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setSeconds((passed) => passed + 1), 1000);
@@ -18,6 +19,7 @@ export function ProgressNote({ progress, onCancel }: ProgressNoteProps): ReactNo
         <small>
           {seconds} s so far. {progress.patience}
         </small>
+        <WaitingReminder reminders={reminders} question={null} />
       </p>
       <button type="button" onClick={onCancel}>
         Cancel

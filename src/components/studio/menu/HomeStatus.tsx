@@ -19,7 +19,7 @@ type HomeStatusProps = {
 };
 
 export function HomeStatus({ homes, saving, opener, menu, wasSignedOut }: HomeStatusProps): ReactNode {
-  const { progress, problem, cancel, clearProblem } = homes;
+  const { progress, problem, reminders, cancel, clearProblem } = homes;
   const { autosave, question } = saving;
   const { offerFloors, offerFables } = menu;
   const { loadNewer } = opener;
@@ -29,9 +29,9 @@ export function HomeStatus({ homes, saving, opener, menu, wasSignedOut }: HomeSt
         {progress?.task}
       </p>
       {question ? (
-        <LeaveNote question={question} />
+        <LeaveNote question={question} reminders={reminders} />
       ) : (
-        progress && <ProgressNote key={progress.task} progress={progress} onCancel={cancel} />
+        progress && <ProgressNote key={progress.task} progress={progress} reminders={reminders} onCancel={cancel} />
       )}
       {wasSignedOut ? (
         <SignedOutNote problem={problem} />

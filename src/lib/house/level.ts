@@ -6,7 +6,13 @@ import { isUnderRoof } from "../plan/roof.ts";
 import type { Slab } from "../plan/roof.ts";
 import { WALL_HEIGHT } from "../plan/walls.ts";
 
-export type StoreyPlan = { name: string; storey: number; plan: Plan; arrangement?: Arrangement | null };
+export type StoreyPlan = {
+  name: string;
+  storey: number;
+  plan: Plan;
+  arrangement?: Arrangement | null;
+  uploadedPicture?: Blob | null;
+};
 export type Hole = { corners: Spot[]; exit: number | null; hasRail: boolean; walledSides: number[] };
 export type Level = StoreyPlan & { placed: Plan; shift: Spot; base: number; cover: Slab[]; holes: Hole[] };
 
