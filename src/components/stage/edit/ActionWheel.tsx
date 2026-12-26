@@ -35,10 +35,10 @@ export function ActionWheel({ onLetGo }: { onLetGo: (action: Action | null) => v
         {ACTIONS.map((action, index) => (
           <WheelLabel key={action.label} action={action} index={index} isChosen={action === chosen} />
         ))}
-        <p className="wheel-hub">{chosen ? chosen.detail : "Push toward an action"}</p>
+        <p className="wheel-hub">{chosen ? chosen.detail : "Move the mouse up"}</p>
       </div>
       <p className="wheel-key" role="status">
-        <kbd>E</kbd> {chosen ? `Let go to ${chosen.label.toLowerCase()}` : "Let go to cancel"}
+        <kbd>E</kbd> {chosen ? `Let go to ${chosen.outcome}` : "Let go to cancel"}
       </p>
     </div>
   );

@@ -13,7 +13,6 @@ import { MenuRow } from "./MenuRow.tsx";
 import { SaveLine } from "./SaveLine.tsx";
 import { UploadRow } from "./UploadRow.tsx";
 import type { Shelf } from "./use-shelf.ts";
-import { VisitorNote } from "./VisitorNote.tsx";
 import { warningsOf } from "./warnings-of.ts";
 
 export function MenuStart({ user, homes, units, saving, menu, shelf }: HomeMenuProps): ReactNode {
@@ -50,10 +49,12 @@ export function MenuStart({ user, homes, units, saving, menu, shelf }: HomeMenuP
         <MenuRow opens="plan" menu={menu} Icon={PlanIcon} label="Plan picture" detail={describePlan(home)} />
         <MenuRow opens="roof" menu={menu} Icon={RoofIcon} label="Roof" detail={describeRoof(home.roof)} />
       </section>
-      <section className="menu-section" aria-label="Account">
-        {user && <AdminRow role={user.role} />}
-        {user ? <AccountRow user={user} saving={saving} onSignOut={cancel} /> : <VisitorNote />}
-      </section>
+      {user && (
+        <section className="menu-section" aria-label="Account">
+          <AdminRow role={user.role} />
+          <AccountRow user={user} saving={saving} onSignOut={cancel} />
+        </section>
+      )}
     </>
   );
 }

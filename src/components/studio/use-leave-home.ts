@@ -1,3 +1,4 @@
+import { WHILE_OPENING } from "./patience.ts";
 import type { Leaving, Saving } from "./saving/use-saving.ts";
 import type { LatestJob } from "./use-latest-job.ts";
 
@@ -8,7 +9,7 @@ export function useLeaveHome({ autosave, leave }: Saving, { report }: LatestJob)
     if (autosave.isUnsaved) {
       report({
         task: `Saving ${autosave.work.home.title} first`,
-        patience: "This usually takes a second or two.",
+        patience: WHILE_OPENING,
         pictures: [],
       });
     }

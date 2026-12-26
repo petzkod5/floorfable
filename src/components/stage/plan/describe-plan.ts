@@ -20,7 +20,7 @@ export function describePlan(rooms: number, pieces: number, units: Units): strin
     return size;
   }
   const step = formatStep(STEP, units);
-  return `${size} and ${pieces} pieces of furniture. On a piece, the arrow keys move it ${step}, comma and period turn it, Delete removes it, Enter goes to its buttons and Escape lets it go.`;
+  return `${size} and ${pieces} ${pieces === 1 ? "piece" : "pieces"} of furniture. On a piece, the arrow keys move it ${step}, comma and period turn it, Delete removes it, Enter goes to its buttons and Escape lets it go.`;
 }
 
 export function describeKeys(hasPieces: boolean): string {

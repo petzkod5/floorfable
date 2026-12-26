@@ -1,3 +1,4 @@
+import { WHILE_OPENING } from "./patience.ts";
 import type { Saving } from "./saving/use-saving.ts";
 import { differs } from "./saving/work.ts";
 import type { View } from "./saving/work.ts";
@@ -11,7 +12,7 @@ type FableOpenerOptions = HomesControl & { ownerId: string; saving: Saving; onRe
 type OpeningSteps = { leaveHome: LeaveHome; load: () => Promise<LoadedFable>; autosave: Saving["autosave"] };
 export type FableOpener = { open: (id: string) => void; loadNewer: (id: string) => void };
 
-const OPENING = { task: "Opening your Fable", patience: "This usually takes a second or two.", pictures: [] };
+const OPENING = { task: "Opening your Fable", patience: WHILE_OPENING, pictures: [] };
 
 export function useFableOpener(options: FableOpenerOptions): FableOpener {
   const { ownerId, saving, shownHome, job, onRestore } = options;
