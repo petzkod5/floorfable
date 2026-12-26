@@ -6,10 +6,12 @@ import { hasText } from "../lib/has-text.ts";
 import { currentSession } from "./auth.ts";
 import { ClaudeError } from "./claude-error.ts";
 import type { Asker } from "./claude.ts";
+import { isDevelopment } from "./env.ts";
 import { UnreadableImageError } from "./image.ts";
 import { noteSeen } from "./last-seen.ts";
 import { MayNotAskError } from "./may-not-ask-error.ts";
 import type { SignedInUser } from "./people.ts";
+import { READING_PROBLEMS } from "./reading-problems.ts";
 
 type Upload = { form: FormData; files: File[] };
 type Allowance = { extraBytes?: number; pictures?: number };
@@ -129,8 +131,6 @@ export function explainFailure(request: Request, error: unknown): Response {
     return failSignedOut();
   }
   console.error(error);
-  if (error instanceof ClaudeError) {
-    return fail(error.status, error.message);
-  }
-  return fail(500, "Something went wrong while reading the plan. The terminal running the app has the details.");
+  const { status, words } = READING_PROBLEMS[error instanceof ClaudeError ? error.problem : "failed"];
+  return fail(status, isDevelopment() ? `${words} The terminal has the details.` : words);
 }

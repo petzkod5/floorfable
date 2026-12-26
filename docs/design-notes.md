@@ -25,6 +25,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **One retry when `stop_reason` is `schema_enforcement_failed`.** Asking again usually works.
 - **Haiku has no fallback model** to hand a declined request to, so it is sent without one.
 - **The instructions are cached.** Requests within five minutes of each other share them at a discount.
+- **A spent budget is partly recognized by its words** (`isOutOfMoney` in `src/server/claude-error.ts`). The cap of the usage tier has a code and a payment problem has a type, but a limit set in the Console, for the organization or a workspace, and an empty credit balance look like any other invalid request. Only their message tells them apart, so we look for a few words in it, not for a whole sentence. A `retry-after` header means it passes by itself, so that is never a spent budget. See [spend limits](https://platform.claude.com/docs/en/api/rate-limits#spend-limits).
+- **When readings come back isn't shown.** The API names a date, but the limit can be raised sooner, and an empty balance has no date.
+- **What people read is kept apart from what went wrong** (`src/server/reading-problems.ts`). A problem is a short code, with words for the page and advice for the log. The API's own words only go to the log.
+- **A failed reading answers 500 or 503, never 502 or 504.** Cloudflare may put a page of its own in place of those two, and our words would be lost.
 - **Prices** in `src/server/claude-cost.ts` are dollars per million tokens, from the [pricing page](https://platform.claude.com/docs/en/about-claude/pricing).
 
 ## Accounts

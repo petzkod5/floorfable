@@ -1,5 +1,6 @@
 import type { JoinRefusal } from "./access-rules.ts";
 import { hasText } from "./has-text.ts";
+import { NO_ANSWER } from "./no-answer.ts";
 
 export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 200;
@@ -87,7 +88,7 @@ export function explainAuthFailure({ code, status }: AuthFailure): string {
     return "Too many tries in a row. Wait a minute, then try again.";
   }
   if (status === 0) {
-    return "Couldn't reach the app. Check that it's still running, then try again.";
+    return NO_ANSWER;
   }
   return "Something went wrong while signing in. Try again.";
 }

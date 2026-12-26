@@ -1,4 +1,5 @@
 import { errorReplySchema } from "../lib/api-replies.ts";
+import { NO_ANSWER } from "../lib/no-answer.ts";
 import { AppError } from "./app-error.ts";
 import { RefusedError } from "./refused-error.ts";
 import { SignedOutError } from "./signed-out-error.ts";
@@ -25,7 +26,7 @@ async function send(url: string, init: RequestInit): Promise<Reply> {
     const content: unknown = response.status === 204 ? null : await response.json();
     return { status: response.status, ok: response.ok, content };
   } catch (error) {
-    throw new AppError("Couldn't reach the app. Check that it's still running, then try again.", { cause: error });
+    throw new AppError(NO_ANSWER, { cause: error });
   }
 }
 
