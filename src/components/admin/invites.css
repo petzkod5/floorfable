@@ -120,8 +120,12 @@
   color: var(--ink-soft);
 }
 
-.desk .desk-invites :is(td:nth-child(2), td:nth-child(3)) {
+.desk .desk-invites td:nth-child(3) {
   white-space: nowrap;
+}
+
+.desk .desk-invites td:nth-child(2) {
+  min-width: 150px;
 }
 
 .desk .desk-invites td:nth-child(4) {
@@ -153,6 +157,10 @@
   .desk .desk-invites td:first-child {
     padding: 0;
     font-size: 15px;
+  }
+
+  .desk .desk-invites td:nth-child(2) {
+    min-width: 0;
   }
 
   .desk .desk-invites td:nth-child(3)::before {

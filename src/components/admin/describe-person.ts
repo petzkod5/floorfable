@@ -49,6 +49,13 @@ export function describeSeen(lastSeenAt: number | null, now: number): string {
   return now - lastSeenAt < SEEN_IS_SAVED_EVERY_MS ? "In the last hour" : describeAgo(lastSeenAt, now);
 }
 
+export function describeInviter({ invitedBy, invitedAs }: ListedPerson): string {
+  if (invitedBy === null) {
+    return "Nobody";
+  }
+  return invitedAs === null ? invitedBy : `${invitedBy}, as ${invitedAs}`;
+}
+
 export function describeWaysIn(services: string[]): string {
   return services.map((service) => SERVICES.get(service) ?? service).join(", ") || "Nothing yet";
 }

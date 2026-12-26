@@ -5,6 +5,7 @@ import type { Answer, JoinRefusal } from "../lib/access-rules.ts";
 import { PASSWORD_NEEDED } from "../lib/auth-messages.ts";
 import type { BUSY } from "../lib/auth-messages.ts";
 import type { Invite } from "../lib/invites.ts";
+import { saveEntry } from "./audit-entries.ts";
 import { currentDatabase, transact, transactUnlessBusy } from "./current-database.ts";
 import { findOpenedInvite } from "./invite-link.ts";
 import { findSavedInvite, offerInvite, saveInvite, shareAccount, spendInvite } from "./invites.ts";
@@ -36,10 +37,22 @@ export async function answerNewcomer({ email, invite }: Omit<Newcomer, "id">): P
 }
 
 export async function admit(newcomer: Newcomer): Promise<JoinAnswer> {
-  const { id, invite } = newcomer;
+  const { id, email, invite } = newcomer;
   const answer = await answerNewcomer(newcomer);
-  const isSpending = answer === "yes" && invite?.state === "waiting" && doInvitesWork(await readSettings());
-  return isSpending && !(await spendInvite(invite.id, id)) ? "INVITE_USED" : answer;
+  if (answer !== "yes") {
+    return answer;
+  }
+  const spent = invite?.state === "waiting" && doInvitesWork(await readSettings()) ? invite : null;
+  if (spent && !(await spendInvite(spent.id, id))) {
+    return "INVITE_USED";
+  }
+  await noteJoining(email, spent);
+  return answer;
+}
+
+async function noteJoining(email: string, invite: Invite | null): Promise<void> {
+  const [before, after] = invite ? [invite.email, invite.sentBy] : [null, null];
+  await saveEntry(email, { action: "joined", about: email, before, after });
 }
 
 export function lineForLinksOf(userId: string): string {

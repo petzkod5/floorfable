@@ -4,8 +4,9 @@ import { answerCancel, answerSendAgain, mayInvite } from "../lib/access-rules.ts
 import type { InviteRefusal } from "../lib/access-rules.ts";
 import type { Invite, SentInviteReply } from "../lib/invites.ts";
 import type { User } from "../lib/user.ts";
-import { changeAsAdmin, saveEntry } from "./admin-change.ts";
+import { changeAsAdmin } from "./admin-change.ts";
 import type { Admin, AdminChange } from "./admin-change.ts";
+import { saveEntry } from "./audit-entries.ts";
 import { transact } from "./current-database.ts";
 import { emailInvite } from "./invite-email.ts";
 import { inviteLink } from "./invite-link.ts";

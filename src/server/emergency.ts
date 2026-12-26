@@ -1,7 +1,8 @@
 import { answerSignIn, mayChangeSettings, staysSignedIn } from "../lib/access-rules.ts";
 import type { AccessSettings, Standing } from "../lib/access-rules.ts";
 import type { EmergencyReply } from "../lib/emergency.ts";
-import type { AdminChange, AuditEntry } from "./admin-change.ts";
+import type { AdminChange } from "./admin-change.ts";
+import type { AuditEntry } from "./audit-entries.ts";
 import { currentDatabase } from "./current-database.ts";
 import { listPeople } from "./managed-people.ts";
 import { findSessionHolders } from "./people.ts";

@@ -329,7 +329,7 @@ The rule is the same for an email, Google, GitHub, Apple and Pocket ID. It's che
 
 - When signing up isn't allowed, every email gets the same answer, so nobody can find out who has an account or who the admins are. Only someone with a real invite link is told what's wrong with it. **Forgot password?** also says the same for everyone, and takes just as long.
 - For everyone else, `/admin` and its API look like addresses that don't exist.
-- Each change is saved together with who made it, when, and the value before and after. **Audit log** in the panel shows this to every admin, the newest first and 50 at a time, for everything or only for access, invites or people. Times are in your own time zone. Entries hold the addresses themselves, so they stay readable after an account is deleted. The app can't change or delete an entry.
+- Each change is saved together with who made it, when, and the value before and after. So is everyone who joins, with the invite they used. **Audit log** in the panel shows this to every admin, the newest first and 50 at a time, for everything or only for access, invites or people. Times are in your own time zone. Entries hold the addresses themselves, so they stay readable after an account is deleted. The app can't change or delete an entry.
 
 The rules are in `src/lib/access-rules.ts`, which the server and the browser share. `src/server/joining.ts` applies them to people who join. `adminRoute` in `src/server/admin.ts` guards the API of the panel, and every change goes through `changeAsAdmin` in `src/server/admin-change.ts`. To add a section to the panel, add it to `src/components/admin/sections.ts`. To record a new kind of change, add it to `ACTIONS` in `src/lib/audit.ts` with its group and its sentence.
 
@@ -337,7 +337,7 @@ The rules are in `src/lib/access-rules.ts`, which the server and the browser sha
 
 Under **Admin**, open **Invites**, type an email address and choose **Send invite**. Floorfable emails a link that works once, within 24 hours. Whoever opens it can create an account with any email address, or with one of the other services.
 
-The list shows every invite, who sent it, when, and whether it's waiting, expired, used or cancelled. A waiting one turns to expired by itself. If the email can't be sent, the invite still works, and you're told to copy the link.
+The list shows every invite, who sent it, when, and whether it's waiting, expired, used or cancelled. If someone joined with another address than the one it was sent to, the list and **People** show both. A waiting one turns to expired by itself. If the email can't be sent, the invite still works, and you're told to copy the link.
 
 | Button | What it does | Shows for |
 | --- | --- | --- |

@@ -11,6 +11,7 @@ const inviteSchema = z.object({
   state: inviteStateSchema,
   hasAccount: z.boolean(),
   hasFailedEmail: z.boolean(),
+  usedBy: z.string().nullable(),
 });
 
 export const invitesReplySchema = z.object({ invites: z.array(inviteSchema), now: z.number() });
