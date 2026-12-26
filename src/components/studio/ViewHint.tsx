@@ -47,7 +47,7 @@ export function ViewHint({ home, mode, editor, isFurnished, isAdding }: ViewHint
           {keys}
         </span>
       ))}
-      {isShown && isAboutTurning && <PadOffer />}
+      {isShown && isAboutTurning && <PadOffer mode={mode} />}
     </p>
   );
 }

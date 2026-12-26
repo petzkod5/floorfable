@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
 
 import { stayOnEscape } from "../../stay-on-escape.ts";
@@ -12,6 +12,9 @@ export function LeaveNote({ question, reminders, homeButton }: LeaveNoteProps): 
   const { title, answer } = question;
   const stay = useRef<HTMLButtonElement>(null);
   useBorrowedFocus(stay, true, homeButton);
+  useEffect(() => {
+    stay.current?.closest(".note")?.scrollIntoView({ block: "nearest" });
+  }, []);
   return (
     <div
       ref={stayOnEscape(() => answer("stay"))}

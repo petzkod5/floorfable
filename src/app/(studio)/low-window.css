@@ -1,0 +1,348 @@
+@media (max-height: 500px) {
+  .menu-head {
+    position: static;
+  }
+
+  .dock-panel.home .panel-scroll {
+    scroll-padding-top: 0;
+  }
+}
+
+@media (max-width: 720px) and (max-height: 500px) {
+  .studio:has(.home-corner.plan.open) .plan-board {
+    visibility: hidden;
+  }
+}
+
+@media (max-height: 500px) and (not (pointer: coarse)) {
+  .stage:has(> .dock-panel.add:not([hidden])) {
+    --window-height: 0px;
+    --add-top: calc(var(--window-top) + 8px);
+  }
+
+  .stage:has(> .put-back):has(> .dock-panel.add:not([hidden])) {
+    --add-top: calc(var(--window-top) + 46px);
+  }
+
+  .stage:has(> .dock-panel.add:not([hidden])) .in-window {
+    opacity: 0;
+  }
+
+  .stage:has(> .dock-panel.add:not([hidden])) .window-button {
+    visibility: hidden;
+  }
+
+  .stage:has(> .dock-panel.add:not([hidden])) .put-back {
+    z-index: 11;
+  }
+
+  .studio:has(.dock-panel.add:not([hidden])) .home-corner.plan:not(.open) {
+    flex-direction: row;
+    gap: 8px;
+    right: calc(36vw + 92px);
+    width: auto;
+  }
+
+  .studio:has(.dock-panel.add:not([hidden])) .home-corner.plan:not(.open) .home-status {
+    position: static;
+    width: auto;
+  }
+}
+
+@media (max-width: 540px) and (max-height: 500px), (max-height: 300px) {
+  .studio:not(:has(.photo-booth)):has(.home-corner.open) .stage,
+  .studio:has(.tool[aria-expanded="true"]):not(:has(.photo-booth, .plan-board:is(.adding, :focus-within)))
+    :is(.stage, .home-button, .note:not(.choices)) {
+    visibility: hidden;
+  }
+
+  .studio:has(.popover, .surface-panel) :is(.stage, .home-button, .note:not(.choices)) {
+    visibility: hidden;
+  }
+
+  .studio:has(.home-corner.open, .tool[aria-expanded="true"], .popover, .surface-panel) {
+    .compass {
+      display: none;
+    }
+
+    .room-labels {
+      opacity: 0;
+    }
+  }
+
+  .studio :is(.popover, .surface-panel, .notice) {
+    visibility: visible;
+  }
+
+  .popover {
+    max-height: calc(100cqh - 16px);
+    overflow-y: auto;
+  }
+
+  .stage .surface-panel {
+    inset: 0;
+    z-index: 19;
+    width: 100%;
+    max-height: none;
+    padding-bottom: 56px;
+    overflow-y: auto;
+    border-radius: 0;
+    background: var(--sheet);
+    box-shadow: none;
+    scroll-padding-bottom: 56px;
+    animation: none;
+  }
+
+  .surface-list {
+    flex: none;
+    overflow: visible;
+  }
+
+  .studio:has(.surface-panel) .dock-area {
+    padding-bottom: 4px;
+  }
+
+  .studio:has(.surface-panel) .dock {
+    position: absolute;
+  }
+
+  .stage .paint-in-hand {
+    bottom: calc(var(--over-dock) - 14px);
+  }
+
+  .stage .paint-in-hand > * {
+    min-height: 30px;
+  }
+
+  .paint-in-hand:not([hidden]) ~ .view-pad {
+    display: none;
+  }
+
+  .studio:has(.paint-in-hand:not([hidden])) .note:not(.choices, .problem) {
+    visibility: hidden;
+  }
+
+  .home-corner.open {
+    inset: 0;
+    width: 100%;
+    overflow-y: auto;
+    background: var(--sheet);
+    pointer-events: auto;
+  }
+
+  .home-corner.open h1 {
+    max-width: calc(100% - 24px);
+    margin: 12px 12px 0;
+  }
+
+  .home-corner.open .home-status {
+    align-self: stretch;
+    max-width: none;
+    margin: 0 12px;
+  }
+
+  .studio .home-corner .dock-panel.home:not([hidden]) {
+    flex: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .dock-panel.home .panel-scroll {
+    overflow: visible;
+  }
+
+  .fable-list li:has(.sure) {
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+  }
+
+  .fable-list li:has(.sure) .open {
+    flex-basis: 100%;
+  }
+
+  .fable-list .sure {
+    padding-left: 8px;
+  }
+
+  .stage .dock-panel:not(.home) {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    padding-right: 52px;
+    border-radius: 0;
+    background: var(--sheet);
+    box-shadow: none;
+    backdrop-filter: none;
+    animation: none;
+  }
+
+  .stage .panel-scroll {
+    height: 100%;
+    max-height: none;
+  }
+
+  .studio:has(.tool[aria-expanded="true"]):not(:has(.plan-board:is(.adding, :focus-within))) {
+    .dock-panel {
+      visibility: visible;
+    }
+
+    .dock {
+      backdrop-filter: none;
+    }
+
+    .tool[aria-expanded="true"] {
+      position: fixed;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      width: 38px;
+      padding: 0;
+      visibility: visible;
+    }
+  }
+
+  .stage .view-pad {
+    --button: 30px;
+    bottom: calc(var(--over-dock) - 14px);
+    grid-template-areas: "closer farther left right up down hide";
+    grid-template-columns: repeat(7, var(--button));
+  }
+
+  .stage .sun-setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dock-panel.add .panel-scroll {
+    display: block;
+    padding-bottom: 10px;
+    overflow-y: auto;
+  }
+
+  .dock-panel.add :is(.simple-pieces, .stores) {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .dock-panel.add :is(.shelf-list, .shelf, .store-filters, .store-results, .store-details) {
+    flex: none;
+    max-height: none;
+    padding-bottom: 0;
+    overflow: visible;
+  }
+
+  .dock-panel.add .shelf-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  .dock-panel.add .shelf-list button {
+    gap: 6px;
+  }
+
+  .stage:has(.plan-board:is(.adding, :focus-within)) > .dock-panel.add {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .studio:has(.dock-panel.add:not([hidden])) .plan-board {
+    inset: 62px 64px var(--over-dock) 12px;
+    visibility: visible;
+  }
+
+  .studio:has(.plan-board.adding),
+  :root:not([data-pointing]) .studio:has(.plan-board:focus-within) {
+    :is(.home-corner, .floor-stack, .in-window, .put-back, .dock) {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .home-corner * {
+      pointer-events: none;
+    }
+
+    .in-window {
+      z-index: 0;
+    }
+
+    .dock {
+      position: absolute;
+    }
+
+    .dock-area {
+      padding-bottom: 4px;
+    }
+
+    .stage .plan-board {
+      z-index: 1;
+      inset: 44px 12px 36px;
+    }
+  }
+
+  .home-corner:not(.open):has(.note) {
+    right: 52px;
+    bottom: calc(var(--over-dock) - 16px);
+    flex-direction: row;
+    gap: 8px;
+    width: auto;
+  }
+
+  .home-corner:not(.open):has(.note) h1 {
+    flex: none;
+  }
+
+  .home-corner:not(.open):has(.note) .home-button {
+    padding: 0 6px;
+  }
+
+  .home-corner:not(.open):has(.note) .home-button :is(span, svg:last-of-type) {
+    display: none;
+  }
+
+  .home-corner:is(.plan, .model, .walk):not(.open):has(.note) .home-status {
+    position: static;
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    max-height: 100%;
+    margin: 0;
+    overflow-y: auto;
+    border-radius: 12px;
+    pointer-events: auto;
+  }
+
+  .home-corner:not(.open) .note {
+    padding: 8px 10px;
+    gap: 4px 8px;
+  }
+
+  .home-corner:not(.open) .note:first-of-type {
+    margin-top: 0;
+  }
+
+  .studio:has(.home-corner:not(.open) .note) {
+    .dock-area {
+      z-index: 26;
+    }
+
+    :is(.compass, .hint) {
+      display: none;
+    }
+
+    :is(.room-here, .in-window) {
+      opacity: 0;
+    }
+
+    .window-button {
+      visibility: hidden;
+    }
+  }
+}

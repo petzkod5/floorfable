@@ -158,6 +158,8 @@
 .switch {
   display: inline-flex;
   flex: none;
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 2px;
   border-radius: 9px;
   background: rgb(0 0 0 / 0.28);

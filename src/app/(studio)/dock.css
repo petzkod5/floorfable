@@ -113,9 +113,21 @@
 }
 
 .tool-tip {
-  bottom: calc(100% + 16px);
+  --above-tool: 16px;
+  bottom: calc(100% + var(--above-tool));
   left: 50%;
+  visibility: hidden;
   translate: -50%;
+  pointer-events: auto;
+  transition:
+    opacity 0.12s,
+    visibility 0.12s;
+}
+
+.tool-tip::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 calc(-1 * var(--above-tool));
 }
 
 .tip kbd {
@@ -127,13 +139,19 @@
   text-align: center;
 }
 
-.tool:is(:hover, :focus-visible):not([aria-expanded="true"]) .tool-tip {
+.tool:is(:hover, :focus-visible):not([aria-expanded="true"], [data-tip-off]) .tool-tip {
   opacity: 1;
+  visibility: visible;
+}
+
+[data-pointing] .studio :focus-visible:not(:hover) > .tip {
+  opacity: 0;
 }
 
 .dock:has(.tool:hover) .tool:not(:hover) .tool-tip,
-[data-pointing] .studio :focus-visible:not(:hover) > .tip {
+[data-pointing] .studio .tool:focus-visible:not(:hover) > .tool-tip {
   opacity: 0;
+  visibility: hidden;
 }
 
 .notice p {
@@ -149,6 +167,7 @@
 
 .dock-area:has(.notice p) .tool .tool-tip {
   opacity: 0;
+  visibility: hidden;
 }
 
 .hint {
@@ -313,6 +332,25 @@
     width: min(44px, calc((100vw - 46px) / var(--second-row)));
     min-width: 0;
   }
+
+  .tool-tip {
+    transition-delay: 0.4s;
+  }
+
+  .dock-group:nth-child(n + 3) .tool-tip {
+    --above-tool: 58px;
+  }
+
+  .dock-group:nth-child(3) .tool:nth-child(-n + 2) .tool-tip {
+    left: 0;
+    translate: none;
+  }
+
+  .dock-group:is(:nth-child(2), :last-child) .tool-tip {
+    right: 0;
+    left: auto;
+    translate: none;
+  }
 }
 
 @media (max-width: 380px) {
@@ -382,6 +420,10 @@
       min-width: 0;
       padding: 0;
     }
+
+    .dock-group:nth-child(n) .tool-tip {
+      --above-tool: 16px;
+    }
   }
 }
 
@@ -390,6 +432,12 @@
   .tool,
   .tip {
     transition: none;
+  }
+
+  .tool-tip {
+    transition:
+      opacity 0s,
+      visibility 0s;
   }
 
   .notice p {
