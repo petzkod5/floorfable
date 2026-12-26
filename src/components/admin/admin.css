@@ -99,6 +99,14 @@
   color: var(--ink);
 }
 
+.desk-try-again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
 .desk-choice {
   display: grid;
   gap: 1px;
@@ -140,6 +148,10 @@
   border: 5px solid var(--accent);
 }
 
+.desk-choice button[data-wanted]::before {
+  border-color: var(--accent);
+}
+
 .desk-choice[aria-busy="true"] button {
   cursor: progress;
 }
@@ -171,6 +183,24 @@
 
 .desk-switch[aria-disabled="true"] {
   cursor: progress;
+}
+
+.desk-closed {
+  display: grid;
+  place-content: center;
+  justify-items: start;
+  gap: 10px;
+  min-height: 100dvh;
+  padding: 24px;
+}
+
+.desk-closed h2:focus {
+  outline: none;
+}
+
+.desk-closed a {
+  color: inherit;
+  text-underline-offset: 3px;
 }
 
 .desk-main {
@@ -216,6 +246,22 @@
 .desk-filters button[aria-pressed="true"] {
   background: var(--fill-strong);
   color: var(--ink);
+}
+
+.desk-done:not(:empty) {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: linear-gradient(var(--fill), var(--fill)), var(--graphite);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.desk-done[data-problem]:not(:empty) {
+  background: linear-gradient(var(--problem), var(--problem)), var(--graphite);
 }
 
 .desk-table {
@@ -269,6 +315,7 @@
 
   .desk-main {
     padding: 18px 16px;
+    overflow: visible;
   }
 }
 

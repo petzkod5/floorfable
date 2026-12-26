@@ -1,19 +1,21 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import type { AccessSettings } from "../../lib/access-rules.ts";
 import { loadInvites } from "./admin-api.ts";
+import { ChangeLine } from "./ChangeLine.tsx";
 import type { InviteEvents } from "./InviteActions.tsx";
 import { InviteForm } from "./InviteForm.tsx";
 import { InviteNotes } from "./InviteNotes.tsx";
 import type { InviteNews } from "./InviteNotes.tsx";
 import { InvitesTable } from "./InvitesTable.tsx";
+import type { PageProps } from "./sections.ts";
+import { TryAgain } from "./TryAgain.tsx";
 import { useLoaded } from "./use-loaded.ts";
 import { whyInvitesFail } from "./words.ts";
 
 import "./invites.css";
 
-export function Invites({ settings }: { settings: AccessSettings }): ReactNode {
+export function Invites({ settings, change }: PageProps): ReactNode {
   const { loaded, loadProblem, reload } = useLoaded(loadInvites);
   const [actionProblem, setActionProblem] = useState<string | null>(null);
   const [news, setNews] = useState<InviteNews | null>(null);
@@ -23,14 +25,14 @@ export function Invites({ settings }: { settings: AccessSettings }): ReactNode {
     setNews(latest);
     setActionProblem(null);
     if (latest) {
-      reload();
+      void reload();
     }
   }
 
   function showProblem(found: string | null): void {
     setActionProblem(found);
     if (found !== null) {
-      reload();
+      void reload();
     }
   }
 
@@ -59,12 +61,17 @@ export function Invites({ settings }: { settings: AccessSettings }): ReactNode {
       <header className="desk-head">
         <h1>Invites</h1>
       </header>
+      <ChangeLine note={change.note} />
       <InviteForm
-        hindrance={whyInvitesFail(settings)}
+        hindrance={settings && whyInvitesFail(settings)}
         onStart={() => showNews(null)}
         onSent={(sent) => showNews({ sent })}
       />
-      <InviteNotes ref={notes} news={news} problem={actionProblem ?? loadProblem} onProblem={showProblem} />
+      <InviteNotes ref={notes} news={news} problem={actionProblem} onProblem={showProblem} />
+      {loadProblem !== null && (
+        <TryAgain problem={`The invites couldn't be loaded. ${loadProblem}`} heir=".desk-invite-notes" onTry={reload} />
+      )}
+      {!loaded && loadProblem === null && <p className="desk-empty">Loading…</p>}
       {loaded && <InvitesTable invites={loaded.data} loadedAt={loaded.loadedAt} events={events} />}
     </main>
   );

@@ -1,5 +1,5 @@
 import { accessSettingsSchema } from "../../lib/access-rules.ts";
-import type { AccessSettings, NewAccounts } from "../../lib/access-rules.ts";
+import type { AccessSettings } from "../../lib/access-rules.ts";
 import { auditPartSchema } from "../../lib/audit.ts";
 import type { AuditEntry, AuditGroup, AuditPart } from "../../lib/audit.ts";
 import { emergencyReplySchema } from "../../lib/emergency.ts";
@@ -11,10 +11,13 @@ import type { ListedPerson } from "../../lib/people.ts";
 import { RefusedError } from "../refused-error.ts";
 import { request } from "../request.ts";
 import { SignedOutError } from "../signed-out-error.ts";
+import { noteAccessLost } from "./access-lost.ts";
+import type { SettingChange } from "./saved-settings.ts";
 
 export type AuditQuestion = { group: AuditGroup | null; before: string | null };
 
 const NOT_FOUND = 404;
+const PATIENCE_MS = 30_000;
 
 export async function loadSettings(): Promise<AccessSettings> {
   return accessSettingsSchema.parse(await ask("/api/admin/settings", {}));
@@ -24,12 +27,8 @@ export async function foreseeEmergency(): Promise<EmergencyReply> {
   return emergencyReplySchema.parse(await ask("/api/admin/sign-in", {}));
 }
 
-export async function saveSignIn(isSignInOn: boolean): Promise<void> {
-  await ask("/api/admin/sign-in", change("PUT", { isSignInOn }));
-}
-
-export async function saveNewAccounts(newAccounts: NewAccounts): Promise<void> {
-  await ask("/api/admin/new-accounts", change("PUT", { newAccounts }));
+export async function saveSetting(wanted: SettingChange): Promise<void> {
+  await ask(`/api/admin/${"newAccounts" in wanted ? "new-accounts" : "sign-in"}`, change("PUT", wanted));
 }
 
 export async function requestAuditPart({ group, before }: AuditQuestion, signal: AbortSignal): Promise<AuditPart> {
@@ -90,11 +89,13 @@ function change(method: "POST" | "PUT", wanted: object): RequestInit {
   return { method, headers: { "content-type": "application/json" }, body: JSON.stringify(wanted) };
 }
 
-async function ask(url: string, init: RequestInit): Promise<unknown> {
+async function ask(url: string, { signal, ...init }: RequestInit): Promise<unknown> {
+  const patience = AbortSignal.timeout(PATIENCE_MS);
   try {
-    return await request(url, init);
+    return await request(url, { ...init, signal: signal ? AbortSignal.any([signal, patience]) : patience });
   } catch (error) {
     if (error instanceof RefusedError && error.status === NOT_FOUND) {
+      noteAccessLost();
       throw new SignedOutError("You can't use Admin any more. You're signed out or no longer an admin.", {
         cause: error,
       });

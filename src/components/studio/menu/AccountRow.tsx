@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { User } from "../../../lib/user.ts";
 import { authClient } from "../../account/auth-client.ts";
+import { announceSignedIn } from "../../account/signed-in-user.ts";
 import { useAuthAttempt } from "../../account/use-auth-attempt.ts";
 import type { Saving } from "../saving/use-saving.ts";
 
@@ -21,6 +22,7 @@ export function AccountRow({ user, saving, onSignOut }: AccountRowProps): ReactN
       if (leaving === "left" || saving.autosave.isSettled) {
         saving.autosave.letGo();
       }
+      announceSignedIn(null);
       globalThis.location.replace("/login");
     }
   }

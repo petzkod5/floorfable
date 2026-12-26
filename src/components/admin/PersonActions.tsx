@@ -4,31 +4,26 @@ import type { ReactNode } from "react";
 import type { ListedPerson } from "../../lib/people.ts";
 import type { User } from "../../lib/user.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
-import { explainProblem } from "./explain-problem.ts";
 import { actionsFor, whyNoActions } from "./person-actions.ts";
 import type { PersonAction } from "./person-actions.ts";
+import type { PersonChange } from "./use-person-change.ts";
 
-type PersonActionsProps = { me: User; person: ListedPerson; onChanged: (done: string) => void };
+type PersonActionsProps = { me: User; person: ListedPerson; isOutdated: boolean; change: PersonChange };
 
-export function PersonActions({ me, person, onChanged }: PersonActionsProps): ReactNode {
+export function PersonActions({ me, person, isOutdated, change }: PersonActionsProps): ReactNode {
   const [asked, setAsked] = useState<PersonAction | null>(null);
-  const [isWorking, setIsWorking] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const actions = actionsFor(me, person);
+  const isBusy = change.isWorking || isOutdated;
 
-  async function run(action: PersonAction): Promise<void> {
-    if (isWorking) {
+  function start(action: PersonAction): void {
+    if (isBusy) {
       return;
     }
-    setIsWorking(true);
-    setProblem(null);
-    try {
-      await action.run("");
-      onChanged(action.done);
-    } catch (error) {
-      setProblem(explainProblem(error));
+    if (action.question) {
+      setAsked(action);
+    } else {
+      void change.run(action, "");
     }
-    setIsWorking(false);
   }
 
   return (
@@ -38,30 +33,18 @@ export function PersonActions({ me, person, onChanged }: PersonActionsProps): Re
           key={action.key}
           type="button"
           data-dangerous={action.isDangerous || undefined}
-          aria-disabled={isWorking}
-          onClick={() => {
-            if (action.question) {
-              setAsked(action);
-            } else {
-              void run(action);
-            }
-          }}
+          aria-disabled={isBusy}
+          onClick={() => start(action)}
         >
           {action.label}
         </button>
       ))}
       {actions.length === 0 && <p>{whyNoActions(me, person)}</p>}
-      {problem !== null && (
-        <p className="desk-problem" role="alert">
-          {problem}
-        </p>
-      )}
       {asked?.question && (
         <ConfirmDialog
           question={asked.question}
-          action={asked}
+          action={{ label: asked.label, run: async (typed) => change.run(asked, typed) }}
           onClose={() => setAsked(null)}
-          onDone={() => onChanged(asked.done)}
         />
       )}
     </div>

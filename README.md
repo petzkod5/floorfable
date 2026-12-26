@@ -287,7 +287,7 @@ You can also offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org).
 - If one service's keys are wrong, only its button stops working.
 - There's no account deletion yet.
 
-Signing out goes back to the sign-in page. If your session ends while you work, the home stays on screen with a note. Its link opens the sign-in page in a new tab, so nothing is lost.
+Signing out goes back to the sign-in page and empties any open Admin tab. If your session ends while you work, the home stays on screen with a note. Its link opens the sign-in page in a new tab, so nothing is lost.
 
 | Sign in | Create an account | On a phone |
 | --- | --- | --- |
@@ -365,6 +365,7 @@ Under **Admin**, **People** lists everyone with a confirmed account: their addre
 - **Block** signs someone out everywhere at once. They can't sign in until you choose **Unblock**, and a new password doesn't change that. Their Fables are kept. They read that the account is blocked only after the right password, or after signing in with another service, so strangers can't find out.
 - **Delete account** asks you to type the address. The account, its sessions, its ways to sign in and its Fables are removed at once, and this can't be undone. The invite they used and the audit log keep the address. They can join again if new accounts allow it, with a fresh account.
 - **`ADMIN_EMAILS` wins over a block.** If you add a blocked person's address to `ADMIN_EMAILS`, they can sign in again.
+- **One change at a time.** The panel names the person a change is about until it's done, and says if it isn't certain that it worked.
 - **Last seen** is saved at most once an hour, when the studio or the panel asks the app for something.
 
 `letIn` in `src/server/people.ts` is the one place that decides whether someone may be signed in. It's asked when a session starts and on every request. `changePerson` in `src/server/managed-people.ts` applies the rules for who may act on whom. To add an action to the panel, add it to `src/components/admin/person-actions.ts`.

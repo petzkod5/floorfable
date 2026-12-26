@@ -1,19 +1,17 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import { explainProblem } from "./explain-problem.ts";
 import type { Question } from "./person-actions.ts";
 
 import "./confirm-dialog.css";
 
 type ConfirmDialogProps = {
   question: Question;
-  action: { label: string; run: (typed: string) => Promise<void> };
+  action: { label: string; run: (typed: string) => Promise<string | null> };
   onClose: () => void;
-  onDone: () => void;
 };
 
-export function ConfirmDialog({ question, action, onClose, onDone }: ConfirmDialogProps): ReactNode {
+export function ConfirmDialog({ question, action, onClose }: ConfirmDialogProps): ReactNode {
   const { title, text, toType } = question;
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -30,13 +28,11 @@ export function ConfirmDialog({ question, action, onClose, onDone }: ConfirmDial
     }
     setIsWorking(true);
     setProblem(null);
-    try {
-      await action.run(typed);
+    const found = await action.run(typed);
+    if (found === null) {
       dialog.current?.close();
-      onDone();
-    } catch (error) {
-      setProblem(explainProblem(error));
     }
+    setProblem(found);
     setIsWorking(false);
   }
 

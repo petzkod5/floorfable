@@ -7,6 +7,7 @@ import { count } from "./describe-invite.ts";
 export type Question = { title: string; text: string; toType: string | null };
 export type PersonAction = {
   key: "role" | "exception" | "access" | "account";
+  about: string;
   label: string;
   isDangerous: boolean;
   question: Question | null;
@@ -36,6 +37,7 @@ function changeRole({ id, email, role }: ListedPerson): PersonAction {
   const isAdmin = role === "admin";
   return {
     key: "role",
+    about: email,
     label: isAdmin ? "Remove as admin" : "Make admin",
     isDangerous: false,
     question: null,
@@ -47,6 +49,7 @@ function changeRole({ id, email, role }: ListedPerson): PersonAction {
 function changeException({ id, email, isException }: ListedPerson): PersonAction {
   return {
     key: "exception",
+    about: email,
     label: isException ? "Sign out in an emergency" : "Keep signed in during an emergency",
     isDangerous: false,
     question: null,
@@ -59,6 +62,7 @@ function block({ id, email, role }: ListedPerson): PersonAction {
   const kept = role === "admin" ? "Fables and their role" : "Fables";
   return {
     key: "access",
+    about: email,
     label: "Block",
     isDangerous: true,
     question: {
@@ -74,6 +78,7 @@ function block({ id, email, role }: ListedPerson): PersonAction {
 function unblock({ id, email }: ListedPerson): PersonAction {
   return {
     key: "access",
+    about: email,
     label: "Unblock",
     isDangerous: false,
     question: null,
@@ -86,6 +91,7 @@ function remove({ id, email, fables }: ListedPerson): PersonAction {
   const lost = fables === 0 ? "Their account is" : `Their account and ${count(fables, "Fable")} are`;
   return {
     key: "account",
+    about: email,
     label: "Delete account",
     isDangerous: true,
     question: { title: `Delete ${email}?`, text: `${lost} deleted right away. This can't be undone.`, toType: email },

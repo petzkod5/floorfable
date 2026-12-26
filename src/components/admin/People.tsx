@@ -1,31 +1,32 @@
 import { useCallback, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import type { ListedPerson } from "../../lib/people.ts";
 import { loadPeople } from "./admin-api.ts";
+import { ChangeLine } from "./ChangeLine.tsx";
 import { count } from "./describe-invite.ts";
 import { findPeople, PEOPLE_FILTERS } from "./people-filters.ts";
 import { PeopleFinder } from "./PeopleFinder.tsx";
 import { PeopleTable } from "./PeopleTable.tsx";
 import { PersonDetails } from "./PersonDetails.tsx";
 import type { PageProps } from "./sections.ts";
+import { TryAgain } from "./TryAgain.tsx";
 import { useLoaded } from "./use-loaded.ts";
 
 import "./people.css";
 
-export function People({ me, settings }: PageProps): ReactNode {
-  const { loaded, loadProblem, reload } = useLoaded(loadPeople);
+export function People({ me, settings, change }: PageProps): ReactNode {
+  const { loaded, loadProblem, isOutdated, reload } = useLoaded(loadPeople, change.finished);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState(PEOPLE_FILTERS[0]);
   const [chosenId, setChosenId] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
   const outcome = useRef<HTMLParagraphElement>(null);
   const shown = findPeople(loaded?.data ?? [], filter, search);
-  const chosen = loaded?.data.find(({ id }) => id === chosenId);
+  const chosen = shown.find(({ id }) => id === chosenId);
   const close = useCallback(() => setChosenId(null), []);
 
-  function choose(id: string): void {
-    setChosenId(id);
-    setDone(null);
+  if (chosenId !== null && !chosen) {
+    setChosenId(null);
   }
 
   return (
@@ -34,19 +35,15 @@ export function People({ me, settings }: PageProps): ReactNode {
         <PeopleFinder
           search={search}
           filter={filter}
-          found={loaded ? count(shown.length, "account") : "Loading…"}
+          found={describeFound(loaded && shown, loadProblem !== null)}
           onSearch={setSearch}
           onFilter={setFilter}
         />
+        <ChangeLine ref={outcome} note={change.note} />
         {loadProblem !== null && (
-          <p className="desk-problem" role="alert">
-            {loadProblem}
-          </p>
+          <TryAgain problem={`The list couldn't be loaded. ${loadProblem}`} heir=".desk-done" onTry={reload} />
         )}
-        <p ref={outcome} className="desk-done" role="status" tabIndex={-1}>
-          {done}
-        </p>
-        {loaded && <PeopleTable people={shown} loadedAt={loaded.loadedAt} chosenId={chosenId} onChoose={choose} />}
+        {loaded && <PeopleTable people={shown} loadedAt={loaded.loadedAt} chosenId={chosenId} onChoose={setChosenId} />}
       </main>
       {loaded && chosen && (
         <PersonDetails
@@ -55,14 +52,19 @@ export function People({ me, settings }: PageProps): ReactNode {
           person={chosen}
           settings={settings}
           loadedAt={loaded.loadedAt}
+          isOutdated={isOutdated}
+          change={change}
           whenGone={outcome}
           onClose={close}
-          onChanged={(change) => {
-            setDone(change);
-            reload();
-          }}
         />
       )}
     </>
   );
+}
+
+function describeFound(shown: ListedPerson[] | null, hasFailed: boolean): string {
+  if (hasFailed) {
+    return "";
+  }
+  return shown ? count(shown.length, "account") : "Loading…";
 }

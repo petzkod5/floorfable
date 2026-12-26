@@ -8,7 +8,7 @@ import { Studio } from "./Studio.tsx";
 
 export function StudioFrame({ user }: { user: User }): ReactElement {
   return (
-    <SessionProvider key={user.id}>
+    <SessionProvider key={user.id} userId={user.id}>
       <Studio user={user} />
     </SessionProvider>
   );

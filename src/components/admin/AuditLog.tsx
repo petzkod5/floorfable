@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { AccessSettings } from "../../lib/access-rules.ts";
 import type { AuditGroup } from "../../lib/audit.ts";
 import { AuditEntries } from "./AuditEntries.tsx";
+import { ChangeLine } from "./ChangeLine.tsx";
+import type { PageProps } from "./sections.ts";
 
 import "./audit-log.css";
 
@@ -14,7 +15,7 @@ const FILTERS: [AuditGroup | null, string][] = [
   ["people", "People"],
 ];
 
-export function AuditLog({ settings }: { settings: AccessSettings }): ReactNode {
+export function AuditLog({ settings, change }: PageProps): ReactNode {
   const [group, setGroup] = useState<AuditGroup | null>(null);
   return (
     <main className="desk-main">
@@ -28,7 +29,8 @@ export function AuditLog({ settings }: { settings: AccessSettings }): ReactNode 
           </button>
         ))}
       </div>
-      <AuditEntries key={[group, ...Object.values(settings)].join(" ")} group={group} />
+      <ChangeLine note={change.note} />
+      <AuditEntries key={[group, ...Object.values(settings ?? {})].join(" ")} group={group} />
     </main>
   );
 }

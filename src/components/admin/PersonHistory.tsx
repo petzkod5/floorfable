@@ -3,21 +3,18 @@ import type { ReactNode } from "react";
 
 import { describeEntry } from "../../lib/audit.ts";
 import { loadHistory } from "./admin-api.ts";
+import { TryAgain } from "./TryAgain.tsx";
 import { useLoaded } from "./use-loaded.ts";
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 export function PersonHistory({ id }: { id: string }): ReactNode {
   const load = useCallback(async () => loadHistory(id), [id]);
-  const { loaded, loadProblem } = useLoaded(load);
+  const { loaded, loadProblem, reload } = useLoaded(load);
   return (
     <section className="person-history">
       <h3>What admins did</h3>
-      {loadProblem !== null && (
-        <p className="desk-problem" role="alert">
-          {loadProblem}
-        </p>
-      )}
+      {loadProblem !== null && <TryAgain problem={loadProblem} heir=".desk-details" onTry={reload} />}
       {loaded?.data.length === 0 && <p>Nothing yet.</p>}
       <ul>
         {loaded?.data.map((entry) => (
