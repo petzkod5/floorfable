@@ -41,7 +41,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 ## Reading requests
 
-- **A body is counted while it arrives** (`src/server/capped-body.ts`), because `content-length` may be missing. That header is only believed when it already says too much. Next.js hands a route its body unread and sets no limit. Its own limits are for Server Actions and Proxy, which this app doesn't use. With a Proxy, it would keep up to 10 MB of every body in memory and cut off the rest without an error.
+- **A body is counted while it arrives** (`src/server/capped-body.ts`), because `content-length` may be missing. That header is only believed when it already says too much. Next.js hands a route its body unread and sets no limit. Its own limits are for Server Actions, which this app doesn't use, and for requests that go through the Proxy. Of those it would keep up to 10 MB in memory and cut off the rest without an error, so `src/proxy.ts` never sees `/api` or a large body.
 - **A refusal is sent at once, and part of the rest is then thrown away before the connection closes.** Someone who is still sending may otherwise lose the answer: closing at once cost a client written in Go, as `cloudflared` is, 4 to 9 answers in 100. Browsers often read the answer only after they have sent everything. Only stopping to read would leave the connection hanging for five minutes. It ends after 100 MB, which is also the most that Cloudflare's smaller plans let through, or after 30 seconds.
 - **Signing in gets 8 KB.** The most that the lengths in `src/server/auth-bodies.ts` allow is about 6 KB, in an alphabet that takes three bytes a letter. Apple's way back, with a token and a name, is about 1.6 KB, or 4.3 KB for a very long name in such an alphabet. Raise this limit with those lengths.
 
@@ -128,7 +128,6 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Requests for Fables say who they're for** (`OWNER_HEADER`). Someone else may have signed in from another tab, and the browser would send their session with a request from this one.
 - **The studio starts afresh for each person** (`src/components/studio/StudioFrame.tsx`). Following a link to the same page brings the new person's details to the plan the last one had open. It sits in the page, not the layout, because Next.js keeps a layout as it was.
 - **Signing out loads the sign-in page afresh,** so nothing of the last person is left in the browser's memory for the Back button to show.
-- **The page policy in `next.config.ts` leaves out `/api`,** because headers set there replace a route's own, and saved pictures have a stricter one.
 - **The room behind the account pages is in their shared layout** (`src/components/account/AccountFrame.tsx`). Next.js keeps it while the page inside changes, so the film plays on and isn't loaded again.
 - **Narrow windows always get the tall film,** whatever their height. On some phones the keyboard makes the window shorter, and the film would otherwise change while someone types.
 - **The films are kept by browsers for a week** (`next.config.ts`). Files in `public/` are otherwise asked for again on every visit. A new film needs a new file name, or some people see the old one for a week.
@@ -139,6 +138,23 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Previews are made for each request, not while building,** because the published image doesn't know `BETTER_AUTH_URL` yet. That's what `connection()` is for.
 - **The icons for home screens have no round corners** (`scripts/shared-link/home-screen-icon.svg`). Phones cut their own shape, and Android may take away everything outside a circle of 80%.
 - **Added to a home screen, Floorfable opens as a page in the browser** (`display` in `src/app/manifest.json`), so there's still a Back button and signing in with another service works as usual.
+
+## What a page may load
+
+Every page comes with a list of what it may load and run (`src/server/content-policy.ts`). Everything else is off, so a script that someone manages to smuggle into a page doesn't run. This is a second lock: no way to smuggle one in is known.
+
+- **A script has to be one of our files, or carry the nonce of its page.** That's a random value, new for every answer. Next.js writes small scripts into each page with what the page was made from. They're different for each request, so they can't be listed by their hash, and its subresource integrity only covers files. Its `externalBrowserRuntime` would do without them, but it needs React's experimental version.
+- **`src/proxy.ts` is only there for the nonce,** because Next.js takes it from the request. It leaves out `/api`, and any request with a body of 10 KB or more, or of unknown size: Next.js reads a whole body before it answers, so strangers could keep requests open and memory in use. A smaller body has to go through, because a sign-in form that is sent before the page is ready arrives that way, and the page that comes back has to work.
+- **Requests marked as loading ahead get a nonce too.** The guide of Next.js leaves them out. But a browser that loads a whole page ahead shows that same page later, and without a nonce it would stay dead.
+- **No page is made while building** (`connection()` in `RootLayout`), because it would have no nonce and none of its scripts would run. Development makes every page afresh anyway, so nobody would notice there.
+- **`next.config.ts` sends the same list without a nonce for everything outside `/api`.** Workers need it: they follow the list that came with their own file, not the one of the page. It's also the safety net, because a page that the Proxy misses then runs no inline scripts instead of all of them. `/api` is left out because headers set there replace a route's own, and saved pictures have a stricter one.
+- **Only the PDF reader may use WebAssembly** (`'wasm-unsafe-eval'` for `/pdfjs`). Its worker unpacks some pictures and converts colors with it. Without it, a page could come out in slightly different colors, and Claude would be asked and paid again. This doesn't allow turning text into JavaScript.
+- **Browsers get zod without its test for `eval`** (`src/components/zod-without-eval.ts`, put in place by `next.config.ts`). zod tries it once and carries on when it's refused, but the browser reports the try as a break-in.
+- **Requests may go to `data:` addresses,** because the furniture models hold their shapes in them and three.js asks for those like for files. Nothing leaves the browser that way.
+- **Pictures may come from `blob:` and `data:` addresses:** photos, floor plans and the paint roller at the pointer. Pictures of store products come from the address in `CATALOG_PICTURES_URL`, and from no other site.
+- **Style attributes are allowed, style elements aren't.** The server sends two attributes, with the number of tools in the dock and of floors in the stack. Everything else is set by scripts, which is always allowed. To do without `'unsafe-inline'`, those two would have to become class names. An attribute can't pick out what someone types and send it away, as a style element could.
+- **The error page of Next.js loses the colors of its buttons,** because it brings a style element. It can still be read and used.
+- **Development allows `eval` and style elements,** which React and the error overlay of Next.js need. The choice is made while building, so a production build doesn't even contain it.
 
 ## Building the model
 
