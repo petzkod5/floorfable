@@ -10,5 +10,9 @@ export function piecesInHome(plan: Plan, arrangement: Arrangement | null): Shown
 
 export function toShownPiece(piece: ArrangedPiece): ShownPiece {
   const { at, angle } = piece;
-  return piece.kind === "simple" ? pose(piece.type, at, angle) : { type: "product", at, angle, ...piece.size };
+  if (piece.kind === "simple") {
+    return pose(piece.type, at, angle);
+  }
+  const { productId, title } = piece;
+  return { type: "product", productId, title, at, angle, ...piece.size, ...(piece.look && { look: piece.look }) };
 }
