@@ -1,9 +1,9 @@
 import type { Expression, ExpressionBuilder, Selectable, SqlBool } from "kysely";
-import { z } from "zod";
 
 import type { BUSY } from "../lib/auth-messages.ts";
 import { fableSchema, MAX_FABLES } from "../lib/fable.ts";
 import type { Fable, FableSummary } from "../lib/fable.ts";
+import { idSchema } from "../lib/id.ts";
 import { currentDatabase } from "./current-database.ts";
 import type { Tables } from "./tables.ts";
 import { takeTurn } from "./turns.ts";
@@ -21,7 +21,6 @@ const FLOOR_COLUMNS = [
   "picture_id",
   "built_in_picture",
 ] as const;
-const idSchema = z.uuid();
 
 export function isAt({ userId, id }: Address) {
   const { data: known = null } = idSchema.safeParse(id);

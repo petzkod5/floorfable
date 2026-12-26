@@ -15,6 +15,7 @@ export async function waitForTurn<Result>(
   { line: name, places = 1, signal, endsLine }: Turn,
   work: () => Promise<Result>,
 ): Promise<Result> {
+  signal?.throwIfAborted();
   const lines = sharedLines();
   const line = lines.get(name) ?? { free: places, waiting: new Set() };
   lines.set(name, line);
@@ -41,7 +42,6 @@ function sharedLines(): Map<string, Line> {
 }
 
 async function enter(line: Line, signal: AbortSignal | undefined): Promise<void> {
-  signal?.throwIfAborted();
   if (line.free > 0) {
     line.free -= 1;
     return;

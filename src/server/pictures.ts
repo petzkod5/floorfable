@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import type { Insertable, NotNull, Selectable } from "kysely";
-import { z } from "zod";
 
 import type { BUSY } from "../lib/auth-messages.ts";
+import { idSchema } from "../lib/id.ts";
 import { currentDatabase, transact } from "./current-database.ts";
 import { writeWhileSignedIn } from "./people.ts";
 import type { SignedInUser } from "./people.ts";
@@ -16,8 +16,6 @@ export type PreparedPicture = FileRow & Look;
 type Look = { type: "image/png" | "image/jpeg"; width: number; height: number };
 type Unwritten = "signed-out" | typeof BUSY;
 type NewPicture = Omit<Insertable<PicturesTable>, "id" | "key" | "user_id" | "is_stored">;
-
-const idSchema = z.uuid();
 
 export class PictureGoneError extends Error {
   override name = "PictureGoneError";

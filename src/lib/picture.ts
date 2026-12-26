@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-const keptPictureSchema = z.object({ id: z.uuid() });
+import { idSchema } from "./id.ts";
+
+const keptPictureSchema = z.object({ id: idSchema });
 const builtInPictureSchema = z.object({ builtIn: z.enum(["sample-basement", "sample-main-floor", "sample-upstairs"]) });
 
 export const pictureSchema = z.union([keptPictureSchema, builtInPictureSchema]);

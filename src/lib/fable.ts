@@ -55,7 +55,7 @@ export const fableTitleSchema = z
   .max(MAX_TITLE, `Use a name of ${MAX_TITLE} characters or fewer.`)
   .refine((title) => !hasNull(title), UNREADABLE_NAME);
 
-const saveIdSchema = z.uuid({ error: OLD_PAGE });
+const pickedIdSchema = z.uuid({ error: OLD_PAGE }).toLowerCase();
 const revisionSchema = z.int({ error: OLD_PAGE }).min(1);
 
 const floorChangesSchema = z.object({
@@ -76,7 +76,7 @@ const fableChangesSchema = z
 
 export const changedFableSchema = z.object({
   revision: revisionSchema,
-  saveId: saveIdSchema,
+  saveId: pickedIdSchema,
   changes: fableChangesSchema,
 });
 
@@ -108,11 +108,11 @@ const wholeFableSchema = z.object(
     ...drawnFloorSchema.shape,
     house: fableHouseSchema.nullable(),
     settings: fableSettingsSchema,
-    saveId: saveIdSchema,
+    saveId: pickedIdSchema,
   },
   { error: OLD_PAGE },
 );
-export const newFableSchema = wholeFableSchema.extend({ id: z.uuid({ error: OLD_PAGE }) });
+export const newFableSchema = wholeFableSchema.extend({ id: pickedIdSchema });
 export const replacedFableSchema = wholeFableSchema.extend({ revision: revisionSchema });
 
 const fableSummarySchema = z.object({ id: z.string(), title: z.string(), updatedAt: z.number() });

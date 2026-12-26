@@ -1,6 +1,5 @@
-import { z } from "zod";
-
 import type { ReadPlanReply } from "../../../lib/api-replies.ts";
+import { readPlanRequestSchema } from "../../../lib/api-requests.ts";
 import { canBeBuilt, looksWrong, pickBetter } from "../../../lib/plan/judge-reading.ts";
 import { rawPlanSchema } from "../../../lib/plan/schema.ts";
 import type { RawPlan } from "../../../lib/plan/schema.ts";
@@ -20,14 +19,13 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 const MOST_BYTES = 10_000;
-const wantedSchema = z.object({ picture: z.uuid(), fable: z.string().nullable(), again: z.boolean() });
 
 export async function POST(request: Request): Promise<Response> {
   const user = await requireUserOnThisSite(request);
   if (user instanceof Response) {
     return user;
   }
-  const wanted = await readJson(request, wantedSchema, MOST_BYTES);
+  const wanted = await readJson(request, readPlanRequestSchema, MOST_BYTES);
   if (wanted instanceof Response) {
     return wanted;
   }

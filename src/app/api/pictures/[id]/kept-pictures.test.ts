@@ -103,7 +103,8 @@ describe("the picture that is kept of a floor", () => {
     const email = "impatient@example.com";
     const person = await newUser(email);
     const uploaded = await upload(person, await photoTakenSideways());
-    const replies = await Promise.all(Array.from({ length: 5 }, async () => readPlanIn(person, uploaded)));
+    const spellings = [uploaded, uploaded.toUpperCase(), uploaded.replace(/[a-f]/u, (letter) => letter.toUpperCase())];
+    const replies = await Promise.all([...spellings, ...spellings].map(async (id) => readPlanIn(person, id)));
 
     expect(new Set(replies.map(({ picture }) => picture.id)).size).toBe(1);
     await expect(picturesOf(email)).resolves.toMatchObject([{ kind: "prepared", is_stored: true }]);

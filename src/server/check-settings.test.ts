@@ -27,7 +27,7 @@ describe("checking the settings before the app starts", () => {
     [{ BETTER_AUTH_SECRET: "" }, "BETTER_AUTH_SECRET"],
     [{ GOOGLE_CLIENT_SECRET: PASTED_SECRET }, "GOOGLE_CLIENT_ID"],
     [{ CATALOG_API_URL: PASTED_SECRET }, "CATALOG_API_URL"],
-    [{ S3_BUCKET: "" }, "S3_BUCKET"],
+    [{ S3_ENDPOINT: "rustfs:9000" }, "S3_ENDPOINT"],
     [
       { APPLE_CLIENT_ID: "app", APPLE_TEAM_ID: "team", APPLE_KEY_ID: "key", APPLE_PRIVATE_KEY: PASTED_SECRET },
       "APPLE_PRIVATE_KEY",

@@ -1,7 +1,6 @@
-import { z } from "zod";
-
 import type { FindFloorsReply } from "../../../lib/api-replies.ts";
-import { foundHomeSchema, hasFloors, MAX_PAGES } from "../../../lib/floors.ts";
+import { findFloorsRequestSchema } from "../../../lib/api-requests.ts";
+import { foundHomeSchema, hasFloors } from "../../../lib/floors.ts";
 import type { FoundHome } from "../../../lib/floors.ts";
 import { runInBackground } from "../../../server/background.ts";
 import { describeCost } from "../../../server/claude-cost.ts";
@@ -20,19 +19,13 @@ export const runtime = "nodejs";
 export const maxDuration = 120;
 
 const MOST_BYTES = 10_000;
-const wantedSchema = z.object({
-  pages: z
-    .array(z.uuid())
-    .min(1, "Choose a floor plan to upload.")
-    .max(MAX_PAGES, `Only ${MAX_PAGES} pages can be searched at a time.`),
-});
 
 export async function POST(request: Request): Promise<Response> {
   const user = await requireUserOnThisSite(request);
   if (user instanceof Response) {
     return user;
   }
-  const wanted = await readJson(request, wantedSchema, MOST_BYTES);
+  const wanted = await readJson(request, findFloorsRequestSchema, MOST_BYTES);
   if (wanted instanceof Response) {
     return wanted;
   }
