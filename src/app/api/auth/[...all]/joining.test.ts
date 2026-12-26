@@ -7,6 +7,7 @@ import { sendEmail } from "../../../../server/email.ts";
 import { inviteLink } from "../../../../server/invite-link.ts";
 import { addInvite } from "../../../../server/invites.ts";
 import {
+  askForPassword,
   callAuth,
   cookieFrom,
   newUser,
@@ -54,10 +55,6 @@ async function differentAnswers(cookie: string) {
     })),
   );
   return [...new Map(answers.map((answer) => [JSON.stringify(answer), answer])).values()];
-}
-
-async function askForPassword(email: string) {
-  return callAuth("/request-password-reset", { email, redirectTo: "/reset-password" });
 }
 
 async function accountsOf(email: string) {

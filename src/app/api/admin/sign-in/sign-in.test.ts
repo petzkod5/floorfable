@@ -116,7 +116,7 @@ describe("turning sign-in off", () => {
     const names = ["exception", "spared", "admin", "user", "blocked"];
     const byPassword = await Promise.all(names.map(async (name) => codeOf(signIn({ email: `${name}@example.com` }))));
     const byService = [await signInWithGitHub("user@example.com"), await signInWithApple("user@example.com")];
-    const tries = database.prepare("SELECT 1 FROM password_tries").all();
+    const tries = database.prepare("SELECT 1 FROM password_tries WHERE person NOT LIKE 'emails%'").all();
     await turnSignIn("on");
     const revived = await isSignedIn(visitors.user);
     const again = cookieFrom(await signIn({ email: "user@example.com" }));

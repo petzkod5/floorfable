@@ -27,7 +27,9 @@ export function CheckEmail({ children, onResend, onBack }: CheckEmailProps): Rea
       <FocusedHeading>Check your email</FocusedHeading>
       <p>{children}</p>
       <AuthProblem problem={problem} />
-      {wasResent && <p>Sent again.</p>}
+      {wasResent && (
+        <p>Sent again. We only send a few emails an hour, so if no new one comes, use the last one you got.</p>
+      )}
       <p className="account-links">
         <button
           type="button"

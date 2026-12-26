@@ -2,9 +2,11 @@ import type { BetterAuthOptions } from "better-auth";
 
 import { MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
 import { runInBackground } from "./background.ts";
+import { db } from "./db.ts";
 import { sendEmail } from "./email.ts";
 import { admitNewUser } from "./join-guards.ts";
-import { forgetPasswordTries } from "./lockout.ts";
+import { sendLimited } from "./limited-email.ts";
+import { forgetCounts, PASSWORD_LINK_SECONDS } from "./lockout.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
 import { dropResetLinks } from "./replaced-passwords.ts";
 import { admitToSignIn } from "./sign-in-guard.ts";
@@ -31,16 +33,17 @@ export const emailAndPassword = {
   minPasswordLength: MIN_PASSWORD,
   maxPasswordLength: MAX_PASSWORD,
   revokeSessionsOnPasswordReset: true,
+  resetPasswordTokenExpiresIn: PASSWORD_LINK_SECONDS,
   password: { hash: hashPassword, verify: async ({ password, hash }) => checkPassword(password, hash) },
   sendResetPassword: async ({ user, url }) =>
-    sendEmail({
+    sendLimited("password link", {
       to: user.email,
       subject: user.emailVerified ? "Reset your password" : "Choose a password to finish creating your account",
       text: `Choose a new password: ${url}\nIf you didn't ask for this, ignore it.`,
     }),
   onPasswordReset: async ({ user }) => {
     await dropResetLinks(user.id);
-    await forgetPasswordTries(user.email);
+    forgetCounts(await db(), user.email);
     runInBackground(
       sendEmail({
         to: user.email,

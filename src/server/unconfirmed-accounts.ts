@@ -6,11 +6,11 @@ import { hasText } from "../lib/has-text.ts";
 import { authRefusal, backToSignIn } from "./auth-refusal.ts";
 import { runInBackground } from "./background.ts";
 import { db } from "./db.ts";
-import { sendEmail } from "./email.ts";
 import { findOpenedInvite } from "./invite-link.ts";
 import { answerNewcomer, answerUnconfirmed, confirmAccount, startAgain } from "./joining.ts";
 import type { Confirmation } from "./joining.ts";
 import { isKnownBrowser } from "./known-browser.ts";
+import { sendLimited } from "./limited-email.ts";
 import { findPerson } from "./people.ts";
 import { findCredential } from "./replaced-passwords.ts";
 
@@ -44,7 +44,7 @@ export async function answerSignUpAgain({ api, user, headers }: Recipient): Prom
     await sendPasswordLink({ api, user, headers });
     return;
   }
-  await sendEmail({
+  await sendLimited("anything else", {
     to: user.email,
     subject: "You already have an account",
     text: "Someone tried to create an account with this email. If it was you, sign in instead, or choose Forgot password.",
@@ -58,7 +58,7 @@ export async function sendConfirmation(recipient: Recipient, url: string): Promi
     return;
   }
   runInBackground(
-    sendEmail({
+    sendLimited("anything else", {
       to: user.email,
       subject: "Verify your email",
       text: `Finish creating your account: ${url}\nIf you didn't ask for this, don't open the link.`,

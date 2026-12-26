@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { closeDatabases } from "../../../../server/db.ts";
-import { startPasswordTry } from "../../../../server/lockout.ts";
+import { startEmail, startPasswordTry } from "../../../../server/lockout.ts";
 import { tempAccounts, tryPasswords } from "../../../../test/accounts.ts";
 
 const START = 1_000_000;
@@ -29,5 +29,16 @@ describe("password tries", () => {
     await closeDatabases();
 
     await expect(startPasswordTry("restart@example.com", START)).resolves.toBe(false);
+  });
+});
+
+describe("emails to one address", () => {
+  it("count for an hour, even if passwords are tried meanwhile", async () => {
+    const email = "mailbox@example.com";
+    await startEmail(email, 1, START);
+    await startPasswordTry("someone@example.com", START + 59 * MINUTE);
+
+    await expect(startEmail(email, 1, START + 59 * MINUTE)).resolves.toBe(false);
+    await expect(startEmail(email, 1, START + 60 * MINUTE)).resolves.toBe(true);
   });
 });

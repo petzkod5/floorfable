@@ -5,6 +5,7 @@ import { auth, currentUser } from "../../../../server/auth.ts";
 import { db } from "../../../../server/db.ts";
 import { canSendEmail, sendEmail } from "../../../../server/email.ts";
 import {
+  askForPassword,
   callAuth,
   cookieFrom,
   newUser,
@@ -202,7 +203,7 @@ describe("a forgotten password", () => {
     const email = "forgot@example.com";
     const { cookie } = await newUser(email);
     await tryPasswords(email, 10);
-    await callAuth("/request-password-reset", { email, redirectTo: "/reset-password" });
+    await askForPassword(email);
     const token = await resetToken();
     const newPassword = "a brand new one";
     const changed = await callAuth("/reset-password", { token, newPassword });
@@ -215,9 +216,12 @@ describe("a forgotten password", () => {
 
   it("doesn't reveal who has an account", async () => {
     await newUser("known@example.com");
-    const known = await codeOf(await callAuth("/request-password-reset", { email: "known@example.com" }));
-    const unknown = await codeOf(await callAuth("/request-password-reset", { email: "unknown@example.com" }));
+    const [known, unknown] = [
+      await askForPassword("known@example.com").then(codeOf),
+      await askForPassword("unknown@example.com").then(codeOf),
+    ];
 
+    expect(known.status).toBe(200);
     expect(unknown).toStrictEqual(known);
   });
 });

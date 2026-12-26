@@ -17,6 +17,7 @@ const password = z.string("INVALID_PASSWORD").max(MAX_PASSWORD, "PASSWORD_TOO_LO
 const newPassword = password.min(MIN_PASSWORD, "PASSWORD_TOO_SHORT");
 const provider = z.enum(SIGN_IN_SERVICES, UNEXPECTED);
 const returnAddress = z.string(UNEXPECTED).max(MAX_RETURN_ADDRESS, UNEXPECTED).optional();
+const resetPage = z.literal("/reset-password", UNEXPECTED);
 const token = z.string("INVALID_TOKEN").min(1, "INVALID_TOKEN").max(MAX_TOKEN, "INVALID_TOKEN");
 
 const BODIES = new Map<string, z.ZodType>([
@@ -24,7 +25,7 @@ const BODIES = new Map<string, z.ZodType>([
   ["/sign-in/social", onlyThese({ provider, callbackURL: returnAddress, errorCallbackURL: returnAddress })],
   ["/sign-up/email", onlyThese({ email, password: newPassword, name, callbackURL: returnAddress })],
   ["/send-verification-email", onlyThese({ email, callbackURL: returnAddress })],
-  ["/request-password-reset", onlyThese({ email, redirectTo: returnAddress })],
+  ["/request-password-reset", onlyThese({ email, redirectTo: resetPage })],
   ["/reset-password", onlyThese({ newPassword, token })],
   ["/sign-out", onlyThese({}).optional()],
 ]);

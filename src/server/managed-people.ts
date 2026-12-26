@@ -15,7 +15,7 @@ import type { AuditAction } from "../lib/audit.ts";
 import type { ListedPerson } from "../lib/people.ts";
 import { changeAsAdmin } from "./admin-change.ts";
 import type { Admin } from "./admin-change.ts";
-import { fingerprint } from "./fingerprint.ts";
+import { forgetCounts } from "./lockout.ts";
 import { findConfirmedAccount } from "./people.ts";
 import { fail } from "./requests.ts";
 import { readSettings } from "./settings.ts";
@@ -139,7 +139,7 @@ export function deleteAccount(typedEmail: string): PersonChange {
         return { result: "wrong-address", action: null };
       }
       database.prepare("DELETE FROM verifications WHERE value = ?").run(id);
-      database.prepare("DELETE FROM password_tries WHERE person = ?").run(fingerprint(email));
+      forgetCounts(database, email);
       database.prepare("DELETE FROM users WHERE id = ?").run(id);
       return { result: "changed", action: "deleted" };
     },

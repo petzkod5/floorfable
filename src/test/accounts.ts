@@ -59,6 +59,10 @@ export async function signIn({ email, password = PASSWORD }: Person): Promise<Re
   return callAuth("/sign-in/email", { email, password });
 }
 
+export async function askForPassword(email: string): Promise<Response> {
+  return callAuth("/request-password-reset", { email, redirectTo: "/reset-password" });
+}
+
 export async function newUser(email: string): Promise<{ cookie: string }> {
   await signUp({ email });
   const database = await db();

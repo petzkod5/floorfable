@@ -7,7 +7,7 @@ import { fail } from "../../../../server/requests.ts";
 
 export const runtime = "nodejs";
 
-const FORGOT_PASSWORD = "/api/auth/request-password-reset";
+const TELLS_NOTHING = new Set(["/api/auth/request-password-reset", "/api/auth/sign-up/email"]);
 const SAME_FOR_EVERYONE_MS = 500;
 const MAX_PATH = 100;
 const MAX_BYTES = 8 * 1024;
@@ -24,7 +24,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const arrived = new Request(request.url, { method: "POST", headers: request.headers, body });
   const { pathname } = new URL(request.url);
-  const [response] = await Promise.all([answer(arrived), pathname === FORGOT_PASSWORD && pause(SAME_FOR_EVERYONE_MS)]);
+  const [response] = await Promise.all([answer(arrived), TELLS_NOTHING.has(pathname) && pause(SAME_FOR_EVERYONE_MS)]);
   return response;
 }
 

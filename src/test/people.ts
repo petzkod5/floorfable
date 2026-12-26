@@ -97,7 +97,7 @@ export async function tracesOf(id: string, email: string): Promise<object> {
     .prepare(
       `SELECT (SELECT COUNT(*) FROM users WHERE id = $id) + (SELECT COUNT(*) FROM sessions WHERE userId = $id)
          + (SELECT COUNT(*) FROM accounts WHERE userId = $id) + (SELECT COUNT(*) FROM verifications WHERE value = $id)
-         + (SELECT COUNT(*) FROM fables WHERE user_id = $id) + (SELECT COUNT(*) FROM password_tries WHERE person = $person)
+         + (SELECT COUNT(*) FROM fables WHERE user_id = $id) + (SELECT COUNT(*) FROM password_tries WHERE person LIKE '%' || $person)
          AS traces, (SELECT COUNT(*) FROM fable_floor_pictures) AS pictures`,
     )
     .get({ $id: id, $person: fingerprint(email) });
