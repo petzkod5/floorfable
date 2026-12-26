@@ -1,4 +1,5 @@
-export type Units = "ft" | "m";
+export const UNITS = ["ft", "m"] as const;
+export type Units = (typeof UNITS)[number];
 
 const FEET_PER_METER = 3.28084;
 const CENTIMETERS_PER_INCH = 2.54;

@@ -18,7 +18,8 @@ type Fields = z.infer<typeof fieldsSchema>;
 type Form<Stamp> = { stamp: Stamp; fields: Fields; files: File[] };
 type FableForm<Stamp> = { stamp: Stamp; fable: NewFable };
 
-const MAX_PLAN_LENGTH = 2_000_000;
+const MAX_PLAN_LENGTH = 300_000;
+const MAX_SETTINGS_LENGTH = 1_000_000;
 const MAX_ARRANGEMENT_LENGTH = 1_000_000;
 const MAX_FLOOR_LENGTH = MAX_PLAN_LENGTH + MAX_ARRANGEMENT_LENGTH;
 const MOST_FULL_PICTURES = 3;
@@ -26,7 +27,8 @@ const MAX_MEGAPIXELS = 100;
 const NOT_SAVED = "That Fable couldn't be saved.";
 const NOT_A_PICTURE = "That file couldn't be opened. Use a JPG, PNG, WebP or GIF picture.";
 
-const jsonSchema = z.string().max(MAX_PLAN_LENGTH).transform(parseJson);
+const planJsonSchema = z.string().max(MAX_PLAN_LENGTH).transform(parseJson);
+const settingsJsonSchema = z.string().max(MAX_SETTINGS_LENGTH).transform(parseJson);
 const arrangementJsonSchema = z.string().max(MAX_ARRANGEMENT_LENGTH).transform(parseJson);
 const houseJsonSchema = z
   .string()
@@ -35,10 +37,10 @@ const houseJsonSchema = z
 const sizeSchema = z.coerce.number().int().min(1).max(100_000);
 const fieldsSchema = z.object({
   title: fableTitleSchema,
-  plan: jsonSchema.pipe(rawPlanSchema),
+  plan: planJsonSchema.pipe(rawPlanSchema),
   arrangement: arrangementJsonSchema.pipe(arrangementSchema.nullable()).default(null),
   house: houseJsonSchema.pipe(fableHouseSchema.nullable()).default(null),
-  settings: jsonSchema.pipe(fableSettingsSchema),
+  settings: settingsJsonSchema.pipe(fableSettingsSchema),
   width: sizeSchema,
   height: sizeSchema,
 });

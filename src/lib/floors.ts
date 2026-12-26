@@ -2,8 +2,9 @@ import { z } from "zod";
 
 import { roofPlanSchema } from "./house/roof-plan.ts";
 
+export const storeySchema = z.int().min(-9).max(99);
 const boxSchema = z.object({ left: z.number(), top: z.number(), right: z.number(), bottom: z.number() });
-const floorSchema = z.object({ name: z.string(), storey: z.int(), page: z.int(), box: boxSchema });
+const floorSchema = z.object({ name: z.string(), storey: storeySchema, page: z.int(), box: boxSchema });
 
 export const foundHomeSchema = z.object({ floors: z.array(floorSchema), roof: roofPlanSchema.nullable() });
 
@@ -24,6 +25,15 @@ export function keepBestDrawings(floors: Floor[]): Floor[] {
     const versions = floors.filter((other) => other !== floor && other.storey === floor.storey);
     return !versions.some((other) => isBetterDrawing(other, floor, floors.indexOf(other) < index));
   });
+}
+
+export function numberStoreys(floors: Floor[]): Floor[] {
+  if (floors.every(({ storey }) => storeySchema.safeParse(storey).success)) {
+    return floors;
+  }
+  const storeys = [...new Set(floors.map(({ storey }) => storey))].toSorted((first, second) => first - second);
+  const basements = storeys.filter((storey) => storey < 0).length;
+  return floors.map((floor) => ({ ...floor, storey: storeys.indexOf(floor.storey) - basements }));
 }
 
 export function addMargins(floors: Floor[]): Floor[] {

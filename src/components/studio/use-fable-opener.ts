@@ -7,7 +7,11 @@ import type { HomesControl } from "./use-homes.ts";
 import { useLeaveHome } from "./use-leave-home.ts";
 import type { LeaveHome } from "./use-leave-home.ts";
 
-type FableOpenerOptions = HomesControl & { ownerId: string; saving: Saving; onRestore: (view: View) => void };
+type FableOpenerOptions = HomesControl & {
+  ownerId: string;
+  saving: Saving;
+  onRestore: (id: string, view: View) => void;
+};
 type OpeningSteps = { leaveHome: LeaveHome; load: () => Promise<LoadedFable>; autosave: Saving["autosave"] };
 export type FableOpener = { open: (id: string) => void; loadNewer: (id: string) => void };
 
@@ -23,7 +27,7 @@ export function useFableOpener(options: FableOpenerOptions): FableOpener {
     const { id, revision } = loaded.fable;
     const home = homeFromFable(loaded, createUrl);
     const view = viewFromFable(loaded.fable);
-    onRestore(view);
+    onRestore(id, view);
     openHome({ home, saved: { id, revision, view } });
     setBuilding(null);
   }

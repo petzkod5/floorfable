@@ -1,11 +1,26 @@
 import type { ErrorInfo } from "next/error";
 import type { ReactNode } from "react";
 
+import { isMissingFile, RELOAD_FOR_FILES } from "../missing-files.ts";
 import { CrashReport } from "./CrashReport.tsx";
 
 type HomeCrashProps = { onTryAgain: () => void };
 
 export function HomeCrash({ onTryAgain }: HomeCrashProps, { error, reset }: ErrorInfo): ReactNode {
+  if (isMissingFile(error)) {
+    return (
+      <div className="plain-page">
+        <div role="alert">
+          <h2>Reload the page</h2>
+          <p>{RELOAD_FOR_FILES} Your saved Fables are safe.</p>
+        </div>
+        <button type="button" onClick={() => location.reload()}>
+          Reload the page
+        </button>
+      </div>
+    );
+  }
+
   function tryAgain(): void {
     onTryAgain();
     reset();
