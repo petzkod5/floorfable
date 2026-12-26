@@ -428,6 +428,8 @@ A link to any page shows the same title, sentence and picture in a chat, whoever
 
 While Floorfable is only for people who are invited, search engines are asked to list none of it (`NOT_IN_SEARCH_ENGINES` in `next.config.ts`). An address that doesn't exist shows **Page not found** with a link to the start. `src/components/PlainPage.tsx` is the look of such a page.
 
+If the app crashes, **Something went wrong** shows instead of the page, with a button to reload (`src/app/error.tsx`, and `src/app/global-error.tsx` if the main layout fails). If only the home or one of its panels fails, the home menu stays, so other Fables can still be opened. Both ask people to write to `support@floorfable.app` and quote a line. For an error on the server, it starts with the `digest` in the server's log. For an error in the browser, which the log doesn't have, it starts with the place in the built code. The time follows, and nothing about the person or their home.
+
 The picture is a photo of the sample house, taken in the app. To make it again:
 
 1. Open the sample in a window of 1800 by 630 pixels, for example with the browser's device toolbar at a pixel ratio of 1. Set **Graphics** to **High**.
