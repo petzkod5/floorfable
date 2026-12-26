@@ -13,11 +13,11 @@ import { findSurfaces } from "./surfaces.ts";
 export type NamedSurface = { name: string; target: PaintTarget; edges: Edge[] };
 export type PaintableRoom = { index: number | null; name: string; surfaces: NamedSurface[] };
 type Placed = NamedSurface & { bearing: number };
-type InRoom = Placed & { room: number | null };
+export type InRoom = Placed & { room: number | null };
 
 const ELSEWHERE = "Between the rooms";
 
-export function paintableRooms(plan: Plan, storey: number, facing: number): PaintableRoom[] {
+export function paintableRooms(plan: Plan, storey: number, facing: number, doors: InRoom[] = []): PaintableRoom[] {
   const walls = wallsByRoom(plan);
   const frames = framesByRoom(plan);
   const surfacesIn = (index: number | null, room: Room | null): NamedSurface[] => {
@@ -27,6 +27,7 @@ export function paintableRooms(plan: Plan, storey: number, facing: number): Pain
       ...tellApart(here(walls), facing).map((wall) => withRoomName(wall, room)),
       ...(room ? ceilingIn(room) : []),
       ...tellApart(here(frames), facing),
+      ...tellApart(here(doors), facing),
     ];
     return named.map(({ name, target, edges }) => ({ name, target: onStorey(target, storey), edges }));
   };

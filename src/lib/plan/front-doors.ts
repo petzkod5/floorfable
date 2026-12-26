@@ -12,9 +12,11 @@ import { pointOnWall } from "./walls.ts";
 export type FrontDoor = { wall: Wall; opening: Opening; middle: Spot; inward: Spot; into: Room | null };
 
 type Side = { way: Spot; room: Room | null; isIndoors: boolean };
+type Sides = { inside: Side; outside: Side; middle: Spot };
+type Home = { plan: Plan; roof: Slab[] };
 type Candidate = { door: FrontDoor; rank: number[] };
 
-const WIDEST_FRONT_DOOR = 2;
+export const WIDEST_FRONT_DOOR = 2;
 const USUAL_FRONT_DOOR = 1.4;
 const LOOK_DISTANCES = [0.3, 0.15, 0.5];
 const WELCOME = new Map<RoomKind, number>([
@@ -27,8 +29,7 @@ const WELCOME = new Map<RoomKind, number>([
 const ANY_OTHER_ROOM = 2;
 const FRONT_PORCH = /^(?!.*\b(?:back|rear|side|screened)\b).*\b(?:porch|portico|stoop|entry)\b/iu;
 
-export function findFrontDoors(plan: Plan): FrontDoor[] {
-  const roof = findRoof(plan);
+export function findFrontDoors(plan: Plan, roof = findRoof(plan)): FrontDoor[] {
   const candidates = plan.walls.flatMap((wall) =>
     wall.openings
       .filter(({ kind, from, to }) => kind === "door" && to - from > BODY_RADIUS * 2)
@@ -40,19 +41,26 @@ export function findFrontDoors(plan: Plan): FrontDoor[] {
     .map(({ door }) => door);
 }
 
-function considerDoor(wall: Wall, opening: Opening, home: { plan: Plan; roof: Slab[] }): Candidate | null {
-  const middle = pointOnWall(wall, (opening.from + opening.to) / 2);
-  const across = {
-    x: -(wall.end.z - wall.start.z) / wall.length,
-    z: (wall.end.x - wall.start.x) / wall.length,
-  };
-  const sides = [across, { x: -across.x, z: -across.z }].map((way) => lookThrough(way, middle, wall, home));
-  const inside = sides.find(({ isIndoors }) => isIndoors);
-  const outside = sides.find(({ isIndoors }) => !isIndoors);
+export function findGarageDoors(plan: Plan, roof = findRoof(plan)): FrontDoor[] {
+  return plan.walls.flatMap((wall) =>
+    wall.openings
+      .filter(({ kind, from, to }) => kind !== "window" && to - from > WIDEST_FRONT_DOOR)
+      .flatMap((opening) => {
+        const sides = sidesOf(wall, opening, { plan, roof });
+        return sides && isRolledUp(opening, sides.inside.room)
+          ? [{ wall, opening, middle: sides.middle, inward: sides.inside.way, into: sides.inside.room }]
+          : [];
+      }),
+  );
+}
+
+function considerDoor(wall: Wall, opening: Opening, home: Home): Candidate | null {
+  const sides = sidesOf(wall, opening, home);
   const width = opening.to - opening.from;
-  if (!inside || !outside || isGarageDoor(inside.room, width)) {
+  if (!sides || isGarageDoor(sides.inside.room, width)) {
     return null;
   }
+  const { inside, outside, middle } = sides;
   return {
     door: { wall, opening, middle, inward: inside.way, into: inside.room },
     rank: [
@@ -64,10 +72,26 @@ function considerDoor(wall: Wall, opening: Opening, home: { plan: Plan; roof: Sl
   };
 }
 
-function lookThrough(way: Spot, middle: Spot, wall: Wall, { plan, roof }: { plan: Plan; roof: Slab[] }): Side {
+function sidesOf(wall: Wall, opening: Opening, home: Home): Sides | null {
+  const middle = pointOnWall(wall, (opening.from + opening.to) / 2);
+  const across = {
+    x: -(wall.end.z - wall.start.z) / wall.length,
+    z: (wall.end.x - wall.start.x) / wall.length,
+  };
+  const sides = [across, { x: -across.x, z: -across.z }].map((way) => lookThrough(way, middle, wall, home));
+  const inside = sides.find(({ isIndoors }) => isIndoors);
+  const outside = sides.find(({ isIndoors }) => !isIndoors);
+  return inside && outside ? { inside, outside, middle } : null;
+}
+
+function lookThrough(way: Spot, middle: Spot, wall: Wall, { plan, roof }: Home): Side {
   const spots = LOOK_DISTANCES.map((reach) => away(middle, way, wall.thickness / 2 + reach));
   const room = spots.map((spot) => plan.rooms.find(({ corners }) => isInside(spot, corners))).find(Boolean) ?? null;
   return { way, room, isIndoors: room ? room.kind !== "outdoor" : isUnderRoof(itemAt(spots, 0), roof) };
+}
+
+function isRolledUp({ kind }: Opening, room: Room | null): boolean {
+  return room ? room.kind === "garage" : kind === "door";
 }
 
 function isGarageDoor(room: Room | null, width: number): boolean {

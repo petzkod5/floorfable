@@ -9,6 +9,7 @@ export type Patch = {
   triangles: number[];
   spacing: number;
   isSolid: boolean;
+  blocksLight: boolean;
   reach: number;
   paint: Color | null;
 };
@@ -33,7 +34,7 @@ export function withoutPatches(shape: BufferGeometry): BufferGeometry {
 }
 
 export function patchOver(facing: Triple, triangles: number[]): Patch {
-  return { facing, triangles, spacing: FINEST, isSolid: true, reach: Infinity, paint: null };
+  return { facing, triangles, spacing: FINEST, isSolid: true, blocksLight: true, reach: Infinity, paint: null };
 }
 
 export function allTriangles(shape: BufferGeometry): number[] {

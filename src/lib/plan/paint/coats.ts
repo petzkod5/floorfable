@@ -9,7 +9,7 @@ const paintSpotSchema = z.object({
   x: z.number(),
   z: z.number(),
   storey: z.int().optional(),
-  part: z.enum(["wall", "frame", "ceiling"]).default("wall"),
+  part: z.enum(["wall", "frame", "ceiling", "door"]).default("wall"),
 });
 const coatSchema = paintSpotSchema.extend({
   color: z
