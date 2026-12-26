@@ -111,7 +111,7 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | **Paint** | hold E, on a walk | Lets you paint walls, ceilings and frames |
 | **Rooms** | R | Lists the rooms of the floor on show, with its size. Click one to go there |
 | **Time of day** | | Shows once real sunlight is on. Sets the time, city, date and direction |
-| **Settings** | | Daylight, units, [buttons to turn the view](#painting-and-turning-with-the-keyboard), [single-key shortcuts](#switching-off-the-single-keys) and graphics, and the [licences](#licence) of the software inside |
+| **Settings** | | Daylight, units, [buttons to turn the view](#painting-and-turning-with-the-keyboard), [single-key shortcuts](#switching-off-the-single-keys) and graphics, and links to the [privacy page](#the-privacy-page) and the [licences](#licence) of the software inside |
 | **Take a photo** | P | Turns the view into a picture |
 | **Saved photos** | | Opens the pictures you took in this browser |
 
@@ -348,7 +348,7 @@ You can also offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org).
 - Signing up with an email that's taken looks the same as any other sign-up: the page says to check the email for the next step. The owner gets a message about it. If the address was never confirmed, the message has a link to choose the password, and any password chosen before stops working.
 - Requests that another website makes through your browser are refused, and other websites can't show Floorfable inside a frame.
 - If one service's keys are wrong, only its button stops working.
-- You can't delete your own account yet. An [admin](#managing-people) can do it for you.
+- People can't delete their own account yet. The [privacy page](#the-privacy-page) says how to ask, and an admin [deletes it](#managing-people).
 
 Signing out goes back to the sign-in page and empties any open Admin tab. If your session ends while you work, the home stays on screen with a note. Its link opens the sign-in page in a new tab, so nothing is lost.
 
@@ -483,6 +483,12 @@ Set `ADMIN_EMAILS` to your own address, or nobody can open **Admin** or join. Se
 Pages may only load and run what comes from Floorfable itself (`src/server/content-policy.ts`). A proxy that adds scripts of its own to pages has them blocked, so switch such features off. At Cloudflare these are Web Analytics and Rocket Loader. Pictures of store products are the one thing from elsewhere: set `CATALOG_PICTURES_URL` to the `S3_PUBLIC_URL` of the [catalog](#furniture-catalog), or they stay empty.
 
 A limit on how many plans each person can have read is still missing.
+
+### The privacy page
+
+`/privacy` says what is kept, who sees it, for how long and how to have it deleted. Anyone can read it without signing in, also while sign-in is off. **Privacy** on the sign-in pages and in **Settings** opens it, and so does **Who sees your plans** below **Upload a floor plan**.
+
+The text is about floorfable.app: its companies, its times and its address, `support@floorfable.app`. If you host Floorfable for others, write your own. It's in `src/components/privacy` and `src/app/privacy/page.tsx`. **When you change what is stored, sent, logged or deleted, change the text too, and the date at the top.**
 
 ### Shared links, search engines and missing pages
 

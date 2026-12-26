@@ -107,13 +107,14 @@
 }
 
 .settings-section ~ .small-links {
+  display: flex;
+  gap: 18px;
   margin-top: 14px;
   padding-top: 10px;
   border-top: 1px solid var(--edge);
 }
 
 .settings-section ~ .small-links a {
-  display: inline-block;
   padding-block: 4px;
   color: var(--ink-soft);
   font-size: 12px;

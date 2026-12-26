@@ -1,9 +1,8 @@
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
+import { SUPPORT } from "../support.ts";
 import { crashCode } from "./crash-code.ts";
-
-const SUPPORT = "support@floorfable.app";
 
 export function CrashReport({ error }: { error: unknown }): ReactNode {
   const code = useMemo(() => crashCode(error), [error]);

@@ -222,6 +222,18 @@ a.menu-row:hover,
   rotate: -90deg;
 }
 
+.menu-note {
+  display: inline-block;
+  margin: 0 0 4px 30px;
+  padding: 4px 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.menu-note:hover {
+  color: var(--ink);
+}
+
 .dock-panel.home small {
   display: block;
   color: var(--ink-soft);
