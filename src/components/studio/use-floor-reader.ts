@@ -2,8 +2,6 @@ import { FLOOR_LIMIT, MAX_FLOORS } from "../../lib/fable.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import type { Picture } from "../../lib/picture.ts";
 import { AppError } from "../app-error.ts";
-import { readFloor } from "./floor-reading.ts";
-import type { Reader } from "./floor-reading.ts";
 import {
   hasRoomForFloor,
   isDrawnIn,
@@ -16,26 +14,26 @@ import {
 import type { Building, FloorChoice, Home, HomeFloor } from "./home.ts";
 import { putReadingIn } from "./late-answers.ts";
 import { WHILE_READING } from "./patience.ts";
+import { readFloors } from "./readings/read-floors.ts";
+import type { FloorReader as Reader } from "./readings/read-floors.ts";
 import { useFloorAdder } from "./use-floor-adder.ts";
 import type { FloorAdderOptions } from "./use-floor-adder.ts";
-import type { LatestJob } from "./use-latest-job.ts";
 
-type FloorReaderOptions = FloorAdderOptions & { job: LatestJob };
 type FloorReader = {
   pick: (choice: FloorChoice) => void;
   readAll: (building: Building) => void;
   readAgain: (picture: Picture) => void;
 };
 
-export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorReader {
+export function useFloorReader(options: FloorAdderOptions): FloorReader {
   const { home, latest, building, edit, setBuilding } = options.shownHome;
-  const { report, run } = job;
+  const { report, run } = options.job;
   const { findReader, add } = useFloorAdder(options);
 
-  async function read(choice: FloorChoice, reader: Reader): Promise<HomeFloor> {
-    const floor = await readFloor(choice, reader);
-    setBuilding((now) => now && rememberReading(now, choice.picture, floor));
-    return floor;
+  async function read({ title, roof }: Building, choices: FloorChoice[], reader: Reader): Promise<HomeFloor[]> {
+    const remember = (floor: HomeFloor, index: number): void =>
+      setBuilding((now) => now && rememberReading(now, itemAt(choices, index).picture, floor));
+    return choices.length === 0 ? [] : readFloors({ title, roof, floors: choices }, reader, remember);
   }
 
   function pick(choice: FloorChoice): void {
@@ -45,13 +43,10 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
     }
     void run(async (signal) => {
       requireFloorRoom(hasRoomForFloor(home, building, choice.storey));
-      let next = floor;
-      if (!next) {
+      if (!floor) {
         report({ task: `Reading ${name}`, patience: WHILE_READING, pictures: [picture] });
-        const reader = await findReader(building.id, signal);
-        next = await read(choice, reader);
       }
-      const added = next;
+      const added = floor ?? itemAt(await read(building, [choice], await findReader(building.id, signal)), 0);
       const { floors } = latest();
       setBuilding((now) => now && rememberFloors(now, floors));
       const join = (now: Home): Home => joinFloors(now, building, [added]);
@@ -67,7 +62,8 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
       requireFloorRoom(choices.length <= MAX_FLOORS);
       report({ task: `Reading ${task}`, patience: WHILE_READING, pictures: unread.map(({ picture }) => picture) });
       const reader = await findReader(whole.id, signal);
-      const floors = await Promise.all(choices.map(async (choice) => choice.floor ?? read(choice, reader)));
+      const added = await read(whole, unread, reader);
+      const floors = choices.map((choice) => choice.floor ?? itemAt(added, unread.indexOf(choice)));
       const join = (now: Home): Home => ({ ...joinFloors(now, whole, floors), shown: null });
       await add({ words: "built the whole home", source: whole, join }, signal);
     });
@@ -78,7 +74,8 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
     void run(async (signal) => {
       report({ task: `Reading ${name}`, patience: WHILE_READING, pictures: [] });
       const reader = await findReader(home.id, signal);
-      const floor = await readFloor({ name, storey, picture }, reader, true);
+      const again = { ...home, floors: [{ name, storey, picture }], again: true };
+      const floor = itemAt(await readFloors(again, reader), 0);
       if (!latest().floors.some((one) => isDrawnIn(one, picture))) {
         setBuilding((now) => now && rememberFloors(now, [floor]));
         throw new AppError(

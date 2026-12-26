@@ -30,7 +30,7 @@ export function HomeStatus(props: HomeStatusProps): ReactNode {
   return (
     <div className="home-status">
       <p className="sr-only" role="status">
-        {progress?.task}
+        {progress?.task} {progress?.news}
       </p>
       {question ? (
         <LeaveNote question={question} reminders={reminders} homeButton={homeButton} />
