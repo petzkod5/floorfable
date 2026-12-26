@@ -61,23 +61,29 @@ export function joinFloors(home: Home, building: Building, floors: HomeFloor[]):
   const { id, title, roof } = building;
   let joined = home.id === id ? home : null;
   for (const floor of floors) {
-    joined = joined ? withFloor(joined, floor) : makeHome({ id, title, roof, floors: [floor], shown: 0, paint: [] });
+    joined = joined ? joinFloor(joined, floor) : makeHome({ id, title, roof, floors: [floor], shown: 0, paint: [] });
   }
   return joined ?? home;
 }
 
-export function rememberFloor(building: Building, floor: HomeFloor): Building {
-  const floors = building.floors.map((choice) =>
-    choice.picture === floor.uploadedPicture ? { ...choice, floor } : choice,
-  );
-  return { ...building, floors };
+function joinFloor(home: Home, floor: HomeFloor): Home {
+  const alreadyAt = home.floors.findIndex((one) => isDrawnIn(one, floor.uploadedPicture));
+  return alreadyAt === -1 ? withFloor(home, floor) : { ...home, shown: alreadyAt };
+}
+
+export function isDrawnIn({ uploadedPicture }: HomeFloor, picture: Blob | null): boolean {
+  return uploadedPicture !== null && uploadedPicture === picture;
+}
+
+export function rememberFloors(building: Building, floors: HomeFloor[]): Building {
+  const choices = building.floors.map((choice) => ({
+    ...choice,
+    floor: floors.find((floor) => isDrawnIn(floor, choice.picture)) ?? choice.floor,
+  }));
+  return { ...building, floors: choices };
 }
 
 export function withFloor(home: Home, floor: HomeFloor): Home {
-  const alreadyAt = home.floors.findIndex(({ src }) => src === floor.src);
-  if (alreadyAt !== -1) {
-    return { ...home, shown: alreadyAt };
-  }
   const others = home.floors.filter(({ storey }) => storey !== floor.storey);
   const next = makeHome({
     ...home,
@@ -153,7 +159,7 @@ export function storeysToRead(building: Building, home: Home): FloorChoice[] {
   const chosen = home.id === building.id ? home.floors : [];
   const choices = new Map<number, FloorChoice>();
   for (const choice of building.floors) {
-    const isChosen = chosen.some(({ src }) => src === choice.floor?.src);
+    const isChosen = chosen.some((floor) => isDrawnIn(floor, choice.picture));
     if (isChosen || !choices.has(choice.storey)) {
       choices.set(choice.storey, choice);
     }

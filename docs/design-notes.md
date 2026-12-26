@@ -274,7 +274,8 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 - **A step keeps the floors, the roof and the paint from before and after it** (`src/components/studio/home-history.ts`), not how to reverse the change. A reading replaces all three at once, and this way nothing can be forgotten. What a step didn't change is shared, so it takes little memory. The house is built again when it's needed.
 - **The pictures of floors in the list stay in memory,** because an undone reading needs its own picture back. They're let go once no step needs them.
-- **Picking a floor that's already in the house only shows it.** It used to put the floor in again as first read, which wiped its paint.
+- **Picking a floor that's already in the house only shows it.** It used to put the floor in again as first read, which wiped its paint. A floor is recognized by the picture it was drawn in (`isDrawnIn` in `home.ts`), not by its reading, because one picture can be read several times.
+- **The list remembers a floor as it was when another took its place.** Its first reading may be long outdated: going back to that would lose a newer one that was paid for.
 - **Changing the roof leaves the floors as they are** (`changeRoofs`). Building them again would raise the walls again and look like a new home.
 - **Undo and Redo are only marked as disabled,** like the arrows of the floor stack, so undoing the last step doesn't lose the focus.
 - **Ctrl+Y also redoes,** because many people on Windows are used to it. Cmd+Y doesn't, because it opens the history in browsers on a Mac.

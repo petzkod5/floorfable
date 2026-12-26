@@ -220,7 +220,9 @@ You paint the floor you're on, so in a house with several floors, switch to a fl
 
 ## Homes with several floors
 
-**Build the whole home** reads every floor and joins them into one house. You can also pick floors one at a time; each one you read is added. If a document shows two versions of the same floor, the house uses the one you picked last.
+**Build the whole home** reads every floor and joins them into one house. You can also pick floors one at a time; each one you read is added. If a document shows two versions of the same floor, the house uses the one you picked last. The other one stays in the list as you left it, with its furniture but without its paint.
+
+A floor that is already in the house stays as it is, with its furniture and paint. That is also true for a floor you read again: **Build the whole home** only adds the missing floors, and picking the floor in the list shows it.
 
 The thin stack at the right edge changes the floor. It has one bar for each floor, basements too, and the bar of the floor you're on is bright. Point at a bar, or move the focus to it, to see its name. On a touchscreen, hold a bar to see its name, or tap it to go there. The name also shows for a moment whenever you change floors.
 
