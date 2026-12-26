@@ -9,8 +9,16 @@ import { useIsTouch } from "../use-is-touch.ts";
 import { useAreDone } from "../used-hints.ts";
 import type { Home } from "./home.ts";
 import { hintFor } from "./view-hints.ts";
+import { PadOffer } from "./view-pad/PadOffer.tsx";
+import { useViewButtons } from "./view-pad/view-buttons.ts";
 
-type ViewHintProps = { home: Home; mode: ViewMode; editor: Editor | null; isFurnished: boolean; isAdding: boolean };
+type ViewHintProps = {
+  home: Home;
+  mode: ViewMode;
+  editor: Editor | null;
+  isFurnished: boolean;
+  isAdding: boolean;
+};
 
 export function ViewHint({ home, mode, editor, isFurnished, isAdding }: ViewHintProps): ReactNode {
   const isTouch = useIsTouch();
@@ -25,14 +33,18 @@ export function ViewHint({ home, mode, editor, isFurnished, isAdding }: ViewHint
     hasStairs: onFloor.hasStairs,
   });
   const isUsed = useAreDone(until) && until.length > 0;
+  const hasButtons = useViewButtons();
+  const isAboutTurning = mode !== "plan" && until.length > 0;
+  const isShown = !isUsed && !(isAboutTurning && hasButtons);
   return (
     <p className="hint">
-      {!isUsed && <span className="with-view">{text}</span>}
+      {isShown && <span className="with-view">{text}</span>}
       {whileFocused.map(({ on, text: keys }) => (
         <span key={on} className={on}>
           {keys}
         </span>
       ))}
+      {isShown && isAboutTurning && <PadOffer />}
     </p>
   );
 }

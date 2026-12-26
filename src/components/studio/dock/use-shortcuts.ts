@@ -1,18 +1,18 @@
 import { useEffect, useEffectEvent } from "react";
 
-import { isTyping } from "../../keys.ts";
+import { isForFocusedControl, isTyping } from "../../keys.ts";
 import { isPressed } from "./shortcuts.ts";
 import type { Command } from "./tool.ts";
 
 export function useShortcuts(commands: Command[]): void {
   const press = useEffectEvent((event: KeyboardEvent) => {
-    if (isTyping(event)) {
+    if (isTyping(event) || isForFocusedControl(event)) {
       return;
     }
     const command = commands.find((one) => isFor(one, event));
     if (command) {
       event.preventDefault();
-      if (command.isOff !== true && !event.repeat) {
+      if (command.isOff !== true && (command.mayRepeat === true || !event.repeat)) {
         command.use();
       }
     }

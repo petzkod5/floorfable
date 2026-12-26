@@ -1,19 +1,40 @@
+import { paintName } from "../../paint-colors.ts";
 import { isInside } from "../geometry.ts";
 import type { Plan } from "../model.ts";
 import { distanceAlongWall } from "../walls.ts";
 import { isSameSpot, onStorey } from "./coats.ts";
 import type { PaintColor, PaintSpot, PaintTarget } from "./coats.ts";
 import { framesIn } from "./frames.ts";
+import { describeRoom, inLowerCase } from "./room-words.ts";
 import { spotOnFace } from "./stretches.ts";
 import type { Side } from "./stretches.ts";
 
+type NewCoat = { target: PaintTarget; color: PaintColor; before: PaintColor };
+
 const LOOK_DISTANCE = 0.25;
-const LONGEST_SHORT_FORM = 3;
 const SIDES: Side[] = [1, -1];
 
 export function describeCoat(target: PaintTarget, color: PaintColor, plan: Plan): string {
-  const thing = `the ${inLowerCase(target.name)}${target.at.part === "frame" ? whereabouts(target.at, plan) : ""}`;
+  const thing = describeThing(target, plan);
   return color === null ? `removed the paint from ${thing}` : `painted ${thing}`;
+}
+
+export function announceCoat({ target, color, before }: NewCoat, plan: Plan): string {
+  const inColor = paintName(color).toLowerCase();
+  if (color === before) {
+    const thing = describeThing(target, plan);
+    return color === null ? `There's no paint on ${thing}` : startSentence(`${thing} is already ${inColor}`);
+  }
+  const words = startSentence(describeCoat(target, color, plan));
+  return color === null ? words : `${words} with ${inColor}`;
+}
+
+function describeThing({ at, name }: PaintTarget, plan: Plan): string {
+  return `the ${inLowerCase(name)}${at.part === "frame" ? whereabouts(at, plan) : ""}`;
+}
+
+function startSentence(words: string): string {
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function whereabouts(frame: PaintSpot, plan: Plan): string {
@@ -32,16 +53,4 @@ function roomsBeside(frame: PaintSpot, { walls, rooms }: Plan): string[] {
     return rooms.find(({ corners }) => isInside(spot, corners))?.name ?? [];
   });
   return [...new Set(names)];
-}
-
-function describeRoom(name: string): string {
-  const isNumbered = /\d$/u.test(name);
-  return isNumbered ? inLowerCase(name) : `the ${inLowerCase(name)}`;
-}
-
-function inLowerCase(name: string): string {
-  return name
-    .split(" ")
-    .map((word) => (word.length > LONGEST_SHORT_FORM || /[a-z]/u.test(word) ? word.toLowerCase() : word))
-    .join(" ");
 }

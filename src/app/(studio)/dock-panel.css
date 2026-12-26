@@ -124,7 +124,7 @@
 }
 
 .setting,
-.sun-toggle {
+.toggle {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -142,7 +142,7 @@
   font-size: 12px;
 }
 
-.sun-toggle::after {
+.toggle::after {
   content: "";
   flex: none;
   width: 38px;
@@ -151,7 +151,7 @@
   background: radial-gradient(circle at 11px 11px, var(--ink) 7.5px, transparent 8px), var(--fill-strong);
 }
 
-.sun-toggle[aria-checked="true"]::after {
+.toggle[aria-checked="true"]::after {
   background: radial-gradient(circle at 27px 11px, var(--ink-dark) 7.5px, transparent 8px), var(--accent);
 }
 
@@ -303,7 +303,7 @@
 @media (pointer: coarse) {
   .room-list button,
   .setting,
-  .sun-toggle {
+  .toggle {
     min-height: 44px;
   }
 

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Group } from "three";
 
 import { EarlyShaders } from "./early-shaders/EarlyShaders.tsx";
+import { SurfaceMark } from "./edit/SurfaceMark.tsx";
 import { Effects } from "./effects/Effects.tsx";
 import { FrameGuard } from "./FrameGuard.tsx";
 import { HomeOnGround } from "./house/HomeOnGround.tsx";
@@ -15,7 +16,7 @@ import type { SceneProps } from "./scene-props.ts";
 import { Viewer } from "./Viewer.tsx";
 
 export function Scene({ scene }: { scene: SceneProps }): ReactNode {
-  const { house, shown, size, walking, sun, entry } = scene;
+  const { house, shown, size, walking, sun, entry, editing, mark } = scene;
   const rise = useRef(notRisen());
   const motion = useRef({ isMoving: false });
   const lift = useRef({ height: 0 });
@@ -42,6 +43,7 @@ export function Scene({ scene }: { scene: SceneProps }): ReactNode {
       <HomeOnGround scene={scene} rise={rise} lift={lift} motion={motion} home={home} />
       <IndoorLight scene={scene} home={home} />
       <Viewer scene={scene} rise={rise} lift={lift} />
+      {mark && <SurfaceMark mark={mark} walking={walking} lift={lift} />}
       {walking && <EarlyShaders />}
       <MotionWatch motion={motion} rise={rise} />
       <Effects
@@ -49,7 +51,7 @@ export function Scene({ scene }: { scene: SceneProps }): ReactNode {
         rise={rise}
         entry={entry}
         walking={walking}
-        isPainting={Boolean(scene.editing?.editor.paint)}
+        isPainting={Boolean(editing?.editor.paint)}
         reach={reach}
       />
     </>

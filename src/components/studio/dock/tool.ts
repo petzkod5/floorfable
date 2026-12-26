@@ -6,6 +6,7 @@ export type Command = {
   shortcut: string | null;
   otherShortcut?: string;
   isOff?: boolean;
+  mayRepeat?: boolean;
   use: () => void;
 };
 

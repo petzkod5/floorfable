@@ -1,6 +1,8 @@
 import { Light, Mesh } from "three";
 import type { Material, Scene } from "three";
 
+import { MARKS_LAST } from "../draw-order.ts";
+
 export function nameShaders(scene: Scene): string {
   const names = new Set([scene.environment?.uuid ?? ""]);
   scene.traverseVisible((thing) => {
@@ -14,5 +16,5 @@ export function nameShaders(scene: Scene): string {
 }
 
 function isDrawn(thing: unknown): thing is Mesh & { material: Material } {
-  return thing instanceof Mesh && !Array.isArray(thing.material);
+  return thing instanceof Mesh && !Array.isArray(thing.material) && thing.renderOrder < MARKS_LAST;
 }

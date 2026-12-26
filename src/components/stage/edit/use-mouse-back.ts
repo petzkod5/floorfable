@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 
+import { wasPointedLast } from "../../use-pointing-mark.ts";
 import { holdMouse } from "../use-mouse-look.ts";
 import type { Paint } from "./editing.ts";
 
@@ -11,7 +12,7 @@ export function useMouseBack(canvas: HTMLCanvasElement, paint: Paint | null): vo
       return;
     }
     lastPaint.current = paint;
-    if (!globalThis.matchMedia("(pointer: fine)").matches) {
+    if (!wasPointedLast() || !globalThis.matchMedia("(pointer: fine)").matches) {
       return;
     }
     const leaving = new AbortController();

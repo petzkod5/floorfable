@@ -37,9 +37,17 @@ export function hintFor(now: Situation): Hint {
   if (editor?.isOn === true) {
     const wording = (editor.paint ? PAINTING : CHOOSING)[mode];
     const text = now.isOutside ? "Pick a floor to paint its walls" : wording[isTouch ? "touch" : "mouse"];
-    return { text, until: [], whileFocused: [] };
+    return { text, until: [], whileFocused: [keysFor(mode, editor.paint !== null)] };
   }
-  return { ...(mode === "walk" ? walking(isTouch) : turning(isTouch)), whileFocused: [] };
+  return { ...(mode === "walk" ? walking(isTouch) : turning(isTouch)), whileFocused: [keysFor(mode, false)] };
+}
+
+function keysFor(mode: "model" | "walk", isPainting: boolean): Hint["whileFocused"][number] {
+  const text =
+    mode === "walk"
+      ? `Look around with J L I K, ${isPainting ? "pick a wall from the list and press Enter" : "walk with W A S D"}`
+      : `Turn the home with J L I K, zoom with + and −${isPainting ? ", pick a wall from the list and press Enter" : ""}`;
+  return { on: "with-keys", text };
 }
 
 type ViewHint = Omit<Hint, "whileFocused">;

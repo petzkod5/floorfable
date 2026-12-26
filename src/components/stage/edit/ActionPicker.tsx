@@ -4,10 +4,11 @@ import type { ReactNode } from "react";
 import { colorAt } from "../../../lib/plan/paint/coats.ts";
 import type { Coat, PaintTarget } from "../../../lib/plan/paint/coats.ts";
 import { freeMouse } from "../../held-mouse.ts";
+import { wasPointedLast } from "../../use-pointing-mark.ts";
 import { ActionMenu } from "./ActionMenu.tsx";
 import type { Action } from "./actions.ts";
 import { ActionWheel } from "./ActionWheel.tsx";
-import { CHOOSING_COLOR, isPointing } from "./editing.ts";
+import { chooseSurface, CHOOSING_COLOR, isAsking, isPointing } from "./editing.ts";
 import type { ChoosingColor, Editing, Paint, Place } from "./editing.ts";
 import { PaintInHand } from "./PaintInHand.tsx";
 import { PaintPicker } from "./PaintPicker.tsx";
@@ -24,13 +25,14 @@ export function ActionPicker({ coats, editing, walking }: ActionPickerProps): Re
   return (
     <>
       <ChoiceStep coats={coats} editing={editing} />
-      {!isChoosing && isPointing(editing) && <Crosshair paint={editor.paint} />}
+      {!isAsking(choice) && isPointing(editing) && <Crosshair paint={editor.paint} />}
       {editor.paint && (
         <PaintInHand
           paint={editor.paint}
           editor={editor}
           isHidden={isChoosing}
           onChange={walking ? null : () => onChoice(CHOOSING_COLOR)}
+          onList={() => onChoice(chooseSurface(null))}
         />
       )}
     </>
@@ -63,7 +65,7 @@ function ChoiceStep({ coats, editing }: Pick<ActionPickerProps, "coats" | "editi
       </Popover>
     );
   }
-  return choice && <ColorStep choice={choice} editing={editing} onClose={close} />;
+  return choice?.step === "colors" && <ColorStep choice={choice} editing={editing} onClose={close} />;
 }
 
 type ColorStepProps = { choice: ChoosingColor; editing: Editing; onClose: () => void };
@@ -86,7 +88,7 @@ function ColorStep({ choice, editing: { editor, onChoice }, onClose }: ColorStep
         trying={trying}
         onTry={(paint) => onChoice({ ...choice, trying: paint })}
         onPick={(paint) => {
-          onClose();
+          onChoice(wasPointedLast() || place ? null : chooseSurface(null));
           editor.onPick(paint, place ? target : null);
         }}
       />

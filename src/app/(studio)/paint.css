@@ -118,9 +118,118 @@
   display: none;
 }
 
+.surface-panel {
+  position: absolute;
+  top: 64px;
+  left: 12px;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 272px;
+  max-height: calc(100% - 160px);
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--glass-dense);
+  box-shadow: var(--lift);
+  font-size: 13px;
+  animation: rise 0.18s ease-out;
+}
+
+.surface-panel:focus {
+  outline: none;
+}
+
+.surface-panel header {
+  display: flex;
+  justify-content: space-between;
+}
+
+.surface-panel button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+}
+
+.surface-panel header button {
+  font-weight: 600;
+}
+
+.surface-panel button:hover,
+.surface-list button:focus-visible {
+  background: var(--fill);
+}
+
+.surface-panel :focus-visible {
+  outline-offset: -3px;
+}
+
+.surface-panel > p {
+  padding: 4px 8px 8px;
+}
+
+.surface-room {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  color: var(--ink-soft);
+}
+
+.surface-room select {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+}
+
+.surface-room option {
+  background: var(--sheet);
+}
+
+.surface-list {
+  min-height: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.surface-list button {
+  width: 100%;
+}
+
+.surface-list .color-chip {
+  width: 18px;
+  height: 18px;
+}
+
+@media (pointer: coarse) {
+  .surface-panel button,
+  .surface-room select {
+    min-height: 44px;
+  }
+}
+
 @media (max-width: 620px) {
   .paint-in-hand {
     bottom: 158px;
+  }
+
+  .surface-panel {
+    width: calc(100% - 76px);
+    max-height: 40%;
   }
 }
 
@@ -129,5 +238,15 @@
     bottom: var(--over-dock);
     left: 16px;
     translate: none;
+  }
+
+  .surface-panel {
+    max-height: calc(100% - 108px - var(--over-dock));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface-panel {
+    animation: none;
   }
 }
