@@ -9,6 +9,8 @@ import { usePointerOver } from "./use-pointer-over.ts";
 
 export type NewPiece = Pick<Carry, "shown" | "outline">;
 
+const MAIN_BUTTON = 1;
+
 export function useNewPiece(options: CarryOptions): NewPiece {
   const { board, arranging } = options;
   const { piece, shown, outline, show, turn, putDown } = useCarry(options);
@@ -29,7 +31,10 @@ export function useNewPiece(options: CarryOptions): NewPiece {
   }
 
   usePointerOver(board, {
-    onMove: (over) => show({ over, isSnapping: over?.altKey ?? false }),
+    onMove: (over) => {
+      isPressed.current ||= over?.buttons === MAIN_BUTTON;
+      show({ over, isSnapping: over?.altKey ?? false });
+    },
     onPress: (isDown) => {
       isPressed.current = isDown;
     },

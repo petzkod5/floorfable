@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 
 import { furnishHouse } from "../../lib/house/furnish-house.ts";
 import type { House } from "../../lib/house/house.ts";
@@ -6,17 +6,26 @@ import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { readModels } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
 
+export type FurnitureLoading = { attempt: number; onAnswer: (hasLoaded: boolean) => void };
 export type FurnitureState = { pieces: ShownPiece[][]; models: FurnitureModels | null };
 
 const MODELS_URL = "/furniture/models.json";
 let loading: Promise<FurnitureModels> | null = null;
 
-export function useFurniture({ levels, stairs }: House, isWanted: boolean): FurnitureState {
+export function useFurniture(
+  { levels, stairs }: House,
+  isWanted: boolean,
+  loadingControl: FurnitureLoading | null,
+): FurnitureState {
   const pieces = useMemo(() => furnishHouse({ levels, stairs }), [levels, stairs]);
   const [models, setModels] = useState<FurnitureModels | null>(null);
+  const [failedAttempt, setFailedAttempt] = useState<number | null>(null);
+
+  const attempt = loadingControl?.attempt ?? 0;
+  const answer = useEffectEvent((hasLoaded: boolean) => loadingControl?.onAnswer(hasLoaded));
 
   useEffect(() => {
-    if (!isWanted || models) {
+    if (!isWanted || models || failedAttempt === attempt) {
       return;
     }
     let isCurrent = true;
@@ -24,13 +33,15 @@ export function useFurniture({ levels, stairs }: House, isWanted: boolean): Furn
       const loaded = await loadOrStayEmpty();
       if (isCurrent) {
         setModels(loaded);
+        setFailedAttempt(loaded ? null : attempt);
+        answer(loaded !== null);
       }
     }
     void load();
     return () => {
       isCurrent = false;
     };
-  }, [isWanted, models]);
+  }, [isWanted, models, attempt, failedAttempt]);
 
   return { pieces, models: isWanted ? models : null };
 }

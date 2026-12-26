@@ -61,21 +61,23 @@ const ALSO_CALLED: Partial<Record<FurnitureType, string>> = {
   "table-for-six": "dining chairs",
   "table-for-four": "dining chairs",
   "table-for-two": "dining chairs",
-  sideboard: "cabinet dresser",
+  sideboard: "cabinet cupboard dresser",
   fridge: "refrigerator freezer",
-  counter: "worktop cabinet",
-  drawers: "cabinet",
+  counter: "worktop cabinet cupboard",
+  drawers: "cabinet cupboard",
   stove: "oven cooker",
   "double-bed": "queen king",
   "single-bed": "twin",
   nightstand: "bedside table",
-  wardrobe: "closet",
-  bathtub: "bath",
+  wardrobe: "closet cupboard",
+  bathtub: "bath tub",
   toilet: "wc",
-  washbasin: "sink",
+  washbasin: "sink basin",
   washer: "washing machine",
   desk: "chair table",
 };
+
+const SHORTEST_START = 3;
 
 export function shelfForRoom(kind: RoomKind | undefined): Shelf {
   return ROOM_SHELVES.find(({ kinds }) => kind !== undefined && kinds.includes(kind)) ?? itemAt(ROOM_SHELVES, 0);
@@ -85,8 +87,25 @@ export function findFurniture(query: string): FurnitureType[] {
   const wanted = wordsIn(query);
   return FURNITURE_TYPES.filter((type) => {
     const known = wordsIn(`${nameOfType(type)} ${ALSO_CALLED[type] ?? ""}`);
-    return wanted.every((word) => known.some((one) => one.startsWith(word)));
+    return wanted.every((asked) => known.some((word) => isMeant(word, asked)));
   });
+}
+
+function singularsOf(word: string): string[] {
+  const endings: [RegExp, string][] = [
+    [/s$/u, ""],
+    [/es$/u, ""],
+    [/ves$/u, "f"],
+  ];
+  return endings.filter(([ending]) => ending.test(word)).map(([ending, singular]) => word.replace(ending, singular));
+}
+
+function isMeant(word: string, asked: string): boolean {
+  return word.startsWith(asked) || singularsOf(asked).some((singular) => fits(word, singular));
+}
+
+function fits(word: string, singular: string): boolean {
+  return singular.length < SHORTEST_START ? word === singular : word.startsWith(singular);
 }
 
 function wordsIn(text: string): string[] {

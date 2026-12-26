@@ -24,6 +24,7 @@ import { Scene } from "./Scene.tsx";
 import { StageCanvas } from "./StageCanvas.tsx";
 import { StageOverlay } from "./StageOverlay.tsx";
 import { useFurniture } from "./use-furniture.ts";
+import type { FurnitureLoading } from "./use-furniture.ts";
 import type { ViewMode } from "./view-mode.ts";
 import type { WalkAction } from "./walk-actions.ts";
 
@@ -35,6 +36,7 @@ type StageProps = {
   units: Units;
   sun: SunSettings | null;
   furnished: boolean;
+  furnitureLoading?: FurnitureLoading;
   graphics: Graphics;
   destination?: Destination | null;
   photo?: Photo;
@@ -57,7 +59,7 @@ export function Stage(props: StageProps): ReactNode {
   const held = useRef(new Set<WalkAction>());
   const labels = useRef<HTMLDivElement>(null);
   const entry = useRef(onTheGround());
-  const furniture = useFurniture(house, props.furnished);
+  const furniture = useFurniture(house, props.furnished, props.furnitureLoading ?? null);
   const pieceMoves = useMemo(() => createPieceMoves(), []);
   const isPaused = photo?.isOpen === true;
   const size = Math.max(house.width, house.depth, SMALLEST_STAGE);

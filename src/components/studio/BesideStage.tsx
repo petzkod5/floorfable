@@ -7,6 +7,7 @@ import type { FloorTools } from "./dock/floor-tools.ts";
 import { FloorStack } from "./dock/FloorStack.tsx";
 import type { PanelName } from "./dock/use-open-panel.ts";
 import { AddPanel } from "./plan/AddPanel.tsx";
+import { FurnitureMissing } from "./plan/FurnitureMissing.tsx";
 import { PlanNotes } from "./plan/PlanNotes.tsx";
 import type { Adding } from "./plan/use-arranging.ts";
 import type { Homes } from "./use-homes.ts";
@@ -27,6 +28,7 @@ type BesideStageProps = {
 export function BesideStage(props: BesideStageProps): ReactNode {
   const { homes, settings, floors, open, arranging, adding, has3d, onGoToRoom } = props;
   const { home, mode, poses } = homes;
+  const { furnishing } = settings;
   return (
     <>
       {mode === "walk" && has3d && (
@@ -36,7 +38,8 @@ export function BesideStage(props: BesideStageProps): ReactNode {
         <>
           <PlanNotes home={home} arranging={arranging} />
           <DockPanel name="add" label="Add furniture" open={open}>
-            {open === "add" && (
+            {open === "add" && furnishing.isMissing && <FurnitureMissing furnishing={furnishing} />}
+            {open === "add" && !furnishing.isMissing && (
               <AddPanel
                 home={home}
                 poses={poses}

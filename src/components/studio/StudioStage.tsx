@@ -47,7 +47,8 @@ export function StudioStage(props: StudioStageProps): ReactNode {
             destination={destination}
             units={settings.units}
             sun={settings.daylight.shown}
-            furnished={settings.isFurnished}
+            furnished={settings.furnishing.isFurnished}
+            furnitureLoading={settings.furnishing.loading}
             graphics={graphics}
             photo={photo}
             decorating={decorating}
