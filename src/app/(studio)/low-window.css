@@ -56,6 +56,72 @@
     visibility: hidden;
   }
 
+  .studio:has(.popover, .surface-panel) :is(.stage, .home-button, .note:not(.choices)) {
+    visibility: hidden;
+  }
+
+  .studio:has(.home-corner.open, .tool[aria-expanded="true"], .popover, .surface-panel) {
+    .compass {
+      display: none;
+    }
+
+    .room-labels {
+      opacity: 0;
+    }
+  }
+
+  .studio :is(.popover, .surface-panel, .notice) {
+    visibility: visible;
+  }
+
+  .popover {
+    max-height: calc(100cqh - 16px);
+    overflow-y: auto;
+  }
+
+  .stage .surface-panel {
+    inset: 0;
+    z-index: 19;
+    width: 100%;
+    max-height: none;
+    padding-bottom: 56px;
+    overflow-y: auto;
+    border-radius: 0;
+    background: var(--sheet);
+    box-shadow: none;
+    scroll-padding-bottom: 56px;
+    animation: none;
+  }
+
+  .surface-list {
+    flex: none;
+    overflow: visible;
+  }
+
+  .studio:has(.surface-panel) .dock-area {
+    padding-bottom: 4px;
+  }
+
+  .studio:has(.surface-panel) .dock {
+    position: absolute;
+  }
+
+  .stage .paint-in-hand {
+    bottom: calc(var(--over-dock) - 14px);
+  }
+
+  .stage .paint-in-hand > * {
+    min-height: 30px;
+  }
+
+  .paint-in-hand:not([hidden]) ~ .view-pad {
+    display: none;
+  }
+
+  .studio:has(.paint-in-hand:not([hidden])) .note:not(.choices, .problem) {
+    visibility: hidden;
+  }
+
   .home-corner.open {
     inset: 0;
     width: 100%;
@@ -85,6 +151,19 @@
 
   .dock-panel.home .panel-scroll {
     overflow: visible;
+  }
+
+  .fable-list li:has(.sure) {
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+  }
+
+  .fable-list li:has(.sure) .open {
+    flex-basis: 100%;
+  }
+
+  .fable-list .sure {
+    padding-left: 8px;
   }
 
   .stage .dock-panel:not(.home) {

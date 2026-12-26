@@ -271,7 +271,7 @@ These keys turn the view:
 
 Hold a key to keep turning. J, L, I and K go by their place on the keyboard, like W A S D. With **E** held on a walk, an arrow key pushes toward an action in place of the mouse.
 
-**Without dragging:** press **Use buttons instead** in the line above the dock, or switch on **Buttons to turn the view** in **Settings**. Small buttons at the left then turn, tilt and zoom with single taps, or look around on a walk. This browser remembers that.
+**Without dragging:** press **Use buttons instead** in the line above the dock, which a walk on a touchscreen leaves out, or switch on **Buttons to turn the view** in **Settings**. Small buttons at the left then turn, tilt and zoom with single taps, or look around on a walk. This browser remembers that.
 
 `src/lib/plan/paint/paintable-rooms.ts` makes the list and `src/components/studio/paint` shows it. `src/components/studio/view-pad/view-moves.ts` has the keys and buttons that turn the view.
 

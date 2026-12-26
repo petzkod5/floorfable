@@ -135,6 +135,22 @@
   }
 }
 
+@media (max-width: 380px) and (pointer: coarse) {
+  .walk-view ~ .view-pad {
+    --button: 38px;
+    left: 4px;
+    grid-template-areas: "up hide" "left right" "down .";
+    grid-template-columns: repeat(2, var(--button));
+  }
+}
+
+@media (max-height: 340px) {
+  .walk-view ~ .view-pad {
+    grid-template-areas: "left right up down hide";
+    grid-template-columns: repeat(5, var(--button));
+  }
+}
+
 @media (max-height: 500px) {
   .view-pad,
   .walk-view ~ .view-pad {
