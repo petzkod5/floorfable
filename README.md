@@ -101,7 +101,7 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | **Paint** | hold E, on a walk | Lets you paint walls, ceilings and frames |
 | **Rooms** | R | Lists the rooms of the floor on show, with its size. Click one to go there |
 | **Time of day** | | Shows once real sunlight is on. Sets the time, city, date and direction |
-| **Settings** | | Daylight, units and graphics |
+| **Settings** | | Daylight, units and graphics, and the [licences](#licence) of the software inside |
 | **Take a photo** | P | Turns the view into a picture |
 | **Saved photos** | | Opens the pictures you took in this browser |
 
@@ -641,4 +641,4 @@ If publishing the image fails, open the run under **Actions** and choose **Re-ru
 
 ## Licence
 
-[MIT](LICENSE.md). The furniture, room light, sky data and photo denoiser come from others; each folder's `SOURCES.md` in `public/` says where from and on what terms.
+[MIT](LICENSE.md). `npm run build` collects the licences of the packages Floorfable is made with in `public/licences.txt`. **Licences** on the sign-in pages and in **Settings** opens that file, also for people who aren't signed in. The furniture, room light, sky data and photo denoiser come from others; each folder's `SOURCES.md` in `public/` says where from and on what terms.

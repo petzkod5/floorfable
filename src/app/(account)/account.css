@@ -9,6 +9,30 @@
   background: #14110f;
 }
 
+.account-page > .small-links {
+  grid-row: 3;
+  align-self: end;
+  display: flex;
+  margin-block: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--glass);
+}
+
+.account-page > .small-links a {
+  padding: 8px 14px;
+  border-radius: 18px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 18px;
+  text-decoration: none;
+}
+
+.account-page > .small-links a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
 .account-pane {
   grid-row: 2;
   display: grid;

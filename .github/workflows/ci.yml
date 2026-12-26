@@ -156,6 +156,17 @@ jobs:
           [[ $page =~ /_next/static/[^\"]+\.js ]]
           curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:3000${BASH_REMATCH[0]}"
           curl --fail --silent --show-error --output /dev/null http://127.0.0.1:3000/pdfjs/pdf.worker.min.mjs
+      - name: Check its licences
+        run: |
+          docker cp floorfable:/app/LICENSE.md shipped-licence.md
+          cmp LICENSE.md shipped-licence.md
+          docker cp floorfable:/usr/share/common-licenses/LGPL-3 lgpl.txt
+          docker cp floorfable:/usr/share/common-licenses/GPL-3 gpl.txt
+          docker cp floorfable:/nodejs/LICENSE node-licence.txt
+          curl --fail --silent --show-error --output licences.txt http://127.0.0.1:3000/licences.txt
+          for package in @img/sharp-libvips-linux-x64 @fontsource-variable/geist pdfjs-dist react three; do
+            grep "^$package [0-9].*: " licences.txt
+          done
       - name: Show its logs
         if: failure()
         run: docker logs floorfable

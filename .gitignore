@@ -12,6 +12,7 @@ dist/
 build/
 .next/
 public/pdfjs/
+public/licences.txt
 coverage/
 
 # Logs and OS files

@@ -22,6 +22,7 @@ ENV NODE_ENV=production \
   MALLOC_ARENA_MAX=2 \
   FLOORFABLE_CACHE_DIR=/data/readings
 COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/LICENSE.md ./
 COPY --from=build /app/node_modules/kysely ./node_modules/kysely
 COPY --from=build /app/scripts/migrate.ts ./scripts/
 COPY --from=build /app/src/lib/has-text.ts ./src/lib/

@@ -879,6 +879,9 @@ These are about `services/catalog`. What it does is in [its README](../services/
 
 ## Building and releasing
 
+- **`scripts/collect-licences.ts` lists more packages than are shipped.** It takes every installed package from the lockfile that isn't only for development, and all that Next.js brings along in `next/dist/compiled`, because nothing in the build's output says reliably what ended up in it. A notice too many does no harm, one too few does.
+- **It reads what is installed on the computer that builds,** so sharp and libvips are listed for that system. The image is right because each architecture is built on its own kind of machine.
+- **The texts of the LGPL and the GPL, version 3, aren't in `licences.txt`.** libvips comes without them, and only the image contains libvips. The base image has both texts, and CI checks that they're still there.
 - **`NEXT_OUTPUT=standalone` is only set in the Dockerfile.** `npm start` doesn't work with that output.
 - **The image has no shell or package manager** (the distroless base in `Dockerfile`), so there's less to attack and update. To look inside, start its Node: `docker run --rm -it --entrypoint /nodejs/bin/node floorfable`.
 - **The release pull request's checks wait for someone to approve them.** GitHub does that for pull requests opened with the default token. Starting them from the release workflow wouldn't help, because the rules on `main` don't count checks from a run started that way. The way around it is a GitHub App or a personal token to look after.

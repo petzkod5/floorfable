@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { GraphicsSettings } from "../../quality/GraphicsSettings.tsx";
 import { SettingsSection } from "../../settings/SettingsSection.tsx";
+import { SmallLinks } from "../../SmallLinks.tsx";
 import { PlaceField } from "../../sun/PlaceField.tsx";
 import { Switch } from "../../Switch.tsx";
 import type { SunControl } from "../use-sun.ts";
@@ -43,6 +44,7 @@ export function SettingsPanel({ settings }: { settings: ViewSettings }): ReactNo
         </div>
       </SettingsSection>
       <GraphicsSettings />
+      <SmallLinks />
     </>
   );
 }
