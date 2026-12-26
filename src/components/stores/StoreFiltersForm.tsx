@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ROOM_SHELVES } from "../../lib/plan/furniture/shelves.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { StoreCategory } from "../../lib/store-furniture.ts";
+import { Toggle } from "../settings/Toggle.tsx";
 import type { StoreFilters } from "./store-filters.ts";
 
 type StoreFiltersFormProps = {
@@ -40,14 +41,11 @@ export function StoreFiltersForm({ id, filters, categories, units, onChange }: S
       <Amount label="Highest price" value={filters.maxPrice} onChange={(maxPrice) => onChange({ maxPrice })} />
       <Amount label={`Widest (${small})`} value={filters.maxWidth} onChange={(maxWidth) => onChange({ maxWidth })} />
       <Amount label={`Deepest (${small})`} value={filters.maxDepth} onChange={(maxDepth) => onChange({ maxDepth })} />
-      <label className="store-in-stock">
-        <input
-          type="checkbox"
-          checked={filters.isInStock}
-          onChange={({ target }) => onChange({ isInStock: target.checked })}
-        />
-        In stock only
-      </label>
+      <Toggle
+        label="In stock only"
+        isOn={filters.isInStock}
+        onToggle={() => onChange({ isInStock: !filters.isInStock })}
+      />
     </div>
   );
 }

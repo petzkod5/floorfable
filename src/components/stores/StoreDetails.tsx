@@ -32,7 +32,7 @@ export function StoreDetails({ product, units, action, onBack, onPick }: StoreDe
   useBorrowedFocus(box, true);
   return (
     <div ref={box} className="store-details" role="group" aria-labelledby={heading} tabIndex={-1}>
-      <button type="button" className="store-action" onClick={onBack}>
+      <button type="button" className="quiet" onClick={onBack}>
         Back to the results
       </button>
       <ul className="store-pictures">

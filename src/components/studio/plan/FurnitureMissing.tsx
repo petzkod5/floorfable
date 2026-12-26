@@ -10,7 +10,7 @@ export function FurnitureMissing({ furnishing: { onTryAgain } }: { furnishing: F
   return (
     <div className="furniture-missing" role="alert">
       <p>Furniture couldn&apos;t be loaded.</p>
-      <button ref={button} type="button" onClick={onTryAgain}>
+      <button ref={button} type="button" className="quiet" onClick={onTryAgain}>
         Try again
       </button>
     </div>

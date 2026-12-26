@@ -49,21 +49,22 @@ function PhotoActions({ photo, onDelete }: { photo: ShownPhoto; onDelete: () => 
       role="group"
       aria-label={`Delete ${name}?`}
     >
-      <button type="button" className="photo-danger" onClick={onDelete}>
+      <button type="button" className="quiet photo-danger" onClick={onDelete}>
         Delete
       </button>
-      <button ref={takeFocus} type="button" onClick={() => setQuestion("kept")}>
+      <button ref={takeFocus} type="button" className="quiet" onClick={() => setQuestion("kept")}>
         Keep
       </button>
     </div>
   ) : (
     <div className="photo-actions">
-      <a className="photo-main" href={photo.url} download={photoFileName(photo)} aria-label={`Download ${name}`}>
+      <a className="quiet photo-main" href={photo.url} download={photoFileName(photo)} aria-label={`Download ${name}`}>
         Download
       </a>
       <button
         ref={question === "kept" ? takeFocus : null}
         type="button"
+        className="quiet"
         aria-label={`Delete ${name}`}
         onClick={() => setQuestion("asked")}
       >

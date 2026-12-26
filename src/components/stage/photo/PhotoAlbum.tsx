@@ -14,7 +14,7 @@ export function PhotoAlbum({ ownerId, onClose }: { ownerId: string; onClose: () 
   const { photos, problem, onDelete } = useSavedPhotos(ownerId);
   const [large, setLarge] = useState<ShownPhoto | null>(null);
   return (
-    <div className="photo-card photo-album">
+    <div className="panel photo-card photo-album">
       <h2>Saved photos</h2>
       <p>
         {photos?.length === 0
@@ -35,7 +35,7 @@ export function PhotoAlbum({ ownerId, onClose }: { ownerId: string; onClose: () 
         ))}
       </ul>
       <div className="photo-actions">
-        <button ref={takeFocus} id={CLOSE_ID} type="button" onClick={onClose}>
+        <button ref={takeFocus} id={CLOSE_ID} type="button" className="quiet" onClick={onClose}>
           Back to the 3D view
         </button>
       </div>

@@ -58,7 +58,7 @@ function OpenPanel({ place, inUse, pick, onPick }: OpenPanelProps): ReactNode {
   const here = usePose(poses, ({ room }) => room);
   const room = walking ? findRoom(rooms, here) : (pickedRoom(rooms, level, pick) ?? rooms[0]);
   return (
-    <div ref={box} className="surface-panel" role="group" aria-label="What to paint" tabIndex={-1}>
+    <div ref={box} className="panel surface-panel" role="group" aria-label="What to paint" tabIndex={-1}>
       <PaintHeader inUse={inUse} />
       {level && room ? (
         <>

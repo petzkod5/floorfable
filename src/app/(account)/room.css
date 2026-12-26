@@ -23,8 +23,8 @@ video.room[data-showing="true"] {
 
 .pause-room {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
+  right: var(--margin);
+  bottom: var(--margin);
   display: grid;
   place-items: center;
   width: 36px;

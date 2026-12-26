@@ -5,7 +5,7 @@ export function SettingsSection({ title, children }: { title: string; children: 
   const id = useId();
   return (
     <section className="settings-section" aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
+      <h3 id={id}>{title}</h3>
       {children}
     </section>
   );

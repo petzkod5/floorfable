@@ -11,10 +11,6 @@
   top: 0;
   left: 0;
   padding: 6px;
-  border-radius: 12px;
-  background: var(--sheet);
-  box-shadow: var(--lift);
-  font-size: 14px;
   transform-origin: 0 0;
   animation: grow-in 0.14s ease-out;
   pointer-events: auto;
@@ -26,15 +22,10 @@
 
 .popover.centered {
   top: auto;
-  bottom: 74px;
+  bottom: 70px;
   left: 50%;
   transform-origin: 50% 100%;
   translate: -50%;
-}
-
-.popover h2 {
-  font-size: 14px;
-  font-weight: 600;
 }
 
 @keyframes grow-in {
@@ -67,7 +58,6 @@
 
 .action-menu p {
   color: var(--ink-soft);
-  font-size: 14px;
 }
 
 .action-menu button {
@@ -78,7 +68,7 @@
   min-height: 48px;
   padding: 6px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--corner);
   background: none;
   text-align: left;
 }
@@ -98,7 +88,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--corner);
   background: var(--accent);
   color: var(--ink-dark);
 }
@@ -208,8 +198,8 @@
   top: calc(50% + 166px);
   left: 50%;
   padding: 5px 12px 5px 6px;
-  border-radius: 8px;
-  background: rgb(26 28 31 / 0.8);
+  border-radius: var(--corner);
+  background: var(--glass);
   color: var(--ink);
   font-size: 14px;
   translate: -50%;
@@ -220,7 +210,7 @@
   display: inline-block;
   min-width: 24px;
   margin-right: 4px;
-  border-radius: 4px;
+  border-radius: var(--corner-small);
   background: var(--ink);
   color: var(--ink-dark);
   font: inherit;
@@ -246,14 +236,14 @@
 
 @media (max-width: 620px) {
   .popover.centered {
-    bottom: 126px;
+    bottom: 122px;
   }
 }
 
 @media (max-height: 500px) {
   .popover.centered {
-    bottom: 8px;
-    max-height: calc(100cqh - 16px);
+    bottom: var(--margin);
+    max-height: calc(100cqh - 2 * var(--margin));
     overflow-y: auto;
   }
 }
