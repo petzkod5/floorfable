@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { describeStep, editHome, openHome, redoStep, undoStep } from "./home-history.ts";
 import type { HomeEdit, HomeHistory } from "./home-history.ts";
 import type { Home } from "./home.ts";
+import { replaceUnlessChanged } from "./late-answers.ts";
 import type { Autosave } from "./saving/autosave.ts";
 import type { View, Work } from "./saving/work.ts";
 
@@ -40,7 +41,13 @@ export function useHomeHistory(autosave: Autosave<Work>): HistoryControl {
     [show],
   );
 
-  useEffect(() => autosave.whenCopied(({ home: { title } }) => adjust(() => ({ title }))), [autosave, adjust]);
+  useEffect(
+    () =>
+      autosave.whenCopying((before, after) =>
+        adjust(({ title }) => ({ title: replaceUnlessChanged(title, before.home.title, after.home.title) })),
+      ),
+    [autosave, adjust],
+  );
 
   function open({ home, saved }: OpenedHome): void {
     latest.current = openHome(home);

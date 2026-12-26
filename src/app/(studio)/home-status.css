@@ -37,6 +37,12 @@
   font-weight: 400;
 }
 
+.note .reminder {
+  display: block;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
 .note :is(a, button) {
   display: grid;
   flex: none;

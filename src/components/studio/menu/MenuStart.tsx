@@ -39,7 +39,7 @@ export function MenuStart({ user, homes, units, saving, menu, shelf }: HomeMenuP
           <UploadRow
             busy={isBusy}
             onFile={(file) => {
-              upload(file);
+              upload([file]);
               menu.close();
             }}
           />

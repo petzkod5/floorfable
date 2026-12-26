@@ -7,6 +7,7 @@ import type { Units } from "../../lib/plan/units.ts";
 import type { User } from "../../lib/user.ts";
 import { useSession } from "../account/use-session.ts";
 import { useOpenPanel } from "./dock/use-open-panel.ts";
+import { DropArea } from "./DropArea.tsx";
 import { HomeCorner } from "./menu/HomeCorner.tsx";
 import { useHomeMenu } from "./menu/use-home-menu.ts";
 import { useSavedView } from "./saving/use-saved-view.ts";
@@ -14,7 +15,6 @@ import { useSaving } from "./saving/use-saving.ts";
 import type { View } from "./saving/work.ts";
 import { StageSection } from "./StageSection.tsx";
 import { useFableOpener } from "./use-fable-opener.ts";
-import { useFileDrop } from "./use-file-drop.ts";
 import { useHomes } from "./use-homes.ts";
 import { useSun } from "./use-sun.ts";
 
@@ -29,7 +29,6 @@ export function Studio({ user }: { user: User }): ReactNode {
   const control = useHomes({ ownerId, saving, onSignedOut: noteSignedOut, onFloorsFound: menu.offerFloors });
   const opener = useFableOpener({ ...control, ownerId, saving, onRestore: restoreView });
   const { homes } = control;
-  const { target, isDropping } = useFileDrop<HTMLElement>(homes.upload);
   useSavedView(saving.autosave, { homeId: homes.home.id, units, daylight });
 
   function restoreView(view: View): void {
@@ -38,7 +37,7 @@ export function Studio({ user }: { user: User }): ReactNode {
   }
 
   return (
-    <main ref={target} className="studio">
+    <DropArea homes={homes} question={saving.question}>
       <HomeCorner
         user={user}
         homes={homes}
@@ -49,7 +48,6 @@ export function Studio({ user }: { user: User }): ReactNode {
         openPanel={panel.name}
       />
       <StageSection homes={homes} panel={panel} units={units} changeUnits={setUnits} daylight={daylight} />
-      {isDropping && <div className="drop">Drop the floor plan to upload it</div>}
-    </main>
+    </DropArea>
   );
 }

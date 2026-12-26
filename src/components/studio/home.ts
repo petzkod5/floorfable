@@ -84,13 +84,16 @@ export function rememberFloors(building: Building, floors: HomeFloor[]): Buildin
 }
 
 export function withFloor(home: Home, floor: HomeFloor): Home {
-  const others = home.floors.filter(({ storey }) => storey !== floor.storey);
-  const next = makeHome({
-    ...home,
-    floors: [...others, floor],
-    paint: home.paint.filter(({ storey = 0 }) => storey !== floor.storey),
-  });
+  const { floors, paint } = withoutStorey(home, floor.storey);
+  const next = makeHome({ ...home, floors: [...floors, floor], paint });
   return { ...next, shown: next.floors.indexOf(floor) };
+}
+
+export function withoutStorey({ floors, paint }: Home, storey: number): Pick<HomeContent, "floors" | "paint"> {
+  return {
+    floors: floors.filter((floor) => floor.storey !== storey),
+    paint: paint.filter((coat) => (coat.storey ?? 0) !== storey),
+  };
 }
 
 export function withRoof(home: Home, roof: RoofPlan): Home {

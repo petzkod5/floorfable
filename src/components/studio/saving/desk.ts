@@ -26,7 +26,8 @@ export type Desk<Work> = Place<Work> & {
   now: Work;
   save: Save<Work> | null;
   sending: Promise<void> | null;
-  copiedFrom: Place<Work> | null;
+  copying: Work | null;
+  copiedFrom: { original: Work; place: Place<Work> } | null;
   why: string | null;
   isHeld: boolean;
   copyStop: Stop | null;
@@ -47,6 +48,7 @@ export function newDesk<Work>(first: FirstWork<Work>): Desk<Work> {
     stop: null,
     save: null,
     sending: null,
+    copying: null,
     copiedFrom: null,
     why: null,
     isHeld: false,
@@ -58,6 +60,21 @@ export function newDesk<Work>(first: FirstWork<Work>): Desk<Work> {
     waitingSince: null,
     ...first,
   };
+}
+
+export function copyOf<Work>({ id, revision, kept, now, stop }: Desk<Work>, original: Work, copied: Work): Desk<Work> {
+  const desk = newDesk({ now, kept: null });
+  const copiedFrom = { original, place: { id, revision, kept, stop } };
+  return { ...desk, save: packed({ ...desk, now: copied }), copiedFrom };
+}
+
+export function packed<Work>(desk: Desk<Work>): Save<Work> {
+  const { id, revision, kept } = desk;
+  return { saveId: crypto.randomUUID(), id, revision, before: kept, work: workToSave(desk) };
+}
+
+export function workToSave<Work>({ copying, now }: Desk<Work>): Work {
+  return copying ?? now;
 }
 
 export function revise<Work>(desk: Desk<Work>, changes: Partial<Desk<Work>>): void {

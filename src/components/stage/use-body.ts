@@ -2,6 +2,7 @@ import { invalidate } from "@react-three/fiber";
 import { useEffectEvent, useLayoutEffect, useMemo, useRef } from "react";
 import type { RefObject } from "react";
 
+import { carryPoint } from "../../lib/house/carry-place.ts";
 import type { House } from "../../lib/house/house.ts";
 import type { Level } from "../../lib/house/level.ts";
 import { placeInRoom } from "../../lib/house/place-in-room.ts";
@@ -59,7 +60,7 @@ export function useBody(options: BodyOptions): Body {
 
   const goTo = useEffectEvent((wanted: Level) => {
     if (wanted.base === level.current.base) {
-      at.current = wanted === level.current ? at.current : standNear(wanted, at.current);
+      at.current = wanted === level.current ? at.current : standNear(wanted, stayOn(wanted, level.current, at.current));
       level.current = wanted;
       return;
     }
@@ -108,6 +109,10 @@ export function useBody(options: BodyOptions): Body {
       }
     },
   };
+}
+
+function stayOn(wanted: Level, before: Level, at: Point): Point {
+  return wanted.storey === before.storey ? carryPoint(at, before, wanted) : at;
 }
 
 function useGrounds(house: House, { pieces, models }: FurnitureState): { grounds: Grounds; isFurnished: boolean } {
