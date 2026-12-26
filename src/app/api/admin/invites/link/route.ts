@@ -12,7 +12,7 @@ import { fail, readJson } from "../../../../../server/requests.ts";
 export const runtime = "nodejs";
 
 const MAX_LENGTH = 100;
-const wantedSchema = z.object({ id: z.string() });
+const wantedSchema = z.object({ id: z.uuid() });
 
 async function copy(request: Request, admin: Admin): Promise<Response> {
   const wanted = await readJson(request, wantedSchema, MAX_LENGTH);
@@ -33,8 +33,8 @@ async function copy(request: Request, admin: Admin): Promise<Response> {
 function copyLinkOf(id: string): AdminChange<Invite | "has-ended"> {
   return {
     isAllowed: ({ role }) => mayInvite(role),
-    apply: (database) => {
-      const invite = findInvite(database, id);
+    apply: async () => {
+      const invite = await findInvite(id);
       if (!invite || !hasLinkToCopy(invite.state)) {
         return { result: "has-ended", entry: null };
       }

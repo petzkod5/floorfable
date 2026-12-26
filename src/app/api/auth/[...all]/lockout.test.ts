@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { closeDatabases } from "../../../../server/db.ts";
+import { closeDatabases } from "../../../../server/current-database.ts";
 import { startEmail, startPasswordTry } from "../../../../server/lockout.ts";
 import { tempAccounts, tryPasswords } from "../../../../test/accounts.ts";
 

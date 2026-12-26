@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { errorReplySchema } from "../../../lib/api-replies.ts";
 import { MAX_FABLES, OWNER_HEADER } from "../../../lib/fable.ts";
 import { SAMPLE_IMAGE, samplePlan } from "../../../lib/sample.ts";
-import { db } from "../../../server/db.ts";
+import { currentDatabase } from "../../../server/current-database.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { change, open, post, read, readSample, save, settings, titles, withId } from "../../../test/fables.ts";
 import { GET as getPicture } from "./[id]/picture/route.ts";
@@ -141,10 +141,10 @@ describe("whose Fables they are", () => {
 
   it("deletes a person's Fables along with their account", async () => {
     const id = await save(await newUser("leaver@example.com"));
-    const database = await db();
-    database.prepare("DELETE FROM users WHERE email = ?").run("leaver@example.com");
+    const database = currentDatabase();
+    await database.deleteFrom("users").where("email", "=", "leaver@example.com").execute();
 
-    expect(database.prepare("SELECT id FROM fables WHERE id = ?").get(id)).toBeUndefined();
+    await expect(database.selectFrom("fables").select("id").where("id", "=", id).execute()).resolves.toStrictEqual([]);
   });
 
   it("refuses changes that come from other websites", async () => {

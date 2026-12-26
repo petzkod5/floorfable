@@ -1,16 +1,16 @@
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
 
 import type { BetterAuthOptions } from "better-auth";
 
-import { dataFolder, findSetting, isProduction } from "./env.ts";
+import { currentDatabase } from "./current-database.ts";
+import { findSetting, isProduction } from "./env.ts";
 
 type AuthAddress = { baseURL: NonNullable<BetterAuthOptions["baseURL"]>; secret: string };
 
 const OWN_COMPUTER = ["localhost", "localhost:*", "127.0.0.1", "127.0.0.1:*"];
 const OWN_HOSTNAMES = new Set(["localhost", "127.0.0.1"]);
 const MIN_SECRET = 32;
+const DEVELOPMENT_SECRET = "development_secret";
 
 export async function findAuthAddress(): Promise<AuthAddress> {
   const address = findSetting("BETTER_AUTH_URL");
@@ -50,14 +50,17 @@ function isPrivateOnTheWay(address: string): boolean {
 }
 
 async function developmentSecret(): Promise<string> {
-  const file = path.join(dataFolder(), "development-secret");
-  await mkdir(dataFolder(), { recursive: true });
-  try {
-    await writeFile(file, randomBytes(32).toString("base64url"), { flag: "wx", mode: 0o600 });
-  } catch (error) {
-    if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) {
-      throw error;
-    }
-  }
-  return readFile(file, "utf8");
+  const database = currentDatabase();
+  const value = randomBytes(32).toString("base64url");
+  await database
+    .insertInto("settings")
+    .values({ name: DEVELOPMENT_SECRET, value })
+    .onConflict((conflict) => conflict.column("name").doNothing())
+    .execute();
+  const saved = await database
+    .selectFrom("settings")
+    .select("value")
+    .where("name", "=", DEVELOPMENT_SECRET)
+    .executeTakeFirstOrThrow();
+  return saved.value;
 }

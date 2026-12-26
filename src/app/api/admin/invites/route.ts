@@ -3,7 +3,6 @@ import { z } from "zod";
 import type { InvitesReply } from "../../../../lib/invites.ts";
 import type { Admin } from "../../../../server/admin-change.ts";
 import { adminRoute } from "../../../../server/admin.ts";
-import { db } from "../../../../server/db.ts";
 import { answerSent, changeInviteAsAdmin, inviteTo } from "../../../../server/invite-changes.ts";
 import { listInvites } from "../../../../server/invites.ts";
 import { readJson } from "../../../../server/requests.ts";
@@ -16,7 +15,7 @@ const wantedSchema = z.object({
 });
 
 async function list(): Promise<Response> {
-  const invites = listInvites(await db());
+  const invites = await listInvites();
   return Response.json({ invites } satisfies InvitesReply, { headers: { "cache-control": "private, no-store" } });
 }
 

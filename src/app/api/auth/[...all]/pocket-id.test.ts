@@ -2,12 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { auth, currentUser } from "../../../../server/auth.ts";
-import { db } from "../../../../server/db.ts";
+import { currentDatabase } from "../../../../server/current-database.ts";
 import type { sendEmail } from "../../../../server/email.ts";
 import { knownBrowser } from "../../../../server/known-browser.ts";
-import { callAuth, cookieFrom, newUser, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import { callAuth, cookieFrom, newUser, setConfirmed, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { fakePocketId } from "../../../../test/fake-pocket-id.ts";
 import { follow, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
+import { idOf } from "../../../../test/people.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({
   canSendEmail: () => true,
@@ -18,7 +19,6 @@ const pocketId = fakePocketId();
 tempAccounts();
 
 const redirectSchema = z.object({ url: z.string() });
-const providerSchema = z.object({ providerId: z.string() });
 
 const prove = {
   reset: async (email: string) => {
@@ -27,30 +27,24 @@ const prove = {
   },
   confirm: async (email: string) => {
     const { api } = await auth();
-    const database = await db();
-    database
-      .prepare(
-        `INSERT INTO accounts (id, accountId, providerId, userId, password, createdAt, updatedAt)
-         SELECT 'own', id, 'credential', id, 'x', createdAt, updatedAt FROM users WHERE email = ?`,
-      )
-      .run(email);
+    const userId = await idOf(email);
+    await currentDatabase()
+      .insertInto("accounts")
+      .values({ id: "own", accountId: userId, providerId: "credential", userId, password: "x", updatedAt: new Date() })
+      .execute();
     await api.sendVerificationEmail({ body: { email }, headers: new Headers({ host: "localhost" }) });
     const { name, value } = knownBrowser("own", "http://localhost");
     await follow(linkInEmail(), `${name}=${value}`);
   },
 };
 
-async function unconfirm(email: string) {
-  const database = await db();
-  database.prepare("UPDATE users SET emailVerified = 0 WHERE email = ?").run(email);
-}
-
 async function providersOf(email: string) {
-  const database = await db();
-  const rows = database
-    .prepare("SELECT providerId FROM accounts JOIN users ON users.id = userId WHERE email = ?")
-    .all(email);
-  return rows.map((row) => providerSchema.parse(row).providerId);
+  const accounts = await currentDatabase()
+    .selectFrom("accounts")
+    .select("providerId")
+    .where("userId", "=", await idOf(email))
+    .execute();
+  return accounts.map(({ providerId }) => providerId);
 }
 
 async function userWith(cookie: string) {
@@ -144,7 +138,7 @@ describe("signing in with Pocket ID", () => {
     const email = `${way}@example.com`;
     pocketId.profile = { sub: way, email, email_verified: true, name: "Stranger" };
     const stranger = await signInWithPocketId();
-    await unconfirm(email);
+    await setConfirmed(email, false);
     const unconfirmed = await userWith(stranger.cookie);
     await prove[way](email);
     const after = await userWith(stranger.cookie);

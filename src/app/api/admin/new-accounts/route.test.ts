@@ -3,10 +3,10 @@ import { setTimeout as pause } from "node:timers/promises";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { adminRoute } from "../../../../server/admin.ts";
-import { db } from "../../../../server/db.ts";
+import { currentDatabase } from "../../../../server/current-database.ts";
 import { hashPassword } from "../../../../server/passwords.ts";
 import { readSettings } from "../../../../server/settings.ts";
-import { callAuth, newUser, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import { callAuth, countJoining, newUser, setConfirmed, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { slowBody } from "../../../../test/slow-body.ts";
 import { PUT as change } from "./route.ts";
 
@@ -42,8 +42,7 @@ describe("changing who can create an account", () => {
     const boss = await newUser("boss@example.com");
     const resident = await newUser("resident@example.com");
     const unconfirmed = await newUser("unconfirmed@example.com");
-    const database = await db();
-    database.exec("UPDATE users SET emailVerified = 0 WHERE email = 'unconfirmed@example.com'");
+    await setConfirmed("unconfirmed@example.com", false);
     const strangers = [
       { cookie: "" },
       { cookie: resident.cookie },
@@ -63,17 +62,17 @@ describe("changing who can create an account", () => {
     expect(answers).toStrictEqual(missing);
     expect(answersOfLog).toStrictEqual(missing);
     expect(new Set(answers.map((answer) => answer.status))).toStrictEqual(new Set([404]));
-    expect(readSettings(database).newAccounts).toBe("open");
+    await expect(readSettings()).resolves.toMatchObject({ newAccounts: "open" });
   });
 
   it("is refused for an admin who isn't a super admin", async () => {
     const { cookie } = await newUser("admin@example.com");
-    const database = await db();
-    database.exec("UPDATE users SET is_admin = 1 WHERE email = 'admin@example.com'");
+    const admins = currentDatabase().updateTable("users").where("email", "=", "admin@example.com");
+    await admins.set({ is_admin: true }).execute();
     const { status } = await change(ask("PUT", { cookie }, new Blob([CLOSED]).stream()));
 
     expect(status).toBe(403);
-    expect(readSettings(database).newAccounts).toBe("open");
+    await expect(readSettings()).resolves.toMatchObject({ newAccounts: "open" });
   });
 
   it("can't be finished once the session that asked has ended", async () => {
@@ -86,12 +85,11 @@ describe("changing who can create an account", () => {
     const { status } = await changing;
 
     expect(status).toBe(404);
-    expect(readSettings(await db()).newAccounts).toBe("open");
+    await expect(readSettings()).resolves.toMatchObject({ newAccounts: "open" });
   });
 
   it("is kept, with its audit entry, when a sign-up that was being saved fails", async () => {
     const { cookie } = await newUser("boss@example.com");
-    const database = await db();
     const { body, reading, arrive } = slowBody(CLOSED);
     const changing = change(ask("PUT", { cookie }, body));
     await reading;
@@ -105,13 +103,13 @@ describe("changing who can create an account", () => {
     await hashing.promise;
     arrive();
     await pause(50);
-    const wasSaving = database.isTransaction;
+    const wasSaving = await countJoining();
     failure.reject(new Error("The password couldn't be hashed."));
     const [joined, changed] = await Promise.all([joining, changing]);
 
-    expect([wasSaving, joined.status, changed.status]).toStrictEqual([true, 500, 200]);
-    expect(readSettings(database).newAccounts).toBe("closed");
-    expect(database.prepare("SELECT admin, action, value_before, value_after FROM audit_log").all()).toMatchObject([
+    expect([wasSaving, joined.status, changed.status]).toStrictEqual([1, 500, 200]);
+    await expect(readSettings()).resolves.toMatchObject({ newAccounts: "closed" });
+    await expect(currentDatabase().selectFrom("audit_log").selectAll().execute()).resolves.toMatchObject([
       { admin: "boss@example.com", action: "changed-new-accounts", value_before: "open", value_after: "closed" },
     ]);
   });

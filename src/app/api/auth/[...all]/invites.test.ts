@@ -3,7 +3,7 @@ import { setTimeout as pause } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { INVITE_LASTS_MS } from "../../../../lib/access-rules.ts";
-import { db } from "../../../../server/db.ts";
+import { currentDatabase } from "../../../../server/current-database.ts";
 import { sendEmail } from "../../../../server/email.ts";
 import { callAuth, cookieFrom, newUser, setNewAccounts, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
@@ -46,32 +46,42 @@ async function ownLinkAfter(route: string, other: string) {
 }
 
 async function confirmed(name: string) {
-  const database = await db();
-  return database
-    .prepare("SELECT email FROM users WHERE emailVerified = 1 AND email LIKE ? ORDER BY email")
-    .all(`${name}%`)
-    .map(({ email }) => email);
+  const people = await currentDatabase()
+    .selectFrom("users")
+    .select("email")
+    .where("emailVerified", "=", true)
+    .where("email", "like", `${name}%`)
+    .orderBy("email")
+    .execute();
+  return people.map(({ email }) => email);
+}
+
+function invitesTo(email: string) {
+  return currentDatabase()
+    .selectFrom("invites")
+    .select(["id", "outcome"])
+    .where("email", "=", email)
+    .orderBy("sent_at");
 }
 
 async function outcomes(email: string) {
-  const database = await db();
-  return database
-    .prepare("SELECT outcome FROM invites WHERE email = ? ORDER BY rowid")
-    .all(email)
-    .map(({ outcome }) => outcome);
+  const invites = await invitesTo(email).execute();
+  return invites.map(({ outcome }) => outcome);
 }
 
 async function newestInvite(email: string) {
-  const database = await db();
-  return String(database.prepare("SELECT id FROM invites WHERE email = ? ORDER BY rowid DESC").get(email)?.["id"]);
+  const invites = await invitesTo(email).execute();
+  return invites.at(-1)?.id ?? "";
 }
 
 async function changesTo(email: string) {
-  const database = await db();
-  return database
-    .prepare("SELECT action FROM audit_log WHERE about = ? ORDER BY id")
-    .all(email)
-    .map(({ action }) => action);
+  const entries = await currentDatabase()
+    .selectFrom("audit_log")
+    .select("action")
+    .where("about", "=", email)
+    .orderBy("id")
+    .execute();
+  return entries.map(({ action }) => action);
 }
 
 describe("an invite", () => {

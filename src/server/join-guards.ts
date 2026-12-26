@@ -5,11 +5,12 @@ import { z } from "zod";
 
 import { MAX_NAME, MAX_PICTURE_ADDRESS } from "./auth-bodies.ts";
 import { authRefusal } from "./auth-refusal.ts";
-import { db, takeTurnAfterChanges } from "./db.ts";
+import { beginSignUpWith } from "./auth-transactions.ts";
 import { findOpenedInvite } from "./invite-link.ts";
 import { saveInvite } from "./invites.ts";
 import { admit, answerVisitor, confirmAccount, offerToUnconfirmed, openForSuperAdmin } from "./joining.ts";
 import type { Confirmation } from "./joining.ts";
+import { holdJoining } from "./locks.ts";
 
 type UserHooks = NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["user"]>;
 type BeforeCreatingUser = NonNullable<NonNullable<UserHooks["create"]>["before"]>;
@@ -19,23 +20,29 @@ type Reset = { body: unknown; context: Pick<AuthContext, "internalAdapter"> };
 const emailSchema = z.object({ email: z.string() });
 const tokenSchema = z.object({ token: z.string() });
 
-export async function admitToSignUp(headers: Headers | undefined): Promise<void> {
+export async function admitToSignUp(body: unknown, headers: Headers | undefined): Promise<void> {
+  const { email } = emailSchema.parse(body);
   await refuseStrangers(headers);
-  await takeTurnAfterChanges(async () => refuseStrangers(headers));
+  beginSignUpWith(async () => {
+    await holdArrival(email, headers);
+    await refuseStrangers(headers);
+  });
 }
 
 export const admitNewUser: BeforeCreatingUser = async (user, call) => {
   const { email, emailVerified: isConfirmed } = user;
   const id = generateId();
-  const invite = await findOpenedInvite(new Headers(call?.headers));
-  const database = await db();
   if (isConfirmed) {
-    const answer = admit(database, { id, email, invite });
+    await holdArrival(email, call?.headers);
+  }
+  const invite = await findOpenedInvite(new Headers(call?.headers));
+  if (isConfirmed) {
+    const answer = await admit({ id, email, invite });
     if (answer !== "yes") {
       throw new APIError("FORBIDDEN", { code: answer });
     }
   } else if (invite) {
-    saveInvite(database, invite.id, { id, isNew: true });
+    await saveInvite(invite.id, { id, isNew: true });
   }
   return { data: { id, ...shortProfile(user) } };
 };
@@ -56,8 +63,13 @@ export async function confirmThroughPassword({ body, context: { internalAdapter 
   const { token } = tokenSchema.parse(body);
   const link = await internalAdapter.findVerificationValue(`reset-password:${token}`);
   if (link && link.expiresAt > new Date()) {
-    refuseUnless(await confirmAccount(link.value, "nothing"));
+    refuseUnless(await confirmAccount(link.value, null));
   }
+}
+
+async function holdArrival(email: string, headers: Headers | undefined): Promise<void> {
+  const invite = await findOpenedInvite(new Headers(headers));
+  await holdJoining({ email, inviteId: invite?.id ?? null });
 }
 
 async function refuseStrangers(headers: Headers | undefined): Promise<void> {

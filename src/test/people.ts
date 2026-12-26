@@ -7,8 +7,7 @@ import { PUT as changeException } from "../app/api/admin/people/exception/route.
 import { GET as readHistory } from "../app/api/admin/people/history/route.ts";
 import type { Role } from "../lib/access-rules.ts";
 import { currentUser } from "../server/auth.ts";
-import { db } from "../server/db.ts";
-import { fingerprint } from "../server/fingerprint.ts";
+import { currentDatabase } from "../server/current-database.ts";
 import { newUser } from "./accounts.ts";
 import { follow } from "./mailbox.ts";
 import { slowBody } from "./slow-body.ts";
@@ -29,8 +28,12 @@ export function offerPeople(): void {
 }
 
 export async function idOf(email: string): Promise<string> {
-  const database = await db();
-  return String(database.prepare("SELECT id FROM users WHERE email = ?").get(email)?.["id"]);
+  const person = await currentDatabase()
+    .selectFrom("users")
+    .select("id")
+    .where("email", "=", email)
+    .executeTakeFirstOrThrow();
+  return person.id;
 }
 
 export async function setAdmin(id: string, isAdmin: boolean, headers = boss): Promise<Response> {
@@ -84,22 +87,12 @@ export async function roleNow({ cookie }: Visitor): Promise<Role | null> {
 }
 
 export async function actionsAbout(email: string): Promise<unknown[]> {
-  const database = await db();
-  return database
-    .prepare("SELECT action FROM audit_log WHERE about = ? AND admin = ? ORDER BY id")
-    .all(email, BOSS)
-    .map(({ action }) => action);
-}
-
-export async function tracesOf(id: string, email: string): Promise<object> {
-  const database = await db();
-  const row = database
-    .prepare(
-      `SELECT (SELECT COUNT(*) FROM users WHERE id = $id) + (SELECT COUNT(*) FROM sessions WHERE userId = $id)
-         + (SELECT COUNT(*) FROM accounts WHERE userId = $id) + (SELECT COUNT(*) FROM verifications WHERE value = $id)
-         + (SELECT COUNT(*) FROM fables WHERE user_id = $id) + (SELECT COUNT(*) FROM password_tries WHERE person LIKE '%' || $person)
-         AS traces, (SELECT COUNT(*) FROM fable_floor_pictures) AS pictures`,
-    )
-    .get({ $id: id, $person: fingerprint(email) });
-  return { ...row };
+  const entries = await currentDatabase()
+    .selectFrom("audit_log")
+    .select("action")
+    .where("about", "=", email)
+    .where("admin", "=", BOSS)
+    .orderBy("id")
+    .execute();
+  return entries.map(({ action }) => action);
 }

@@ -2,7 +2,6 @@ import type { BetterAuthOptions } from "better-auth";
 
 import { MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
 import { runInBackground } from "./background.ts";
-import { db } from "./db.ts";
 import { sendEmail } from "./email.ts";
 import { admitNewUser } from "./join-guards.ts";
 import { sendLimited } from "./limited-email.ts";
@@ -48,8 +47,8 @@ export const emailAndPassword = {
     }),
   onPasswordReset: async ({ user }) => {
     await dropResetLinks(user.id);
-    forgetCounts(await db(), user.email);
-    runInBackground(
+    await forgetCounts(user.email);
+    runInBackground(async () =>
       sendEmail({
         to: user.email,
         subject: "Your password was changed",
@@ -68,6 +67,10 @@ export function advanced(): NonNullable<BetterAuthOptions["advanced"]> {
   return {
     disableOriginCheck: false,
     ipAddress: findVisitorAddress(),
-    backgroundTasks: { handler: runInBackground },
+    backgroundTasks: {
+      handler: (task) => {
+        runInBackground(async () => task);
+      },
+    },
   };
 }

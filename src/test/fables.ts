@@ -1,13 +1,11 @@
 import { readFile } from "node:fs/promises";
 
-import { z } from "zod";
-
 import { GET as getFable, PATCH as patchFable } from "../app/api/fables/[id]/route.ts";
 import { GET as listFables, POST } from "../app/api/fables/route.ts";
 import { fableListReplySchema, fableSchema, MAX_FABLES, savedFableReplySchema } from "../lib/fable.ts";
 import type { Fable } from "../lib/fable.ts";
 import { SAMPLE_IMAGE, samplePlan } from "../lib/sample.ts";
-import { db } from "../server/db.ts";
+import { currentDatabase } from "../server/current-database.ts";
 
 type Headers = Record<string, string>;
 type Fields = Record<string, unknown>;
@@ -61,9 +59,22 @@ export async function patch(headers: Headers, id: string, body: object): Promise
 }
 
 export async function revisionOf(id: string): Promise<number> {
-  const database = await db();
-  const row = database.prepare("SELECT revision FROM fables WHERE id = ?").get(id);
-  return z.object({ revision: z.number() }).parse(row).revision;
+  const { revision } = await currentDatabase()
+    .selectFrom("fables")
+    .select("revision")
+    .where("id", "=", id)
+    .executeTakeFirstOrThrow();
+  return revision;
+}
+
+export async function storedFables(): Promise<object[]> {
+  return currentDatabase()
+    .selectFrom("fables")
+    .innerJoin("fable_floors", "fable_id", "id")
+    .selectAll()
+    .orderBy("id")
+    .orderBy("position")
+    .execute();
 }
 
 export async function titles(headers: Headers): Promise<string[]> {

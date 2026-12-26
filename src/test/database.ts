@@ -4,8 +4,10 @@ import { sql } from "kysely";
 import type { RawBuilder } from "kysely";
 import { afterAll, beforeAll } from "vitest";
 
+import { currentDatabase } from "../server/current-database.ts";
 import { openDatabase } from "../server/database.ts";
 import { requireSetting } from "../server/env.ts";
+import { fingerprint } from "../server/fingerprint.ts";
 
 type TestDatabase = { url: string; drop: () => Promise<void> };
 
@@ -28,6 +30,17 @@ export async function createDatabase(template: "migrated" | "template0"): Promis
     url: requireSetting("TEST_POSTGRES_URL").replace(/[^/]+$/u, name),
     drop: async () => askServer(sql`DROP DATABASE ${sql.id(name)} WITH (FORCE)`),
   };
+}
+
+export async function tracesOf(id: string, email: string, fable: string): Promise<object | undefined> {
+  const { rows } = await sql<object>`
+    SELECT (SELECT count(*) FROM users WHERE id = ${id}) + (SELECT count(*) FROM sessions WHERE "userId" = ${id})
+      + (SELECT count(*) FROM accounts WHERE "userId" = ${id}) + (SELECT count(*) FROM verifications WHERE value = ${id})
+      + (SELECT count(*) FROM fables WHERE user_id = ${id})
+      + (SELECT count(*) FROM password_tries WHERE person = ${fingerprint(email)})
+      AS traces, (SELECT count(*) FROM fable_floors WHERE fable_id = ${fable}) AS pictures
+  `.execute(currentDatabase());
+  return rows[0];
 }
 
 async function doNothing(): Promise<void> {

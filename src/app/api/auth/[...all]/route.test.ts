@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
+import { authPool } from "../../../../server/auth-transactions.ts";
 import { auth, currentUser } from "../../../../server/auth.ts";
-import { db } from "../../../../server/db.ts";
 import { canSendEmail, sendEmail } from "../../../../server/email.ts";
 import {
   askForPassword,
@@ -89,13 +89,11 @@ describe("accounts", () => {
     ["INVALID_EMAIL", { email: "nowhere", password: "long enough" }],
     ["PASSWORD_TOO_SHORT", { email: "hasty@example.com", password: "short" }],
   ])("are refused for %s before a transaction opens that others would share", async (code, person) => {
-    const prepare = vi.spyOn(await db(), "prepare");
+    const transaction = vi.spyOn(authPool(), "transaction");
     const refused = await codeOf(await signUp(person));
-    const statements = prepare.mock.calls.map(([statement]) => statement.toLowerCase());
-    prepare.mockRestore();
 
     expect(refused).toMatchObject({ status: 400, body: { code } });
-    expect(statements).not.toContain("begin");
+    expect(transaction).not.toHaveBeenCalled();
   });
 });
 

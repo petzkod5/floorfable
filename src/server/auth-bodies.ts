@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
+import { hasNull } from "../lib/has-null.ts";
 import { MAX_RETURN_ADDRESS } from "../lib/redirect.ts";
 import { SIGN_IN_SERVICES } from "../lib/sign-in-button.ts";
 import { authRefusal } from "./auth-refusal.ts";
@@ -14,7 +15,7 @@ export const MAX_NAME = MAX_EMAIL;
 export const MAX_PICTURE_ADDRESS = 2000;
 
 const email = z.email("INVALID_EMAIL").max(MAX_EMAIL, "INVALID_EMAIL");
-const text = z.string(UNEXPECTED).refine((value) => value.isWellFormed(), UNEXPECTED);
+const text = z.string(UNEXPECTED).refine((value) => value.isWellFormed() && !hasNull(value), UNEXPECTED);
 const name = text.max(MAX_NAME, UNEXPECTED);
 const password = z.string("INVALID_PASSWORD").max(MAX_PASSWORD, "PASSWORD_TOO_LONG");
 const newPassword = password.min(MIN_PASSWORD, "PASSWORD_TOO_SHORT");

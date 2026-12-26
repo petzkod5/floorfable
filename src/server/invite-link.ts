@@ -4,7 +4,6 @@ import { promisify } from "node:util";
 import type { Invite } from "../lib/invites.ts";
 import { findAuthAddress } from "./auth-address.ts";
 import { findCookie } from "./cookies.ts";
-import { db } from "./db.ts";
 import { findInvite } from "./invites.ts";
 
 const COOKIE = "floorfable-invite";
@@ -30,7 +29,7 @@ export async function cookieForInvite(code: string): Promise<string> {
 export async function findOpenedInvite(headers: Headers): Promise<Invite | null> {
   const code = findCookie(headers, COOKIE);
   const id = code === null ? null : await readCode(code);
-  return id === null ? null : findInvite(await db(), id);
+  return id === null ? null : findInvite(id);
 }
 
 async function readCode(code: string): Promise<string | null> {
