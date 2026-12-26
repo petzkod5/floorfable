@@ -1,17 +1,17 @@
 type Work<Result> = () => Promise<Result>;
-type Turns = <Result>(work: Work<Result>) => Promise<Result>;
+export type Turns = <Result>(work: Work<Result>) => Promise<Result>;
 
-const lastOf = new Map<string, Promise<unknown>>();
+const lastTurns = new Map<string, Promise<unknown>>();
 
-export async function takeTurnOf<Result>(person: string, work: Work<Result>): Promise<Result> {
-  const before = lastOf.get(person);
+export async function takeTurn<Result>(line: string, work: Work<Result>): Promise<Result> {
+  const before = lastTurns.get(line);
   const turn = workAfter(before, work);
-  lastOf.set(person, turn);
+  lastTurns.set(line, turn);
   try {
     return await turn;
   } finally {
-    if (lastOf.get(person) === turn) {
-      lastOf.delete(person);
+    if (lastTurns.get(line) === turn) {
+      lastTurns.delete(line);
     }
   }
 }
@@ -20,7 +20,7 @@ export function limitTurns(atOnce: number, longestTurnMs: number): Turns {
   const waiting: ((turn: null) => void)[] = [];
   let free = atOnce;
 
-  async function takeTurn(): Promise<void> {
+  async function waitForTurn(): Promise<void> {
     if (free > 0) {
       free -= 1;
       return;
@@ -41,7 +41,7 @@ export function limitTurns(atOnce: number, longestTurnMs: number): Turns {
   }
 
   return async (work) => {
-    await takeTurn();
+    await waitForTurn();
     const { promise: turn, resolve: endTurn } = Promise.withResolvers<null>();
     void passTurnAfter(turn);
     const timer = setTimeout(endTurn, longestTurnMs, null);

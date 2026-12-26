@@ -5,6 +5,7 @@ import { fableSchema, MAX_FABLES } from "../lib/fable.ts";
 import type { Fable, FableSummary } from "../lib/fable.ts";
 import { currentDatabase } from "./current-database.ts";
 import type { Tables } from "./tables.ts";
+import { takeTurn } from "./turns.ts";
 
 export type Address = { userId: string; id: string };
 type Picture = { data: Uint8Array<ArrayBuffer>; type: string };
@@ -65,10 +66,9 @@ export async function getPicture(userId: string, id: string, floor = 0): Promise
 }
 
 export async function deleteFable(userId: string, id: string): Promise<boolean> {
-  const { numDeletedRows } = await currentDatabase()
-    .deleteFrom("fables")
-    .where(isAt({ userId, id }))
-    .executeTakeFirstOrThrow();
+  const { numDeletedRows } = await takeTurn(userId, async () =>
+    currentDatabase().deleteFrom("fables").where(isAt({ userId, id })).executeTakeFirstOrThrow(),
+  );
   return numDeletedRows === 1n;
 }
 

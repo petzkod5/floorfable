@@ -11,9 +11,11 @@ import { holdJoining } from "./locks.ts";
 import { findPerson, findUnconfirmedAccount } from "./people.ts";
 import { readSettings } from "./settings.ts";
 import { findSuperAdmins } from "./super-admins.ts";
+import { takeTurn } from "./turns.ts";
 
 type JoinAnswer = Answer<JoinRefusal>;
 export type Confirmation = JoinAnswer | "INVALID_TOKEN" | typeof PASSWORD_NEEDED;
+type Account = { id: string; email: string };
 type Newcomer = { id: string; email: string; invite: Invite | null };
 type KnowsPassword = () => Promise<boolean>;
 
@@ -39,9 +41,12 @@ export async function admit(newcomer: Newcomer): Promise<JoinAnswer> {
   return isSpending && !(await spendInvite(invite.id, id)) ? "INVITE_USED" : answer;
 }
 
-export async function confirmAccount(userId: string, knowsPassword: KnowsPassword | null): Promise<Confirmation> {
-  return transact(async () => {
-    const newcomer = await holdNewcomer(userId, null);
+export async function confirmAccount(
+  { id, email }: Account,
+  knowsPassword: KnowsPassword | null,
+): Promise<Confirmation> {
+  return transactJoining({ email, invite: null }, async () => {
+    const newcomer = await findNewcomer(id);
     const answer = typeof newcomer === "string" ? newcomer : await answerNewcomer(newcomer);
     if (answer !== "yes") {
       return answer;
@@ -53,53 +58,67 @@ export async function confirmAccount(userId: string, knowsPassword: KnowsPasswor
   });
 }
 
-export async function openForSuperAdmin(email: string): Promise<void> {
-  if (!isListed(email, findSuperAdmins())) {
-    return;
-  }
-  await transact(async () => {
-    await holdJoining({ email, inviteId: null });
-    await currentDatabase()
-      .insertInto("users")
-      .values({ id: generateId(), name: email.replace(/@.*$/u, ""), email: email.toLowerCase(), emailVerified: false })
-      .onConflict((conflict) => conflict.column("email").doNothing())
-      .execute();
+export async function prepareForPassword(email: string, invite: Invite | null): Promise<void> {
+  await transactJoining({ email, invite }, async () => {
+    const isSuperAdmin = isListed(email, findSuperAdmins());
+    if (isSuperAdmin) {
+      await openAccount(email);
+    }
+    if (invite) {
+      await offerToUnconfirmed(isSuperAdmin ? null : await findUnconfirmedAccount(email), invite);
+    }
   });
 }
 
-export async function startAgain(userId: string, invite: Invite | null): Promise<boolean> {
-  return transact(async () => {
-    const newcomer = await holdNewcomer(userId, invite);
+export async function startAgain({ id, email }: Account, invite: Invite | null): Promise<boolean> {
+  return transactJoining({ email, invite }, async () => {
+    const newcomer = await findNewcomer(id);
     const isUnconfirmed = typeof newcomer !== "string";
     if (isUnconfirmed) {
       await currentDatabase()
         .deleteFrom("accounts")
-        .where("userId", "=", userId)
+        .where("userId", "=", id)
         .where("providerId", "=", "credential")
         .execute();
-      await shareAccount(userId, invite?.id ?? null);
+      await shareAccount(id, invite?.id ?? null);
     }
     if (invite) {
-      await saveInvite(invite.id, { id: isUnconfirmed ? userId : null, isNew: false });
+      await saveInvite(invite.id, { id: isUnconfirmed ? id : null, isNew: false });
     }
     return newcomer !== "yes";
   });
 }
 
-export async function offerToUnconfirmed(email: string, invite: Invite): Promise<void> {
-  await transact(async () => {
-    await holdJoining({ email, inviteId: invite.id });
-    const userId = isListed(email, findSuperAdmins()) ? null : await findUnconfirmedAccount(email);
-    await offerInvite(invite.id, userId);
-    if (userId !== null) {
-      await shareAccount(userId, invite.id);
-    }
-  });
+async function transactJoining<Result>(
+  { email, invite }: Pick<Newcomer, "email" | "invite">,
+  work: () => Promise<Result>,
+): Promise<Result> {
+  const inviteId = invite?.id ?? null;
+  const start = async (): Promise<Result> =>
+    transact(async () => {
+      await holdJoining({ email, inviteId });
+      return work();
+    });
+  const startForAddress = async (): Promise<Result> => takeTurn(email.toLowerCase(), start);
+  return inviteId === null ? startForAddress() : takeTurn(inviteId, startForAddress);
 }
 
-async function holdNewcomer(id: string, invite: Invite | null): Promise<Newcomer | "yes" | "INVALID_TOKEN"> {
-  const known = await findPerson(id);
-  await holdJoining({ email: known?.email ?? "", inviteId: invite?.id ?? null });
+async function openAccount(email: string): Promise<void> {
+  await currentDatabase()
+    .insertInto("users")
+    .values({ id: generateId(), name: email.replace(/@.*$/u, ""), email: email.toLowerCase(), emailVerified: false })
+    .onConflict((conflict) => conflict.column("email").doNothing())
+    .execute();
+}
+
+async function offerToUnconfirmed(userId: string | null, invite: Invite): Promise<void> {
+  await offerInvite(invite.id, userId);
+  if (userId !== null) {
+    await shareAccount(userId, invite.id);
+  }
+}
+
+async function findNewcomer(id: string): Promise<Newcomer | "yes" | "INVALID_TOKEN"> {
   const person = await findPerson(id);
   if (!person || person.isConfirmed) {
     return person ? "yes" : "INVALID_TOKEN";

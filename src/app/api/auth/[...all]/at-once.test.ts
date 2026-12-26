@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { currentDatabase } from "../../../../server/current-database.ts";
 import { sendEmail } from "../../../../server/email.ts";
 import {
+  askForPassword,
+  callAuth,
   cookieFrom,
   newUser,
   setNewAccounts,
@@ -14,9 +16,9 @@ import {
 } from "../../../../test/accounts.ts";
 import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
 import { cancelInvite, invite, offerInvites } from "../../../../test/invites.ts";
-import { follow, lastEmail, linkInEmail } from "../../../../test/mailbox.ts";
+import { follow, lastEmail, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 import { overlap } from "../../../../test/overlap.ts";
-import { actionsAbout } from "../../../../test/people.ts";
+import { actionsAbout, offerPeople, turnSignIn } from "../../../../test/people.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({
   canSendEmail: () => true,
@@ -28,6 +30,7 @@ const STRANGER = "chosen by a stranger";
 tempAccounts();
 offerGitHub();
 offerInvites();
+offerPeople();
 
 async function joinWith(cookie: string, email: string) {
   const signedUp = await signUp({ email, cookie });
@@ -97,6 +100,34 @@ describe("two things at the same moment", () => {
     expect([moved.status, place]).toStrictEqual([200, "/login?error=INVALID_TOKEN"]);
     await expect(findInvite("moving@example.com")).resolves.toMatchObject({ outcome: null });
     await expect(confirmedAccounts("moving-")).resolves.toStrictEqual([false]);
+  });
+
+  it("only turn sign-in off once whoever is joining has joined, and nobody joins after that", async () => {
+    const early = await joinWith(await invite("early@example.com"), "early-person@example.com");
+    const late = await joinWith(await invite("late@example.com"), "late-person@example.com");
+    const [joined] = await overlap(rowOf("invites", "early@example.com"), early, async () => turnSignIn("off"));
+    const refused = await late();
+    await turnSignIn("on");
+
+    expect([joined, refused]).toStrictEqual(["/login", "/login?error=PAUSED"]);
+  });
+
+  it("don't use an invite of an account that has just gone to someone else", async () => {
+    const [first, second] = [await invite("kept@example.com"), await invite("shared@example.com")];
+    const owner = "shared-owner@example.com";
+    await signUp({ email: owner, cookie: first });
+    await signUp({ email: owner, cookie: second });
+    await askForPassword(owner);
+    const token = await resetToken();
+    const [moved, chosen] = await overlap(
+      rowOf("invites", "shared@example.com"),
+      async () => signUp({ email: "shared-other@example.com", cookie: second }),
+      async () => callAuth("/reset-password", { token, newPassword: "from the mailbox" }),
+    );
+
+    expect([moved.status, chosen.status]).toStrictEqual([200, 200]);
+    await expect(findInvite("kept@example.com")).resolves.toMatchObject({ outcome: "used" });
+    await expect(findInvite("shared@example.com")).resolves.toMatchObject({ outcome: null });
   });
 
   it("leave one account of many that are tried with the same invite", async () => {

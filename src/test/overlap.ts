@@ -15,17 +15,19 @@ export async function overlap<First, Second>(
 ): Promise<[First, Second]> {
   const other = openDatabase(requireSetting("DATABASE_URL"), 1);
   const holder = await other.startTransaction().execute();
+  let started: [Promise<First>, Promise<Second>];
   try {
     await heldUp.execute(holder);
     const before = first();
     await waitForWaiting(1);
     const after = second();
     await waitForWaiting(2);
-    await holder.rollback().execute();
-    return [await before, await after];
+    started = [before, after];
   } finally {
+    await holder.rollback().execute();
     await other.destroy();
   }
+  return Promise.all(started);
 }
 
 async function waitForWaiting(amount: number): Promise<void> {

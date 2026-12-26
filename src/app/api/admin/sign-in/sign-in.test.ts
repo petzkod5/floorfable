@@ -20,7 +20,6 @@ import { holdSave } from "../../../../test/held-requests.ts";
 import { invite, offerInvites } from "../../../../test/invites.ts";
 import { follow, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 import {
-  boss,
   BOSS,
   idOf,
   isSignedIn,
@@ -30,9 +29,9 @@ import {
   setAdmin,
   setBlocked,
   setException,
+  turnSignIn,
 } from "../../../../test/people.ts";
 import type { Visitor } from "../../../../test/people.ts";
-import { PUT as changeSignIn } from "./route.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({
   canSendEmail: () => true,
@@ -46,11 +45,6 @@ offerGitHub();
 offerApple();
 offerInvites();
 offerPeople();
-
-async function turnSignIn(state: "on" | "off", headers = boss) {
-  const body = JSON.stringify({ isSignInOn: state === "on" });
-  return changeSignIn(new Request("http://localhost/api/admin/sign-in", { method: "PUT", headers, body }));
-}
 
 async function codeOf(answer: Promise<Response>) {
   const response = await answer;

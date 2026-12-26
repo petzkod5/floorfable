@@ -5,12 +5,13 @@ import { z } from "zod";
 
 import { MAX_NAME, MAX_PICTURE_ADDRESS } from "./auth-bodies.ts";
 import { authRefusal } from "./auth-refusal.ts";
-import { beginSignUpWith } from "./auth-transactions.ts";
+import { beginResetWith, beginSignUpWith } from "./auth-transactions.ts";
 import { findOpenedInvite } from "./invite-link.ts";
 import { saveInvite } from "./invites.ts";
-import { admit, answerVisitor, confirmAccount, offerToUnconfirmed, openForSuperAdmin } from "./joining.ts";
+import { admit, answerVisitor, confirmAccount, prepareForPassword } from "./joining.ts";
 import type { Confirmation } from "./joining.ts";
 import { holdJoining } from "./locks.ts";
+import { startReset } from "./replaced-passwords.ts";
 
 type UserHooks = NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["user"]>;
 type BeforeCreatingUser = NonNullable<NonNullable<UserHooks["create"]>["before"]>;
@@ -52,19 +53,19 @@ export async function prepareToChoosePassword(body: unknown, headers: Headers | 
   if (!asked) {
     return;
   }
-  await openForSuperAdmin(asked.email);
   const invite = await findOpenedInvite(new Headers(headers));
-  if (invite?.state === "waiting") {
-    await offerToUnconfirmed(asked.email, invite);
-  }
+  await prepareForPassword(asked.email, invite?.state === "waiting" ? invite : null);
 }
 
 export async function confirmThroughPassword({ body, context: { internalAdapter } }: Reset): Promise<void> {
   const { token } = tokenSchema.parse(body);
   const link = await internalAdapter.findVerificationValue(`reset-password:${token}`);
-  if (link && link.expiresAt > new Date()) {
-    refuseUnless(await confirmAccount(link.value, null));
+  if (!link || link.expiresAt <= new Date()) {
+    return;
   }
+  const user = await internalAdapter.findUserById(link.value);
+  refuseUnless(user ? await confirmAccount(user, null) : "INVALID_TOKEN");
+  beginResetWith(link.value, async () => startReset(link));
 }
 
 async function holdArrival(email: string, headers: Headers | undefined): Promise<void> {

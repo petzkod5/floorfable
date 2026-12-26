@@ -38,7 +38,7 @@ export const checkProfile: ValidateUserInfo = async ({ user, source }) => {
 };
 
 export async function answerSignUpAgain({ api, user, headers }: Recipient): Promise<void> {
-  if (await startAgain(user.id, await findOpenedInvite(headers))) {
+  if (await startAgain(user, await findOpenedInvite(headers))) {
     await sendPasswordLink({ api, user, headers });
     return;
   }
@@ -66,7 +66,7 @@ export async function sendConfirmation(recipient: Recipient, url: string): Promi
 
 export async function confirmThroughLink(recipient: Recipient): Promise<void> {
   const { user, headers } = recipient;
-  const answer = await confirmAccount(user.id, async () => isKnownBrowser(user.id, headers));
+  const answer = await confirmAccount(user, async () => isKnownBrowser(user.id, headers));
   if (answer === PASSWORD_NEEDED) {
     runInBackground(async () => sendPasswordLink(recipient));
   }

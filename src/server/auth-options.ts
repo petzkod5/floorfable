@@ -7,7 +7,6 @@ import { admitNewUser } from "./join-guards.ts";
 import { sendLimited } from "./limited-email.ts";
 import { forgetCounts, PASSWORD_LINK_SECONDS } from "./lockout.ts";
 import { checkPassword, hashPassword } from "./passwords.ts";
-import { dropResetLinks } from "./replaced-passwords.ts";
 import { admitToSignIn } from "./sign-in-guard.ts";
 import { checkProfile } from "./unconfirmed-accounts.ts";
 import { findVisitorAddress } from "./visitor-address.ts";
@@ -46,7 +45,6 @@ export const emailAndPassword = {
       text: `Choose a new password: ${url}\nIf you didn't ask for this, ignore it.`,
     }),
   onPasswordReset: async ({ user }) => {
-    await dropResetLinks(user.id);
     await forgetCounts(user.email);
     runInBackground(async () =>
       sendEmail({

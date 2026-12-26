@@ -28,4 +28,21 @@ describe("work in the background", () => {
     await expect(startEmail("early@example.com", 1)).resolves.toBe(false);
     await expect(startEmail("late@example.com", 1)).resolves.toBe(false);
   });
+
+  it("can't save anything if it forgot to leave a transaction that has ended", async () => {
+    const { promise: hasEnded, resolve: goOn } = Promise.withResolvers<null>();
+    const countLate = async () => {
+      await hasEnded;
+      return startEmail("forgotten@example.com", 1);
+    };
+    const started: Promise<boolean>[] = [];
+    await transact(async () => {
+      started.push(countLate());
+      await countJoining();
+    });
+    goOn(null);
+
+    await expect(started[0]).rejects.toThrow("already committed");
+    await expect(startEmail("forgotten@example.com", 1)).resolves.toBe(true);
+  });
 });

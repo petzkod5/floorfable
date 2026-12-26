@@ -5,6 +5,7 @@ import { currentDatabase, transact } from "./current-database.ts";
 import { holdAccessAlone } from "./locks.ts";
 import { findStillSignedIn } from "./people.ts";
 import type { SignedInUser } from "./people.ts";
+import { takeTurn } from "./turns.ts";
 
 export type Admin = SignedInUser;
 export type AuditEntry = {
@@ -27,8 +28,7 @@ export async function changeAsAdmin<Result>(
   asked: Admin,
   { isAllowed, apply }: AdminChange<Result>,
 ): Promise<Result | "not-allowed"> {
-  return transact(async () => {
-    await holdAccessAlone();
+  return transactAlone(async () => {
     const admin = await findStillAdmin(asked);
     if (!admin) {
       throw new NoLongerAdminError();
@@ -42,6 +42,15 @@ export async function changeAsAdmin<Result>(
     }
     return result;
   });
+}
+
+async function transactAlone<Result>(work: () => Promise<Result>): Promise<Result> {
+  return takeTurn("every admin change", async () =>
+    transact(async () => {
+      await holdAccessAlone();
+      return work();
+    }),
+  );
 }
 
 async function findStillAdmin(asked: Admin): Promise<User | null> {

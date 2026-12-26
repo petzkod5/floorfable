@@ -8,12 +8,10 @@ import type { Database } from "./database.ts";
 import { requireSetting } from "./env.ts";
 import type { Tables } from "./tables.ts";
 
-type Shared = { transaction: Transaction<Tables> | null };
-
 const DEADLOCK = "40P01";
 const MOST_REPEATS = 3;
 
-const shared = new AsyncLocalStorage<Shared | null>();
+const sharedTransaction = new AsyncLocalStorage<Transaction<Tables> | null>();
 const pools = new Map<string, Database>();
 
 export class ChangedMeanwhileError extends Error {
@@ -21,7 +19,7 @@ export class ChangedMeanwhileError extends Error {
 }
 
 export function currentDatabase(): Database {
-  return findTransaction() ?? poolFor("app", openDatabase);
+  return sharedTransaction.getStore() ?? poolFor("app", openDatabase);
 }
 
 export function poolFor(use: "app" | "auth", open: (address: string) => Database): Database {
@@ -33,7 +31,7 @@ export function poolFor(use: "app" | "auth", open: (address: string) => Database
 }
 
 export async function transact<Result>(work: () => Promise<Result>): Promise<Result> {
-  if (findTransaction()) {
+  if (sharedTransaction.getStore()) {
     return work();
   }
   const begin = currentDatabase().transaction();
@@ -44,16 +42,11 @@ export async function shareTransaction<Result>(
   transaction: Transaction<Tables>,
   work: () => Promise<Result>,
 ): Promise<Result> {
-  const open: Shared = { transaction };
-  try {
-    return await shared.run(open, work);
-  } finally {
-    open.transaction = null;
-  }
+  return sharedTransaction.run(transaction, work);
 }
 
 export async function leaveTransaction<Result>(work: () => Promise<Result>): Promise<Result> {
-  return shared.run(null, work);
+  return sharedTransaction.run(null, work);
 }
 
 export async function repeatIfUndone<Result>(run: () => Promise<Result>, repeats = MOST_REPEATS): Promise<Result> {
@@ -71,10 +64,6 @@ export async function closeDatabases(): Promise<void> {
   const databases = [...pools.values()];
   pools.clear();
   await Promise.all(databases.map(async (database) => database.destroy()));
-}
-
-function findTransaction(): Transaction<Tables> | null {
-  return shared.getStore()?.transaction ?? null;
 }
 
 function wasUndoneForOthers(error: unknown): boolean {

@@ -5,6 +5,7 @@ import { PUT as changeBlock } from "../app/api/admin/people/blocked/route.ts";
 import { POST as deleteAccount } from "../app/api/admin/people/delete/route.ts";
 import { PUT as changeException } from "../app/api/admin/people/exception/route.ts";
 import { GET as readHistory } from "../app/api/admin/people/history/route.ts";
+import { PUT as changeSignIn } from "../app/api/admin/sign-in/route.ts";
 import type { Role } from "../lib/access-rules.ts";
 import { currentUser } from "../server/auth.ts";
 import { currentDatabase } from "../server/current-database.ts";
@@ -52,6 +53,11 @@ export async function newAdmin(email: string): Promise<Visitor> {
 
 export async function setBlocked(id: string, isBlocked: boolean, headers = boss): Promise<Response> {
   return changeBlock(new Request(ADDRESS, { method: "PUT", headers, body: JSON.stringify({ id, isBlocked }) }));
+}
+
+export async function turnSignIn(state: "on" | "off", headers = boss): Promise<Response> {
+  const body = JSON.stringify({ isSignInOn: state === "on" });
+  return changeSignIn(new Request("http://localhost/api/admin/sign-in", { method: "PUT", headers, body }));
 }
 
 export function blockSlowly(id: string, headers: Visitor): SlowBlock {

@@ -5,7 +5,7 @@ import type { User } from "../lib/user.ts";
 import { currentDatabase, transact } from "./current-database.ts";
 import { readSettings } from "./settings.ts";
 import { findSuperAdmins } from "./super-admins.ts";
-import { takeTurnOf } from "./turns.ts";
+import { takeTurn } from "./turns.ts";
 
 export type SignedInUser = User & { sessionId: string };
 
@@ -92,7 +92,7 @@ export async function writeWhileSignedIn<Result>(
   user: SignedInUser,
   write: () => Promise<Result>,
 ): Promise<Result | "signed-out"> {
-  return takeTurnOf(user.id, async () =>
+  return takeTurn(user.id, async () =>
     transact(async () => ((await findStillSignedIn(user)) ? write() : "signed-out")),
   );
 }

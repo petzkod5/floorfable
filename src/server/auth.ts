@@ -6,7 +6,7 @@ import type { User } from "../lib/user.ts";
 import { findAuthAddress } from "./auth-address.ts";
 import { afterAuth, beforeAuth } from "./auth-guards.ts";
 import { advanced, emailAndPassword, emailVerification, tables } from "./auth-options.ts";
-import { authPool, rememberFirstSteps } from "./auth-transactions.ts";
+import { authPool, rememberOpenings } from "./auth-transactions.ts";
 import type { Database } from "./database.ts";
 import { letIn } from "./people.ts";
 import { findProviders, trustedOrigins } from "./providers.ts";
@@ -79,5 +79,5 @@ async function createAuth(database: Database): Promise<Auth> {
     plugins: [genericOAuth({ config: providers.flatMap(({ oidc }) => oidc ?? []) })],
   });
   await made.$context;
-  return { ...made, handler: rememberFirstSteps(made.handler) };
+  return { ...made, handler: rememberOpenings(made.handler) };
 }

@@ -5,16 +5,10 @@ import { currentDatabase } from "../../../server/current-database.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { change, save } from "../../../test/fables.ts";
 import { overlap } from "../../../test/overlap.ts";
-import { boss, idOf, offerPeople, remove, setBlocked } from "../../../test/people.ts";
-import { PUT as changeSignIn } from "./sign-in/route.ts";
+import { idOf, offerPeople, remove, setBlocked, turnSignIn } from "../../../test/people.ts";
 
 tempAccounts();
 offerPeople();
-
-async function turnSignInOff() {
-  const body = JSON.stringify({ isSignInOn: false });
-  return changeSignIn(new Request("http://localhost/api/admin/sign-in", { method: "PUT", headers: boss, body }));
-}
 
 async function titleOf(id: string) {
   const fable = await currentDatabase().selectFrom("fables").select("title").where("id", "=", id).executeTakeFirst();
@@ -25,7 +19,7 @@ describe("saving a Fable at the moment its owner is shut out", () => {
   it.each([
     ["a block", async (email: string) => setBlocked(await idOf(email), true), ["Saved", "Flat"]],
     ["a deletion", async (email: string) => remove(await idOf(email), email), [undefined, undefined]],
-    ["the emergency switch", turnSignInOff, ["Saved", "Flat"]],
+    ["the emergency switch", async () => turnSignIn("off"), ["Saved", "Flat"]],
   ])("works before %s, and is refused after it", async (name, shutOut, titles) => {
     const [email, otherEmail] = [`${name.replaceAll(" ", "-")}@example.com`, `after-${name.length}@example.com`];
     const [person, other] = [await newUser(email), await newUser(otherEmail)];
