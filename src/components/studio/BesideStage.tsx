@@ -20,15 +20,18 @@ type BesideStageProps = {
   open: PanelName | null;
   arranging: Arranging | null;
   adding: Adding;
+  has3d: boolean;
   onGoToRoom: (destination: Destination) => void;
 };
 
 export function BesideStage(props: BesideStageProps): ReactNode {
-  const { homes, settings, floors, open, arranging, adding, onGoToRoom } = props;
+  const { homes, settings, floors, open, arranging, adding, has3d, onGoToRoom } = props;
   const { home, mode, poses } = homes;
   return (
     <>
-      {mode === "walk" && <WalkView house={home.house} poses={poses} settings={settings} onGoToRoom={onGoToRoom} />}
+      {mode === "walk" && has3d && (
+        <WalkView house={home.house} poses={poses} settings={settings} onGoToRoom={onGoToRoom} />
+      )}
       {mode === "plan" && (
         <>
           <PlanNotes home={home} arranging={arranging} />

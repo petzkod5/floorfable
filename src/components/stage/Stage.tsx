@@ -13,6 +13,7 @@ import type { Destination } from "./destination.ts";
 import type { Decorating, Editing } from "./edit/editing.ts";
 import { useEditing } from "./edit/use-editing.ts";
 import { onTheGround } from "./entry.ts";
+import type { Graphics } from "./graphics.ts";
 import { PhotoBooth } from "./photo/PhotoBooth.tsx";
 import type { Photo } from "./photo/use-photo.ts";
 import { createPieceMoves } from "./piece-moves.ts";
@@ -33,6 +34,7 @@ type StageProps = {
   units: Units;
   sun: SunSettings | null;
   furnished: boolean;
+  graphics: Graphics;
   destination?: Destination | null;
   photo?: Photo;
   decorating?: Decorating;
@@ -48,7 +50,7 @@ const SMALLEST_STAGE = 4;
 const UNPAINTED: Coat[] = [];
 
 export function Stage(props: StageProps): ReactNode {
-  const { house, floor, mode, units, decorating, photo, onLeaveWalk } = props;
+  const { house, floor, mode, units, graphics, decorating, photo, onLeaveWalk } = props;
   const isInWindow = mode === "plan";
   const view = useRef<HTMLDivElement>(null);
   const held = useRef(new Set<WalkAction>());
@@ -83,7 +85,7 @@ export function Stage(props: StageProps): ReactNode {
   return (
     <>
       <div ref={view} className={isInWindow ? "view in-window" : "view"}>
-        <StageCanvas live={photo?.live ?? null} size={size} isPaused={isPaused}>
+        <StageCanvas graphics={graphics} live={photo?.live ?? null} size={size} isPaused={isPaused}>
           <Scene scene={scene} />
         </StageCanvas>
         {isInWindow && props.windowTools}
@@ -93,6 +95,7 @@ export function Stage(props: StageProps): ReactNode {
         view={view}
         mode={mode}
         units={units}
+        has3d={graphics.trouble === null}
         floor={floor}
         arranging={props.arranging ?? null}
         onChangeFloor={changeFloor}

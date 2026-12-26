@@ -21,13 +21,15 @@ type DockAreaProps = {
   notice: Notice | null;
   isHidden: boolean;
   isAdding: boolean;
+  has3d: boolean;
   onGoToRoom: (destination: Destination) => void;
 };
 
 export function DockArea(props: DockAreaProps): ReactNode {
-  const { homes, settings, tools, open, decorating, notice, isHidden, isAdding, onGoToRoom } = props;
+  const { homes, settings, tools, open, decorating, notice, isHidden, isAdding, has3d, onGoToRoom } = props;
   const { home, mode } = homes;
-  const isRoomForHint = (open === null || open === "add") && decorating.choice === null && notice === null;
+  const isRoomForHint =
+    (has3d || mode === "plan") && (open === null || open === "add") && decorating.choice === null && notice === null;
   return (
     <div className="dock-area" hidden={isHidden}>
       <NoticeLine notice={notice} />

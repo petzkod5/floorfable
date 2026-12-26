@@ -8,15 +8,19 @@ import { MODE_IN_USE, useFocusHeir } from "../../use-focus-heir.ts";
 import type { Home } from "../home.ts";
 import { RoomHere } from "../walk/RoomHere.tsx";
 
-type PlanWindowToolsProps = { home: Home; poses: PoseStore; units: Units; onWalk: () => void };
+type PlanWindowToolsProps = { home: Home; poses: PoseStore; units: Units; onWalk: (() => void) | null };
 
 export function PlanWindowTools({ home, poses, units, onWalk }: PlanWindowToolsProps): ReactNode {
   const button = useRef<HTMLButtonElement>(null);
   useFocusHeir(button, MODE_IN_USE);
   const level = home.shown === null ? undefined : home.house.levels[home.shown];
+  const roomHere = level && <RoomHere level={level} poses={poses} units={units} />;
+  if (!onWalk) {
+    return <div className="sr-only">{roomHere}</div>;
+  }
   return (
     <>
-      {level && <RoomHere level={level} poses={poses} units={units} />}
+      {roomHere}
       <button
         ref={button}
         type="button"
