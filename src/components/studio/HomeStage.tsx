@@ -29,7 +29,8 @@ export function HomeStage({ homes, panel, settings }: HomeStageProps): ReactNode
   const { notice, say } = useNotice();
   const { arranging, adding } = useArranging({ homes, panel, settings, isPhotoOpen: photo.isOpen, say });
   const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, say });
-  const isAdding = homes.mode === "plan" && (panel.name === "add" || Boolean(arranging?.coming));
+  const isPicking = panel.name === "add" && adding.swapping === null;
+  const isAdding = homes.mode === "plan" && (isPicking || Boolean(arranging?.coming));
   const isBusy = photo.isOpen || painting.decorating.choice?.step === "wheel";
   useShortcuts(isBusy ? [] : [...tools.flat(), floors.up, floors.down]);
 

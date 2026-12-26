@@ -157,12 +157,11 @@
 }
 
 .touch-pad,
-.hint .with-touch,
 .hint :is(.on-you, .on-piece, .on-tiles) {
   display: none;
 }
 
-.studio:has(:is(.person, .plan-piece, .piece-tile):focus-visible) .hint :is(.with-keys, .with-touch) {
+.studio:has(:is(.person, .plan-piece, .piece-tile):focus-visible) .with-view {
   display: none;
 }
 
@@ -173,14 +172,6 @@
 }
 
 @media (pointer: coarse) {
-  .hint .with-keys {
-    display: none;
-  }
-
-  .hint .with-touch {
-    display: inline;
-  }
-
   .tool {
     min-width: 44px;
     height: 44px;

@@ -1,0 +1,86 @@
+import type { Editor } from "../stage/edit/editing.ts";
+import type { ViewMode } from "../stage/view-mode.ts";
+
+export type Hint = { text: string; whileFocused: { on: string; text: string }[] };
+export type Situation = {
+  mode: ViewMode;
+  editor: Editor | null;
+  isOutside: boolean;
+  isAdding: boolean;
+  isTouch: boolean;
+  hasFurniture: boolean;
+  hasStairs: boolean;
+};
+type Wording = Record<"mouse" | "touch", string>;
+
+const CHOOSING: Record<"model" | "walk", Wording> = {
+  model: { mouse: "Click an inside wall to paint it", touch: "Tap an inside wall to paint it" },
+  walk: { mouse: "Hold E to choose a color", touch: "Tap a wall or ceiling to paint it" },
+};
+const PAINTING: Record<"model" | "walk", Wording> = {
+  model: {
+    mouse: "Click any inside wall to paint it. Right-click for actions. Esc puts the paint away.",
+    touch: "Tap any inside wall to paint it",
+  },
+  walk: {
+    mouse: "Click to paint what you're looking at. Hold E for another color. Esc frees the mouse.",
+    touch: "Tap a wall, ceiling or frame to paint it",
+  },
+};
+
+export function hintFor(now: Situation): Hint {
+  const { mode, editor, isTouch } = now;
+  if (mode === "plan") {
+    return { ...(now.isAdding ? adding() : arranging(now)), whileFocused: withKeys(now) };
+  }
+  if (editor?.isOn === true) {
+    const wording = (editor.paint ? PAINTING : CHOOSING)[mode];
+    const text = now.isOutside ? "Pick a floor to paint its walls" : wording[isTouch ? "touch" : "mouse"];
+    return { text, whileFocused: [] };
+  }
+  return { ...(mode === "walk" ? walking(isTouch) : turning(isTouch)), whileFocused: [] };
+}
+
+type ViewHint = Omit<Hint, "whileFocused">;
+
+function turning(isTouch: boolean): ViewHint {
+  return { text: `Drag to turn, ${isTouch ? "pinch" : "scroll"} to zoom` };
+}
+
+function walking(isTouch: boolean): ViewHint {
+  const text = isTouch
+    ? "Drag to look around, walk with the arrows"
+    : "Click to look around, move with W A S D or the arrow keys, hold Shift to run, hold E to paint, press M for the plan";
+  return { text };
+}
+
+function adding(): ViewHint {
+  return {
+    text: "Pick a piece and click the plan, hold Shift to place more, press , or . to turn it, hold Alt to snap to a wall",
+  };
+}
+
+function arranging({ isTouch, hasFurniture, hasStairs }: Situation): ViewHint {
+  if (isTouch) {
+    return hasStairs ? { text: "Drag to move, tap stairs to change floors" } : { text: "Drag to move" };
+  }
+  const parts = [
+    hasFurniture
+      ? "Drag yourself or the furniture, drag a dot to turn, hold Alt to snap to a wall"
+      : "Drag yourself, drag the white dot to turn",
+    ...(hasStairs ? ["click stairs to change floors"] : []),
+  ];
+  return { text: parts.join(", ") };
+}
+
+function withKeys({ hasFurniture }: Situation): Hint["whileFocused"] {
+  const walk = "Walk with W A S D or the arrow keys, press";
+  return [
+    { on: "on-you", text: `${walk} ${hasFurniture ? "Tab for the furniture, " : ""}Esc and then Tab to leave` },
+    {
+      on: "on-piece",
+      text: "Move it with the arrow keys, turn it with , or . and remove it with Delete, press Enter for its buttons, Esc to let go",
+    },
+    { on: "on-tiles", text: "Press Enter to put a piece in the nearest free place in your room" },
+  ];
+}
