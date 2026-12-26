@@ -1,18 +1,16 @@
 import type { ReactNode } from "react";
 
-import { useSession } from "../account/use-session.ts";
 import type { Destination } from "../stage/destination.ts";
-import { usePhoto } from "../stage/photo/use-photo.ts";
 import { BesideStage } from "./BesideStage.tsx";
 import { DockArea } from "./dock/DockArea.tsx";
 import { studioTools } from "./dock/studio-tools.ts";
 import { useNotice } from "./dock/use-notice.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
 import { useShortcuts } from "./dock/use-shortcuts.ts";
-import { photoSubject } from "./photo-subject.ts";
 import { useArranging } from "./plan/use-arranging.ts";
-import { roofsOver } from "./roofs-over.ts";
 import { StudioStage } from "./StudioStage.tsx";
+import { useGraphics } from "./use-graphics.ts";
+import { useHomePhoto } from "./use-home-photo.ts";
 import type { Homes } from "./use-homes.ts";
 import { usePainting } from "./use-painting.ts";
 import type { ViewSettings } from "./view-settings.ts";
@@ -21,14 +19,12 @@ type HomeStageProps = { homes: Homes; panel: OpenPanel; settings: ViewSettings }
 
 export function HomeStage({ homes, panel, settings }: HomeStageProps): ReactNode {
   const painting = usePainting(homes, panel);
-  const { userId } = useSession();
-  const photo = usePhoto(
-    () => roofsOver(homes),
-    () => photoSubject(homes, userId),
-  );
+  const photo = useHomePhoto(homes);
+  const graphics = useGraphics(homes);
+  const has3d = graphics.trouble === null;
   const { notice, say } = useNotice();
   const { arranging, adding } = useArranging({ homes, panel, settings, isPhotoOpen: photo.isOpen, say });
-  const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, say });
+  const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, has3d, say });
   const isPicking = panel.name === "add" && adding.swapping === null;
   const isAdding = homes.mode === "plan" && (isPicking || Boolean(arranging?.coming));
   const isBusy = photo.isOpen || painting.decorating.choice?.step === "wheel";
@@ -37,7 +33,7 @@ export function HomeStage({ homes, panel, settings }: HomeStageProps): ReactNode
   function goToRoom(next: Destination): void {
     panel.close();
     painting.stopChoosing();
-    homes.goToRoom(next);
+    homes.goToRoom(next, has3d ? "walk" : "plan");
   }
 
   return (
@@ -45,6 +41,7 @@ export function HomeStage({ homes, panel, settings }: HomeStageProps): ReactNode
       <StudioStage
         homes={homes}
         settings={settings}
+        graphics={graphics}
         photo={photo}
         decorating={painting.decorating}
         arranging={arranging}
@@ -58,6 +55,7 @@ export function HomeStage({ homes, panel, settings }: HomeStageProps): ReactNode
           open={panel.name}
           arranging={arranging}
           adding={adding}
+          has3d={has3d}
           onGoToRoom={goToRoom}
         />
       )}
@@ -70,6 +68,7 @@ export function HomeStage({ homes, panel, settings }: HomeStageProps): ReactNode
         notice={notice}
         isHidden={photo.isOpen}
         isAdding={isAdding}
+        has3d={has3d}
         onGoToRoom={goToRoom}
       />
     </>

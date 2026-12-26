@@ -18,4 +18,5 @@ export type Tool = Command & {
   whyOff?: string;
   opens?: PanelName;
   needsMouse?: boolean;
+  needs3d?: boolean;
 };

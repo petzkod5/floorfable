@@ -6,6 +6,7 @@ import type { Destination } from "./destination.ts";
 import { ActionPicker } from "./edit/ActionPicker.tsx";
 import type { Arranging } from "./plan/arranging.ts";
 import { PlanBoard } from "./plan/PlanBoard.tsx";
+import { StandIn } from "./plan/StandIn.tsx";
 import { RoomLabels } from "./RoomLabels.tsx";
 import type { SceneProps } from "./scene-props.ts";
 import { TouchPad } from "./TouchPad.tsx";
@@ -16,22 +17,35 @@ type StageOverlayProps = {
   view: RefObject<HTMLElement | null>;
   mode: ViewMode;
   units: Units;
+  has3d: boolean;
   floor: number | null;
   arranging: Arranging | null;
   onChangeFloor: (floor: number) => void;
   onGoToRoom: ((destination: Destination) => void) | undefined;
 };
-type PlanOverlayProps = Pick<StageOverlayProps, "scene" | "view" | "units" | "arranging" | "onChangeFloor">;
+type PlanOverlayProps = Pick<StageOverlayProps, "scene" | "view" | "units" | "has3d" | "arranging" | "onChangeFloor">;
 
 const UNFURNISHED: ShownPiece[][] = [];
 
 export function StageOverlay(props: StageOverlayProps): ReactNode {
-  const { scene, view, mode, units, floor, arranging, onChangeFloor, onGoToRoom } = props;
+  const { scene, view, mode, units, has3d, floor, arranging, onChangeFloor, onGoToRoom } = props;
   const { shown, held, entry, labels, coats, editing } = scene;
   const pickRoom =
     editing || floor === null || !onGoToRoom ? null : (room: number): void => onGoToRoom({ floor, room });
   if (mode === "plan") {
-    return <PlanOverlay scene={scene} view={view} units={units} arranging={arranging} onChangeFloor={onChangeFloor} />;
+    return (
+      <PlanOverlay
+        scene={scene}
+        view={view}
+        units={units}
+        has3d={has3d}
+        arranging={arranging}
+        onChangeFloor={onChangeFloor}
+      />
+    );
+  }
+  if (!has3d) {
+    return null;
   }
   const isWalk = mode === "walk";
   return (
@@ -43,23 +57,26 @@ export function StageOverlay(props: StageOverlayProps): ReactNode {
   );
 }
 
-function PlanOverlay({ scene, view, units, arranging, onChangeFloor }: PlanOverlayProps): ReactNode {
+function PlanOverlay({ scene, view, units, has3d, arranging, onChangeFloor }: PlanOverlayProps): ReactNode {
   const { house, shown, furniture, pieceMoves, coats, poses } = scene;
   return (
     shown &&
     poses && (
-      <PlanBoard
-        house={house}
-        level={shown}
-        pieces={furniture.models ? furniture.pieces : UNFURNISHED}
-        coats={coats}
-        units={units}
-        poses={poses}
-        view={view}
-        pieceMoves={pieceMoves}
-        arranging={furniture.models ? arranging : null}
-        onChangeFloor={onChangeFloor}
-      />
+      <>
+        <PlanBoard
+          house={house}
+          level={shown}
+          pieces={furniture.models ? furniture.pieces : UNFURNISHED}
+          coats={coats}
+          units={units}
+          poses={poses}
+          view={view}
+          pieceMoves={pieceMoves}
+          arranging={furniture.models ? arranging : null}
+          onChangeFloor={onChangeFloor}
+        />
+        {!has3d && <StandIn scene={scene} poses={poses} />}
+      </>
     )
   );
 }

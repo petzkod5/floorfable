@@ -27,14 +27,6 @@ export function asWebGpu(renderer: unknown): WebGPURenderer {
   return renderer;
 }
 
-export function whenLost(renderer: WebGPURenderer, startAgain: () => void): void {
-  const stopDrawing = renderer.onDeviceLost.bind(renderer);
-  renderer.onDeviceLost = (loss) => {
-    stopDrawing(loss);
-    startAgain();
-  };
-}
-
 async function hasGraphicsCard(): Promise<boolean> {
   if (!("gpu" in navigator)) {
     return false;

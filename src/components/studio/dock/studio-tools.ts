@@ -30,6 +30,7 @@ type Parts = {
   panel: OpenPanel;
   painting: Painting;
   photo: Photo;
+  has3d: boolean;
   say: (text: string) => void;
 };
 
@@ -37,7 +38,14 @@ const BACK_AND_FORTH = "M";
 
 export function studioTools(parts: Parts): { tools: Tool[][]; floors: FloorTools } {
   const tools = [viewTools(parts), historyTools(parts), homeTools(parts), photoTools(parts)];
-  return { tools, floors: floorTools(parts) };
+  return {
+    tools: parts.has3d ? tools : tools.map((group) => group.map((tool) => without3d(tool))),
+    floors: floorTools(parts),
+  };
+}
+
+function without3d(tool: Tool): Tool {
+  return tool.needs3d === true ? { ...tool, isOff: true, whyOff: "needs 3D" } : tool;
 }
 
 function viewTools({ homes: { mode, changeMode }, painting }: Parts): Tool[] {
@@ -61,6 +69,7 @@ function viewTools({ homes: { mode, changeMode }, painting }: Parts): Tool[] {
       shortcut: "2",
       Icon: ModelIcon,
       isOn: mode === "model",
+      needs3d: true,
       use: show("model"),
     },
     {
@@ -70,6 +79,7 @@ function viewTools({ homes: { mode, changeMode }, painting }: Parts): Tool[] {
       ...(mode === "plan" && { otherShortcut: BACK_AND_FORTH }),
       Icon: WalkIcon,
       isOn: mode === "walk",
+      needs3d: true,
       use: show("walk"),
     },
   ];
@@ -112,6 +122,7 @@ function homeTools({ homes, settings, panel, painting }: Parts): Tool[] {
           words: formatClock(daylight.shown.minutes),
           shortcut: null,
           Icon: SunIcon,
+          needs3d: true,
           ...opening("time"),
         },
       ]
@@ -132,6 +143,7 @@ function homeTools({ homes, settings, panel, painting }: Parts): Tool[] {
       ...(homes.mode === "plan" && { isOff: true, whyOff: "in Model or Walk" }),
       Icon: PaintIcon,
       isOn: painting.isOn && homes.mode !== "plan",
+      needs3d: true,
       use: painting.toggle,
     },
     { label: "Rooms", shortcut: "R", Icon: RoomsIcon, ...opening("rooms") },
@@ -152,7 +164,7 @@ function photoTools({ panel, painting, photo }: Parts): Tool[] {
     open();
   };
   return [
-    { label: "Take a photo", shortcut: "P", Icon: CameraIcon, use: instead(photo.onTake) },
+    { label: "Take a photo", shortcut: "P", Icon: CameraIcon, needs3d: true, use: instead(photo.onTake) },
     { label: "Saved photos", shortcut: null, Icon: AlbumIcon, use: instead(photo.onOpenAlbum) },
   ];
 }

@@ -532,6 +532,18 @@ A mirror hangs above every washbasin that stands against a wall, unless a door o
 
 The 3D view draws with WebGPU, and with WebGL 2 in browsers or on graphics cards without it. Both look the same. `src/components/stage/create-renderer.ts` picks one, and the shaders are written once for both, in three.js's shading language.
 
+### Without 3D
+
+If the 3D view can't start, a message takes its place and says what to try. The home menu, your Fables, uploading a plan and **Plan** still work: you can walk on the plan and move furniture. **Model**, **Walk**, **Paint**, **Time of day** and **Take a photo** are off until the view is back.
+
+| The message | When |
+| --- | --- |
+| **This browser can't show 3D** | The browser has neither WebGPU nor WebGL 2 |
+| **3D can't start right now** | The browser has them, but they're switched off, or it blocks them for a while |
+| **The 3D view stopped** | Anything else went wrong while starting or drawing |
+
+The last two have a **Try again**, which keeps everything you changed. If the graphics card goes away in the middle, for example during sleep, the view starts again by itself. The message only comes if that fails, or if it happens again within half a minute.
+
 Reloading the page goes back to the sample. Readings are kept in `.cache/readings`, so uploading the same picture again is instant and free. Delete that folder to clear them.
 
 ## What a reading costs

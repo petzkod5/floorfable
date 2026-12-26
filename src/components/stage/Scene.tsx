@@ -4,6 +4,7 @@ import type { Group } from "three";
 
 import { EarlyShaders } from "./early-shaders/EarlyShaders.tsx";
 import { Effects } from "./effects/Effects.tsx";
+import { FrameGuard } from "./FrameGuard.tsx";
 import { HomeOnGround } from "./house/HomeOnGround.tsx";
 import { IndoorLight } from "./indoor-light/IndoorLight.tsx";
 import { Lighting } from "./Lighting.tsx";
@@ -26,6 +27,7 @@ export function Scene({ scene }: { scene: SceneProps }): ReactNode {
     : Math.hypot(plan.width, plan.depth) / 2;
   return (
     <>
+      <FrameGuard />
       <RiseClock plan={plan} rise={rise} isStill={isWhole} />
       <Lighting
         sun={sun}

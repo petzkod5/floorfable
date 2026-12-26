@@ -14,7 +14,7 @@ export type ViewModeControl = {
   destination: Destination | null;
   poses: PoseStore;
   changeMode: (mode: ViewMode) => void;
-  goToRoom: (destination: Destination) => void;
+  goToRoom: (destination: Destination, inside: ViewMode) => void;
   look: (view: OpeningView) => void;
 };
 export type OpeningView = Pick<ViewModeControl, "mode" | "poses">;
@@ -50,11 +50,11 @@ export function useViewMode(home: Home, showFloor: (floor: number) => void): Vie
     goInside(next, floor, room);
   }
 
-  function goToRoom({ floor, room }: Destination): void {
+  function goToRoom({ floor, room }: Destination, inside: ViewMode): void {
     if (mode === "model") {
       forgetPlace();
     }
-    goInside(mode === "plan" ? "plan" : "walk", floor, room);
+    goInside(mode === "plan" ? "plan" : inside, floor, room);
   }
 
   function goInside(next: ViewMode, floor: number, room: number | null): void {
