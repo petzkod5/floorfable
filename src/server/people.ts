@@ -1,5 +1,6 @@
 import { answerSignIn, roleOf } from "../lib/access-rules.ts";
 import type { Account, Person, SignInRefusal } from "../lib/access-rules.ts";
+import type { BUSY } from "../lib/auth-messages.ts";
 import { hasNull } from "../lib/has-null.ts";
 import type { User } from "../lib/user.ts";
 import { currentDatabase, transact } from "./current-database.ts";
@@ -91,7 +92,7 @@ export async function findSessionHolders(workingAfter: Date): Promise<Account[]>
 export async function writeWhileSignedIn<Result>(
   user: SignedInUser,
   write: () => Promise<Result>,
-): Promise<Result | "signed-out"> {
+): Promise<Result | "signed-out" | typeof BUSY> {
   return takeTurn(user.id, async () =>
     transact(async () => ((await findStillSignedIn(user)) ? write() : "signed-out")),
   );

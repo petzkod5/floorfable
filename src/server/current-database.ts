@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import { sql } from "kysely";
 import type { Transaction } from "kysely";
 import { DatabaseError } from "pg";
 
@@ -9,6 +10,7 @@ import { requireSetting } from "./env.ts";
 import type { Tables } from "./tables.ts";
 
 const DEADLOCK = "40P01";
+const LOCK_IS_TAKEN = "55P03";
 const MOST_REPEATS = 3;
 
 const sharedTransaction = new AsyncLocalStorage<Transaction<Tables> | null>();
@@ -36,6 +38,19 @@ export async function transact<Result>(work: () => Promise<Result>): Promise<Res
   }
   const begin = currentDatabase().transaction();
   return repeatIfUndone(async () => begin.execute(async (transaction) => shareTransaction(transaction, work)));
+}
+
+export async function transactUnlessBusy(work: () => Promise<void>): Promise<void> {
+  try {
+    await transact(async () => {
+      await sql`SET LOCAL lock_timeout = 1`.execute(currentDatabase());
+      await work();
+    });
+  } catch (error) {
+    if (!(error instanceof ChangedMeanwhileError) && !hasCode(error, LOCK_IS_TAKEN)) {
+      throw error;
+    }
+  }
 }
 
 export async function shareTransaction<Result>(
@@ -67,5 +82,9 @@ export async function closeDatabases(): Promise<void> {
 }
 
 function wasUndoneForOthers(error: unknown): boolean {
-  return error instanceof ChangedMeanwhileError || (error instanceof DatabaseError && error.code === DEADLOCK);
+  return error instanceof ChangedMeanwhileError || hasCode(error, DEADLOCK);
+}
+
+function hasCode(error: unknown, code: string): boolean {
+  return error instanceof DatabaseError && error.code === code;
 }

@@ -2,6 +2,7 @@ import type { Insertable, Updateable } from "kysely";
 
 import type { Refusal } from "../lib/api-replies.ts";
 import type { Arrangement } from "../lib/arrangement.ts";
+import type { BUSY } from "../lib/auth-messages.ts";
 import { MAX_FABLES } from "../lib/fable.ts";
 import type {
   ChangedFable,
@@ -33,7 +34,7 @@ export type NewFable = {
   house: FableHouse | null;
   pictures: StoredPicture[];
 };
-export type SaveResult = { id: string; revision: number } | Refusal | "misfit" | "signed-out";
+export type SaveResult = { id: string; revision: number } | Refusal | "misfit" | "signed-out" | typeof BUSY;
 type OwnFable = { owner: SignedInUser; id: string };
 type Head = Pick<Insertable<Tables["fables"]>, "title" | "settings" | "roof">;
 

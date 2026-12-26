@@ -3,42 +3,41 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { Transaction } from "kysely";
 
 import { BUSY } from "../lib/auth-messages.ts";
-import { authRefusal } from "./auth-refusal.ts";
+import { refuseBusy } from "./auth-refusal.ts";
 import { poolFor, repeatIfUndone, shareTransaction } from "./current-database.ts";
 import { openDatabase } from "./database.ts";
 import type { Database } from "./database.ts";
 import { shareAccess } from "./locks.ts";
 import type { Tables } from "./tables.ts";
-import { limitTurns, takeTurn } from "./turns.ts";
-import type { Turns } from "./turns.ts";
+import { leaveLinesWith, takeTurn } from "./turns.ts";
 
 type Handler = (request: Request) => Promise<Response>;
 type Work<Result> = (transaction: Transaction<Tables>) => Promise<Result>;
 type Begin = <Result>(work: Work<Result>) => Promise<Result>;
-type Opening = { firstStep: () => Promise<void>; inTurn: Turns };
+type Line = { name: string; atOnce: number };
+type Opening = { firstStep: () => Promise<void>; line: Line | null };
 
-const SIGN_UPS_AT_ONCE = 2;
-const LONGEST_TURN_MS = 30_000;
+const SIGN_UPS: Line = { name: "sign-ups", atOnce: 2 };
 const LONGEST_TRANSACTION_MS = 5000;
-const USUAL: Opening = { firstStep: shareAccess, inTurn: async (work) => work() };
+const USUAL: Opening = { firstStep: shareAccess, line: null };
 
 const requests = new AsyncLocalStorage<{ opening: Opening }>();
-const signUpInTurn = limitTurns(SIGN_UPS_AT_ONCE, LONGEST_TURN_MS);
 
 export function authPool(): Database {
   return poolFor("auth", (address) => shareTransactionsOf(openDatabase(address)));
 }
 
 export function rememberOpenings(handler: Handler): Handler {
-  return async (request) => requests.run({ opening: USUAL }, async () => handler(request));
+  return async (request) =>
+    leaveLinesWith(request.signal, async () => requests.run({ opening: USUAL }, async () => handler(request)));
 }
 
 export function beginSignUpWith(firstStep: Opening["firstStep"]): void {
-  beginWith({ firstStep, inTurn: signUpInTurn });
+  beginWith({ firstStep, line: SIGN_UPS });
 }
 
-export function beginResetWith(userId: string, firstStep: Opening["firstStep"]): void {
-  beginWith({ firstStep, inTurn: async (work) => takeTurn(userId, work) });
+export function beginResetWith(firstStep: Opening["firstStep"], lineName: string): void {
+  beginWith({ firstStep, line: { name: lineName, atOnce: 1 } });
 }
 
 function beginWith(opening: Opening): void {
@@ -61,14 +60,19 @@ function shareTransactionsOf(database: Database): Database {
 }
 
 async function transactForAuth<Result>(begin: Begin, work: Work<Result>): Promise<Result> {
-  const { firstStep, inTurn } = takeOpening();
+  const { firstStep, line } = takeOpening();
   const workInTime: Work<Result> = async (transaction) =>
     giveUpInTime(async () => {
       await firstStep();
       return work(transaction);
     });
   const share: Work<Result> = async (transaction) => shareTransaction(transaction, async () => workInTime(transaction));
-  return inTurn(async () => repeatIfUndone(async () => begin(share)));
+  const run = async (): Promise<Result> => repeatIfUndone(async () => begin(share));
+  const result = line ? await takeTurn(line.name, run, line.atOnce) : await run();
+  if (result === BUSY) {
+    throw refuseBusy();
+  }
+  return result;
 }
 
 function takeOpening(): Opening {
@@ -83,7 +87,7 @@ function takeOpening(): Opening {
 async function giveUpInTime<Result>(work: () => Promise<Result>): Promise<Result> {
   const { promise: tooLate, reject } = Promise.withResolvers<never>();
   const timer = setTimeout(() => {
-    reject(authRefusal("SERVICE_UNAVAILABLE", BUSY));
+    reject(refuseBusy());
   }, LONGEST_TRANSACTION_MS);
   try {
     return await Promise.race([work(), tooLate]);

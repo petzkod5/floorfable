@@ -13,6 +13,7 @@ import {
   signUp,
   tempAccounts,
 } from "../../../../test/accounts.ts";
+import { change, save } from "../../../../test/fables.ts";
 import { resetToken } from "../../../../test/mailbox.ts";
 import { overlap } from "../../../../test/overlap.ts";
 import { idOf } from "../../../../test/people.ts";
@@ -59,6 +60,24 @@ describe("a password that was just reset", () => {
 
     expect(answers.map(({ status }) => status).toSorted((x, y) => x - y)).toStrictEqual([200, 400]);
     expect(signedIn.map(({ ok }) => ok)).toStrictEqual(answers.map(({ ok }) => ok));
+  });
+});
+
+describe("a reset while someone with the old password keeps saving", () => {
+  it("only waits for the save that is under way", async () => {
+    const email = "busy-thief@example.com";
+    const thief = await newUser(email);
+    const id = await save(thief);
+    await askForPassword(email);
+    const token = await resetToken();
+    const [saves, reset] = await overlap(
+      sql`SELECT FROM fables WHERE id = ${id} FOR UPDATE`,
+      async () => Promise.all(["One", "Two", "Three"].map(async (title) => change(thief, id, { title }))),
+      async () => callAuth("/reset-password", { token, newPassword: "the owner's new one" }),
+    );
+
+    expect(reset.status).toBe(200);
+    expect(saves.map(({ status }) => status).toSorted((x, y) => x - y)).toStrictEqual([200, 401, 401]);
   });
 });
 

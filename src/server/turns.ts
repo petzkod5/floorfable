@@ -1,60 +1,77 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
+import { BUSY } from "../lib/auth-messages.ts";
+
 type Work<Result> = () => Promise<Result>;
-export type Turns = <Result>(work: Work<Result>) => Promise<Result>;
+type Line = { atOnce: number; free: number; waiting: Set<(isCalled: boolean) => void> };
 
-const lastTurns = new Map<string, Promise<unknown>>();
+const MOST_WAITING = 100;
+const LONGEST_WAIT_MS = 10_000;
+const LONGEST_TURN_MS = 30_000;
 
-export async function takeTurn<Result>(line: string, work: Work<Result>): Promise<Result> {
-  const before = lastTurns.get(line);
-  const turn = workAfter(before, work);
-  lastTurns.set(line, turn);
-  try {
-    return await turn;
-  } finally {
-    if (lastTurns.get(line) === turn) {
-      lastTurns.delete(line);
-    }
-  }
+const lines = new Map<string, Line>();
+const senders = new AsyncLocalStorage<AbortSignal>();
+
+export async function leaveLinesWith<Result>(sender: AbortSignal, work: Work<Result>): Promise<Result> {
+  return senders.run(sender, work);
 }
 
-export function limitTurns(atOnce: number, longestTurnMs: number): Turns {
-  const waiting: ((turn: null) => void)[] = [];
-  let free = atOnce;
-
-  async function waitForTurn(): Promise<void> {
-    if (free > 0) {
-      free -= 1;
-      return;
-    }
-    const { promise, resolve } = Promise.withResolvers<null>();
-    waiting.push(resolve);
-    await promise;
+export async function takeTurn<Result>(name: string, work: Work<Result>, atOnce = 1): Promise<Result | typeof BUSY> {
+  const line = lines.get(name) ?? { atOnce, free: atOnce, waiting: new Set() };
+  lines.set(name, line);
+  if (!(await isCalled(line))) {
+    return BUSY;
   }
-
-  async function passTurnAfter(turn: Promise<null>): Promise<void> {
-    await turn;
-    const passTurn = waiting.shift();
-    if (passTurn) {
-      passTurn(null);
-    } else {
-      free += 1;
-    }
-  }
-
-  return async (work) => {
-    await waitForTurn();
-    const { promise: turn, resolve: endTurn } = Promise.withResolvers<null>();
-    void passTurnAfter(turn);
-    const timer = setTimeout(endTurn, longestTurnMs, null);
-    try {
-      return await work();
-    } finally {
-      clearTimeout(timer);
-      endTurn(null);
+  let isMine = true;
+  const pass = (): void => {
+    if (isMine) {
+      isMine = false;
+      callNext(name, line);
     }
   };
+  const timer = setTimeout(pass, LONGEST_TURN_MS);
+  try {
+    return await work();
+  } finally {
+    clearTimeout(timer);
+    pass();
+  }
 }
 
-async function workAfter<Result>(before: Promise<unknown> | undefined, work: Work<Result>): Promise<Result> {
-  await Promise.allSettled([before]);
-  return work();
+async function isCalled(line: Line): Promise<boolean> {
+  if (line.free > 0) {
+    line.free -= 1;
+    return true;
+  }
+  const sender = senders.getStore();
+  if (line.waiting.size >= MOST_WAITING || sender?.aborted === true) {
+    return false;
+  }
+  const { promise: isMyTurn, resolve } = Promise.withResolvers<boolean>();
+  const leave = (): void => {
+    line.waiting.delete(resolve);
+    resolve(false);
+  };
+  line.waiting.add(resolve);
+  const timer = setTimeout(leave, LONGEST_WAIT_MS);
+  sender?.addEventListener("abort", leave);
+  try {
+    return await isMyTurn;
+  } finally {
+    clearTimeout(timer);
+    sender?.removeEventListener("abort", leave);
+  }
+}
+
+function callNext(name: string, line: Line): void {
+  const [next] = line.waiting;
+  if (next) {
+    line.waiting.delete(next);
+    next(true);
+    return;
+  }
+  line.free += 1;
+  if (line.free === line.atOnce) {
+    lines.delete(name);
+  }
 }

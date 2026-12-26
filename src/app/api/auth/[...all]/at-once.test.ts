@@ -1,8 +1,9 @@
 import { sql } from "kysely";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { currentDatabase } from "../../../../server/current-database.ts";
+import { currentDatabase, leaveTransaction, transact } from "../../../../server/current-database.ts";
 import { sendEmail } from "../../../../server/email.ts";
+import { holdJoining } from "../../../../server/locks.ts";
 import {
   askForPassword,
   callAuth,
@@ -18,7 +19,7 @@ import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
 import { cancelInvite, invite, offerInvites } from "../../../../test/invites.ts";
 import { follow, lastEmail, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 import { overlap } from "../../../../test/overlap.ts";
-import { actionsAbout, offerPeople, turnSignIn } from "../../../../test/people.ts";
+import { actionsAbout, offerPeople, OTHER_BOSS, turnSignIn } from "../../../../test/people.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({
   canSendEmail: () => true,
@@ -160,6 +161,26 @@ describe("two things at the same moment", () => {
 
     expect(new Set(answers).size).toBe(1);
     await expect(confirmedAccounts("free@")).resolves.toStrictEqual([false]);
+  });
+});
+
+describe("asking for a new password", () => {
+  it("never waits for others who use the address, whoever has it", async () => {
+    await setNewAccounts("open");
+    await newUser("member@example.com");
+    await signUp({ email: "unconfirmed@example.com" });
+    const emails = ["member@example.com", "unconfirmed@example.com", "nobody@example.com", OTHER_BOSS];
+    const answers = await Promise.all(
+      emails.map(async (email) =>
+        transact(async () => {
+          await holdJoining({ email, inviteId: null });
+          return leaveTransaction(async () => shapeOf(await askForPassword(email)));
+        }),
+      ),
+    );
+
+    expect(new Set(answers).size).toBe(1);
+    expect(answers[0]).toContain("200");
   });
 });
 

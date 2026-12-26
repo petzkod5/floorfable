@@ -23,7 +23,7 @@ export async function POST(request: Request): Promise<Response> {
   if (body instanceof Response) {
     return body;
   }
-  const arrived = new Request(request.url, { method: "POST", headers: request.headers, body });
+  const arrived = new Request(request.url, { method: "POST", headers: request.headers, body, signal: request.signal });
   const { pathname } = new URL(request.url);
   const [response] = await Promise.all([answer(arrived), TELLS_NOTHING.has(pathname) && pause(SAME_FOR_EVERYONE_MS)]);
   return response;

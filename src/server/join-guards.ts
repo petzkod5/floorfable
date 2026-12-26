@@ -3,12 +3,13 @@ import type { AuthContext, BetterAuthOptions } from "better-auth";
 import { APIError } from "better-auth/api";
 import { z } from "zod";
 
+import { BUSY } from "../lib/auth-messages.ts";
 import { MAX_NAME, MAX_PICTURE_ADDRESS } from "./auth-bodies.ts";
-import { authRefusal } from "./auth-refusal.ts";
+import { authRefusal, refuseBusy } from "./auth-refusal.ts";
 import { beginResetWith, beginSignUpWith } from "./auth-transactions.ts";
 import { findOpenedInvite } from "./invite-link.ts";
 import { saveInvite } from "./invites.ts";
-import { admit, answerVisitor, confirmAccount, prepareForPassword } from "./joining.ts";
+import { admit, answerVisitor, confirmAccount, lineForLinksOf, prepareForPassword } from "./joining.ts";
 import type { Confirmation } from "./joining.ts";
 import { holdJoining } from "./locks.ts";
 import { startReset } from "./replaced-passwords.ts";
@@ -65,7 +66,7 @@ export async function confirmThroughPassword({ body, context: { internalAdapter 
   }
   const user = await internalAdapter.findUserById(link.value);
   refuseUnless(user ? await confirmAccount(user, null) : "INVALID_TOKEN");
-  beginResetWith(link.value, async () => startReset(link));
+  beginResetWith(async () => startReset(link), lineForLinksOf(link.value));
 }
 
 async function holdArrival(email: string, headers: Headers | undefined): Promise<void> {
@@ -84,6 +85,9 @@ function shortProfile({ name, image }: NewUser): Pick<NewUser, "name" | "image">
 }
 
 function refuseUnless(answer: Confirmation): void {
+  if (answer === BUSY) {
+    throw refuseBusy();
+  }
   if (answer !== "yes") {
     throw authRefusal("FORBIDDEN", answer);
   }

@@ -1,6 +1,7 @@
 import type { Expression, ExpressionBuilder, SqlBool } from "kysely";
 import { z } from "zod";
 
+import type { BUSY } from "../lib/auth-messages.ts";
 import { fableSchema, MAX_FABLES } from "../lib/fable.ts";
 import type { Fable, FableSummary } from "../lib/fable.ts";
 import { currentDatabase } from "./current-database.ts";
@@ -65,11 +66,14 @@ export async function getPicture(userId: string, id: string, floor = 0): Promise
   return found ? { data: new Uint8Array(found.picture), type: found.picture_type } : null;
 }
 
-export async function deleteFable(userId: string, id: string): Promise<boolean> {
-  const { numDeletedRows } = await takeTurn(userId, async () =>
-    currentDatabase().deleteFrom("fables").where(isAt({ userId, id })).executeTakeFirstOrThrow(),
-  );
-  return numDeletedRows === 1n;
+export async function deleteFable(userId: string, id: string): Promise<boolean | typeof BUSY> {
+  return takeTurn(userId, async () => {
+    const { numDeletedRows } = await currentDatabase()
+      .deleteFrom("fables")
+      .where(isAt({ userId, id }))
+      .executeTakeFirstOrThrow();
+    return numDeletedRows === 1n;
+  });
 }
 
 export async function hasRoomToRead(userId: string, fableId: string | null): Promise<boolean> {

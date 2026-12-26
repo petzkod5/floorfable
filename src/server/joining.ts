@@ -3,8 +3,9 @@ import { generateId } from "better-auth";
 import { answerJoin, doInvitesWork, isListed, STRANGER } from "../lib/access-rules.ts";
 import type { Answer, JoinRefusal } from "../lib/access-rules.ts";
 import { PASSWORD_NEEDED } from "../lib/auth-messages.ts";
+import type { BUSY } from "../lib/auth-messages.ts";
 import type { Invite } from "../lib/invites.ts";
-import { currentDatabase, transact } from "./current-database.ts";
+import { currentDatabase, transact, transactUnlessBusy } from "./current-database.ts";
 import { findOpenedInvite } from "./invite-link.ts";
 import { findSavedInvite, offerInvite, saveInvite, shareAccount, spendInvite } from "./invites.ts";
 import { holdJoining } from "./locks.ts";
@@ -14,7 +15,7 @@ import { findSuperAdmins } from "./super-admins.ts";
 import { takeTurn } from "./turns.ts";
 
 type JoinAnswer = Answer<JoinRefusal>;
-export type Confirmation = JoinAnswer | "INVALID_TOKEN" | typeof PASSWORD_NEEDED;
+export type Confirmation = JoinAnswer | "INVALID_TOKEN" | typeof PASSWORD_NEEDED | typeof BUSY;
 type Account = { id: string; email: string };
 type Newcomer = { id: string; email: string; invite: Invite | null };
 type KnowsPassword = () => Promise<boolean>;
@@ -41,25 +42,25 @@ export async function admit(newcomer: Newcomer): Promise<JoinAnswer> {
   return isSpending && !(await spendInvite(invite.id, id)) ? "INVITE_USED" : answer;
 }
 
+export function lineForLinksOf(userId: string): string {
+  return `links of ${userId}`;
+}
+
 export async function confirmAccount(
   { id, email }: Account,
   knowsPassword: KnowsPassword | null,
 ): Promise<Confirmation> {
-  return transactJoining({ email, invite: null }, async () => {
-    const newcomer = await findNewcomer(id);
-    const answer = typeof newcomer === "string" ? newcomer : await answerNewcomer(newcomer);
-    if (answer !== "yes") {
-      return answer;
-    }
-    if (knowsPassword && !(await knowsPassword())) {
-      return PASSWORD_NEEDED;
-    }
-    return typeof newcomer === "string" ? newcomer : confirm(newcomer, knowsPassword !== null);
-  });
+  return takeTurn(lineForLinksOf(id), async () =>
+    transact(async () => {
+      await holdJoining({ email, inviteId: null });
+      return confirmIfAdmitted(id, knowsPassword);
+    }),
+  );
 }
 
 export async function prepareForPassword(email: string, invite: Invite | null): Promise<void> {
-  await transactJoining({ email, invite }, async () => {
+  await transactUnlessBusy(async () => {
+    await holdJoining({ email, inviteId: invite?.id ?? null });
     const isSuperAdmin = isListed(email, findSuperAdmins());
     if (isSuperAdmin) {
       await openAccount(email);
@@ -71,7 +72,8 @@ export async function prepareForPassword(email: string, invite: Invite | null): 
 }
 
 export async function startAgain({ id, email }: Account, invite: Invite | null): Promise<boolean> {
-  return transactJoining({ email, invite }, async () => {
+  return transact(async () => {
+    await holdJoining({ email, inviteId: invite?.id ?? null });
     const newcomer = await findNewcomer(id);
     const isUnconfirmed = typeof newcomer !== "string";
     if (isUnconfirmed) {
@@ -89,18 +91,16 @@ export async function startAgain({ id, email }: Account, invite: Invite | null):
   });
 }
 
-async function transactJoining<Result>(
-  { email, invite }: Pick<Newcomer, "email" | "invite">,
-  work: () => Promise<Result>,
-): Promise<Result> {
-  const inviteId = invite?.id ?? null;
-  const start = async (): Promise<Result> =>
-    transact(async () => {
-      await holdJoining({ email, inviteId });
-      return work();
-    });
-  const startForAddress = async (): Promise<Result> => takeTurn(email.toLowerCase(), start);
-  return inviteId === null ? startForAddress() : takeTurn(inviteId, startForAddress);
+async function confirmIfAdmitted(id: string, knowsPassword: KnowsPassword | null): Promise<Confirmation> {
+  const newcomer = await findNewcomer(id);
+  const answer = typeof newcomer === "string" ? newcomer : await answerNewcomer(newcomer);
+  if (answer !== "yes") {
+    return answer;
+  }
+  if (knowsPassword && !(await knowsPassword())) {
+    return PASSWORD_NEEDED;
+  }
+  return typeof newcomer === "string" ? newcomer : confirm(newcomer, knowsPassword !== null);
 }
 
 async function openAccount(email: string): Promise<void> {
