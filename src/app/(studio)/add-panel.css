@@ -1,5 +1,6 @@
 .stage {
-  --add-top: calc(var(--window-top) + var(--window-width) * 0.625 + 46px);
+  --window-height: calc(var(--window-width) * 0.625);
+  --add-top: calc(var(--window-top) + var(--window-height) + 46px);
   --add-bottom: 104px;
 }
 
@@ -39,13 +40,14 @@
 
 .add-top {
   display: flex;
+  flex-wrap: wrap;
   grid-column: 1 / -1;
   gap: 8px;
   padding-right: 10px;
 }
 
 .add-top input {
-  flex: 1;
+  flex: 1 1 110px;
   min-width: 0;
   height: 32px;
   padding: 0 10px;
@@ -155,7 +157,7 @@
 
 .piece-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(96px, 100%), 1fr));
   gap: 6px;
 }
 
@@ -229,7 +231,7 @@
   }
 }
 
-@media (max-width: 620px) and (not (pointer: coarse)) {
+@media (max-width: 620px) and (min-height: 501px) and (not (pointer: coarse)) {
   .stage {
     --add-bottom: 164px;
     --add-height: min(210px, 40dvh);

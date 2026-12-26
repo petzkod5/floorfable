@@ -1,11 +1,10 @@
-import { useId, useRef } from "react";
+import { useId } from "react";
 import type { ReactNode, RefObject } from "react";
 
 import type { SignInSetting } from "../../lib/access-rules.ts";
 import type { ListedPerson } from "../../lib/people.ts";
 import type { User } from "../../lib/user.ts";
 import { CloseIcon } from "../Icons.tsx";
-import { useBorrowedFocus } from "../use-borrowed-focus.ts";
 import { describeDay } from "./dates.ts";
 import {
   describeAccess,
@@ -15,12 +14,10 @@ import {
   describeWaysIn,
   ROLE_NAMES,
 } from "./describe-person.ts";
+import { DetailsFrame } from "./DetailsFrame.tsx";
 import { PersonActions } from "./PersonActions.tsx";
 import { PersonHistory } from "./PersonHistory.tsx";
-import { useCloseOnEscape } from "./use-close-on-escape.ts";
-import type { PersonChange } from "./use-person-change.ts";
-
-import "./person-details.css";
+import type { ChangeNote, PersonChange } from "./use-person-change.ts";
 
 type PersonDetailsProps = {
   me: User;
@@ -29,17 +26,16 @@ type PersonDetailsProps = {
   loadedAt: number;
   isOutdated: boolean;
   change: PersonChange;
+  noteBefore: ChangeNote | null;
   whenGone: RefObject<HTMLElement | null>;
   onClose: () => void;
 };
 
 export function PersonDetails(props: PersonDetailsProps): ReactNode {
-  const { me, person, settings, loadedAt, isOutdated, change, whenGone, onClose } = props;
+  const { me, person, settings, loadedAt, isOutdated, change, noteBefore, whenGone, onClose } = props;
+  const { note } = change;
   const { id, email, role, isBlocked, isException, fables, joinedAt, lastSeenAt, signsInWith } = person;
-  const box = useRef<HTMLElement>(null);
   const titleId = useId();
-  useBorrowedFocus(box, true, whenGone);
-  useCloseOnEscape(box, onClose);
   const facts = [
     ["Role", ROLE_NAMES[role]],
     ["Status", settings ? describeAccess(person, settings) : "Not certain right now"],
@@ -52,7 +48,7 @@ export function PersonDetails(props: PersonDetailsProps): ReactNode {
   ] as const;
 
   return (
-    <aside ref={box} className="desk-details" tabIndex={-1} aria-labelledby={titleId}>
+    <DetailsFrame titleId={titleId} note={note === noteBefore ? null : note} whenGone={whenGone} onClose={onClose}>
       <header>
         <h2 id={titleId}>{email}</h2>
         <button type="button" aria-label="Close" onClick={onClose}>
@@ -69,6 +65,6 @@ export function PersonDetails(props: PersonDetailsProps): ReactNode {
       </dl>
       <PersonActions me={me} person={person} isOutdated={isOutdated} change={change} />
       <PersonHistory key={[role, isBlocked, isException].join(" ")} id={id} />
-    </aside>
+    </DetailsFrame>
   );
 }

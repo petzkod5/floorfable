@@ -170,7 +170,7 @@
 
 .put-back {
   position: absolute;
-  top: calc(var(--window-top) + var(--window-width) * 0.625 + 8px);
+  top: calc(var(--window-top) + var(--window-height) + 8px);
   right: var(--window-right);
   display: flex;
   align-items: center;

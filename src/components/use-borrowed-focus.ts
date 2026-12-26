@@ -25,7 +25,7 @@ export function useBorrowedFocus(box: Box, isOpen: boolean, usualLender?: Box): 
     return () => {
       if (holdsFocus(borrower) || findFocused() === null) {
         const canReturn = lender.current?.checkVisibility() === true;
-        (canReturn ? lender.current : usual)?.focus({ preventScroll: true });
+        (canReturn ? lender.current : usual)?.focus();
       }
     };
   }, [box, isOpen, usualLender]);

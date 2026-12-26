@@ -19,6 +19,7 @@ import "./plan.css";
 import "./stores.css";
 import "./view-pad.css";
 import "./forced-colors.css";
+import "./low-window.css";
 
 export default function StudioLayout({ children }: { children: ReactNode }): ReactNode {
   return children;

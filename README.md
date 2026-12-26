@@ -115,7 +115,7 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | **Take a photo** | P | Turns the view into a picture |
 | **Saved photos** | | Opens the pictures you took in this browser |
 
-Panels open above the dock, one at a time, and Esc closes them. The one for adding furniture stands beside the plan, so it can stay open. Letters and numbers do nothing while a field, a list or a slider has the focus. On a Mac, use Cmd in place of Ctrl. **M** goes back and forth between **Plan** and **Walk**, and opens **Plan** from **Model**.
+Panels open above the dock, one at a time, and Esc closes them. If a tip shows, Esc hides that first. In a very small window, or a page enlarged to 400%, a panel fills the window, and the tool that opened it stays in the corner to close it. The one for adding furniture stands beside the plan, so it can stay open. Letters and numbers do nothing while a field, a list or a slider has the focus. On a Mac, use Cmd in place of Ctrl. **M** goes back and forth between **Plan** and **Walk**, and opens **Plan** from **Model**.
 
 A short line above the dock says what you can do in the view. It goes away once you've done both things it names, such as looking around and walking. This browser remembers that for everyone who uses it. The lines for the keyboard and for painting stay. The ones for the keyboard show once you move the focus with Tab. `src/components/studio/view-hints.ts` has the words, and `src/components/used-hints.ts` remembers what was done.
 

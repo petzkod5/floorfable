@@ -20,6 +20,7 @@ export function People({ me, settings, change }: PageProps): ReactNode {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState(PEOPLE_FILTERS[0]);
   const [chosenId, setChosenId] = useState<string | null>(null);
+  const [noteBefore, setNoteBefore] = useState(change.note);
   const outcome = useRef<HTMLParagraphElement>(null);
   const shown = findPeople(loaded?.data ?? [], filter, search);
   const chosen = shown.find(({ id }) => id === chosenId);
@@ -27,6 +28,11 @@ export function People({ me, settings, change }: PageProps): ReactNode {
 
   if (chosenId !== null && !chosen) {
     setChosenId(null);
+  }
+
+  function choose(id: string): void {
+    setChosenId(id);
+    setNoteBefore(change.note);
   }
 
   return (
@@ -43,7 +49,7 @@ export function People({ me, settings, change }: PageProps): ReactNode {
         {loadProblem !== null && (
           <TryAgain problem={`The list couldn't be loaded. ${loadProblem}`} heir=".desk-done" onTry={reload} />
         )}
-        {loaded && <PeopleTable people={shown} loadedAt={loaded.loadedAt} chosenId={chosenId} onChoose={setChosenId} />}
+        {loaded && <PeopleTable people={shown} loadedAt={loaded.loadedAt} chosenId={chosenId} onChoose={choose} />}
       </main>
       {loaded && chosen && (
         <PersonDetails
@@ -54,6 +60,7 @@ export function People({ me, settings, change }: PageProps): ReactNode {
           loadedAt={loaded.loadedAt}
           isOutdated={isOutdated}
           change={change}
+          noteBefore={noteBefore}
           whenGone={outcome}
           onClose={close}
         />
