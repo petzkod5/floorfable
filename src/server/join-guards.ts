@@ -12,7 +12,7 @@ import { saveInvite } from "./invites.ts";
 import { admit, answerVisitor, confirmAccount, lineForLinksOf, prepareForPassword } from "./joining.ts";
 import type { Confirmation } from "./joining.ts";
 import { holdJoining } from "./locks.ts";
-import { startReset } from "./replaced-passwords.ts";
+import { passwordLinkIdentifier, startReset } from "./replaced-passwords.ts";
 
 type UserHooks = NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["user"]>;
 type BeforeCreatingUser = NonNullable<NonNullable<UserHooks["create"]>["before"]>;
@@ -64,7 +64,7 @@ export async function prepareToChoosePassword(body: unknown, headers: Headers | 
 
 export async function confirmThroughPassword({ body, context: { internalAdapter }, request }: Reset): Promise<void> {
   const { token, newPassword } = resetSchema.parse(body);
-  const link = await internalAdapter.findVerificationValue(`reset-password:${token}`);
+  const link = await internalAdapter.findVerificationValue(passwordLinkIdentifier(token));
   if (!link || link.expiresAt <= new Date()) {
     return;
   }

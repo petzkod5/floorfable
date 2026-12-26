@@ -14,7 +14,7 @@ const MAX_TOKEN = 100;
 export const MAX_NAME = MAX_EMAIL;
 export const MAX_PICTURE_ADDRESS = 2000;
 
-const email = z.email("INVALID_EMAIL").max(MAX_EMAIL, "INVALID_EMAIL");
+export const emailSchema = z.email("INVALID_EMAIL").max(MAX_EMAIL, "INVALID_EMAIL");
 const text = z.string(UNEXPECTED).refine((value) => value.isWellFormed() && !hasNull(value), UNEXPECTED);
 const name = text.max(MAX_NAME, UNEXPECTED);
 const password = z.string("INVALID_PASSWORD").max(MAX_PASSWORD, "PASSWORD_TOO_LONG");
@@ -31,11 +31,11 @@ const token = z
 const nothing = onlyThese({}).optional();
 
 const BODIES = new Map<string, z.ZodType>([
-  ["/sign-in/email", onlyThese({ email, password, callbackURL: returnAddress })],
+  ["/sign-in/email", onlyThese({ email: emailSchema, password, callbackURL: returnAddress })],
   ["/sign-in/social", onlyThese({ provider, callbackURL: returnAddress, errorCallbackURL: returnAddress })],
-  ["/sign-up/email", onlyThese({ email, password: newPassword, name, callbackURL: returnAddress })],
-  ["/send-verification-email", onlyThese({ email, callbackURL: returnAddress })],
-  ["/request-password-reset", onlyThese({ email, redirectTo: resetPage })],
+  ["/sign-up/email", onlyThese({ email: emailSchema, password: newPassword, name, callbackURL: returnAddress })],
+  ["/send-verification-email", onlyThese({ email: emailSchema, callbackURL: returnAddress })],
+  ["/request-password-reset", onlyThese({ email: emailSchema, redirectTo: resetPage })],
   ["/reset-password", onlyThese({ newPassword, token })],
   ["/sign-out", nothing],
 ]);

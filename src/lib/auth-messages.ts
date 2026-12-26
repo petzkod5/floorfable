@@ -11,6 +11,7 @@ export const BUSY = "BUSY";
 export const EMAIL_UNAVAILABLE = "EMAIL_UNAVAILABLE";
 export const PASSWORD_NEEDED = "PASSWORD_NEEDED";
 export const EMAIL_UNCONFIRMED_THERE = "EMAIL_UNCONFIRMED_THERE";
+export const EMAIL_UNUSABLE = "EMAIL_UNUSABLE";
 
 type AuthFailure = { code?: string | undefined; status?: number | undefined };
 
@@ -80,6 +81,7 @@ const MESSAGES = new Map([
     EMAIL_UNCONFIRMED_THERE,
     "That service hasn't confirmed your email address. Confirm it there, then try again, or sign up here with your email.",
   ],
+  [EMAIL_UNUSABLE, "That service shared an email address that Floorfable can't use. Sign up here with another one."],
   ["email_not_found", "That service didn't share an email address, which an account needs."],
 ]);
 

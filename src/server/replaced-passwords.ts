@@ -6,6 +6,10 @@ type SignIn = { userId: string; token: string; password: string };
 type ResetLink = { value: string; identifier: string };
 type Credential = { id: string; password: string };
 
+export function passwordLinkIdentifier(token: string): string {
+  return `reset-password:${token}`;
+}
+
 export async function findCredential(userId: string): Promise<Credential | null> {
   const credential = await currentDatabase()
     .selectFrom("accounts")
@@ -33,7 +37,6 @@ export async function startReset({ value: userId, identifier }: ResetLink): Prom
   await database
     .deleteFrom("verifications")
     .where("value", "=", userId)
-    .where("identifier", "like", "reset-password:%")
     .where("identifier", "<>", identifier)
     .execute();
 }

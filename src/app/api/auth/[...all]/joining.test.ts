@@ -148,4 +148,12 @@ describe("joining", () => {
     expect(known.place).toContain("error=EMAIL_UNCONFIRMED_THERE");
     expect(unknown).toStrictEqual(known);
   });
+
+  it("doesn't take an address with an unusual letter for the one it looks like", async () => {
+    await newUser("kelvin@example.com");
+    const { place, user } = await signInWithGitHub("Kelvin@example.com");
+
+    expect(place).toContain("error=EMAIL_UNUSABLE");
+    expect(user).toBeNull();
+  });
 });

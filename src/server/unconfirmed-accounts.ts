@@ -1,8 +1,9 @@
 import type { Auth, BetterAuthOptions, User } from "better-auth";
 import type { OAuth2UserInfo } from "better-auth/oauth2";
 
-import { EMAIL_UNCONFIRMED_THERE, PASSWORD_NEEDED } from "../lib/auth-messages.ts";
+import { EMAIL_UNCONFIRMED_THERE, EMAIL_UNUSABLE, PASSWORD_NEEDED } from "../lib/auth-messages.ts";
 import { hasText } from "../lib/has-text.ts";
+import { emailSchema } from "./auth-bodies.ts";
 import { authRefusal, backToSignIn } from "./auth-refusal.ts";
 import { runInBackground } from "./background.ts";
 import { findOpenedInvite } from "./invite-link.ts";
@@ -19,15 +20,17 @@ type Action = Parameters<ValidateUserInfo>[0]["source"]["action"];
 type TheirProfile = Pick<OAuth2UserInfo, "email" | "emailVerified">;
 
 export function refuseUnconfirmedProfile(_tokens: unknown, profile: OAuth2UserInfo): null {
-  if (isUnconfirmedThere(profile)) {
-    throw authRefusal("FORBIDDEN", EMAIL_UNCONFIRMED_THERE);
+  const problem = findProblem(profile);
+  if (problem !== null) {
+    throw authRefusal("FORBIDDEN", problem);
   }
   return null;
 }
 
 export function sendBackUnconfirmedProfile(profile: TheirProfile): Record<string, never> {
-  if (isUnconfirmedThere(profile)) {
-    throw backToSignIn(EMAIL_UNCONFIRMED_THERE);
+  const problem = findProblem(profile);
+  if (problem !== null) {
+    throw backToSignIn(problem);
   }
   return {};
 }
@@ -79,8 +82,14 @@ export async function confirmThroughLink(recipient: Recipient): Promise<void> {
   }
 }
 
-function isUnconfirmedThere({ email, emailVerified }: TheirProfile): boolean {
-  return hasText(email) && String(emailVerified) !== "true";
+function findProblem({ email, emailVerified }: TheirProfile): string | null {
+  if (!hasText(email)) {
+    return null;
+  }
+  if (String(emailVerified) !== "true") {
+    return EMAIL_UNCONFIRMED_THERE;
+  }
+  return emailSchema.safeParse(email).success ? null : EMAIL_UNUSABLE;
 }
 
 async function refuseProfile({ id, email, emailVerified }: Profile, action: Action): Promise<string | null> {
