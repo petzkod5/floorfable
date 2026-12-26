@@ -123,14 +123,30 @@ jobs:
     name: Container
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+        env:
+          POSTGRES_USER: floorfable
+          POSTGRES_PASSWORD: floorfable
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready --host 127.0.0.1 --username floorfable"
+          --health-interval 1s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgres://floorfable:floorfable@127.0.0.1:5432/floorfable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Build the image
         run: docker build --tag floorfable .
+      - name: Prepare the database
+        run: docker run --rm --network host --env DATABASE_URL floorfable scripts/migrate.ts
       - name: Start it
-        run: docker run --detach --name floorfable --publish 127.0.0.1:3000:3000 floorfable
+        run: docker run --detach --name floorfable --network host --env DATABASE_URL floorfable
       - name: Wait until it is healthy
         timeout-minutes: 1
         run: until [ "$(docker inspect --format '{{.State.Health.Status}}' floorfable)" = healthy ]; do sleep 1; done
