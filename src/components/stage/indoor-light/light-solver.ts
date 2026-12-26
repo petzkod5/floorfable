@@ -1,3 +1,4 @@
+import { withoutBuiltOver } from "./built-over.ts";
 import { dot, FIRST_SKY, SPOTS } from "./chart.ts";
 import type { Chart, PlacedLamp, Triple } from "./chart.ts";
 import { besidePoint, findPoints } from "./find-points.ts";
@@ -39,14 +40,17 @@ export class LightSolver {
   private readonly seen: Uint16Array;
   private readonly lamps: PlacedLamp[];
   private readonly lamplit: Float32Array;
+  private inView: Point[] | null = null;
   private readonly waitingFor: Set<number>;
   private readonly parts: number;
   private sunlit = { toward: "", shares: new Float32Array(0) };
 
   constructor({ parts, lamps, ...shapes }: Shapes & { parts: number; lamps: PlacedLamp[] }) {
     this.tracer = new HomeTracer(shapes);
-    this.charts = chartsInRooms(shapes, this.tracer);
-    this.points = findPoints(this.charts, this.tracer);
+    const charts = chartsInRooms(shapes, this.tracer);
+    this.points = findPoints(charts, this.tracer);
+    const isMeasured = new Set(this.points.list.map(({ surface }) => surface));
+    this.charts = charts.map((chart, surface) => (isMeasured.has(surface) ? chart : null));
     this.seen = new Uint16Array(this.points.list.length * RAYS);
     this.lamps = lamps;
     this.lamplit = new Float32Array(this.points.list.length);
@@ -99,10 +103,11 @@ export class LightSolver {
       this.collect(leaving, arriving, bounce < BOUNCES - 1 ? day.lamps : NO_LAMPS);
     }
     const smoothed = smoothLight(arriving, points);
+    this.inView ??= withoutBuiltOver(points.list, this.seen);
     fillGaps(
       smoothed,
       charts.filter((chart) => chart !== null),
-      points,
+      this.inView,
     );
     return finish(smoothed, charts, day.glows);
   }

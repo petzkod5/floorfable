@@ -1,6 +1,6 @@
 import { ATLAS_SIZE, SPOTS, spotIn } from "./chart.ts";
 import type { Chart } from "./chart.ts";
-import type { Links, Points } from "./find-points.ts";
+import type { Links, Point, Points } from "./find-points.ts";
 
 const ROUNDS = 2;
 const COLORS = [0, 1, 2] as const;
@@ -32,9 +32,9 @@ function mixNeighbours(light: Float32Array, list: Points["list"], linked: Links[
   return mixed;
 }
 
-export function fillGaps(light: Float32Array, charts: Chart[], { list }: Points): void {
+export function fillGaps(light: Float32Array, charts: Chart[], known: Point[]): void {
   const isKnown = new Uint8Array(SPOTS);
-  for (const { spot } of list) {
+  for (const { spot } of known) {
     isKnown[spot] = 1;
   }
   for (const chart of charts) {

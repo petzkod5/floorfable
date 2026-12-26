@@ -23,6 +23,7 @@ const BEFORE_THE_BACKDROP = -0.6;
 const AFTER_THE_LIGHTS = 0.2;
 const SECONDS_TO_ADJUST = 1.2;
 const CORNERS_WHEN_MEASURED = 0.45;
+const UNMEASURED_AMONG_MEASURED = 0.5;
 const LONGEST_FRAME = 1 / 30;
 
 export function IndoorLight({ scene, home }: IndoorLightProps): ReactNode {
@@ -96,7 +97,7 @@ function showShare({ arrived, indoors }: Eyes, progress: number): void {
   const longer = 1 + (longerInTheEnd - 1) * arrived;
   exposure.value = USUAL_EXPOSURE * longer;
   measuredShare.value.setScalar((progress * longerInTheEnd) / longer).setW(progress);
-  evenShare.value = 1 / longer;
+  evenShare.value = (1 - (1 - UNMEASURED_AMONG_MEASURED) * arrived * progress) / longer;
   cornerShare.value = 1 - (1 - CORNERS_WHEN_MEASURED) * arrived * progress;
 }
 
