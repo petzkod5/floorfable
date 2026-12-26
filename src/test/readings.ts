@@ -41,6 +41,7 @@ export function widthsAsked({ requests }: ReturnType<typeof fakeClaude>): number
 
 export async function forgetReadings(): Promise<void> {
   const database = currentDatabase();
+  await database.deleteFrom("fables").execute();
   await database.deleteFrom("readings").execute();
   await database.deleteFrom("questions").execute();
   await database.deleteFrom("answers").execute();
