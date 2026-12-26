@@ -50,11 +50,3 @@ export function facingOf(shape: BufferGeometry, triangle: number): Triple {
   const corner = itemAt(cornersOf(shape, triangle), 0);
   return [normal.getX(corner), normal.getY(corner), normal.getZ(corner)];
 }
-
-export function groupTriangles(
-  triangles: number[],
-  keyOf: (triangle: number) => string,
-  toPatch: (triangles: number[]) => Patch,
-): Patch[] {
-  return [...Map.groupBy(triangles, (triangle) => keyOf(triangle)).values()].map((group) => toPatch(group));
-}
