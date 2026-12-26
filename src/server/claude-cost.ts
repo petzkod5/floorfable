@@ -15,23 +15,21 @@ const PRICES = new Map<string, Price>([
   ["claude-haiku-5-5", { input: 0.1, output: 0.5, cacheRead: 0.01 }],
 ]);
 
-export function addUpCost(messages: BetaMessage[], requestedModel: string): Cost {
-  const total = { dollars: 0, inputTokens: 0, cachedTokens: 0, outputTokens: 0 };
-  for (const { model, usage } of messages) {
-    const price = PRICES.get(model) ?? PRICES.get(requestedModel) ?? OPUS_PRICE;
-    const written = usage.cache_creation_input_tokens ?? 0;
-    const cached = usage.cache_read_input_tokens ?? 0;
-    total.inputTokens += usage.input_tokens + written + cached;
-    total.cachedTokens += cached;
-    total.outputTokens += usage.output_tokens;
-    total.dollars +=
-      (usage.input_tokens * price.input +
-        written * price.input * CACHE_WRITE_SURCHARGE +
-        cached * price.cacheRead +
-        usage.output_tokens * price.output) /
-      TOKENS_PER_PRICE;
-  }
-  return total;
+export function costOf({ model, usage }: BetaMessage, requestedModel: string): Cost {
+  const price = PRICES.get(model) ?? PRICES.get(requestedModel) ?? OPUS_PRICE;
+  const written = usage.cache_creation_input_tokens ?? 0;
+  const cached = usage.cache_read_input_tokens ?? 0;
+  const priceOfTokens =
+    usage.input_tokens * price.input +
+    written * price.input * CACHE_WRITE_SURCHARGE +
+    cached * price.cacheRead +
+    usage.output_tokens * price.output;
+  return {
+    dollars: priceOfTokens / TOKENS_PER_PRICE,
+    inputTokens: usage.input_tokens + written + cached,
+    cachedTokens: cached,
+    outputTokens: usage.output_tokens,
+  };
 }
 
 export function describeCost({ model }: Settings, cost: Cost): string {

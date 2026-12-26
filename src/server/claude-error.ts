@@ -14,6 +14,7 @@ const SIGNS_MOST_SPECIFIC_FIRST: Sign[] = [
   { problem: "key-refused", matches: ({ status, type }) => status === 403 || type === "permission_error" },
   { problem: "busy", matches: ({ status, type }) => status === 429 || type === "rate_limit_error" },
   { problem: "overloaded", matches: ({ status, type }) => status === 529 || type === "overloaded_error" },
+  { problem: "unreachable", matches: ({ status, type }) => (status ?? 0) >= 500 || type === "api_error" },
 ];
 
 export class ClaudeError extends Error {
@@ -41,7 +42,7 @@ function findProblem(error: AnthropicError): ReadingProblem {
   if (isFromTheApi(error)) {
     return SIGNS_MOST_SPECIFIC_FIRST.find(({ matches }) => matches(error))?.problem ?? "failed";
   }
-  return "incomplete";
+  return "unreachable";
 }
 
 function isFromTheApi(error: AnthropicError): error is APIError {

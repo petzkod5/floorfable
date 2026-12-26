@@ -64,6 +64,23 @@ export function fakeClaude(): FakeClaude {
   return claude;
 }
 
+export function willSay(claude: FakeClaude, ...replies: object[]): void {
+  claude.requests = [];
+  claude.whileAsked = () => {
+    claude.reply = { text: JSON.stringify(replies[claude.requests.length - 1] ?? replies.at(-1)) };
+  };
+}
+
+export function holdClaude(claude: FakeClaude): { isAsked: Promise<null>; goOn: () => void } {
+  const asked = Promise.withResolvers<null>();
+  const mayGoOn = Promise.withResolvers<null>();
+  claude.whileAsked = async () => {
+    asked.resolve(null);
+    await mayGoOn.promise;
+  };
+  return { isAsked: asked.promise, goOn: () => mayGoOn.resolve(null) };
+}
+
 async function answer(claude: FakeClaude, request: IncomingMessage, response: ServerResponse): Promise<void> {
   const body = await text(request);
   claude.requests.push(sentRequestSchema.parse(JSON.parse(body)));
@@ -73,7 +90,7 @@ async function answer(claude: FakeClaude, request: IncomingMessage, response: Se
     response.writeHead(200, { "content-type": "text/event-stream" });
     response.end(toEventStream(claude.reply));
   } else {
-    response.writeHead(status, { "content-type": "application/json", "x-should-retry": "false" });
+    response.writeHead(status, { "content-type": "application/json" });
     response.end(JSON.stringify({ type: "error", error }));
   }
 }
