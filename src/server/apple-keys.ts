@@ -24,6 +24,14 @@ export function openApple(keys: AppleKeys): AppleClient {
   }
 }
 
+export function checkAppleKey({ privateKey }: AppleKeys): void {
+  try {
+    openKey(privateKey);
+  } catch (error) {
+    throw new Error("APPLE_PRIVATE_KEY can't be used. It takes the text of Apple's .p8 file.", { cause: error });
+  }
+}
+
 function openKey(privateKey: string): KeyObject {
   const key = createPrivateKey(privateKey);
   if (key.asymmetricKeyDetails?.namedCurve !== "prime256v1") {

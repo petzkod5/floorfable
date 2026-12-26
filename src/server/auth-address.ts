@@ -13,18 +13,23 @@ const MIN_SECRET = 32;
 const DEVELOPMENT_SECRET = "development_secret";
 
 export async function findAuthAddress(): Promise<AuthAddress> {
+  checkAuthAddress();
   const address = findSetting("BETTER_AUTH_URL");
   const secret = findSetting("BETTER_AUTH_SECRET");
-  if (isProduction()) {
-    checkForProduction(address, secret);
-  }
-  if (secret !== null && secret.length < MIN_SECRET) {
-    throw new Error(`BETTER_AUTH_SECRET needs at least ${MIN_SECRET} characters. Make one: openssl rand -base64 32`);
-  }
   return {
     baseURL: address ?? { allowedHosts: OWN_COMPUTER, protocol: "http", fallback: "http://localhost:3000" },
     secret: secret ?? (await developmentSecret()),
   };
+}
+
+export function checkAuthAddress(): void {
+  const secret = findSetting("BETTER_AUTH_SECRET");
+  if (isProduction()) {
+    checkForProduction(findSetting("BETTER_AUTH_URL"), secret);
+  }
+  if (secret !== null && secret.length < MIN_SECRET) {
+    throw new Error(`BETTER_AUTH_SECRET needs at least ${MIN_SECRET} characters. Make one: openssl rand -base64 32`);
+  }
 }
 
 export function findSiteAddress(): URL | null {

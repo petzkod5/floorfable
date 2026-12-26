@@ -43,7 +43,7 @@ docker run --detach --name floorfable --network floorfable --publish 127.0.0.1:3
   --env-file .env.docker --volume floorfable:/data ghcr.io/petzkod5/floorfable:latest
 ```
 
-Accounts and Fables are kept in the database, so back that up. The `floorfable` volume only holds saved readings. To update, remove the app's container with `docker rm --force floorfable`, which keeps the volumes, and run the last two commands with the new version. `/api/health` says whether the app can use its database.
+Accounts and Fables are kept in the database, so back that up. The `floorfable` volume only holds saved readings. To update, remove the app's container with `docker rm --force floorfable`, which keeps the volumes, and run the last two commands with the new version. The app checks its settings when it starts. If one is damaged or only partly set up, it stops, and `docker logs floorfable` names the setting. `/api/health` says whether the app can use its database.
 
 **Accounts and Fables from 0.1.0 and 0.2.0 aren't taken over.** Those versions kept everything in SQLite, so this one starts with an empty database.
 
@@ -351,7 +351,7 @@ Floorfable is invite-only from the first start, in development too. To change it
 
 The rule is the same for an email, Google, GitHub, Apple and Pocket ID. It's checked when an account is created and again when its email is confirmed, so an account that someone started earlier doesn't get them in later. People who have an account sign in as before. While [sign-in is off](#turning-sign-in-off), nobody can join, whatever is chosen here.
 
-`ADMIN_EMAILS` lists the super admins, separated by commas. They can always join, whatever the settings say: with another service, or with **Forgot password?**, which sends a link to choose a password. The address has to be confirmed before it counts, so typing yours doesn't make anyone an admin. After changing the list, restart the app. If one of the addresses is damaged, nobody can sign in and the terminal says which. If the list is empty, `npm start` prints a warning. In development, the test account is a super admin too.
+`ADMIN_EMAILS` lists the super admins, separated by commas. They can always join, whatever the settings say: with another service, or with **Forgot password?**, which sends a link to choose a password. The address has to be confirmed before it counts, so typing yours doesn't make anyone an admin. After changing the list, restart the app. If one of the addresses is damaged, the app doesn't start and the terminal says which. If the list is empty, `npm start` prints a warning. In development, the test account is a super admin too.
 
 - When signing up isn't allowed, every email gets the same answer, so nobody can find out who has an account or who the admins are. Only someone with a real invite link is told what's wrong with it. **Forgot password?** also says the same for everyone, and takes just as long.
 - For everyone else, `/admin` and its API look like addresses that don't exist.
@@ -454,7 +454,7 @@ Sign-in has a limit on requests for each visitor's address. Behind a proxy, tell
 
 **Anyone who can reach the app without the proxy can fake these headers** and get a new limit with every request. Make sure only the proxy can reach the app, for example with a Cloudflare Tunnel or a firewall.
 
-The header named in `VISITOR_ADDRESS_HEADER` has to hold exactly one address. Requests without it, or with a list or anything else in it, share one limit between them, so leaving it out gains nothing. IPv6 addresses that start with the same 64 bits count as one visitor, because one home usually has them all. If either setting is damaged, nobody can sign in and the terminal says why.
+The header named in `VISITOR_ADDRESS_HEADER` has to hold exactly one address. Requests without it, or with a list or anything else in it, share one limit between them, so leaving it out gains nothing. IPv6 addresses that start with the same 64 bits count as one visitor, because one home usually has them all. If either setting is damaged, the app doesn't start and the terminal says why.
 
 Set `ADMIN_EMAILS` to your own address, or nobody can open **Admin** or join. Set up an [email service](#sending-email) too, or nobody can sign up or reset a password with an email.
 

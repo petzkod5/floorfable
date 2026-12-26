@@ -69,7 +69,7 @@ function findClientKeys(prefix: string): ClientKeys | null {
   return clientId !== null && clientSecret !== null ? { clientId, clientSecret } : null;
 }
 
-function findAppleKeys(): AppleKeys | null {
+export function findAppleKeys(): AppleKeys | null {
   const clientId = findSetting("APPLE_CLIENT_ID");
   const teamId = findSetting("APPLE_TEAM_ID");
   const keyId = findSetting("APPLE_KEY_ID");
