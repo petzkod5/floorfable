@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { env } from "node:process";
 import { debuglog } from "node:util";
 
 import EmbeddedPostgres from "embedded-postgres";
@@ -25,18 +26,25 @@ const SERVER = {
 };
 
 const debug = debuglog("test-postgres");
-const folder = await mkdtemp(path.join(tmpdir(), "floorfable-postgres-"));
-try {
-  await serveUntilAlone();
-} finally {
-  await rm(folder, { recursive: true, force: true });
+const folder = mkdtempSync(path.join(tmpdir(), "floorfable-postgres-"));
+Object.assign(env, { TMPDIR: folder, TEMP: folder });
+process.on("exit", () => {
+  rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+});
+const untilAlone = once(process.stdin.resume(), "close");
+for (const signal of ["SIGHUP", "SIGINT", "SIGTERM"]) {
+  process.removeAllListeners(signal);
+  process.on(signal, () => {
+    process.stdin.destroy();
+  });
 }
+await serveUntilAlone();
 
 async function serveUntilAlone(): Promise<void> {
   const port = await findFreePort();
   const password = randomUUID();
   const postgres = new EmbeddedPostgres({
-    databaseDir: folder,
+    databaseDir: path.join(folder, "data"),
     port,
     user: USER,
     password,
@@ -53,7 +61,7 @@ async function serveUntilAlone(): Promise<void> {
     await postgres.createDatabase("migrated");
     await migrateDatabase(`postgres://${USER}:${password}@127.0.0.1:${port}/migrated`);
     console.info(`postgres://${USER}:${password}@127.0.0.1:${port}/postgres`);
-    await once(process.stdin.resume(), "end");
+    await untilAlone;
   } finally {
     await postgres.stop();
   }

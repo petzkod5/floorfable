@@ -167,7 +167,7 @@ Postgres is ready, but nothing uses it yet. Accounts and Fables are still in SQL
 - **Counts arrive as numbers.** `pg` gives `bigint` as text by default, and nothing we count comes near the size where a number loses precision.
 - **Postgres sorts by its own rules** (`C.UTF-8`, built in since version 17) and not by those of the system, which differ between Alpine, Debian and the package for tests.
 - **Tests share one Postgres per run.** Starting one takes about 0.35 seconds, and copying a migrated database for each file about 6 milliseconds. It doesn't wait for the disk, since nothing has to survive.
-- **That Postgres belongs to a process of its own** (`scripts/keep-test-postgres.ts`), which cleans up as soon as its pipe to Vitest closes. Vitest doesn't clean up after Ctrl+C, and this even works after `kill -9`.
+- **That Postgres belongs to a process of its own** (`scripts/keep-test-postgres.ts`), which cleans up as soon as its pipe to Vitest closes. Vitest doesn't clean up after Ctrl+C, and this even works after `kill -9`. A signal closes that pipe too. `embedded-postgres` would end the process at once, and its folder would stay. Only if everything is killed with `kill -9` at once does a folder of about 70 MB stay.
 - **`embedded-postgres` needs links that npm can't pack,** which its install script makes. Where npm skipped that script, the tests make them.
 - **`npm run dev` never replaces a container that exists** (`--no-recreate`), even if `docker-compose.dev.yml` changed, because another checkout may be using it.
 - **Whoever starts the containers holds port 15431.** Two checkouts that create the same containers at once make each other fail. Unlike a file, a port is free again as soon as its process is gone.
