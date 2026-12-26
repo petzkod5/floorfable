@@ -502,7 +502,9 @@ About 1 to 2 cents for a simple plan and about 5 for each floor of a detailed on
 - **The instructions are cached,** which makes plans read within five minutes of each other cheaper.
 - **The same picture is never paid for twice,** unless someone asks for a new reading.
 
-The terminal running the app prints the price of every reading. For a hard limit, set a monthly spend limit in the [Claude Console](https://platform.claude.com).
+The terminal running the app prints the price of every reading. For a hard limit, set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. When it's reached, or the credit runs out, people read that readings are paused and that their Fables are safe. Plans that were read before still open.
+
+People never see what went wrong with a key, a limit or the connection to Claude. The terminal has that, with what to change and the id of the request.
 
 Average over five test plans with known measurements, December 2026:
 

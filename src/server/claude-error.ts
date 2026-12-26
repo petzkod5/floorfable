@@ -1,62 +1,54 @@
-import {
-  AnthropicError,
-  APIConnectionError,
-  APIError,
-  APIUserAbortError,
-  AuthenticationError,
-  CredentialsError,
-  RateLimitError,
-} from "@anthropic-ai/sdk";
+import { AnthropicError, APIConnectionError, APIError, APIUserAbortError, CredentialsError } from "@anthropic-ai/sdk";
 
-type Explanation = { matches: (error: Error) => boolean; status: number; describe: (error: Error) => string };
+import { READING_PROBLEMS } from "./reading-problems.ts";
+import type { ReadingProblem } from "./reading-problems.ts";
+
+type Sign = { problem: ReadingProblem; matches: (error: APIError) => boolean };
+
+const OUT_OF_MONEY = /billing_error|spend[ _]limit|usage limit|credit[ _]balance/iu;
+
+const SIGNS_MOST_SPECIFIC_FIRST: Sign[] = [
+  { problem: "unreachable", matches: (error) => error instanceof APIConnectionError },
+  { problem: "paused", matches: isOutOfMoney },
+  { problem: "key-refused", matches: ({ status, type }) => status === 401 || type === "authentication_error" },
+  { problem: "key-refused", matches: ({ status, type }) => status === 403 || type === "permission_error" },
+  { problem: "busy", matches: ({ status, type }) => status === 429 || type === "rate_limit_error" },
+  { problem: "overloaded", matches: ({ status, type }) => status === 529 || type === "overloaded_error" },
+];
 
 export class ClaudeError extends Error {
   override name = "ClaudeError";
-  readonly status: number;
+  readonly problem: ReadingProblem;
 
-  constructor(message: string, status: number, options?: ErrorOptions) {
-    super(message, options);
-    this.status = status;
+  constructor(problem: ReadingProblem, options?: ErrorOptions) {
+    const { advice, words } = READING_PROBLEMS[problem];
+    super(advice ?? words, options);
+    this.problem = problem;
   }
 }
 
-const EXPLANATIONS_MOST_SPECIFIC_FIRST: Explanation[] = [
-  {
-    matches: (error) => error instanceof CredentialsError,
-    status: 500,
-    describe: () => "No Anthropic API key is set. Add ANTHROPIC_API_KEY to .env.local, then restart the app.",
-  },
-  {
-    matches: (error) => error instanceof AuthenticationError,
-    status: 500,
-    describe: () => "Anthropic rejected the API key. Check ANTHROPIC_API_KEY in .env.local, then restart the app.",
-  },
-  {
-    matches: (error) => error instanceof RateLimitError,
-    status: 429,
-    describe: () => "Too many plans are being read right now. Wait a minute and try again.",
-  },
-  {
-    matches: (error) => error instanceof APIConnectionError,
-    status: 502,
-    describe: () => "Couldn't reach Claude. Check the internet connection and try again.",
-  },
-  {
-    matches: (error) => error instanceof APIError,
-    status: 502,
-    describe: ({ message }) => `Claude couldn't take this request: ${message}`,
-  },
-  {
-    matches: (error) => error instanceof AnthropicError,
-    status: 502,
-    describe: () => "The plan came back incomplete. Try again.",
-  },
-];
-
 export function toClaudeError(error: unknown): unknown {
-  if (!(error instanceof Error) || error instanceof ClaudeError || error instanceof APIUserAbortError) {
+  if (!(error instanceof AnthropicError) || error instanceof APIUserAbortError) {
     return error;
   }
-  const explanation = EXPLANATIONS_MOST_SPECIFIC_FIRST.find(({ matches }) => matches(error));
-  return explanation ? new ClaudeError(explanation.describe(error), explanation.status, { cause: error }) : error;
+  return new ClaudeError(findProblem(error), { cause: error });
+}
+
+function findProblem(error: AnthropicError): ReadingProblem {
+  if (error instanceof CredentialsError) {
+    return "no-key";
+  }
+  if (isFromTheApi(error)) {
+    return SIGNS_MOST_SPECIFIC_FIRST.find(({ matches }) => matches(error))?.problem ?? "failed";
+  }
+  return "incomplete";
+}
+
+function isFromTheApi(error: AnthropicError): error is APIError {
+  return error instanceof APIError;
+}
+
+function isOutOfMoney({ status, headers, type, errorCode, apiMessage }: APIError): boolean {
+  const passesByItself = headers?.has("retry-after") === true;
+  return !passesByItself && (status === 402 || OUT_OF_MONEY.test([type, errorCode, apiMessage].join("\n")));
 }

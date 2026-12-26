@@ -10,6 +10,7 @@ import { saveSignIn } from "../../../server/settings.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { save, fillAllRoom } from "../../../test/fables.ts";
 import { fakeClaude } from "../../../test/fake-claude.ts";
+import type { FakeError } from "../../../test/fake-claude.ts";
 import { oneRoom } from "../../../test/one-room.ts";
 import { POST } from "./route.ts";
 
@@ -144,19 +145,44 @@ describe("POST /api/read-plan", () => {
     const result = await uploadAndFail(await sampleFile());
 
     expect(claude.requests).toHaveLength(2);
-    expect(result).toStrictEqual({ status: 502, error: "The plan came back incomplete. Try again." });
+    expect(result).toStrictEqual({ status: 503, error: "The plan came back incomplete. Try again." });
   });
 
   it.each([
     [{ stop: "refusal" }, 422, "declined"],
     [{ stop: "max_tokens", text: '{"problem": nu' }, 422, "too detailed"],
-    [{ status: 429, error: { type: "rate_limit_error", message: "slow down" } }, 429, "Wait a minute"],
   ])("explains the problem for %o", async (next, status, words) => {
     claude.reply = next;
     const result = await uploadAndFail(await sampleFile());
 
     expect(result.status).toBe(status);
     expect(result.error).toContain(words);
+  });
+
+  it.each<[number, FakeError]>([
+    [400, { type: "invalid_request_error", message: "You have reached your specified workspace API usage limits." }],
+    [400, { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." }],
+    [402, { type: "billing_error", message: "Check your payment details." }],
+    [429, { type: "rate_limit_error", message: "Slow down.", details: { error_code: "enforced_spend_limit_reached" } }],
+  ])("says that readings are paused when the money ran out: %i %o", async (status, error) => {
+    claude.reply = { status, error };
+
+    await expect(uploadAndFail(await sampleFile())).resolves.toStrictEqual({
+      status: 503,
+      error: "Readings are paused. Your Fables are safe.",
+    });
+  });
+
+  it.each([
+    [429, "rate_limit_error", "Too many plans are being read right now. Wait a minute and try again."],
+    [529, "overloaded_error", "Claude is overloaded right now. Try again later."],
+    [401, "authentication_error", "Floorfable can't read plans right now. Try again later. Your Fables are safe."],
+    [400, "invalid_request_error", "Something went wrong while reading the plan. Try again in a few minutes."],
+  ])("answers a %i from the API in our own words", async (status, type, words) => {
+    claude.reply = { status, error: { type, message: "invalid x-api-key" } };
+    const { error } = await uploadAndFail(await sampleFile());
+
+    expect(error).toBe(words);
   });
 
   it("reads nothing that would need a 51st Fable, but still reads for one of the 50", async () => {

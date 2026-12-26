@@ -52,14 +52,14 @@ async function sendWithOneRetry<Answer>(question: Question<Answer>): Promise<Bet
 
 function readText(message: BetaMessage | undefined): string {
   if (message?.stop_reason === "refusal") {
-    throw new ClaudeError("Claude declined to read this picture. Try a different one.", 422);
+    throw new ClaudeError("declined");
   }
   if (message?.stop_reason === "max_tokens") {
-    throw new ClaudeError("This plan is too detailed to read in one go. Crop it to a single floor.", 422);
+    throw new ClaudeError("too-detailed");
   }
   const text = message?.content.findLast((block) => block.type === "text")?.text;
   if (message?.stop_reason !== "end_turn" || !hasText(text)) {
-    throw new ClaudeError("The plan came back incomplete. Try again.", 502);
+    throw new ClaudeError("incomplete");
   }
   return text;
 }
