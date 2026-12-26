@@ -1,4 +1,4 @@
 export async function register(): Promise<void> {
-  const { stopWithoutDatabase } = await import("./server/check-database.ts");
-  await stopWithoutDatabase();
+  const { stopUnlessReady } = await import("./server/check-start.ts");
+  await stopUnlessReady();
 }

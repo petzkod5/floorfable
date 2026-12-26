@@ -137,6 +137,8 @@ jobs:
           --health-retries 30
     env:
       DATABASE_URL: postgres://floorfable:floorfable@127.0.0.1:5432/floorfable
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: only-for-this-check-and-never-online
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -145,8 +147,18 @@ jobs:
         run: docker build --tag floorfable .
       - name: Prepare the database
         run: docker run --rm --network host --env DATABASE_URL floorfable scripts/migrate.ts
+      - name: Refuse a damaged setting
+        run: |
+          settings=(--env DATABASE_URL --env BETTER_AUTH_URL --env BETTER_AUTH_SECRET --env ADMIN_EMAILS=damaged)
+          status=0
+          timeout 30 docker run --rm --network host "${settings[@]}" floorfable > refused.txt 2>&1 || status=$?
+          cat refused.txt
+          [ "$status" = 1 ]
+          grep --quiet ADMIN_EMAILS refused.txt
       - name: Start it
-        run: docker run --detach --name floorfable --network host --env DATABASE_URL floorfable
+        run: >-
+          docker run --detach --name floorfable --network host
+          --env DATABASE_URL --env BETTER_AUTH_URL --env BETTER_AUTH_SECRET floorfable
       - name: Wait until it is healthy
         timeout-minutes: 1
         run: until [ "$(docker inspect --format '{{.State.Health.Status}}' floorfable)" = healthy ]; do sleep 1; done
