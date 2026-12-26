@@ -1,6 +1,6 @@
-import { sendEmail } from "./email.ts";
 import type { Email } from "./email.ts";
 import { startEmail, takeBackEmail } from "./lockout.ts";
+import { sendPatiently } from "./patient-email.ts";
 
 const MAX_AN_HOUR = { "password link": 5, "anything else": 3 };
 
@@ -9,7 +9,7 @@ export async function sendLimited(content: keyof typeof MAX_AN_HOUR, email: Emai
     return;
   }
   try {
-    await sendEmail(email);
+    await sendPatiently(content, email);
   } catch (error) {
     await takeBackEmail(email.to);
     throw error;

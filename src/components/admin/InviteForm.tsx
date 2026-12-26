@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { SentInviteReply } from "../../lib/invites.ts";
@@ -13,6 +13,7 @@ type InviteFormProps = {
 
 export function InviteForm({ hindrance, onStart, onSent }: InviteFormProps): ReactNode {
   const id = useId();
+  const field = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -26,9 +27,10 @@ export function InviteForm({ hindrance, onStart, onSent }: InviteFormProps): Rea
     onStart();
     try {
       onSent(await sendInvite(email));
-      setEmail("");
+      setEmail((typed) => (typed === email ? "" : typed));
     } catch (error) {
-      setProblem(explainProblem(error));
+      const reason = explainProblem(error);
+      setProblem(field.current?.value === email || reason.includes(email) ? reason : `${email}: ${reason}`);
     }
     setIsSending(false);
   }
@@ -45,6 +47,7 @@ export function InviteForm({ hindrance, onStart, onSent }: InviteFormProps): Rea
       <label htmlFor={`${id}-email`}>Invite someone</label>
       <div>
         <input
+          ref={field}
           id={`${id}-email`}
           type="email"
           placeholder="name@example.com"

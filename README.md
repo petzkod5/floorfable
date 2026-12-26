@@ -286,7 +286,7 @@ Everything is kept in Postgres, pictures included. `npm run dev` has a [database
 
 ### Signing in
 
-[Better Auth](https://better-auth.com) handles sign-in. Signing up with an email and password sends a link to confirm the address, and you can't sign in until you've opened it. Open it in the browser you signed up in, or try to sign in first; anywhere else you're asked to choose a new password, in case someone else used your address. **Forgot password?** sends a link to choose a new one, which also signs you out everywhere. Until you set up an [email service](#sending-email), `npm run dev` prints these emails, links included, in the terminal.
+[Better Auth](https://better-auth.com) handles sign-in. Signing up with an email and password sends a link to confirm the address, and you can't sign in until you've opened it. Open it in the browser you signed up in, or try to sign in first; anywhere else you're asked to choose a new password, in case someone else used your address. The new one replaces the first. **Forgot password?** sends a link to choose a new one, which also signs you out everywhere. Until you set up an [email service](#sending-email), `npm run dev` prints these emails, links included, in the terminal.
 
 `npm run dev` also comes with a test account: type `dev` as the email and `dev` as the password. It only works in development, never with `npm start` or the Docker image. To do without it there too, put `FLOORFABLE_TEST_ACCOUNT=off` in `.env.local` and restart.
 
@@ -296,8 +296,8 @@ You can also offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org).
 - A service that hasn't confirmed someone's email can't be used to sign in. In Pocket ID, an administrator marks emails as verified.
 - Passwords are stored as salted scrypt hashes, never as text. Signing in sets a cookie that scripts can't read, good for 30 days, and signing out ends it on the server too.
 - Ten wrong passwords for one email locks it for 15 minutes from the last one, even if they arrive all at once or the app restarts. That also stops its owner for a while, unless they reset the password.
-- One address gets at most five emails an hour about signing up or a forgotten password, however many people ask. After that, the app answers as always but sends nothing. The last link still works, so nobody can keep you out by asking again and again.
-- Signing up with an email that's taken looks the same as any other sign-up. The owner gets a message about it. If the address was never confirmed, the message has a link to choose the password, and any password chosen before stops working.
+- One address gets at most five emails an hour about signing up or a forgotten password, however many people ask. After that, the app answers as always but sends nothing. The last link still works, so nobody can keep you out by asking again and again. Choosing a new password starts the count again.
+- Signing up with an email that's taken looks the same as any other sign-up: the page says to check the email for the next step. The owner gets a message about it. If the address was never confirmed, the message has a link to choose the password, and any password chosen before stops working.
 - Requests that another website makes through your browser are refused, and other websites can't show Floorfable inside a frame.
 - If one service's keys are wrong, only its button stops working.
 - There's no account deletion yet.
@@ -337,7 +337,7 @@ The rules are in `src/lib/access-rules.ts`, which the server and the browser sha
 
 Under **Admin**, open **Invites**, type an email address and choose **Send invite**. Floorfable emails a link that works once, within 24 hours. Whoever opens it can create an account with any email address, or with one of the other services.
 
-The list shows every invite, who sent it, when, and whether it's waiting, expired, used or cancelled. If the email can't be sent, the invite still works, and you're told to copy the link.
+The list shows every invite, who sent it, when, and whether it's waiting, expired, used or cancelled. A waiting one turns to expired by itself. If the email can't be sent, the invite still works, and you're told to copy the link.
 
 | Button | What it does | Shows for |
 | --- | --- | --- |
@@ -377,7 +377,7 @@ There are three roles. A **super admin** is set on the server, with `ADMIN_EMAIL
 
 Under **Admin**, **People** lists everyone with a confirmed account: their address, role, status and number of Fables. Search by email, or show only admins, blocked people or emergency exceptions. Choose someone to see when they joined and were last seen, how they sign in, who invited them and what admins did about their address. Admins see how many Fables someone has, never the Fables themselves.
 
-- **Block** signs someone out everywhere at once. They can't sign in until you choose **Unblock**, and a new password doesn't change that. Their Fables are kept. They read that the account is blocked only after the right password, or after signing in with another service, so strangers can't find out.
+- **Block** signs someone out everywhere at once. They can't sign in until you choose **Unblock**, and a new password doesn't change that. Their Fables are kept. They read that the account is blocked only after the right password, or after signing in with another service, so strangers can't find out. The page to choose a new password says it too, to whoever has the link from their email.
 - **Delete account** asks you to type the address. The account, its sessions, its ways to sign in and its Fables are removed at once, and this can't be undone. The invite they used and the audit log keep the address. They can join again if new accounts allow it, with a fresh account.
 - **`ADMIN_EMAILS` wins over a block.** If you add a blocked person's address to `ADMIN_EMAILS`, they can sign in again.
 - **One change at a time.** The panel names the person a change is about until it's done, and says if it isn't certain that it worked.
@@ -398,7 +398,7 @@ Under **Admin**, **People** lists everyone with a confirmed account: their addre
 
 - **To choose an exception,** open **People**, choose the person, then **Keep signed in during an emergency**. This works before and during an emergency. **Sign out in an emergency** undoes it, and signs them out at once if sign-in is off. An admin can be an exception too. A blocked person stays blocked.
 - **Nobody can join or confirm an address,** with or without an invite, except people in `ADMIN_EMAILS`.
-- **The sign-in page says that Floorfable is paused** and that Fables are safe. A small link opens the form for the people who can use it. Others read the same message after the right password. **Forgot password?** still changes a password, but doesn't let anyone in.
+- **The sign-in page says that sign-in is paused** and to try again later. A small link opens the form for the people who can use it. Others read the same message after the right password. **Forgot password?** still changes a password, but doesn't let anyone in.
 - **A plan that Claude is reading is finished,** and no new reading starts. If the first answer looks wrong, it's used without a second look.
 - **Whoever was working** keeps their home on screen, with the note that they were signed out. Once they sign in again, their changes are saved.
 - When it's on again, everyone signs in as before, with all their Fables. Sessions that were ended stay ended.
@@ -411,7 +411,8 @@ The rules are `answerSignIn` and `staysSignedIn` in `src/lib/access-rules.ts`, a
 Emails go out through any SMTP service once `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM` are set, in development too. `SMTP_PORT` is 587 if left empty. `EMAIL_FROM` is an address, or a name and an address: `Floorfable <no-reply@example.com>`. If only some of them are set, or one can't be right, nobody can sign in and the terminal says which.
 
 - The connection is always encrypted, and the service has to prove who it is with a valid certificate. Port 465 is encrypted from the start. On any other port the service has to offer STARTTLS. If it doesn't, nothing is sent, not even the password.
-- A service that doesn't answer is given up on within 15 seconds. The app doesn't wait for it, so pages stay as quick as ever. The email isn't tried again; people can ask for another one.
+- A service that doesn't answer is given up on within 15 seconds. The app doesn't wait for it, so pages stay as quick as ever.
+- If the service refuses an email for the moment, or can't be reached, the app tries again after 5 seconds, 20 seconds and a minute. An invite is tried again once, after 2 seconds, because the admin waits for the answer. If the service may have taken the email, it isn't tried again, so nobody gets it twice. Restarting the app drops the tries that are waiting; people can ask for another email.
 - The terminal says why an email wasn't sent, without the password, the person's address or the text of the email.
 
 Without these settings, `npm run dev` prints emails in the terminal, and `npm start` and the Docker image refuse whatever needs one: signing up and resetting a password.

@@ -9,7 +9,7 @@ export async function askToTurnOff(): Promise<Question | null> {
   }
   const effects = [
     `This signs out ${countPeople(leaving)} right away, and nobody new can join.`,
-    "Admins can sign in again. Everyone else has to wait until you turn it back on. Nothing is deleted.",
+    "Admins and people with an emergency exception can sign in. Everyone else has to wait until you turn it back on. Nothing is deleted.",
   ];
   return {
     title: "Turn sign-in off?",

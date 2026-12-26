@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import type { AuthCall } from "./auth-client.ts";
 import { AuthProblem } from "./AuthProblem.tsx";
+import { EmailMayTakeTime } from "./EmailMayTakeTime.tsx";
 import { FocusedHeading } from "./FocusedHeading.tsx";
 import { useAuthAttempt } from "./use-auth-attempt.ts";
 
@@ -26,9 +27,10 @@ export function CheckEmail({ children, onResend, onBack }: CheckEmailProps): Rea
     <div className="account-message" role="status">
       <FocusedHeading>Check your email</FocusedHeading>
       <p>{children}</p>
+      <EmailMayTakeTime />
       <AuthProblem problem={problem} />
       {wasResent && (
-        <p>Sent again. We only send a few emails an hour, so if no new one comes, use the last one you got.</p>
+        <p>Request received. We only send a few emails an hour, so if no new one comes, use the last one you got.</p>
       )}
       <p className="account-links">
         <button

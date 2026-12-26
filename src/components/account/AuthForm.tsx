@@ -10,7 +10,7 @@ import { emailFor } from "../../lib/test-account.ts";
 import type { TestAccount } from "../../lib/test-account.ts";
 import { authClient } from "./auth-client.ts";
 import { AuthProblem } from "./AuthProblem.tsx";
-import { CheckEmail } from "./CheckEmail.tsx";
+import { CheckJoiningEmail } from "./CheckJoiningEmail.tsx";
 import { CredentialsForm } from "./CredentialsForm.tsx";
 import { OtherWayIn } from "./OtherWayIn.tsx";
 import { ProviderButtons } from "./ProviderButtons.tsx";
@@ -31,30 +31,23 @@ type AuthFormProps = {
 export function AuthForm(props: AuthFormProps): ReactNode {
   const { isCreating, isInvited, next, newcomers, buttons, testAccount, problem: firstProblem } = props;
   const [credentials, setCredentials] = useState({ email: "", password: "" });
-  const [isEmailSent, setIsEmailSent] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const { working, problem, problemId, errorIdFor, attempt } = useAuthAttempt(firstProblem);
   const email = emailFor(credentials.email, testAccount);
-  const callbackURL = withNext("/login", next);
 
   async function submit(): Promise<void> {
-    const details = { ...credentials, email, callbackURL };
+    const details = { ...credentials, email, callbackURL: withNext("/login", next) };
     const failure = await attempt(async () =>
       isCreating
         ? authClient.signUp.email({ ...details, name: email.replace(/@.*$/u, "") })
         : authClient.signIn.email(details),
     );
-    setIsEmailSent(failure ? failure.code === "EMAIL_NOT_VERIFIED" : isCreating);
+    const hasSent = failure ? failure.code === "EMAIL_NOT_VERIFIED" : isCreating;
+    setSentTo(hasSent ? email : null);
   }
 
-  if (isEmailSent) {
-    return (
-      <CheckEmail
-        onResend={async () => authClient.sendVerificationEmail({ email, callbackURL })}
-        onBack={() => setIsEmailSent(false)}
-      >
-        We sent a link to <strong>{email}</strong>. Open it to finish signing in.
-      </CheckEmail>
-    );
+  if (sentTo !== null) {
+    return <CheckJoiningEmail sentTo={sentTo} isCreating={isCreating} next={next} onBack={() => setSentTo(null)} />;
   }
 
   return (

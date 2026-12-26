@@ -7,12 +7,14 @@ import { EyeIcon, EyeOffIcon } from "../Icons.tsx";
 type PasswordFieldProps = {
   label: string;
   isNew: boolean;
+  isLocked: boolean;
   value: string;
   errorId: string | undefined;
   onChange: (password: string) => void;
 };
 
-export function PasswordField({ label, isNew, value, errorId, onChange }: PasswordFieldProps): ReactNode {
+export function PasswordField(props: PasswordFieldProps): ReactNode {
+  const { label, isNew, isLocked, value, errorId, onChange } = props;
   const id = useId();
   const ruleId = useId();
   const [isShown, setIsShown] = useState(false);
@@ -30,6 +32,7 @@ export function PasswordField({ label, isNew, value, errorId, onChange }: Passwo
           autoComplete={isNew ? "new-password" : "current-password"}
           placeholder={isNew ? undefined : "Your password"}
           required
+          readOnly={isLocked}
           minLength={isNew ? MIN_PASSWORD : undefined}
           maxLength={MAX_PASSWORD}
           aria-invalid={errorId !== undefined}

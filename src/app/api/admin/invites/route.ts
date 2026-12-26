@@ -16,7 +16,9 @@ const wantedSchema = z.object({
 
 async function list(): Promise<Response> {
   const invites = await listInvites();
-  return Response.json({ invites } satisfies InvitesReply, { headers: { "cache-control": "private, no-store" } });
+  return Response.json({ invites, now: Date.now() } satisfies InvitesReply, {
+    headers: { "cache-control": "private, no-store" },
+  });
 }
 
 async function send(request: Request, admin: Admin): Promise<Response> {

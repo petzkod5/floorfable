@@ -39,7 +39,7 @@ describe("emails that anyone can ask for", () => {
     expect(subjects()).toStrictEqual([
       ...Array.from({ length: 3 }, () => "Verify your email"),
       ...Array.from({ length: 2 }, () => "Choose a password to finish creating your account"),
-      "Your password was changed",
+      "Your account is ready",
     ]);
     expect([chosen.status, signedIn.status]).toStrictEqual([200, 200]);
   });

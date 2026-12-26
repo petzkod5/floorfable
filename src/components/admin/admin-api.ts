@@ -37,8 +37,13 @@ export async function requestAuditPart({ group, before }: AuditQuestion, signal:
 }
 
 export async function loadInvites(): Promise<Invite[]> {
-  const { invites } = invitesReplySchema.parse(await ask("/api/admin/invites", {}));
-  return invites;
+  const { invites, now } = invitesReplySchema.parse(await ask("/api/admin/invites", {}));
+  const clocksDiffer = Date.now() - now;
+  return invites.map((invite) => ({
+    ...invite,
+    sentAt: invite.sentAt + clocksDiffer,
+    expiresAt: invite.expiresAt + clocksDiffer,
+  }));
 }
 
 export async function sendInvite(email: string): Promise<SentInviteReply> {

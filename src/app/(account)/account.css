@@ -166,6 +166,11 @@
   opacity: 1;
 }
 
+.control input:read-only {
+  color: var(--ink-soft);
+  cursor: progress;
+}
+
 .control input:hover {
   border-color: var(--ink-soft);
 }

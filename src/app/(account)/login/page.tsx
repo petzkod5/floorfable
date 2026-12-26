@@ -5,9 +5,10 @@ import type { ReactNode } from "react";
 
 import { AuthForm } from "../../../components/account/AuthForm.tsx";
 import { JoinRefused } from "../../../components/account/JoinRefused.tsx";
+import { OneMoreStep } from "../../../components/account/OneMoreStep.tsx";
 import { joinRefusalSchema } from "../../../lib/access-rules.ts";
 import type { Answer, JoinRefusal } from "../../../lib/access-rules.ts";
-import { explainErrorCode, PAUSED } from "../../../lib/auth-messages.ts";
+import { explainErrorCode, PASSWORD_NEEDED, PAUSED } from "../../../lib/auth-messages.ts";
 import { firstValue, safeNext } from "../../../lib/redirect.ts";
 import type { SearchParam } from "../../../lib/redirect.ts";
 import { answerStranger, answerVisitor } from "../../../server/joining.ts";
@@ -30,6 +31,9 @@ export default async function LoginPage({ searchParams }: PageProps): Promise<Re
   const refusal = findRefusal(strangers, error, firstValue(form) !== null);
   if (refusal) {
     return <JoinRefused refusal={refusal} next={next} />;
+  }
+  if (error === PASSWORD_NEEDED) {
+    return <OneMoreStep next={next} />;
   }
   const { answer, isInvited } = await answerVisitor(await headers());
   return (
