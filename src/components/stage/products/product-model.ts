@@ -5,6 +5,7 @@ import type { FinishName } from "../../../lib/finishes.ts";
 export type Layer = { color: string; finish: FinishName; parts: BufferGeometry[] };
 export type ProductModel = { recolored?: FinishName; statedHeight?: number; layers: () => Layer[] };
 
+export const METERS_PER_INCH = 0.0254;
 export const SIDES = [-1, 1];
 
 export function onBothSides(partsOn: (side: number) => BufferGeometry[]): BufferGeometry[] {
