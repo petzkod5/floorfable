@@ -52,6 +52,10 @@ button {
   outline-offset: 2px;
 }
 
+[data-pointing] .studio :is(a, button):focus-visible {
+  outline: none;
+}
+
 .studio {
   position: relative;
   height: 100dvh;

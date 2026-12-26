@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { usePointingMark } from "../use-pointing-mark.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
 import { HomeStage } from "./HomeStage.tsx";
 import type { Homes } from "./use-homes.ts";
@@ -10,6 +11,7 @@ type StageSectionProps = { homes: Homes; panel: OpenPanel } & Pick<ViewSettings,
 
 export function StageSection({ homes, panel, units, changeUnits, daylight }: StageSectionProps): ReactNode {
   const [isFurnished, setIsFurnished] = useState(true);
+  usePointingMark();
   const { home } = homes;
   return (
     <section className="stage" aria-label={`3D model of ${home.title}`}>

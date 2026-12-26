@@ -125,6 +125,11 @@
   opacity: 1;
 }
 
+.dock:has(.tool:hover) .tool:not(:hover) .tool-tip,
+[data-pointing] .studio :focus-visible:not(:hover) > .tip {
+  opacity: 0;
+}
+
 .notice p {
   padding: 6px 13px;
   border-radius: 9px;
@@ -154,7 +159,8 @@
 }
 
 @media not (pointer: coarse) {
-  .dock-area:has(.tool:is(:hover, :focus-visible)) .hint {
+  .dock-area:has(.tool:hover) .hint,
+  :root:not([data-pointing]) .dock-area:has(.tool:focus-visible) .hint {
     opacity: 0;
   }
 }
@@ -164,13 +170,14 @@
   display: none;
 }
 
-.studio:has(:is(.person, .plan-piece, .piece-tile):focus-visible) .with-view {
+.studio:has(:is(.person, .plan-piece):focus-visible) .with-view,
+:root:not([data-pointing]) .studio:has(.piece-tile:focus-visible) .with-view {
   display: none;
 }
 
 .studio:has(.person:focus-visible) .on-you,
 .studio:has(.plan-piece:focus-visible) .on-piece,
-.studio:has(.piece-tile:focus-visible) .on-tiles {
+:root:not([data-pointing]) .studio:has(.piece-tile:focus-visible) .on-tiles {
   display: block;
 }
 
