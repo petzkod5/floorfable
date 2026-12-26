@@ -1,17 +1,26 @@
-import type { Expression, ExpressionBuilder, SqlBool } from "kysely";
-import { z } from "zod";
+import type { Expression, ExpressionBuilder, Selectable, SqlBool } from "kysely";
 
 import type { BUSY } from "../lib/auth-messages.ts";
 import { fableSchema, MAX_FABLES } from "../lib/fable.ts";
 import type { Fable, FableSummary } from "../lib/fable.ts";
+import { idSchema } from "../lib/id.ts";
 import { currentDatabase } from "./current-database.ts";
 import type { Tables } from "./tables.ts";
 import { takeTurn } from "./turns.ts";
 
 export type Address = { userId: string; id: string };
-type Picture = { data: Uint8Array<ArrayBuffer>; type: string };
+type FloorRow = Pick<Selectable<Tables["fable_floors"]>, (typeof FLOOR_COLUMNS)[number]>;
 
-const idSchema = z.uuid();
+const FLOOR_COLUMNS = [
+  "name",
+  "storey",
+  "plan",
+  "arrangement",
+  "width",
+  "height",
+  "picture_id",
+  "built_in_picture",
+] as const;
 
 export function isAt({ userId, id }: Address) {
   const { data: known = null } = idSchema.safeParse(id);
@@ -35,35 +44,38 @@ export async function getFable(userId: string, id: string): Promise<Fable | null
     .selectFrom("fables")
     .innerJoin("fable_floors", "fable_id", "id")
     .select(["id", "title", "settings", "roof", "revision", "updated_at"])
-    .select(["name", "storey", "plan", "arrangement", "width", "height"])
+    .select(FLOOR_COLUMNS)
     .where(isAt({ userId, id }))
     .orderBy("position")
     .execute();
   if (!main) {
     return null;
   }
-  const { name, storey, roof, updated_at: updatedAt, ...fable } = main;
-  const otherFloors = others.map((floor) => ({
-    name: floor.name,
-    storey: floor.storey,
-    plan: floor.plan,
-    arrangement: floor.arrangement,
-    width: floor.width,
-    height: floor.height,
-  }));
-  const house = name === null ? null : { name, storey, roof, otherFloors };
-  return fableSchema.parse({ ...fable, house, updatedAt: updatedAt.getTime() });
+  const { title, settings, roof, revision, updated_at: updatedAt } = main;
+  const { name, storey, ...drawing } = floorOf(main);
+  const house = name === null ? null : { name, storey, roof, otherFloors: others.map((floor) => floorOf(floor)) };
+  return fableSchema.parse({
+    id: main.id,
+    title,
+    settings,
+    revision,
+    updatedAt: updatedAt.getTime(),
+    ...drawing,
+    house,
+  });
 }
 
-export async function getPicture(userId: string, id: string, floor = 0): Promise<Picture | null> {
-  const found = await currentDatabase()
-    .selectFrom("fables")
-    .innerJoin("fable_floors", "fable_id", "id")
-    .select(["picture", "picture_type"])
-    .where(isAt({ userId, id }))
-    .where("position", "=", floor)
-    .executeTakeFirst();
-  return found ? { data: new Uint8Array(found.picture), type: found.picture_type } : null;
+function floorOf({
+  name,
+  storey,
+  plan,
+  arrangement,
+  width,
+  height,
+  ...floor
+}: FloorRow): Omit<FloorRow, "picture_id" | "built_in_picture"> & { picture: object } {
+  const picture = floor.picture_id === null ? { builtIn: floor.built_in_picture } : { id: floor.picture_id };
+  return { name, storey, plan, arrangement, width, height, picture };
 }
 
 export async function deleteFable(userId: string, id: string): Promise<boolean | typeof BUSY> {

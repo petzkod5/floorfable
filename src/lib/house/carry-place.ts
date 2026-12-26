@@ -1,3 +1,4 @@
+import { isSamePicture } from "../picture.ts";
 import type { Spot } from "../plan/geometry.ts";
 import type { Plan } from "../plan/model.ts";
 import type { Point } from "../plan/path.ts";
@@ -17,7 +18,7 @@ export function carryPlace<Place extends Placed>(place: Place, from: House, to: 
 
 export function carryPoint<Place extends Point>(place: Place, before: Level, after: Level): Place {
   const onPlan = { x: place.x - before.shift.x, z: place.z - before.shift.z };
-  const redrawn = isSamePicture(before, after) ? moveOnPicture(onPlan, before.plan, after.plan) : NOT_MOVED;
+  const redrawn = areOnePicture(before, after) ? moveOnPicture(onPlan, before.plan, after.plan) : NOT_MOVED;
   return {
     ...place,
     x: place.x + (after.shift.x - before.shift.x) + redrawn.x,
@@ -26,8 +27,8 @@ export function carryPoint<Place extends Point>(place: Place, before: Level, aft
   };
 }
 
-function isSamePicture({ uploadedPicture: before = null }: Level, { uploadedPicture: after = null }: Level): boolean {
-  return before !== null && before === after;
+function areOnePicture({ picture: before }: Level, { picture: after }: Level): boolean {
+  return before !== undefined && after !== undefined && isSamePicture(before, after);
 }
 
 function moveOnPicture({ x, z }: Spot, before: Plan, after: Plan): Spot {

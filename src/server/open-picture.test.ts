@@ -15,12 +15,7 @@ describe("openPicture", () => {
     ]);
     const opened = await Promise.all(files.map(async (file) => openPicture(file, 50)));
 
-    expect(opened.map(({ pictureType }) => pictureType)).toStrictEqual([
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "image/gif",
-    ]);
+    expect(opened.map(({ width, height }) => [width, height])).toStrictEqual(files.map(() => [20, 20]));
   });
 
   it("has sharp turn every other format away before working through it", async () => {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { itemAt } from "../../lib/item-at.ts";
+import type { Picture } from "../../lib/picture.ts";
 import type { FurnitureEdit } from "../../lib/plan/furniture/arrange.ts";
 import { addCoat } from "../../lib/plan/paint/coats.ts";
-import { editHome, openHome, picturesIn, redoStep, undoStep } from "./home-history.ts";
+import { editHome, openHome, redoStep, undoStep } from "./home-history.ts";
 import type { HomeEdit } from "./home-history.ts";
 import { createSampleHome, joinFloors, storeysToRead, withFloor, withFurniture } from "./home.ts";
 import type { Building, Home, HomeFloor } from "./home.ts";
@@ -16,7 +17,7 @@ function paint(storey: number): HomeEdit {
   return { words: "painted", storey, apply };
 }
 
-function readAgain(picture: Blob, floor: HomeFloor): HomeEdit {
+function readAgain(picture: Picture, floor: HomeFloor): HomeEdit {
   return { words: "read the plan again", storey: floor.storey, apply: (now) => putReadingIn(now, picture, floor) };
 }
 
@@ -45,45 +46,41 @@ describe("undoing a new reading", () => {
   it("puts back all that a new reading replaced, also when it finishes after an undo", () => {
     const home = createSampleHome();
     const main = itemAt(home.floors, 1);
-    const picture = new Blob();
-    const arranged: HomeFloor = {
-      ...main,
-      src: "blob:first",
-      arrangement: { version: 1, pieces: [] },
-      uploadedPicture: picture,
-    };
-    const reread: HomeFloor = { ...main, src: "blob:second", plan: { ...main.plan } };
+    const arranged: HomeFloor = { ...main, arrangement: { version: 1, pieces: [] } };
+    const reread: HomeFloor = { ...main, picture: { id: crypto.randomUUID() }, plan: { ...main.plan } };
     const mine = editHome(openHome(withFloor(home, arranged)), paint(main.storey));
 
-    const read = editHome(undoStep(editHome(mine, paint(2))), readAgain(picture, reread));
+    const read = editHome(undoStep(editHome(mine, paint(2))), readAgain(main.picture, reread));
     const undone = undoStep(read);
 
     expect(read.home.paint).toStrictEqual([]);
+    expect(read.home.floors[1]).toStrictEqual({ ...arranged, picture: reread.picture, plan: reread.plan });
     expect(undone.home).toStrictEqual(mine.home);
     expect(redoStep(undone).home).toStrictEqual(read.home);
-    expect(picturesIn(read)).toContain("blob:first");
-    expect(picturesIn(undone)).toContain("blob:second");
   });
 });
 
 describe("building the whole home after reading a floor again", () => {
   it("keeps what is in the house, also once the new reading was undone", () => {
     const sample = createSampleHome();
-    const olderUpper = { ...itemAt(sample.floors, 2), src: "blob:older" };
-    const choices = [olderUpper, ...sample.floors].map((floor) => {
-      const picture = new Blob();
-      return { ...floor, picture, floor: { ...floor, uploadedPicture: picture } };
-    });
+    const choices = [itemAt(sample.floors, 2), ...sample.floors].map(({ name, storey, ...floor }) => ({
+      name,
+      storey,
+      picture: new Blob(),
+      src: "",
+      floor: { ...floor, name, storey, picture: { id: crypto.randomUUID() } },
+    }));
     const building: Building = { id: "uploaded", title: "Two versions", note: null, roof: null, floors: choices };
-    const { floor: upper, picture } = itemAt(choices, 3);
-    const reread: HomeFloor = { ...upper, src: "blob:second", plan: { ...upper.plan } };
+    const { floor: upper } = itemAt(choices, 3);
+    const reread: HomeFloor = { ...upper, plan: { ...upper.plan } };
 
     const first = editHome(openHome(joinFloors(sample, building, [upper])), paint(upper.storey));
-    const again = editHome(first, readAgain(picture, reread));
+    const again = editHome(first, readAgain(upper.picture, reread));
     const moved = editHome(again, rearrangeUpstairs({ kind: "remove", id: "plant-6" }));
     const changed = editHome(moved, paint(upper.storey));
 
-    expect(changed.home.floors[0]).toMatchObject({ src: "blob:second", arrangement: { version: 1 } });
+    expect(changed.home.floors[0]).toMatchObject({ picture: upper.picture, arrangement: { version: 1 } });
+    expect(changed.home.floors[0]?.plan).toBe(reread.plan);
 
     for (const { home } of [changed, undoStep(again)]) {
       const read = storeysToRead(building, home).flatMap(({ floor }) => [floor].filter((one) => one !== null));

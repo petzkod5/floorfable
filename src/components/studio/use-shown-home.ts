@@ -4,8 +4,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import { lastViewOf } from "../fables/last-views.ts";
 import { describeRoofChange } from "./describe-roof-change.ts";
-import { picturesIn } from "./home-history.ts";
-import type { HomeEdit, HomeHistory } from "./home-history.ts";
+import type { HomeEdit } from "./home-history.ts";
 import { withRoof } from "./home.ts";
 import type { Building, Home } from "./home.ts";
 import { findView } from "./last-view.ts";
@@ -42,7 +41,7 @@ export function useShownHome(autosave: Autosave<Work>): ShownHome {
   const { look, ...inView } = useViewMode(home, (shown) => adjust(() => ({ shown })));
   const { mode, poses } = inView;
   const keepView = useLastView(autosave, { house: home.house, floor: home.shown, mode, poses });
-  const createUrl = useObjectUrls(useMemo(() => findUrlsInUse(history, building), [history, building]));
+  const createUrl = useObjectUrls(useMemo(() => (building?.floors ?? []).map(({ src }) => src), [building]));
 
   return {
     home,
@@ -73,13 +72,4 @@ export function useShownHome(autosave: Autosave<Work>): ShownHome {
     setBuilding,
     createUrl,
   };
-}
-
-function findUrlsInUse(history: HomeHistory, building: Building | null): string[] {
-  const choices = building?.floors ?? [];
-  return [
-    ...picturesIn(history),
-    ...choices.map(({ src }) => src),
-    ...choices.flatMap(({ floor }) => (floor ? [floor.src] : [])),
-  ];
 }

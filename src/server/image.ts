@@ -9,14 +9,11 @@ import { waitForTurn } from "./picture-line.ts";
 import { turnUpright } from "./turned.ts";
 import type { Area } from "./turned.ts";
 
-type Options = { maxTiles?: number | undefined; signal?: AbortSignal };
+type Source = { bytes: () => Promise<Uint8Array> };
+type Options = { maxTiles?: number | undefined; signal?: AbortSignal | undefined };
 
-export type PreparedImage = Size & {
-  data: string;
-  mediaType: "image/png" | "image/jpeg";
-  full: Size;
-  offset: Pixel;
-};
+export type PictureForClaude = Size & { data: Uint8Array; type: "image/png" | "image/jpeg" };
+export type PreparedImage = PictureForClaude & { full: Size; offset: Pixel };
 
 const MAX_EDGE = 2576;
 const MAX_TILES = 4784;
@@ -24,6 +21,7 @@ const TILE = 28;
 const MAX_PNG_BYTES = 4_000_000;
 const JPEG_QUALITY = 88;
 const MAX_MEGAPIXELS = 50;
+const LOADED_AT_ONCE = 4;
 
 export class UnreadableImageError extends Error {
   override name = "UnreadableImageError";
@@ -57,20 +55,25 @@ function shrinkTo({ width, height }: Size, longestEdge: number): Size {
   return { width: Math.max(1, Math.floor(width * ratio)), height: Math.max(1, Math.floor(height * ratio)) };
 }
 
-export async function prepareImage(picture: Blob, { maxTiles, signal }: Options = {}): Promise<PreparedImage> {
-  return waitForTurn(async () => {
-    try {
-      const opened = await openPicture(await picture.bytes(), MAX_MEGAPIXELS);
-      return await cropAndShrink(opened, await findContent(opened, signal), maxTiles);
-    } catch (error) {
-      if (error instanceof TooManyPixelsError || signal?.aborted === true) {
-        throw error;
-      }
-      throw new UnreadableImageError("That file couldn't be opened. Use a JPG, PNG, WebP or GIF picture.", {
-        cause: error,
-      });
+export async function prepareImage(picture: Source, { maxTiles, signal }: Options = {}): Promise<PreparedImage> {
+  return waitForTurn({ line: "loading pictures", places: LOADED_AT_ONCE, signal }, async () => {
+    const bytes = await picture.bytes();
+    return waitForTurn({ line: "preparing pictures", signal }, async () => prepareBytes(bytes, { maxTiles, signal }));
+  });
+}
+
+async function prepareBytes(bytes: Uint8Array, { maxTiles, signal }: Options): Promise<PreparedImage> {
+  try {
+    const opened = await openPicture(bytes, MAX_MEGAPIXELS);
+    return await cropAndShrink(opened, await findContent(opened, signal), maxTiles);
+  } catch (error) {
+    if (error instanceof TooManyPixelsError || signal?.aborted === true) {
+      throw error;
     }
-  }, signal);
+    throw new UnreadableImageError("That file couldn't be opened. Use a JPG, PNG, WebP or GIF picture.", {
+      cause: error,
+    });
+  }
 }
 
 async function cropAndShrink(picture: OpenedPicture, crop: Area, maxTiles?: number): Promise<PreparedImage> {
@@ -99,11 +102,10 @@ async function shrinkWhileUnpacking({ source }: OpenedPicture, crop: Area, size:
   return sharp(data, { raw: info });
 }
 
-async function encode(image: Sharp): Promise<Pick<PreparedImage, "data" | "mediaType">> {
+async function encode(image: Sharp): Promise<Pick<PictureForClaude, "data" | "type">> {
   const png = await image.clone().png().toBuffer();
   if (png.length <= MAX_PNG_BYTES) {
-    return { data: png.toString("base64"), mediaType: "image/png" };
+    return { data: png, type: "image/png" };
   }
-  const jpeg = await image.clone().jpeg({ quality: JPEG_QUALITY }).toBuffer();
-  return { data: jpeg.toString("base64"), mediaType: "image/jpeg" };
+  return { data: await image.clone().jpeg({ quality: JPEG_QUALITY }).toBuffer(), type: "image/jpeg" };
 }

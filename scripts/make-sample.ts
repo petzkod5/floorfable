@@ -1,5 +1,6 @@
 import { writeFile } from "node:fs/promises";
 
+import { addressOf } from "../src/lib/picture.ts";
 import { SAMPLE_FLOORS } from "../src/lib/sample-house.ts";
 import { SAMPLE_IMAGE } from "../src/lib/sample.ts";
 import { SAMPLE_DRAWING } from "./eval/cases.ts";
@@ -15,7 +16,13 @@ async function save(src: string, drawing: Drawing): Promise<void> {
 
 await save(SAMPLE_IMAGE.src, SAMPLE_DRAWING);
 await Promise.all(
-  SAMPLE_FLOORS.map(async ({ src, width, height, raw }) =>
-    save(src, { plan: raw, width, height, walls: "solid", units: { name: "ft", pixelsPerUnit: PIXELS_PER_FOOT } }),
+  SAMPLE_FLOORS.map(async ({ picture, width, height, raw }) =>
+    save(addressOf(picture), {
+      plan: raw,
+      width,
+      height,
+      walls: "solid",
+      units: { name: "ft", pixelsPerUnit: PIXELS_PER_FOOT },
+    }),
   ),
 );

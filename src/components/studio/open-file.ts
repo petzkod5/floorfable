@@ -1,8 +1,8 @@
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import { AppError } from "../app-error.ts";
-import type { Reader } from "./api.ts";
 import { findFloorsInFile } from "./find-floors-in-file.ts";
 import type { CutFloor } from "./find-floors-in-file.ts";
+import type { Reader } from "./uploads.ts";
 
 type OpenedFile = { title: string; note: string | null; floors: CutFloor[]; roof: RoofPlan | null };
 

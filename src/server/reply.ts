@@ -43,43 +43,43 @@ export const replySchema = z.object({
 
 export type Reply = z.infer<typeof replySchema>;
 
-export function unpackReply(reply: Reply, offset: Pixel): RawPlan {
+export function unpackReply(reply: Reply): RawPlan {
   return {
     problem: reply.problem,
     dimensions: reply.measurements.flatMap(({ meters, line: numbers }) =>
-      toSegments(numbers, offset).map((segment) => ({ meters, ...segment })),
+      toSegments(numbers).map((segment) => ({ meters, ...segment })),
     ),
     estimated_width_meters: reply.guessed_width,
-    walls: [...unpackWalls(reply.outer_walls, true, offset), ...unpackWalls(reply.inner_walls, false, offset)],
+    walls: [...unpackWalls(reply.outer_walls, true), ...unpackWalls(reply.inner_walls, false)],
     openings: [
-      ...unpackOpenings(reply.doors, "door", offset),
-      ...unpackOpenings(reply.windows, "window", offset),
-      ...unpackOpenings(reply.passages, "passage", offset),
+      ...unpackOpenings(reply.doors, "door"),
+      ...unpackOpenings(reply.windows, "window"),
+      ...unpackOpenings(reply.passages, "passage"),
     ],
-    rooms: reply.rooms.map(({ name, kind, outline }) => ({ name, kind, corners: toPixels(outline, offset) })),
-    stairs: reply.stairs.map(({ way, width, path }) => ({ way, width, path: toPixels(path, offset) })),
+    rooms: reply.rooms.map(({ name, kind, outline }) => ({ name, kind, corners: toPixels(outline) })),
+    stairs: reply.stairs.map(({ way, width, path }) => ({ way, width, path: toPixels(path) })),
     notes: reply.notes,
   };
 }
 
-function unpackWalls(lines: number[][], exterior: boolean, offset: Pixel): RawPlan["walls"] {
+function unpackWalls(lines: number[][], exterior: boolean): RawPlan["walls"] {
   return lines.flatMap((numbers) =>
-    toSegments(numbers, offset).map((segment) => ({ ...segment, thickness: numbers[4] ?? 0, exterior })),
+    toSegments(numbers).map((segment) => ({ ...segment, thickness: numbers[4] ?? 0, exterior })),
   );
 }
 
-function unpackOpenings(lines: number[][], kind: OpeningKind, offset: Pixel): RawPlan["openings"] {
-  return lines.flatMap((numbers) => toSegments(numbers, offset).map((segment) => ({ kind, ...segment })));
+function unpackOpenings(lines: number[][], kind: OpeningKind): RawPlan["openings"] {
+  return lines.flatMap((numbers) => toSegments(numbers).map((segment) => ({ kind, ...segment })));
 }
 
-function toSegments(numbers: number[], offset: Pixel): PixelSegment[] {
-  const [start, end] = toPixels(numbers, offset);
+function toSegments(numbers: number[]): PixelSegment[] {
+  const [start, end] = toPixels(numbers);
   return start && end ? [{ start, end }] : [];
 }
 
-function toPixels(numbers: number[], offset: Pixel): Pixel[] {
+function toPixels(numbers: number[]): Pixel[] {
   return numbers.flatMap((x, index) => {
     const y = numbers[index + 1];
-    return index % 2 === 0 && y !== undefined ? [{ x: x + offset.x, y: y + offset.y }] : [];
+    return index % 2 === 0 && y !== undefined ? [{ x, y }] : [];
   });
 }

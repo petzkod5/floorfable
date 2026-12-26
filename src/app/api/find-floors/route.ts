@@ -1,43 +1,45 @@
 import type { FindFloorsReply } from "../../../lib/api-replies.ts";
-import { foundHomeSchema, hasFloors, MAX_PAGES } from "../../../lib/floors.ts";
+import { findFloorsRequestSchema } from "../../../lib/api-requests.ts";
+import { foundHomeSchema, hasFloors } from "../../../lib/floors.ts";
 import type { FoundHome } from "../../../lib/floors.ts";
+import { runInBackground } from "../../../server/background.ts";
 import { describeCost } from "../../../server/claude-cost.ts";
 import type { Asker } from "../../../server/claude.ts";
+import { explainFailure } from "../../../server/explain-failure.ts";
 import { failFull } from "../../../server/fable-replies.ts";
 import { hasRoomToRead } from "../../../server/fables.ts";
-import { FINDER, findFloors, floorsKey, PAGE_TILES } from "../../../server/find-floors.ts";
-import { prepareImage } from "../../../server/image.ts";
+import { FINDER, findFloors, floorsKey } from "../../../server/find-floors.ts";
 import type { PreparedImage } from "../../../server/image.ts";
-import { askerOf, explainFailure, fail, readUpload, requireUserOnThisSite } from "../../../server/requests.ts";
+import { preparePages } from "../../../server/open-uploads.ts";
+import { deleteUploads } from "../../../server/pictures.ts";
+import { askerOf, readJson, requireUserOnThisSite } from "../../../server/requests.ts";
 import { findReading, saveReading } from "../../../server/saved-readings.ts";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
+
+const MOST_BYTES = 10_000;
 
 export async function POST(request: Request): Promise<Response> {
   const user = await requireUserOnThisSite(request);
   if (user instanceof Response) {
     return user;
   }
-  if (!(await hasRoomToRead(user.id, null))) {
-    return failFull();
-  }
-  const upload = await readUpload(request, "page");
-  if (upload instanceof Response) {
-    return upload;
-  }
-  if (upload.files.length > MAX_PAGES) {
-    return fail(413, `Only ${MAX_PAGES} pages can be searched at a time.`);
+  const wanted = await readJson(request, findFloorsRequestSchema, MOST_BYTES);
+  if (wanted instanceof Response) {
+    return wanted;
   }
 
   try {
-    const pages = await Array.fromAsync(upload.files, async (file) =>
-      prepareImage(file, { maxTiles: PAGE_TILES, signal: request.signal }),
-    );
-    const found = await findOnce(pages, askerOf(request));
-    return Response.json(found satisfies FindFloorsReply);
+    if (!(await hasRoomToRead(user.id, null))) {
+      return failFull();
+    }
+    const pages = await preparePages(wanted.pages, { user, signal: request.signal });
+    return Response.json((await findOnce(pages, askerOf(request))) satisfies FindFloorsReply);
   } catch (error) {
     return explainFailure(request, error);
+  } finally {
+    runInBackground(async () => deleteUploads(user.id, wanted.pages));
   }
 }
 

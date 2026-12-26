@@ -2,42 +2,35 @@ import { findFloorsReplySchema, readPlanReplySchema } from "../../lib/api-replie
 import type { ReadPlanReply } from "../../lib/api-replies.ts";
 import { OWNER_HEADER } from "../../lib/fable.ts";
 import type { FoundHome } from "../../lib/floors.ts";
+import type { Picture } from "../../lib/picture.ts";
 import { request } from "../request.ts";
+import { askAbout, uploadOnce } from "./uploads.ts";
+import type { Reader } from "./uploads.ts";
 
-export type Reader = { ownerId: string; signal: AbortSignal };
 type Reading = Reader & { fableId: string | null; again: boolean };
 
-export async function requestFloors(pages: Blob[], { ownerId, signal }: Reader): Promise<FoundHome> {
-  const body = new FormData();
-  for (const page of pages) {
-    body.append("page", page);
-  }
-  const reply = await request("/api/find-floors", {
-    method: "POST",
-    body,
-    signal,
-    headers: { [OWNER_HEADER]: ownerId },
-  });
-  return findFloorsReplySchema.parse(reply);
+export async function uploadPages(pages: Blob[], reader: Reader): Promise<string[]> {
+  return Promise.all(pages.map(async (page) => uploadOnce(page, reader)));
+}
+
+export async function requestFloors(pages: string[], reader: Reader): Promise<FoundHome> {
+  return findFloorsReplySchema.parse(await ask("/api/find-floors", { pages }, reader));
 }
 
 export async function requestReading(
-  picture: Blob,
-  { ownerId, fableId, again, signal }: Reading,
+  picture: Blob | Picture,
+  { fableId, again, ...reader }: Reading,
 ): Promise<ReadPlanReply> {
-  const body = new FormData();
-  body.set("plan", picture);
-  if (again) {
-    body.set("again", "yes");
-  }
-  if (fableId !== null) {
-    body.set("fable", fableId);
-  }
-  const reply = await request("/api/read-plan", {
+  return askAbout(picture, reader, async (id) =>
+    readPlanReplySchema.parse(await ask("/api/read-plan", { picture: id, fable: fableId, again }, reader)),
+  );
+}
+
+async function ask(address: string, question: object, { ownerId, signal }: Reader): Promise<unknown> {
+  return request(address, {
     method: "POST",
-    body,
+    body: JSON.stringify(question),
     signal,
-    headers: { [OWNER_HEADER]: ownerId },
+    headers: { "content-type": "application/json", [OWNER_HEADER]: ownerId },
   });
-  return readPlanReplySchema.parse(reply);
 }

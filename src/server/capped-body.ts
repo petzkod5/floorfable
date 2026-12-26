@@ -15,13 +15,13 @@ export async function readCapped<Content>(
   read: (capped: Response) => Promise<Content>,
 ): Promise<Content | Response> {
   if (body && Number(headers.get("content-length") ?? 0) > maxBytes) {
-    return answerThenDiscard(refusal, body);
+    return refuseBody(refusal, body);
   }
   try {
     return await read(new Response(body && streamOf(cap(body, maxBytes)), { headers }));
   } catch (error) {
     if (body && error instanceof TooLargeError) {
-      return answerThenDiscard(refusal, body);
+      return refuseBody(refusal, body);
     }
     throw error;
   }
@@ -38,7 +38,7 @@ async function* cap(body: Body, maxBytes: number): Chunks {
   }
 }
 
-function answerThenDiscard(refusal: Response, body: Body): Response {
+export function refuseBody(refusal: Response, body: Body): Response {
   const headers = new Headers(refusal.headers);
   headers.set("connection", "close");
   return new Response(streamOf(refuseThenDiscard(refusal, body)), { status: refusal.status, headers });

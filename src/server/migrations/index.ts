@@ -2,5 +2,6 @@ import { failedInviteEmails } from "./failed-invite-emails.ts";
 import { initial } from "./initial.ts";
 import type { Migration } from "./migration.ts";
 import { noUsableSecrets } from "./no-usable-secrets.ts";
+import { pictures } from "./pictures.ts";
 
-export const MIGRATIONS: readonly Migration[] = [initial, failedInviteEmails, noUsableSecrets];
+export const MIGRATIONS: readonly Migration[] = [initial, failedInviteEmails, noUsableSecrets, pictures];

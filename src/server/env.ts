@@ -27,6 +27,14 @@ export function requireSetting(name: string): string {
   return value;
 }
 
+export function findAddress(name: string): string | null {
+  const address = findSetting(name);
+  if (address !== null && !/^https?:$/u.test(URL.parse(address)?.protocol ?? "")) {
+    throw new Error(`${name} takes an address that starts with https:// or http://.`);
+  }
+  return address;
+}
+
 export function findList(name: string): string[] {
   const entries = (findSetting(name) ?? "").split(",").map((entry) => entry.trim());
   return entries.filter((entry) => hasText(entry));

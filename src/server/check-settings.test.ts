@@ -10,6 +10,9 @@ describe("checking the settings before the app starts", () => {
     vi.stubEnv("BETTER_AUTH_URL", "https://floorfable.example.com");
     vi.stubEnv("BETTER_AUTH_SECRET", "a".repeat(32));
     vi.stubEnv("ADMIN_EMAILS", "owner@example.com");
+    vi.stubEnv("S3_BUCKET", "floorfable");
+    vi.stubEnv("S3_ACCESS_KEY_ID", "key");
+    vi.stubEnv("S3_SECRET_ACCESS_KEY", "secret");
   });
 
   afterEach(() => {
@@ -24,6 +27,7 @@ describe("checking the settings before the app starts", () => {
     [{ BETTER_AUTH_SECRET: "" }, "BETTER_AUTH_SECRET"],
     [{ GOOGLE_CLIENT_SECRET: PASTED_SECRET }, "GOOGLE_CLIENT_ID"],
     [{ CATALOG_API_URL: PASTED_SECRET }, "CATALOG_API_URL"],
+    [{ S3_ENDPOINT: "rustfs:9000" }, "S3_ENDPOINT"],
     [
       { APPLE_CLIENT_ID: "app", APPLE_TEAM_ID: "team", APPLE_KEY_ID: "key", APPLE_PRIVATE_KEY: PASTED_SECRET },
       "APPLE_PRIVATE_KEY",

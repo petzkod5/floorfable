@@ -1,4 +1,5 @@
 import { itemAt } from "../../lib/item-at.ts";
+import type { Picture } from "../../lib/picture.ts";
 import { AppError } from "../app-error.ts";
 import { requireRoom } from "../fables/fables-api.ts";
 import { ONE_AT_A_TIME } from "./describe-waiting.ts";
@@ -21,7 +22,7 @@ export type Homes = Omit<ShownHome, "editFromAbove" | "setBuilding" | "createUrl
     upload: (files: File[]) => void;
     pick: (choice: FloorChoice) => void;
     readAll: (building: Building) => void;
-    readAgain: (picture: Blob) => void;
+    readAgain: (picture: Picture) => void;
   };
 
 type HomesOptions = { ownerId: string; saving: Saving; onSignedOut: () => void; onFloorsFound: () => void };
@@ -39,14 +40,14 @@ export function useHomes({ ownerId, saving, onSignedOut, onFloorsFound }: HomesO
   async function openOnlyFloor(upload: Upload, cut: CutFloor, signal: AbortSignal): Promise<void> {
     const { id, title, roof } = upload;
     report({ task: `Reading ${title}`, patience: WHILE_READING, pictures: [cut.picture] });
-    const read = await readFloor(cut, { ownerId, fableId: null, signal });
+    const floor = await readFloor(cut, { ownerId, fableId: null, signal });
     const leaving = await leaveHome(signal);
-    const floor = { ...read, src: createUrl(cut.picture) };
+    const building = { ...upload, floors: [{ ...cut, src: createUrl(cut.picture), floor }] };
     if (leaving === "stay") {
-      setBuilding({ ...upload, floors: [{ ...cut, src: floor.src, floor }] });
+      setBuilding(building);
     } else {
       openHome({ home: makeHome({ id, title, floors: [floor], roof, shown: 0, paint: [] }), saved: null });
-      setBuilding(upload.note === null ? null : { ...upload, floors: [{ ...cut, src: floor.src, floor }] });
+      setBuilding(upload.note === null ? null : building);
     }
     if (upload.note !== null) {
       onFloorsFound();

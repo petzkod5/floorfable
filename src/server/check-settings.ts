@@ -1,8 +1,9 @@
 import { checkAppleKey } from "./apple-keys.ts";
 import { checkAuthAddress } from "./auth-address.ts";
-import { findSetting } from "./env.ts";
+import { findAddress, findSetting } from "./env.ts";
 import { findAppleKeys } from "./providers.ts";
 import { checkSmtpSettings } from "./smtp-settings.ts";
+import { readStorageSettings } from "./storage-settings.ts";
 import { checkSuperAdmins } from "./super-admins.ts";
 import { findVisitorAddress } from "./visitor-address.ts";
 
@@ -19,11 +20,12 @@ export function checkSettings(): void {
   checkSmtpSettings();
   checkSuperAdmins();
   findVisitorAddress();
+  readStorageSettings();
   for (const names of SIGN_IN_SERVICES) {
     refusePartial(names);
   }
   for (const name of ADDRESSES) {
-    refuseDamagedAddress(name);
+    findAddress(name);
   }
   const appleKeys = findAppleKeys();
   if (appleKeys) {
@@ -36,12 +38,5 @@ function refusePartial(names: string[]): void {
   if (missing.length > 0 && missing.length < names.length) {
     const others = names.filter((name) => !missing.includes(name));
     throw new Error(`Set ${missing.join(", ")} too, or clear ${others.join(", ")}. See .env.example.`);
-  }
-}
-
-function refuseDamagedAddress(name: string): void {
-  const address = findSetting(name);
-  if (address !== null && !/^https?:$/u.test(URL.parse(address)?.protocol ?? "")) {
-    throw new Error(`${name} takes an address that starts with https:// or http://.`);
   }
 }

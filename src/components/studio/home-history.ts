@@ -41,11 +41,6 @@ export function describeStep({ words, storey }: Step, { floors, shown }: Home): 
   return floor && floors.length > 1 && !isInView ? `${words} (${floor.name})` : words;
 }
 
-export function picturesIn({ home, past, future }: HomeHistory): string[] {
-  const contents = [home, ...[...past, ...future].flatMap(({ before, after }) => [before, after])];
-  return contents.flatMap(({ floors }) => floors.map(({ src }) => src));
-}
-
 function contentOf({ floors, roof, paint }: Home): HomeContent {
   return { floors, roof, paint };
 }

@@ -6,9 +6,8 @@ import { callAuth, cookieFrom, newUser, setUnconfirmed, signIn, tempAccounts } f
 import { tracesOf } from "../../../../test/database.ts";
 import { post, save, titles } from "../../../../test/fables.ts";
 import { offerApple, signInWithApple } from "../../../../test/fake-apple.ts";
-import { fakeClaude } from "../../../../test/fake-claude.ts";
 import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
-import { holdReading, holdSave } from "../../../../test/held-requests.ts";
+import { holdReading, holdSave, offerReadings } from "../../../../test/held-requests.ts";
 import { lastEmail, resetToken } from "../../../../test/mailbox.ts";
 import {
   actionsAbout,
@@ -31,7 +30,7 @@ vi.mock(import("../../../../server/email.ts"), () => ({
   sendEmail: vi.fn<typeof sendEmail>(),
 }));
 
-const claude = fakeClaude();
+const claude = offerReadings();
 tempAccounts();
 offerGitHub();
 offerApple();
