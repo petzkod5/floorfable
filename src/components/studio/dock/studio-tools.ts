@@ -22,6 +22,7 @@ import type { Painting } from "../use-painting.ts";
 import type { ViewSettings } from "../view-settings.ts";
 import { floorTools } from "./floor-tools.ts";
 import type { FloorTools } from "./floor-tools.ts";
+import { withoutSingleKeys } from "./shortcuts.ts";
 import type { Tool } from "./tool.ts";
 import type { OpenPanel, PanelName } from "./use-open-panel.ts";
 
@@ -40,9 +41,14 @@ const BACK_AND_FORTH = "M";
 export function studioTools(parts: Parts): { tools: Tool[][]; floors: FloorTools } {
   const tools = [viewTools(parts), historyTools(parts), homeTools(parts), photoTools(parts)];
   return {
-    tools: parts.graphics.trouble === null ? tools : tools.map((group) => group.map((tool) => without3d(tool))),
+    tools: tools.map((group) => group.map((tool) => asPossible(tool, parts))),
     floors: floorTools(parts),
   };
+}
+
+function asPossible(tool: Tool, { graphics, settings }: Parts): Tool {
+  const withKeys = settings.hasSingleKeys ? tool : { ...withoutSingleKeys(tool), heldKey: null };
+  return graphics.trouble === null ? withKeys : without3d(withKeys);
 }
 
 function without3d(tool: Tool): Tool {

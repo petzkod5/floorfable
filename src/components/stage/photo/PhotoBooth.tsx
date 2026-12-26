@@ -5,11 +5,14 @@ import type { ReactNode } from "react";
 import { useSession } from "../../account/use-session.ts";
 import { Switch } from "../../Switch.tsx";
 import { takeFocus } from "../../take-focus.ts";
+import { MODE_IN_USE } from "../../use-focus-heir.ts";
+import { useFocusReturn } from "../../use-focus-return.ts";
 import type { PhotoProgress } from "./develop-photo.ts";
 import { PhotoAlbum } from "./PhotoAlbum.tsx";
 import type { Photo } from "./use-photo.ts";
 
 export function PhotoBooth({ photo }: { photo: Photo }): ReactNode {
+  useFocusReturn(photo.isOpen, MODE_IN_USE);
   return photo.isOpen && <OpenBooth photo={photo} />;
 }
 

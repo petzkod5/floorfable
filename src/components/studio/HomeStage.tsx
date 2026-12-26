@@ -27,8 +27,7 @@ export function HomeStage({ stage, homes, panel, settings }: HomeStageProps): Re
   const { notice, say } = useNotice();
   const { arranging, adding } = useArranging({ homes, panel, settings, isPhotoOpen: photo.isOpen, say });
   const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, graphics, say });
-  const isPicking = panel.name === "add" && adding.swapping === null;
-  const isAdding = homes.mode === "plan" && (isPicking || Boolean(arranging?.coming));
+  const isPicking = homes.mode === "plan" && panel.name === "add" && adding.swapping === null;
   const isBusy = photo.isOpen || painting.decorating.choice?.step === "wheel";
   const { turns, moves } = useViewMoves(homes.mode, has3d);
   useShortcuts(isBusy ? [] : [...tools.flat(), floors.up, floors.down, ...moves]);
@@ -50,6 +49,7 @@ export function HomeStage({ stage, homes, panel, settings }: HomeStageProps): Re
         decorating={painting.decorating}
         arranging={arranging}
         turns={turns}
+        onSay={say}
         onGoToRoom={goToRoom}
       />
       {!photo.isOpen && (
@@ -74,7 +74,7 @@ export function HomeStage({ stage, homes, panel, settings }: HomeStageProps): Re
         decorating={painting.decorating}
         notice={notice}
         isHidden={photo.isOpen}
-        isAdding={isAdding}
+        isAdding={isPicking || Boolean(arranging?.coming)}
         has3d={has3d}
         onGoToRoom={goToRoom}
       />

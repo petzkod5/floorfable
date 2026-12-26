@@ -79,6 +79,7 @@
 
 .tool[aria-pressed="true"]:not(.with-words) {
   background: var(--fill-strong);
+  box-shadow: var(--chosen-edge);
 }
 
 .tool.with-words[aria-pressed="true"] {

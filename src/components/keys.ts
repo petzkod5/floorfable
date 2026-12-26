@@ -1,4 +1,3 @@
-const PAGE_KEYS = new Set(["PageUp", "PageDown"]);
 const ARROW_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
 
 export function isInFormControl({ target }: KeyboardEvent): boolean {
@@ -9,7 +8,7 @@ export function isInFormControl({ target }: KeyboardEvent): boolean {
 
 export function isTyping(event: KeyboardEvent): boolean {
   const isSlider = event.target instanceof HTMLInputElement && event.target.type === "range";
-  return isInFormControl(event) && (!isSlider || PAGE_KEYS.has(event.key));
+  return isInFormControl(event) && !(isSlider && hasModifier(event));
 }
 
 export function isForFocusedControl({ key, target }: KeyboardEvent): boolean {

@@ -1,28 +1,11 @@
-import { useSyncExternalStore } from "react";
+import { SavedMark, useSavedMark } from "../../saved-mark.ts";
 
-import { SavedChoice } from "../../quality/saved-choice.ts";
-
-const kept = new SavedChoice("floorfable.view-buttons", ["shown"]);
-const listeners = new Set<() => void>();
+const shown = new SavedMark("floorfable.view-buttons", "shown");
 
 export function showViewButtons(isShown: boolean): void {
-  kept.set(isShown ? "shown" : null);
-  for (const listener of listeners) {
-    listener();
-  }
+  shown.set(isShown);
 }
 
 export function useViewButtons(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => kept.get() === "shown",
-    () => false,
-  );
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return useSavedMark(shown);
 }

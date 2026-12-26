@@ -49,6 +49,7 @@ type StageProps = {
   onChangeFloor: (floor: number) => void;
   onGoToRoom: (destination: Destination) => void;
   onLeaveWalk: () => void;
+  onSay: (text: string) => void;
 };
 
 const SMALLEST_STAGE = 4;
@@ -107,6 +108,7 @@ export function Stage(props: StageProps): ReactNode {
         floor={floor}
         arranging={props.arranging}
         onChangeFloor={onChangeFloor}
+        onSay={props.onSay}
         onGoToRoom={props.onGoToRoom}
       />
       <PhotoBooth photo={photo} />

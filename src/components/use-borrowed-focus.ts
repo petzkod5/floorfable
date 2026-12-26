@@ -31,7 +31,7 @@ export function useBorrowedFocus(box: Box, isOpen: boolean, usualLender?: Box): 
   }, [box, isOpen, usualLender]);
 }
 
-function findFocused(): HTMLElement | null {
+export function findFocused(): HTMLElement | null {
   const { activeElement, body } = document;
   return activeElement instanceof HTMLElement && activeElement !== body ? activeElement : null;
 }

@@ -9,7 +9,9 @@
   --edge: rgb(255 255 255 / 0.12);
   --ink: #f3f4f5;
   --ink-soft: #a9acb1;
+  --ink-over-view: #d6d8db;
   --ink-dark: #1a1c1f;
+  --chosen-edge: inset 0 0 0 1.5px #94979c;
   --accent: #ffc77a;
   --accent-bright: #ffd598;
   --problem: rgb(231 92 124 / 0.18);
@@ -134,7 +136,7 @@ button {
 }
 
 .room-labels span {
-  color: var(--ink-soft);
+  color: var(--ink-over-view);
 }
 
 .room-labels .pointed {

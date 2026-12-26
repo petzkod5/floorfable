@@ -179,6 +179,7 @@
 
 .switch button[aria-pressed="true"] {
   background: var(--fill-strong);
+  box-shadow: var(--chosen-edge);
   color: var(--ink);
 }
 
@@ -287,7 +288,7 @@
   border: 0;
   border-radius: 50%;
   background: var(--ink);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+  box-shadow: 0 0 0 2px var(--graphite-deep);
   appearance: none;
 }
 
@@ -297,7 +298,7 @@
   border: 0;
   border-radius: 50%;
   background: var(--ink);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+  box-shadow: 0 0 0 2px var(--graphite-deep);
 }
 
 @media (pointer: coarse) {

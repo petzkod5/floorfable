@@ -101,15 +101,21 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | **Paint** | hold E, on a walk | Lets you paint walls, ceilings and frames |
 | **Rooms** | R | Lists the rooms of the floor on show, with its size. Click one to go there |
 | **Time of day** | | Shows once real sunlight is on. Sets the time, city, date and direction |
-| **Settings** | | Daylight, units, [buttons to turn the view](#painting-and-turning-with-the-keyboard) and graphics, and the [licences](#licence) of the software inside |
+| **Settings** | | Daylight, units, [buttons to turn the view](#painting-and-turning-with-the-keyboard), [single-key shortcuts](#switching-off-the-single-keys) and graphics, and the [licences](#licence) of the software inside |
 | **Take a photo** | P | Turns the view into a picture |
 | **Saved photos** | | Opens the pictures you took in this browser |
 
-Panels open above the dock, one at a time, and Esc closes them. The one for adding furniture stands beside the plan, so it can stay open. Keys do nothing while you type. On a Mac, use Cmd in place of Ctrl. **M** goes back and forth between **Plan** and **Walk**, and opens **Plan** from **Model**.
+Panels open above the dock, one at a time, and Esc closes them. The one for adding furniture stands beside the plan, so it can stay open. Letters and numbers do nothing while a field, a list or a slider has the focus. On a Mac, use Cmd in place of Ctrl. **M** goes back and forth between **Plan** and **Walk**, and opens **Plan** from **Model**.
 
 A short line above the dock says what you can do in the view. It goes away once you've done both things it names, such as looking around and walking. This browser remembers that for everyone who uses it. The lines for the keyboard and for painting stay. The ones for the keyboard show once you move the focus with Tab. `src/components/studio/view-hints.ts` has the words, and `src/components/used-hints.ts` remembers what was done.
 
 You can also click a room's name on the home from above, or on the compass while you walk. From above, names never cover each other: where they'd meet, their sizes go first, and then the names of the smaller rooms. Zoom in to see them all, or find any room under **Rooms**. However you pick a room, a short fade puts you on free floor in it, looking along its longest clear line, without the flight in. In **Plan**, picking a room moves you there on the plan. If your system asks for reduced motion, there is no fade. While you paint from above, the names can't be clicked, so you can paint next to them. `src/lib/house/place-in-room.ts` finds the spot, and furniture and stairwells count as taken even while the furniture is hidden.
+
+### Switching off the single keys
+
+If you speak to your computer, or often press keys by accident, switch off **Single-key shortcuts** in **Settings**. Then 1, 2, 3, F, M, P and R, holding E, and the keys that turn the home from above (J, L, I, K, + and −) do nothing, and no tip or line names them. This browser remembers that.
+
+These always work: W A S D and J L I K on a walk, comma and period on a piece of furniture you've chosen, the arrow keys, Page Up and Page Down, Tab, Enter, Esc, Delete, and everything with Ctrl. Without **E**, press **Paint** in the dock on a walk. To change the color there, press Esc to free the mouse and then the color above the dock.
 
 `src/components/studio/dock/studio-tools.ts` is the one list of tools and their keys, and `floor-tools.ts` beside it lists the floors and the keys that change them. `use-open-panel.ts` knows which panel is open, and `goToRoom` in `use-view-mode.ts` is the one way to send someone to a room.
 

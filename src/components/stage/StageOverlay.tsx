@@ -21,14 +21,18 @@ type StageOverlayProps = {
   floor: number | null;
   arranging: Arranging | null;
   onChangeFloor: (floor: number) => void;
+  onSay: (text: string) => void;
   onGoToRoom: (destination: Destination) => void;
 };
-type PlanOverlayProps = Pick<StageOverlayProps, "scene" | "view" | "units" | "has3d" | "arranging" | "onChangeFloor">;
+type PlanOverlayProps = Pick<
+  StageOverlayProps,
+  "scene" | "view" | "units" | "has3d" | "arranging" | "onChangeFloor" | "onSay"
+>;
 
 const UNFURNISHED: ShownPiece[][] = [];
 
 export function StageOverlay(props: StageOverlayProps): ReactNode {
-  const { scene, view, mode, units, has3d, floor, arranging, onChangeFloor, onGoToRoom } = props;
+  const { scene, view, mode, units, has3d, floor, arranging, onChangeFloor, onSay, onGoToRoom } = props;
   const { shown, held, entry, labels, coats, editing } = scene;
   const pickRoom = editing || floor === null ? null : (room: number): void => onGoToRoom({ floor, room });
   if (mode === "plan") {
@@ -40,6 +44,7 @@ export function StageOverlay(props: StageOverlayProps): ReactNode {
         has3d={has3d}
         arranging={arranging}
         onChangeFloor={onChangeFloor}
+        onSay={onSay}
       />
     );
   }
@@ -56,7 +61,7 @@ export function StageOverlay(props: StageOverlayProps): ReactNode {
   );
 }
 
-function PlanOverlay({ scene, view, units, has3d, arranging, onChangeFloor }: PlanOverlayProps): ReactNode {
+function PlanOverlay({ scene, view, units, has3d, arranging, onChangeFloor, onSay }: PlanOverlayProps): ReactNode {
   const { house, shown, furniture, pieceMoves, coats, poses } = scene;
   return (
     shown && (
@@ -72,6 +77,7 @@ function PlanOverlay({ scene, view, units, has3d, arranging, onChangeFloor }: Pl
           pieceMoves={pieceMoves}
           arranging={furniture.models ? arranging : null}
           onChangeFloor={onChangeFloor}
+          onSay={onSay}
         />
         {!has3d && <StandIn scene={scene} poses={poses} />}
       </>

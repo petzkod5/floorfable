@@ -2,6 +2,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { stayOnEscape } from "../../stay-on-escape.ts";
 import { takeFocus } from "../../take-focus.ts";
 import { useFocusHeir } from "../../use-focus-heir.ts";
 import { photoFileName, photoName, placeName, whenTaken } from "./photo-name.ts";
@@ -42,7 +43,12 @@ function PhotoActions({ photo, onDelete }: { photo: ShownPhoto; onDelete: () => 
   const [question, setQuestion] = useState<"unasked" | "asked" | "kept">("unasked");
   const name = photoName(photo);
   return question === "asked" ? (
-    <div className="photo-actions" role="group" aria-label={`Delete ${name}?`}>
+    <div
+      ref={stayOnEscape(() => setQuestion("kept"))}
+      className="photo-actions"
+      role="group"
+      aria-label={`Delete ${name}?`}
+    >
       <button type="button" className="photo-danger" onClick={onDelete}>
         Delete
       </button>

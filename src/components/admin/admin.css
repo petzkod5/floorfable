@@ -59,6 +59,7 @@
 
 .desk-rail nav button[aria-current] {
   background: var(--fill-strong);
+  box-shadow: var(--chosen-edge);
   color: var(--ink);
 }
 
@@ -245,6 +246,7 @@
 
 .desk-filters button[aria-pressed="true"] {
   background: var(--fill-strong);
+  box-shadow: var(--chosen-edge);
   color: var(--ink);
 }
 
@@ -329,5 +331,33 @@
 
   .desk-brand a {
     padding: 12px 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .desk :focus-visible {
+    outline-color: Highlight;
+  }
+
+  .desk-rail nav button[aria-current],
+  .desk-filters button[aria-pressed="true"] {
+    background: Highlight;
+    box-shadow: none;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .desk-choice button[aria-pressed="true"]::before {
+    border-color: Highlight;
+  }
+
+  .desk-switch::after {
+    border: 1px solid ButtonText;
+    background: radial-gradient(circle at 10px 10px, ButtonText 6.5px, transparent 7px), ButtonFace;
+    forced-color-adjust: none;
+  }
+
+  .desk-switch[aria-checked="true"]::after {
+    background: radial-gradient(circle at 26px 10px, HighlightText 6.5px, transparent 7px), Highlight;
   }
 }

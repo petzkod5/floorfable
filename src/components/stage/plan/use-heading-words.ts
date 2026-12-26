@@ -11,12 +11,12 @@ const PAUSE = 600;
 export function useHeadingWords(
   person: RefObject<HTMLElement | null>,
   poses: PoseStore,
-  onSay: ((text: string) => void) | undefined,
+  onSay: (text: string) => void,
 ): void {
   const describe = useEffectEvent(() => {
     const pose = poses.get();
     if (pose) {
-      onSay?.(`You face ${wayOf(forward(pose.heading))}`);
+      onSay(`You face ${wayOf(forward(pose.heading))}`);
     }
   });
 

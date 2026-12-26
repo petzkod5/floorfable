@@ -31,7 +31,8 @@ export function ActionPicker({ coats, editing, walking }: ActionPickerProps): Re
           paint={editor.paint}
           editor={editor}
           isHidden={isChoosing}
-          onChange={walking ? null : () => onChoice(CHOOSING_COLOR)}
+          walking={walking}
+          onChange={() => onChoice(CHOOSING_COLOR)}
           onList={() => onChoice(chooseSurface(null))}
         />
       )}

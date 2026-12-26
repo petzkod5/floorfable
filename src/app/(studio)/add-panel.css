@@ -97,6 +97,7 @@
 
 .shelf-list button[aria-current="true"] {
   background: var(--fill-strong);
+  box-shadow: var(--chosen-edge);
   color: var(--ink);
 }
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { keyForScreenReader, keyLabel } from "./shortcuts.ts";
+import { keyLabel, keysForScreenReader } from "./shortcuts.ts";
 import type { Tool } from "./tool.ts";
 import { useIsApple } from "./use-is-apple.ts";
 import { panelId } from "./use-open-panel.ts";
@@ -13,7 +13,7 @@ export function ToolButton({ tool, isOpen }: { tool: Tool; isOpen: boolean }): R
       type="button"
       className={words === undefined ? "tool" : "tool with-words"}
       aria-label={[...new Set([label, words, whyOff])].filter(Boolean).join(", ")}
-      aria-keyshortcuts={keysOf(tool, isApple)}
+      aria-keyshortcuts={keysForScreenReader(tool, isApple)}
       aria-disabled={isOff}
       aria-pressed={isOn}
       aria-expanded={opens && isOpen}
@@ -25,11 +25,6 @@ export function ToolButton({ tool, isOpen }: { tool: Tool; isOpen: boolean }): R
       <ToolTip tool={tool} isApple={isApple} />
     </button>
   );
-}
-
-function keysOf({ shortcut, otherShortcut }: Tool, isApple: boolean): string | undefined {
-  const keys = [shortcut, otherShortcut].filter((one) => typeof one === "string");
-  return keys.length > 0 ? keys.map((one) => keyForScreenReader(one, isApple)).join(" ") : undefined;
 }
 
 function ToolTip({ tool: { label, shortcut, heldKey, whyOff }, isApple }: { tool: Tool; isApple: boolean }): ReactNode {

@@ -7,4 +7,5 @@ export type ViewSettings = {
   changeUnits: (units: Units) => void;
   furnishing: Furnishing;
   daylight: SunControl;
+  hasSingleKeys: boolean;
 };

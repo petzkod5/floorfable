@@ -9,6 +9,7 @@ import { Switch } from "../../Switch.tsx";
 import type { SunControl } from "../use-sun.ts";
 import { showViewButtons, useViewButtons } from "../view-pad/view-buttons.ts";
 import type { ViewSettings } from "../view-settings.ts";
+import { KeyboardSettings } from "./KeyboardSettings.tsx";
 
 export function SettingsPanel({ settings }: { settings: ViewSettings }): ReactNode {
   const { units, changeUnits, daylight } = settings;
@@ -46,6 +47,7 @@ export function SettingsPanel({ settings }: { settings: ViewSettings }): ReactNo
         />
         <p className="setting-note">Turn, tilt and zoom with single taps, without dragging.</p>
       </SettingsSection>
+      <KeyboardSettings />
       <GraphicsSettings />
       <SmallLinks />
     </>

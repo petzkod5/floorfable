@@ -1,3 +1,5 @@
+import type { Command } from "./tool.ts";
+
 const SIGNS = new Map([
   ["Plus", ["+", "="]],
   ["-", ["-", "−"]],
@@ -11,6 +13,7 @@ const LABELS = new Map([
   ["ArrowDown", "↓"],
 ]);
 const BY_POSITION = /^Key(?=[A-Z]$)/u;
+const SINGLE_KEY = /^(?:.|Key[A-Z]|Plus)$/u;
 
 type Modifiers = Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
 
@@ -32,8 +35,22 @@ export function keyLabel(shortcut: string, isApple: boolean): string {
   return isApple ? named.replace("Command+Shift+", "⇧⌘").replace("Command+", "⌘") : named.replace("Command+", "Ctrl+");
 }
 
-export function keyForScreenReader(shortcut: string, isApple: boolean): string {
+function keyForScreenReader(shortcut: string, isApple: boolean): string {
   return shortcut.replace(BY_POSITION, "").replace("Command+", isApple ? "Meta+" : "Control+");
+}
+
+export function keysForScreenReader({ shortcut, otherShortcut }: Command, isApple: boolean): string | undefined {
+  const keys = [shortcut, otherShortcut].filter((one) => typeof one === "string");
+  return keys.length > 0 ? keys.map((one) => keyForScreenReader(one, isApple)).join(" ") : undefined;
+}
+
+export function withoutSingleKeys<Kind extends Command>(command: Kind): Kind {
+  const { shortcut, otherShortcut } = command;
+  return { ...command, shortcut: unlessSingle(shortcut), otherShortcut: unlessSingle(otherShortcut) };
+}
+
+function unlessSingle(shortcut: string | null | undefined): string | null {
+  return typeof shortcut === "string" && !SINGLE_KEY.test(shortcut) ? shortcut : null;
 }
 
 function holdsModifiers(parts: string[], { ctrlKey, metaKey, shiftKey, altKey }: Modifiers): boolean {

@@ -27,6 +27,7 @@ export type PlanBoardProps = {
   poses: PoseStore;
   view: RefObject<HTMLElement | null>;
   onChangeFloor: (floor: number) => void;
+  onSay: (text: string) => void;
 };
 
 export function PlanBoard(props: PlanBoardProps): ReactNode {
