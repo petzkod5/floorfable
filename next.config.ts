@@ -13,6 +13,7 @@ const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=31536000" },
 ];
 
+const NOT_IN_SEARCH_ENGINES = { key: "X-Robots-Tag", value: "noindex" };
 const KEPT_FOR_A_WEEK = { key: "Cache-Control", value: "public, max-age=604800" };
 
 const MISSING_UNTIL_THREE_188 = {
@@ -27,7 +28,7 @@ const config: NextConfig = {
   logging: { incomingRequests: { ignore: [/^\/invite\//u] } },
   poweredByHeader: false,
   headers: () => [
-    { source: "/:path*", headers: SECURITY_HEADERS },
+    { source: "/:path*", headers: [...SECURITY_HEADERS, NOT_IN_SEARCH_ENGINES] },
     { source: "/((?!api/).*)", headers: [PAGE_POLICY] },
     { source: "/sign-in/:file*", headers: [KEPT_FOR_A_WEEK] },
   ],

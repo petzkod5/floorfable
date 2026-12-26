@@ -27,6 +27,11 @@ export async function findAuthAddress(): Promise<AuthAddress> {
   };
 }
 
+export function findSiteAddress(): URL | null {
+  const address = findSetting("BETTER_AUTH_URL");
+  return address !== null && URL.canParse(address) ? new URL("/", address) : null;
+}
+
 function checkForProduction(address: string | null, secret: string | null): void {
   if (address === null || secret === null) {
     throw new Error("Set BETTER_AUTH_URL and BETTER_AUTH_SECRET before running in production. See .env.example.");
