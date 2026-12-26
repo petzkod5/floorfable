@@ -55,7 +55,7 @@ function walking(isTouch: boolean): ViewHint {
 
 function adding(): ViewHint {
   return {
-    text: "Pick a piece and click the plan, hold Shift to place more, press , or . to turn it, hold Alt to snap to a wall",
+    text: "Drag a piece onto the plan, or click it and then the plan. Hold Shift to place more, press , or . to turn it, hold Alt to snap to a wall",
     until: ["place-piece", "turn-piece"],
   };
 }

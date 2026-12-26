@@ -96,7 +96,7 @@ Everything for the 3D view is in one small dock at the bottom. Point at a tool, 
 | **Walk** | 3 | Takes you inside, at eye level |
 | **Undo** | Ctrl+Z | Takes back your last change |
 | **Redo** | Ctrl+Shift+Z | Puts it back again. Ctrl+Y works too |
-| **Furniture** | F | Shows or hides the furniture |
+| **Furniture** | F | Shows or hides the furniture. The browser remembers it |
 | **Add furniture** | | In **Plan**, opens the panel with furniture to [add](#adding-furniture). A finger alone can't use it, so touchscreens don't show it |
 | **Paint** | hold E, on a walk | Lets you paint walls, ceilings and frames |
 | **Rooms** | R | Lists the rooms of the floor on show, with its size. Click one to go there |
@@ -150,7 +150,7 @@ A piece you hold is green where it can stand. Where it can't, it's red, with a d
 
 A piece can be in a bad place already, for example after a new reading of the plan. It stays there in red, with a dashed edge, until you move or remove it, and you can change everything else meanwhile.
 
-**Put it all back**, below the window, brings back the automatic layout of that floor. It only shows once you've changed something. Each change can be undone.
+**Reset furniture on this floor**, below the window, brings back the automatic layout of that floor. It only shows once you've changed something. Each change can be undone.
 
 A finger can't do this: on a piece it moves you, not the piece.
 
@@ -160,16 +160,16 @@ A finger can't do this: on a piece it moves you, not the piece.
 
 ![Adding an armchair on the plan](docs/plan-add.webp)
 
-**Add furniture** in the dock opens a panel below the window, with 27 simple types under **Simple**, and [products](#furniture-from-stores) under **From stores**. **By room** starts with what suits the room you're in and follows you, until you pick another room in the list. **By type** sorts by kind. The search knows other common names too, such as "couch" or "TV".
+**Add furniture** in the dock opens a panel below the window, with 27 simple types under **Simple**, and [products](#furniture-from-stores) under **From stores**. **By room** starts with what suits the room you're in and follows you, until you pick another room in the list. **By type** sorts by kind. The search knows other common names too, such as "couch" or "TV", and finds the same for one and for many.
 
-- **Place:** click a type, then click the plan. The piece follows the pointer, green or red by the same rules, and the window shows it at its last good place. If you click where it's red, a message says why and you keep the piece.
+- **Place:** drag a type onto the plan, or click it and then the plan. The piece follows the pointer, green or red by the same rules, and the window shows it at its last good place. If you drop it or click where it's red, a message says why and you keep the piece.
 - **Turn and line up:** **,** and **.** and **Alt** work as they do when you move a piece.
 - **Place more:** hold **Shift** while you click. The next one is turned the same way.
 - **Put it away:** press Esc. Changing the mode or the floor, hiding the furniture, taking a photo or opening another home does it too.
 
 The panel stays open while you work, and a second Esc closes it. Picking a type shows hidden furniture again. A floor holds up to 500 pieces, and the app tells you so before you carry one around.
 
-`src/lib/plan/furniture/shelves.ts` lists what each room and each type offers, and the other names. `use-arranging.ts` in `src/components/studio/plan` knows which new piece you hold.
+`src/lib/plan/furniture/shelves.ts` lists what each room and each type offers, and the other names. `use-arranging.ts` in `src/components/studio/plan` knows which new piece you hold. If the furniture can't be downloaded, the studio says so and offers **Try again**.
 
 `src/lib/house/nearest-place.ts` finds the free place for a piece that is added with the keyboard.
 

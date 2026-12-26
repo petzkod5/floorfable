@@ -29,7 +29,7 @@ export function nameOfType(type: FurnitureType): string {
 
 export function describeEdit(edit: FurnitureEdit, floor: FloorToArrange): string {
   if (edit.kind === "put-back") {
-    return "put all furniture back";
+    return "reset the furniture on this floor";
   }
   if (edit.kind === "add") {
     return `added ${oneOf(nameOf(edit.piece))}`;

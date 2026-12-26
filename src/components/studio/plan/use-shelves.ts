@@ -16,6 +16,7 @@ export type Shelves = {
   shown: Shelf;
   here: Shelf | null;
   query: string;
+  found: number;
   open: (shelf: Shelf) => void;
   sortBy: (sorting: Sorting) => void;
   search: (query: string) => void;
@@ -31,6 +32,9 @@ export function useShelves(home: Home, poses: PoseStore): Shelves {
   );
   const usual = sorting === "room" ? shelfForRoom(room?.kind) : itemAt(TYPE_SHELVES, 0);
 
+  const wanted = query.trim();
+  const shown = hasText(wanted) ? found(wanted) : (chosen ?? usual);
+
   function open(shelf: Shelf | null): void {
     setChosen(shelf);
     setQuery("");
@@ -39,9 +43,10 @@ export function useShelves(home: Home, poses: PoseStore): Shelves {
   return {
     sorting,
     shelves: sorting === "room" ? ROOM_SHELVES : TYPE_SHELVES,
-    shown: hasText(query.trim()) ? found(query.trim()) : (chosen ?? usual),
+    shown,
     here: sorting === "room" && room ? usual : null,
     query,
+    found: shown.types.length,
     open,
     sortBy: (next) => {
       setSorting(next);

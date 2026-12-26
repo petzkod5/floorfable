@@ -26,7 +26,7 @@ export type ArrangingControl = { arranging: Arranging | null; adding: Adding };
 
 export function useArranging({ homes, panel, settings, isPhotoOpen, say }: ArrangingOptions): ArrangingControl {
   const { home, mode, latest } = homes;
-  const onArrange = settings.isFurnished && !isPhotoOpen ? arrangeOn(homes, say) : null;
+  const onArrange = settings.furnishing.isFurnished && !isPhotoOpen ? arrangeOn(homes, say) : null;
   const { coming, added, carry, remember } = useNewPieces(onArrange && mode === "plan" ? home.shown : null);
 
   const { onSwap, ...swap } = useSwapping({ homes, panel, canArrange: onArrange !== null, say });
@@ -35,7 +35,7 @@ export function useArranging({ homes, panel, settings, isPhotoOpen, say }: Arran
     const now = latest();
     const level = levelOnShow(now);
     const refusal = level && refusalToAdd(floorToArrange(now.house, level));
-    settings.changeFurnished(true);
+    settings.furnishing.changeFurnished(true);
     carry(null, null);
     if (refusal) {
       say(describeRefusal(refusal, piece));

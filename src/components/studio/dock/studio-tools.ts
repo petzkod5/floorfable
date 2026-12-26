@@ -108,7 +108,7 @@ function historyTools({ homes, painting, say }: Parts): Tool[] {
 }
 
 function homeTools({ homes, settings, panel, painting }: Parts): Tool[] {
-  const { isFurnished, changeFurnished, daylight } = settings;
+  const { daylight, furnishing } = settings;
   const opening = (opens: PanelName): Pick<Tool, "opens" | "use"> => ({
     opens,
     use: () => {
@@ -133,8 +133,8 @@ function homeTools({ homes, settings, panel, painting }: Parts): Tool[] {
       label: "Furniture",
       shortcut: "F",
       Icon: FurnitureIcon,
-      isOn: isFurnished,
-      use: () => changeFurnished(!isFurnished),
+      isOn: furnishing.isFurnished,
+      use: () => furnishing.changeFurnished(!furnishing.isFurnished),
     },
     addTool(homes.mode, opening("add")),
     {

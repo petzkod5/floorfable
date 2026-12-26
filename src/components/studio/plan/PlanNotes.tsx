@@ -30,7 +30,7 @@ function PutBack({ arranging }: { arranging: Arranging }): ReactNode {
   return (
     <button ref={button} type="button" className="put-back" onClick={putAllBack}>
       <UndoIcon />
-      Put it all back
+      Reset furniture on this floor
     </button>
   );
 }

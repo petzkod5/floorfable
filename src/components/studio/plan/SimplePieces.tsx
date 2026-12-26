@@ -6,6 +6,7 @@ import type { Units } from "../../../lib/plan/units.ts";
 import type { PoseStore } from "../../stage/pose-store.ts";
 import { Switch } from "../../Switch.tsx";
 import type { Home } from "../home.ts";
+import { FoundCount } from "./FoundCount.tsx";
 import { PieceTile } from "./PieceTile.tsx";
 import { ShelfList } from "./ShelfList.tsx";
 import { useShelves } from "./use-shelves.ts";
@@ -25,7 +26,7 @@ const SORTINGS: { value: Sorting; label: string }[] = [
 ];
 
 export function SimplePieces({ home, poses, units, coming, onPick }: SimplePiecesProps): ReactNode {
-  const { sorting, shelves, shown, here, query, open, sortBy, search } = useShelves(home, poses);
+  const { sorting, shelves, shown, here, query, found, open, sortBy, search } = useShelves(home, poses);
   const inHand = coming?.kind === "simple" ? coming.type : null;
   return (
     <div className="simple-pieces">
@@ -39,6 +40,7 @@ export function SimplePieces({ home, poses, units, coming, onPick }: SimplePiece
         />
         <Switch label="Sort furniture" options={SORTINGS} value={sorting} onChange={sortBy} />
       </div>
+      <FoundCount query={query.trim()} amount={found} />
       <ShelfList shelves={shelves} shown={shown} here={here} onOpen={open} />
       <div key={shown.name} className="shelf">
         <h3>{shown.name}</h3>
