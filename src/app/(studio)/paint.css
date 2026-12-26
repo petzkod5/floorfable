@@ -126,7 +126,7 @@
 
 @media (max-height: 500px) {
   .paint-in-hand {
-    bottom: 76px;
+    bottom: var(--over-dock);
     left: 16px;
     translate: none;
   }

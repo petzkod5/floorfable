@@ -388,6 +388,16 @@
   }
 }
 
+@media (max-width: 620px) and (min-aspect-ratio: 3/4) {
+  .stage {
+    --window-right: 64px;
+  }
+
+  .in-window ~ .floor-stack {
+    --above: 8px;
+  }
+}
+
 @media (max-height: 500px) {
   .stage {
     --window-top: 8px;
@@ -400,7 +410,7 @@
   }
 
   .plan-board {
-    inset: 62px 64px 76px 12px;
+    inset: 62px 64px var(--over-dock) 12px;
   }
 
   .home-corner.plan:not(.open) .home-status {

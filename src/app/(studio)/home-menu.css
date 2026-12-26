@@ -364,7 +364,7 @@ a.menu-row:hover,
 
 @media (max-height: 500px) {
   .home-corner {
-    bottom: 76px;
+    bottom: var(--over-dock);
   }
 }
 

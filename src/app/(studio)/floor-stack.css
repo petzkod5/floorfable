@@ -4,7 +4,8 @@
   --tallest: 28px;
   --above: 16px;
   --below: 16px;
-  --slot: min(var(--tallest), (100dvh - var(--above) - var(--below) - 2 * var(--arrow)) / var(--slots));
+  --share: min(var(--tallest), (100dvh - var(--above) - var(--below) - 2 * var(--arrow)) / var(--slots));
+  --slot: min(var(--share), max(0px, round(down, var(--share), 24px) * 2));
   position: absolute;
   top: var(--above);
   right: 12px;
@@ -62,8 +63,19 @@
   opacity: 0.35;
 }
 
-.floor {
+.floor-slot {
   height: var(--slot);
+  container-type: size;
+}
+
+.floor {
+  height: 100%;
+}
+
+@container (height < 24px) {
+  .floor-slot .floor {
+    display: none;
+  }
 }
 
 .floor::before {
@@ -152,6 +164,12 @@
   }
 }
 
+@media (max-width: 860px) and (max-height: 700px) {
+  .floor-stack {
+    --below: 76px;
+  }
+}
+
 @media (max-width: 620px) {
   .floor-stack {
     --above: 160px;
@@ -168,12 +186,18 @@
   .floor-stack {
     --arrow: 32px;
     --above: 8px;
-    --below: 76px;
+    --below: var(--over-dock);
   }
 
   @media (min-width: 760px) {
     .floor-stack {
       --below: 8px;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .floor-stack:has(~ .dock-area .with-words[aria-expanded]) {
+      --below: var(--over-dock);
     }
   }
 }

@@ -21,7 +21,9 @@ export function FloorStack({ floors: { stops, up, down } }: { floors: FloorTools
     >
       <ArrowButton arrow={up} direction="up" />
       {stops.map((stop) => (
-        <FloorBar key={stop.id} stop={stop} />
+        <div key={stop.id} className="floor-slot">
+          <FloorBar stop={stop} />
+        </div>
       ))}
       <ArrowButton arrow={down} direction="down" />
       <span className="sr-only" role="status">
