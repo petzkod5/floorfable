@@ -99,6 +99,15 @@ describe("two things at the same moment", () => {
     await expect(confirmedAccounts("moving-")).resolves.toStrictEqual([false]);
   });
 
+  it("leave one account of many that are tried with the same invite", async () => {
+    const cookie = await invite("many@example.com");
+    const emails = ["a", "b", "c", "d", "e", "f"].map((name) => `many-${name}@example.com`);
+    const answers = await Promise.all(emails.map(async (email) => signUp({ email, cookie })));
+
+    expect(answers.map(({ status }) => status)).toStrictEqual(emails.map(() => 200));
+    await expect(confirmedAccounts("many-")).resolves.toStrictEqual([false]);
+  });
+
   it("leave an account and its password alone when it's confirmed during a second sign-up", async () => {
     await setNewAccounts("open");
     const email = "contested@example.com";

@@ -20,9 +20,11 @@ export async function holdJoining(joining: Joining): Promise<void> {
   const addresses = await findAddresses(joining);
   await holdAddresses(addresses);
   await holdInvites(addresses, joining.inviteId);
-  const changed = await findAddresses(joining);
-  if (changed.some((address) => !addresses.includes(address))) {
-    throw new ChangedMeanwhileError("Someone else has just used the same invite.");
+  const now = await findAddresses(joining);
+  const added = now.filter((address) => !addresses.includes(address));
+  if (added.length > 0) {
+    await holdAtOnce(added);
+    await holdInvites(added, joining.inviteId);
   }
 }
 
@@ -44,6 +46,16 @@ async function holdAddresses(addresses: string[]): Promise<void> {
     SELECT pg_advisory_xact_lock(${ADDRESS_LOCKS}, key)
     FROM (SELECT DISTINCT hashtext(address) AS key FROM unnest(${addresses}::text[]) AS address ORDER BY key) AS keys
   `.execute(currentDatabase());
+}
+
+async function holdAtOnce(addresses: string[]): Promise<void> {
+  const { rows } = await sql<{ areFree: boolean }>`
+    SELECT bool_and(pg_try_advisory_xact_lock(${ADDRESS_LOCKS}, hashtext(address))) AS "areFree"
+    FROM unnest(${addresses}::text[]) AS address
+  `.execute(currentDatabase());
+  if (!rows.every(({ areFree }) => areFree)) {
+    throw new ChangedMeanwhileError("Someone else is using the same invite.");
+  }
 }
 
 async function holdInvites(addresses: string[], inviteId: string | null): Promise<void> {
