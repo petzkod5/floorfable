@@ -35,7 +35,6 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 ## Talking to Claude
 
 - **Only the schema goes to the SDK, not the parser** (`src/server/claude.ts`). With the parser, the SDK throws on cut-off JSON before we can see why Claude stopped.
-- **One retry when `stop_reason` is `schema_enforcement_failed`.** Asking again usually works.
 - **Haiku has no fallback model** to hand a declined request to, so it is sent without one.
 - **The instructions are cached.** Requests within five minutes of each other share them at a discount.
 - **A spent budget is partly recognized by its words** (`isOutOfMoney` in `src/server/claude-error.ts`). The cap of the usage tier has a code and a payment problem has a type, but a limit set in the Console, for the organization or a workspace, and an empty credit balance look like any other invalid request. Only their message tells them apart, so we look for a few words in it, not for a whole sentence. A `retry-after` header means it passes by itself, so that is never a spent budget. See [spend limits](https://platform.claude.com/docs/en/api/rate-limits#spend-limits).
@@ -43,6 +42,36 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **What people read is kept apart from what went wrong** (`src/server/reading-problems.ts`). A problem is a short code, with words for the page and advice for the log. The API's own words only go to the log.
 - **A failed reading answers 500 or 503, never 502 or 504.** Cloudflare may put a page of its own in place of those two, and our words would be lost.
 - **Prices** in `src/server/claude-cost.ts` are dollars per million tokens, from the [pricing page](https://platform.claude.com/docs/en/about-claude/pricing).
+
+## The queue for readings
+
+`src/server/readings` is what the web app does with a reading: start it, say how it stands, hand out its answer, cancel it. `src/server/worker` does the work: it prepares pictures and asks Claude. The queue is in Postgres. Nothing in the studio uses it yet. The old routes still read inside the request.
+
+| Word | Meaning |
+| --- | --- |
+| Reading | What a person asked for: a search for the floors in a file, or a home of up to 8 floors |
+| Task | The part that is worked on as one: a whole search, or one floor |
+| Question | What Claude is asked and paid for, with its second look. Several tasks can wait for one |
+| Claim, lease | Who is working on a task or a question, and until when that counts |
+
+- **A lease says that somebody is working, whatever the state says.** It lasts a minute and is renewed every 15 seconds. A cancelled question keeps its lease until its call has ended, and places for Claude are counted by leases, so the limit also holds while calls are being ended.
+- **Every later change names the claim and needs a lease that still runs** (`isHeld` in `src/server/worker/claims.ts`). A worker that was cut off finds that nothing is its own any more. Only an answer that was paid for is still saved, with its price, and is used the next time that picture is read.
+- **Time is `clock_timestamp()`, never `now()`.** `now()` is when the transaction began. After waiting for a lock it would still see a lease that has run out.
+- **Whatever decides something about a person's readings holds that person's row first** (`changeOwnReadings`, `changeReadingsOf`). So a task can't join a question that is just ending, and a block comes either before a call or after it. What doesn't hold that row, such as taking work or renewing a lease, changes one row and waits for nothing after it. So neither can end up in a deadlock.
+- **Such changes also wait in line within a worker,** one line for each person. Eight floors waiting for the same row would otherwise use nearly every connection of the worker, and hold up everyone else.
+- **Work is taken one at a time, behind a lock of its own** (`holdTaking`). Two workers could otherwise both count 19 calls under way and both begin the last one.
+- **Whoever looks writes down what was interrupted** (`noteInterrupted`): a worker every second, the page that asks how a reading stands, and every change to that person's readings before it does anything else. Everything after that can trust the states. If the person's row is held at that moment, it's left for the next look.
+- **A question only notes a first answer that a home can be built from** (`first_answer_id`). Then the database alone can decide what an interrupted second look leaves behind, even if no worker is there.
+- **A question belongs to its first home.** A person's homes are read one after another, and the same picture can be in two of them. The unique index allows one open question for each picture and person. **Read this plan again** isn't part of it.
+- **The id of a reading only counts together with its person.** The browser picks it. Somebody else's id would otherwise have to be refused, which tells that it exists.
+- **Cancel works for an id that isn't there yet.** It can overtake the request it's meant for. That request then finds that the reading has ended.
+- **At most three unfinished searches,** as for homes, or one person could fill the queue.
+- **Nothing asks Claude twice.** The SDK's own repeats are off (`src/server/claude.ts`), and so is its log, which would print what it can't read.
+- **A connection that breaks in the middle of an answer counts as unreachable,** not as a bad answer. After a bad answer the studio reads the whole picture instead, which would be the next paid request.
+- **Room for pictures is given out in the worker** (`src/server/worker/room.ts`), because the size of a page is only known once it's prepared. Whoever takes a question has room for one picture of 4 MB, and gives back what it doesn't need. A search with more pages asks for more page by page. Only one search at a time may do that, and nothing new is taken while it waits, so two can't wait for each other and none waits for good.
+- **After the storage failed, a worker takes nothing until it answers again** (`src/server/worker/storage-trouble.ts`). Everything it does needs a picture, so an outage of a minute would otherwise turn the whole queue into failures.
+- **The log never quotes** (`src/server/worker/report-problem.ts`). The message of a failed `JSON.parse` contains a piece of the text, which can be the name of a room.
+- **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off.
 
 ## Reading requests
 

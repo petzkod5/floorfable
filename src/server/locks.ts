@@ -6,6 +6,7 @@ type Joining = { email: string; inviteId: string | null };
 
 const ACCESS_LOCK = 204_000_001;
 const ADDRESS_LOCKS = 204;
+const TAKING_LOCKS = { tasks: 206_000_001, questions: 206_000_002 };
 
 export async function holdAccessAlone(): Promise<void> {
   await sql`SELECT pg_advisory_xact_lock(${ACCESS_LOCK})`.execute(currentDatabase());
@@ -13,6 +14,10 @@ export async function holdAccessAlone(): Promise<void> {
 
 export async function shareAccess(): Promise<void> {
   await sql`SELECT pg_advisory_xact_lock_shared(${ACCESS_LOCK})`.execute(currentDatabase());
+}
+
+export async function holdTaking(what: keyof typeof TAKING_LOCKS): Promise<void> {
+  await sql`SELECT pg_advisory_xact_lock(${TAKING_LOCKS[what]})`.execute(currentDatabase());
 }
 
 export async function holdJoining(joining: Joining): Promise<void> {
