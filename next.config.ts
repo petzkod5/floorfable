@@ -20,10 +20,12 @@ const MISSING_UNTIL_THREE_188 = {
   description: /GPUTimer/u,
 };
 
+const NEVER_ON_THE_EDGE = { path: "**/src/server/**", title: /Edge Runtime/u };
+
 const config: NextConfig = {
   ...(findSetting("NEXT_OUTPUT") === "standalone" && { output: "standalone" }),
   turbopack: {
-    ignoreIssue: [MISSING_UNTIL_THREE_188],
+    ignoreIssue: [MISSING_UNTIL_THREE_188, NEVER_ON_THE_EDGE],
     resolveAlias: { zod: { browser: "./src/components/zod-without-eval.ts" } },
   },
   devIndicators: false,
