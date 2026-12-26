@@ -3,11 +3,11 @@ import { APIError, createAuthMiddleware, formCsrfMiddleware, isAPIError } from "
 import { z } from "zod";
 
 import { BLOCKED, EMAIL_UNAVAILABLE, LOCKED_OUT, MAX_PASSWORD, PAUSED } from "../lib/auth-messages.ts";
+import { SIGN_IN_SERVICES } from "../lib/sign-in-button.ts";
 import { refuseUnexpected } from "./auth-bodies.ts";
 import { authRefusal } from "./auth-refusal.ts";
-import { takeTurnAfterChanges } from "./db.ts";
 import { canSendEmail } from "./email.ts";
-import { confirmThroughPassword, prepareToChoosePassword, refuseStrangers } from "./join-guards.ts";
+import { admitToSignUp, confirmThroughPassword, prepareToChoosePassword } from "./join-guards.ts";
 import { credentialFromSignIn, credentialFromSignUp, knownBrowser } from "./known-browser.ts";
 import { forgetPasswordTries, startPasswordTry } from "./lockout.ts";
 import { endIfPasswordWasReplaced } from "./replaced-passwords.ts";
@@ -31,6 +31,10 @@ const IN_USE = new Set([
   "/reset-password/:token",
   RESET_PASSWORD,
 ]);
+const SERVICE = `(?:${SIGN_IN_SERVICES.join("|")})`;
+const ADDRESSES_IN_USE = [...IN_USE].map(
+  (path) => new RegExp(`^/api/auth${path.replace(":id", SERVICE).replace(":token", "[^/]+")}$`, "u"),
+);
 const NEEDS_EMAIL = new Set([SIGN_UP, FORGOT_PASSWORD, "/send-verification-email"]);
 const PASSWORD_PATHS = new Set([SIGN_IN, SIGN_UP]);
 const UNVERIFIED = "EMAIL_NOT_VERIFIED";
@@ -45,6 +49,10 @@ type PasswordCall = {
   setCookie: (name: string, value: string, options: ReturnType<typeof knownBrowser>["options"]) => unknown;
 };
 
+export function isInUse(pathname: string): boolean {
+  return ADDRESSES_IN_USE.some((address) => address.test(pathname));
+}
+
 export const beforeAuth = createAuthMiddleware(async (call) => {
   const { path } = call;
   if (!IN_USE.has(path)) {
@@ -53,7 +61,7 @@ export const beforeAuth = createAuthMiddleware(async (call) => {
   if (NEEDS_EMAIL.has(path) && !canSendEmail()) {
     throw authRefusal("SERVICE_UNAVAILABLE", EMAIL_UNAVAILABLE);
   }
-  refuseUnexpected(path, call.body);
+  refuseUnexpected(call);
   if (path === SIGN_UP) {
     await admitToSignUp(call.headers);
   }
@@ -86,11 +94,6 @@ async function settlePassword({ path, body, context, setCookie }: PasswordCall):
     const { name, value, options } = knownBrowser(known, context.baseURL);
     setCookie(name, value, options);
   }
-}
-
-async function admitToSignUp(headers: Headers | undefined): Promise<void> {
-  await refuseStrangers(headers);
-  await takeTurnAfterChanges(async () => refuseStrangers(headers));
 }
 
 async function countTry(tried: PasswordTry | null): Promise<void> {

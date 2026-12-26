@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { db } from "../../../../server/db.ts";
-import { callAuth, tempAccounts } from "../../../../test/accounts.ts";
+import { callAuth, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { arriveFrom, offerGitHub } from "../../../../test/fake-github.ts";
 import { GET as visit } from "./route.ts";
 
@@ -12,7 +12,7 @@ const savedSchema = z.object({
   people: z.number(),
   name: z.number().nullable(),
   picture: z.number().nullable(),
-  path: z.number(),
+  paths: z.number(),
 });
 
 tempAccounts();
@@ -24,7 +24,7 @@ async function longestSaved() {
     .prepare(
       `SELECT (SELECT COUNT(*) FROM verifications) AS started, (SELECT COUNT(*) FROM users) AS people,
          (SELECT MAX(LENGTH(name)) FROM users) AS name, (SELECT MAX(LENGTH(image)) FROM users) AS picture,
-         (SELECT MAX(LENGTH(key)) FROM rate_limits) AS path`,
+         (SELECT COUNT(*) FROM rate_limits WHERE key LIKE '%made-up%') AS paths`,
     )
     .get();
   return savedSchema.parse(row);
@@ -39,17 +39,39 @@ describe("a request the app never sends", () => {
       ["/sign-in/social", { ...start, callbackURL: LONG }],
       ["/sign-in/social", { ...start, errorCallbackURL: LONG }],
       ["/sign-up/email", { ...person, name: LONG }],
+      ["/sign-up/email", { ...person, name: "half a \uD800 pair" }],
+      ["/sign-up/email", { ...person, callbackURL: "http://localhost/half-a-\uD800-pair" }],
       ["/sign-up/email", { ...person, image: "/me.png" }],
       ["/sign-up/email", { ...person, email: `${"x".repeat(300)}@example.com` }],
     ];
     const answers = await Promise.all(requests.map(async ([route, body]) => callAuth(route, body)));
-    const tooLong = await visit(new Request(`http://localhost/api/auth${LONG}`));
+    const places = ["made-up", "callback/made-up", "reset-password/made-up?callbackURL=/reset-password"];
+    const visits = await Promise.all(
+      places.map(async (place) => visit(new Request(`http://localhost/api/auth/${place}`))),
+    );
     const saved = await longestSaved();
 
     expect(answers.map(({ status }) => status)).toStrictEqual(requests.map(() => 400));
-    expect(tooLong.status).toBe(404);
-    expect(saved).toMatchObject({ started: 0, people: 0 });
-    expect(saved.path).toBeLessThan(100);
+    expect(visits.map(({ status }) => status)).toStrictEqual([404, 404, 302]);
+    expect(saved).toMatchObject({ started: 0, people: 0, paths: 0 });
+  });
+
+  it("confirms nobody, even with the right link", async () => {
+    const email = "careful@example.com";
+    await signUp({ email });
+    const database = await db();
+    database
+      .prepare(
+        `INSERT INTO verifications (id, identifier, value, expiresAt, createdAt, updatedAt)
+         SELECT 'link', 'reset-password:right', id, '2999-01-01', createdAt, updatedAt FROM users WHERE email = ?`,
+      )
+      .run(email);
+    const body = { token: "right", newPassword: "a brand new one" };
+    const refused = await callAuth("/reset-password?token=a&token=b", body);
+    const person = database.prepare("SELECT emailVerified FROM users WHERE email = ?").get(email);
+    const accepted = await callAuth("/reset-password", body);
+
+    expect([refused.status, person?.["emailVerified"], accepted.status]).toStrictEqual([400, 0, 200]);
   });
 });
 

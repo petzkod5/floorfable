@@ -279,6 +279,7 @@ You can also offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org).
 - A service that hasn't confirmed someone's email can't be used to sign in. In Pocket ID, an administrator marks emails as verified.
 - Passwords are stored as salted scrypt hashes, never as text. Signing in sets a cookie that scripts can't read, good for 30 days, and signing out ends it on the server too.
 - Ten wrong passwords for one email locks it for 15 minutes from the last one, even if they arrive all at once or the app restarts. That also stops its owner for a while, unless they reset the password.
+- One address gets at most five emails an hour about signing up or a forgotten password, however many people ask. After that, the app answers as always but sends nothing. The last link still works, so nobody can keep you out by asking again and again.
 - Signing up with an email that's taken looks the same as any other sign-up. The owner gets a message about it. If the address was never confirmed, the message has a link to choose the password, and any password chosen before stops working.
 - Requests that another website makes through your browser are refused, and other websites can't show Floorfable inside a frame.
 - If one service's keys are wrong, only its button stops working.
