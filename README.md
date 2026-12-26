@@ -48,6 +48,8 @@ To check that an image was built by this repo, run `gh attestation verify oci://
 6. `src/lib/plan/furniture/furnish.ts` chooses furniture for each room, unless the Fable has an arrangement of its own.
 7. `src/components/stage/Stage.tsx` draws the result. `src/lib/plan/walk.ts` stops you walking through walls and furniture.
 
+An answer from Claude is kept, so the same picture costs nothing the next time. Answers that no home can be built from aren't kept: upload the file again and Claude is asked again.
+
 ## The home menu
 
 The home fills the window. The button at the top left, with the name of the home, opens a menu:
@@ -59,7 +61,7 @@ The home fills the window. The button at the top left, with the name of the home
 | **Choose floors** | Shows after you upload a document with several floors. Pick a floor, or **Build the whole home** |
 | **Upload a floor plan** | Opens a PDF or a picture. You can also drop a file anywhere on the page |
 | **Your Fables** | Lists what you saved, to open or delete |
-| **Plan picture** | The picture of the floor on show, with the walls, doors, windows and stairs that were found, and anything worth checking. **Read this plan again** is here too |
+| **Plan picture** | The picture of the floor on show, with the walls, doors, windows and stairs that were found, and anything worth checking. **Read this plan again** is here too. If that fails, your home stays as it was |
 | **Roof** | The shape, the ridge and the pitch of the roof |
 | **Admin** | Shows for admins only. Opens the page to see and manage [people](#managing-people), to choose [who can create an account](#who-can-create-an-account), to [invite people](#inviting-someone) and to read what admins did, in a new tab |
 | **Sign out** | Below your email |

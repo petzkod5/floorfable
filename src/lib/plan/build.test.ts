@@ -155,6 +155,31 @@ describe("buildPlan", () => {
     expect(plan.warnings.join(",")).toContain("1 door or window couldn't be matched");
   });
 
+  it("refuses a home of an impossible size", () => {
+    const sizes = [
+      { dimensions: [], estimated_width_meters: 1e100 },
+      { dimensions: [], estimated_width_meters: 1e-9 },
+      { dimensions: [span(1e300, 1000), span(4, 400)] },
+      { dimensions: [], walls: [wall(0, 0, 0, 500), wall(0, 500, 0, 900), wall(0, 900, 0, 1500)] },
+      {
+        stairs: [
+          {
+            way: "up" as const,
+            width: 90,
+            path: [
+              { x: 0, y: 0 },
+              { x: 1e9, y: 0 },
+            ],
+          },
+        ],
+      },
+    ];
+
+    for (const size of sizes) {
+      expect(() => buildPlan(box(size))).toThrow("size of this home");
+    }
+  });
+
   it("rejects pictures that aren't usable floor plans", () => {
     expect(() => buildPlan(box({ problem: "This is a photo of a cat." }))).toThrow("This is a photo of a cat.");
     expect(() => buildPlan(box({ walls: [] }))).toThrow(UnusablePlanError);

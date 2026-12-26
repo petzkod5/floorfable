@@ -1,5 +1,5 @@
 import type { FindFloorsReply } from "../../../lib/api-replies.ts";
-import { foundHomeSchema, MAX_PAGES } from "../../../lib/floors.ts";
+import { foundHomeSchema, hasFloors, MAX_PAGES } from "../../../lib/floors.ts";
 import type { FoundHome } from "../../../lib/floors.ts";
 import { describeCost } from "../../../server/claude-cost.ts";
 import type { Asker } from "../../../server/claude.ts";
@@ -47,13 +47,15 @@ async function preparePage(file: File): Promise<PreparedImage> {
 async function findOnce(pages: PreparedImage[], asker: Asker): Promise<FoundHome> {
   const key = floorsKey(pages);
   const saved = await findReading(key, foundHomeSchema);
-  if (saved) {
+  if (saved && hasFloors(saved)) {
     console.info("Used a saved list of floors: $0");
     return saved;
   }
   const { floors, roof, ...cost } = await findFloors(pages, asker);
   console.info(`Looked for floors with ${describeCost(FINDER, cost)}`);
   const found = { floors, roof };
-  await saveReading(key, found);
+  if (hasFloors(found)) {
+    await saveReading(key, found);
+  }
   return found;
 }

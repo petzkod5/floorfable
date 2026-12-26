@@ -131,6 +131,15 @@ describe("POST /api/find-floors", () => {
     expect(claude.requests).toHaveLength(1);
   });
 
+  it("looks again in a document where no floors were found", async () => {
+    claude.reply = found([]);
+    await search([await page()]);
+    claude.reply = found([{ name: "Main level", page: 1, box: [8, 8, 408, 408] }]);
+    const { floors } = await search([await page()]);
+
+    expect(floors).toHaveLength(1);
+  });
+
   it("never calls Claude for bad uploads, visitors, requests from other sites or a 51st Fable", async () => {
     const one = await page();
     const full = await newUser("full@example.com");

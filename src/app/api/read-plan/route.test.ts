@@ -6,39 +6,17 @@ import { errorReplySchema, readPlanReplySchema } from "../../../lib/api-replies.
 import { itemAt } from "../../../lib/item-at.ts";
 import { SAMPLE_IMAGE } from "../../../lib/sample.ts";
 import { db } from "../../../server/db.ts";
-import type { Reply } from "../../../server/reply.ts";
 import { saveSignIn } from "../../../server/settings.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { save, fillAllRoom } from "../../../test/fables.ts";
 import { fakeClaude } from "../../../test/fake-claude.ts";
+import { oneRoom } from "../../../test/one-room.ts";
 import { POST } from "./route.ts";
 
 const claude = fakeClaude();
 tempAccounts();
 
 let cookie = "";
-
-const oneRoom: Reply = {
-  problem: null,
-  measurements: [{ meters: 4, line: [10, 5, 410, 5] }],
-  guessed_width: null,
-  outer_walls: [
-    [10, 10, 410, 10, 20],
-    [410, 10, 410, 310, 20],
-    [410, 310, 10, 310, 20],
-    [10, 310, 10, 10, 20],
-  ],
-  inner_walls: [],
-  doors: [
-    [100, 310, 190, 310],
-    [5, 5, 5],
-  ],
-  windows: [[100, 10, 200, 10]],
-  passages: [],
-  stairs: [{ way: "up", width: 60, path: [300, 260, 300, 60] }],
-  rooms: [{ name: "Studio", kind: "living", outline: [10, 10, 410, 10, 410, 310, 10, 310] }],
-  notes: [],
-};
 
 type UploadOptions = { headers?: Record<string, string>; again?: boolean; fable?: string };
 

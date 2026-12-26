@@ -15,6 +15,10 @@ export const MAX_PAGES = 20;
 const MARGIN = 0.015;
 const SMALL_COPY = 3;
 
+export function hasFloors({ floors }: FoundHome): boolean {
+  return floors.length > 0;
+}
+
 export function keepBestDrawings(floors: Floor[]): Floor[] {
   return floors.filter((floor, index) => {
     const versions = floors.filter((other) => other !== floor && other.storey === floor.storey);
