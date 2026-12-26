@@ -4,6 +4,7 @@ import type { Sharp } from "sharp";
 import type { Pixel } from "../lib/plan/schema.ts";
 import { findContentEdges } from "./content-edges.ts";
 import type { Pixels } from "./content-edges.ts";
+import { openPicture } from "./open-picture.ts";
 
 type Size = { width: number; height: number };
 type Crop = Size & { left: number; top: number };
@@ -19,12 +20,10 @@ const MAX_EDGE = 2576;
 const MAX_TILES = 4784;
 const TILE = 28;
 const MAX_PNG_BYTES = 4_000_000;
-const MAX_INPUT_PIXELS = 100_000_000;
 const JPEG_QUALITY = 88;
 const TRIM_THRESHOLD = 20;
 const SMALLEST_CONTENT = 50;
 const SMALLEST_SIDE = 3;
-const SUPPORTED_FORMATS = new Set(["jpeg", "png", "webp", "gif"]);
 
 export class UnreadableImageError extends Error {
   override name = "UnreadableImageError";
@@ -79,11 +78,7 @@ export async function prepareImage(bytes: Uint8Array, maxTiles?: number): Promis
 }
 
 async function decodeUpright(bytes: Uint8Array): Promise<Pixels> {
-  const source = sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS });
-  const { format } = await source.metadata();
-  if (!SUPPORTED_FORMATS.has(format)) {
-    throw new TypeError(`Pictures in the ${format} format aren't supported.`);
-  }
+  const { source } = await openPicture(bytes);
   const { data, info } = await source
     .autoOrient()
     .flatten({ background: "#ffffff" })
