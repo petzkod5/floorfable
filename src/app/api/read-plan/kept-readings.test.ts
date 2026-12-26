@@ -29,13 +29,14 @@ function willSay(...replies: Reply[]): void {
   };
 }
 
-async function readSample(): Promise<Uint8Array<ArrayBuffer>> {
-  return new Uint8Array(await readFile(`public${SAMPLE_IMAGE.src}`));
+async function readSample(): Promise<File> {
+  const picture = await readFile(`public${SAMPLE_IMAGE.src}`);
+  return new File([new Uint8Array(picture)], "plan.png", { type: "image/png" });
 }
 
 async function upload(again = false): Promise<RawPlan> {
   const body = new FormData();
-  body.set("plan", new File([await readSample()], "plan.png", { type: "image/png" }));
+  body.set("plan", await readSample());
   if (again) {
     body.set("again", "yes");
   }

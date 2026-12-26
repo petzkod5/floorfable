@@ -1,13 +1,16 @@
 import sharp from "sharp";
 
-export type Pixels = { data: Uint8Array; width: number; height: number; channels: 1 | 2 | 3 | 4 };
+import type { Size } from "./open-picture.ts";
+
+export type Layer = Size & { shades: Uint8Array; background: number };
 export type Edges = { left: number; top: number; right: number; bottom: number };
 type Span = { first: number; last: number };
 type Run = { from: number; to: number };
-type Search = { pixels: Pixels; marks: Uint8Array[]; blankRow: Uint8Array; looksLeft: number };
-type Finder = (search: Search, y: number, channel: number, run: Run) => number | null;
+type Search = { layer: Layer; marks: Uint8Array; blankRow: Uint8Array; looksLeft: number };
+type Finder = (search: Search, y: number, run: Run) => number | null;
 
 const SHADES = 256;
+const THRESHOLD = 20;
 const LIGHTER = 16;
 const DARKER = 1;
 const MOST_OF_NINE = 5;
@@ -15,24 +18,24 @@ const MAX_LOOKS = 40_000_000;
 const LOOKS_PER_ROW = 100;
 const LOOKS_PER_SQUARE = 5;
 
-export async function findContentEdges(pixels: Pixels, threshold: number, maxLooks = MAX_LOOKS): Promise<Edges> {
-  return lookInwards(pixels, threshold, maxLooks) ?? (await trimWithSharp(pixels, threshold));
+export async function findContentEdges(layer: Layer, maxLooks = MAX_LOOKS): Promise<Edges | null> {
+  const blankRow = Buffer.alloc(layer.width, layer.background);
+  const search: Search = { layer, marks: markShades(layer.background), blankRow, looksLeft: maxLooks };
+  const edges = lookInwards(search);
+  return search.looksLeft > 0 ? edges : trimWithSharp(layer);
 }
 
-async function trimWithSharp({ data, width, height, channels }: Pixels, threshold: number): Promise<Edges> {
-  const { info } = await sharp(data, { raw: { width, height, channels } })
-    .trim({ threshold })
+async function trimWithSharp({ shades, background, width, height }: Layer): Promise<Edges> {
+  const { info } = await sharp(shades, { raw: { width, height, channels: 1 } })
+    .trim({ threshold: THRESHOLD, background: { r: background, g: background, b: background } })
     .toBuffer({ resolveWithObject: true });
   const left = Math.abs(info.trimOffsetLeft ?? 0);
   const top = Math.abs(info.trimOffsetTop ?? 0);
   return { left, top, right: left + info.width - 1, bottom: top + info.height - 1 };
 }
 
-function lookInwards(pixels: Pixels, threshold: number, maxLooks: number): Edges | null {
-  const { data, width, height, channels } = pixels;
-  const background = data.subarray(0, channels);
-  const blankRow = Buffer.alloc(width * channels, background);
-  const search: Search = { pixels, marks: markShades(background, threshold), blankRow, looksLeft: maxLooks };
+function lookInwards(search: Search): Edges | null {
+  const { width, height } = search.layer;
   let edges: Edges | null = null;
   let above: Span | null = null;
   let here = findSpots(search, 0);
@@ -44,18 +47,16 @@ function lookInwards(pixels: Pixels, threshold: number, maxLooks: number): Edges
     above = here;
     here = below;
   }
-  return search.looksLeft > 0 ? (edges ?? { left: 0, top: 0, right: width - 1, bottom: height - 1 }) : null;
+  return edges;
 }
 
-function markShades(background: Uint8Array, threshold: number): Uint8Array[] {
-  return Array.from(background, (blank) =>
-    Uint8Array.from({ length: SHADES }, (_, shade) => {
-      if (Math.abs(shade - blank) <= threshold) {
-        return 0;
-      }
-      return shade > blank ? LIGHTER : DARKER;
-    }),
-  );
+function markShades(background: number): Uint8Array {
+  return Uint8Array.from({ length: SHADES }, (_, shade) => {
+    if (Math.abs(shade - background) <= THRESHOLD) {
+      return 0;
+    }
+    return shade > background ? LIGHTER : DARKER;
+  });
 }
 
 function addRow(edges: Edges | null, { first, last }: Span, y: number): Edges {
@@ -79,25 +80,17 @@ function widen({ first, last }: Span, width: number): Span {
 }
 
 function findSpots(search: Search, y: number): Span | null {
-  const { pixels, blankRow } = search;
-  const start = y * blankRow.length;
+  const { layer, blankRow } = search;
+  const start = y * layer.width;
   search.looksLeft -= LOOKS_PER_ROW;
-  const isBlank = Buffer.compare(blankRow, pixels.data.subarray(start, start + blankRow.length)) === 0;
-  return isBlank ? null : findSpan(search, y, { first: 0, last: pixels.width - 1 }, findSpot);
+  const isBlank = Buffer.compare(blankRow, layer.shades.subarray(start, start + layer.width)) === 0;
+  return isBlank ? null : findSpan(search, y, { first: 0, last: layer.width - 1 }, findSpot);
 }
 
 function findSpan(search: Search, y: number, { first, last }: Span, find: Finder): Span | null {
-  const start = findNearest(search, y, { from: first, to: last }, find);
-  const end = start === null ? null : findNearest(search, y, { from: last, to: start }, find);
+  const start = find(search, y, { from: first, to: last });
+  const end = start === null ? null : find(search, y, { from: last, to: start });
   return start === null || end === null ? null : { first: start, last: end };
-}
-
-function findNearest(search: Search, y: number, { from, to }: Run, find: Finder): number | null {
-  let nearest: number | null = null;
-  for (let channel = 0; channel < search.pixels.channels; channel += 1) {
-    nearest = find(search, y, channel, { from, to: nearest ?? to }) ?? nearest;
-  }
-  return nearest;
 }
 
 function planSteps(search: Search, { from, to }: Run, price: number): { step: number; end: number } {
@@ -106,21 +99,20 @@ function planSteps(search: Search, { from, to }: Run, price: number): { step: nu
   return { step, end: from + step * affordable };
 }
 
-function findSpot(search: Search, y: number, channel: number, run: Run): number | null {
-  const { data, width, channels } = search.pixels;
-  const shades = search.marks[channel] ?? new Uint8Array(SHADES);
-  const start = y * width * channels + channel;
+function findSpot(search: Search, y: number, run: Run): number | null {
+  const { layer, marks } = search;
+  const start = y * layer.width;
   const { step, end } = planSteps(search, run, 1);
   let x = run.from;
-  while (x !== end && shades[data[start + x * channels] ?? 0] === 0) {
+  while (x !== end && marks[layer.shades[start + x] ?? 0] === 0) {
     x += step;
   }
   search.looksLeft -= Math.abs(x - run.from);
   return x === end ? null : x;
 }
 
-function findContent(search: Search, y: number, channel: number, run: Run): number | null {
-  const countAt = stainCounter(search, y, channel);
+function findContent(search: Search, y: number, run: Run): number | null {
+  const countAt = stainCounter(search, y);
   const { step, end } = planSteps(search, run, LOOKS_PER_SQUARE);
   let x = run.from;
   let behind = countAt(x - step);
@@ -136,13 +128,12 @@ function findContent(search: Search, y: number, channel: number, run: Run): numb
   return x === end ? null : x;
 }
 
-function stainCounter({ pixels, marks }: Search, y: number, channel: number): (column: number) => number {
-  const { data, width, height, channels } = pixels;
-  const shades = marks[channel] ?? new Uint8Array(SHADES);
+function stainCounter({ layer, marks }: Search, y: number): (column: number) => number {
+  const { shades, width, height } = layer;
   const above = Math.max(0, y - 1) * width;
   const here = y * width;
   const below = Math.min(height - 1, y + 1) * width;
-  const markAt = (pixel: number): number => shades[data[pixel * channels + channel] ?? 0] ?? 0;
+  const markAt = (pixel: number): number => marks[shades[pixel] ?? 0] ?? 0;
   return (column) => {
     const x = Math.min(width - 1, Math.max(0, column));
     return markAt(above + x) + markAt(here + x) + markAt(below + x);

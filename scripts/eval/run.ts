@@ -69,7 +69,7 @@ async function evaluateOne({ settings, picture, trial }: Job): Promise<Result> {
   const about = { setup, caseName: picture.name };
   let dollars = 0;
   try {
-    const image = await prepareImage(picture.bytes, options.tiles);
+    const image = await prepareImage(new Blob([new Uint8Array(picture.bytes)]), { maxTiles: options.tiles });
     const reading = await readPlan(image, null, settings);
     ({ dollars } = reading);
     const seconds = (Date.now() - started) / 1000;

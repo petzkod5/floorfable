@@ -140,6 +140,18 @@ describe("POST /api/find-floors", () => {
     expect(floors).toHaveLength(1);
   });
 
+  it("says how large a picture is that has too many dots", async () => {
+    const huge = sharp({ create: { width: 9000, height: 6000, channels: 3, background: "#fff" } });
+    const picture = await huge.png({ compressionLevel: 1 }).toBuffer();
+    const response = await post([await page(), new File([new Uint8Array(picture)], "page.png")]);
+
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "That picture has 54 megapixels, and 50 is the most. Upload a smaller one.",
+    });
+    expect(claude.requests).toHaveLength(0);
+  });
+
   it("never calls Claude for bad uploads, visitors, requests from other sites or a 51st Fable", async () => {
     const one = await page();
     const full = await newUser("full@example.com");

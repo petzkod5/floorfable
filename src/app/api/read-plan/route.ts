@@ -32,8 +32,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const bytes = await itemAt(upload.files, 0).arrayBuffer();
-    const image = await prepareImage(new Uint8Array(bytes));
+    const image = await prepareImage(itemAt(upload.files, 0), { signal: request.signal });
     const plan = upload.form.has("again")
       ? await readAgain(image, askerOf(request))
       : await readOnce(image, askerOf(request));

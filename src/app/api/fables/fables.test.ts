@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import { errorReplySchema } from "../../../lib/api-replies.ts";
@@ -55,6 +56,15 @@ describe("saving and opening Fables", () => {
     expect(image.headers.get("content-type")).toBe("image/png");
     expect(image.headers.get("x-content-type-options")).toBe("nosniff");
     expect(new Uint8Array(await image.arrayBuffer())).toStrictEqual(await readSample());
+  });
+
+  it("still saves a picture that was read when larger ones were allowed", async () => {
+    const person = await newUser("large@example.com");
+    const large = sharp({ create: { width: 10_000, height: 10_000, channels: 3, background: "#fff" } });
+    const picture = await large.png({ compressionLevel: 1 }).toBuffer();
+    const { status } = await post(person, {}, new File([new Uint8Array(picture)], "plan.png"));
+
+    expect(status).toBe(201);
   });
 
   it("keeps the paint on the walls, and opens Fables saved before there was any", async () => {
