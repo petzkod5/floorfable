@@ -97,6 +97,17 @@ button {
 .room-labels > div {
   position: absolute;
   visibility: hidden;
+  transition: opacity 0.3s ease-in;
+}
+
+.room-labels > [data-fit="none"] {
+  opacity: 0;
+  transition: none;
+}
+
+.room-labels > [data-fit="name"] span {
+  position: absolute;
+  opacity: 0;
 }
 
 .room-labels :is(button, p) {
@@ -179,7 +190,7 @@ ul {
 
 @media (max-width: 600px) {
   .room-labels :is(button, p) {
-    padding: 2px 6px;
+    padding: 2px 5px;
   }
 
   .room-labels strong {
@@ -206,4 +217,10 @@ ul {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-labels > div {
+    transition: none;
+  }
 }

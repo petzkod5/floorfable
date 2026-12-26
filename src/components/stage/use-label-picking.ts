@@ -2,6 +2,10 @@ import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import type { RefObject } from "react";
 
+import { itemAt } from "../../lib/item-at.ts";
+import { nearestName } from "../../lib/names-apart.ts";
+import type { NameBox } from "../../lib/names-apart.ts";
+
 type Labels = RefObject<HTMLDivElement | null>;
 
 const LONGEST_CLICK = 5;
@@ -54,14 +58,19 @@ function labelUnder(labels: Labels, { clientX, clientY, pointerType }: PointerEv
   if (!box || box.classList.contains("rising")) {
     return null;
   }
-  const reach = pointerType === "touch" ? FINGER_REACH : 0;
-  const isUnder = (label: HTMLElement): boolean => {
-    const { left, right, top, bottom } = label.getBoundingClientRect();
-    return clientX >= left - reach && clientX <= right + reach && clientY >= top - reach && clientY <= bottom + reach;
-  };
-  return (
-    [...box.querySelectorAll("button")].findLast(
-      (label) => isUnder(label) && label.checkVisibility({ visibilityProperty: true }),
-    ) ?? null
+  const shown = [...box.children].filter(
+    (label) => label instanceof HTMLElement && label.dataset["fit"] !== "none" && label.style.visibility === "visible",
   );
+  const reach = pointerType === "touch" ? FINGER_REACH : 0;
+  const nearest = nearestName(
+    shown.map((label) => boxOf(label)),
+    { x: clientX, y: clientY },
+    reach,
+  );
+  return nearest === null ? null : itemAt(shown, nearest).querySelector("button");
+}
+
+function boxOf(label: Element): NameBox {
+  const { left, top, width, height } = label.getBoundingClientRect();
+  return { x: left + width / 2, y: top + height / 2, width, height };
 }
