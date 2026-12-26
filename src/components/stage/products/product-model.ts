@@ -3,7 +3,7 @@ import type { BufferGeometry } from "three";
 import type { FinishName } from "../../../lib/finishes.ts";
 
 export type Layer = { color: string; finish: FinishName; parts: BufferGeometry[] };
-export type ProductModel = { recolored: FinishName; statedHeight?: number; layers: () => Layer[] };
+export type ProductModel = { recolored?: FinishName; statedHeight?: number; layers: () => Layer[] };
 
 export const SIDES = [-1, 1];
 

@@ -7,7 +7,7 @@ import type { ShownProduct } from "../../lib/plan/furniture/catalog.ts";
 import { layTexture } from "./lay-texture.ts";
 import { PRODUCT_BLOCK } from "./stage-colors.ts";
 
-const SOFT = new Set(["rug", "ottoman", "mattress"]);
+const SOFT = new Set(["ottoman", "mattress"]);
 
 export function productBlock({ width, depth, height, look }: ShownProduct): BufferGeometry {
   const block = new BoxGeometry(width, height, depth).translate(0, height / 2, 0).toNonIndexed();
