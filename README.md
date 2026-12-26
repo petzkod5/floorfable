@@ -21,21 +21,27 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 To use a key, copy `.env.example` to `.env.local` and paste the key there. Never commit `.env.local`. Each reading is billed to your Anthropic account.
 
-`npm run dev` also starts Postgres, which keeps accounts and Fables, and RustFS, which will keep pictures, in two Docker containers. The app doesn't use RustFS yet. All checkouts on your computer share the containers, and each has its own database and bucket in them. They only accept connections from your own computer, on ports 15432 and 15433, and keep running when you stop the app. To remove them, for example after `docker-compose.dev.yml` changed, run `docker compose --file docker-compose.dev.yml down`. With `--volumes` that also deletes everything in them, for every checkout.
+`npm run dev` also starts Postgres, which keeps accounts and Fables, and RustFS, which keeps the pictures of floor plans, in two Docker containers. All checkouts on your computer share the containers, and each has its own database and bucket in them. They only accept connections from your own computer, on ports 15432 and 15433, and keep running when you stop the app. To remove them, for example after `docker-compose.dev.yml` changed, run `docker compose --file docker-compose.dev.yml down`. With `--volumes` that also deletes everything in them, for every checkout.
 
-`npm run dev` brings the tables in its database up to date. For any other database, set `DATABASE_URL` and run `npm run migrate`. The app doesn't start on a database that is older or newer than itself, and says which. After switching to an older branch, `npm run dev` may say that the database is newer. To start over, delete it with the name from the message: `docker exec floorfable-dev-postgres-1 dropdb --username floorfable --force <name>`.
+`npm run dev` brings the tables in its database up to date. For any other database, set `DATABASE_URL` and the `S3_` settings and run `npm run migrate`, which also makes the bucket. The app doesn't start on a database that is older or newer than itself, and says which. After switching to an older branch, `npm run dev` may say that the database is newer. To start over, delete it with the name from the message: `docker exec floorfable-dev-postgres-1 dropdb --username floorfable --force <name>`.
+
+**Fables in a database from before pictures moved to RustFS are deleted** when it's brought up to date, because their pictures were in the database. Accounts, invites and settings stay, and there is nothing else to do.
 
 **Don't put this version on the internet.** Reading a plan needs an account, and you decide [who can create one](#who-can-create-an-account), but there's no limit per person yet, so anyone you let in could spend all your Anthropic credit. For that reason it only accepts connections from your own computer.
 
 ### Run it with Docker
 
-Each release has an image for Intel and ARM. It needs a database of Postgres 18. Copy `.env.example` to `.env.docker` and fill in `DATABASE_URL` (`postgres://floorfable:<password>@floorfable-postgres:5432/floorfable` for the database below), `BETTER_AUTH_URL` (`http://localhost:3000` on your own computer), `BETTER_AUTH_SECRET` and your own address in `ADMIN_EMAILS`. Then start the database, prepare it and start the app:
+Each release has an image for Intel and ARM. It needs a database of Postgres 18 and storage with an S3 interface, such as RustFS. Copy `.env.example` to `.env.docker` and fill in `DATABASE_URL` (`postgres://floorfable:<password>@floorfable-postgres:5432/floorfable` for the database below), `S3_ENDPOINT` (`http://floorfable-rustfs:9000`), `S3_BUCKET` (`floorfable`), a key of your own choice in `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`, `BETTER_AUTH_URL` (`http://localhost:3000` on your own computer), `BETTER_AUTH_SECRET` and your own address in `ADMIN_EMAILS`. Then start both, prepare them and start the app:
 
 ```bash
 docker network create floorfable
 docker run --detach --name floorfable-postgres --network floorfable \
   --env POSTGRES_USER=floorfable --env POSTGRES_PASSWORD=<password> \
   --volume floorfable-postgres:/var/lib/postgresql postgres:18
+docker run --detach --name floorfable-rustfs --network floorfable \
+  --env RUSTFS_VOLUMES=/data --env RUSTFS_ADDRESS=0.0.0.0:9000 --env RUSTFS_CONSOLE_ENABLE=false \
+  --env RUSTFS_ACCESS_KEY=<key id> --env RUSTFS_SECRET_KEY=<secret key> \
+  --volume floorfable-rustfs:/data rustfs/rustfs:1.1.0
 until docker exec floorfable-postgres pg_isready --host 127.0.0.1 --username floorfable; do sleep 1; done
 docker run --rm --network floorfable --env-file .env.docker \
   ghcr.io/petzkod5/floorfable:latest scripts/migrate.ts
@@ -43,7 +49,7 @@ docker run --detach --name floorfable --network floorfable --publish 127.0.0.1:3
   --env-file .env.docker --volume floorfable:/data ghcr.io/petzkod5/floorfable:latest
 ```
 
-Accounts and Fables are kept in the database, so back that up. The `floorfable` volume only holds saved readings. To update, remove the app's container with `docker rm --force floorfable`, which keeps the volumes, and run the last two commands with the new version. The app checks its settings when it starts. If one is damaged or only partly set up, it stops, and `docker logs floorfable` names the setting. `/api/health` says whether the app can use its database.
+Accounts and Fables are kept in the database and their pictures in RustFS, so back both up, the database first. The bucket has to stay private: only the app needs the key, and it asks who may see a picture. The `floorfable` volume only holds saved readings. To update, remove the app's container with `docker rm --force floorfable`, which keeps the volumes, and run the last two commands with the new version. The app checks its settings when it starts. If one is damaged or only partly set up, it stops, and `docker logs floorfable` names the setting. `/api/health` says whether the app can use its database.
 
 **Accounts and Fables from 0.1.0 and 0.2.0 aren't taken over.** Those versions kept everything in SQLite, so this one starts with an empty database.
 
@@ -55,7 +61,7 @@ To check that an image was built by this repo, run `gh attestation verify oci://
 
 1. `src/components/studio/document.ts` opens the file in the browser and draws its pages. A PDF itself never leaves the browser, only pictures of its first 20 pages.
 2. `src/server/find-floors.ts` asks Claude where each complete floor is, leaving out photos, optional extras and engineers' drawings such as framing and wall bracing. It also looks up the roof's shape. With more than one floor, you build the whole home or pick one.
-3. `src/server/image.ts` turns the picture of that floor the right way up, cuts off blank borders and resizes it, so the positions Claude reports match its pixels. It takes JPG, PNG, WebP and GIF pictures of up to 20 MB and 50 megapixels, one at a time to save memory.
+3. `src/server/take-upload.ts` passes each picture on to the storage in small pieces, without ever holding it whole. `src/server/image.ts` then turns the picture of a floor the right way up, cuts off blank borders and resizes it, so the positions Claude reports match its pixels. It takes JPG, PNG, WebP and GIF pictures of up to 20 MB and 50 megapixels, one at a time to save memory. This prepared picture is the one that is kept, without the place and the camera that a phone writes into a photo. The upload is deleted.
 4. `src/server/read-plan.ts` sends it to Claude, which returns walls, doors, windows, rooms, stairs and printed measurements in the compact format set by `src/server/reply.ts`.
 5. `src/lib/plan/build.ts` works out the real-world scale, squares up the walls, closes the corners and cuts the openings.
 6. `src/lib/plan/furniture/furnish.ts` chooses furniture for each room, unless the Fable has an arrangement of its own.
@@ -74,7 +80,7 @@ The home fills the window. The button at the top left, with the name of the home
 | **Choose floors** | Shows after you upload a document with several floors. Pick a floor, or **Build the whole home** |
 | **Upload a floor plan** | Opens a PDF or a picture. You can also drop a file anywhere on the page. One plan is read at a time: until it's done or you cancel it, another file is turned away |
 | **Your Fables** | Lists what you saved, to open or delete |
-| **Plan picture** | The picture of the floor on show, with the walls, doors, windows and stairs that were found, and anything worth checking. **Read this plan again** is here too. You stay in the view and at the place you're in. If that fails, your home stays as it was |
+| **Plan picture** | The picture of the floor on show, with the walls, doors, windows and stairs that were found, and anything worth checking. **Read this plan again** is here too, also for the sample home. You stay in the view and at the place you're in. If that fails, your home stays as it was |
 | **Roof** | The shape, the ridge and the pitch of the roof |
 | **Admin** | Shows for admins only. Opens the page to see and manage [people](#managing-people), to choose [who can create an account](#who-can-create-an-account), to [invite people](#inviting-someone) and to read what admins did, in a new tab |
 | **Sign out** | Below your email |
@@ -314,7 +320,11 @@ A Fable has room for 8 floors. If a document has more, pick up to 8 of them, one
 
 The furniture is kept as an arrangement (`src/lib/arrangement.ts`): up to 500 pieces, each with its place, its angle and who put it there. A Fable whose furniture nobody has changed keeps none, and the usual rules furnish it each time it opens. The 3D model isn't stored either; it is built again from the plan.
 
-Everything is kept in Postgres, pictures included. `npm run dev` has a [database of its own](#run-it), and everything else uses the one in `DATABASE_URL`. Back that one up, because it is the only copy. Answers from Claude are files in `.cache/readings`, or in the folder that `FLOORFABLE_CACHE_DIR` names. Without them, a plan that is uploaded again is paid for again. You can delete `.data/` if an earlier version left it there, because nothing reads it any more.
+The pictures of all your Fables may take up 1 GB, which is enough for hundreds of floors: a prepared picture is at most about 4 MB, and usually far less. Duplicates share theirs. When that's full, a new floor plan is refused and you're told to delete a Fable, but what you have can still be changed and saved. Pictures that no Fable uses any more are kept too, so that **Undo** and **Save it as a new Fable** still work. With them it's 2 GB.
+
+If the storage for pictures can't be reached, your Fables still open and are saved. Only the plan picture and new uploads have to wait, and a message says so.
+
+Fables are kept in Postgres, and their pictures in RustFS or any other storage with an S3 interface. `npm run dev` has [both of its own](#run-it), and everything else uses those in `DATABASE_URL` and the `S3_` settings. Back both up, because they are the only copy. Answers from Claude are files in `.cache/readings`, or in the folder that `FLOORFABLE_CACHE_DIR` names. Without them, a plan that is uploaded again is paid for again. You can delete `.data/` if an earlier version left it there, because nothing reads it any more.
 
 ### Signing in
 
@@ -344,7 +354,7 @@ Signing out goes back to the sign-in page and empties any open Admin tab. If you
 
 All account pages show the same room behind one pane. The room is a still picture first, and then a film of 10 seconds that repeats. The film loads after the page, so the form never waits for it, and it plays on while you go from one account page to another. The small button at the bottom right pauses it. If you prefer less motion or save data, the film isn't downloaded and the picture stays. Where the films come from is in [public/sign-in/SOURCES.md](public/sign-in/SOURCES.md).
 
-`src/server/auth.ts` and `src/server/auth-options.ts` set up Better Auth, and `src/server/providers.ts` the other services. `src/server/email.ts` sends the emails and `src/server/smtp-settings.ts` checks the settings for it. `requireSignedIn` in `src/server/signed-in-user.ts` guards pages, and `requireUser` in `src/server/requests.ts` guards the API. `src/server/capped-body.ts` stops reading a request that is over its limit. `src/server/fables.ts` reads Fables and `src/server/save-fable.ts` saves them. Every query includes who owns them, so nobody can open, change or delete another person's. In the browser, `src/components/studio/saving/autosave.ts` decides when to save. The cases it covers are in [docs/design-notes.md](docs/design-notes.md#saving-by-itself).
+`src/server/auth.ts` and `src/server/auth-options.ts` set up Better Auth, and `src/server/providers.ts` the other services. `src/server/email.ts` sends the emails and `src/server/smtp-settings.ts` checks the settings for it. `requireSignedIn` in `src/server/signed-in-user.ts` guards pages, and `requireUser` in `src/server/requests.ts` guards the API. `src/server/capped-body.ts` stops reading a request that is over its limit. `src/server/fables.ts` reads Fables, `src/server/save-fable.ts` saves them, and `src/server/pictures.ts` knows whose pictures there are. Every query includes who owns them, so nobody can open, change or delete another person's. In the browser, `src/components/studio/saving/autosave.ts` decides when to save. The cases it covers are in [docs/design-notes.md](docs/design-notes.md#saving-by-itself).
 
 ### Who can create an account
 
@@ -452,7 +462,7 @@ Without these settings, `npm run dev` prints emails in the terminal, and `npm st
 
 ### Before putting it online
 
-`npm start` needs `DATABASE_URL`, a database of Postgres 18 that `npm run migrate` has prepared, or it stops at once and says why. It also needs `BETTER_AUTH_URL`, which must be https unless it's your own computer, and a `BETTER_AUTH_SECRET` of at least 32 characters. Nobody can sign in until both are right; the terminal says what's wrong.
+`npm start` needs `DATABASE_URL`, a database of Postgres 18, and the storage for pictures in the settings that start with `S3_`. `npm run migrate` prepares both. If a setting is missing or the database isn't ready, the app stops at once and says why. It also needs `BETTER_AUTH_URL`, which must be https unless it's your own computer, and a `BETTER_AUTH_SECRET` of at least 32 characters. Nobody can sign in until both are right; the terminal says what's wrong.
 
 Sign-in has a limit on requests for each visitor's address. Behind a proxy, tell the app how to find that address, or everyone may share one limit and one person can lock out the rest:
 
