@@ -13,7 +13,7 @@ describe("openPicture", () => {
       drawing.clone().webp().toBuffer(),
       drawing.clone().gif().toBuffer(),
     ]);
-    const opened = await Promise.all(files.map(async (file) => openPicture(file)));
+    const opened = await Promise.all(files.map(async (file) => openPicture(file, 50)));
 
     expect(opened.map(({ pictureType }) => pictureType)).toStrictEqual([
       "image/jpeg",
@@ -32,7 +32,7 @@ describe("openPicture", () => {
 
     await Promise.all(
       files.map(async (file) =>
-        expect(openPicture(file)).rejects.toThrow("Input buffer contains unsupported image format"),
+        expect(openPicture(file, 50)).rejects.toThrow("Input buffer contains unsupported image format"),
       ),
     );
   });

@@ -20,6 +20,7 @@ export type Drawing = {
 };
 
 export async function draw(drawing: Drawing): Promise<Buffer> {
+  sharp.unblock({ operation: ["VipsForeignLoadSvgBuffer"] });
   const clean = sharp(Buffer.from(toSvg(drawing))).flatten({ background: PAPER });
   if (drawing.worn !== true) {
     return clean.png({ palette: true }).toBuffer();

@@ -2,12 +2,14 @@ import sharp from "sharp";
 import type { Sharp } from "sharp";
 
 import type { Pixel } from "../lib/plan/schema.ts";
-import { findContentEdges } from "./content-edges.ts";
-import type { Pixels } from "./content-edges.ts";
-import { openPicture } from "./open-picture.ts";
+import { findContent } from "./find-content.ts";
+import { openPicture, TooManyPixelsError } from "./open-picture.ts";
+import type { OpenedPicture, Size } from "./open-picture.ts";
+import { waitForTurn } from "./picture-line.ts";
+import { turnUpright } from "./turned.ts";
+import type { Area } from "./turned.ts";
 
-type Size = { width: number; height: number };
-type Crop = Size & { left: number; top: number };
+type Options = { maxTiles?: number | undefined; signal?: AbortSignal };
 
 export type PreparedImage = Size & {
   data: string;
@@ -21,9 +23,7 @@ const MAX_TILES = 4784;
 const TILE = 28;
 const MAX_PNG_BYTES = 4_000_000;
 const JPEG_QUALITY = 88;
-const TRIM_THRESHOLD = 20;
-const SMALLEST_CONTENT = 50;
-const SMALLEST_SIDE = 3;
+const MAX_MEGAPIXELS = 50;
 
 export class UnreadableImageError extends Error {
   override name = "UnreadableImageError";
@@ -57,43 +57,46 @@ function shrinkTo({ width, height }: Size, longestEdge: number): Size {
   return { width: Math.max(1, Math.floor(width * ratio)), height: Math.max(1, Math.floor(height * ratio)) };
 }
 
-export async function prepareImage(bytes: Uint8Array, maxTiles?: number): Promise<PreparedImage> {
-  try {
-    const pixels = await decodeUpright(bytes);
-    const crop = await findContent(pixels);
-    const size = fitForClaude({ width: crop.width, height: crop.height }, maxTiles);
-    const zoom = size.width / crop.width;
-    const image = toSharp(pixels).extract(crop).resize({ width: size.width, height: size.height, fit: "fill" });
-    return {
-      ...(await encode(image)),
-      ...size,
-      full: { width: Math.round(pixels.width * zoom), height: Math.round(pixels.height * zoom) },
-      offset: { x: Math.round(crop.left * zoom), y: Math.round(crop.top * zoom) },
-    };
-  } catch (error) {
-    throw new UnreadableImageError("That file couldn't be opened. Use a JPG, PNG, WebP or GIF picture.", {
-      cause: error,
-    });
-  }
+export async function prepareImage(picture: Blob, { maxTiles, signal }: Options = {}): Promise<PreparedImage> {
+  return waitForTurn(async () => {
+    try {
+      const opened = await openPicture(await picture.bytes(), MAX_MEGAPIXELS);
+      return await cropAndShrink(opened, await findContent(opened, signal), maxTiles);
+    } catch (error) {
+      if (error instanceof TooManyPixelsError || signal?.aborted === true) {
+        throw error;
+      }
+      throw new UnreadableImageError("That file couldn't be opened. Use a JPG, PNG, WebP or GIF picture.", {
+        cause: error,
+      });
+    }
+  }, signal);
 }
 
-async function decodeUpright(bytes: Uint8Array): Promise<Pixels> {
-  const { source } = await openPicture(bytes);
+async function cropAndShrink(picture: OpenedPicture, crop: Area, maxTiles?: number): Promise<PreparedImage> {
+  const page = turnUpright({ left: 0, top: 0, width: picture.width, height: picture.height }, picture);
+  const { left, top, width, height } = turnUpright(crop, picture);
+  const size = fitForClaude({ width, height }, maxTiles);
+  const zoom = size.width / width;
+  return {
+    ...(await encode(await shrinkWhileUnpacking(picture, crop, size))),
+    ...size,
+    full: { width: Math.round(page.width * zoom), height: Math.round(page.height * zoom) },
+    offset: { x: Math.round(left * zoom), y: Math.round(top * zoom) },
+  };
+}
+
+async function shrinkWhileUnpacking({ source }: OpenedPicture, crop: Area, size: Size): Promise<Sharp> {
   const { data, info } = await source
+    .clone()
+    .extract(crop)
+    .resize({ ...size, fit: "fill" })
     .autoOrient()
     .flatten({ background: "#ffffff" })
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
-  const { width, height, channels } = info;
-  if (Math.min(width, height) < SMALLEST_SIDE) {
-    throw new RangeError("That picture is too small to hold a plan.");
-  }
-  return { data, width, height, channels };
-}
-
-function toSharp({ data, width, height, channels }: Pixels): Sharp {
-  return sharp(data, { raw: { width, height, channels } });
+  return sharp(data, { raw: info });
 }
 
 async function encode(image: Sharp): Promise<Pick<PreparedImage, "data" | "mediaType">> {
@@ -103,22 +106,4 @@ async function encode(image: Sharp): Promise<Pick<PreparedImage, "data" | "media
   }
   const jpeg = await image.clone().jpeg({ quality: JPEG_QUALITY }).toBuffer();
   return { data: jpeg.toString("base64"), mediaType: "image/jpeg" };
-}
-
-async function findContent(pixels: Pixels): Promise<Crop> {
-  const { width, height } = pixels;
-  const edges = await findContentEdges(pixels, TRIM_THRESHOLD);
-  if (edges.right - edges.left + 1 < SMALLEST_CONTENT || edges.bottom - edges.top + 1 < SMALLEST_CONTENT) {
-    return { left: 0, top: 0, width, height };
-  }
-  const longestEdge = Math.max(edges.right - edges.left, edges.bottom - edges.top) + 1;
-  const margin = Math.round(longestEdge * 0.01) + 4;
-  const left = Math.max(0, edges.left - margin);
-  const top = Math.max(0, edges.top - margin);
-  return {
-    left,
-    top,
-    width: Math.min(width, edges.right + 1 + margin) - left,
-    height: Math.min(height, edges.bottom + 1 + margin) - top,
-  };
 }

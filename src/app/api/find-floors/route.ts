@@ -31,17 +31,14 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const pages = await Promise.all(upload.files.map(async (file) => preparePage(file)));
+    const pages = await Array.fromAsync(upload.files, async (file) =>
+      prepareImage(file, { maxTiles: PAGE_TILES, signal: request.signal }),
+    );
     const found = await findOnce(pages, askerOf(request));
     return Response.json(found satisfies FindFloorsReply);
   } catch (error) {
     return explainFailure(request, error);
   }
-}
-
-async function preparePage(file: File): Promise<PreparedImage> {
-  const bytes = await file.arrayBuffer();
-  return prepareImage(new Uint8Array(bytes), PAGE_TILES);
 }
 
 async function findOnce(pages: PreparedImage[], asker: Asker): Promise<FoundHome> {

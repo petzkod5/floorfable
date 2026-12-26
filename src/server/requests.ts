@@ -11,6 +11,7 @@ import { isDevelopment } from "./env.ts";
 import { UnreadableImageError } from "./image.ts";
 import { noteSeen } from "./last-seen.ts";
 import { MayNotAskError } from "./may-not-ask-error.ts";
+import { TooManyPixelsError } from "./open-picture.ts";
 import type { SignedInUser } from "./people.ts";
 import { READING_PROBLEMS } from "./reading-problems.ts";
 
@@ -123,6 +124,9 @@ export function explainFailure(request: Request, error: unknown): Response {
   }
   if (error instanceof UnreadableImageError) {
     return fail(415, error.message);
+  }
+  if (error instanceof TooManyPixelsError) {
+    return fail(413, error.message);
   }
   if (error instanceof MayNotAskError) {
     return failSignedOut();

@@ -23,6 +23,7 @@ const MAX_PLAN_LENGTH = 2_000_000;
 const MAX_ARRANGEMENT_LENGTH = 1_000_000;
 const MAX_FLOOR_LENGTH = MAX_PLAN_LENGTH + MAX_ARRANGEMENT_LENGTH;
 const MOST_FULL_PICTURES = 3;
+const MAX_MEGAPIXELS = 100;
 const NOT_SAVED = "That Fable couldn't be saved.";
 const NOT_A_PICTURE = "That file couldn't be opened. Use a JPG, PNG, WebP or GIF picture.";
 
@@ -100,7 +101,7 @@ async function readPictures(files: File[]): Promise<StoredPicture[] | null> {
 async function readPicture(file: File): Promise<StoredPicture | null> {
   const picture = new Uint8Array(await file.arrayBuffer());
   try {
-    const { pictureType } = await openPicture(picture);
+    const { pictureType } = await openPicture(picture, MAX_MEGAPIXELS);
     return { picture, pictureType };
   } catch {
     return null;

@@ -42,7 +42,7 @@ To check that an image was built by this repo, run `gh attestation verify oci://
 
 1. `src/components/studio/document.ts` opens the file in the browser and draws its pages. A PDF itself never leaves the browser, only pictures of its first 20 pages.
 2. `src/server/find-floors.ts` asks Claude where each complete floor is, leaving out photos, optional extras and engineers' drawings such as framing and wall bracing. It also looks up the roof's shape. With more than one floor, you build the whole home or pick one.
-3. `src/server/image.ts` turns the picture of that floor the right way up, cuts off blank borders and resizes it, so the positions Claude reports match its pixels.
+3. `src/server/image.ts` turns the picture of that floor the right way up, cuts off blank borders and resizes it, so the positions Claude reports match its pixels. It takes JPG, PNG, WebP and GIF pictures of up to 20 MB and 50 megapixels, one at a time to save memory.
 4. `src/server/read-plan.ts` sends it to Claude, which returns walls, doors, windows, rooms, stairs and printed measurements in the compact format set by `src/server/reply.ts`.
 5. `src/lib/plan/build.ts` works out the real-world scale, squares up the walls, closes the corners and cuts the openings.
 6. `src/lib/plan/furniture/furnish.ts` chooses furniture for each room, unless the Fable has an arrangement of its own.
