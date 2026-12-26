@@ -77,6 +77,13 @@ describe("saving and opening Fables", () => {
     await expect(open(person, older)).resolves.toMatchObject({ settings: { paint: [] } });
   });
 
+  it("keeps a plan with a character that a name can't have", async () => {
+    const person = await newUser("pdf-reader@example.com");
+    const plan = { ...samplePlan, notes: ["Scale\u0000 1:100"] };
+
+    await expect(open(person, await save(person, { plan }))).resolves.toMatchObject({ plan });
+  });
+
   it("changes the name and settings, and moves the Fable to the top", async () => {
     const person = await newUser("editor@example.com");
     const id = await save(person, { title: "First" });
@@ -168,6 +175,7 @@ describe("whose Fables they are", () => {
 describe("bad Fables", () => {
   it.each([
     ["a name that's too long", { title: "x".repeat(81) }, "80 characters"],
+    ["a name that can't be saved", { title: "Home\0" }, "can't be saved"],
     ["a plan that isn't JSON", { plan: "{oops" }, ""],
     ["settings with a made-up time zone", { settings: { units: "ft", sun: { on: true, settings: onMars } } }, ""],
     ["no size", { width: "" }, ""],

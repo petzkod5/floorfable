@@ -9,6 +9,7 @@ import {
   callAuth,
   cookieFrom,
   newUser,
+  shapeOf,
   signIn,
   signUp,
   tempAccounts,
@@ -31,16 +32,6 @@ async function userWith(cookie: string) {
 
 async function codeOf(response: Response) {
   return { status: response.status, body: bodySchema.parse(await response.json()) };
-}
-
-async function shapeOf(response: Response) {
-  const body = await response.text();
-  const seen = JSON.stringify([response.status, [...response.headers], body]);
-  return seen
-    .replace(/(?:taken|free)@/u, "someone@")
-    .replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z/gu, "time")
-    .replaceAll(/\b[\da-f]{64}\b/gu, "64 hex digits")
-    .replaceAll(/\b[\dA-Za-z]{32}\b/gu, "32 letters");
 }
 
 describe("accounts", () => {

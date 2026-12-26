@@ -95,6 +95,16 @@ export function cookieFrom(response: Response): string {
     .join("; ");
 }
 
+export async function shapeOf(response: Response): Promise<string> {
+  const body = await response.text();
+  const seen = JSON.stringify([response.status, [...response.headers], body]);
+  return seen
+    .replace(/(?:taken|free)@/u, "someone@")
+    .replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z/gu, "time")
+    .replaceAll(/\b[\da-f]{64}\b/gu, "64 hex digits")
+    .replaceAll(/\b[\dA-Za-z]{32}\b/gu, "32 letters");
+}
+
 function differentAddress(): string {
   requestCount += 1;
   return `10.0.${Math.floor(requestCount / 250)}.${(requestCount % 250) + 1}`;
