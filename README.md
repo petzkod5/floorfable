@@ -21,22 +21,30 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 To use a key, copy `.env.example` to `.env.local` and paste the key there. Never commit `.env.local`. Each reading is billed to your Anthropic account.
 
-`npm run dev` also starts Postgres and RustFS, which will keep accounts and pictures, in two Docker containers. The app doesn't use them yet. All checkouts on your computer share the containers, and each has its own database and bucket in them. They only accept connections from your own computer, on ports 15432 and 15433, and keep running when you stop the app. To remove them, for example after `docker-compose.dev.yml` changed, run `docker compose --file docker-compose.dev.yml down`. With `--volumes` that also deletes everything in them, for every checkout.
+`npm run dev` also starts Postgres, which keeps accounts and Fables, and RustFS, which will keep pictures, in two Docker containers. The app doesn't use RustFS yet. All checkouts on your computer share the containers, and each has its own database and bucket in them. They only accept connections from your own computer, on ports 15432 and 15433, and keep running when you stop the app. To remove them, for example after `docker-compose.dev.yml` changed, run `docker compose --file docker-compose.dev.yml down`. With `--volumes` that also deletes everything in them, for every checkout.
 
-`npm run dev` brings the tables in its database up to date. For any other database, set `DATABASE_URL` and run `npm run migrate`. After switching to an older branch, `npm run dev` may say that the database is newer. To start over, delete it with the name from the message: `docker exec floorfable-dev-postgres-1 dropdb --username floorfable --force <name>`.
+`npm run dev` brings the tables in its database up to date. For any other database, set `DATABASE_URL` and run `npm run migrate`. The app doesn't start on a database that is older or newer than itself, and says which. After switching to an older branch, `npm run dev` may say that the database is newer. To start over, delete it with the name from the message: `docker exec floorfable-dev-postgres-1 dropdb --username floorfable --force <name>`.
 
 **Don't put this version on the internet.** Reading a plan needs an account, and you decide [who can create one](#who-can-create-an-account), but there's no limit per person yet, so anyone you let in could spend all your Anthropic credit. For that reason it only accepts connections from your own computer.
 
 ### Run it with Docker
 
-Each release has an image for Intel and ARM. Copy `.env.example` to `.env.docker`, fill in `BETTER_AUTH_URL` (`http://localhost:3000` on your own computer), `BETTER_AUTH_SECRET` and your own address in `ADMIN_EMAILS`, then:
+Each release has an image for Intel and ARM. It needs a database of Postgres 18. Copy `.env.example` to `.env.docker` and fill in `DATABASE_URL` (`postgres://floorfable:<password>@floorfable-postgres:5432/floorfable` for the database below), `BETTER_AUTH_URL` (`http://localhost:3000` on your own computer), `BETTER_AUTH_SECRET` and your own address in `ADMIN_EMAILS`. Then start the database, prepare it and start the app:
 
 ```bash
-docker run --detach --name floorfable --publish 127.0.0.1:3000:3000 \
+docker network create floorfable
+docker run --detach --name floorfable-postgres --network floorfable \
+  --env POSTGRES_USER=floorfable --env POSTGRES_PASSWORD=<password> \
+  --volume floorfable-postgres:/var/lib/postgresql postgres:18
+docker run --rm --network floorfable --env-file .env.docker \
+  ghcr.io/petzkod5/floorfable:latest scripts/migrate.ts
+docker run --detach --name floorfable --network floorfable --publish 127.0.0.1:3000:3000 \
   --env-file .env.docker --volume floorfable:/data ghcr.io/petzkod5/floorfable:latest
 ```
 
-Accounts, Fables and saved readings are kept in the `floorfable` volume, so they survive a new version. Back it up, and run only one container on it at a time. `/api/health` says whether the app can use its database.
+Accounts and Fables are kept in the database, so back that up. The `floorfable` volume only holds saved readings. To update, stop the app, run the third command with the new version and start that. `/api/health` says whether the app can use its database.
+
+**Accounts and Fables from 0.1.0 and 0.2.0 aren't taken over.** Those versions kept everything in SQLite, so this one starts with an empty database.
 
 The image runs as if it were online, so the list under [Before putting it online](#before-putting-it-online) applies. Without an [email service](#sending-email), signing up with an email is refused, and people need Google, GitHub, Apple or Pocket ID to sign in.
 
@@ -273,7 +281,7 @@ A Fable has room for 8 floors. If a document has more, pick up to 8 of them, one
 
 The furniture is kept as an arrangement (`src/lib/arrangement.ts`): up to 500 pieces, each with its place, its angle and who put it there. A Fable whose furniture nobody has changed keeps none, and the usual rules furnish it each time it opens. The 3D model isn't stored either; it is built again from the plan.
 
-Everything is kept in one SQLite file, `.data/floorfable.db`, which is created on first use. Set `FLOORFABLE_DATA_DIR` to keep it somewhere else. Back that file up, because it is the only copy; deleting it deletes every account and Fable. If you ran an earlier version of accounts, delete `.data/` once before starting this one.
+Everything is kept in Postgres, pictures included. `npm run dev` has a [database of its own](#run-it), and everything else uses the one in `DATABASE_URL`. Back that one up, because it is the only copy. Answers from Claude are files in `.cache/readings`, or in the folder that `FLOORFABLE_CACHE_DIR` names. Without them, a plan that is uploaded again is paid for again. You can delete `.data/` if an earlier version left it there, because nothing reads it any more.
 
 ### Signing in
 
@@ -409,7 +417,7 @@ Without these settings, `npm run dev` prints emails in the terminal, and `npm st
 
 ### Before putting it online
 
-`npm start` needs `BETTER_AUTH_URL`, which must be https unless it's your own computer, and a `BETTER_AUTH_SECRET` of at least 32 characters. Nobody can sign in until both are right; the terminal says what's wrong.
+`npm start` needs `DATABASE_URL`, a database of Postgres 18 that `npm run migrate` has prepared, or it stops at once and says why. It also needs `BETTER_AUTH_URL`, which must be https unless it's your own computer, and a `BETTER_AUTH_SECRET` of at least 32 characters. Nobody can sign in until both are right; the terminal says what's wrong.
 
 Sign-in has a limit on requests for each visitor's address. Behind a proxy, tell the app how to find that address, or everyone may share one limit and one person can lock out the rest:
 
