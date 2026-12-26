@@ -8,11 +8,11 @@ import { readCapped } from "./read-capped.ts";
 
 export type Ask = { accept?: string | undefined; maxBytes: number };
 
-export type Answer = { status: number; bytes: Buffer; location: string | null };
+type Answer = { status: number; bytes: Buffer; location: string | null };
 
 type Busy = { problem: HttpError; retryAfterMs: number | null };
 
-export type RequesterOptions = {
+type RequesterOptions = {
   userAgent: string;
   timeoutMs: number;
   retries: number;

@@ -1,7 +1,7 @@
 import { copyOf, isSameState, newDesk, packed, pauseAfter, revise, workToSave } from "./desk.ts";
 import type { Desk, Outcome, Save, SavedAs, SaveState, SaveStatus, Scope, Stop } from "./desk.ts";
 
-export type AutosaveOptions<Work> = {
+type AutosaveOptions<Work> = {
   send: (save: Save<Work>) => Promise<Outcome>;
   differs: (before: Work, after: Work, scope: Scope) => boolean;
 };

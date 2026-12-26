@@ -4,7 +4,7 @@ import { sameSite } from "../net.ts";
 import { readSitemap } from "../sitemap-xml.ts";
 import type { AdapterContext } from "./types.ts";
 
-export type ProductUrls = { urls: string[]; missing: string | null };
+type ProductUrls = { urls: string[]; missing: string | null };
 
 type Reading = { urls: string[]; isIndex: boolean; problem: string | null };
 

@@ -2,7 +2,7 @@ import type { Pixel, RawPlan } from "../../src/lib/plan/schema.ts";
 import { drawLine, drawText, INK } from "./svg.ts";
 
 export type PrintedUnits = { name: "ft" | "m"; pixelsPerUnit: number };
-export type PixelBounds = { left: number; right: number; top: number; bottom: number };
+type PixelBounds = { left: number; right: number; top: number; bottom: number };
 
 export function boundsOfPixels(pixels: Pixel[]): PixelBounds {
   const across = pixels.map(({ x }) => x);

@@ -13,7 +13,7 @@ import { pixelAt } from "./plan-scale.ts";
 import type { PlanScale } from "./plan-scale.ts";
 import { pointsOf } from "./shapes.ts";
 
-export type PersonOnPlan = {
+type PersonOnPlan = {
   poses: PoseStore;
   floor: number;
   onPlan: OnPlan;

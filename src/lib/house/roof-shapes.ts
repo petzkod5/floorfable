@@ -6,7 +6,7 @@ import type { Face } from "./faces.ts";
 
 export type RoofFaces = { shingles: Face[]; trim: Face[]; walls: Face[] };
 export type Axis = "x" | "z";
-export type RoofArea = { bounds: Bounds; eave: number; slope: number };
+type RoofArea = { bounds: Bounds; eave: number; slope: number };
 type Local = (along: number, across: number, y: number) => Point;
 type Frame = { length: number; span: number; at: Local };
 

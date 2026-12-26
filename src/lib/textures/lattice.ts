@@ -5,7 +5,7 @@ import type { Strip } from "./strips.ts";
 
 export type Lattice = { columns: number; rows: number; seed: number };
 export type Slopes = { across: Strip; down: Strip };
-export type RowAdder = (strip: Strip, row: number) => void;
+type RowAdder = (strip: Strip, row: number) => void;
 type Spread = { count: number; start: number };
 type Positions = { cells: Int32Array; offsets: Strip; shares: Strip };
 type Placement = { across: Positions; down: Positions };

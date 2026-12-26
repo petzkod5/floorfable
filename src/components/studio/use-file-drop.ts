@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { RefObject } from "react";
 
-export type Dragged = "one file" | "several files";
+type Dragged = "one file" | "several files";
 type FileDrop<Target> = { target: RefObject<Target | null>; dragged: Dragged | null };
 
 const FROM_THIS_APP = "application/x-floorfable";

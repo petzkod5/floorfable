@@ -32,7 +32,7 @@ type Disposable = { dispose: () => void };
 
 const WHITE = "#ffffff";
 
-export function makeSurfaceMaterials(kinds: RoomKind[], isWhole = false): SurfaceMaterials {
+export function makeSurfaceMaterials(kinds: RoomKind[]): SurfaceMaterials {
   const flat = createDot(128, 128, 255);
   const even = createDot(0, 255, 0);
   const owned = new Set<Disposable>([flat, even]);
@@ -60,7 +60,7 @@ export function makeSurfaceMaterials(kinds: RoomKind[], isWhole = false): Surfac
   const trim = cover("plaster", SURFACES.plaster.plain, { side: DoubleSide });
   const roof = cover("shingles", SURFACES.shingles.plain, { side: DoubleSide });
   const concrete = cover("concrete", SURFACES.concrete.plain, { side: DoubleSide });
-  const coverings = [...floors, ceiling, walls, trim, ...(isWhole ? [roof, concrete] : [])];
+  const coverings = [...floors, ceiling, walls, trim, roof, concrete];
   const room = createRoomInFloor();
 
   return {

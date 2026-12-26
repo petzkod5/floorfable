@@ -1,6 +1,6 @@
 import type { Dimensions } from "../size.ts";
 
-export type WithHeight = { dimensions: Dimensions; heightNominal: boolean };
+type WithHeight = { dimensions: Dimensions; heightNominal: boolean };
 
 export function withNominalHeight(
   dimensions: Dimensions,

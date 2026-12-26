@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import type { Effort, Settings } from "../../src/server/claude.ts";
 import { FIRST_LOOK } from "../../src/server/read-plan.ts";
 
-export type EvalOptions = {
+type EvalOptions = {
   settings: Settings[];
   caseNames: string[];
   trials: number;

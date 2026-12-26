@@ -6,6 +6,7 @@ import type { ListedPerson } from "../../lib/people.ts";
 import type { User } from "../../lib/user.ts";
 import { CloseIcon } from "../Icons.tsx";
 import { useBorrowedFocus } from "../use-borrowed-focus.ts";
+import { describeDay } from "./dates.ts";
 import {
   describeAccess,
   describeEmergency,
@@ -32,8 +33,6 @@ type PersonDetailsProps = {
   onClose: () => void;
 };
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-
 export function PersonDetails(props: PersonDetailsProps): ReactNode {
   const { me, person, settings, loadedAt, isOutdated, change, whenGone, onClose } = props;
   const { id, email, role, isBlocked, isException, fables, joinedAt, lastSeenAt, signsInWith } = person;
@@ -44,7 +43,7 @@ export function PersonDetails(props: PersonDetailsProps): ReactNode {
   const facts = [
     ["Role", ROLE_NAMES[role]],
     ["Status", settings ? describeAccess(person, settings) : "Not certain right now"],
-    ["Joined", dateFormat.format(joinedAt)],
+    ["Joined", describeDay(joinedAt)],
     ["Last seen", describeSeen(lastSeenAt, loadedAt)],
     ["Signs in with", describeWaysIn(signsInWith)],
     ["Invited by", describeInviter(person)],

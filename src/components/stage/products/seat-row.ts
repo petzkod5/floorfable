@@ -5,7 +5,7 @@ import { box, leg, roller } from "./part-shapes.ts";
 import type { SeatStyle } from "./seat-styles.ts";
 
 export type SeatParts = { cloth: BufferGeometry[]; wood: BufferGeometry[] };
-export type Row = {
+type Row = {
   seats?: number | undefined;
   width: number;
   depth: number;

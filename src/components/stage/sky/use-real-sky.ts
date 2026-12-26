@@ -10,7 +10,7 @@ import type { Sky } from "./sky.ts";
 const ARRIVAL_SECONDS = 0.8;
 const LONGEST_FRAME = 1 / 30;
 
-export type RealSkyState = { sky: Sky | null; light: SkyLight | null; arrival: () => number };
+type RealSkyState = { sky: Sky | null; light: SkyLight | null; arrival: () => number };
 
 export function useRealSky(altitude: number): RealSkyState {
   const isWanted = useQuality() === "high";

@@ -10,7 +10,7 @@ import {
 } from "three";
 import type { Object3D, Scene } from "three";
 
-export type Surroundings = { sky: DataTexture; fromAbove: Color };
+type Surroundings = { sky: DataTexture; fromAbove: Color };
 
 type Glow = { color: Color; toward: Vector3 };
 export type Ambient = { above: Color; below: Color; glows: Glow[] };

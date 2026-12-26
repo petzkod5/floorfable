@@ -21,7 +21,7 @@ export const bookcase: ArrangedPiece = {
   placedBy: "designer",
 };
 
-export const plant: ArrangedPiece = {
+const plant: ArrangedPiece = {
   id: "plant",
   kind: "simple",
   type: "plant",

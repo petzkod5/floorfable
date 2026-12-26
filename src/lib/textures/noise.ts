@@ -3,7 +3,7 @@ import type { Lattice, Slopes } from "./lattice.ts";
 import type { Rows } from "./strips.ts";
 
 export type Noise = { lattice: Lattice; slopes: Slopes }[];
-export type Layers = { octaves: number; fade: number };
+type Layers = { octaves: number; fade: number };
 
 const FULL_RANGE = Math.SQRT2;
 const SINGLE: Layers = { octaves: 1, fade: 1 };

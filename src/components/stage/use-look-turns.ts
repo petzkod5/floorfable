@@ -11,7 +11,7 @@ import { usePendingTurn } from "./use-pending-turn.ts";
 import { RADIANS_PER_STEP } from "./view-turns.ts";
 import type { ViewTurns } from "./view-turns.ts";
 
-export type LookTurns = { look: RefObject<Look>; entry: EntryRef; turns: ViewTurns | undefined; mark: Mark | null };
+export type LookTurns = { look: RefObject<Look>; entry: EntryRef; turns: ViewTurns; mark: Mark | null };
 
 const BEFORE_WALKER = -1.1;
 const RIGHT_ABOVE = 0.5;
@@ -37,7 +37,7 @@ export function useLookTurns({ look, entry, turns, mark }: LookTurns): void {
   }, [mark]);
   useEffect(
     () =>
-      turns?.subscribe(() => {
+      turns.subscribe(() => {
         entry.current.skip = true;
       }),
     [turns, entry],

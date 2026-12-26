@@ -7,9 +7,9 @@ import type { Dimensions, DimensionSource } from "../size.ts";
 import { readOptionName, textAboutEachSize } from "./option-name.ts";
 import type { OptionName } from "./option-name.ts";
 
-export type SizedOption = { title: string | null; stated?: Dimensions | null | undefined };
+type SizedOption = { title: string | null; stated?: Dimensions | null | undefined };
 
-export type SizeContext = {
+type SizeContext = {
   text: string;
   textSource: "description" | "page";
   productSize?: Dimensions | null | undefined;

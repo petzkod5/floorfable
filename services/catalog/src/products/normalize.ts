@@ -13,7 +13,7 @@ import { orNull, tidy, toDescription, toPlainText } from "./text.ts";
 
 export type SourceDefaults = { id: string; currency: string; defaultUnit: DefaultUnit };
 
-export type Normalized = { product: ProductRecord } | { skipped: "not-furniture" | "no-title" | "bad-url" };
+type Normalized = { product: ProductRecord } | { skipped: "not-furniture" | "no-title" | "bad-url" };
 
 type Setting = { source: SourceDefaults; category: Category | null; rugHeightCm: number | null };
 

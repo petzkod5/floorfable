@@ -6,7 +6,7 @@ import type { OpeningKind, Pixel, RawPlan, RoomKind } from "../lib/plan/schema.t
 import { around, rect } from "./homes.ts";
 import type { Corner, Line } from "./homes.ts";
 
-export type Layout = {
+type Layout = {
   walls: Line[];
   doors?: Line[];
   windows?: Line[];

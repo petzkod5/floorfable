@@ -13,7 +13,7 @@ import { courtyard, threeRooms } from "./homes.ts";
 type TestHome = { name: string; plan: Plan };
 type Flown = { from: Pose; arrival: Arrival; poses: FlightPose[] };
 
-export const STEPS = 1500;
+const STEPS = 1500;
 export const WALKING_FOV = 70;
 export const TEST_HOMES: TestHome[] = [
   ...[...CASES].map(([name, { plan }]) => ({ name, plan: buildPlan(plan) })),

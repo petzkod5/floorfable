@@ -13,7 +13,7 @@ import { AFTER_CONTROLS, useViewpoint } from "./use-viewpoint.ts";
 import type { Controls } from "./use-viewpoint.ts";
 import type { ViewTurns } from "./view-turns.ts";
 
-type OverviewProps = { outlook: Outlook; size: number; restarts: number; turns: ViewTurns | undefined };
+type OverviewProps = { outlook: Outlook; size: number; restarts: number; turns: ViewTurns };
 
 const FARTHEST_IN_SIZES = 5;
 

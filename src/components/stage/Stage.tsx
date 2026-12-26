@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 
 import type { House } from "../../lib/house/house.ts";
 import type { Level } from "../../lib/house/level.ts";
-import type { Coat } from "../../lib/plan/paint/coats.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { SunSettings } from "../../lib/sun.ts";
 import type { Destination } from "./destination.ts";
@@ -38,36 +37,34 @@ type StageProps = {
   units: Units;
   sun: SunSettings | null;
   furnished: boolean;
-  furnitureLoading?: FurnitureLoading;
+  furnitureLoading: FurnitureLoading;
   graphics: Graphics;
-  destination?: Destination | null;
-  photo?: Photo;
-  decorating?: Decorating;
-  arranging?: Arranging | null;
-  poses?: PoseStore;
-  turns?: ViewTurns;
-  windowTools?: ReactNode;
-  onChangeFloor?: (floor: number) => void;
-  onGoToRoom?: (destination: Destination) => void;
-  onLeaveWalk?: () => void;
+  destination: Destination | null;
+  photo: Photo;
+  decorating: Decorating;
+  arranging: Arranging | null;
+  poses: PoseStore;
+  turns: ViewTurns;
+  windowTools: ReactNode;
+  onChangeFloor: (floor: number) => void;
+  onGoToRoom: (destination: Destination) => void;
+  onLeaveWalk: () => void;
 };
 
 const SMALLEST_STAGE = 4;
-const UNPAINTED: Coat[] = [];
 
 export function Stage(props: StageProps): ReactNode {
-  const { house, floor, mode, units, graphics, decorating, photo, onLeaveWalk } = props;
+  const { house, floor, mode, units, graphics, decorating, photo, onChangeFloor, onLeaveWalk } = props;
   const isInWindow = mode === "plan";
   const view = useRef<HTMLDivElement>(null);
   const held = useRef(new Set<WalkAction>());
   const labels = useRef<HTMLDivElement>(null);
   const entry = useRef(onTheGround());
-  const furniture = useFurniture(house, props.furnished, props.furnitureLoading ?? null);
+  const furniture = useFurniture(house, props.furnished, props.furnitureLoading);
   const pieceMoves = useMemo(() => createPieceMoves(), []);
-  const isPaused = photo?.isOpen === true;
+  const isPaused = photo.isOpen;
   const size = Math.max(house.width, house.depth, SMALLEST_STAGE);
   const editing = useEditing(decorating, isPaused);
-  const changeFloor = (next: number): void => props.onChangeFloor?.(next);
   const shown = levelOn(house, floor);
   const scene: SceneProps = {
     house,
@@ -76,26 +73,26 @@ export function Stage(props: StageProps): ReactNode {
     walking: mode !== "model",
     restarts: props.restarts,
     isInWindow,
-    destination: props.destination ?? null,
+    destination: props.destination,
     sun: props.sun,
     furniture,
     pieceMoves,
     held,
     entry,
     labels,
-    coats: coatsOn(decorating),
+    coats: decorating.coats,
     editing,
     mark: useMark(editing, shown, mode === "walk"),
     poses: props.poses,
     turns: props.turns,
-    onReachFloor: (level) => changeFloor(house.levels.indexOf(level)),
+    onReachFloor: (level) => onChangeFloor(house.levels.indexOf(level)),
     onLeaveWalk: () => stepBack(editing, isPaused ? stay : onLeaveWalk),
   };
 
   return (
     <>
       <div ref={view} className={isInWindow ? "view in-window" : "view"}>
-        <StageCanvas graphics={graphics} live={photo?.live ?? null} scene={scene} isPaused={isPaused}>
+        <StageCanvas graphics={graphics} live={photo.live} scene={scene} isPaused={isPaused}>
           <Scene scene={scene} />
         </StageCanvas>
         {isInWindow && props.windowTools}
@@ -107,17 +104,13 @@ export function Stage(props: StageProps): ReactNode {
         units={units}
         has3d={graphics.trouble === null}
         floor={floor}
-        arranging={props.arranging ?? null}
-        onChangeFloor={changeFloor}
+        arranging={props.arranging}
+        onChangeFloor={onChangeFloor}
         onGoToRoom={props.onGoToRoom}
       />
-      {photo && <PhotoBooth photo={photo} />}
+      <PhotoBooth photo={photo} />
     </>
   );
-}
-
-function coatsOn(decorating: Decorating | undefined): Coat[] {
-  return decorating?.coats ?? UNPAINTED;
 }
 
 function levelOn({ levels, ground }: House, floor: number | null): Level | null {
@@ -128,10 +121,10 @@ function stay(): void {
   invalidate();
 }
 
-function stepBack(editing: Editing | null, onLeaveWalk?: () => void): void {
+function stepBack(editing: Editing | null, onLeaveWalk: () => void): void {
   if (editing?.editor.isOn === true) {
     editing.editor.onPutAway();
   } else {
-    onLeaveWalk?.();
+    onLeaveWalk();
   }
 }

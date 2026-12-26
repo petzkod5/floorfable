@@ -44,7 +44,9 @@ describe("planPaintwork", () => {
     const inBedroom = surfaceSeenAt(rooms, [7, 2.94], [0, -1]);
     const inLiving = surfaceSeenAt(rooms, [2, 3.06], [0, 1]);
 
-    expect(new Set([inStudy, inBedroom, inLiving]).size).toBe(3);
+    const spots = [inStudy, inBedroom, inLiving].map((surface) => JSON.stringify(surface?.at));
+
+    expect(new Set(spots).size).toBe(3);
     expect(inStudy).toBeDefined();
     expect(inBedroom).toBeDefined();
     expect(inLiving?.stretches).toHaveLength(1);

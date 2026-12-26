@@ -5,7 +5,7 @@ import type { Wall } from "./model.ts";
 import type { OpeningKind } from "./schema.ts";
 import { distanceAlongWall, distanceToWall } from "./walls.ts";
 
-export type PlacedOpening = Segment & { kind: OpeningKind };
+type PlacedOpening = Segment & { kind: OpeningKind };
 
 const OPENING_REACH = 0.5;
 const PARALLEL_ENOUGH = 0.8;

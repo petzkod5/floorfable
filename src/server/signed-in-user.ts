@@ -10,7 +10,7 @@ export async function signedInUser(): Promise<User | null> {
   return findUser(await headers());
 }
 
-export async function findUser(requestHeaders: Headers): Promise<User | null> {
+async function findUser(requestHeaders: Headers): Promise<User | null> {
   const signedIn = await findSession(requestHeaders);
   return signedIn?.user ?? null;
 }

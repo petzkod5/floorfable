@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const ROOF_SHAPES = ["gable", "hip", "flat"] as const;
-export const RIDGES = ["across", "down"] as const;
+const RIDGES = ["across", "down"] as const;
 
 export const roofPlanSchema = z.object({
   shape: z.enum(ROOF_SHAPES),

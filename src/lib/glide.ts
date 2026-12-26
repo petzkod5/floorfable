@@ -1,4 +1,4 @@
-export type Glide = { speed: number; moved: number };
+type Glide = { speed: number; moved: number };
 
 const QUICKNESS = 12;
 const STANDSTILL = 0.02;

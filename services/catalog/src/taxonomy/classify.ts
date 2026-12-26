@@ -9,7 +9,7 @@ export type Classifiable = {
   breadcrumbs?: readonly string[] | undefined;
 };
 
-export type Classification = Category | "not-furniture" | null;
+type Classification = Category | "not-furniture" | null;
 
 const OUTDOORS = new Map([
   ["sofa", "outdoor-sofa"],

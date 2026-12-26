@@ -7,7 +7,7 @@ import { PasswordField } from "./PasswordField.tsx";
 import { SubmitButton } from "./SubmitButton.tsx";
 import type { FindErrorId } from "./use-auth-attempt.ts";
 
-export type Credentials = { email: string; password: string };
+type Credentials = { email: string; password: string };
 type CredentialsFormProps = {
   acceptsUsername: boolean;
   isCreating: boolean;

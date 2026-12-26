@@ -23,7 +23,7 @@ type Walking = {
 
 const JUST_AFTER_WALKER = -0.9;
 
-export function useSharedPose(poses: PoseStore | undefined, walking: Walking): RefObject<Point | null> {
+export function useSharedPose(poses: PoseStore, walking: Walking): RefObject<Point | null> {
   const { house, at, look, level, entry, onMoveTo, standNear } = walking;
   const takenUp = useRef<Point>(null);
 
@@ -58,9 +58,6 @@ export function useSharedPose(poses: PoseStore | undefined, walking: Walking): R
   });
 
   useLayoutEffect(() => {
-    if (!poses) {
-      return;
-    }
     takeUp(poses);
     return poses.subscribe(() => {
       const pose = poses.get();
@@ -72,7 +69,7 @@ export function useSharedPose(poses: PoseStore | undefined, walking: Walking): R
 
   useFrame(() => {
     if (entry.current.progress === 1) {
-      poses?.moveTo(house, poseNow());
+      poses.moveTo(house, poseNow());
     }
   }, JUST_AFTER_WALKER);
 

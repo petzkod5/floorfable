@@ -1,6 +1,6 @@
 import type { ProductQuery, SortOrder } from "./types.ts";
 
-export type SearchSql = { count: string; countValues: unknown[]; page: string; pageValues: unknown[] };
+type SearchSql = { count: string; countValues: unknown[]; page: string; pageValues: unknown[] };
 
 type Condition = readonly [value: unknown, toSql: (parameter: string) => string];
 

@@ -14,7 +14,7 @@ type Choice = { fit: Fit; box: Omit<Box, "at">; spots: Spot[] };
 type Shown = { choice: Choice; at: Spot };
 type RoomName = { element: HTMLElement; choices: Choice[]; shown: Shown | null };
 export type InTheWay = { at: Spot; reach: number };
-export type NamePlaces = { keepClearOf: (things: InTheWay[]) => void };
+type NamePlaces = { keepClearOf: (things: InTheWay[]) => void };
 
 const FITS: Fit[] = ["full", "name", "narrow"];
 const GRID = 16;

@@ -15,7 +15,7 @@ import { recordingLog } from "./logs.ts";
 import { readAll } from "./read-all.ts";
 
 export type Sides = [width: number | null, depth: number | null, height: number | null];
-export type SizedOption = { title: string | null; sides: Sides };
+type SizedOption = { title: string | null; sides: Sides };
 
 const FOLDER = new URL("../fixtures/", import.meta.url);
 const PAGE_ENDING = ".page.json";

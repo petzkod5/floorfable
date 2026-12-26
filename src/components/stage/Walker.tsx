@@ -33,9 +33,9 @@ type WalkerProps = {
   entry: EntryRef;
   lift: LiftRef;
   paint: Paint | null;
-  turns: ViewTurns | undefined;
+  turns: ViewTurns;
   mark: Mark | null;
-  poses: PoseStore | undefined;
+  poses: PoseStore;
   isInWindow: boolean;
   onReachFloor: (level: Level) => void;
   onLeave: () => void;

@@ -1,6 +1,6 @@
 import type { PaintColor } from "./plan/paint/coats.ts";
 
-export type NamedPaint = { name: string; color: string };
+type NamedPaint = { name: string; color: string };
 
 export const PAINT_COLORS: NamedPaint[] = [
   { name: "Linen", color: "#e6d8bf" },

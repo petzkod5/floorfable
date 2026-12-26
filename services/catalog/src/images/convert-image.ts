@@ -7,7 +7,7 @@ import { message } from "../message.ts";
 import { BadImageError } from "./bad-image-error.ts";
 import { sniffImage } from "./sniff-image.ts";
 
-export type ConvertedImage = {
+type ConvertedImage = {
   sha256: string;
   full: Buffer;
   thumbnail: Buffer;

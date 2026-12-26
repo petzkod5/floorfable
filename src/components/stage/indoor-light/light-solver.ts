@@ -16,8 +16,8 @@ import { litOutlines } from "./lit-outlines.ts";
 import { fillGaps, smoothLight, spotsOf } from "./smooth.ts";
 
 export type Sun = { toward: Triple; color: Triple };
-export type Daylit = { sky: Float32Array; sun: Sun; lamps: Triple; colors: Float32Array; glows: Float32Array };
-export type Traced = {
+type Daylit = { sky: Float32Array; sun: Sun; lamps: Triple; colors: Float32Array; glows: Float32Array };
+type Traced = {
   seen: Uint16Array<ArrayBuffer>;
   lamplit: Float32Array<ArrayBuffer>;
   lampSheet: LampSheet;

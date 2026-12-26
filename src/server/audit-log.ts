@@ -8,7 +8,7 @@ import type { Tables } from "./tables.ts";
 
 type Position = { at: number; id: number };
 type EntryRow = Selectable<Tables["audit_log"]>;
-export type AuditQuestion = { group?: AuditGroup | undefined; before?: Position | undefined };
+type AuditQuestion = { group?: AuditGroup | undefined; before?: Position | undefined };
 
 const PART_SIZE = 50;
 const HISTORY_SIZE = 50;

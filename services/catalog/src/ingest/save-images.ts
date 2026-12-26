@@ -1,6 +1,6 @@
 import type { Client } from "../database.ts";
 
-export type ProductPictures = { id: string; images: readonly string[] };
+type ProductPictures = { id: string; images: readonly string[] };
 
 export async function saveImages(client: Client, products: readonly ProductPictures[]): Promise<void> {
   const pictures = products.flatMap(({ id, images }) =>

@@ -19,7 +19,7 @@ export type Nudging = {
   units: Units;
   arranging: Pick<Arranging, "onSay"> | null;
 };
-export type Nudge = {
+type Nudge = {
   step: (on: Nudging, by: Spot, isRepeat: boolean) => void;
   settle: (on: Nudging) => void;
   forgetOutdated: () => void;

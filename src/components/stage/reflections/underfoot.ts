@@ -6,7 +6,7 @@ import { drawWithout } from "./without.ts";
 const HIGHEST = 0.001;
 const bounds = new Box3();
 
-export function liesUnderfoot(thing: Object3D): boolean {
+function liesUnderfoot(thing: Object3D): boolean {
   if (!hasShape(thing) || isPlacedElsewhere(thing)) {
     return false;
   }

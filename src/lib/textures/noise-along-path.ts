@@ -5,7 +5,7 @@ import type { Noise } from "./noise.ts";
 import { valueAt } from "./strips.ts";
 import type { Strip } from "./strips.ts";
 
-export type Path = { x: Strip; y: Strip };
+type Path = { x: Strip; y: Strip };
 type Stops = { cells: Int32Array; nextCells: Int32Array; offsets: Strip; shares: Strip };
 type Corners = { slopes: Slopes; across: Stops; down: Stops };
 

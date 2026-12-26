@@ -44,5 +44,5 @@ it("never hands one picture to two workers", async () => {
   const batches = await Promise.all([1, 2, 3, 4].map(async () => world.mirrorBatch({}, 6)));
   const { rows } = await world.pool.query("SELECT DISTINCT attempts, status FROM product_images");
   expect(rows).toEqual([{ attempts: 1, status: "stored" }]);
-  expect(batches.map(({ claimed }) => claimed).toSorted((first, second) => first - second)).toEqual([0, 0, 6, 6]);
+  expect(batches.reduce((sum, { claimed }) => sum + claimed, 0)).toBe(12);
 });

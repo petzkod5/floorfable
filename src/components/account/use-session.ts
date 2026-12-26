@@ -1,6 +1,6 @@
 import { createContext, use } from "react";
 
-export type Session = {
+type Session = {
   userId: string;
   isSignedIn: boolean;
   wasSignedOut: boolean;

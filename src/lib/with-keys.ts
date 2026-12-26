@@ -1,4 +1,4 @@
-export type Keyed<Item> = { key: string; item: Item };
+type Keyed<Item> = { key: string; item: Item };
 
 export function withKeys<Item>(items: readonly Item[], describe: (item: Item) => string): Keyed<Item>[] {
   const timesSeen = new Map<string, number>();

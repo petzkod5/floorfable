@@ -15,14 +15,13 @@ let loading: Promise<FurnitureModels> | null = null;
 export function useFurniture(
   { levels, stairs }: House,
   isWanted: boolean,
-  loadingControl: FurnitureLoading | null,
+  { attempt, onAnswer }: FurnitureLoading,
 ): FurnitureState {
   const pieces = useMemo(() => furnishHouse({ levels, stairs }), [levels, stairs]);
   const [models, setModels] = useState<FurnitureModels | null>(null);
   const [failedAttempt, setFailedAttempt] = useState<number | null>(null);
 
-  const attempt = loadingControl?.attempt ?? 0;
-  const answer = useEffectEvent((hasLoaded: boolean) => loadingControl?.onAnswer(hasLoaded));
+  const answer = useEffectEvent((hasLoaded: boolean) => onAnswer(hasLoaded));
 
   useEffect(() => {
     if (!isWanted || models || failedAttempt === attempt) {

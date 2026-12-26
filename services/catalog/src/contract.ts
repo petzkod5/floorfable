@@ -1,24 +1,24 @@
 import { z } from "zod";
 
-export const MAX_LIMIT = 100;
+const MAX_LIMIT = 100;
 export const DEFAULT_LIMIT = 24;
-export const MAX_OFFSET = 10_000;
+const MAX_OFFSET = 10_000;
 export const MOUNTINGS = ["floor", "tabletop", "wall", "ceiling", "unknown"] as const;
 
-export const dimensionsSchema = z.object({
+const dimensionsSchema = z.object({
   widthCm: z.number().positive().describe("Left to right, seen from the front. For beds and chaises, the narrow side."),
   depthCm: z.number().positive().describe("Front to back. For beds and chaises, head to foot."),
   heightCm: z.number().positive().describe("Overall, from the floor up."),
   heightIsNominal: z.boolean().describe("True when a flat item's thickness wasn't stated and a stand-in was used."),
 });
 
-export const sceneSizeSchema = z.object({
+const sceneSizeSchema = z.object({
   x: z.number().positive().describe("Width in metres."),
   y: z.number().positive().describe("Height in metres."),
   z: z.number().positive().describe("Depth in metres. The front faces +z."),
 });
 
-export const imageSchema = z.object({
+const imageSchema = z.object({
   url: z.url().describe("Our own copy, up to 1600 pixels on its longer side. Safe to load into WebGL."),
   thumbnailUrl: z.url(),
   widthPx: z.number().int().positive(),
@@ -86,7 +86,7 @@ const groupSchema = z.object({ slug: z.string(), label: z.string(), count });
 
 export const categoriesSchema = z.object({ categories: z.array(categorySchema), groups: z.array(groupSchema) });
 
-export const runSchema = z.object({
+const runSchema = z.object({
   startedAt: z.iso.datetime(),
   finishedAt: z.iso.datetime().nullable(),
   status: z.enum(["running", "success", "partial", "failed"]),

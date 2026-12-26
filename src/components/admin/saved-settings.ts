@@ -4,7 +4,7 @@ import { NO_ANSWER } from "../../lib/no-answer.ts";
 export type SettingChange = Pick<AccessSettings, "newAccounts"> | Pick<AccessSettings, "isSignInOn">;
 type Field = keyof AccessSettings;
 export type SaveAnswer = { kind: "saved" } | { kind: "refused" | "unsure"; problem: string };
-export type SettingsServer = {
+type SettingsServer = {
   load: () => Promise<AccessSettings | null>;
   save: (wanted: SettingChange) => Promise<SaveAnswer>;
 };

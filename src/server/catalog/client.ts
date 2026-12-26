@@ -11,7 +11,7 @@ import { hasText } from "../../lib/has-text.ts";
 import { findSetting } from "../env.ts";
 import { CatalogError } from "./catalog-error.ts";
 
-export type FurnitureSearch = {
+type FurnitureSearch = {
   category?: string[] | undefined;
   group?: string[];
   room?: string[] | undefined;
