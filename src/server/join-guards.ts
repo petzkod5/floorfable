@@ -79,7 +79,7 @@ async function refuseStrangers(headers: Headers | undefined): Promise<void> {
 
 function shortProfile({ name, image }: NewUser): Pick<NewUser, "name" | "image"> {
   const hasShortPicture = (image ?? "").length <= MAX_PICTURE_ADDRESS;
-  return { name: name.slice(0, MAX_NAME), image: hasShortPicture ? image : null };
+  return { name: name.replaceAll("\0", "").slice(0, MAX_NAME), image: hasShortPicture ? image : null };
 }
 
 function refuseUnless(answer: Confirmation): void {

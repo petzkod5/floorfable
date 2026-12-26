@@ -1,3 +1,4 @@
+import { MAX_FLOORS } from "../../../../../lib/fable.ts";
 import { getPicture } from "../../../../../server/fables.ts";
 import { fail, requireUser } from "../../../../../server/requests.ts";
 
@@ -12,7 +13,8 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
   }
   const { id } = await params;
   const floor = Number(new URL(request.url).searchParams.get("floor") ?? 0);
-  const picture = Number.isSafeInteger(floor) ? await getPicture(user.id, id, floor) : null;
+  const isFloor = Number.isInteger(floor) && floor >= 0 && floor < MAX_FLOORS;
+  const picture = isFloor ? await getPicture(user.id, id, floor) : null;
   if (!picture) {
     return fail(404, "That Fable isn't saved any more.");
   }

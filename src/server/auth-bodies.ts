@@ -22,7 +22,11 @@ const newPassword = password.min(MIN_PASSWORD, "PASSWORD_TOO_SHORT");
 const provider = z.enum(SIGN_IN_SERVICES, UNEXPECTED);
 const returnAddress = text.max(MAX_RETURN_ADDRESS, UNEXPECTED).optional();
 const resetPage = z.literal("/reset-password", UNEXPECTED);
-const token = z.string("INVALID_TOKEN").min(1, "INVALID_TOKEN").max(MAX_TOKEN, "INVALID_TOKEN");
+const token = z
+  .string("INVALID_TOKEN")
+  .min(1, "INVALID_TOKEN")
+  .max(MAX_TOKEN, "INVALID_TOKEN")
+  .refine((value) => !hasNull(value), "INVALID_TOKEN");
 
 const nothing = onlyThese({}).optional();
 
