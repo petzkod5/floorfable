@@ -359,6 +359,9 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The sun's shadows fade in before the last wall starts** (`shadeAt` in `src/lib/plan/rise.ts`). Flat, the plan is fully sunlit. By the time the roof goes up, the floors are in its shade, and the sun comes in through the windows as they grow. Switching the roof's shadow on at some moment would make the light jump.
 - **A low roof casts its shadow from nearer the sun** (`raiseRoof` in `src/components/stage/use-sun-shadows.ts`). Its shadow stays where it was, but 2.5 cm above the floor is too close for the shadow map, and the floors would show stripes on Low and bright lines on High. The distance shrinks to nothing as the roof goes up.
 - **Room names are see-through while the walls rise,** not hidden, so screen readers can still read them out. They fade in but never out.
+- **Names on the model make way for each other** (`src/lib/names-apart.ts`). The largest room goes first. All names are placed before any size, so a size never costs a smaller room its name.
+- **What was hidden needs 12 pixels of free space to come back,** or it would blink while the home turns.
+- **A name that makes way is see-through too,** so what a screen reader finds doesn't change with the camera. A click or tap can't reach it.
 
 ## Materials
 
