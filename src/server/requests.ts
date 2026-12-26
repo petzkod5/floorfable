@@ -4,6 +4,7 @@ import type { ErrorReply, Refusal } from "../lib/api-replies.ts";
 import { OWNER_HEADER } from "../lib/fable.ts";
 import { hasText } from "../lib/has-text.ts";
 import { currentSession } from "./auth.ts";
+import { readCapped } from "./capped-body.ts";
 import { ClaudeError } from "./claude-error.ts";
 import type { Asker } from "./claude.ts";
 import { isDevelopment } from "./env.ts";
@@ -54,11 +55,11 @@ export function askerOf(request: Request): Asker {
 export async function readJson<Output>(
   request: Request,
   schema: z.ZodType<Output>,
-  maxLength: number,
+  maxBytes: number,
 ): Promise<Output | Response> {
-  const text = await request.text();
-  if (text.length > maxLength) {
-    return fail(413, TOO_MUCH);
+  const text = await readCapped(request, { maxBytes, refusal: fail(413, TOO_MUCH) }, async (body) => body.text());
+  if (text instanceof Response) {
+    return text;
   }
   const parsed = schema.safeParse(parseJson(text));
   return parsed.success ? parsed.data : fail(400, parsed.error.issues[0]?.message ?? "That wasn't understood.");
@@ -78,13 +79,9 @@ export async function readUpload(
   { extraBytes = 0, pictures = 1 }: Allowance = {},
 ): Promise<Upload | Response> {
   const maxPictureBytes = MAX_UPLOAD_BYTES * pictures;
-  const maxBytes = maxPictureBytes + FORM_OVERHEAD_BYTES + extraBytes;
-  if (Number(request.headers.get("content-length") ?? 0) > maxBytes) {
-    return fail(413, TOO_BIG);
-  }
-  const form = await readForm(request);
-  if (!form) {
-    return fail(400, "The upload didn't arrive in one piece. Try again.");
+  const form = await readForm(request, maxPictureBytes + FORM_OVERHEAD_BYTES + extraBytes);
+  if (form instanceof Response) {
+    return form;
   }
   const files = form
     .getAll(field)
@@ -112,11 +109,11 @@ function hostOf(address: string): string | null {
   return URL.canParse(address) ? new URL(address).host : null;
 }
 
-async function readForm(request: Request): Promise<FormData | null> {
+async function readForm(request: Request, maxBytes: number): Promise<FormData | Response> {
   try {
-    return await request.formData();
+    return await readCapped(request, { maxBytes, refusal: fail(413, TOO_BIG) }, async (body) => body.formData());
   } catch {
-    return null;
+    return fail(400, "The upload didn't arrive in one piece. Try again.");
   }
 }
 
