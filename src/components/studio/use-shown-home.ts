@@ -17,7 +17,7 @@ import { useObjectUrls } from "./use-object-urls.ts";
 import { fromAbove, useViewMode } from "./use-view-mode.ts";
 import type { ViewModeControl } from "./use-view-mode.ts";
 
-type InView = Omit<ViewModeControl, "look">;
+type InView = Omit<ViewModeControl, "look" | "stopHeading">;
 export type ShownHome = Pick<HistoryControl, "latest" | "edit" | "undo" | "redo"> &
   InView & {
     home: Home;
@@ -38,7 +38,7 @@ export function useShownHome(autosave: Autosave<Work>): ShownHome {
   const { history, latest, edit, adjust, open, undo, redo } = useHomeHistory(autosave);
   const { home } = history;
   const [building, setBuilding] = useState<Building | null>(null);
-  const { look, ...inView } = useViewMode(home, (shown) => adjust(() => ({ shown })));
+  const { look, stopHeading, ...inView } = useViewMode(home, (shown) => adjust(() => ({ shown })));
   const { mode, poses } = inView;
   const keepView = useLastView(autosave, { house: home.house, floor: home.shown, mode, poses });
   const createUrl = useObjectUrls(useMemo(() => (building?.floors ?? []).map(({ src }) => src), [building]));
@@ -55,8 +55,10 @@ export function useShownHome(autosave: Autosave<Work>): ShownHome {
     undo,
     redo,
     changeFloor: (shown) => adjust(() => ({ shown })),
-    changeRoof: (roof) =>
-      edit({ words: describeRoofChange(home.roof, roof), storey: null, apply: (now) => withRoof(now, roof) }),
+    changeRoof: (roof) => {
+      edit({ words: describeRoofChange(home.roof, roof), storey: null, apply: (now) => withRoof(now, roof) });
+      stopHeading();
+    },
     rename: (title) => adjust(() => ({ title })),
     editFromAbove: (next) => {
       edit(next);

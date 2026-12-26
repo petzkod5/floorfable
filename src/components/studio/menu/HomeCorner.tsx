@@ -34,7 +34,7 @@ export function HomeCorner({ user, homes, units, saving, opener, menu, openPanel
   const { title } = homes.home;
   const shelf = useShelf(saving.autosave, { ownerId: user.id, title, isMenuOpen: isOpen });
   return (
-    <div className={`home-corner ${homes.mode} ${isOpen ? "open" : ""}`}>
+    <div className={`home-corner ${homes.mode} ${isOpen ? "open" : ""} ${menu.showsOutside ? "outside" : ""}`}>
       <h1>
         <HomeButton ref={button} name={titleOf({ title })} menu={menu} autosave={saving.autosave} />
       </h1>

@@ -175,6 +175,14 @@ export function AddIcon(): ReactNode {
   );
 }
 
+export function LessIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M5 12h14" />
+    </Icon>
+  );
+}
+
 export function RemoveIcon(): ReactNode {
   return (
     <Icon>

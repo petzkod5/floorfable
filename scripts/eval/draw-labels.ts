@@ -2,6 +2,10 @@ import type { Pixel, RawPlan } from "../../src/lib/plan/schema.ts";
 import { drawLine, drawText, INK } from "./svg.ts";
 
 export type PrintedUnits = { name: "ft" | "m"; pixelsPerUnit: number };
+const LEAST_SHARE_OF_USUAL_SIZE = 0.65;
+
+export type LabelPlace = Pixel & { width: number };
+export type Lettering = { units: PrintedUnits | null; zoom: number; size: number; place: LabelPlace | undefined };
 type PixelBounds = { left: number; right: number; top: number; bottom: number };
 
 export function boundsOfPixels(pixels: Pixel[]): PixelBounds {
@@ -12,21 +16,27 @@ export function boundsOfPixels(pixels: Pixel[]): PixelBounds {
 
 export function drawRoomLabel(
   { name, corners }: RawPlan["rooms"][number],
-  units: PrintedUnits | null,
-  zoom: number,
+  { units, zoom, size: usualSize, place }: Lettering,
 ): string {
   const { left, right, top, bottom } = boundsOfPixels(corners);
   const width = right - left;
   const height = bottom - top;
-  const x = left + width / 2;
-  const y = top + height / 2;
-  const size = Math.min(24 * zoom, (width / name.length) * 1.3);
-  const title = drawText({ x, y: y - 4 * zoom }, name.toUpperCase(), { size });
+  const { x, y, width: room } = place ?? { x: left + width / 2, y: top + height / 2, width };
+  const isNarrow = sizeToFit(name, room) < usualSize * LEAST_SHARE_OF_USUAL_SIZE;
+  const lines = isNarrow ? name.toUpperCase().split(" ") : [name.toUpperCase()];
+  const size = Math.min(usualSize, ...lines.map((line) => sizeToFit(line, isNarrow ? room * 0.85 : room)));
+  const title = lines
+    .map((line, index) => drawText({ x, y: y - 4 * zoom - (lines.length - 1 - index) * size }, line, { size }))
+    .join("");
   if (!units) {
     return title;
   }
   const measurements = `${printLength(width, units)} x ${printLength(height, units)}`;
   return title + drawText({ x, y: y + size * 0.9 }, measurements, { size: size * 0.8 });
+}
+
+function sizeToFit(text: string, width: number): number {
+  return (width / text.length) * 1.3;
 }
 
 export function drawOverallMeasurements(bounds: PixelBounds, units: PrintedUnits, zoom: number): string[] {

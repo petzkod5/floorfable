@@ -1,0 +1,195 @@
+.home-corner:has(.plan-picture) {
+  width: min(720px, 100% - 72px);
+}
+
+.plan-picture {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.plan-picture:focus-visible {
+  outline-offset: -3px;
+}
+
+.plan-picture .found {
+  display: block;
+  width: 100%;
+  max-height: max(50dvh, 100dvh - 330px);
+}
+
+.plan-picture > span {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--glass-dense);
+  font-weight: 500;
+}
+
+.plan-picture:hover > span {
+  background: var(--ink);
+  color: var(--ink-dark);
+}
+
+.found {
+  --wall: #b3123f;
+  --door: #ad5c00;
+  --window: #0f5f9e;
+  --stair: #51359c;
+}
+
+.found :is(polyline, circle) {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.found .wall {
+  stroke: var(--wall);
+}
+
+.found .door {
+  stroke: var(--door);
+}
+
+.found .window {
+  stroke: var(--window);
+}
+
+.found .stair {
+  stroke: var(--stair);
+}
+
+.found :is(.wall, .door polyline) {
+  stroke-linecap: round;
+}
+
+.found .door circle {
+  fill: var(--door);
+  stroke: #fff;
+}
+
+.found .halo {
+  stroke: rgb(255 255 255 / 0.8);
+}
+
+.found .window .inside {
+  stroke: #fff;
+}
+
+.plan-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 10px 0;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  list-style: none;
+}
+
+.plan-key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plan-key svg {
+  width: 44px;
+  height: 20px;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.large-plan {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--graphite-deep);
+  color: var(--ink);
+}
+
+.large-plan[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.large-plan header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  background: var(--sheet);
+}
+
+.large-plan h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.large-plan button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fill-strong);
+}
+
+.large-plan button:hover {
+  background: var(--ink);
+  color: var(--ink-dark);
+}
+
+.large-plan button[aria-disabled="true"] {
+  background: var(--fill);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.large-plan-frame {
+  display: grid;
+  overflow: auto;
+  container-type: size;
+}
+
+.large-plan-frame:focus-visible {
+  outline-offset: -3px;
+}
+
+.large-plan-frame > div {
+  width: calc(var(--zoom) * min(100cqw, 100cqh * var(--aspect)));
+  margin: auto;
+}
+
+.large-plan-frame .found {
+  display: block;
+  width: 100%;
+  background: #fff;
+}
+
+@media (max-width: 620px) {
+  .home-corner:has(.plan-picture) {
+    width: calc(100% - 24px);
+  }
+}

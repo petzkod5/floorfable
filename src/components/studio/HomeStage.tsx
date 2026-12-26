@@ -8,22 +8,28 @@ import { studioTools } from "./dock/studio-tools.ts";
 import { useNotice } from "./dock/use-notice.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
 import { useShortcuts } from "./dock/use-shortcuts.ts";
+import type { HomeMenuControl } from "./menu/use-home-menu.ts";
 import { useArranging } from "./plan/use-arranging.ts";
 import { StudioStage } from "./StudioStage.tsx";
-import { useGraphics } from "./use-graphics.ts";
 import { useHomePhoto } from "./use-home-photo.ts";
 import type { Homes } from "./use-homes.ts";
+import { useLook } from "./use-look.ts";
 import { usePainting } from "./use-painting.ts";
 import { useViewMoves } from "./view-pad/use-view-moves.ts";
 import type { ViewSettings } from "./view-settings.ts";
 
-type HomeStageProps = { stage: LazyStage; homes: Homes; panel: OpenPanel; settings: ViewSettings };
+type HomeStageProps = {
+  stage: LazyStage;
+  homes: Homes;
+  panel: OpenPanel;
+  menu: HomeMenuControl;
+  settings: ViewSettings;
+};
 
-export function HomeStage({ stage, homes, panel, settings }: HomeStageProps): ReactNode {
+export function HomeStage({ stage, homes: real, panel, menu, settings }: HomeStageProps): ReactNode {
+  const { homes, graphics, has3d, stay } = useLook(real, menu);
   const painting = usePainting(homes, panel);
-  const photo = useHomePhoto(homes);
-  const graphics = useGraphics(homes);
-  const has3d = graphics.trouble === null;
+  const photo = useHomePhoto(homes, stay);
   const { notice, say } = useNotice();
   const { arranging, adding } = useArranging({ homes, panel, settings, isPhotoOpen: photo.isOpen, say });
   const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, graphics, say });

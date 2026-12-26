@@ -16,9 +16,6 @@
   --accent-bright: #ffd598;
   --problem: rgb(231 92 124 / 0.18);
   --wall: #e75c7c;
-  --door: #d98200;
-  --window: #1f7fc4;
-  --stair: #6b4fb3;
   --night: #3a4a6b;
   --lift: 0 0 0 1px var(--edge), 0 12px 32px rgb(0 0 0 / 0.4);
   color-scheme: dark;
