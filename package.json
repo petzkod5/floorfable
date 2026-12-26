@@ -23,7 +23,7 @@
     "eval": "node --env-file-if-exists=.env.local scripts/eval/run.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.24.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@fontsource-variable/geist": "^5.3.1",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
