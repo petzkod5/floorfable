@@ -244,4 +244,20 @@ describe("furniture models", () => {
     expect(position.array.every((part) => Number.isFinite(part))).toBe(true);
     expect(largestDifference(boxOf(furnitureShape([chair], models)), wanted)).toBeLessThan(0.001);
   });
+
+  it("keeps our own models from products with a similar name", () => {
+    const place = { type: "product" as const, at: { x: 0, z: 0 }, angle: 0, width: 0.7, depth: 1, height: 0.85 };
+    const modelled = [
+      ["burrow", "Airmail Chair"],
+      ["burrow", "Airmail Chair with Ottoman"],
+      ["burrow", "Vesper Ottoman"],
+      ["burrow", "The Felix Chair"],
+      ["maiden-home", "The Trivena Coffee Table"],
+    ].filter(([store = "", title = ""]) => {
+      const shape = furnitureShape([{ ...place, productId: `${store}:1`, title }], models);
+      return shape.getAttribute("position").count > 36;
+    });
+
+    expect(modelled).toStrictEqual([["burrow", "Airmail Chair"]]);
+  });
 });

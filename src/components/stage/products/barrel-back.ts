@@ -1,6 +1,7 @@
-import { BufferGeometry, Float32BufferAttribute } from "three";
+import type { BufferGeometry } from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
+import { loft } from "./loft.ts";
 import { finishPart } from "./part-shapes.ts";
 import type { Triple } from "./part-shapes.ts";
 
@@ -14,11 +15,7 @@ const HALF_THICKNESS = 2.5;
 
 export function barrelBack(): BufferGeometry {
   const slices = Array.from({ length: ROUND + 1 }, (_, step) => sliceAt(step / ROUND));
-  const walls = slices.slice(1).flatMap((slice, index) => join(slices[index] ?? slice, slice));
-  const ends = [cap(slices.at(0) ?? []).toReversed(), cap(slices.at(-1) ?? [])].flat();
-  const shape = new BufferGeometry();
-  shape.setAttribute("position", new Float32BufferAttribute([...walls, ...ends].flat(), 3));
-  const smooth = mergeVertices(shape, 0.001);
+  const smooth = mergeVertices(loft(slices), 0.001);
   smooth.computeVertexNormals();
   return finishPart(smooth);
 }
@@ -35,29 +32,6 @@ function sliceAt(share: number): Triple[] {
     const radius = MIDDLE_RADIUS + bulge + squared(Math.cos(around), 0.6) * HALF_THICKNESS * fullness;
     return [Math.sin(angle) * radius, y, Math.cos(angle) * radius];
   });
-}
-
-function join(one: Triple[], other: Triple[]): Triple[] {
-  return one.flatMap((corner, index) => {
-    const next = (index + 1) % one.length;
-    const [beside, above, across] = [other[index], one[next], other[next]];
-    return beside && above && across ? [corner, beside, above, beside, across, above] : [];
-  });
-}
-
-function cap(slice: Triple[]): Triple[] {
-  const middle = averageOf(slice);
-  return slice.flatMap((corner, index) => [corner, middle, slice[(index + 1) % slice.length] ?? corner]);
-}
-
-function averageOf(points: Triple[]): Triple {
-  const sum: Triple = [0, 0, 0];
-  for (const [x, y, z] of points) {
-    sum[0] += x / points.length;
-    sum[1] += y / points.length;
-    sum[2] += z / points.length;
-  }
-  return sum;
 }
 
 function squared(value: number, power: number): number {
