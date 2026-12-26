@@ -23,6 +23,14 @@ export function findSetting(name: string): string | null {
   return hasText(value) ? value : null;
 }
 
+export function requireSetting(name: string): string {
+  const value = findSetting(name);
+  if (value === null) {
+    throw new Error(`${name} isn't set. See .env.example.`);
+  }
+  return value;
+}
+
 export function findList(name: string): string[] {
   const entries = (findSetting(name) ?? "").split(",").map((entry) => entry.trim());
   return entries.filter((entry) => hasText(entry));

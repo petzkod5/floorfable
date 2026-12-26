@@ -6,7 +6,7 @@ Upload a floor plan, explore your home in 3D, and get it furnished to your style
 
 ## Run it
 
-You need Node 22.16 or later.
+You need Node 22.18 or later and [Docker](https://docs.docker.com/get-started/get-docker/).
 
 ```bash
 npm install
@@ -20,6 +20,10 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 ```
 
 To use a key, copy `.env.example` to `.env.local` and paste the key there. Never commit `.env.local`. Each reading is billed to your Anthropic account.
+
+`npm run dev` also starts Postgres and RustFS, which will keep accounts and pictures, in two Docker containers. The app doesn't use them yet. All checkouts on your computer share the containers, and each has its own database and bucket in them. They only accept connections from your own computer, on ports 15432 and 15433, and keep running when you stop the app. To remove them, for example after `docker-compose.dev.yml` changed, run `docker compose --file docker-compose.dev.yml down`. With `--volumes` that also deletes everything in them, for every checkout.
+
+`npm run dev` brings the tables in its database up to date. For any other database, set `DATABASE_URL` and run `npm run migrate`. After switching to an older branch, `npm run dev` may say that the database is newer. To start over, delete it with the name from the message: `docker exec floorfable-dev-postgres-1 dropdb --username floorfable --force <name>`.
 
 **Don't put this version on the internet.** Reading a plan needs an account, and you decide [who can create one](#who-can-create-an-account), but there's no limit per person yet, so anyone you let in could spend all your Anthropic credit. For that reason it only accepts connections from your own computer.
 
@@ -568,7 +572,7 @@ It has its own dependencies, database and containers. How to run it, the API and
 ## Check it
 
 ```bash
-npm test                # needs no key and costs nothing
+npm test                # needs no key and no Docker, and costs nothing
 npm run lint            # code rules, the ban on comments, and formatting
 npm run lint:fix        # fixes what can be fixed automatically
 npm run typecheck

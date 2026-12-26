@@ -7,7 +7,7 @@
   "scripts": {
     "copy-pdfjs": "node scripts/copy-pdfjs.ts",
     "predev": "npm run copy-pdfjs",
-    "dev": "next dev -H 127.0.0.1",
+    "dev": "node scripts/dev/run.ts",
     "prebuild": "npm run copy-pdfjs",
     "build": "next build",
     "start": "next start -H 127.0.0.1",
@@ -17,6 +17,7 @@
     "lint:format": "oxfmt --check --disable-nested-config",
     "lint:fix": "oxlint --fix --disable-nested-config && oxfmt --disable-nested-config",
     "typecheck": "next typegen && tsc --noEmit",
+    "migrate": "node --env-file-if-exists=.env.local scripts/migrate.ts",
     "test": "vitest run --testTimeout=30000",
     "make-sample": "node scripts/make-sample.ts",
     "eval": "node --env-file-if-exists=.env.local scripts/eval/run.ts"
@@ -28,10 +29,12 @@
     "@react-three/fiber": "^9.8.2",
     "@takram/three-atmosphere": "^0.19.1",
     "better-auth": "^1.7.31",
+    "kysely": "^0.29.10",
     "next": "^16.5.3",
     "nodemailer": "^11.1.0",
     "oidn-webgpu": "^0.7.1",
     "pdfjs-dist": "^6.5.438",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "^0.35.6",
@@ -41,10 +44,13 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "~3.1184.0",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
+    "embedded-postgres": "18.7.0-beta.19",
     "jose": "^6.3.1",
     "oxc-parser": "^0.164.0",
     "oxfmt": "^0.84.0",
@@ -62,6 +68,6 @@
     }
   },
   "engines": {
-    "node": ">=22.16"
+    "node": ">=22.18"
   }
 }
