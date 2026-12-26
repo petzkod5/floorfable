@@ -46,7 +46,10 @@ export function useHomes({ ownerId, saving, onSignedOut, onFloorsFound }: HomesO
       setBuilding({ ...upload, floors: [{ ...cut, src: floor.src, floor }] });
     } else {
       openHome({ home: makeHome({ id, title, floors: [floor], roof, shown: 0, paint: [] }), saved: null });
-      setBuilding(null);
+      setBuilding(upload.note === null ? null : { ...upload, floors: [{ ...cut, src: floor.src, floor }] });
+    }
+    if (upload.note !== null) {
+      onFloorsFound();
     }
   }
 

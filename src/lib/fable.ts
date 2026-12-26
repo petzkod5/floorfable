@@ -1,10 +1,12 @@
 import { z } from "zod";
 
 import { arrangementSchema } from "./arrangement.ts";
+import { storeySchema } from "./floors.ts";
 import { hasNull } from "./has-null.ts";
 import { roofPlanSchema } from "./house/roof-plan.ts";
 import { coatsSchema } from "./plan/paint/coats.ts";
 import { rawPlanSchema } from "./plan/schema.ts";
+import { UNITS } from "./plan/units.ts";
 
 export const OWNER_HEADER = "x-fable-owner";
 
@@ -40,7 +42,7 @@ const sunSettingsSchema = z.object({
 });
 
 export const fableSettingsSchema = z.object({
-  units: z.enum(["ft", "m"]),
+  units: z.enum(UNITS),
   sun: z.object({ on: z.boolean(), settings: sunSettingsSchema.nullable() }),
   paint: coatsSchema.default([]),
 });
@@ -87,7 +89,7 @@ const floorLabelSchema = z.object({
     .string()
     .max(MAX_FLOOR_NAME)
     .refine((name) => !hasNull(name), UNREADABLE_NAME),
-  storey: z.int().min(-9).max(99),
+  storey: storeySchema,
 });
 
 export const fableHouseSchema = floorLabelSchema.extend({

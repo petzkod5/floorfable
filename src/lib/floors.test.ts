@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addMargins } from "./floors.ts";
+import { addMargins, numberStoreys } from "./floors.ts";
 import type { Floor } from "./floors.ts";
 import { itemAt } from "./item-at.ts";
 
@@ -13,6 +13,14 @@ const floor = ([left, top, right, bottom]: Edges, page = 0): Floor => ({
   box: { left, top, right, bottom },
 });
 const rounded = ({ box }: Floor) => [box.left, box.top, box.right, box.bottom].map((edge) => Number(edge.toFixed(3)));
+
+describe("numberStoreys", () => {
+  it("counts from the ground floor when a number is too far away to be saved", () => {
+    const floors = [-20, 0, 100, 100, 200].map((storey) => ({ ...floor([0, 0, 1, 1]), storey }));
+
+    expect(numberStoreys(floors).map(({ storey }) => storey)).toStrictEqual([-1, 0, 1, 1, 2]);
+  });
+});
 
 describe("addMargins", () => {
   it("adds room on every side but stays on the page", () => {

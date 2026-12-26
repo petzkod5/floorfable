@@ -14,8 +14,6 @@ type FloorPickerProps = {
   onReadAll: (building: Building) => void;
 };
 
-const CENTS_PER_FLOOR = 5;
-
 export function FloorPicker({ building, home, progress, onPick, onReadAll }: FloorPickerProps): ReactNode {
   const storeys = storeysToRead(building, home);
   const unread = storeys.filter(({ floor }) => floor === null).length;
@@ -71,15 +69,15 @@ function isAnyLeftOut(missing: FloorChoice[], progress: Progress | null): boolea
 
 function describeChoice(storeys: number, unread: number): string {
   if (storeys > MAX_FLOORS) {
-    return `${FLOOR_LIMIT} This document has ${storeys}, so pick up to ${MAX_FLOORS}, one at a time. Each new one costs about ${CENTS_PER_FLOOR} cents to read.`;
+    return `${FLOOR_LIMIT} This document has ${storeys}, so pick up to ${MAX_FLOORS}, one at a time.`;
   }
   if (unread === 0) {
     return "Pick a floor to see it.";
   }
   if (storeys === 1) {
-    return `Pick a floor to build it in 3D. Each new one costs about ${CENTS_PER_FLOOR} cents to read.`;
+    return "Pick a floor to build it in 3D.";
   }
-  return `Building it all costs about ${unread * CENTS_PER_FLOOR} cents. You can also pick one floor at a time; floors you've read are joined into one house.`;
+  return "You can also pick one floor at a time. Floors you've read are joined into one house.";
 }
 
 function describeStatus(choice: FloorChoice, home: Home, progress: Progress | null): string {

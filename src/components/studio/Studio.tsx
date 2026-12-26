@@ -1,9 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { Units } from "../../lib/plan/units.ts";
 import type { User } from "../../lib/user.ts";
 import { useSession } from "../account/use-session.ts";
 import { useOpenPanel } from "./dock/use-open-panel.ts";
@@ -17,22 +15,23 @@ import { StageSection } from "./StageSection.tsx";
 import { useFableOpener } from "./use-fable-opener.ts";
 import { useHomes } from "./use-homes.ts";
 import { useSun } from "./use-sun.ts";
+import { useUnits } from "./use-units.ts";
 
 export function Studio({ user }: { user: User }): ReactNode {
   const ownerId = user.id;
-  const [units, setUnits] = useState<Units>("ft");
   const { noteSignedOut } = useSession();
   const panel = useOpenPanel();
   const menu = useHomeMenu(panel);
   const daylight = useSun();
   const saving = useSaving(ownerId);
   const control = useHomes({ ownerId, saving, onSignedOut: noteSignedOut, onFloorsFound: menu.offerFloors });
-  const opener = useFableOpener({ ...control, ownerId, saving, onRestore: restoreView });
   const { homes } = control;
+  const { units, change: changeUnits, restore: restoreUnits } = useUnits(homes.home.id);
+  const opener = useFableOpener({ ...control, ownerId, saving, onRestore: restoreView });
   useSavedView(saving.autosave, { homeId: homes.home.id, units, daylight });
 
-  function restoreView(view: View): void {
-    setUnits(view.units);
+  function restoreView(homeId: string, view: View): void {
+    restoreUnits(homeId, view.units);
     daylight.restore(view.sun);
   }
 
@@ -47,7 +46,7 @@ export function Studio({ user }: { user: User }): ReactNode {
         menu={menu}
         openPanel={panel.name}
       />
-      <StageSection homes={homes} panel={panel} units={units} changeUnits={setUnits} daylight={daylight} />
+      <StageSection homes={homes} panel={panel} units={units} changeUnits={changeUnits} daylight={daylight} />
     </DropArea>
   );
 }

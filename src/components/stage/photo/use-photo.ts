@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { freeMouse } from "../../held-mouse.ts";
+import { isMissingFile, RELOAD_FOR_FILES } from "../../missing-files.ts";
 import type { PhotoProgress } from "./develop-photo.ts";
 import type { PhotoBlur } from "./photo-blur.ts";
 import { photoFileName } from "./photo-name.ts";
@@ -143,7 +144,7 @@ async function develop({ view, options, subject, canvas, session, onProgress }: 
     if (!session.cancel.signal.aborted) {
       console.error(error);
     }
-    return { step: "failed", reason: FAILED };
+    return { step: "failed", reason: isMissingFile(error) ? RELOAD_FOR_FILES : FAILED };
   } finally {
     device.destroy();
   }

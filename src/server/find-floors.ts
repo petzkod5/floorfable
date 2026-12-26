@@ -4,7 +4,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaContentBlockParam } from "@anthropic-ai/sdk/resources/beta/messages";
 import { z } from "zod";
 
-import { addMargins, keepBestDrawings } from "../lib/floors.ts";
+import { addMargins, keepBestDrawings, numberStoreys } from "../lib/floors.ts";
 import type { Floor, FoundHome } from "../lib/floors.ts";
 import { ROOF_SHAPES, USUAL_ROOF } from "../lib/house/roof-plan.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
@@ -95,7 +95,7 @@ export async function findFloors(
     asker,
   });
   const floors = answer.floors.flatMap((found) => placeOnPage(found, pages[found.page - 1]));
-  return { floors: addMargins(keepBestDrawings(floors)), roof: toRoofPlan(answer.roof), ...cost };
+  return { floors: addMargins(keepBestDrawings(numberStoreys(floors))), roof: toRoofPlan(answer.roof), ...cost };
 }
 
 function toRoofPlan({ shape, rise, seen_from_front: seenFromFront }: FoundRoof): RoofPlan | null {

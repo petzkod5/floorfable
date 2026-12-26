@@ -30,6 +30,7 @@ const config: NextConfig = {
   },
   devIndicators: false,
   logging: { incomingRequests: { ignore: [/^\/invite\//u] } },
+  images: { unoptimized: true },
   poweredByHeader: false,
   headers: () => [
     { source: "/:path*", headers: [...SECURITY_HEADERS, NOT_IN_SEARCH_ENGINES] },
