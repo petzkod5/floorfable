@@ -153,7 +153,7 @@
   pointer-events: none;
 }
 
-.floor-below line {
+.traced-floor line {
   stroke: var(--plan-line);
   opacity: 0.45;
 }

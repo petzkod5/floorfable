@@ -1,5 +1,5 @@
 import { distance, edgesOf, middleOf } from "../plan/geometry.ts";
-import type { Spot } from "../plan/geometry.ts";
+import type { Segment, Spot } from "../plan/geometry.ts";
 import { away } from "../plan/path.ts";
 import { placeInWall } from "./place-in-wall.ts";
 import type { DrawnOpening, DrawnRoom, Sketch } from "./sketch.ts";
@@ -31,6 +31,6 @@ export function copyOpenings(sketch: Sketch, copied: DrawnOpening[], by: Spot): 
   return openings;
 }
 
-function isInOuterWall(opening: DrawnOpening, { walls }: Sketch): boolean {
+export function isInOuterWall(opening: Segment, { walls }: Sketch): boolean {
   return walls.some((wall) => wall.exterior && shadowOn(wall, opening, IN_WALL).length > 0);
 }

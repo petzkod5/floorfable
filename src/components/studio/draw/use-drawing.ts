@@ -7,25 +7,27 @@ import type { RoomKind } from "../../../lib/plan/schema.ts";
 import type { Draft, DrawTool, Drawing } from "../../stage/draw/drawing.ts";
 import type { HomeEdit } from "../home-history.ts";
 import type { Homes } from "../use-homes.ts";
-import { editForDraft } from "./edit-for-draft.ts";
+import { editForDraft, storeyAddedBy } from "./edit-for-draft.ts";
 import type { Sheet } from "./edit-for-draft.ts";
+import type { FloorStarter } from "./use-new-floor.ts";
 import { useSheet } from "./use-sheet.ts";
 
 type DrawingOptions = { homes: Homes; isOpen: boolean; say: (text: string) => void };
 type Chosen = { storey: number; room: number };
 type Perform = (edit: HomeEdit, done: string, refused?: string) => boolean;
-export type DrawingControl = Sheet & {
-  board: Drawing;
-  home: Homes["home"];
-  tool: DrawTool;
-  chosen: number | null;
-  changeTool: (tool: DrawTool) => void;
-  changeKind: (kind: RoomKind) => void;
-  choose: (room: number | null) => void;
-  perform: Perform;
-  beginWith: (ready: ReadyHome) => void;
-  say: (text: string) => void;
-};
+export type DrawingControl = Sheet &
+  FloorStarter & {
+    board: Drawing;
+    home: Homes["home"];
+    tool: DrawTool;
+    chosen: number | null;
+    changeTool: (tool: DrawTool) => void;
+    changeKind: (kind: RoomKind) => void;
+    choose: (room: number | null) => void;
+    perform: Perform;
+    beginWith: (ready: ReadyHome) => void;
+    say: (text: string) => void;
+  };
 
 const DONE: Record<Draft["kind"], string> = {
   room: "Added the room",
@@ -44,8 +46,8 @@ export function useDrawing({ homes, isOpen, say }: DrawingOptions): DrawingContr
   const [kind, setKind] = useState<RoomKind>("living");
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const { home, mode } = homes;
-  const sheet = useSheet(home, kind);
-  if (!isOpen || mode !== "plan" || !sheet) {
+  const { sheet, starter } = useSheet(home, kind, isOpen && mode === "plan");
+  if (!sheet) {
     return null;
   }
 
@@ -61,16 +63,10 @@ export function useDrawing({ homes, isOpen, say }: DrawingOptions): DrawingContr
     }
   };
 
-  function beginWith(ready: ReadyHome): void {
-    const words = `began with a ${ready.name.toLowerCase()}`;
-    homes.takeFrom(crypto.randomUUID(), buildReadyHome(ready, homes.latest()), { words, storey: null });
-    setTool("choose");
-    say(`You ${words}`);
-  }
-
   const board = {
     sketch,
     isEmpty,
+    traced: sheet.traced,
     tool: isEmpty ? "room" : (tool ?? "choose"),
     chosen: room,
     onChoose: choose,
@@ -86,12 +82,22 @@ export function useDrawing({ homes, isOpen, say }: DrawingOptions): DrawingContr
     changeKind: setKind,
     choose,
     perform,
-    beginWith,
+    ...starter,
+    beginWith: (ready) => {
+      setTool("choose");
+      say(beginWith(homes, ready));
+    },
     say,
   };
 }
 
-function performerFor({ edit, isPreview = false }: Homes, say: (text: string) => void): Perform {
+function beginWith({ takeFrom, latest }: Homes, ready: ReadyHome): string {
+  const words = `began with a ${ready.name.toLowerCase()}`;
+  takeFrom(crypto.randomUUID(), buildReadyHome(ready, latest()), { words, storey: null });
+  return `You ${words}`;
+}
+
+function performerFor({ edit, changeFloor, latest, isPreview = false }: Homes, say: (text: string) => void): Perform {
   return (next, done, refused) => {
     if (isPreview) {
       say(PREVIEW);
@@ -99,6 +105,10 @@ function performerFor({ edit, isPreview = false }: Homes, say: (text: string) =>
     }
     const refusal = edit(next);
     say(refusal ? (refused ?? shortReason(refusal.message)) : done);
+    const added = refusal ? null : storeyAddedBy(next);
+    if (added !== null) {
+      changeFloor(latest().floors.findIndex(({ storey }) => storey === added));
+    }
     return refusal === null;
   };
 }

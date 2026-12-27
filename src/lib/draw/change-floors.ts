@@ -33,10 +33,11 @@ export function withoutFloor(home: Home, storey: number): Home {
 function withoutStairsTo(home: Home, storey: number): Home {
   const pinned = withContent(home, { ...home, floors: pinFloors(home) });
   const { levels } = pinned.house;
-  const at = levels.findIndex((level) => level.storey === storey);
-  return at === -1
-    ? pinned
-    : redrawFloors(pinned, [...withoutWay(levels[at - 1], "up"), ...withoutWay(levels[at + 1], "down")]);
+  const below = levels.findLast((level) => level.storey < storey);
+  const above = levels.find((level) => level.storey > storey);
+  const isAtEnd = !below || !above;
+  const isNew = !levels.some((level) => level.storey === storey);
+  return isNew && isAtEnd ? pinned : redrawFloors(pinned, [...withoutWay(below, "up"), ...withoutWay(above, "down")]);
 }
 
 function withoutWay(level: Level | undefined, way: Stair["way"]): Redrawing[] {

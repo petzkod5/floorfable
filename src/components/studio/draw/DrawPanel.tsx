@@ -4,13 +4,12 @@ import { READY_HOMES } from "../../../lib/actions/ready-homes.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import type { DrawTool } from "../../stage/draw/drawing.ts";
 import { Switch } from "../../Switch.tsx";
-import type { Homes } from "../use-homes.ts";
 import { FloorForm } from "./FloorForm.tsx";
 import { NewRoomForm } from "./NewRoomForm.tsx";
 import { RoomForm } from "./RoomForm.tsx";
 import type { DrawingControl } from "./use-drawing.ts";
 
-type DrawPanelProps = { drawing: DrawingControl; homes: Homes; units: Units; onDone: () => void };
+type DrawPanelProps = { drawing: DrawingControl; units: Units; onDone: () => void };
 
 const TOOLS: { value: DrawTool; label: string }[] = [
   { value: "choose", label: "Choose" },
@@ -32,13 +31,12 @@ const HINTS: Record<DrawTool, string> = {
   close: "Click a door, window or passage to take it out.",
 };
 
-export function DrawPanel({ drawing, homes, units, onDone }: DrawPanelProps): ReactNode {
-  const { tool, changeTool, isEmpty, sketch, chosen } = drawing;
-  const room = sketch.rooms[chosen ?? -1];
+export function DrawPanel({ drawing, units, onDone }: DrawPanelProps): ReactNode {
+  const { tool, changeTool, isEmpty } = drawing;
   return (
     <div className="draw-tools">
       <div className="draw-top">
-        <h2>{isEmpty ? "Draw your home" : "Change rooms"}</h2>
+        <h2>{titleOf(drawing)}</h2>
         <button type="button" onClick={onDone}>
           Done
         </button>
@@ -46,11 +44,41 @@ export function DrawPanel({ drawing, homes, units, onDone }: DrawPanelProps): Re
       {!isEmpty && <Switch label="Tool" options={TOOLS} value={tool} onChange={changeTool} />}
       <p className="draw-hint">{isEmpty ? FIRST_HINT : HINTS[tool]}</p>
       {tool === "room" && <NewRoomForm drawing={drawing} units={units} />}
-      {isEmpty ? <ReadyHomes drawing={drawing} /> : <RoomChoice drawing={drawing} />}
-      {room && chosen !== null && <RoomForm drawing={drawing} room={room} index={chosen} units={units} />}
-      {!isEmpty && <FloorForm drawing={drawing} homes={homes} />}
+      {isEmpty ? <OtherStart drawing={drawing} /> : <RoomsAndFloor drawing={drawing} units={units} />}
     </div>
   );
+}
+
+function OtherStart({ drawing }: { drawing: DrawingControl }): ReactNode {
+  if (!drawing.newFloor) {
+    return <ReadyHomes drawing={drawing} />;
+  }
+  return (
+    <div className="draw-buttons">
+      <button type="button" onClick={() => drawing.dropFloor()}>
+        Don&apos;t add this floor
+      </button>
+    </div>
+  );
+}
+
+function RoomsAndFloor({ drawing, units }: Pick<DrawPanelProps, "drawing" | "units">): ReactNode {
+  const { sketch, chosen } = drawing;
+  const room = sketch.rooms[chosen ?? -1];
+  return (
+    <>
+      <RoomChoice drawing={drawing} />
+      {room && chosen !== null && <RoomForm drawing={drawing} room={room} index={chosen} units={units} />}
+      <FloorForm drawing={drawing} />
+    </>
+  );
+}
+
+function titleOf({ isEmpty, newFloor }: DrawingControl): string {
+  if (newFloor) {
+    return `Draw ${newFloor.name}`;
+  }
+  return isEmpty ? "Draw your home" : "Change rooms";
 }
 
 function ReadyHomes({ drawing }: { drawing: DrawingControl }): ReactNode {

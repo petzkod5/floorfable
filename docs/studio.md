@@ -81,7 +81,15 @@ Walls that stay keep their paint. Each step is one **Undo**.
 
 ### Floors and stairs
 
-**Floors and stairs** at the end of the panel names a floor, adds one above or below, and removes the highest or the lowest. A new floor starts with the outside walls or with the same rooms, but without doors and windows. The walls of the floor below show faintly.
+**Floors and stairs** at the end of the panel names a floor, adds one above or below, and removes the one you see. The walls of the floor below show faintly.
+
+A new floor starts with one of these:
+
+- **The outside walls** of the floor you see, around one room.
+- **The same rooms,** with their doors and windows. Doors to the outside only come along if the new floor stands on the ground, and windows only if it isn't a basement. Stairs, furniture, paint and porches aren't copied.
+- **An empty sheet.** The floor is added with its first room.
+
+If you remove a floor from the middle, the ones above come down, and the stairs to it go. You can add a floor in its place again.
 
 Stairs can be straight, L-shaped or U-shaped. They go where they fit on both floors, in the room you chose or else in the first one with a place.
 

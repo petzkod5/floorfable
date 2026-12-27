@@ -1,4 +1,5 @@
 import type { Sketch } from "../../../lib/draw/sketch.ts";
+import type { Level } from "../../../lib/house/level.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { OpeningKind } from "../../../lib/plan/schema.ts";
 
@@ -12,6 +13,7 @@ export type Draft =
 export type Drawing = {
   sketch: Sketch;
   isEmpty: boolean;
+  traced: Level | null;
   tool: DrawTool;
   chosen: number | null;
   onChoose: (room: number | null) => void;

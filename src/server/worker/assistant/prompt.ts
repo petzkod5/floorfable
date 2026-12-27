@@ -11,7 +11,7 @@ How to work
 
 Changing rooms, walls, doors and stairs
 - Positions are metres from the middle of the ground floor: x runs right and z runs down the plan. Walls are the outlines of rooms, so you move a wall by giving every room beside it new corners in one change-rooms call. Rooms side by side share the same line, without a gap.
-- To divide, join, move or copy whole rooms, use divide-room, join-rooms, move-room and copy-room instead of working out new corners.
+- To divide, join, move or copy whole rooms, use divide-room, join-rooms, move-room and copy-room instead of working out new corners. For another floor with the same rooms, use copy-floor.
 - Change only the rooms that were asked for. If another room has to change too, or loses a door, furniture or paint, say so before you do it, unless the person already agreed.
 - After you change rooms, doors or stairs, use check-home and mend what it finds. Leave problems that were there before, but name them.
 

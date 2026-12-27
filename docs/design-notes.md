@@ -331,7 +331,9 @@ The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openin
 
 - **Everything drawn by hand is an action,** the same ones the assistant and connected apps use. So it can be undone, saved and refused in one way.
 - **The empty sheet is the starter home** (`starter-home.ts`), shown without its one room. A home without rooms can't be built, and the first room replaces that one. This is also why nothing is saved before, and why undoing the first room leads back to the sheet.
-- **An added floor has at least one room** for the same reason.
+- **A new floor that starts empty isn't in the home yet** (`use-new-floor.ts`), for the same reason. The studio shows an empty sheet over the next floor, and the first room draws the floor. Another floor, view or home, or closing the panel, drops it.
+- **A floor taken out from between two others leaves its number free.** Saving, merging and paint tell floors apart by their number, so counting anew would mix them up. The house is stacked by order, so no gap shows, and a new floor can take the number.
+- **A copied floor keeps the walls of the first one** (`copy-floor.ts`) and isn't drawn anew from its rooms, so open sides stay open. A front door upstairs or a window underground would lead nowhere, so they're left out.
 - **Refusals are cut to their first sentence** (`short-reason.ts`), because the rest is advice for the assistant, in square metres.
 - **The three homes to begin with are lists of actions** (`ready-homes.ts`), so they can't fall behind when the plan format changes.
 
