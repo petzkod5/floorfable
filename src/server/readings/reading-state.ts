@@ -46,7 +46,7 @@ async function readTasks({ userId, id }: Reading): Promise<TaskState[]> {
   }));
 }
 
-function shownState(state: States["state"], isAsking: boolean): TaskState["state"] {
+export function shownState(state: States["state"], isAsking: boolean): TaskState["state"] {
   if (state === "waiting") {
     return isAsking ? "preparing" : "waiting";
   }
@@ -56,7 +56,7 @@ function shownState(state: States["state"], isAsking: boolean): TaskState["state
   return state;
 }
 
-async function countHomesAhead({ userId, id }: Reading): Promise<number> {
+export async function countHomesAhead({ userId, id }: Reading): Promise<number> {
   const { rows } = await sql<{ count: number }>`
     SELECT count(*) AS count
     FROM readings AS mine
@@ -71,7 +71,7 @@ async function countHomesAhead({ userId, id }: Reading): Promise<number> {
   return rows[0]?.count ?? 0;
 }
 
-async function areReadingsPaused(): Promise<boolean> {
+export async function areReadingsPaused(): Promise<boolean> {
   const { rows } = await sql<{ isPaused: boolean }>`
     SELECT at < clock_timestamp() - interval '1 minute' AS "isPaused" FROM worker_seen
   `.execute(currentDatabase());

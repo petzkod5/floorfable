@@ -6,7 +6,7 @@ Turn a floor plan into a 3D home you can walk through, paint and furnish.
 
 ## Join the Alpha
 
-Floorfable is an invite-only Alpha. Open the link in your invitation to join. It works once, within 24 hours. Then explore the sample house: walk around, paint a wall or move a sofa. When you're ready, choose **Upload a floor plan** in the menu at the top left. The [studio guide](docs/studio.md) explains the rest.
+Floorfable is an invite-only Alpha. Open the link in your invitation to join. It works once, within 24 hours. Then explore the sample house: walk around, paint a wall or move a sofa. When you're ready, choose **Upload a floor plan** in the menu at the top left. You can close the page while a plan is read, and open the home later. The [studio guide](docs/studio.md) explains the rest.
 
 Something wrong, or a question? Write to support@floorfable.app.
 

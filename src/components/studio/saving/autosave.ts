@@ -45,9 +45,9 @@ export class Autosave<Work> {
     return this.#desk.now;
   }
 
-  get idForReading(): string | null {
+  get fableForReading(): { id: string; isSaved: boolean } {
     const { id, revision, save } = this.#desk;
-    return revision === null && save === null ? null : id;
+    return { id, isSaved: revision !== null || save !== null };
   }
 
   get isUnsaved(): boolean {
@@ -62,8 +62,8 @@ export class Autosave<Work> {
     return save === null && kept !== null && !this.#options.differs(kept, workToSave(this.#desk), scope);
   }
 
-  openNew(work: Work): void {
-    this.#sitDown(newDesk({ now: work, kept: null }));
+  openNew(work: Work, id: string = crypto.randomUUID()): void {
+    this.#sitDown(newDesk({ id, now: work, kept: null }));
   }
 
   openSaved(work: Work, saved: SavedAs): void {

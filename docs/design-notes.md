@@ -55,7 +55,14 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The studio never gives up on a reading that has started** (`follow-reading.ts`). It's paid for, and goes on without the tab. If nothing answers, or the person was signed out, it says so and keeps asking. Only **Cancel** ends it, on the server too.
 - **A start without a reply is sent again with the same id,** so it can't start twice.
 - **Nothing is asked while the tab is hidden.** When it's seen again, it asks at once.
-- **If one floor fails, the studio waits for the others** before it says so. They're paid for, and stay in the list.
+- **If one floor fails, the home is built from the others.** They're paid for. The failed one goes to the card, which is there after a reload too, so there is one message for it and not two.
+- **A reading is meant for one Fable, fixed when it's asked for.** For a new home that's an id no Fable has yet, and its first save takes it. So two tabs that open the same reading make one Fable: the second save is a conflict, not another home.
+- **A save says which floors it takes over** (`takeFloors` in `src/server/readings/take-floors.ts`), and marks them in its own transaction. A refused save leaves the card, and a repeated one finds the marks already made. Marks for readings that aren't the person's are passed over, because a save must not fail for them.
+- **The card leaves out what this tab already has:** the reading it's following, and floors of the open home that aren't saved yet.
+- **Try again names the number of the failed try** (`src/server/readings/try-again.ts`), and is counted up in the same update. A second click finds another number and changes nothing.
+- **Try again first looks for an answer that came late.** It was paid for, so it's used if a home can be built from it, also for **Read this plan again**. Otherwise Claude is asked anew, from the prepared picture if there is one, else from the upload.
+- **A floor that's tried again belongs to the session that asked for it,** because the first one may have ended. It counts towards the three unfinished homes.
+- **Nothing opens by itself.** Someone may be at work on another home when a reading ends.
 - **The web app doesn't hold the key for Claude, the instructions or sharp.** What it imports from `src/server/readings` must not lead to `src/server/worker`.
 - **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off.
 
@@ -169,6 +176,7 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **A floor is recognised by the id of its picture,** not by its reading (`isDrawnIn` in `home.ts`), because one picture can be read several times.
 - **An answer never takes over from what someone did meanwhile** (`late-answers.ts`). A name is only replaced if it's still the old one. A reading goes to the floor with its picture, or waits in the list if an undo took that floor out.
 - **Of several dropped files none is read,** because a reading costs money and the browser decides which file comes first.
+- **Furniture stays where it was on the picture when a plan is read again** (`carryOnPicture`), because the new reading may have another scale or centre. The built-in plans of the sample are drawn on uncropped pictures, so their first new reading keeps places relative to the middle of the walls.
 - **Changing the roof leaves the floors as they are** (`changeRoofs`), or the walls would rise again as in a new home.
 
 ## Keys, focus and screen readers
