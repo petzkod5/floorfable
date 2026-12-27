@@ -105,8 +105,10 @@ describe("furniture models", () => {
     movePiece(dragged, { pieces, models }, { floor: 0, index: 1, ...place });
 
     expect(partsOf(dragged)).toStrictEqual(partsOf(furnitureShape(moved, models)));
+
     movePiece(dragged, { pieces, models }, { floor: 0, index: 1, ...place, isHidden: true });
     movePiece(dragged, { pieces, models }, { floor: 0, ...itemAt(pieces, 1), index: 1, isHidden: false });
+
     expect(partsOf(dragged)).toStrictEqual(partsOf(before));
     expect(partsOf(furnitureShape(pieces, models))).toStrictEqual(partsOf(before));
   });
