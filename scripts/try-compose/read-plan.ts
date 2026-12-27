@@ -5,6 +5,7 @@ import { setTimeout as pause } from "node:timers/promises";
 import { readPlanReplySchema, uploadReplySchema } from "../../src/lib/api-replies.ts";
 import { itemAt } from "../../src/lib/item-at.ts";
 import { readingStateSchema } from "../../src/lib/readings.ts";
+import type { NewReading } from "../../src/lib/readings.ts";
 import { ask } from "./first-admin.ts";
 
 type Headers = Record<string, string>;
@@ -16,7 +17,7 @@ export async function readPlan(visitor: Headers): Promise<string[]> {
   const picture = await upload(visitor);
   const id = randomUUID();
   const floors = [{ name: "Main floor", storey: 0, picture }];
-  const home = { kind: "home", id, title: "Home", roof: null, fable: null, again: false, floors };
+  const home: NewReading = { kind: "home", id, title: "Home", roof: null, fable: randomUUID(), again: false, floors };
   await ask("/api/readings", { method: "POST", headers: visitor, body: JSON.stringify(home) });
   await untilRead(visitor, id, Date.now() + LONGEST_MS);
   const answer = await ask(`/api/readings/${id}/answers/0`, { headers: visitor });
