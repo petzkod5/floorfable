@@ -30,6 +30,19 @@ npm run build
 
 Every pull request has to pass them. CI also builds the image, starts `docker-compose.yml` and reads a plan with an imitated Claude (`scripts/try-compose`). **When you change what is stored, sent, logged or deleted,** change the text of the privacy page too, in `src/components/privacy`, and the date in `src/app/privacy/page.tsx`.
 
+**After a change to the queue, uploads or memory,** try it with 100 people at once. It costs nothing, and takes about 20 minutes. Write `.env` as the job `container` in `.github/workflows/ci.yml` does, and add `VISITOR_ADDRESS_HEADER=x-visitor`. **`COMPOSE_PROJECT_NAME` keeps your own data out of it.** Each try needs a new start:
+
+```bash
+docker build --tag floorfable .
+export COMPOSE_PROJECT_NAME=try-load
+export COMPOSE_FILE=docker-compose.yml:scripts/try-compose/docker-compose.yml   # with ; on Windows
+docker compose up --detach --wait
+node --env-file=.env scripts/try-load/run.ts   # --homes 100 --searches 10 --seconds 120
+docker compose down --volumes
+```
+
+`docker stats` shows the memory. The pictures are made once and kept in `.cache/load`.
+
 After changing how plans are read, [measure it](docs/evaluation.md#measuring-it), which costs a few cents.
 
 ## Making files again

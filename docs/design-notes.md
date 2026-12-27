@@ -47,6 +47,8 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **A model that declined can cost something too** (`src/server/claude-cost.ts`), and only `usage.iterations` says so. [Some reasons are free](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing) if nothing was written yet.
 - **A connection that breaks in the middle of an answer counts as unreachable,** not as a bad answer. After a bad answer the studio reads the whole picture instead, which would be the next paid request.
 - **Room for pictures is given out in the worker** (`room.ts`), because the size of a page is only known once it's prepared. Only one search at a time may ask for more, and nothing new is taken while it waits, so none waits for good.
+- **A long search takes the room of many homes.** Five searches of 20 detailed pages filled a worker, and at times only 9 to 15 of 20 calls were under way. So a second worker helps although the limit on calls stays the same.
+- **A worker that is asked to stop gives back a question it hasn't asked yet** (`askQuestion`). Its call could otherwise begin so late that it takes longer than the 16 minutes a worker gets.
 - **After the storage failed, a worker takes nothing until it answers again** (`storage-trouble.ts`). An outage of a minute would otherwise turn the whole queue into failures.
 - **The log never quotes** (`report-problem.ts`). The message of a failed `JSON.parse` contains a piece of the text, which can be the name of a room.
 - **If one floor fails, the home is built from the others.** They're paid for. The failed one goes to the card, which is there after a reload too, so there is one message for it and not two.
@@ -66,6 +68,7 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 
 - **A refusal is sent at once, but part of the rest is still read and thrown away** (`src/server/capped-body.ts`). Closing at once cost clients such as `cloudflared` 4 to 9 answers in 100.
 - **An upload has to say its length** (`src/server/pass-on.ts`). The storage then gets one ordinary request, and one that breaks off leaves nothing behind. Left alone, the S3 client sends signed chunks instead.
+- **Hundreds of uploads at once keep new visitors waiting for seconds.** They wait to be let in at all, while Node passes on a piece of every upload in between. Connections that were already open got their answers in under 0.1 seconds. A pause after every piece (`setImmediate`) didn't reliably help.
 - **Whoever hangs up has to end the request to the storage too.** The S3 client doesn't notice that its stream has failed and would wait for good.
 - **The storage is asked before the body is sent** (`expectContinueHeader`), so a full one says so first. It also gives each upload its own connection, so slow senders can't use up those of others.
 - **A picture's row is saved before its file is written** (`src/server/pictures.ts`), so there's never a file that no row knows about.

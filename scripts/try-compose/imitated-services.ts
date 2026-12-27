@@ -7,43 +7,31 @@ import { text } from "node:stream/consumers";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
 import { requireSetting } from "../../src/server/env.ts";
-import { toEventStream } from "../../src/test/claude-stream.ts";
-import { oneRoom } from "../../src/test/one-room.ts";
+import { imitateClaude } from "./imitated-claude.ts";
+import type { ImitatedClaude, Manner } from "./imitated-claude.ts";
 
 type Reply = { type: string; body: string };
 type Answer = (body: string) => Promise<Reply> | Reply;
-type Imitated = { countCalls: () => number; close: () => void };
+type Imitated = Pick<ImitatedClaude, "tally"> & { close: () => void };
 type SigningKey = { privateKey: CryptoKey; keyId: string };
-type Person = { sub: string; email: string; email_verified: boolean; name: string };
 
 const PORT = 4010;
 const ALGORITHM = "RS256";
+const AT_ONCE_AND_SURE: Manner = { answerAfterMs: 0, doubtsOneIn: Infinity };
 
-export async function imitateServices(email: string): Promise<Imitated> {
-  const person = { sub: "1", email, email_verified: true, name: "Owner" };
+export async function imitateServices(manner = AT_ONCE_AND_SURE): Promise<Imitated> {
+  const claude = imitateClaude(manner);
   const keyId = randomUUID();
   const keys = await generateKeyPair(ALGORITHM);
-  let calls = 0;
   const replies = new Map<string, Answer>([
     ["/.well-known/openid-configuration", () => toJson(describePocketId())],
     ["/jwks", async () => toJson({ keys: [{ ...(await exportJWK(keys.publicKey)), kid: keyId, alg: ALGORITHM }] })],
-    ["/userinfo", () => toJson(person)],
     [
       "/token",
       async (body) =>
-        toJson({
-          access_token: "token",
-          token_type: "Bearer",
-          id_token: await signIn(person, body, { ...keys, keyId }),
-        }),
+        toJson({ access_token: "token", token_type: "Bearer", id_token: await vouch(body, { ...keys, keyId }) }),
     ],
-    [
-      "/v1/messages",
-      () => {
-        calls += 1;
-        return { type: "text/event-stream", body: toEventStream({ text: JSON.stringify(oneRoom) }) };
-      },
-    ],
+    ["/v1/messages", async (body) => ({ type: "text/event-stream", body: await claude.answer(body) })],
   ]);
   const server = createServer((request, response) => {
     void (async () => {
@@ -58,7 +46,7 @@ export async function imitateServices(email: string): Promise<Imitated> {
   });
   await once(server.listen(PORT), "listening");
   return {
-    countCalls: () => calls,
+    tally: claude.tally,
     close: () => {
       server.close();
     },
@@ -85,9 +73,9 @@ function describePocketId(): object {
   };
 }
 
-async function signIn(person: Person, form: string, { privateKey, keyId }: SigningKey): Promise<string> {
-  const nonce = new URLSearchParams(form).get("code");
-  return new SignJWT({ ...person, nonce })
+async function vouch(form: string, { privateKey, keyId }: SigningKey): Promise<string> {
+  const [nonce, email = ""] = (new URLSearchParams(form).get("code") ?? "").split(" ");
+  return new SignJWT({ sub: email, email, email_verified: true, name: "Somebody", nonce })
     .setProtectedHeader({ alg: ALGORITHM, kid: keyId })
     .setIssuer(requireSetting("POCKET_ID_URL"))
     .setAudience(requireSetting("POCKET_ID_CLIENT_ID"))

@@ -21,7 +21,7 @@ export async function askQuestion(question: TakenQuestion, place: Place, stop: A
     await whileClaimed({ on: "questions", claim: question.claim }, async (cancelled) => {
       const subject = await openOrFail(question, place, cancelled);
       if (subject) {
-        await look(question, subject, { cancelled, stop });
+        await (stop.aborted ? handOver(question) : look(question, subject, { cancelled, stop }));
       }
     });
   } finally {

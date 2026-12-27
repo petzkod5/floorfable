@@ -10,6 +10,8 @@
 
 The worker prints the price of every reading, and [**People** in Admin](admin.md#managing-people) shows what each person cost. For a hard limit, set a [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. When it's reached, people read that readings are paused and that their Fables are safe. Plans that were read before still open.
 
+How long a detailed plan takes with the real Claude hasn't been measured yet. The worker gives up on an answer after 10 minutes.
+
 ## What keeps it low
 
 - **Claude Sonnet 5.6 reads each plan first.** Claude Opus 5.6 costs about twice as much. It steps in when more than a tenth of the doors and windows match no wall, when no home can be built, or when someone presses **Read this plan again**.
