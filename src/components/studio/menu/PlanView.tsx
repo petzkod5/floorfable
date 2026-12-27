@@ -26,8 +26,9 @@ export function PlanView({ home, busy, onReadAgain }: PlanViewProps): ReactNode 
           <button type="button" className="link" onClick={() => onReadAgain(picture)}>
             Read this plan again
           </button>
-          . {raw.fixed?.isRedrawn === true && "That also takes back the changes to its rooms, doors and stairs. "}You
-          can undo it.
+          .{" "}
+          {raw.fixed?.isRedrawn === true && "That replaces the rooms you changed, with their walls, doors and stairs. "}
+          You can undo it.
         </p>
       )}
       <Warnings warnings={warningsOf(home)} />

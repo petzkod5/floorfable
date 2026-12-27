@@ -24,7 +24,7 @@ export const READING_TOOLS: Tool[] = [
     {
       name: "read-plan-again",
       description:
-        "Has Claude read the uploaded plan of one floor again, more carefully. Use it only if walls, rooms or doors of the home are wrong. It takes minutes and changes nothing by itself: follow it with check-reading, then put it in with use-reading.",
+        "Has Claude read the uploaded plan of one floor again, more carefully. Use it only if walls, rooms or doors of the home are wrong. It costs money, and the new reading replaces rooms that were changed since. It takes minutes and changes nothing by itself: follow it with check-reading, then put it in with use-reading.",
       kind: "change",
       marks: { costsMoney: true, asksOthers: true },
       input: z.strictObject({ fable: fableInput, floor: floorInput }),
@@ -44,7 +44,7 @@ export const READING_TOOLS: Tool[] = [
     {
       name: "use-reading",
       description:
-        "Puts a finished reading of read-plan-again in the place of the old one. The furniture stays, the paint of that floor goes.",
+        "Puts a finished reading of read-plan-again in the place of the old one. The furniture stays. The paint of that floor goes, and so do the changes to its rooms, walls, doors and stairs.",
       kind: "change",
       marks: { isDestructive: true },
       input: z.strictObject({ fable: fableInput, revision: revisionInput, reading: readingInput }),

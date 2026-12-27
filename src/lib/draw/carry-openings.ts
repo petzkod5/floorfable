@@ -2,13 +2,15 @@ import { itemAt } from "../item-at.ts";
 import { clamp, distance, edgesOf, middleOf } from "../plan/geometry.ts";
 import type { Segment, Spot } from "../plan/geometry.ts";
 import { away } from "../plan/path.ts";
+import { linksBetween } from "./follow-edges.ts";
+import type { EdgeLink } from "./follow-edges.ts";
 import { whereItMeets } from "./place-in-wall.ts";
 import type { DrawnOpening, DrawnRoom, DrawnWall, Sketch } from "./sketch.ts";
-import { alongLine, areParallel, besideLine, lengthOf, partOfLine, shadowOn } from "./spans.ts";
+import { alongLine, areParallel, besideLine, gapToLine, lengthOf, partOfLine, shadowOn } from "./spans.ts";
 import { isOnEdge } from "./walls-around.ts";
 import type { NextRoom } from "./walls-around.ts";
 
-type Redrawn = { before: DrawnRoom; after: DrawnRoom };
+type Redrawn = { before: DrawnRoom; after: DrawnRoom; links: EdgeLink[] | null };
 export type Carried = { openings: DrawnOpening[]; lost: number };
 
 const IN_WALL = 0.3;
@@ -21,15 +23,21 @@ export function carryOpenings(
   walls: DrawnWall[],
   next: NextRoom[],
 ): Carried {
-  const redrawn = next.flatMap(({ from, room }) => {
+  const redrawn = next.flatMap(({ from, room, was }) => {
     const known = rooms[from ?? -1];
-    return known && known !== room ? [{ before: known, after: room }] : [];
+    return known && known !== room
+      ? [{ before: known, after: room, links: was ? linksBetween(known, room, was) : null }]
+      : [];
   });
-  const staying = openings.filter(
-    (opening) => isInWall(opening, walls) && (isClear(opening, walls) || !isClear(opening, before)),
-  );
-  const carried = [...staying];
-  for (const opening of openings.filter((one) => !staying.includes(one))) {
+  const isStaying = (opening: DrawnOpening): boolean =>
+    isInWall(opening, walls) && countMeeting(opening, walls) <= countMeeting(opening, before);
+  const carried: DrawnOpening[] = [];
+  for (const opening of openings.filter((one) => isStaying(one))) {
+    if (!carried.some((other) => areInOnePlace(opening, other))) {
+      carried.push(opening);
+    }
+  }
+  for (const opening of openings.filter((one) => !carried.includes(one))) {
     const moved = findNewPlace(opening, redrawn);
     if (moved && isInWall(moved, walls) && !carried.some((other) => areInOnePlace(moved, other))) {
       carried.push(moved);
@@ -44,8 +52,8 @@ function isInWall(opening: DrawnOpening, walls: DrawnWall[]): boolean {
   );
 }
 
-function isClear(opening: DrawnOpening, walls: DrawnWall[]): boolean {
-  return walls.every((wall) => whereItMeets(opening, wall).length === 0);
+function countMeeting(opening: DrawnOpening, walls: DrawnWall[]): number {
+  return walls.flatMap((wall) => whereItMeets(opening, wall)).length;
 }
 
 function findNewPlace(old: DrawnOpening, redrawn: Redrawn[]): DrawnOpening | null {
@@ -81,7 +89,13 @@ function shiftBetween(before: Spot[], after: Spot[]): Spot | null {
   return isMoved ? by : null;
 }
 
-function edgesFor(opening: Segment, { before, after }: Redrawn): Segment[] {
+function edgesFor(opening: Segment, { before, after, links }: Redrawn): Segment[] {
+  if (links) {
+    const [nearest] = links
+      .filter((link) => isOnEdge(opening, link.before))
+      .toSorted((first, second) => farFrom(opening, first.after) - farFrom(opening, second.after));
+    return nearest ? [nearest.after] : [];
+  }
   const index = edgesOf(before.corners).findIndex((edge) => isOnEdge(opening, edge));
   if (index === -1) {
     return [];
@@ -89,6 +103,10 @@ function edgesFor(opening: Segment, { before, after }: Redrawn): Segment[] {
   const edges = edgesOf(after.corners);
   const same = before.corners.length === after.corners.length ? edges[index] : undefined;
   return same && areParallel(same, opening) ? [same] : edges.filter((edge) => areParallel(edge, opening));
+}
+
+function farFrom(opening: Segment, edge: Segment): number {
+  return gapToLine(edge, middleOf(opening));
 }
 
 function gapTo(opening: Segment, edge: Segment): number {

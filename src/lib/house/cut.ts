@@ -54,7 +54,7 @@ function subtract(piece: Spot[], hole: Spot[]): Spot[][] {
   return kept;
 }
 
-function splitAlong(piece: Spot[], start: Spot, end: Spot): Halves {
+export function splitAlong(piece: Spot[], start: Spot, end: Spot): Halves {
   const halves: Halves = { inside: [], outside: [] };
   const sides = piece.map((spot) => cross(minus(end, start), minus(spot, start)));
   for (const [index, spot] of piece.entries()) {

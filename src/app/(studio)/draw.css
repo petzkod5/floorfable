@@ -167,13 +167,48 @@
   stroke: var(--you);
 }
 
-:is(.draw-room, .draft) text {
+:is(.draw-room, .draft) text,
+.wall-length {
   fill: var(--ink);
   stroke: rgb(20 22 25 / 0.8);
   stroke-width: 0.05;
   font-weight: 600;
   text-anchor: middle;
   paint-order: stroke;
+}
+
+.draw-wall {
+  stroke: transparent;
+  cursor: move;
+}
+
+.draw-wall:hover {
+  stroke: rgb(69 150 255 / 0.3);
+}
+
+.draw-wall.chosen {
+  stroke: rgb(69 150 255 / 0.6);
+}
+
+.draw-wall:focus {
+  outline: none;
+}
+
+.draw-wall:focus-visible {
+  stroke: var(--you);
+}
+
+.draw-handle {
+  fill: var(--ink);
+  stroke: var(--you);
+  stroke-width: 0.05;
+  cursor: grab;
+  pointer-events: none;
+}
+
+.draft,
+.wall-length {
+  pointer-events: none;
 }
 
 .draft polygon {

@@ -3,8 +3,10 @@ import type { Sketch } from "../../../lib/draw/sketch.ts";
 import type { Level } from "../../../lib/house/level.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { RoomKind } from "../../../lib/plan/schema.ts";
+import { isWallDraft } from "../../stage/draw/drawing.ts";
 import type { Draft } from "../../stage/draw/drawing.ts";
 import type { HomeEdit } from "../home-history.ts";
+import { editForWall } from "./edit-for-wall.ts";
 import { KIND_NAMES } from "./kind-names.ts";
 
 export type NewFloor = { storey: number; name: string };
@@ -22,6 +24,9 @@ const FIRST_FLOOR = "Ground floor";
 
 export function editForDraft(sheet: Sheet, draft: Draft): HomeEdit {
   const { floor, ids } = sheet;
+  if (isWallDraft(draft)) {
+    return editForWall(floor, draft);
+  }
   if (draft.kind === "room") {
     return editForRoom(sheet, draft.corners);
   }

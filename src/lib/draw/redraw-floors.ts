@@ -11,7 +11,7 @@ import type { Follow } from "./carry-paint.ts";
 import { sketchOf, toSavedPlan } from "./sketch.ts";
 import type { Sketch } from "./sketch.ts";
 
-export type Redrawing = { level: Level; sketch: Sketch; follow?: Follow };
+export type Redrawing = { level: Level; sketch: Sketch; follow?: Follow; isInPlace?: boolean };
 
 export function sketchOfLevel({ plan, shift }: Level): Sketch {
   return sketchOf(movePlan(plan, shift));
@@ -24,8 +24,8 @@ export function redrawFloors(home: Home, redrawings: Redrawing[]): Home {
   });
   const redrawn = withContent(home, { ...home, floors });
   let { paint } = home;
-  for (const { level, follow = (room: number) => [room] } of redrawings) {
-    paint = carryPaint({ ...home, paint }, redrawn, { storey: level.storey, follow });
+  for (const { level, follow = (room: number) => [room], isInPlace = false } of redrawings) {
+    paint = carryPaint({ ...home, paint }, redrawn, { storey: level.storey, follow, isInPlace });
   }
   return paint === home.paint ? redrawn : withContent(redrawn, { ...redrawn, paint });
 }

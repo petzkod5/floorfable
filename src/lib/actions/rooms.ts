@@ -1,7 +1,10 @@
 import { z } from "zod";
 
+import { matchEdges } from "../draw/follow-edges.ts";
 import { tidyOutline } from "../draw/outlines.ts";
 import type { DrawnRoom } from "../draw/sketch.ts";
+import type { NextRoom } from "../draw/walls-around.ts";
+import { withoutInside } from "../draw/walls-inside.ts";
 import type { Home } from "../home/home.ts";
 import { withoutFurnitureIn } from "../home/without-furniture-in.ts";
 import { itemAt } from "../item-at.ts";
@@ -77,7 +80,7 @@ function changeRooms(home: Home, { floor, rooms }: z.infer<typeof changedInput>)
       return found;
     }
     const wanted = new Map(found.indexes.map((index, order) => [index, itemAt(rooms, order)]));
-    const next = sketch.rooms.map((room, from) => ({ from, room: reshape(room, wanted.get(from)) }));
+    const next = sketch.rooms.map((room, from) => followOutline(room, from, reshape(room, wanted.get(from))));
     const names = found.indexes.map((index) => itemAt(sketch.rooms, index).name);
     const drawn = redrawRooms({ level, sketch, next }, `changed ${listNames(names)}`);
     return drawn.refusal ? drawn : relabelAll(drawn, wanted);
@@ -93,7 +96,10 @@ function removeRooms(home: Home, { floor, rooms }: z.infer<typeof removedInput>)
     }
     gone = found.indexes.map((index) => itemAt(sketch.rooms, index));
     const next = keepAll(sketch).filter(({ room }) => !gone.includes(room));
-    return redrawRooms({ level, sketch, next }, `removed ${listNames(gone.map(({ name }) => name))}`);
+    return redrawRooms(
+      { level, sketch: withoutInside(sketch, gone), next },
+      `removed ${listNames(gone.map(({ name }) => name))}`,
+    );
   });
   return changed.refusal ? changed : { ...changed, home: withoutFurnitureIn(changed.home, floor, gone) };
 }
@@ -102,6 +108,11 @@ function reshape(room: DrawnRoom, wanted: ChangedRoom | undefined): DrawnRoom {
   const kind = wanted?.kind ?? room.kind;
   const isMoved = wanted?.corners !== undefined || (kind === "outdoor") !== (room.kind === "outdoor");
   return isMoved ? { ...room, kind, corners: tidyOutline(wanted?.corners ?? room.corners) } : room;
+}
+
+function followOutline(before: DrawnRoom, from: number, room: DrawnRoom): NextRoom {
+  const was = matchEdges(before.corners, room.corners);
+  return { from, room, ...(was && { was }) };
 }
 
 function relabelAll({ redrawing, words }: Redrawn, wanted: Map<number, ChangedRoom>): Redrawn {

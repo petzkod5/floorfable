@@ -5,7 +5,7 @@ import type { Destination } from "../../stage/destination.ts";
 import type { ViewMode } from "../../stage/view-mode.ts";
 
 export type OfferedDeed =
-  | { kind: "read-again"; picture: Picture; name: string }
+  | { kind: "read-again"; picture: Picture; name: string; isRedrawn: boolean }
   | { kind: "open" | "delete"; fable: string; name: string };
 export type Offer = { id: string; message: string; deed: OfferedDeed };
 

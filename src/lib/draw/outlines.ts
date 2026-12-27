@@ -27,7 +27,11 @@ export function sharedArea(first: Spot[], second: Spot[]): number {
 
 function doCross(first: Segment, second: Segment): boolean {
   const isTouching = [first.start, first.end].some((end) => gapToLine(second, end) < SAME_CORNER);
-  return isTouching || (areApart(first, second) && areApart(second, first));
+  return isTouching || crosses(first, second);
+}
+
+export function crosses(first: Segment, second: Segment): boolean {
+  return areApart(first, second) && areApart(second, first);
 }
 
 function areApart({ start, end }: Segment, other: Segment): boolean {

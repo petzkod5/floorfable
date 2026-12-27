@@ -2,7 +2,6 @@ import { useMemo, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
 
 import { climbsFrom } from "../../../lib/house/climbs.ts";
-import { floorToArrange } from "../../../lib/house/floor-to-arrange.ts";
 import type { House } from "../../../lib/house/house.ts";
 import type { Level } from "../../../lib/house/level.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
@@ -11,12 +10,10 @@ import type { Coat } from "../../../lib/plan/paint/coats.ts";
 import { formatLength } from "../../../lib/plan/units.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import { boundsAround, fitBeside, viewBoxOf } from "../plan/plan-scale.ts";
-import { PlanDrawing } from "../plan/PlanDrawing.tsx";
 import { useRoomForPlan } from "../plan/use-room-for-plan.ts";
-import { DraftMark } from "./DraftMark.tsx";
 import type { Drawing } from "./drawing.ts";
+import { DrawSheet } from "./DrawSheet.tsx";
 import { GRID_SQUARE } from "./grid-square.ts";
-import { RoomMarks } from "./RoomMarks.tsx";
 import { SheetGrid } from "./SheetGrid.tsx";
 import { useStroke } from "./use-stroke.ts";
 
@@ -38,7 +35,6 @@ export function DrawBoard(props: DrawBoardProps): ReactNode {
   const board = useRef<HTMLDivElement>(null);
   const room = useRoomForPlan(board, view);
   const climbs = useMemo(() => climbsFrom(house, level), [house, level]);
-  const floor = useMemo(() => floorToArrange(house, level), [house, level]);
   const { isEmpty, traced } = drawing;
   const bounds = useMemo(() => {
     if (isEmpty) {
@@ -47,7 +43,7 @@ export function DrawBoard(props: DrawBoardProps): ReactNode {
     return widen(boundsAround(level.placed, climbs));
   }, [isEmpty, traced, level, climbs]);
   const scale = useMemo(() => room && fitBeside(room.board, room.view, bounds), [room, bounds]);
-  const { draft, handleDown, handleMove, handleUp, handleLeave, handleCancel } = useStroke({
+  const { draft, typed, handleDown, handleMove, handleUp, handleLeave, handleCancel } = useStroke({
     board,
     scale,
     drawing,
@@ -64,18 +60,22 @@ export function DrawBoard(props: DrawBoardProps): ReactNode {
       onPointerCancel={handleCancel}
     >
       {scale && (
-        <svg viewBox={viewBoxOf(scale)} role="img" aria-label={isEmpty ? "Empty sheet" : `Plan of ${level.name}`}>
+        <svg
+          viewBox={viewBoxOf(scale)}
+          role={isEmpty ? "img" : "group"}
+          aria-label={isEmpty ? "Empty sheet" : `Plan of ${level.name}`}
+        >
           <SheetGrid scale={scale} units={units} />
           {traced && <TracedFloor level={traced} />}
-          {!isEmpty && (
-            <g className="drawn-floor">
-              <PlanDrawing level={level} climbs={climbs} pieces={pieces} floor={floor} coats={coats} />
-            </g>
-          )}
-          <RoomMarks drawing={drawing} units={units} pixelsPerMeter={scale.pixelsPerMeter} />
-          {draft && (
-            <DraftMark draft={draft} sketch={drawing.sketch} units={units} pixelsPerMeter={scale.pixelsPerMeter} />
-          )}
+          <DrawSheet
+            shown={{ house, level, pieces, coats, climbs }}
+            board={board}
+            drawing={drawing}
+            draft={draft}
+            typed={typed}
+            units={units}
+            pixelsPerMeter={scale.pixelsPerMeter}
+          />
         </svg>
       )}
       <p className="sheet-scale">One square is {formatLength(GRID_SQUARE[units], units)}</p>

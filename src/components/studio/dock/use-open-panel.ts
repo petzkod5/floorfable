@@ -24,7 +24,7 @@ export function useOpenPanel(): OpenPanel {
     function closeOnEscape(event: KeyboardEvent): void {
       const isShown = document.querySelector(panel)?.checkVisibility() === true;
       const isPieceFirst = name === "add" && document.querySelector(".plan-held") !== null;
-      if (event.key === "Escape" && isShown && !isPieceFirst) {
+      if (event.key === "Escape" && !event.defaultPrevented && isShown && !isPieceFirst) {
         event.stopPropagation();
         close();
       }

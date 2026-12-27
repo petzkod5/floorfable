@@ -18,6 +18,8 @@ export const MAX_FABLES = 50;
 
 export const MAX_FLOORS = 8;
 
+export const MAX_PLAN_LENGTH = 300_000;
+
 export const MAX_FLOOR_NAME = 200;
 
 export const NO_ROOM = `You have ${MAX_FABLES} Fables, which is the most there's room for. Delete one first.`;

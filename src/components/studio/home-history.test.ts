@@ -84,6 +84,20 @@ function piecesUpstairs({ home: { house } }: HomeHistory): Map<string, string> {
   return new Map(pieces.map(({ id, at }) => [id, JSON.stringify(at)]));
 }
 
+describe("undoing a change to a wall", () => {
+  it("brings back exactly the old plan in one step", () => {
+    const start = openHome(createSampleHome());
+    const push = { floor: 0, at: { x: -8.53, z: 1.52 }, by: { x: -2, z: 0 } };
+    const moved = edited(start, { name: "move-wall", input: push });
+    const back = undoStep(moved);
+
+    expect(moved.home.floors).not.toStrictEqual(start.home.floors);
+    expect(moved.past).toHaveLength(1);
+    expect(back.home.floors).toStrictEqual(start.home.floors);
+    expect(back.home.house).toStrictEqual(start.home.house);
+  });
+});
+
 describe("undoing what the assistant did for one message", () => {
   it("takes back all of it in one step, also when the person changed things in between, and keeps theirs", () => {
     const start = openHome(createSampleHome());

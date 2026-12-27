@@ -3,6 +3,7 @@ import { OPENING_ACTIONS } from "./openings.ts";
 import { RESHAPING_ACTIONS } from "./reshape-rooms.ts";
 import { ROOM_ACTIONS } from "./rooms.ts";
 import { STAIR_ACTIONS } from "./stairs.ts";
+import { WALL_ACTIONS } from "./walls.ts";
 
 export const DRAWING_ACTIONS = {
   ...FLOOR_ACTIONS,
@@ -10,4 +11,5 @@ export const DRAWING_ACTIONS = {
   ...RESHAPING_ACTIONS,
   ...OPENING_ACTIONS,
   ...STAIR_ACTIONS,
+  ...WALL_ACTIONS,
 };

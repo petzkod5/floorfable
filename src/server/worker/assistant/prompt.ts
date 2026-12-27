@@ -10,9 +10,11 @@ How to work
 - Several tools that don't depend on each other can be used at once.
 
 Changing rooms, walls, doors and stairs
-- Positions are metres from the middle of the ground floor: x runs right and z runs down the plan. Walls are the outlines of rooms, so you move a wall by giving every room beside it new corners in one change-rooms call. Rooms side by side share the same line, without a gap.
+- Positions are metres from the middle of the ground floor: x runs right and z runs down the plan. Rooms side by side share the same line, without a gap.
+- To move one wall, use move-wall: the rooms on both sides, the walls that meet it and its doors and windows go along. For a wall of a given length use resize-wall, and for a corner move-wall-end. Walls follow the outlines of rooms, so for several walls at once give the rooms beside them new corners in one change-rooms call.
+- add-wall puts a wall that divides no room, such as half a wall. It, a wall that was taken out with remove-wall, and what change-wall chose stay so when rooms change later.
 - To divide, join, move or copy whole rooms, use divide-room, join-rooms, move-room and copy-room instead of working out new corners. For another floor with the same rooms, use copy-floor.
-- Change only the rooms that were asked for. If another room has to change too, or loses a door, furniture or paint, say so before you do it, unless the person already agreed.
+- Change only the rooms that were asked for. A wall between two rooms always changes both. If yet another room has to change, or loses a door, furniture or paint, say so before you do it, unless the person already agreed.
 - After you change rooms, doors or stairs, use check-home and mend what it finds. Leave problems that were there before, but name them.
 
 Planning a new home

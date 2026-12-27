@@ -66,3 +66,23 @@ export function without(spans: Span[], cuts: Span[]): Span[] {
 export function longerThan(shortest: number): (span: Span) => boolean {
   return ({ from, to }) => to - from > shortest;
 }
+
+export function overlapOf(first: Span, second: Span): Span[] {
+  const both = { from: Math.max(first.from, second.from), to: Math.min(first.to, second.to) };
+  return both.to > both.from ? [both] : [];
+}
+
+export function acrossLine({ start, end }: Segment): Spot {
+  const length = lengthOf({ start, end });
+  return { x: (start.z - end.z) / length, z: (end.x - start.x) / length };
+}
+
+export function sineBetween(first: Segment, second: Segment): number {
+  const [one, other] = [acrossLine(first), acrossLine(second)];
+  return one.x * other.z - one.z * other.x;
+}
+
+export function crossingOf(line: Segment, other: Segment): Spot {
+  const speed = besideLine(other, line.end) - besideLine(other, line.start);
+  return spotBetween(line.start, line.end, -besideLine(other, line.start) / speed);
+}

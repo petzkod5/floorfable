@@ -10,7 +10,7 @@ import { findScale } from "./scale.ts";
 import type { Pixel, RawPlan } from "./schema.ts";
 import { traceStairs } from "./trace-stairs.ts";
 
-type RawWall = RawPlan["walls"][number];
+type SavedWall = SavedPlan["walls"][number];
 type ToSpot = (pixel: Pixel) => Spot;
 type PixelBounds = { left: number; right: number; top: number; bottom: number };
 
@@ -56,7 +56,7 @@ export function buildPlan(raw: SavedPlan): Plan {
   };
 }
 
-function findUsableWalls(raw: RawPlan): RawWall[] {
+function findUsableWalls(raw: SavedPlan): SavedWall[] {
   if (hasText(raw.problem)) {
     throw new UnusablePlanError(raw.problem);
   }
@@ -97,7 +97,7 @@ function makeToSpot(center: Pixel, metersPerPixel: number): ToSpot {
   return ({ x, y }) => ({ x: (x - center.x) * metersPerPixel, z: (y - center.y) * metersPerPixel });
 }
 
-function traceWall(wall: RawWall, metersPerPixel: number, toSpot: ToSpot): Wall {
+function traceWall(wall: SavedWall, metersPerPixel: number, toSpot: ToSpot): Wall {
   const { start, end } = straighten({ start: toSpot(wall.start), end: toSpot(wall.end) });
   const usualThickness = wall.exterior ? 0.2 : 0.12;
   const thickness = wall.thickness > 0 ? wall.thickness * metersPerPixel : usualThickness;
@@ -110,6 +110,7 @@ function traceWall(wall: RawWall, metersPerPixel: number, toSpot: ToSpot): Wall 
     extendStart: 0,
     extendEnd: 0,
     openings: [],
+    ...(wall.byHand && { byHand: wall.byHand }),
   };
 }
 
