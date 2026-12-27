@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 import type { RawBuilder } from "kysely";
+import { expect, vi } from "vitest";
 
 import { cleanUp } from "../server/cleaning/clean-up.ts";
 import { currentDatabase } from "../server/current-database.ts";
@@ -12,7 +13,19 @@ export async function cleanAfter(time: string): Promise<void> {
 }
 
 export async function cleanNow(): Promise<void> {
-  await cleanUp(new AbortController().signal);
+  const problems = await problemsWhileCleaning();
+
+  expect(problems).toStrictEqual([]);
+}
+
+export async function problemsWhileCleaning(): Promise<string[]> {
+  const log = vi.spyOn(console, "error").mockReturnValue();
+  try {
+    await cleanUp(new AbortController().signal);
+    return log.mock.calls.map((words: unknown[]) => words.join(" "));
+  } finally {
+    log.mockRestore();
+  }
 }
 
 export async function letTimePass(time: string): Promise<void> {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { currentDatabase } from "../server/current-database.ts";
+import { deleteIfNeverConfirmed, findNeverConfirmed } from "../server/cleaning/never-confirmed.ts";
+import { currentDatabase, transact } from "../server/current-database.ts";
 import type { sendEmail } from "../server/email.ts";
 import { inviteLink } from "../server/invite-link.ts";
 import { addInvite } from "../server/invites.ts";
@@ -41,6 +42,23 @@ describe("an account that was never confirmed", () => {
 
     await expect(whoIsLeft()).resolves.toStrictEqual(["confirmed"]);
     expect(left.flat()).toStrictEqual([]);
+  });
+
+  it("stays if it is confirmed after it was found", async () => {
+    await signUp({ email: "just@example.com" });
+    await letTimePass("31 days");
+    const found = await findNeverConfirmed();
+    await currentDatabase()
+      .updateTable("users")
+      .set({ emailVerified: true })
+      .where("email", "=", "just@example.com")
+      .execute();
+    await transact(async () => {
+      await Array.fromAsync(found, async (account) => deleteIfNeverConfirmed(account));
+    });
+
+    expect(found.map(({ email }) => email)).toContain("just@example.com");
+    await expect(whoIsLeft()).resolves.toContain("just");
   });
 
   it("stays while a link or an invite for it still works", async () => {

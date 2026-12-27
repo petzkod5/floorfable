@@ -9,7 +9,7 @@ export async function beginCleaning(): Promise<string | null> {
   const claim = randomUUID();
   const { numAffectedRows } = await sql`
     UPDATE cleaning SET claim = ${claim}, lease_until = ${NEW_LEASE}, began_at = clock_timestamp()
-    WHERE began_at <= clock_timestamp() - interval '1 hour'
+    WHERE began_at NOT BETWEEN clock_timestamp() - interval '1 hour' AND clock_timestamp()
       AND (lease_until IS NULL OR lease_until <= clock_timestamp())
   `.execute(currentDatabase());
   return numAffectedRows === 1n ? claim : null;

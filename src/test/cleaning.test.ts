@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { itemAt } from "../lib/item-at.ts";
 import { currentDatabase } from "../server/current-database.ts";
 import { cookieFrom, newUser, signIn } from "./accounts.ts";
-import { cleanAfter } from "./cleaning.ts";
+import { cleanAfter, letTimePass, problemsWhileCleaning } from "./cleaning.ts";
 import { remove as removeFable, save } from "./fables.ts";
 import { boss, BOSS, idOf, offerPeople, remove as removeAccount } from "./people.ts";
 import { picturesOf, upload } from "./pictures.ts";
@@ -124,6 +124,14 @@ describe("the clean-up", () => {
 
     expect(left).toStrictEqual([0, 0, 0, 1, 0]);
     expect(storage.files.size).toBe(3);
+
+    await letTimePass("25 hours");
+    storage.problem = "away";
+    const problems = await problemsWhileCleaning();
+    storage.problem = null;
+
+    expect(problems).toHaveLength(1);
+    await expect(countRows("deleted_files")).resolves.toStrictEqual([3]);
     await expect(filesLeftADayLater()).resolves.toStrictEqual([0, 0, 0]);
   });
 });
