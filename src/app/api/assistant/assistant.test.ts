@@ -125,6 +125,26 @@ describe("a message to the assistant", () => {
     await expect(callsOf(id)).resolves.toHaveLength(1);
   });
 
+  it("counts toward the calls at once until Claude has answered, even if its message was given up", async () => {
+    const id = await write(me, await save(me));
+    await write(me, await save(me));
+    let isNextAsked = true;
+    claude.reply = DONE;
+    claude.whileAsked = async () => {
+      claude.whileAsked = null;
+      await currentDatabase()
+        .updateTable("assistant_messages")
+        .set({ lease_until: new Date(0) })
+        .where("id", "=", id)
+        .execute();
+      isNextAsked = await answerNext(1);
+    };
+    await answerNext(1);
+
+    expect(isNextAsked).toBe(false);
+    await expect(answerNext(1)).resolves.toBe(true);
+  });
+
   it("isn't sent to Claude once the person has signed out", async () => {
     const id = await write(me, await save(me));
     const database = currentDatabase();
