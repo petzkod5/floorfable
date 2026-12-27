@@ -104,7 +104,7 @@ These have the only copy of people's work:
 2. **The bucket,** with the pictures of their plans. It's in the volume `floorfable_rustfs`.
 3. **`.env`,** somewhere safe and apart from the others, because it holds every key.
 
-The app and the worker keep nothing in their containers. The app deletes nothing from the bucket yet, not even for a deleted account.
+The app and the worker keep nothing in their containers. The worker deletes what nobody needs any more from the database and the bucket, once an hour. Files go a day after the database lets go of them, so finish copying the bucket within a day of copying the database. If no worker runs, nothing is deleted.
 
 ## When something goes wrong
 

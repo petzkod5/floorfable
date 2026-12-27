@@ -24,6 +24,16 @@ export async function endEarly(reading: Address, log: TaskLog): Promise<void> {
   }
 }
 
+export async function endReadingsFor(fable: Address, log: TaskLog): Promise<void> {
+  const readings = await currentDatabase()
+    .selectFrom("readings")
+    .select("id")
+    .where("user_id", "=", fable.userId)
+    .where("fable_id", "=", fable.id)
+    .execute();
+  await Array.fromAsync(readings, async ({ id }) => endEarly({ userId: fable.userId, id }, log));
+}
+
 async function endReading({ userId, id }: Address): Promise<boolean> {
   const { rows } = await sql`
     INSERT INTO readings (user_id, id, ended_at) VALUES (${userId}, ${id}, clock_timestamp())

@@ -24,7 +24,7 @@ A saved home is called a **Fable**. There's no save button: a plan is saved once
 - **If your session ends,** sign in again in another tab.
 - **Duplicate** saves your last changes, makes a second Fable and goes on in that one.
 
-You can keep 50 Fables with 8 floors each, and 1 GB of plan pictures. Pictures of deleted Fables stay for now, and all together may take 2 GB.
+You can keep 50 Fables with 8 floors each, and 1 GB of plan pictures. A picture that nothing uses any more stays for 7 days, and all together may take 2 GB. Until [finished readings are let go sooner](https://github.com/petzkod5/floorfable/issues/207), a reading uses its picture for 30 days, also after its Fable is deleted. Deleting a Fable also ends what is being read for it.
 
 A Fable opens where you stopped, if you open it in the same browser.
 

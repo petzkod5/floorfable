@@ -59,13 +59,30 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Whoever hangs up has to end the request to the storage too.** The S3 client doesn't notice that its stream has failed and would wait for good.
 - **The storage is asked before the body is sent** (`expectContinueHeader`), so a full one says so first. It also gives each upload its own connection, so slow senders can't use up those of others.
 - **A picture's row is saved before its file is written** (`src/server/pictures.ts`), so there's never a file that no row knows about.
-- **The database itself notes the file of every deleted row** (`note_deleted_file`), so no code can forget it. Nothing deletes those files yet. Whatever does has to wait a day, because an upload may still be on its way and a backup may still need the file.
+- **The database itself notes the file of every deleted row** (`note_deleted_file`), so no code can forget it. The clean-up waits a day before it deletes the file, because an upload may still be on its way and a backup may still need the file.
 - **A picture never changes, and a Fable names it by id.** So walls and picture always belong together, and a duplicate needs no copy.
 - **Saving changes the picture's row even if nothing about it is new** (`markUsed`). Whoever deletes unused pictures at that moment then has to look again; a lock alone wouldn't make them.
 - **Storage limits are checked when an upload starts, never when something is saved,** so nobody loses work over them.
 - **A prepared picture remembers its upload** (`made_from`). If the answer got lost, the browser asks again with the id of an upload that is gone by then.
 - **The worker draws the small pictures in Your Fables** and keeps them in the row of the picture (`thumbnail`), at about 2 kB each. So the web app opens no picture, and there's no second file to delete or back up. Pictures from before that have none.
 - **The names of the sample's pictures stay for good** (`src/lib/picture.ts`), because saved Fables refer to them.
+
+## Cleaning up
+
+Once an hour, one worker deletes what has run out (`src/server/cleaning`). The table in [#201](https://github.com/petzkod5/floorfable/issues/201) says what goes when.
+
+- **Every step first renews the turn in its own transaction** (`isStillCleaning`). That holds the row until the step is saved, so a worker that was frozen and one that took over never delete at the same time.
+- **A turn that began in the future doesn't count** (`beginCleaning`). After a clock that ran ahead, nothing would be deleted until that date.
+- **Expired sign-ins are deleted in parts,** because a million at once held up the emergency switch for 13 seconds.
+- **Whether something is used is always asked again behind the person's row.** Whoever starts using a picture or an answer holds that row too, so it can't happen in between. The foreign keys would refuse the rest.
+- **Someone who is busy is left for later** (`cleanUnlessBusy`): tried three times, then an hour later. A save never waits behind a clean-up that waits for something else.
+- **The mark on an unused picture only starts its 7 days.** What refers to the picture decides whether it goes.
+- **A reading that is still being worked on is never ended,** however old it is, because it may just have been paid for.
+- **A cancelled question stays until its lease is over.** It still counts as a call to Claude.
+- **An answer also stays while its question does.** One that arrived late belongs to a floor that doesn't point to it yet.
+- **Ids of ended readings are deleted in parts and without the person's row** (`ended-readings.ts`). One person can make a million of them in an hour, and that person's saves waited more than 15 seconds.
+- **Signing up again starts the 30 days of an unconfirmed account anew** (`createdAt`). `link_until` keeps the account while a link to confirm it may work, because the database doesn't know those links.
+- **The files of a batch that fail are tried again in another order,** so a few that can't be deleted don't stand in front of the rest.
 
 ## Signing in
 
