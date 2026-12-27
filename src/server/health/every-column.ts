@@ -1,8 +1,9 @@
 import type { Tables } from "../tables.ts";
+import { APP_COLUMNS } from "./app-columns.ts";
+import type { ColumnsOf } from "./columns-of.ts";
 
-type EveryColumn = { [Table in keyof Tables]: { [Column in keyof Tables[Table]]: true } };
-
-export const EVERY_COLUMN: EveryColumn = {
+export const EVERY_COLUMN: ColumnsOf<Tables> = {
+  ...APP_COLUMNS,
   schema_migrations: {
     version: true,
     name: true,
