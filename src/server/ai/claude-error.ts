@@ -1,8 +1,10 @@
 import { AnthropicError, APIConnectionError, APIError, APIUserAbortError, CredentialsError } from "@anthropic-ai/sdk";
 
-import type { ReadingProblem } from "../lib/readings.ts";
+import type { ReadingProblem } from "../../lib/readings.ts";
 
-type Explanation = { problem: ReadingProblem; advice: string | null };
+export type ClaudeProblem = Exclude<ReadingProblem, "unusable-plan" | "unreadable-picture" | "signed-out">;
+
+type Explanation = { problem: ClaudeProblem; advice: string | null };
 type Sign = Explanation & { matches: (error: APIError) => boolean };
 
 const OUT_OF_MONEY = /billing_error|spend[ _]limit|usage limit|credit[ _]balance/iu;
@@ -45,7 +47,7 @@ const SIGNS_MOST_SPECIFIC_FIRST: Sign[] = [
 
 export class ClaudeError extends Error {
   override name = "ClaudeError";
-  readonly problem: ReadingProblem;
+  readonly problem: ClaudeProblem;
   readonly advice: string | null;
 
   constructor({ problem, advice }: Explanation, options?: ErrorOptions) {
@@ -60,6 +62,15 @@ export function toClaudeError(error: unknown): unknown {
     return error;
   }
   return new ClaudeError(explain(error), { cause: error });
+}
+
+export function mayQuoteAnAnswer(error: Error): boolean {
+  return error instanceof AnthropicError && !isFromTheApi(error);
+}
+
+export function isOurMistake({ problem, cause }: ClaudeError): boolean {
+  const isClaudes = cause === undefined || cause instanceof AnthropicError || cause instanceof SyntaxError;
+  return problem === "bad-answer" && !isClaudes;
 }
 
 function explain(error: AnthropicError): Explanation {

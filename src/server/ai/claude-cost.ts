@@ -7,7 +7,7 @@ type Attempt = Pick<BetaUsage, Counts> & { model?: string | null };
 export type Cost = { model: string; dollars: number; inputTokens: number; cachedTokens: number; outputTokens: number };
 
 const TOKENS_PER_PRICE = 1_000_000;
-const CACHE_WRITE_SURCHARGE = 1.25;
+export const CACHE_WRITE_SURCHARGE = 1.25;
 const OPUS_PRICE: Price = { input: 4, output: 20, cacheRead: 0.2 };
 const OLDER_OPUS_PRICE: Price = { input: 5, output: 25, cacheRead: 0.5 };
 const SONNET_PRICE: Price = { input: 2, output: 10, cacheRead: 0.1 };
@@ -22,6 +22,10 @@ const PRICES = new Map<string, Price>([
   ["claude-haiku-5-5", { input: 0.1, output: 0.5, cacheRead: 0.01 }],
 ]);
 const FREE_BEFORE_ANY_OUTPUT = new Set<string | null>(["cyber", "cryptanalysis", "general_harms", null]);
+
+export function priceFor(model: string): Price {
+  return PRICES.get(model) ?? OPUS_PRICE;
+}
 
 export function costOf(message: BetaMessage, requestedModel: string): Cost {
   const { model, usage } = message;
@@ -47,7 +51,7 @@ function whyDeclined({ content, stop_reason: whyItStopped, stop_details: details
 }
 
 function priceOf(attempt: Attempt, requestedModel: string): number {
-  const price = PRICES.get(attempt.model ?? requestedModel) ?? PRICES.get(requestedModel) ?? OPUS_PRICE;
+  const price = PRICES.get(attempt.model ?? requestedModel) ?? priceFor(requestedModel);
   return (
     attempt.input_tokens * price.input +
     writtenToCache(attempt) * price.input * CACHE_WRITE_SURCHARGE +

@@ -183,6 +183,9 @@ describe("cancelling", () => {
     await asking;
 
     expect(performance.now() - cancelledAt).toBeLessThan(2000);
+    await expect(
+      currentDatabase().selectFrom("claude_calls").select(["outcome", "claim", "dollars"]).execute(),
+    ).resolves.toStrictEqual([{ outcome: "cancelled", claim: null, dollars: null }]);
     await expect(tasksOf(other, theirs)).resolves.toStrictEqual(["waiting"]);
   });
 

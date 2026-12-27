@@ -1,13 +1,11 @@
 import { mkdir, writeFile } from "node:fs/promises";
 
 import type { RawPlan } from "../../src/lib/plan/schema.ts";
-import { costOf } from "../../src/server/claude-cost.ts";
-import type { Cost } from "../../src/server/claude-cost.ts";
-import { readAnswer, sendToClaude } from "../../src/server/claude.ts";
-import type { Settings } from "../../src/server/claude.ts";
+import { askForEval } from "../../src/server/ai/ask-claude.ts";
+import type { Cost } from "../../src/server/ai/claude-cost.ts";
+import type { Settings } from "../../src/server/ai/claude.ts";
 import { prepareImage } from "../../src/server/image.ts";
 import { aboutPlan } from "../../src/server/read-plan.ts";
-import { unpackReply } from "../../src/server/reply.ts";
 import { CASES } from "./cases.ts";
 import { draw } from "./draw.ts";
 import type { Drawing } from "./draw.ts";
@@ -104,8 +102,10 @@ async function evaluateOne({ settings, picture, trial }: Job): Promise<Result> {
 }
 
 async function readPlan(question: PlanQuestion, onPaid: (dollars: number) => void): Promise<PlanWithCost> {
-  const message = await sendToClaude(question, new AbortController().signal);
-  const cost = costOf(message, question.settings.model);
-  onPaid(cost.dollars);
-  return { plan: unpackReply(readAnswer(question, message)), cost };
+  const heard = await askForEval(question);
+  onPaid(heard.cost?.dollars ?? 0);
+  if (heard.outcome !== "answered") {
+    throw new Error(heard.outcome);
+  }
+  return { plan: heard.answer, cost: heard.cost };
 }
