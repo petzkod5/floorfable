@@ -45,7 +45,7 @@ async function save({ userId, fableId, at, what }: UsageEvent): Promise<void> {
     LEFT JOIN fables AS fable ON fable.id = ${fableId ?? null}::uuid AND fable.user_id = person.id
     WHERE person.id = ${userId} AND NOT EXISTS (
       SELECT FROM usage_events AS recent
-      WHERE recent.user_id = ${userId} AND recent.at > clock_timestamp() - interval '1 day'
+      WHERE recent.user_id = ${userId} AND recent.at > statement_timestamp() - interval '1 day'
       OFFSET ${MOST_A_DAY - 1}
     )
     ${name === "fable-edited" ? ADD_TO_TODAY : ONCE}
