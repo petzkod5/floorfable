@@ -3,14 +3,16 @@ import { useRef, useState } from "react";
 import { SignedOutError } from "../signed-out-error.ts";
 import { explainToUser } from "./explain-to-user.ts";
 import type { Patience } from "./patience.ts";
+import type { Reader } from "./readings/follow-reading.ts";
 
-export type Progress = { task: string; patience: Patience; pictures: Blob[] };
+export type Progress = { task: string; patience: Patience; pictures: Blob[]; news?: string | null };
 type Job = (signal: AbortSignal) => Promise<void>;
 export type LatestJob = {
   progress: Progress | null;
   problem: string | null;
   reminders: number;
   report: (progress: Progress) => void;
+  watchFor: (signal: AbortSignal) => Pick<Reader, "signal" | "tell" | "onSignedOut">;
   clearProblem: () => void;
   run: (job: Job) => Promise<void>;
   cancel: () => void;
@@ -51,7 +53,25 @@ export function useLatestJob(onSignedOut: () => void): LatestJob {
     setReminders(0);
   }
 
-  return { progress, problem, reminders, report: setProgress, clearProblem: () => setProblem(null), run, cancel };
+  function watchFor(signal: AbortSignal): ReturnType<LatestJob["watchFor"]> {
+    const tell = (news: string | null): void => {
+      if (!signal.aborted) {
+        setProgress((now) => now && { ...now, news });
+      }
+    };
+    return { signal, tell, onSignedOut };
+  }
+
+  return {
+    progress,
+    problem,
+    reminders,
+    report: setProgress,
+    watchFor,
+    clearProblem: () => setProblem(null),
+    run,
+    cancel,
+  };
 }
 
 async function errorOf(job: Job, signal: AbortSignal): Promise<unknown> {

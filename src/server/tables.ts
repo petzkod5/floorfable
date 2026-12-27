@@ -5,6 +5,7 @@ import type { Arrangement } from "../lib/arrangement.ts";
 import type { FableSettings } from "../lib/fable.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
+import type { ReadingTables } from "./reading-tables.ts";
 
 type MigrationsTable = { version: number; name: string; applied_at: Generated<Date> };
 
@@ -123,6 +124,7 @@ export type PicturesTable = {
   type: "image/png" | "image/jpeg" | null;
   width: number | null;
   height: number | null;
+  thumbnail: Buffer | null;
   made_from: string | null;
   created_at: Generated<Date>;
   unused_since: Date | null;
@@ -130,7 +132,7 @@ export type PicturesTable = {
 
 type DeletedFilesTable = { key: string; deleted_at: Generated<Date> };
 
-export type Tables = {
+export type Tables = ReadingTables & {
   schema_migrations: MigrationsTable;
   users: UsersTable;
   sessions: SessionsTable;

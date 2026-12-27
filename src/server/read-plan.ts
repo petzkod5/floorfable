@@ -2,12 +2,11 @@ import { createHash } from "node:crypto";
 
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 
-import type { RawPlan } from "../lib/plan/schema.ts";
-import type { Cost } from "./claude-cost.ts";
-import { askClaude, toImageBlock } from "./claude.ts";
-import type { Asker, Settings } from "./claude.ts";
+import { toImageBlock } from "./claude.ts";
+import type { ClaudeQuestion, Settings } from "./claude.ts";
 import type { PictureForClaude } from "./image.ts";
-import { replySchema, unpackReply } from "./reply.ts";
+import { replySchema } from "./reply.ts";
+import type { Reply } from "./reply.ts";
 
 export const FIRST_LOOK: Settings = { model: "claude-sonnet-5-6", effort: "medium" };
 export const SECOND_LOOK: Settings = { model: "claude-opus-5-6", effort: "medium" };
@@ -68,12 +67,8 @@ export function readingKey({ data }: PictureForClaude, settings = FIRST_LOOK): s
     .digest("hex");
 }
 
-export async function readPlan(
-  image: PictureForClaude,
-  asker: Asker | null,
-  settings = FIRST_LOOK,
-): Promise<Cost & { plan: RawPlan }> {
-  const { answer, ...cost } = await askClaude({
+export function aboutPlan(image: PictureForClaude, settings: Settings): ClaudeQuestion<Reply> {
+  return {
     settings,
     system: SYSTEM,
     format: FORMAT,
@@ -81,7 +76,5 @@ export async function readPlan(
       toImageBlock(image),
       { type: "text", text: `Trace this floor plan. The image is ${image.width} by ${image.height} pixels.` },
     ],
-    asker,
-  });
-  return { plan: unpackReply(answer), ...cost };
+  };
 }

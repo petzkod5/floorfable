@@ -4,7 +4,7 @@ import type { Insertable, NotNull, Selectable } from "kysely";
 
 import type { BUSY } from "../lib/auth-messages.ts";
 import { idSchema } from "../lib/id.ts";
-import { currentDatabase, transact } from "./current-database.ts";
+import { currentDatabase } from "./current-database.ts";
 import { writeWhileSignedIn } from "./people.ts";
 import type { SignedInUser } from "./people.ts";
 import { findNoRoom } from "./storage-limit.ts";
@@ -14,6 +14,7 @@ import type { PicturesTable } from "./tables.ts";
 export type FileRow = Pick<Selectable<PicturesTable>, "id" | "key">;
 export type PreparedPicture = FileRow & Look;
 type Look = { type: "image/png" | "image/jpeg"; width: number; height: number };
+type StoredLook = Look & { thumbnail: Buffer; size: number };
 type Unwritten = "signed-out" | typeof BUSY;
 type NewPicture = Omit<Insertable<PicturesTable>, "id" | "key" | "user_id" | "is_stored">;
 
@@ -28,13 +29,8 @@ export async function reserveUpload(user: SignedInUser, size: number): Promise<F
   );
 }
 
-export async function reservePrepared(
-  user: SignedInUser,
-  uploadId: string,
-  { size, ...look }: Look & { size: number },
-): Promise<FileRow | Unwritten> {
-  const picture = { kind: "prepared", size, ...look, made_from: uploadId } as const;
-  return writeWhileSignedIn(user, async () => addPicture(user.id, picture));
+export async function addPrepared(userId: string, uploadId: string, look: StoredLook): Promise<FileRow> {
+  return addPicture(userId, { kind: "prepared", ...look, made_from: uploadId });
 }
 
 export async function noteStored(id: string): Promise<void> {
@@ -48,23 +44,25 @@ export async function noteStored(id: string): Promise<void> {
   }
 }
 
-export async function replaceUpload(uploadId: string, preparedId: string): Promise<void> {
-  await transact(async () => {
-    await noteStored(preparedId);
-    await deletePicture(uploadId);
-  });
-}
-
 export async function deletePicture(id: string): Promise<void> {
   await currentDatabase().deleteFrom("pictures").where("id", "=", id).execute();
 }
 
-export async function deleteUploads(userId: string, ids: string[]): Promise<void> {
+export async function deleteUnusedUploads(userId: string, ids: string[]): Promise<void> {
+  if (ids.length === 0) {
+    return;
+  }
   await currentDatabase()
     .deleteFrom("pictures")
     .where("id", "in", ids)
     .where("user_id", "=", userId)
     .where("kind", "=", "upload")
+    .where((eb) =>
+      eb.not(eb.exists(eb.selectFrom("reading_tasks").select("position").whereRef("upload_id", "=", "pictures.id"))),
+    )
+    .where((eb) =>
+      eb.not(eb.exists(eb.selectFrom("task_pages").select("page").whereRef("upload_id", "=", "pictures.id"))),
+    )
     .execute();
 }
 

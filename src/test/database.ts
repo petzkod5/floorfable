@@ -48,7 +48,7 @@ async function doNothing(): Promise<void> {
 }
 
 async function askServer(request: RawBuilder<unknown>): Promise<void> {
-  const server = openDatabase(requireSetting("TEST_POSTGRES_URL"), 1);
+  const server = openDatabase(requireSetting("TEST_POSTGRES_URL"), { connections: 1 });
   try {
     await request.execute(server);
   } finally {

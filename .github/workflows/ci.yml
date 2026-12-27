@@ -195,6 +195,13 @@ jobs:
           [[ $page =~ /_next/static/[^\"]+\.js ]]
           curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:3000${BASH_REMATCH[0]}"
           curl --fail --silent --show-error --output /dev/null http://127.0.0.1:3000/pdfjs/pdf.worker.min.mjs
+      - name: Start a worker and stop it again
+        run: |
+          docker run --detach --name worker --no-healthcheck --network host --env-file floorfable.env floorfable scripts/worker.ts
+          timeout 30 bash -c 'until docker logs worker 2>&1 | grep --quiet "Waiting for plans"; do sleep 1; done'
+          docker stop worker
+          docker logs worker
+          [ "$(docker inspect --format '{{.State.ExitCode}}' worker)" = 0 ]
       - name: Check its licences
         run: |
           docker cp floorfable:/app/LICENSE.md shipped-licence.md
@@ -208,4 +215,4 @@ jobs:
           done
       - name: Show its logs
         if: failure()
-        run: docker logs floorfable
+        run: docker logs floorfable; docker logs worker

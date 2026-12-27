@@ -18,10 +18,11 @@ export type PreparedImage = PictureForClaude & { full: Size; offset: Pixel };
 const MAX_EDGE = 2576;
 const MAX_TILES = 4784;
 const TILE = 28;
-const MAX_PNG_BYTES = 4_000_000;
+export const MAX_PREPARED_BYTES = 4_000_000;
 const JPEG_QUALITY = 88;
 const MAX_MEGAPIXELS = 50;
 const LOADED_AT_ONCE = 4;
+const THUMBNAIL_EDGE = 192;
 
 export class UnreadableImageError extends Error {
   override name = "UnreadableImageError";
@@ -60,6 +61,11 @@ export async function prepareImage(picture: Source, { maxTiles, signal }: Option
     const bytes = await picture.bytes();
     return waitForTurn({ line: "preparing pictures", signal }, async () => prepareBytes(bytes, { maxTiles, signal }));
   });
+}
+
+export async function drawThumbnail({ data }: PictureForClaude): Promise<Buffer> {
+  const size = { width: THUMBNAIL_EDGE, height: THUMBNAIL_EDGE, fit: "inside", withoutEnlargement: true } as const;
+  return sharp(data).resize(size).webp().toBuffer();
 }
 
 async function prepareBytes(bytes: Uint8Array, { maxTiles, signal }: Options): Promise<PreparedImage> {
@@ -104,7 +110,7 @@ async function shrinkWhileUnpacking({ source }: OpenedPicture, crop: Area, size:
 
 async function encode(image: Sharp): Promise<Pick<PictureForClaude, "data" | "type">> {
   const png = await image.clone().png().toBuffer();
-  if (png.length <= MAX_PNG_BYTES) {
+  if (png.length <= MAX_PREPARED_BYTES) {
     return { data: png, type: "image/png" };
   }
   return { data: await image.clone().jpeg({ quality: JPEG_QUALITY }).toBuffer(), type: "image/jpeg" };

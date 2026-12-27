@@ -1,28 +1,24 @@
 import sharp from "sharp";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { itemAt } from "../../../../lib/item-at.ts";
 import { currentDatabase } from "../../../../server/current-database.ts";
-import { newUser, tempAccounts } from "../../../../test/accounts.ts";
+import { newUser } from "../../../../test/accounts.ts";
 import { open, post, remove, save, storedFables } from "../../../../test/fables.ts";
-import { fakeClaude } from "../../../../test/fake-claude.ts";
-import { fakeStorage } from "../../../../test/fake-storage.ts";
 import { house, put } from "../../../../test/houses.ts";
-import { oneRoom } from "../../../../test/one-room.ts";
 import {
   deletedFiles,
   keepPicture,
   openPicture,
+  openThumbnail,
   picturesOf,
-  readPlanIn,
-  readUpload,
-  searchUploads,
   upload,
 } from "../../../../test/pictures.ts";
+import { tempReaders } from "../../../../test/readers.ts";
+import { homeOf, start } from "../../../../test/readings.ts";
+import { readPicture } from "../../../../test/worker.ts";
 
-const claude = fakeClaude();
-const storage = fakeStorage();
-tempAccounts();
+const { claude, storage } = tempReaders();
 
 async function photoTakenSideways() {
   const drawing = { create: { width: 400, height: 200, channels: 3 as const, background: "#000" } };
@@ -48,11 +44,7 @@ async function markUnused(id: string) {
 }
 
 describe("the picture that is kept of a floor", () => {
-  beforeEach(() => {
-    claude.reply = { text: JSON.stringify(oneRoom) };
-    storage.files.clear();
-    storage.whileOpened = null;
-  });
+  beforeEach(() => storage.files.clear());
 
   it("is upright, without blank borders, place or camera, and takes the place of the upload", async () => {
     const email = "photographer@example.com";
@@ -61,7 +53,7 @@ describe("the picture that is kept of a floor", () => {
     const before = await sharp(photo).metadata();
     const uploaded = await upload(person, photo);
     const [uploadedKey] = storage.files.keys();
-    const { picture } = await readPlanIn(person, uploaded);
+    const { picture } = await readPicture(person, uploaded);
     const kept = await openPicture(person, picture.id);
     const bytes = Buffer.from(await kept.arrayBuffer());
     const after = await sharp(bytes).metadata();
@@ -82,16 +74,25 @@ describe("the picture that is kept of a floor", () => {
     });
     await expect(picturesOf(email)).resolves.toMatchObject([{ kind: "prepared", is_stored: true }]);
     await expect(deletedFiles()).resolves.toContain(uploadedKey);
+
+    const fable = await save(person, { picture: { id: picture.id } });
+    const thumbnail = await openThumbnail(person, fable);
+
+    await expect(sharp(Buffer.from(await thumbnail.arrayBuffer())).metadata()).resolves.toMatchObject({
+      format: "webp",
+      width: 192,
+      height: 100,
+    });
   });
 
   it("is read again, or after a lost reply, without another upload or another picture", async () => {
     const person = await newUser("rereader@example.com");
     const uploaded = await upload(person, await photoTakenSideways());
-    const first = await readPlanIn(person, uploaded);
+    const first = await readPicture(person, uploaded);
     const replies = [
-      await readPlanIn(person, uploaded),
-      await readPlanIn(person, first.picture.id),
-      await readPlanIn(person, first.picture.id, { again: true }),
+      await readPicture(person, uploaded),
+      await readPicture(person, first.picture.id),
+      await readPicture(person, first.picture.id, { again: true }),
     ];
 
     expect(replies.map(({ picture }) => picture)).toStrictEqual([first.picture, first.picture, first.picture]);
@@ -99,62 +100,22 @@ describe("the picture that is kept of a floor", () => {
     expect(storage.files.size).toBe(2);
   });
 
-  it("is prepared once, however many readings ask for it at the same moment", async () => {
-    const email = "impatient@example.com";
-    const person = await newUser(email);
-    const uploaded = await upload(person, await photoTakenSideways());
-    const spellings = [uploaded, uploaded.toUpperCase(), uploaded.replace(/[a-f]/u, (letter) => letter.toUpperCase())];
-    const replies = await Promise.all([...spellings, ...spellings].map(async (id) => readPlanIn(person, id)));
-
-    expect(new Set(replies.map(({ picture }) => picture.id)).size).toBe(1);
-    await expect(picturesOf(email)).resolves.toMatchObject([{ kind: "prepared", is_stored: true }]);
-  });
-
-  it("holds up nobody else while one person's files hang, nor that person once they leave", async () => {
-    const [person, other] = [await newUser("stuck@example.com"), await newUser("behind@example.com")];
-    const photo = await photoTakenSideways();
-    const theirs = await upload(other, photo);
-    const last = await upload(person, photo);
-    const many = await Promise.all(Array.from({ length: 5 }, async () => upload(person, photo)));
-    const { promise: forever } = Promise.withResolvers<null>();
-    const files = await picturesOf("stuck@example.com");
-    const hanging = new Map(files.map(({ key }) => [key, forever]));
-    const waitForFile = vi.fn<(key: string) => Promise<unknown>>(async (key) => hanging.get(key));
-    storage.whileOpened = waitForFile;
-    const visit = new AbortController();
-    const stuck = many.map(async (id) => readUpload(person, id, { signal: visit.signal }));
-    await vi.waitFor(() => expect(waitForFile).toHaveBeenCalledWith(expect.any(String)));
-    const next = readUpload(person, last);
-    const quickest = await Promise.race([...stuck, next, readUpload(other, theirs)]);
-    const leftAt = performance.now();
-    hanging.clear();
-    visit.abort();
-    const answers = await Promise.all([next, ...stuck]);
-
-    expect([quickest, ...answers].map(({ status }) => status)).toStrictEqual([200, 200, 499, 499, 499, 499, 499]);
-    expect(performance.now() - leftAt).toBeLessThan(5000);
-  });
-
-  it("can't be seen, read, searched or used by anybody else", async () => {
-    const [owner, stranger] = [await newUser("owner@example.com"), await newUser("stranger@example.com")];
+  it("can't be seen or used by anybody else", async () => {
+    await newUser("owner@example.com");
+    const stranger = await newUser("stranger@example.com");
     const kept = await keepPicture("owner@example.com", 1000);
-    const uploaded = await upload(owner, await photoTakenSideways());
     const mine = await save(stranger);
     const before = await storedFables();
     const refused = [
       await openPicture(stranger, kept),
-      await readUpload(stranger, kept),
-      await readUpload(stranger, uploaded),
-      await searchUploads(stranger, [uploaded]),
+      await start(stranger, homeOf([kept])),
       await post(stranger, { picture: { id: kept } }),
       await put(stranger, mine, { picture: { id: kept } }),
       await openPicture({}, kept),
     ];
 
-    expect(refused.map(({ status }) => status)).toStrictEqual([404, 404, 404, 404, 409, 409, 401]);
+    expect(refused.map(({ status }) => status)).toStrictEqual([404, 404, 409, 409, 401]);
     await expect(storedFables()).resolves.toStrictEqual(before);
-    await expect(picturesOf("owner@example.com")).resolves.toHaveLength(2);
-    expect(claude.requests).toHaveLength(0);
   });
 
   it("isn't an upload, one that never arrived, or one that is gone", async () => {
