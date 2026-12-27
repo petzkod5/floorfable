@@ -46,7 +46,8 @@ function KnownUses({ uses, spans, completeSince }: UsesProps): ReactNode {
       </p>
       {completeSince !== null && (
         <p className="usage-note">
-          Before {describeDate(completeSince)}, only counts are left, without the number of people.
+          Before {describeDate(completeSince)}, only counts are left, without the number of people. Marking somebody now
+          doesn&apos;t change them.
         </p>
       )}
       <UsesOverTime uses={uses} spans={spans} />

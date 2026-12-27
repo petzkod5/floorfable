@@ -15,7 +15,8 @@ import { sumSpending } from "./sum-spending.ts";
 export async function readUsage({ period: choice, leavesOutAdmins }: UsageQuestion): Promise<UsageReply> {
   const history = await readHistory();
   const period = findPeriod(choice, new Date(), history);
-  const leftOut = await findLeftOut(leavesOutAdmins);
+  const { marked, markedAndAdmins } = await findLeftOut();
+  const leftOut = leavesOutAdmins ? markedAndAdmins : marked;
   const { readings, homesRead } = await judgeReadings(period, leftOut);
   return {
     period: choice,

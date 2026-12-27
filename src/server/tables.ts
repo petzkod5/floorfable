@@ -101,7 +101,7 @@ type UsageEventsTable = {
   details: JSONColumnType<object>;
 };
 
-type UsageDaysTable = { day: string; name: Use["name"]; times: number; times_without_admins: number };
+type UsageDaysTable = { day: Date; name: Use["name"]; times: number; times_without_admins: number };
 
 type FablesTable = {
   id: string;

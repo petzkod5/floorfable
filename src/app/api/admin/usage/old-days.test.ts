@@ -81,9 +81,11 @@ describe("events from 13 months ago", () => {
 
     await setLeftOut(await idOf(TESTER), false);
     await setAdmin(await idOf(RESIDENT), true);
+    await visit(TESTER, day);
+    await countOldUses(vi.fn<() => Promise<boolean>>().mockResolvedValue(true));
     const later = [await countVisits(false), await countVisits(true)];
 
-    expect(later.map(({ total }) => total?.times)).toStrictEqual([5, 3]);
+    expect(later.map(({ total }) => total?.times)).toStrictEqual([6, 4]);
     await expect(eventsLeft()).resolves.toStrictEqual([day + DAY]);
   });
 });

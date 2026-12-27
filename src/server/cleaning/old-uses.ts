@@ -30,8 +30,7 @@ async function findOldestDay(): Promise<Date | null> {
 }
 
 async function replaceWithCounts(day: Date): Promise<void> {
-  const marked = await findLeftOut(false);
-  const markedAndAdmins = await findLeftOut(true);
+  const { marked, markedAndAdmins } = await findLeftOut();
   await sql`
     WITH old AS (
       DELETE FROM usage_events WHERE at >= ${day} AND at < ${new Date(day.getTime() + DAY_MS)}
