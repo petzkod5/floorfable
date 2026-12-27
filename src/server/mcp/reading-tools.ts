@@ -13,7 +13,8 @@ import { checkReading, findReadPlan, readAgain, readingInput, refuseReading } fr
 import { defineTool, refuseCall } from "./tool.ts";
 import type { Caller, Tool } from "./tool.ts";
 
-const SAMPLE_PLAN = "This floor comes from the sample house. Only a plan that the person uploaded can be read again.";
+const SAMPLE_PLAN =
+  "This floor comes from the sample house or was drawn here. Only a plan that the person uploaded can be read again.";
 const OTHER_PLAN = "That reading is of another plan than those in this Fable. Nothing was saved.";
 
 type Wanted = { fable: string; revision: number; reading: string };

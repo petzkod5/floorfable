@@ -26,7 +26,14 @@ export function Studio({ user, fables }: { user: User; fables: FableSummary[] })
   const control = useHomes({ ownerId, saving, onSignedOut: noteSignedOut, onFloorsFound: menu.offerFloors });
   const { homes } = control;
   const { units, changeUnits, daylight, restoreView } = useViewChoices(autosave, homes.home.id);
-  const opener = useFableOpener({ ...control, ownerId, saving, fables, onRestore: restoreView });
+  const opener = useFableOpener({
+    ...control,
+    ownerId,
+    saving,
+    fables,
+    onRestore: restoreView,
+    onStarted: () => panel.open("assistant"),
+  });
 
   return (
     <DesignerArea ownerId={ownerId} homes={homes} autosave={autosave} panel={panel} onSignedOut={noteSignedOut}>

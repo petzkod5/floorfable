@@ -1,4 +1,4 @@
-import type { ArrangedPiece } from "../arrangement.ts";
+import type { ArrangedPiece, Arrangement } from "../arrangement.ts";
 import { floorToArrange } from "../house/floor-to-arrange.ts";
 import { addCoat, colorAt } from "../plan/paint/coats.ts";
 import type { Coat } from "../plan/paint/coats.ts";
@@ -15,7 +15,7 @@ export function mergeContent(home: Home, { base, ours, theirs }: Versions<HomeCo
     theirs: withContent(home, theirs),
   };
   return {
-    floors: theirs.floors.map((floor) => mergeFloor(floor.storey, known) ?? floor),
+    floors: mergeFloors(known),
     roof: theirs.roof === base.roof ? ours.roof : theirs.roof,
     paint: mergePaint({ base: base.paint, ours: ours.paint, theirs: theirs.paint }),
   };
@@ -34,20 +34,37 @@ export function looksTheSame(home: Home, one: HomeContent, other: HomeContent): 
   );
 }
 
-function mergeFloor(storey: number, { base, ours, theirs }: Versions<Home>): HomeFloor | null {
-  const [before, mine, next] = [floorOf(base, storey), floorOf(ours, storey), floorOf(theirs, storey)];
-  if (!next || !before || !mine || next.raw !== before.raw) {
+function mergeFloors(known: Versions<Home>): HomeFloor[] {
+  const storeys = new Set([...known.theirs.floors, ...known.ours.floors].map(({ storey }) => storey));
+  const floors = [...storeys].flatMap((storey) => mergeFloor(storey, known) ?? []);
+  return floors.length > 0 ? floors : known.theirs.floors;
+}
+
+function mergeFloor(storey: number, known: Versions<Home>): HomeFloor | null {
+  const before = floorOf(known.base, storey);
+  const mine = floorOf(known.ours, storey);
+  const next = floorOf(known.theirs, storey);
+  if (!before) {
+    return next ?? mine;
+  }
+  if (!next || next.raw !== before.raw) {
     return next;
   }
-  if (next.arrangement === null) {
-    return before.arrangement === null ? { ...next, arrangement: mine.arrangement } : next;
+  return mine && { ...mine, arrangement: mergeArrangement(storey, known) };
+}
+
+function mergeArrangement(storey: number, { base, ours, theirs }: Versions<Home>): Arrangement | null {
+  const mine = floorOf(ours, storey)?.arrangement ?? null;
+  const next = floorOf(theirs, storey)?.arrangement ?? null;
+  if (next === (floorOf(base, storey)?.arrangement ?? null)) {
+    return mine;
   }
-  if (next.arrangement === before.arrangement) {
-    return { ...next, arrangement: mine.arrangement };
+  if (next === null) {
+    return null;
   }
   const pieces = piecesOn(ours, storey);
-  const merged = mergePieces({ base: piecesOn(base, storey), ours: pieces, theirs: next.arrangement.pieces });
-  return { ...next, arrangement: isSame(merged, pieces) ? mine.arrangement : { version: 1, pieces: merged } };
+  const merged = mergePieces({ base: piecesOn(base, storey), ours: pieces, theirs: next.pieces });
+  return isSame(merged, pieces) ? mine : { version: 1, pieces: merged };
 }
 
 function mergePieces({ base, ours, theirs }: Versions<Pieces>): Pieces {

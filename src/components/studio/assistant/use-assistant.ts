@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react
 
 import type { Change } from "../../../lib/actions/action.ts";
 import type { OpenHome } from "../../../lib/home/home.ts";
+import { isStarter } from "../../../lib/home/starter-home.ts";
 import { useSession } from "../../account/use-session.ts";
 import { AppError } from "../../app-error.ts";
 import { KEEP_OR_DISCARD } from "../design/preview.ts";
@@ -18,7 +19,13 @@ import type { ChatState } from "./chat-state.ts";
 import { Chat } from "./chat.ts";
 import { describePlace } from "./describe-place.ts";
 
-export type Assistant = { chat: Chat; state: ChatState; isBusyElsewhere: boolean; accept: (offer: Offer) => void };
+export type Assistant = {
+  chat: Chat;
+  state: ChatState;
+  isBusyElsewhere: boolean;
+  isNewHome: boolean;
+  accept: (offer: Offer) => void;
+};
 type AssistantOptions = {
   homes: Homes;
   painting: Painting;
@@ -70,7 +77,7 @@ export function useAssistant(options: AssistantOptions): Assistant {
     }
   }
 
-  return { chat, state, isBusyElsewhere: homes.progress !== null, accept };
+  return { chat, state, isBusyElsewhere: homes.progress !== null, isNewHome: isStarter(homes.home), accept };
 }
 
 function stopWhenLeaving(chat: Chat): () => void {

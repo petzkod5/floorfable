@@ -23,6 +23,7 @@ const FLOOR_COLUMNS = [
   "height",
   "picture_id",
   "built_in_picture",
+  "drawn_id",
 ] as const;
 
 export function isAt({ userId, id }: Address) {
@@ -76,9 +77,19 @@ function floorOf({
   width,
   height,
   ...floor
-}: FloorRow): Omit<FloorRow, "picture_id" | "built_in_picture"> & { picture: object } {
-  const picture = floor.picture_id === null ? { builtIn: floor.built_in_picture } : { id: floor.picture_id };
-  return { name, storey, plan, arrangement, width, height, picture };
+}: FloorRow): Omit<FloorRow, "picture_id" | "built_in_picture" | "drawn_id"> & { picture: object } {
+  return { name, storey, plan, arrangement, width, height, picture: pictureOf(floor) };
+}
+
+function pictureOf({
+  picture_id: id,
+  drawn_id: drawn,
+  built_in_picture: builtIn,
+}: Pick<FloorRow, "picture_id" | "built_in_picture" | "drawn_id">): object {
+  if (id !== null) {
+    return { id };
+  }
+  return drawn === null ? { builtIn } : { drawn };
 }
 
 export async function deleteFable(user: SignedInUser, id: string): Promise<boolean | "signed-out" | typeof BUSY> {

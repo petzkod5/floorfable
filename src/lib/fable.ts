@@ -7,7 +7,7 @@ import { roofPlanSchema } from "./house/roof-plan.ts";
 import { idSchema } from "./id.ts";
 import { pictureSchema } from "./picture.ts";
 import { coatsSchema } from "./plan/paint/coats.ts";
-import { rawPlanSchema } from "./plan/schema.ts";
+import { savedPlanSchema } from "./plan/saved-plan.ts";
 import { UNITS } from "./plan/units.ts";
 
 export const OWNER_HEADER = "x-fable-owner";
@@ -70,7 +70,7 @@ const takenFloorsSchema = z.array(takenFloorSchema).max(MAX_FLOORS).default([]);
 
 const floorChangesSchema = z.object({
   storey: z.int(),
-  plan: rawPlanSchema.optional(),
+  plan: savedPlanSchema.optional(),
   arrangement: arrangementSchema.nullable().optional(),
 });
 
@@ -101,7 +101,7 @@ export const floorLabelSchema = z.object({
 
 const sideSchema = z.int().min(1).max(100_000);
 export const drawnFloorSchema = z.object({
-  plan: rawPlanSchema,
+  plan: savedPlanSchema,
   arrangement: arrangementSchema.nullable(),
   picture: pictureSchema,
   width: sideSchema,

@@ -30,7 +30,7 @@ export const usageSchema = z.discriminatedUnion("name", [
   }),
   z.strictObject({
     name: z.literal("fable-saved"),
-    from: z.enum(["reading", "sample", "duplicate"]),
+    from: z.enum(["reading", "sample", "duplicate", "drawn"]),
     floors: countSchema,
     readings: z.array(idSchema),
   }),

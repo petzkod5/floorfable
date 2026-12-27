@@ -6,6 +6,7 @@ import type { BUSY } from "../lib/auth-messages.ts";
 import { MAX_FABLES } from "../lib/fable.ts";
 import type { ChangedFable, FloorChanges, NewFable, ReplacedFable, WholeFable } from "../lib/fable.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
+import { isDrawnHere } from "../lib/picture.ts";
 import type { Picture } from "../lib/picture.ts";
 import { matchFloors } from "./change-floors.ts";
 import { currentDatabase } from "./current-database.ts";
@@ -221,7 +222,12 @@ async function addFloors({ userId, id }: Address, { house, ...main }: WholeFable
     .execute();
 }
 
-function namePicture(picture: Picture): Pick<Insertable<Tables["fable_floors"]>, "picture_id" | "built_in_picture"> {
+function namePicture(
+  picture: Picture,
+): Pick<Insertable<Tables["fable_floors"]>, "picture_id" | "built_in_picture" | "drawn_id"> {
+  if (isDrawnHere(picture)) {
+    return { drawn_id: picture.drawn };
+  }
   return "id" in picture ? { picture_id: picture.id } : { built_in_picture: picture.builtIn };
 }
 
