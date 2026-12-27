@@ -20,6 +20,16 @@ vi.mock(import("../../../server/give-up-after.ts"), async (load) => {
   };
 });
 
+vi.mock(import("../../../server/disk-space.ts"), async (load) => {
+  const { requireDiskSpace } = await load();
+  return {
+    requireDiskSpace: async () => {
+      await sql`SET LOCAL statement_timeout = '15s'`.execute(currentDatabase());
+      await requireDiskSpace();
+    },
+  };
+});
+
 const storage = fakeStorage();
 const temp = tempDatabase();
 const WELL = { status: "ok", database: "ok", settings: "ok", storage: "ok", worker: "ok" };
