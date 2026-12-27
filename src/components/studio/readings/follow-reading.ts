@@ -65,7 +65,7 @@ async function nextState(id: string, reader: Reader, wait: number): Promise<Read
   return state;
 }
 
-async function patiently<Result>(
+export async function patiently<Result>(
   ask: () => Promise<Result>,
   reader: Reader,
   noteProblem: (error: unknown, reader: Reader) => void,
@@ -80,7 +80,7 @@ async function patiently<Result>(
   return patiently(ask, reader, noteProblem);
 }
 
-function throwUnlessSignedOut(error: unknown, reader: Reader): void {
+export function throwUnlessSignedOut(error: unknown, reader: Reader): void {
   if (error instanceof SignedOutError) {
     reader.onSignedOut();
     return;
@@ -88,7 +88,7 @@ function throwUnlessSignedOut(error: unknown, reader: Reader): void {
   throwUnlessItPasses(error, reader);
 }
 
-function throwUnlessItPasses(error: unknown, { tell }: Reader): void {
+export function throwUnlessItPasses(error: unknown, { tell }: Reader): void {
   if (!willPass(error)) {
     throw error;
   }
@@ -106,7 +106,7 @@ async function cancelForSure(id: string, ownerId: string, triesLeft = CANCEL_TRI
   }
 }
 
-function willPass(error: unknown): boolean {
+export function willPass(error: unknown): boolean {
   return error instanceof NoAnswerError || (error instanceof RefusedError && error.status >= 500);
 }
 

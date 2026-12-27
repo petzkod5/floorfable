@@ -6,7 +6,7 @@ import type { RawBuilder } from "kysely";
 import { currentDatabase, transact } from "../current-database.ts";
 import { holdTaking } from "../locks.ts";
 import type { Look, QuestionKind } from "../reading-tables.ts";
-import { NEW_LEASE } from "./claims.ts";
+import { CALLS_UNDER_WAY, NEW_LEASE } from "./claims.ts";
 
 export type TakenQuestion = {
   claim: string;
@@ -67,7 +67,7 @@ function nextQuestion({ callsAtOnce, mostPages }: Limits): RawBuilder<unknown> {
       LIMIT 1
     ) AS first
     WHERE question.state = 'waiting'
-      AND (SELECT count(*) FROM questions WHERE claim IS NOT NULL AND lease_until > clock_timestamp()) < ${callsAtOnce}
+      AND ${CALLS_UNDER_WAY} < ${callsAtOnce}
       AND ${pagesOf("question")} <= ${mostPages}
       AND CASE question.kind WHEN 'search' THEN ${NO_OTHER_SEARCH} ELSE ${NO_OLDER_HOME} END
     ORDER BY question.kind = 'search' DESC, first.asked_at, first.id, first.position

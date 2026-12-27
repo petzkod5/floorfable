@@ -53,7 +53,8 @@ function YourHomes(): ReactNode {
           Each home you save, called a Fable: its name, which usually comes from the name of your file, the picture of
           each floor, a small one for your list, and your furniture, paint, roof and settings.
         </li>
-        <li>What Claude answered about your plans, and what that cost.</li>
+        <li>Your answers about your taste, if you give any. They&apos;re kept with the home and deleted with it.</li>
+        <li>What Claude answered about your plans, the latest design it made, and what that cost.</li>
         <li>
           A PDF stays on your device. Your browser turns its first 20 pages into pictures and sends only those. A photo
           is sent as it is. We make a new picture from it without hidden details, such as the place and the camera, and

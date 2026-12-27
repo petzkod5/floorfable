@@ -25,6 +25,7 @@ COPY --from=build /app/LICENSE.md ./
 COPY --from=build /app/scripts/migrate.ts /app/scripts/worker.ts ./scripts/
 COPY --from=build /app/src/lib ./src/lib
 COPY --from=build /app/src/server ./src/server
+COPY --from=build /app/services/catalog/src/contract.ts ./services/catalog/src/
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=1s \
   CMD ["/nodejs/bin/node", "--eval", "fetch(`http://127.0.0.1:${process.env.PORT}/api/health`).then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))"]

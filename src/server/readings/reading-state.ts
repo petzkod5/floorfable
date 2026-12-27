@@ -71,7 +71,7 @@ async function countHomesAhead({ userId, id }: Reading): Promise<number> {
   return rows[0]?.count ?? 0;
 }
 
-async function areReadingsPaused(): Promise<boolean> {
+export async function areReadingsPaused(): Promise<boolean> {
   const { rows } = await sql<{ isPaused: boolean }>`
     SELECT at < clock_timestamp() - interval '1 minute' AS "isPaused" FROM worker_seen
   `.execute(currentDatabase());

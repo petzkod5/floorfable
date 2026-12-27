@@ -17,6 +17,7 @@ import type { Graphics } from "../../stage/graphics.ts";
 import type { Photo } from "../../stage/photo/use-photo.ts";
 import type { ViewMode } from "../../stage/view-mode.ts";
 import { formatClock } from "../../sun/day-format.ts";
+import { DesignIcon } from "../design/DesignIcon.tsx";
 import type { Homes } from "../use-homes.ts";
 import type { Painting } from "../use-painting.ts";
 import type { ViewSettings } from "../view-settings.ts";
@@ -143,6 +144,7 @@ function homeTools({ homes, settings, panel, painting }: Parts): Tool[] {
       use: () => furnishing.changeFurnished(!furnishing.isFurnished),
     },
     addTool(homes.mode, opening("add")),
+    { label: "Design with AI", shortcut: null, Icon: DesignIcon, ...opening("design") },
     {
       label: "Paint",
       shortcut: null,

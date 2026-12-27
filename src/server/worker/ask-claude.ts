@@ -7,15 +7,15 @@ import type { ClaudeQuestion } from "../claude.ts";
 import type { Content } from "./judge.ts";
 import { reportProblem } from "./report-problem.ts";
 
-export type Heard = { cost: Cost | null } & ({ content: Content } | { problem: ReadingProblem });
+export type Heard<Result = Content> = { cost: Cost | null } & ({ content: Result } | { problem: ReadingProblem });
 
 const LONGEST_CALL_MS = 10 * 60_000;
 
-export async function hearClaude<Answer>(
+export async function hearClaude<Answer, Result = Content>(
   question: ClaudeQuestion<Answer>,
-  toContent: (answer: Answer) => Content,
+  toContent: (answer: Answer) => Result,
   cancelled: AbortSignal,
-): Promise<Heard> {
+): Promise<Heard<Result>> {
   let cost: Cost | null = null;
   const tooLong = AbortSignal.timeout(LONGEST_CALL_MS);
   try {

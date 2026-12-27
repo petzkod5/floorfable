@@ -13,6 +13,17 @@ const PRICES = new Map<string, Price>([
   ["claude-haiku-5-5", { input: 0.1, output: 0.5, cacheRead: 0.01 }],
 ]);
 
+export function worstCostOf(model: string, inputBytes: number, outputTokens: number): number {
+  const { input, output } = PRICES.get(model) ?? OPUS_PRICE;
+  return (inputBytes * input * CACHE_WRITE_SURCHARGE + outputTokens * output) / TOKENS_PER_PRICE;
+}
+
+export function affordableTokens(model: string, inputBytes: number, dollars: number): number {
+  const { output } = PRICES.get(model) ?? OPUS_PRICE;
+  const left = dollars - worstCostOf(model, inputBytes, 0);
+  return Math.max(0, Math.floor((left * TOKENS_PER_PRICE) / output));
+}
+
 export function costOf({ model, usage }: BetaMessage, requestedModel: string): Cost {
   const price = PRICES.get(model) ?? PRICES.get(requestedModel) ?? OPUS_PRICE;
   const written = usage.cache_creation_input_tokens ?? 0;

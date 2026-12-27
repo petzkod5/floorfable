@@ -18,23 +18,24 @@ export type ClaudeQuestion<Answer> = {
   system: string;
   format: Format<Answer>;
   content: BetaContentBlockParam[];
+  mostTokens?: number;
 };
 
-const MAX_REPLY_TOKENS = 32_000;
+export const MAX_REPLY_TOKENS = 32_000;
 const WITHOUT_REPEATS_OR_LOG = { maxRetries: 0, logLevel: "off" } as const;
 
 export async function sendToClaude<Answer>(
-  { settings, system, format, content }: ClaudeQuestion<Answer>,
+  { settings, system, format, content, mostTokens }: ClaudeQuestion<Answer>,
   signal: AbortSignal,
 ): Promise<BetaMessage> {
   const { model, effort } = settings;
-  const hasFallback = !model.includes("haiku");
+  const hasFallback = !model.includes("haiku") && mostTokens === undefined;
   try {
     return await new Anthropic(WITHOUT_REPEATS_OR_LOG).beta.messages
       .stream(
         {
           model,
-          max_tokens: MAX_REPLY_TOKENS,
+          max_tokens: mostTokens ?? MAX_REPLY_TOKENS,
           ...(hasFallback && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
           system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
           output_config: { effort, format: { type: format.type, schema: format.schema } },

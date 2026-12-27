@@ -8,6 +8,7 @@ export type Save<Work> = {
   revision: number | null;
   before: Work | null;
   work: Work;
+  copyOf: string | null;
 };
 export type Scope = "home" | "settled" | "all";
 export type Stop = Refusal | "signed-out" | "refused" | "copy-refused";
@@ -68,12 +69,12 @@ export function newDesk<Work>(first: FirstWork<Work>): Desk<Work> {
 export function copyOf<Work>({ id, revision, kept, now, stop }: Desk<Work>, original: Work, copied: Work): Desk<Work> {
   const desk = newDesk({ now, kept: null });
   const copiedFrom = { original, place: { id, revision, kept, stop } };
-  return { ...desk, save: packed({ ...desk, now: copied }), copiedFrom };
+  return { ...desk, save: { ...packed({ ...desk, now: copied }), copyOf: revision === null ? null : id }, copiedFrom };
 }
 
 export function packed<Work>(desk: Desk<Work>): Save<Work> {
   const { id, revision, kept } = desk;
-  return { saveId: crypto.randomUUID(), id, revision, before: kept, work: workToSave(desk) };
+  return { saveId: crypto.randomUUID(), id, revision, before: kept, work: workToSave(desk), copyOf: null };
 }
 
 export function workToSave<Work>({ copying, now }: Desk<Work>): Work {

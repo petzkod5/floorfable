@@ -35,7 +35,7 @@ const lookSchema = z.object({
     .nullable(),
 });
 
-const productPieceSchema = placementSchema.extend({
+export const productPieceSchema = placementSchema.extend({
   kind: z.literal("product"),
   productId: catalogIdSchema,
   optionId: catalogIdSchema,

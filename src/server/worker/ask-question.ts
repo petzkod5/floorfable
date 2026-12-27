@@ -53,7 +53,7 @@ async function look(question: TakenQuestion, subject: Subject, signals: Signals)
   }
 }
 
-async function keepTrying<Result>(save: () => Promise<Result>, startedAt = performance.now()): Promise<Result> {
+export async function keepTrying<Result>(save: () => Promise<Result>, startedAt = performance.now()): Promise<Result> {
   try {
     return await save();
   } catch (error) {

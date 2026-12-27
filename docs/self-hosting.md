@@ -1,6 +1,6 @@
 # Self-hosting
 
-**Don't put this version on the internet for people you don't trust.** [Invites](admin.md) decide who gets in, but there's no limit on how many plans each person can have read, so one of them could spend all your Anthropic credit. Set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) before you let anyone in.
+**Don't put this version on the internet for people you don't trust.** [Invites](admin.md) decide who gets in, but only [designs](#designs) have a limit per person. There's none on how many plans each can have read, so one of them could spend all your Anthropic credit. Set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) before you let anyone in.
 
 You need:
 
@@ -91,6 +91,17 @@ You can offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org) too. 
 Search engines are asked to list nothing. A shared link shows the same title and picture for every page, so an invite gives nothing away.
 
 To show furniture from stores, run the [furniture catalog](../services/catalog/README.md) and set `CATALOG_API_URL`, `CATALOG_API_TOKEN` and `CATALOG_PICTURES_URL`. Without the last one, the pictures stay empty.
+
+### Designs
+
+**Design with AI** needs the furniture catalog. The worker calls it, so it needs `CATALOG_API_URL` and `CATALOG_API_TOKEN` as well as the web app. Two settings limit what designs may cost:
+
+| Setting | What it does | If left empty |
+| --- | --- | --- |
+| `DESIGN_MAX_USD` | The most one design may cost, all its questions together | 0.50 |
+| `DESIGNS_PER_DAY` | How many designs each person can have in 24 hours | 10 |
+
+Each person can only have one design made at a time. The worker's log prints the price of each.
 
 ## Backups
 

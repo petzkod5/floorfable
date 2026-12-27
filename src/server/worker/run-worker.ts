@@ -12,7 +12,7 @@ import { waitForStorage } from "./storage-trouble.ts";
 import { takeQuestion } from "./take-question.ts";
 import { takeTask } from "./take-task.ts";
 
-type Work = () => Promise<void>;
+export type Work = () => Promise<void>;
 type Running = Set<Promise<boolean>>;
 
 const NEXT_LOOK_MS = 500;
@@ -80,7 +80,7 @@ async function lookAfterReadings(): Promise<void> {
   await noteInterrupted();
 }
 
-async function repeat(work: Work, wait: Work, stop: AbortSignal): Promise<void> {
+export async function repeat(work: Work, wait: Work, stop: AbortSignal): Promise<void> {
   for await (const isWell of rounds(work, stop)) {
     await (isWell ? wait() : rest(AFTER_A_PROBLEM_MS, stop));
   }
@@ -92,7 +92,7 @@ async function* rounds(work: Work, stop: AbortSignal): AsyncGenerator<boolean> {
   }
 }
 
-async function attempt(what: string, work: Work): Promise<boolean> {
+export async function attempt(what: string, work: Work): Promise<boolean> {
   try {
     await work();
     return true;

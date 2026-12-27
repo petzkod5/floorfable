@@ -59,6 +59,22 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The web app doesn't hold the key for Claude, the instructions or sharp.** What it imports from `src/server/readings` must not lead to `src/server/worker`.
 - **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off.
 
+## Designs by AI
+
+`src/lib/design` has the answers and the rules for placing, `src/server/designs` what the web app does, and `src/server/worker/design` the work. A design follows the same rules as a reading: claims, leases, the person's row first, and no question asked twice.
+
+- **Claude never decides whether something fits, exists or can be paid for.** It picks from a numbered list of offers and rooms, so it can't make one up. Code then checks every place and adds up the prices in cents.
+- **A repair is a new question with the reasons,** and only for what was turned down. There are at most two. If one fails, the pieces that already fit are kept.
+- **A piece that nearly fits is moved by up to 30 cm** before it's turned down. A question costs more than a few tries.
+- **Pieces are placed under stricter rules than people have:** doors, passages and windows stay free, and every room within reach. Rugs are exempt, because one walks over them.
+- **A room is only cleared if something new goes into it,** so a design that runs out of budget leaves no empty rooms.
+- **The limit counts the worst case before each question.** A byte counts as a token, the length of the answer is cut to what's left, and an answer without a known price counts as the most it could have cost. Falling back to another model is off, because its price would differ.
+- **A design works on a copy of the home and the answers** (`design_papers`). What people change meanwhile can't mix with it. The copy goes with the Fable, but the row in `designs` stays, so deleting a Fable doesn't give back a design for the day.
+- **Only designs that asked Claude something count for the day.** If the catalog is down, nobody loses one.
+- **A design is lost with its tab, unlike a reading.** A reading is kept with its home, but an unseen design would block the next one.
+- **The preview is worked out in the browser from the real home** (`withDesign`), and keeping it does the same once more as one step. So nothing has to be put back after **Discard**, and changes to the roof or name made meanwhile survive.
+- **What a room is for is kept with its floor, place in the list and name.** After a new reading, an answer about a room that is no longer there is left out.
+
 ## Uploads and pictures
 
 - **A refusal is sent at once, but part of the rest is still read and thrown away** (`src/server/capped-body.ts`). Closing at once cost clients such as `cloudflared` 4 to 9 answers in 100.

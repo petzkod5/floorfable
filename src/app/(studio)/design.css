@@ -1,0 +1,246 @@
+.dock-panel.design {
+  width: min(400px, 100%);
+}
+
+.design-content,
+.design-start,
+.design-rooms {
+  display: grid;
+  gap: 10px;
+}
+
+.design-content > * {
+  min-width: 0;
+}
+
+.design-content :is(h2, h3):focus {
+  outline: none;
+}
+
+.design-content > h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.design-content p {
+  overflow-wrap: anywhere;
+}
+
+.design-content > .quiet {
+  justify-self: start;
+}
+
+.design-content .note {
+  margin: 0;
+  background: var(--fill);
+  box-shadow: none;
+}
+
+.design-content .settings-section {
+  margin-top: 0;
+}
+
+.design-problem,
+.design-news {
+  padding: 10px 12px;
+  border-radius: var(--corner);
+  background: var(--fill);
+  font-weight: 500;
+}
+
+.design-problem {
+  background: var(--problem);
+}
+
+.design-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.design-field :is(input, select, textarea) {
+  width: 100%;
+  min-height: var(--button-height);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.design-field textarea {
+  padding-block: 8px;
+  resize: vertical;
+}
+
+.design-field option {
+  background: var(--sheet);
+}
+
+.design-field [aria-invalid="true"] {
+  background: var(--problem);
+}
+
+.design-copy,
+.design-budget {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.design-copy [role="alert"] {
+  grid-column: 1 / -1;
+}
+
+.design-choice,
+.design-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.design-choice .quiet {
+  flex: 1;
+}
+
+.reminder {
+  flex-basis: 100%;
+}
+
+.design-steps {
+  position: sticky;
+  bottom: -14px;
+  margin: 0 -14px -14px;
+  padding: 10px 14px 14px;
+  background: var(--sheet);
+}
+
+.design-steps .next {
+  margin-left: auto;
+}
+
+.quiet:is(.keep, .next) {
+  background: var(--accent);
+  color: var(--ink-dark);
+}
+
+.quiet:is(.keep, .next):hover {
+  background: var(--accent-bright);
+}
+
+.style-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.style-list li {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--corner);
+  background: var(--fill);
+}
+
+.style-list li[data-opinion="like"] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.style-list li[data-opinion="dislike"] svg {
+  opacity: 0.45;
+}
+
+.style-list svg {
+  display: block;
+  width: 100%;
+  border-radius: var(--corner-small);
+}
+
+.style-list strong {
+  font-weight: 550;
+}
+
+.style-list .switch {
+  display: flex;
+}
+
+.style-list .switch button {
+  flex: 1;
+}
+
+.choice-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-list legend {
+  padding: 0 0 4px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.choice-list label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+
+.choice-list input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.design-pieces {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.design-pieces li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  font-weight: 500;
+}
+
+.design-pieces .price {
+  font-variant-numeric: tabular-nums;
+}
+
+.design-pieces small {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.design-missing {
+  margin-top: 6px;
+}
+
+@media (pointer: coarse) {
+  .choice-list label,
+  .style-list .switch button {
+    min-height: 44px;
+  }
+
+  .design-field :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}

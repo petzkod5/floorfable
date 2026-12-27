@@ -9,6 +9,7 @@ import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import type { Picture } from "../lib/picture.ts";
 import { matchFloors } from "./change-floors.ts";
 import { currentDatabase } from "./current-database.ts";
+import { copyTaste } from "./designs/taste-profiles.ts";
 import { countFables, isAt } from "./fables.ts";
 import type { Address } from "./fables.ts";
 import { writeWhileSignedIn } from "./people.ts";
@@ -27,7 +28,10 @@ type OwnFable = { owner: SignedInUser; id: string };
 type Stamp = { revision: number; saveId: string };
 type Head = Pick<Insertable<Tables["fables"]>, "title" | "settings" | "roof">;
 
-export async function createFable(owner: SignedInUser, { id, saveId, ...fable }: NewFable): Promise<SaveResult> {
+export async function createFable(
+  owner: SignedInUser,
+  { id, saveId, copyOf, ...fable }: NewFable,
+): Promise<SaveResult> {
   const { id: userId } = owner;
   return saveWhole(owner, async () => {
     const hasRoom = (await countFables(userId)) < MAX_FABLES;
@@ -37,6 +41,9 @@ export async function createFable(owner: SignedInUser, { id, saveId, ...fable }:
       return known === "gone" ? "full" : known;
     }
     await addFloors({ userId, id }, fable);
+    if (copyOf !== null) {
+      await copyTaste({ userId, id: copyOf }, id);
+    }
     return { id, revision: 1 };
   });
 }
