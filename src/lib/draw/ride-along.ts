@@ -18,5 +18,5 @@ export function rideAlong(opening: DrawnOpening, rides: Ride[]): DrawnOpening {
   }
   const reach = width / 2 + FROM_CORNER;
   const middle = clamp(alongLine(ride.to, ride.carry(middleOf(opening))), reach, lengthOf(ride.to) - reach);
-  return { kind: opening.kind, ...partOfLine(ride.to, { from: middle - width / 2, to: middle + width / 2 }) };
+  return { ...opening, ...partOfLine(ride.to, { from: middle - width / 2, to: middle + width / 2 }) };
 }

@@ -2,11 +2,13 @@ import { useState } from "react";
 
 import { buildReadyHome } from "../../../lib/actions/ready-homes.ts";
 import type { ReadyHome } from "../../../lib/actions/ready-homes.ts";
+import { wantedOf } from "../../../lib/draw/opening-draft.ts";
+import type { OpeningDraft } from "../../../lib/draw/opening-draft.ts";
 import { shortReason } from "../../../lib/draw/short-reason.ts";
 import type { WallDraft } from "../../../lib/draw/wall-draft.ts";
 import type { RoomKind } from "../../../lib/plan/schema.ts";
 import type { Units } from "../../../lib/plan/units.ts";
-import { isWallDraft } from "../../stage/draw/drawing.ts";
+import { isOpeningDraft, isWallDraft } from "../../stage/draw/drawing.ts";
 import type { Draft, DrawTool, Drawing } from "../../stage/draw/drawing.ts";
 import type { HomeEdit } from "../home-history.ts";
 import type { Homes } from "../use-homes.ts";
@@ -16,12 +18,13 @@ import { spotAfter } from "./edit-for-wall.ts";
 import { useChoice } from "./use-choice.ts";
 import type { Choice } from "./use-choice.ts";
 import type { FloorStarter } from "./use-new-floor.ts";
+import type { OpeningsControl } from "./use-openings.ts";
 import { useSheet } from "./use-sheet.ts";
 import { buildWith, PREVIEW } from "./use-walls.ts";
 import type { WallsControl } from "./use-walls.ts";
 
 type DrawingOptions = { homes: Homes; isOpen: boolean; units: Units; say: (text: string) => void };
-type Perform = (edit: HomeEdit, done: string, refused?: string) => boolean;
+type Perform = (edit: HomeEdit, done: string) => boolean;
 export type DrawingControl = Sheet &
   FloorStarter & {
     board: Drawing;
@@ -29,6 +32,7 @@ export type DrawingControl = Sheet &
     tool: DrawTool;
     chosen: number | null;
     walls: WallsControl;
+    openings: OpeningsControl;
     changeTool: (tool: DrawTool) => void;
     changeKind: (kind: RoomKind) => void;
     choose: (room: number | null) => void;
@@ -37,16 +41,12 @@ export type DrawingControl = Sheet &
     say: (text: string) => void;
   };
 
-const DONE: Record<Exclude<Draft, WallDraft>["kind"], string> = {
+const DONE: Record<Exclude<Draft, WallDraft | OpeningDraft>["kind"], string> = {
   room: "Added the room",
   move: "Moved the room",
   divide: "Divided the room",
-  opening: "Put it in the wall",
   close: "Closed the wall",
 };
-const NO_PLACE = "There's no wall there, or not enough of it is free. Point at the middle of a free stretch";
-const NOTHING_THERE = "There's no door, window or passage there. Click right on one";
-const REFUSED: Partial<Record<Draft["kind"], string>> = { opening: NO_PLACE, close: NOTHING_THERE };
 
 export function useDrawing({ homes, isOpen, units, say }: DrawingOptions): DrawingControl | null {
   const [tool, setTool] = useState<DrawTool | null>(null);
@@ -59,7 +59,7 @@ export function useDrawing({ homes, isOpen, units, say }: DrawingOptions): Drawi
   }
 
   const { isEmpty } = sheet;
-  const { room, choose, walls, wallBoard } = choice;
+  const { room, choose, walls, openings } = choice;
   const perform = performerFor(homes, say);
   const board: Drawing = {
     sketch: sheet.sketch,
@@ -67,7 +67,8 @@ export function useDrawing({ homes, isOpen, units, say }: DrawingOptions): Drawi
     traced: sheet.traced,
     tool: isEmpty ? "room" : (tool ?? "choose"),
     chosen: room,
-    walls: wallBoard,
+    walls: choice.wallBoard,
+    openings: choice.openingBoard,
     onChoose: choose,
     onDraw: (draft) => draw(draft, { sheet, choice, perform }),
     onSay: say,
@@ -80,6 +81,7 @@ export function useDrawing({ homes, isOpen, units, say }: DrawingOptions): Drawi
     tool: board.tool,
     chosen: room,
     walls,
+    openings,
     changeTool: setTool,
     changeKind: setKind,
     choose,
@@ -102,8 +104,15 @@ function draw(draft: Draft, { sheet, choice, perform }: { sheet: Sheet; choice: 
     }
     return;
   }
-  const isDone = perform(edit, DONE[draft.kind], REFUSED[draft.kind]);
-  if (isDone && draft.kind !== "opening" && draft.kind !== "close") {
+  if (isOpeningDraft(draft)) {
+    const wanted = wantedOf(draft);
+    if (choice.openings.change(edit, wanted)) {
+      choice.openingBoard.onChoose(choice.openings.find(wanted));
+    }
+    return;
+  }
+  const isDone = perform(edit, DONE[draft.kind]);
+  if (isDone && draft.kind !== "close") {
     choice.choose(draft.kind === "room" ? sheet.sketch.rooms.length : draft.room);
   }
 }
@@ -115,13 +124,13 @@ function beginWith({ takeFrom, latest }: Homes, ready: ReadyHome): string {
 }
 
 function performerFor({ edit, changeFloor, latest, isPreview = false }: Homes, say: (text: string) => void): Perform {
-  return (next, done, refused) => {
+  return (next, done) => {
     if (isPreview) {
       say(PREVIEW);
       return false;
     }
     const refusal = edit(next);
-    say(refusal ? (refused ?? shortReason(refusal.message)) : done);
+    say(refusal ? shortReason(refusal.message) : done);
     const added = refusal ? null : storeyAddedBy(next);
     if (added !== null) {
       changeFloor(latest().floors.findIndex(({ storey }) => storey === added));

@@ -8,7 +8,7 @@ import type { Spot } from "../geometry.ts";
 import { away } from "../path.ts";
 import { isRug } from "./catalog.ts";
 import type { ShownPiece } from "./catalog.ts";
-import { badFootingOf, spaceTakenBy } from "./footing.ts";
+import { badFootingOf, isInDoorway, spaceTakenBy } from "./footing.ts";
 import type { BadFooting, Footing } from "./footing.ts";
 import { toShownPiece } from "./pieces-in-home.ts";
 
@@ -70,8 +70,15 @@ export function checkerFor(floor: FloorToArrange, piece: ArrangedPiece): (place:
 
 export function misplacedOn(floor: FloorToArrange): Set<string> {
   const others = othersOn(floor);
-  const misplaced = floor.onShow.pieces.filter((piece) => findRefusal(piece, others, floor) !== null);
+  const misplaced = floor.onShow.pieces.filter(
+    (piece) => findRefusal(piece, others, floor) !== null || isBeforeDoor(piece, floor),
+  );
   return new Set(misplaced.map(({ id }) => id));
+}
+
+function isBeforeDoor(piece: ArrangedPiece, floor: FloorToArrange): boolean {
+  const shown = asShown(piece, floor);
+  return !isRug(shown) && isInDoorway(spaceTakenBy(shown), floor.footing);
 }
 
 export function pieceOn({ onShow }: FloorToArrange, id: string | undefined): ArrangedPiece | null {

@@ -3,9 +3,10 @@ import type { Sketch } from "../../../lib/draw/sketch.ts";
 import type { Level } from "../../../lib/house/level.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { RoomKind } from "../../../lib/plan/schema.ts";
-import { isWallDraft } from "../../stage/draw/drawing.ts";
+import { isOpeningDraft, isWallDraft } from "../../stage/draw/drawing.ts";
 import type { Draft } from "../../stage/draw/drawing.ts";
 import type { HomeEdit } from "../home-history.ts";
+import { editForOpening } from "./edit-for-opening.ts";
 import { editForWall } from "./edit-for-wall.ts";
 import { KIND_NAMES } from "./kind-names.ts";
 
@@ -30,8 +31,8 @@ export function editForDraft(sheet: Sheet, draft: Draft): HomeEdit {
   if (draft.kind === "room") {
     return editForRoom(sheet, draft.corners);
   }
-  if (draft.kind === "opening") {
-    return { name: "add-openings", input: { floor, openings: [{ kind: draft.opening, at: draft.at }] } };
+  if (isOpeningDraft(draft)) {
+    return editForOpening(floor, draft);
   }
   if (draft.kind === "close") {
     return { name: "remove-openings", input: { floor, at: [draft.at] } };

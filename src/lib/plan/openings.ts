@@ -5,7 +5,7 @@ import type { Wall } from "./model.ts";
 import type { OpeningKind } from "./schema.ts";
 import { distanceAlongWall, distanceToWall } from "./walls.ts";
 
-type PlacedOpening = Segment & { kind: OpeningKind };
+type PlacedOpening = Segment & { kind: OpeningKind; isFront?: true };
 
 const OPENING_REACH = 0.5;
 const PARALLEL_ENOUGH = 0.8;
@@ -22,7 +22,8 @@ export function placeOpening(walls: Wall[], opening: PlacedOpening): boolean {
   if (to - from < MIN_OPENING || overlaps) {
     return false;
   }
-  wall.openings = [...wall.openings, { kind: opening.kind, from, to }].toSorted(
+  const { kind, isFront } = opening;
+  wall.openings = [...wall.openings, { kind, from, to, ...(isFront && { isFront }) }].toSorted(
     (first, second) => first.from - second.from,
   );
   return true;

@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { withMeasure } from "../../../lib/draw/wall-draft.ts";
 import { parseLength } from "../../../lib/plan/units.ts";
 import type { Units } from "../../../lib/plan/units.ts";
-import { isWallDraft } from "./drawing.ts";
+import { isOpeningDraft, isWallDraft } from "./drawing.ts";
 import type { Draft } from "./drawing.ts";
 
 type TypedLength = { draft: Draft | null; typed: string; forget: () => void };
@@ -13,7 +13,7 @@ const FIRST = /^[\d.,]$/u;
 
 export function useTypedLength(drawn: Draft | null, units: Units, finish: (draft: Draft) => void): TypedLength {
   const [typed, setTyped] = useState("");
-  const isMeasured = drawn !== null && isWallDraft(drawn);
+  const isMeasured = drawn !== null && (isWallDraft(drawn) || (isOpeningDraft(drawn) && drawn.kind !== "opening"));
   const draft = measured(drawn, typed, units);
 
   const press = useEffectEvent((event: KeyboardEvent) => {
@@ -43,7 +43,13 @@ export function useTypedLength(drawn: Draft | null, units: Units, finish: (draft
 
 function measured(drawn: Draft | null, typed: string, units: Units): Draft | null {
   const meters = typed === "" ? null : parseLength(typed, units);
-  return drawn && isWallDraft(drawn) && meters !== null ? withMeasure(drawn, meters) : drawn;
+  if (!drawn || meters === null) {
+    return drawn;
+  }
+  if (isWallDraft(drawn)) {
+    return withMeasure(drawn, meters);
+  }
+  return drawn.kind === "opening-move" || drawn.kind === "opening-end" ? { ...drawn, width: meters } : drawn;
 }
 
 function typeKey({ key, ctrlKey, metaKey }: KeyboardEvent, typed: string): string | null {

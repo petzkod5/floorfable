@@ -1,8 +1,8 @@
 import { divideOutline } from "../../../lib/draw/divide-outline.ts";
 import { drawRooms } from "../../../lib/draw/draw-rooms.ts";
 import { shiftBy } from "../../../lib/draw/free-place.ts";
+import type { OpeningDraft } from "../../../lib/draw/opening-draft.ts";
 import { rectangle } from "../../../lib/draw/outline-around.ts";
-import { USUAL_WIDTH, placeInWall } from "../../../lib/draw/place-in-wall.ts";
 import { shortReason } from "../../../lib/draw/short-reason.ts";
 import type { Sketch } from "../../../lib/draw/sketch.ts";
 import { snapShift, snapSpot, snappingTo } from "../../../lib/draw/snap.ts";
@@ -10,13 +10,14 @@ import type { WallDraft } from "../../../lib/draw/wall-draft.ts";
 import { isInside, middleOf } from "../../../lib/plan/geometry.ts";
 import type { Segment, Spot } from "../../../lib/plan/geometry.ts";
 import type { Units } from "../../../lib/plan/units.ts";
+import { addOpeningAt, moveGrabbedOpening } from "./draft-opening.ts";
 import { moveEndTo, moveWallBy, newWallAlong } from "./draft-wall.ts";
 import type { Draft, Drawing } from "./drawing.ts";
 import type { Grab } from "./grab.ts";
 import { STEP } from "./steps.ts";
 
 export type Stroke = { start: Spot; now: Spot; isFree: boolean; units: Units; reach: number; grab: Grab };
-type OtherDraft = Exclude<Draft, WallDraft>;
+type OtherDraft = Exclude<Draft, WallDraft | OpeningDraft>;
 type Shape = { corners: Spot[] | null; line: Segment | null; fault: string | null };
 
 const FREE_STEP = 0.001;
@@ -37,11 +38,14 @@ export function draftFrom(drawing: Drawing, stroke: Stroke): Draft | null {
   if (tool === "wall") {
     return newWallAlong(sketch, stroke);
   }
-  return tool === "close" ? { kind: "close", at: stroke.now } : { kind: "opening", opening: tool, at: stroke.now };
+  return tool === "close" ? { kind: "close", at: stroke.now } : addOpeningAt(sketch, tool, stroke);
 }
 
 function moveGrabbed(sketch: Sketch, stroke: Stroke): Draft | null {
   const { grab } = stroke;
+  if (grab?.kind === "opening" || grab?.kind === "opening-end") {
+    return moveGrabbedOpening(sketch, grab, stroke);
+  }
   if (grab?.kind === "wall") {
     return moveWallBy(sketch, grab.wall.line, stroke);
   }
@@ -54,11 +58,6 @@ function roomUnder({ rooms }: Sketch, spot: Spot): number | null {
 }
 
 export function shapeOf(sketch: Sketch, draft: OtherDraft): Shape {
-  if (draft.kind === "opening") {
-    const { opening, at } = draft;
-    const placed = placeInWall(sketch, { kind: opening, at, width: USUAL_WIDTH[opening] });
-    return { corners: null, line: placed.refusal === null ? placed.opening : null, fault: placed.refusal };
-  }
   if (draft.kind === "close") {
     return { corners: null, line: null, fault: null };
   }

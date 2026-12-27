@@ -4,7 +4,7 @@ import type { Segment, Spot } from "../plan/geometry.ts";
 import { away } from "../plan/path.ts";
 import { linksBetween } from "./follow-edges.ts";
 import type { EdgeLink } from "./follow-edges.ts";
-import { whereItMeets } from "./place-in-wall.ts";
+import { whereItMeets } from "./opening-blockers.ts";
 import type { DrawnOpening, DrawnRoom, DrawnWall, Sketch } from "./sketch.ts";
 import { alongLine, areParallel, besideLine, gapToLine, lengthOf, partOfLine, shadowOn } from "./spans.ts";
 import { isOnEdge } from "./walls-around.ts";
@@ -71,7 +71,7 @@ function findNewPlace(old: DrawnOpening, redrawn: Redrawn[]): DrawnOpening | nul
     half + FROM_CORNER,
     lengthOf(nearest) - half - FROM_CORNER,
   );
-  return { kind: opening.kind, ...partOfLine(nearest, { from: middle - half, to: middle + half }) };
+  return { ...opening, ...partOfLine(nearest, { from: middle - half, to: middle + half }) };
 }
 
 function moveAlong(opening: DrawnOpening, redrawn: Redrawn[]): DrawnOpening {

@@ -5,7 +5,7 @@ import type { OpeningKind, Pixel } from "../plan/schema.ts";
 import { pointOnWall } from "../plan/walls.ts";
 
 export type DrawnWall = Segment & { thickness: number; exterior: boolean; byHand?: WallChoice[] };
-export type DrawnOpening = Segment & { kind: OpeningKind };
+export type DrawnOpening = Segment & { kind: OpeningKind; isFront?: true };
 export type DrawnRoom = Omit<Room, "area">;
 export type Sketch = { walls: DrawnWall[]; openings: DrawnOpening[]; rooms: DrawnRoom[]; stairs: Stair[] };
 
@@ -21,8 +21,8 @@ export function sketchOf({ walls, rooms, stairs }: Plan): Sketch {
       ...(byHand && { byHand }),
     })),
     openings: walls.flatMap((wall) =>
-      wall.openings.map(({ kind, from, to }) => ({
-        kind,
+      wall.openings.map(({ from, to, ...opening }) => ({
+        ...opening,
         start: pointOnWall(wall, from),
         end: pointOnWall(wall, to),
       })),
@@ -49,7 +49,7 @@ export function toSavedPlan({ walls, openings, rooms, stairs }: Sketch, fixed: F
       exterior: wall.exterior,
       ...(wall.byHand && { byHand: wall.byHand }),
     })),
-    openings: openings.map((opening) => ({ kind: opening.kind, ...endsOf(opening) })),
+    openings: openings.map((opening) => ({ ...opening, ...endsOf(opening) })),
     rooms: rooms.map(({ name, kind, corners }) => ({ name, kind, corners: corners.map((corner) => toPixel(corner)) })),
     stairs: stairs.map(({ way, path, width }) => ({
       way,
