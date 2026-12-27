@@ -1,7 +1,7 @@
 import { itemAt } from "../item-at.ts";
 import { cornersOf, overlaps } from "../plan/box.ts";
 import type { Box } from "../plan/box.ts";
-import { boundsOf, distance } from "../plan/geometry.ts";
+import { boundsOf, distance, isInside } from "../plan/geometry.ts";
 import type { Segment, Spot } from "../plan/geometry.ts";
 import type { Opening, Wall } from "../plan/model.ts";
 import { away } from "../plan/path.ts";
@@ -176,10 +176,5 @@ function gapAhead(spot: Spot, way: Spot, { most, basement }: { most: number; bas
 }
 
 function isUnder({ at }: Box, ground: Level): boolean {
-  return isUnderRoof(at, ground.cover) || ground.placed.rooms.some(({ corners }) => isInRoom(at, corners));
-}
-
-function isInRoom(spot: Spot, corners: Spot[]): boolean {
-  const { left, right, top, bottom } = boundsOf(corners);
-  return spot.x > left && spot.x < right && spot.z > top && spot.z < bottom;
+  return isUnderRoof(at, ground.cover) || ground.placed.rooms.some(({ corners }) => isInside(at, corners));
 }
