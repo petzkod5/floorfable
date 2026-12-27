@@ -20,12 +20,13 @@ vi.mock(import("../../../server/give-up-after.ts"), async (load) => {
   };
 });
 
-vi.mock(import("../../../server/disk-space.ts"), async (load) => {
-  const { requireDiskSpace } = await load();
+vi.mock(import("../../../server/migrate.ts"), async (load) => {
+  const { assertStillMigrated, ...others } = await load();
   return {
-    requireDiskSpace: async () => {
-      await sql`SET LOCAL statement_timeout = '15s'`.execute(currentDatabase());
-      await requireDiskSpace();
+    ...others,
+    assertStillMigrated: async (database) => {
+      await sql`SET LOCAL statement_timeout = '15s'`.execute(database);
+      await assertStillMigrated(database);
     },
   };
 });
