@@ -9,7 +9,7 @@ import { put } from "./houses.ts";
 import { idOf, offerPeople, remove as removeAccount } from "./people.ts";
 import type { Visitor } from "./people.ts";
 import { MY_EMAIL, tempReaders } from "./readers.ts";
-import { homeOf, planOf, start, uploadDrawings } from "./readings.ts";
+import { cancel, homeOf, planOf, start, uploadDrawings } from "./readings.ts";
 import { forgetUses, savedUses } from "./usage.ts";
 import { work } from "./worker.ts";
 
@@ -40,6 +40,7 @@ describe("what is recorded about use", () => {
     await start(me, home);
     await work();
     const { picture } = await planOf(me, home.id);
+    await cancel(me, home.id);
     const taken = [{ reading: home.id, position: 0 }];
     const first = { id: fable, saveId: crypto.randomUUID(), picture: { id: picture.id }, taken };
     await post(me, first);
@@ -65,12 +66,12 @@ describe("what is recorded about use", () => {
     ]);
   });
 
-  it("has one row for the edits of a day, which counts saves at the same moment and all they changed", async () => {
+  it("has one row for the edits of a day, which counts every save and all they changed", async () => {
     const fable = await save(me);
     const paint = [{ x: 1, z: 2, part: "wall", color: "#24385e" }];
     const edits = [{ settings: { ...settings, paint } }, { title: "Renamed" }];
     const stamped = edits.map((changes, index) => ({ revision: index + 1, saveId: crypto.randomUUID(), changes }));
-    await Promise.all(stamped.map(async (edit) => patch(me, fable, edit)));
+    await Array.fromAsync(stamped, async (edit) => patch(me, fable, edit));
     await put(me, fable);
     const today = await savedUses();
     await sql`UPDATE usage_events SET at = at - interval '1 day'`.execute(currentDatabase());

@@ -9,14 +9,19 @@ export async function takeFloors(userId: string, floors: TakenFloor[]): Promise<
   }
   const readings = floors.map(({ reading }) => reading);
   const positions = floors.map(({ position }) => position);
-  const { rows } = await sql<{ reading: string }>`
+  await sql`
     UPDATE reading_tasks SET in_fable = true
     WHERE user_id = ${userId} AND state = 'done'
       AND (reading_id, position) IN (SELECT * FROM unnest(${readings}::uuid[], ${positions}::integer[]))
-    RETURNING reading_id AS reading
   `.execute(currentDatabase());
   await dropEarlierFailures(userId, floors);
-  return [...new Set(rows.map(({ reading }) => reading))];
+  const known = await currentDatabase()
+    .selectFrom("readings")
+    .select("id")
+    .where("user_id", "=", userId)
+    .where("id", "in", readings)
+    .execute();
+  return known.map(({ id }) => id);
 }
 
 async function dropEarlierFailures(userId: string, taken: TakenFloor[]): Promise<void> {

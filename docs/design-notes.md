@@ -176,8 +176,8 @@ The server writes one row in `usage_events` for each thing that somebody did (`s
 - **Deleting a Fable is noted without its id,** because there's no Fable left to point to. The same goes for the start of a reading for a new home.
 - **A day is a day in UTC,** as in Admin.
 - **Every way a floor or a search can end goes through `noteTasks`,** so `reading-ended` is collected there. A floor that's tried again ends more than once, and the latest event for a reading and position counts. Its time is that of the change, not of the writing.
-- **An answer that came late has no seconds,** because the floor had already ended, and the time since then says nothing about the reading.
-- **A home that is saved as a whole counts as changed floors,** because what was sent doesn't say which floors are new.
+- **An answer that came late has no seconds,** because the floor had already ended, and the time since then says nothing about the reading. Neither has one that was interrupted: it ends when somebody notices, which can be days later after a backup was restored.
+- **A home that is saved as a whole counts as changed floors,** because what was sent doesn't say which floors are new. Furniture or a plan that changed in the same save isn't noted.
 - **Every load of a home counts as opening it,** also one that the app does by itself, such as a newer version of an open home. The server can't tell them apart.
 
 ## The database

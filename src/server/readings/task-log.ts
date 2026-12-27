@@ -64,6 +64,7 @@ export function recordEnded(log: TaskLog): void {
 function describeEnd({ end, readingId, position, kind, neededSecondLook, ...times }: EndedTask): Use {
   const { state: result, problem = null, whichAnswer = null } = end;
   const { waited, prepared, asked } = addUpTimes(times);
+  const isTimeOfReading = whichAnswer !== "late" && problem !== "interrupted";
   const seconds = { waited: roundSeconds(waited), prepared: roundSeconds(prepared), asked: roundSeconds(asked) };
   return {
     name: "reading-ended",
@@ -74,7 +75,7 @@ function describeEnd({ end, readingId, position, kind, neededSecondLook, ...time
     problem,
     whichAnswer,
     neededSecondLook,
-    seconds: whichAnswer === "late" ? null : seconds,
+    seconds: isTimeOfReading ? seconds : null,
   };
 }
 
