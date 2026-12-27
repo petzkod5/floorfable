@@ -28,7 +28,7 @@ const UNREADABLE_NAME = "A name has a character in it that can't be saved. Type 
 
 const OLD_PAGE = "This page is from an older version of Floorfable. Reload it to go on.";
 
-const sunSettingsSchema = z.object({
+export const sunSettingsSchema = z.object({
   place: z.object({
     name: z.string().max(100),
     latitude: z.number().min(-90).max(90),
@@ -59,7 +59,7 @@ export const fableTitleSchema = z
 const pickedIdSchema = z.uuid({ error: OLD_PAGE }).toLowerCase();
 const revisionSchema = z.int({ error: OLD_PAGE }).min(1);
 
-const takenFloorSchema = z.object({
+export const takenFloorSchema = z.object({
   reading: idSchema,
   position: z
     .int()
@@ -100,7 +100,7 @@ export const floorLabelSchema = z.object({
 });
 
 const sideSchema = z.int().min(1).max(100_000);
-const drawnFloorSchema = z.object({
+export const drawnFloorSchema = z.object({
   plan: rawPlanSchema,
   arrangement: arrangementSchema.nullable(),
   picture: pictureSchema,

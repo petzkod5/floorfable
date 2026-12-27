@@ -13,6 +13,8 @@ const contentBlockSchema = z.object({
   type: z.string(),
   text: z.string().optional(),
   source: z.object({ media_type: z.string() }).optional(),
+  tool_use_id: z.string().optional(),
+  is_error: z.boolean().optional(),
 });
 const systemBlockSchema = z.object({ cache_control: z.object({ type: z.string() }) });
 const messageSchema = z.object({ content: z.array(contentBlockSchema) });
@@ -22,7 +24,8 @@ const sentRequestSchema = z.object({
   max_tokens: z.number(),
   system: z.array(systemBlockSchema),
   messages: z.array(messageSchema),
-  output_config: z.object({ format: z.object({ type: z.string() }) }),
+  output_config: z.object({ format: z.object({ type: z.string() }).optional() }),
+  tools: z.array(z.object({ name: z.string() })).optional(),
 });
 
 type SentRequest = z.infer<typeof sentRequestSchema>;

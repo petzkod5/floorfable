@@ -1,9 +1,9 @@
+import { makeHome } from "../../lib/home/home.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { AppError } from "../app-error.ts";
 import { requireRoom } from "../fables/fables-api.ts";
 import { ONE_AT_A_TIME } from "./describe-waiting.ts";
 import type { CutFloor } from "./find-floors-in-file.ts";
-import { makeHome } from "./home.ts";
 import type { Building, HomeFloor } from "./home.ts";
 import { openFile } from "./open-file.ts";
 import { WHILE_READING, WHILE_SEARCHING } from "./patience.ts";

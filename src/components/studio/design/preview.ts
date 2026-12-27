@@ -7,6 +7,8 @@ import type { Homes } from "../use-homes.ts";
 export type Preview = { design: Design; pieces: DesignedPiece[]; leftOut: DesignedPiece[]; total: string };
 export type RoomPieces = RoomPlace & { name: string; pieces: DesignedPiece[] };
 
+export const KEEP_OR_DISCARD = "A design is being previewed. The person has to keep or discard it first.";
+
 export function previewOf(design: Design, leftOut: DesignedPiece[]): Preview {
   const pieces = design.pieces.filter((piece) => !leftOut.includes(piece));
   const total = formatPrice({ price: addUp(pieces), currency: design.currency });
@@ -21,7 +23,11 @@ export function asPreview(homes: Homes, home: Home, onEdit: () => void): Homes {
     latest: () => home,
     canUndo: false,
     canRedo: false,
-    edit: onEdit,
+    edit: () => {
+      onEdit();
+      return { message: KEEP_OR_DISCARD, inTheWay: null };
+    },
+    takeFrom: onEdit,
     undo: () => null,
     redo: () => null,
   };

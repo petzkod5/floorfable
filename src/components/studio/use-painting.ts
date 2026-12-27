@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { surfaceId } from "../../lib/home/paint-surfaces.ts";
 import type { House } from "../../lib/house/house.ts";
-import { addCoat } from "../../lib/plan/paint/coats.ts";
 import type { PaintColor, PaintTarget } from "../../lib/plan/paint/coats.ts";
 import { describeCoat } from "../../lib/plan/paint/describe-coat.ts";
 import { CHOOSING_COLOR, isAsking } from "../stage/edit/editing.ts";
@@ -83,9 +83,7 @@ export function usePainting({ home, mode, edit }: Homes, panel: OpenPanel): Pain
 function newCoat(house: House, target: PaintTarget, color: PaintColor): HomeEdit {
   const storey = target.at.storey ?? 0;
   const plan = house.levels.find((level) => level.storey === storey)?.plan ?? house.ground.plan;
-  return {
-    words: describeCoat(target, color, plan),
-    storey,
-    apply: (now) => ({ ...now, paint: addCoat(now.paint, { ...target.at, color }) }),
-  };
+  const words = describeCoat(target, color, plan);
+  const input = { floor: storey, surfaces: [surfaceId(target.at)] };
+  return color === null ? { name: "remove-paint", input, words } : { name: "paint", input: { ...input, color }, words };
 }

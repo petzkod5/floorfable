@@ -1,10 +1,9 @@
-import { FLOOR_LIMIT, MAX_FLOORS } from "../../lib/fable.ts";
 import type { Fable } from "../../lib/fable.ts";
 import type { WaitingHome } from "../../lib/readings.ts";
 import { AppError } from "../app-error.ts";
 import { requestFable, requestFables, requireRoom } from "../fables/fables-api.ts";
 import { addingWaiting } from "./add-waiting.ts";
-import { createSampleHome, joinFloors, rememberTasks, SAMPLE_TITLE } from "./home.ts";
+import { createSampleHome, findFloorDrawnIn, joinFloors, rememberTasks, SAMPLE_TITLE } from "./home.ts";
 import type { HomeFloor } from "./home.ts";
 import { loadOnceSaved } from "./load-once-saved.ts";
 import { WHILE_OPENING } from "./patience.ts";
@@ -22,15 +21,18 @@ const NOT_WAITING = "This home isn't waiting any more. It was opened or deleted 
 
 export function useReadingOpener(options: ReadingOpenerOptions): (waiting: WaitingHome) => void {
   const { ownerId, saving, shownHome, job, show } = options;
-  const { latest, fableForReading, edit, editFromAbove, openHome, setBuilding } = shownHome;
+  const { latest, fableForReading, edit, addFloors, openHome, setBuilding } = shownHome;
   const leaveHome = useLeaveHome(saving, job);
 
   function putIn(waiting: WaitingHome, floors: HomeFloor[]): void {
-    const adding = addingWaiting(waiting, floors);
-    if (adding.apply(latest()).floors.length > MAX_FLOORS) {
-      throw new AppError(FLOOR_LIMIT);
+    const adding = addingWaiting(latest(), waiting, floors);
+    const refusal =
+      adding.name === "replace-reading"
+        ? edit(adding)
+        : addFloors(adding, (now) => findFloorDrawnIn(now, floors.at(-1)?.picture));
+    if (refusal) {
+      throw new AppError(refusal.message);
     }
-    (waiting.again ? edit : editFromAbove)(adding);
     setBuilding((now) => now && rememberTasks(now, floors));
   }
 

@@ -1,6 +1,8 @@
+import { assistantConversations } from "./assistant-conversations.ts";
 import { backups } from "./backups.ts";
 import { claudeCalls } from "./claude-calls.ts";
 import { cleaning } from "./cleaning.ts";
+import { connectedApps } from "./connected-apps.ts";
 import { designs } from "./designs.ts";
 import { earlierReadings } from "./earlier-readings.ts";
 import { FIRST_MIGRATIONS } from "./first-migrations.ts";
@@ -18,4 +20,6 @@ export const MIGRATIONS: readonly Migration[] = [
   leftOutAccounts,
   usageDays,
   designs,
+  connectedApps,
+  assistantConversations,
 ];

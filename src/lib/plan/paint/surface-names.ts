@@ -57,7 +57,7 @@ function nameRepeated<Surface extends Named>(
   });
 }
 
-function wayToward(bearing: number): string {
+export function wayToward(bearing: number): string {
   return itemAt(WAYS, Math.round(withinTurn(bearing) / 45) % WAYS.length);
 }
 

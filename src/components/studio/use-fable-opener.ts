@@ -9,7 +9,7 @@ import { OPENING } from "./patience.ts";
 import type { Saving } from "./saving/use-saving.ts";
 import { differs } from "./saving/work.ts";
 import type { View } from "./saving/work.ts";
-import { homeFromFable, viewFromFable } from "./stored-home.ts";
+import { workFromFable } from "./stored-home.ts";
 import { useArrival } from "./use-arrival.ts";
 import type { HomesControl } from "./use-homes.ts";
 import { useLeaveHome } from "./use-leave-home.ts";
@@ -45,8 +45,7 @@ export function useFableOpener(options: FableOpenerOptions): FableOpener {
 
   function show(fable: Fable): void {
     const { id, revision } = fable;
-    const home = homeFromFable(fable);
-    const view = viewFromFable(fable);
+    const { home, view } = workFromFable(fable);
     onRestore(id, view);
     openHome({ home, saved: { id, revision, view } });
     setBuilding(null);

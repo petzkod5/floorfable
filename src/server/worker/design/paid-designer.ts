@@ -1,9 +1,8 @@
 import type { DesignProblem, DesignStep } from "../../../lib/design/design.ts";
-import { askClaude } from "../../ai/ask-claude.ts";
+import { askClaude, MAX_REPLY_TOKENS } from "../../ai/ask-claude.ts";
 import { completeCall } from "../../ai/calls.ts";
 import type { Outcome, Purpose, RecordCall, Recorded } from "../../ai/calls.ts";
 import { affordableTokens, worstCostOf } from "../../ai/claude-cost.ts";
-import { MAX_REPLY_TOKENS } from "../../ai/claude.ts";
 import type { ClaudeQuestion } from "../../ai/claude.ts";
 import { changeDesignsOf } from "../../designs/change-designs.ts";
 import { findSessionsLetIn } from "../../people.ts";

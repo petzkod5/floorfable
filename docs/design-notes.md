@@ -290,11 +290,61 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 ## Undo and late answers
 
 - **A step keeps the floors, the roof and the paint from before and after it** (`src/components/studio/home-history.ts`), not how to reverse the change. A reading replaces all three at once.
-- **A floor is recognised by the id of its picture,** not by its reading (`isDrawnIn` in `home.ts`), because one picture can be read several times.
+- **A floor is recognised by the id of its picture,** not by its reading (`isDrawnIn` in `src/lib/home/home.ts`), because one picture can be read several times.
 - **An answer never takes over from what someone did meanwhile** (`late-answers.ts`). A name is only replaced if it's still the old one. A reading goes to the floor with its picture, or waits in the list if an undo took that floor out.
 - **Of several dropped files none is read,** because a reading costs money and the browser decides which file comes first.
 - **Furniture stays where it was on the picture when a plan is read again** (`carryOnPicture`), because the new reading may have another scale or centre. The built-in plans of the sample are drawn on uncropped pictures, so their first new reading keeps places relative to the middle of the walls.
 - **Changing the roof leaves the floors as they are** (`changeRoofs`), or the walls would rise again as in a new home.
+
+## Actions
+
+Everything that can be done to a home is a named action in `src/lib/actions`. The studio's buttons use the list, and so can anything else, in a browser or on the server: `performAction` in `perform.ts` takes a home, a name and an input it doesn't trust.
+
+- **A change is a name and an input, not a function** (`HomeEdit`), so it can be sent, checked and repeated. Undo takes only names from the list, so a change that isn't in it doesn't compile.
+- **A refusal is an answer, not an error.** It says why and names what is in the way, so that whoever asked can try another place. A wrong input is refused the same way and changes nothing.
+- **Actions that only look at a home have the kind `look`,** the others `change`. What needs an open studio, such as the view, the camera, undo and redo, isn't in the list, because the server has none of it.
+- **The name, the units and the sunlight are in the list but not in undo** (`isUndoable`). The studio's own fields still set them directly: half a name isn't a valid one, and the sun moves with every frame while the day plays.
+- **Floors from a reading go through the list but aren't offered** (`readings.ts`). `ACTIONS` leaves them out, because anyone who could send a reading could make one up.
+- **Ids hold as long as the plan.** Furniture keeps its own. A room is called after its name, with a number if the name is taken. A surface goes by its kind and place, like its paint. All of them belong to one floor, so an action names the floor too, by its height and not its place in a list.
+- **Places are metres from the middle of the ground floor, on every floor.** Angles are in degrees, because people and models get radians wrong. Only the ids of surfaces hold places on their own floor, so read them as names.
+- **A description never leaves something out without a word** (`leftOut`). A floor can hold 500 pieces, so an answer gives 100 at a time.
+- **`find-free-places` rounds a place before it checks it,** so what it answers is accepted as it stands. It also keeps doors clear, which adding by hand doesn't ask for.
+- **The studio may bring its own words for undo** (`words`), such as "built the whole home", where it knows more than the action.
+- **To add the edits of rooms or whole floors,** give each a file of actions made with `defineHomeChange` and add it to `HOME_ACTIONS` in `perform.ts`. Undo, the checks and everyone who uses the list then know it. Once rooms can be drawn, they need saved ids: one made from a name changes with the name.
+
+## Connected apps
+
+Other apps reach the Fables at `/api/mcp`. The tools are in `src/server/mcp`, signing in is in `src/server/apps`.
+
+- **The tools are made from `ACTIONS`** (`action-tools.ts`), so a new action is a new tool. An action that takes something away needs `isDestructive`, so that the app asks first.
+- **A connection is the row that holds the person's consent** (`oauth_consents`). Each request looks for it, and a token without one is worth nothing. Disconnect, a block, a new password, deleting the account and turning sign-in off delete the row. A save and the worker lock it as they lock a session, so neither goes on after it's gone.
+- **Tokens are random text and stored as hashes.** Better Auth's own MCP plugin makes signed ones, which stay valid until they expire and need a key in the database.
+- **A refresh token works once, and using it again ends all of them.** Better Auth can keep the last answer for a repeat, but then the database would hold working tokens. An app that loses an answer has to be connected again.
+- **An app is told to ask for every right** (`admit-app.ts`), because most ask only for what the refusal names. The person takes rights away on the consent page.
+- **Nothing an app registers is ever opened by the server.** Fields with addresses of keys or notices are refused, or a stranger could make the server call any address.
+- **An app picks its own name,** so the consent page says so and shows where the answer goes.
+- **What an app asked for waits in a cookie while the person signs in** (`asking-cookie.ts`). It's too long for `next`, and its signature could run out meanwhile.
+- **The route never looks at cookies.** Another website could otherwise act through a visitor's browser.
+- **The whole answer is read before a request's turn ends.** Older clients get a stream, which would start before the work is done and get around the limit of three at once.
+- **The picture of a floor is drawn from the walls, not from the upload** (`draw-plan.ts`). The app may not open pictures, only the worker may, and an upload could hold a name or a street. The drawing also shows today's furniture, and its numbers stand for the ids in the text beside it.
+- **Searching the stores gives an `item` that `add-furniture` takes as it is,** so a model copies it and doesn't put one together.
+
+## The assistant
+
+A message waits in Postgres (`assistant_messages`). A worker makes one call to Claude for it. If Claude wants actions, the message says so, the browser does them on the open home and sends back what came of it, and the message waits for the next call. No request stays open for minutes, and the web app never asks Claude.
+
+- **The browser does the actions,** not the worker, because the open home is newer than the saved one and may never be saved as it is. So only the tab that sent a message acts for it. Other tabs only follow it.
+- **A message belongs to a person, a Fable and a round.** Results for another round, for other wanted actions or from someone else are refused. The browser checks before every action that the Fable is still the open one (`perform-all.ts`), and the assistant ends with the stage of its home.
+- **A call is written down before it's made and never repeated.** If a worker disappears, the message has failed. A tab that doesn't report within 3 minutes ends it too (`end-forgotten.ts`).
+- **The 20 calls are counted on the server.** Then the message is paused, and only **Go on** gives it 20 more.
+- **An offer isn't a deed.** The tools for reading again, opening and deleting put a button into the panel (`bench.ts` has no way to do the deed itself). It runs only when the button is pressed, and is gone after a reload.
+- **Names and notes are data.** The home is sent as JSON inside a tag that its text can't close. That and the instructions make obeying them unlikely. That nothing bad can follow comes from the tools: they reach only the open home, which undo restores, and buttons.
+- **The studio's own tools are apart from `ACTIONS`** (`src/lib/assistant/studio-tools.ts`), because they need an open studio.
+- **One message is one step in undo, even if the person changed things in between** (`addStepOfMessage`, `merge-homes.ts`). Their changes become steps of their own below it, worked out as if the assistant had done nothing. Undoing the message then takes only its part back. If both changed the same thing, the person's change stays. A piece the assistant added goes, even if the person moved it. Two pieces can overlap afterwards, if the person used a place that the assistant had cleared.
+- **Stop counts at once in the browser and is told to the server after it,** together with the steps that weren't reported yet. The worker looks for it every second and ends the call. A message that never reached the server goes back into the field.
+- **A picture of the plan is drawn for Claude** (`plan-picture.ts`), with ids on the rooms and light colors, instead of taken from the screen. It works in every view and without 3D. At most 5 go into one message, because each is sent again with every call.
+- **The steps are quiet for screen readers.** Only the finished answer is announced, from a place outside the panel, so it's also heard while the panel is closed.
+- **Sonnet 5.6 answers,** because Anthropic keeps what Opus 5.6 gets for at least 30 days.
 
 ## Keys, focus and screen readers
 

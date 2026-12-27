@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { BLOCKED, BUSY, EMAIL_UNAVAILABLE, LOCKED_OUT, MAX_PASSWORD, PAUSED } from "../lib/auth-messages.ts";
 import { SIGN_IN_SERVICES } from "../lib/sign-in-button.ts";
-import { refuseUnexpected } from "./auth-bodies.ts";
+import { APP_PATHS, refuseUnexpected } from "./auth-bodies.ts";
 import { authRefusal } from "./auth-refusal.ts";
 import { canSendEmail } from "./email.ts";
 import { admitToSignUp, confirmThroughPassword, prepareToChoosePassword } from "./join-guards.ts";
@@ -30,6 +30,7 @@ const IN_USE = new Set([
   FORGOT_PASSWORD,
   "/reset-password/:token",
   RESET_PASSWORD,
+  ...APP_PATHS,
 ]);
 const SERVICE = `(?:${SIGN_IN_SERVICES.join("|")})`;
 const ADDRESSES_IN_USE = [...IN_USE].map(

@@ -139,6 +139,32 @@
   font-size: 12px;
 }
 
+.connected-app + button {
+  flex: none;
+  min-height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--corner-small);
+  background: var(--fill);
+  font-size: 13px;
+}
+
+.connected-app + button:hover:enabled {
+  background: var(--fill-strong);
+}
+
+.connected-app {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-address {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .toggle::after {
   content: "";
   flex: none;

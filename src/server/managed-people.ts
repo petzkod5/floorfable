@@ -17,6 +17,7 @@ import type { AuditAction } from "../lib/audit.ts";
 import type { ListedPerson } from "../lib/people.ts";
 import { changeAsAdmin } from "./admin-change.ts";
 import type { Admin } from "./admin-change.ts";
+import { endConnectionsOf } from "./apps/connections.ts";
 import { currentDatabase } from "./current-database.ts";
 import { forgetCounts } from "./lockout.ts";
 import { findConfirmedAccount } from "./people.ts";
@@ -168,6 +169,7 @@ async function endOutdatedSessions(before: Account): Promise<void> {
   const hasSameStanding = isDeepStrictEqual(before, after);
   if (after && !hasSameStanding && !keepsSessions(await readSettings(), before, after)) {
     await currentDatabase().deleteFrom("sessions").where("userId", "=", after.id).execute();
+    await endConnectionsOf([after.id]);
   }
 }
 

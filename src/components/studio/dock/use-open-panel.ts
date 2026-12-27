@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { freeMouse } from "../../held-mouse.ts";
 
-export type PanelName = "home" | "rooms" | "add" | "design" | "time" | "settings";
+export type PanelName = "home" | "rooms" | "add" | "design" | "time" | "assistant" | "settings";
 export type OpenPanel = {
   name: PanelName | null;
   open: (name: PanelName) => void;

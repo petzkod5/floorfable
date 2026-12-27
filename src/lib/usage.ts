@@ -3,7 +3,14 @@ import { z } from "zod";
 import { readingProblemSchema } from "./readings.ts";
 
 export const usagePeriodSchema = z.enum(["4-weeks", "12-weeks", "52-weeks", "this-month", "last-month", "all"]);
-export const featureSchema = z.enum(["plan-search", "plan-reading", "second-look", "read-again", "design"]);
+export const featureSchema = z.enum([
+  "plan-search",
+  "plan-reading",
+  "second-look",
+  "read-again",
+  "design",
+  "assistant",
+]);
 export const useNameSchema = z.enum([
   "visited",
   "reading-started",

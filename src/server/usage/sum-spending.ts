@@ -28,9 +28,13 @@ export async function sumSpending(period: Period, leftOut: LeftOut): Promise<Omi
   return {
     shown: addUp(shown),
     leftOut: { dollars, withoutPrice },
-    forPlans: addUp(shown.filter(({ feature, isComplete }) => isComplete && feature !== "design")),
+    forPlans: addUp(shown.filter(({ feature, isComplete }) => isComplete && !isApartFromPlans(feature))),
     parts: parts.toSorted(compareParts),
   };
+}
+
+function isApartFromPlans(feature: Feature | null): boolean {
+  return feature === "design" || feature === "assistant";
 }
 
 async function sumBySpan(period: Period, leftOut: LeftOut): Promise<SpendingRow[]> {

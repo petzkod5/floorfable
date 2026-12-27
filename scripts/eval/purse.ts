@@ -1,6 +1,5 @@
-import { askForEval } from "../../src/server/ai/ask-claude.ts";
+import { askForEval, MAX_REPLY_TOKENS } from "../../src/server/ai/ask-claude.ts";
 import { affordableTokens, worstCostOf } from "../../src/server/ai/claude-cost.ts";
-import { MAX_REPLY_TOKENS } from "../../src/server/ai/claude.ts";
 import type { ClaudeQuestion } from "../../src/server/ai/claude.ts";
 import { DESIGNER } from "../../src/server/worker/design/designer.ts";
 import type { Designer } from "../../src/server/worker/design/designer.ts";

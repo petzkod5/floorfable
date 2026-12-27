@@ -36,8 +36,8 @@ function Anthropic(): ReactNode {
     <>
       <h3>Anthropic makes Claude</h3>
       <p>
-        It gets the pictures of your plans, what you tell the designer and Claude&apos;s answers. Anthropic says about
-        this:
+        It gets the pictures of your plans, what you tell the designer, what you write to the assistant with a
+        description and pictures of the home, and Claude&apos;s answers. Anthropic says about this:
       </p>
       <ul>
         <li>

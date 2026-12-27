@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 
 import type { Design, DesignScope } from "../../../lib/design/design.ts";
+import { withDesign } from "../../../lib/design/with-design.ts";
 import type { OpenPanel } from "../dock/use-open-panel.ts";
 import { changeFurnished } from "../furniture-choice.ts";
-import { withDesign } from "../home.ts";
+import { keepShown } from "../home.ts";
 import type { Autosave } from "../saving/autosave.ts";
 import { useSaveState } from "../saving/use-save-state.ts";
 import type { Work } from "../saving/work.ts";
@@ -84,7 +85,7 @@ export function useDesigning(options: DesigningOptions): DesigningControl {
     preview: seen && design ? previewOf(design, seen.leftOut) : null,
     reminders,
     done,
-    homes: seen ? asPreview(homes, seen.home, () => setReminders((count) => count + 1)) : homes,
+    homes: seen ? asPreview(homes, keepShown(home, seen.home), () => setReminders((count) => count + 1)) : homes,
     saveFirst: () => autosave.startAgain(),
     start: (scope) => {
       setDone(null);
@@ -93,7 +94,12 @@ export function useDesigning(options: DesigningOptions): DesigningControl {
     cancel: () => letGo("The design was cancelled. Your home hasn't changed."),
     keep: () => {
       if (design) {
-        homes.edit({ words: "kept the design", storey: null, apply: (now) => withDesign(now, design).home });
+        const { pieces, startOver } = design;
+        const refusal = homes.edit({ name: "keep-design", input: { pieces, startOver } });
+        if (refusal) {
+          setDone(refusal.message);
+          return;
+        }
         taste.noteDesigned(design.taste);
         letGo("The design is in your home now. Undo takes it out again.");
       }

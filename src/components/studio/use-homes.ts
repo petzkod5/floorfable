@@ -12,7 +12,7 @@ import { useShownHome } from "./use-shown-home.ts";
 import type { ShownHome } from "./use-shown-home.ts";
 import { useUploader } from "./use-uploader.ts";
 
-export type Homes = Omit<ShownHome, "editFromAbove" | "setBuilding" | "createUrl" | "fableForReading"> &
+export type Homes = Omit<ShownHome, "addFloors" | "setBuilding" | "createUrl" | "fableForReading"> &
   Pick<LatestJob, "progress" | "problem" | "reminders" | "cancel" | "clearProblem"> & {
     waiting: WaitingHomes;
     upload: (files: File[]) => void;

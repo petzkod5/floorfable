@@ -11,7 +11,7 @@ const MAX_CATEGORY = 64;
 const FARTHEST = 10_000;
 const LONGEST_SIDE = 20;
 
-const metersSchema = z.number().min(-FARTHEST).max(FARTHEST);
+export const metersSchema = z.number().min(-FARTHEST).max(FARTHEST);
 const sideSchema = z.number().positive().max(LONGEST_SIDE);
 export const sizeSchema = z.object({ width: sideSchema, depth: sideSchema, height: sideSchema });
 export const productTitleSchema = z.string().min(1).max(MAX_PRODUCT_TITLE);
@@ -25,7 +25,7 @@ const placementSchema = z.object({
   placedBy: z.enum(["rules", "person", "designer"]),
 });
 
-const simplePieceSchema = placementSchema.extend({ kind: z.literal("simple"), type: z.enum(FURNITURE_TYPES) });
+export const simplePieceSchema = placementSchema.extend({ kind: z.literal("simple"), type: z.enum(FURNITURE_TYPES) });
 
 const lookSchema = z.object({
   category: categorySlugSchema,

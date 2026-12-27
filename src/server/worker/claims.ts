@@ -5,7 +5,7 @@ import { currentDatabase } from "../current-database.ts";
 import { reportProblem } from "./report-problem.ts";
 import { rest } from "./rest.ts";
 
-export type Claim = { on: "reading_tasks" | "questions" | "designs"; claim: string };
+export type Claim = { on: "reading_tasks" | "questions" | "assistant_messages" | "designs"; claim: string };
 
 const NEXT_LOOK_MS = 1000;
 const RENEWED_EVERY_MS = 15_000;
@@ -15,6 +15,8 @@ export const NEW_LEASE = sql<Date>`clock_timestamp() + interval '1 minute'`;
 export const CALLS_UNDER_WAY = sql<number>`(
   SELECT count(*) FROM (
     SELECT claim FROM questions WHERE claim IS NOT NULL AND lease_until > clock_timestamp()
+    UNION
+    SELECT claim FROM assistant_messages WHERE claim IS NOT NULL AND lease_until > clock_timestamp()
     UNION
     SELECT claim FROM designs WHERE claim IS NOT NULL AND lease_until > clock_timestamp()
     UNION
@@ -81,12 +83,32 @@ async function renew({ on, claim }: Claim): Promise<void> {
 }
 
 async function isCancelled({ on, claim }: Claim): Promise<boolean> {
+  if (on === "assistant_messages") {
+    return isStopped(claim);
+  }
   const row = await currentDatabase().selectFrom(on).select("state").where("claim", "=", claim).executeTakeFirst();
   return on === "reading_tasks" ? row === undefined : row?.state === "cancelled";
 }
 
+async function isStopped(claim: string): Promise<boolean> {
+  const message = await currentDatabase()
+    .selectFrom("assistant_messages")
+    .select("state")
+    .where("claim", "=", claim)
+    .executeTakeFirst();
+  return message?.state !== "asking";
+}
+
 async function letGo({ on, claim }: Claim): Promise<void> {
-  if (on !== "reading_tasks") {
+  if (on === "assistant_messages") {
+    await currentDatabase()
+      .updateTable("assistant_messages")
+      .set({ claim: null, lease_until: null })
+      .where("claim", "=", claim)
+      .where("state", "=", "stopped")
+      .execute();
+  }
+  if (on === "questions" || on === "designs") {
     await currentDatabase()
       .updateTable(on)
       .set({ claim: null, lease_until: null })
