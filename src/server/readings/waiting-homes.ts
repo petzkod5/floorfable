@@ -54,7 +54,8 @@ async function readFloors(userId: string): Promise<Floor[]> {
       task.try_number AS "tryNumber", task.in_fable AS "isInFable",
       coalesce(question.state = 'asking', false) AS "isAsking",
       task.state = 'failed' AND task.problem <> 'unreadable-picture'
-        AND num_nonnulls(task.picture_id, task.upload_id) > 0 AS "canTryAgain"
+        AND num_nonnulls(task.picture_id, task.upload_id) > 0
+        AND NOT EXISTS (SELECT FROM pictures WHERE id = task.picture_id AND is_lost) AS "canTryAgain"
     FROM reading_tasks AS task LEFT JOIN questions AS question ON question.id = task.question_id
     WHERE task.user_id = ${userId} AND task.kind <> 'search'
     ORDER BY task.reading_id, task.position

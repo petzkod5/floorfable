@@ -77,7 +77,7 @@
             "message": "Only src/server/ai knows the SDK. Ask through askClaude, which records every call."
           },
           {
-            "group": ["**/ai/ask-claude.ts"],
+            "group": ["**/ai/ask-claude*"],
             "importNames": ["askForEval"],
             "message": "Only scripts/eval may ask Claude without a record. Use askClaude."
           }
@@ -318,7 +318,7 @@
                 "message": "Only src/server/ai knows the SDK. Ask through askClaude, which records every call."
               },
               {
-                "group": ["**/ai/ask-claude.ts"],
+                "group": ["**/ai/ask-claude*"],
                 "importNames": ["askForEval"],
                 "message": "Only scripts/eval may ask Claude without a record. Use askClaude."
               }
@@ -397,7 +397,7 @@
                 "message": "Only src/server/ai knows the SDK. Ask through askClaude, which records every call."
               },
               {
-                "group": ["**/ai/ask-claude.ts"],
+                "group": ["**/ai/ask-claude*"],
                 "importNames": ["askForEval"],
                 "message": "Only scripts/eval may ask Claude without a record. Use askClaude."
               }

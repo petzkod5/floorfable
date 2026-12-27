@@ -21,6 +21,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 ### Talking to Claude
 
 - **The SDK gets the schema but not the parser** (`src/server/ai/ask-claude.ts`). With the parser, it throws on cut-off JSON before we can see why Claude stopped.
+- **Early versions of Node 26 are left out** (`engines` in `package.json`). From 26.3.1 to 26.5.0, `fetch` sends requests over HTTP/2 one after another once a connection is open, so Claude would get one question at a time.
 - **A spent budget is partly recognised by its words** (`isOutOfMoney` in `src/server/ai/claude-error.ts`). A limit set in the Console and an empty balance look like any other invalid request.
 - **A failed request answers 500 or 503, never 502 or 504.** Cloudflare may replace those two with a page of its own.
 - **Who is signed in is asked again right before we call Claude,** because a plan can wait for a long time. An answer that is already on its way is finished and saved, because it's paid for.
@@ -61,7 +62,7 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **A save says which floors it takes over** (`takeFloors` in `src/server/readings/take-floors.ts`), and marks them in its own transaction. A refused save leaves the card, and a repeated one finds the marks already made. Marks for readings that aren't the person's are passed over, because a save must not fail for them.
 - **A taken floor takes its earlier failures with it** (`dropEarlierFailures`): the same picture, meant for the same Fable, in a reading asked for before. Otherwise the card would go on saying that a floor in the home couldn't be read, and **Try again** would pay for it once more.
 - **Readings that ended before there were cards count as taken** (`earlier-readings.ts` in `src/server/migrations`). Nothing says which of them are in a Fable, and nobody could come back to them before.
-- **Reading a sample floor again opens in the sample,** if it's still on screen, because the reading holds only that floor. Without the sample around it, it would become a house with one floor.
+- **A sample floor that was read again opens in a new sample house,** because the reading holds only that floor. Never in the home on screen, which can be a Fable that began as the sample. Its title is enough to know it: a renamed sample is saved, so the Fable of its reading exists.
 - **The card leaves out what this tab already has:** the reading it's following, and floors of the open home that aren't saved yet.
 - **Try again names the number of the failed try** (`src/server/readings/try-again.ts`), and is counted up in the same update. A second click finds another number and changes nothing.
 - **Try again first looks for an answer that came late.** It was paid for, so it's used if a home can be built from it, also for **Read this plan again**. Otherwise Claude is asked anew, from the prepared picture if there is one, else from the upload.

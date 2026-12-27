@@ -85,7 +85,7 @@ function nameProblem(error: unknown): ClaudeProblem {
     return "interrupted";
   }
   if (error.advice !== null) {
-    reportProblem("Claude can't read plans", error);
+    reportProblem("Claude can't answer", error);
   }
   if (isOurMistake(error)) {
     reportProblem("An answer couldn't be unpacked", error);

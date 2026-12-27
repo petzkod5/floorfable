@@ -12,12 +12,14 @@ export function DeleteQuestion({ floors, onDelete, onKeep }: DeleteQuestionProps
   return (
     <div ref={stayOnEscape(onKeep)} className="sure" role="group" aria-label={question}>
       <p>{question}</p>
-      <button type="button" className="danger" onClick={onDelete}>
-        Delete
-      </button>
-      <button ref={takeFocus} type="button" className="quiet" onClick={onKeep}>
-        Keep
-      </button>
+      <div className="card-buttons">
+        <button type="button" className="danger" onClick={onDelete}>
+          Delete
+        </button>
+        <button ref={takeFocus} type="button" className="quiet" onClick={onKeep}>
+          Keep
+        </button>
+      </div>
     </div>
   );
 }

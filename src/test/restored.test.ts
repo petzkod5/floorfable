@@ -9,7 +9,7 @@ import { willSay } from "./fake-claude.ts";
 import { doubtfulRoom, oneRoom } from "./one-room.ts";
 import { picturesOf } from "./pictures.ts";
 import { MY_EMAIL, tempReaders } from "./readers.ts";
-import { endsOf, startHome, startSearch, tasksOf, uploadDrawings } from "./readings.ts";
+import { endsOf, startHome, startSearch, tasksOf, uploadDrawings, waitingHomes } from "./readings.ts";
 import { askNext, prepareAll, prepareNext, stopWhileAsking, work } from "./worker.ts";
 
 const { claude, storage, me } = tempReaders();
@@ -30,6 +30,8 @@ describe("a restored database", () => {
     const search = await startSearch(me, await uploadDrawings(me, 340));
     const prepared = await startHome(me, await uploadDrawings(me, 350));
     await prepareNext();
+    const pictures = await picturesOf(MY_EMAIL);
+    const [lost = ""] = pictures.map((picture) => picture.key).toReversed();
     const waiting = await startHome(me, await uploadDrawings(me, 360));
     const asked = claude.requests.length;
 
@@ -37,12 +39,22 @@ describe("a restored database", () => {
 
     await currentDatabase().deleteFrom("sessions").execute();
     storage.files.delete(key);
+    storage.files.delete(lost);
 
-    await expect(prepareRestored()).resolves.toMatchObject([{ key, usedIn: `Fable ${fable}` }]);
+    const missing = await prepareRestored();
+
+    expect(new Map(missing.map((one) => [one.key, one.usedIn]))).toStrictEqual(
+      new Map([
+        [key, `Fable ${fable}`],
+        [lost, `reading ${prepared}`],
+      ]),
+    );
 
     Object.assign(me, { cookie: cookieFrom(await signIn({ email: MY_EMAIL })) });
     await work();
-    const pictures = await picturesOf(MY_EMAIL);
+    const kept = await picturesOf(MY_EMAIL);
+    const homes = await waitingHomes(me);
+    const triable = homes.filter(({ tasks }) => tasks.some(({ canTryAgain }) => canTryAgain));
     const ends = await endsOf(home, search, prepared, waiting);
 
     expect(claude.requests).toHaveLength(asked);
@@ -57,7 +69,8 @@ describe("a restored database", () => {
       "done, new",
       ...Array.from({ length: 4 }, () => "failed, interrupted"),
     ]);
-    expect(pictures.map(({ kind }) => kind)).toStrictEqual(Array.from({ length: 5 }, () => "prepared"));
+    expect(triable.map(({ id }) => id)).toStrictEqual([home]);
+    expect(kept.map(({ kind }) => kind)).toStrictEqual(Array.from({ length: 5 }, () => "prepared"));
     await expect(backUpNow(temp.folder)).resolves.toBeUndefined();
     await expect(change(me, fable, { title: "Without its picture" })).resolves.toMatchObject({ status: 200 });
   });

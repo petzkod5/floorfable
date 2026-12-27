@@ -9,6 +9,16 @@
   display: none;
 }
 
+.card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.card-buttons > :is(button, div) {
+  flex: auto;
+}
+
 .note.waiting .sure {
   display: flex;
   flex: 1 1 100%;
@@ -29,6 +39,10 @@
 }
 
 @media (max-width: 620px) and (min-height: 501px) {
+  .waiting-homes {
+    max-height: max(220px, 28vh);
+  }
+
   .home-corner.model:not(.open) .waiting-homes {
     margin-right: 52px;
   }
