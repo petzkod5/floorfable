@@ -1,8 +1,13 @@
 import { mkdir, writeFile } from "node:fs/promises";
 
+import type { RawPlan } from "../../src/lib/plan/schema.ts";
+import { costOf } from "../../src/server/claude-cost.ts";
+import type { Cost } from "../../src/server/claude-cost.ts";
+import { readAnswer, sendToClaude } from "../../src/server/claude.ts";
 import type { Settings } from "../../src/server/claude.ts";
 import { prepareImage } from "../../src/server/image.ts";
-import { readPlan } from "../../src/server/read-plan.ts";
+import { aboutPlan } from "../../src/server/read-plan.ts";
+import { unpackReply } from "../../src/server/reply.ts";
 import { CASES } from "./cases.ts";
 import { draw } from "./draw.ts";
 import type { Drawing } from "./draw.ts";
@@ -12,6 +17,8 @@ import type { Result } from "./report.ts";
 import { score } from "./score.ts";
 
 type TestPicture = { name: string; drawing: Drawing; bytes: Buffer };
+type PlanQuestion = ReturnType<typeof aboutPlan>;
+type PlanWithCost = { plan: RawPlan; cost: Cost };
 type Job = { settings: Settings; picture: TestPicture; trial: number };
 
 const OUTPUT_FOLDER = ".cache/eval";
@@ -70,17 +77,18 @@ async function evaluateOne({ settings, picture, trial }: Job): Promise<Result> {
   let dollars = 0;
   try {
     const image = await prepareImage(new Blob([new Uint8Array(picture.bytes)]), { maxTiles: options.tiles });
-    const reading = await readPlan(image, null, settings);
-    ({ dollars } = reading);
+    const { plan, cost } = await readPlan(aboutPlan(image, settings), (paid) => {
+      dollars = paid;
+    });
     const seconds = (Date.now() - started) / 1000;
     const fileName = `${setup.replace(" ", "-")}-${picture.name}-${trial}.json`;
-    await writeFile(`${OUTPUT_FOLDER}/${fileName}`, JSON.stringify(reading.plan));
+    await writeFile(`${OUTPUT_FOLDER}/${fileName}`, JSON.stringify(plan));
     return {
       ...about,
-      scores: score(picture.drawing.plan, reading.plan, picture.drawing.units !== null),
+      scores: score(picture.drawing.plan, plan, picture.drawing.units !== null),
       dollars,
       seconds,
-      tokens: { input: reading.inputTokens, cached: reading.cachedTokens, output: reading.outputTokens },
+      tokens: { input: cost.inputTokens, cached: cost.cachedTokens, output: cost.outputTokens },
       problem: null,
     };
   } catch (error) {
@@ -93,4 +101,11 @@ async function evaluateOne({ settings, picture, trial }: Job): Promise<Result> {
       problem: error instanceof Error ? error.message : String(error),
     };
   }
+}
+
+async function readPlan(question: PlanQuestion, onPaid: (dollars: number) => void): Promise<PlanWithCost> {
+  const message = await sendToClaude(question, new AbortController().signal);
+  const cost = costOf(message, question.settings.model);
+  onPaid(cost.dollars);
+  return { plan: unpackReply(readAnswer(question, message)), cost };
 }

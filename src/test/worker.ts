@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 
+import type { ReadPlanReply } from "../lib/api-replies.ts";
 import { currentDatabase } from "../server/current-database.ts";
 import { askQuestion } from "../server/worker/ask-question.ts";
 import { prepareTask } from "../server/worker/prepare-task.ts";
@@ -7,6 +8,8 @@ import { createRoom } from "../server/worker/room.ts";
 import { takeQuestion } from "../server/worker/take-question.ts";
 import type { TakenQuestion } from "../server/worker/take-question.ts";
 import { takeTask } from "../server/worker/take-task.ts";
+import type { Visitor } from "./people.ts";
+import { planOf, startHome } from "./readings.ts";
 
 const NEVER = new AbortController().signal;
 const LIMITS = { callsAtOnce: 20, mostPages: 20 };
@@ -51,8 +54,19 @@ export async function work(): Promise<void> {
   }
 }
 
+export async function seeWorker(isThere: boolean): Promise<void> {
+  const at = isThere ? sql<Date>`clock_timestamp()` : sql<Date>`'epoch'`;
+  await currentDatabase().updateTable("worker_seen").set({ at }).execute();
+}
+
 export async function loseWorker(): Promise<void> {
   await sql`UPDATE reading_tasks SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
   await sql`UPDATE questions SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
   await sql`UPDATE claude_calls SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
+}
+
+export async function readPicture(person: Visitor, picture: string, more?: { again: boolean }): Promise<ReadPlanReply> {
+  const reading = await startHome(person, [picture], more);
+  await work();
+  return planOf(person, reading);
 }

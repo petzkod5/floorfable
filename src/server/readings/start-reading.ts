@@ -9,14 +9,17 @@ import { currentDatabase } from "../current-database.ts";
 import { hasRoomToRead } from "../fables.ts";
 import type { SignedInUser } from "../people.ts";
 import { findPrepared, findUpload, markUsed, PictureGoneError } from "../pictures.ts";
+import { areReadingsPaused } from "./are-readings-paused.ts";
+import { endEarly } from "./cancel-reading.ts";
 import { changeOwnReadings } from "./change-readings.ts";
+import type { TaskLog } from "./task-log.ts";
 
 type Start = "started" | "known" | "ended" | "full" | "too-many" | "no-picture" | "signed-out" | typeof BUSY;
 type TaskPicture = { upload_id: string } | { picture_id: string };
 
 export async function startReading(user: SignedInUser, reading: NewReading): Promise<Start> {
   try {
-    return await changeOwnReadings(user, async () => start(user, reading));
+    return await changeOwnReadings(user, async (log) => start(user, reading, log));
   } catch (error) {
     if (error instanceof PictureGoneError) {
       return "no-picture";
@@ -25,7 +28,7 @@ export async function startReading(user: SignedInUser, reading: NewReading): Pro
   }
 }
 
-async function start(user: SignedInUser, reading: NewReading): Promise<Start> {
+async function start(user: SignedInUser, reading: NewReading, log: TaskLog): Promise<Start> {
   const known = await currentDatabase()
     .selectFrom("readings")
     .select("ended_at")
@@ -39,7 +42,10 @@ async function start(user: SignedInUser, reading: NewReading): Promise<Start> {
     return "full";
   }
   if ((await countUnfinished(user.id, reading.kind)) >= MAX_UNFINISHED) {
-    return "too-many";
+    if (reading.kind === "home" || !(await areReadingsPaused())) {
+      return "too-many";
+    }
+    await endOldestWaitingSearch(user.id, log);
   }
   await (reading.kind === "search" ? addSearch(user, reading) : addHome(user, reading));
   return "started";
@@ -52,6 +58,18 @@ async function countUnfinished(userId: string, kind: NewReading["kind"]): Promis
       AND (kind = 'search') = ${kind === "search"}
   `.execute(currentDatabase());
   return rows[0]?.count ?? 0;
+}
+
+async function endOldestWaitingSearch(userId: string, log: TaskLog): Promise<void> {
+  const { rows } = await sql<{ id: string }>`
+    SELECT reading.id FROM readings AS reading
+    JOIN reading_tasks AS task ON task.user_id = reading.user_id AND task.reading_id = reading.id
+    JOIN questions AS question ON question.id = task.question_id
+    WHERE reading.user_id = ${userId} AND question.kind = 'search' AND question.state = 'waiting'
+    ORDER BY reading.asked_at, reading.id
+    LIMIT 1
+  `.execute(currentDatabase());
+  await Promise.all(rows.map(async ({ id }) => endEarly({ userId, id }, log)));
 }
 
 async function addSearch(user: SignedInUser, { id, kind, pages }: NewSearch): Promise<void> {

@@ -1,12 +1,9 @@
 import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { text } from "node:stream/consumers";
 
-import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, vi } from "vitest";
 import { z } from "zod";
 
 const contentBlockSchema = z.object({
@@ -42,7 +39,6 @@ export function fakeClaude(): FakeClaude {
   const api = createServer((request, response) => {
     void answer(claude, request, response);
   });
-  let cacheFolder = "";
 
   beforeAll(async () => {
     api.listen(0, "127.0.0.1");
@@ -53,15 +49,11 @@ export function fakeClaude(): FakeClaude {
     vi.spyOn(console, "info").mockReturnValue();
   });
 
-  beforeEach(async () => {
-    cacheFolder = await mkdtemp(path.join(tmpdir(), "floorfable-"));
-    vi.stubEnv("FLOORFABLE_CACHE_DIR", cacheFolder);
+  beforeEach(() => {
     claude.requests = [];
     claude.reply = {};
     claude.whileAsked = null;
   });
-
-  afterEach(async () => rm(cacheFolder, { recursive: true }));
 
   afterAll(() => {
     api.close();

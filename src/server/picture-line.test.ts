@@ -1,16 +1,11 @@
 import { setImmediate as pause } from "node:timers/promises";
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-async function loadCopy() {
-  vi.resetModules();
-  const { waitForTurn } = await import("./picture-line.ts");
-  return waitForTurn;
-}
+import { waitForTurn } from "./picture-line.ts";
 
 describe("waitForTurn", () => {
-  it("lets one through at a time, past those that fail or hang up, also with two copies of the module", async () => {
-    const [one, other] = [await loadCopy(), await loadCopy()];
+  it("lets one through at a time, past those that fail or hang up", async () => {
     const seen: string[] = [];
     const work = async (name: string) => {
       seen.push(`${name} starts`);
@@ -22,9 +17,9 @@ describe("waitForTurn", () => {
       throw new Error("That picture is broken.");
     };
     const visitor = new AbortController();
-    const broken = one({ line: "all" }, failing);
-    const left = other({ line: "all", signal: visitor.signal }, async () => work("left"));
-    const last = other({ line: "all", signal: new AbortController().signal }, async () => work("last"));
+    const broken = waitForTurn({ line: "all" }, failing);
+    const left = waitForTurn({ line: "all", signal: visitor.signal }, async () => work("left"));
+    const last = waitForTurn({ line: "all", signal: new AbortController().signal }, async () => work("last"));
     visitor.abort();
 
     await expect(left).rejects.toThrow("aborted");

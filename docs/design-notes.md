@@ -10,9 +10,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **That search may only take so many looks** (`MAX_LOOKS`). A small file full of single dots would otherwise hold up everyone's requests for seconds. After that, `trim` does the work away from the main thread.
 - **A picture is never unpacked whole by our code.** 48 megapixels take 140 MB, several times over. The order of sharp's calls decides this: `extract` after `autoOrient` unpacks everything, though the result looks the same.
 - **sharp may open only four formats, and its cache is off** (`src/server/open-picture.ts`). It works through a file before it knows the format, and a few tiny SVGs once took every thread. The cache kept unpacked photos in memory whatever its limit said.
-- **Pictures are prepared one at a time for everybody, with a line for each person before that** (`src/server/picture-line.ts`). Without the second line, 60 requests from one person made someone else wait 20 seconds.
-- **Only answers that a home can be built from are kept** (`src/lib/plan/judge-reading.ts`). A refusal can be a mistake, and if it were kept, that picture could never be read. The rule is checked again when a kept answer is used.
-- **Of two equally good readings, the newer wins,** because someone asked for it when something was wrong.
+- **A worker prepares one picture at a time** (`src/server/picture-line.ts`), or their memory would add up. A person has only one in preparation, whatever they send (`take-task.ts`). Without that, 60 pictures of one person made someone else wait 20 seconds.
+- **Only good answers are used again** (`src/server/worker/judge.ts`). A refusal can be a mistake, and if it were used again, that picture could never be read. The rule is checked again whenever a saved answer is used.
+- **Of several good answers, the one asked for last counts,** because someone asked for it when something was wrong.
+- **A picture is only read as a whole if the search failed because of the picture** (`isAboutThePicture` in `src/components/studio/readings/reading-error.ts`). A busy Claude would otherwise lead straight to the next paid request.
 - **Construction sets repeat every floor** as framing and foundation plans, with the right outline but no doors, so the finder is told to skip them. A drawing three times smaller than another of its floor is a thumbnail and doesn't count.
 - **The finder is asked what the front view shows, not which way the ridge runs** (`seen_from_front`), because it often got the direction wrong. It's asked for the slope of small gables too, though nothing uses it: otherwise that slope ended up on the main roof.
 - **At most 20 pages are searched.** With more pictures in one request, Claude accepts only smaller ones.
@@ -21,12 +22,12 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 - **The SDK gets the schema but not the parser** (`src/server/claude.ts`). With the parser, it throws on cut-off JSON before we can see why Claude stopped.
 - **A spent budget is partly recognised by its words** (`isOutOfMoney` in `src/server/claude-error.ts`). A limit set in the Console and an empty balance look like any other invalid request.
-- **A failed reading answers 500 or 503, never 502 or 504.** Cloudflare may replace those two with a page of its own.
-- **Who is signed in is asked again right before we call Claude,** because an upload can take minutes. An answer that is already on its way is finished and saved, because it's paid for.
+- **A failed request answers 500 or 503, never 502 or 504.** Cloudflare may replace those two with a page of its own.
+- **Who is signed in is asked again right before we call Claude,** because a plan can wait for a long time. An answer that is already on its way is finished and saved, because it's paid for.
 
 ## The queue for readings
 
-A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`src/server/readings`) only starts a reading, says how it stands and cancels it. A reading is a search or a home, and its tasks are the search itself or the floors. A question is what Claude is asked and paid for, and several tasks can wait for one. Nothing in the studio uses this yet.
+A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`src/server/readings`) only starts a reading, says how it stands and cancels it. A reading is a search or a home, and its tasks are the search itself or the floors. A question is what Claude is asked and paid for, and several tasks can wait for one. The studio (`src/components/studio/readings`) starts readings and follows them.
 
 - **A lease says that somebody is working, whatever the state says.** A cancelled question keeps its lease until its call has ended, so the limit on calls holds meanwhile too.
 - **Time is `clock_timestamp()`, never `now()`,** which is when the transaction began. After waiting for a lock, that would still see a lease that has run out.
@@ -39,6 +40,10 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **A question only notes a first answer that a home can be built from** (`first_answer_id`), so the database alone can decide what an interrupted second look leaves behind.
 - **The id of a reading only counts together with its person,** because the browser picks it. Refusing somebody else's id would tell that it exists.
 - **Cancel works for an id that isn't there yet,** because it can overtake the request it's meant for.
+- **A fourth unfinished home or search is refused, and the studio asks again until there's room.** Only while no worker runs, a fourth search ends the oldest one that still waits. After a few reloads nobody can see or cancel those, and it would wait behind them for good.
+- **The studio never gives up on a reading that has started** (`follow-reading.ts`), because it's paid for and goes on without the tab. Only **Cancel** ends it, and is sent until the server has it. A start without a reply is sent again with the same id, so it can't start twice.
+- **If one floor fails, the studio waits for the others** before it says so, because they're paid for too.
+- **The web app has no key for Claude, no instructions and no sharp.** So what it imports from `src/server/readings` must never lead to `src/server/worker`.
 - **Nothing asks Claude twice.** The SDK's own repeats are off (`src/server/claude.ts`), and so is its log, which would print what it can't read.
 - **A model that declined can cost something too** (`src/server/claude-cost.ts`), and only `usage.iterations` says so. [Some reasons are free](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing) if nothing was written yet.
 - **A connection that breaks in the middle of an answer counts as unreachable,** not as a bad answer. After a bad answer the studio reads the whole picture instead, which would be the next paid request.
@@ -59,7 +64,7 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Saving changes the picture's row even if nothing about it is new** (`markUsed`). Whoever deletes unused pictures at that moment then has to look again; a lock alone wouldn't make them.
 - **Storage limits are checked when an upload starts, never when something is saved,** so nobody loses work over them.
 - **A prepared picture remembers its upload** (`made_from`). If the answer got lost, the browser asks again with the id of an upload that is gone by then.
-- **The small pictures in Your Fables have a line of their own** (`src/server/thumbnails.ts`), so they don't hold up plans that are being read. They're kept in memory, but the database is asked every time whether the Fable is the person's own.
+- **The worker draws the small pictures in Your Fables** and keeps them in the row of the picture (`thumbnail`), at about 2 kB each. So the web app opens no picture, and there's no second file to delete or back up. Pictures from before that have none.
 - **The names of the sample's pictures stay for good** (`src/lib/picture.ts`), because saved Fables refer to them.
 
 ## Signing in
@@ -334,6 +339,8 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 
 - **`scripts/collect-licences.ts` lists more packages than are shipped,** because nothing in the build's output says reliably what ended up in it. A notice too many does no harm.
 - **`NEXT_OUTPUT=standalone` is only set in the Dockerfile,** because `npm start` doesn't work with that output.
+- **The image has whole packages for the worker** (`scripts/copy-worker-packages.ts`), because Next.js only copies the files that the web app needs.
+- **`npm run dev` doesn't use Node's watch mode for the worker** (`scripts/dev/workers.ts`). That crashes when Ctrl+C reaches it twice, once from the terminal and once from us.
 - **The image has no shell.** To look inside, start its Node: `docker run --rm -it --entrypoint /nodejs/bin/node floorfable`.
 - **Fewer memory arenas** (`MALLOC_ARENA_MAX`) keep a hundred pictures at 900 MB instead of 1,020, because glibc gives each thread its own and rarely returns what it held.
 - **The image is published by the workflow that makes the release,** because a tag made with the default token doesn't start another one. GitHub holds back the checks of the release pull request for a similar reason, so someone has to approve them.

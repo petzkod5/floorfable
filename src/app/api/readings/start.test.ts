@@ -20,7 +20,7 @@ import {
   tasksOf,
   uploadDrawings,
 } from "../../../test/readings.ts";
-import { work } from "../../../test/worker.ts";
+import { seeWorker, takeAtOnce, work } from "../../../test/worker.ts";
 
 const { claude, me, other: stranger } = tempReaders();
 
@@ -40,6 +40,9 @@ describe("starting a reading", () => {
     expect(kept).toMatchObject({ width: 354, height: 214 });
     expect(claude.requests[0]?.messages[0]?.content[1]?.text).toContain("354 by 214 pixels");
     expect(plan.walls[0]).toMatchObject({ start: { x: 10, y: 10 }, end: { x: 410, y: 10 }, thickness: 20 });
+    expect(plan.openings.map(({ kind }) => kind)).toStrictEqual(["door", "window"]);
+    expect(plan.rooms[0]?.corners[2]).toStrictEqual({ x: 410, y: 310 });
+    expect(plan.stairs[0]?.path[1]).toStrictEqual({ x: 300, y: 60 });
   });
 
   it("does it once, however often it's asked, and never again once it has ended", async () => {
@@ -67,27 +70,36 @@ describe("starting a reading", () => {
     await expect(start(me, reading)).resolves.toMatchObject({ status: 410 });
   });
 
-  it("refuses a fourth unfinished home or search, also of several at once, but not one that comes again", async () => {
+  it("refuses a fourth unfinished home, also of several at once, but not one that comes again", async () => {
     const pictures = await uploadDrawings(me, 340);
     const readings = Array.from({ length: 5 }, () => homeOf(pictures));
     const statuses = await statusesOf(readings.map(async (reading) => start(me, reading)));
     const started = readings.filter((_, index) => statuses[index] === 200);
     const { status, error } = await explain(await start(me, homeOf(pictures)));
 
-    expect(statuses.toSorted((first, second) => first - second)).toStrictEqual([200, 200, 200, 409, 409]);
-    expect([status, error]).toStrictEqual([409, expect.stringContaining("already have 3")]);
+    expect(statuses.toSorted((first, second) => first - second)).toStrictEqual([200, 200, 200, 429, 429]);
+    expect([status, error]).toStrictEqual([429, expect.stringContaining("already have 3")]);
     await expect(start(me, itemAt(started, 0))).resolves.toMatchObject({ status: 200 });
     await expect(start(stranger, homeOf(await uploadDrawings(stranger, 400)))).resolves.toMatchObject({ status: 200 });
-
-    const pages = await uploadDrawings(me, 345);
-    const searches = Array.from({ length: 5 }, () => ({ kind: "search", id: crypto.randomUUID(), pages }));
-    const searched = await statusesOf(searches.map(async (reading) => start(me, reading)));
-
-    expect(searched.toSorted((first, second) => first - second)).toStrictEqual([200, 200, 200, 409, 409]);
 
     await work();
 
     await expect(start(me, homeOf(pictures))).resolves.toMatchObject({ status: 200 });
+  });
+
+  it("refuses a fourth search too, or ends the oldest that waits if no worker is there", async () => {
+    const pages = await uploadDrawings(me, 345);
+    const searches = [await startSearch(me, pages), await startSearch(me, pages)];
+    const [underWay] = await takeAtOnce(1, 20);
+    searches.push(await startSearch(me, pages));
+    await seeWorker(true);
+    const refused = await start(me, { kind: "search", id: crypto.randomUUID(), pages });
+    await seeWorker(false);
+    searches.push(await startSearch(me, pages), await startSearch(me, pages));
+    const found = await statusesOf(searches.map(async (id) => look(me, id)));
+
+    expect([underWay?.kind, refused.status]).toStrictEqual(["search", 429]);
+    expect(found).toStrictEqual([200, 410, 410, 200, 200]);
   });
 
   it("reads nothing that would need a 51st Fable, but still reads for one of the 50", async () => {

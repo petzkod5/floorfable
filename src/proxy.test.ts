@@ -35,7 +35,7 @@ describe("what a page may load", () => {
   });
 
   it("is set without Next.js keeping an upload in memory and cutting it off", () => {
-    const paths = ["/", "/admin", "/nowhere/at/all", "/api/read-plan", "/api/fables/1"];
+    const paths = ["/", "/admin", "/nowhere/at/all", "/api/readings", "/api/fables/1"];
     const plainForm = { "content-length": "60" };
     const flood = { "content-length": "10000000" };
 

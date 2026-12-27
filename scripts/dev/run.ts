@@ -1,13 +1,13 @@
 import { migrateDatabase } from "../../src/server/migrate.ts";
 import { nameCheckout } from "./checkout.ts";
-import { runNext } from "./next.ts";
+import { runApp } from "./run-app.ts";
 import { prepareServers } from "./servers.ts";
 import type { Settings } from "./servers.ts";
 import { startServers } from "./start-servers.ts";
 
 const settings = await prepare();
 if (settings) {
-  await runNext(settings);
+  await runApp(settings);
 } else {
   process.exitCode = 1;
 }

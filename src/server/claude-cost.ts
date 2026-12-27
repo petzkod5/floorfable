@@ -1,7 +1,5 @@
 import type { BetaMessage, BetaUsage } from "@anthropic-ai/sdk/resources/beta/messages";
 
-import type { Settings } from "./claude.ts";
-
 type Price = { input: number; output: number; cacheRead: number };
 type Counts = "input_tokens" | "output_tokens" | "cache_creation_input_tokens" | "cache_read_input_tokens";
 type Attempt = Pick<BetaUsage, Counts> & { model?: string | null };
@@ -41,10 +39,6 @@ export function costOf(message: BetaMessage, requestedModel: string): Cost {
     cachedTokens: total(attempts, readFromCache),
     outputTokens: total(attempts, (attempt) => attempt.output_tokens),
   };
-}
-
-export function describeCost({ model }: Settings, cost: Cost): string {
-  return `${model}: $${cost.dollars.toFixed(4)} (${cost.inputTokens} tokens in, ${cost.cachedTokens} of them discounted, ${cost.outputTokens} out)`;
 }
 
 function whyDeclined({ content, stop_reason: whyItStopped, stop_details: details }: BetaMessage): (string | null)[] {
