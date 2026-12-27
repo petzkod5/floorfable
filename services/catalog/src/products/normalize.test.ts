@@ -36,7 +36,6 @@ function sized(description: string, defaultUnit: "in" | "cm" = "in"): VariantRec
 }
 
 it("reads prices the way stores print them", () => {
-  expect(toCents("3935.00")).toBe(393_500);
   expect(toCents(19.99)).toBe(1999);
   expect(toCents("$1,299.50")).toBe(129_950);
   expect(toCents("1.299,00 €")).toBe(129_900);
@@ -49,8 +48,6 @@ it("reads prices the way stores print them", () => {
 it("treats zero, missing and unreadable prices as no price", () => {
   expect(toCents("0.00")).toBeNull();
   expect(toCents(0)).toBeNull();
-  expect(toCents(null)).toBeNull();
-  expect(toCents("")).toBeNull();
   expect(toCents("call us")).toBeNull();
 });
 

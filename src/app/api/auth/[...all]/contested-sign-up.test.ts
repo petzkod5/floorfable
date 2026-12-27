@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sendEmail } from "../../../../server/email.ts";
 import { hashPassword } from "../../../../server/passwords.ts";
 import { callAuth, cookieFrom, signIn, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import { eventually } from "../../../../test/eventually.ts";
 import { follow, lastEmail, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({
@@ -26,7 +27,7 @@ describe("an email that someone else may have signed up with", () => {
     const email = "contested@example.com";
     await signUp({ email, password: "chosen by someone else" });
     await signUp({ email, password: "chosen by the owner" });
-    await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
+    await eventually(() => expect(lastEmail()?.text).toContain("/reset-password/"));
     const token = await resetToken();
     const taken = await signIn({ email, password: "chosen by someone else" });
     await callAuth("/reset-password", { token, newPassword: "set from the mailbox" });
@@ -51,10 +52,10 @@ describe("an email that someone else may have signed up with", () => {
     const signedUp = await signUp({ email });
     const older = linkInEmail();
     await signUp({ email });
-    await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
+    await eventually(() => expect(lastEmail()?.text).toContain("/reset-password/"));
     vi.mocked(sendEmail).mockClear();
     const opened = await follow(older, cookieFrom(signedUp));
-    await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
+    await eventually(() => expect(lastEmail()?.text).toContain("/reset-password/"));
 
     expect(opened.headers.get("location")).toBe("/login?error=PASSWORD_NEEDED");
     expect(cookieFrom(opened)).toBe("");
@@ -64,7 +65,7 @@ describe("an email that someone else may have signed up with", () => {
     const email = "unsolicited@example.com";
     const stranger = await signUp({ email, password: "chosen by someone else" });
     const opened = await follow(linkInEmail());
-    await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
+    await eventually(() => expect(lastEmail()?.text).toContain("/reset-password/"));
     const choice = { token: await resetToken(), newPassword: "set from the mailbox" };
     vi.mocked(hashPassword).mockRejectedValueOnce(new Error("The new password couldn't be saved."));
     const interrupted = await callAuth("/reset-password", choice);

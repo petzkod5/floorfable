@@ -200,7 +200,8 @@ The server writes one row in `usage_events` for each thing that somebody did (`s
 - **A connection that is silent for 35 seconds is ended** (`src/server/database.ts`), because no statement may take that long. `query_timeout` of `pg` would put it back into the pool, where the next query hangs too. Migrations have no such limit.
 - **Plans and furniture are `json`, not `jsonb`,** which refuses the character U+0000 that text from a PDF can contain.
 - **The times in our tables are exact to the millisecond,** as in JavaScript. Finer ones would be rounded on the way, and the audit log would skip entries.
-- **The Postgres for tests belongs to a process of its own** (`scripts/keep-test-postgres.ts`), because Vitest doesn't clean up after Ctrl+C.
+- **The Postgres for tests belongs to a process of its own** (`scripts/keep-test-postgres.ts`), because Vitest doesn't clean up after Ctrl+C. It runs with `restart_after_crash` off and `io_method` set to `sync`. On Windows its child processes are stopped first, and Postgres would replace them with new ones that keep the test run from ending.
+- **Tests hash passwords at almost no cost** (`src/test/quick-passwords.ts`). Real hashing is slow on purpose, and tests sign in hundreds of people.
 - **Whoever starts the development containers holds port 15431.** Two checkouts that create them at once make each other fail, and a port is free again as soon as its process is gone.
 
 ### Whether the app can be used

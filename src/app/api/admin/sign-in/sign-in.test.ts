@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { currentDatabase } from "../../../../server/current-database.ts";
 import type { sendEmail } from "../../../../server/email.ts";
+import { hashPassword } from "../../../../server/passwords.ts";
 import {
   callAuth,
   cookieFrom,
@@ -36,6 +37,8 @@ vi.mock(import("../../../../server/email.ts"), () => ({
   canSendEmail: () => true,
   sendEmail: vi.fn<typeof sendEmail>(),
 }));
+
+vi.mock(import("../../../../server/passwords.ts"), { spy: true });
 
 const codeSchema = z.object({ code: z.string().optional() });
 
@@ -169,14 +172,18 @@ describe("turning sign-in off", () => {
   });
 
   it("goes before sign-ups that are waiting, which are then refused", async () => {
+    const { promise: isOff, resolve: goOn } = Promise.withResolvers<string>();
+    vi.mocked(hashPassword).mockResolvedValueOnce("hashed").mockReturnValue(isOff);
     const joining = Array.from({ length: 6 }, async (_, index) =>
       codeOf(signUp({ email: `flood${index}@example.com` })),
     );
     await Promise.race(joining);
     await turnSignIn("off");
+    vi.mocked(hashPassword).mockRestore();
+    goOn("hashed");
     const codes = await Promise.all(joining);
 
-    expect(codes.filter((code) => code === "PAUSED").length).toBeGreaterThan(2);
+    expect(codes.filter((code) => code === "PAUSED")).toHaveLength(5);
   });
 
   it("leaves no session that works again later, also of someone who was just signing in", async () => {

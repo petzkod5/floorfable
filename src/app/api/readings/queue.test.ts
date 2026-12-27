@@ -112,7 +112,10 @@ describe("the queue", () => {
       });
     await isHeld;
     const asking = Array.from({ length: 10 }, async () => askNext());
-    await vi.waitFor(async () => expect(tasksOf(other, theirs)).resolves.toStrictEqual(["done"]), 3000);
+    await vi.waitFor(async () => expect(tasksOf(other, theirs)).resolves.toStrictEqual(["done"]), {
+      timeout: 20_000,
+      interval: 5,
+    });
     const meanwhile = claude.requests.length;
     letGo(null);
     await Promise.all([holding, ...asking]);
@@ -125,7 +128,10 @@ describe("the queue", () => {
     storage.problem = "away";
     const stop = new AbortController();
     const running = runWorker(stop.signal);
-    await vi.waitFor(async () => expect(tasksOf(me, mine)).resolves.toContain("interrupted"), 5000);
+    await vi.waitFor(async () => expect(tasksOf(me, mine)).resolves.toContain("interrupted"), {
+      timeout: 20_000,
+      interval: 5,
+    });
     await pause(600);
     stop.abort();
     await running;

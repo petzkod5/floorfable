@@ -147,9 +147,6 @@ jobs:
         with:
           node-version: 26
           cache: npm
-      - run: npm ci
-      - name: Build the image
-        run: docker build --tag floorfable .
       - name: Write its settings
         run: |
           cat > .env <<'SETTINGS'
@@ -165,6 +162,15 @@ jobs:
           POCKET_ID_CLIENT_ID=floorfable
           POCKET_ID_CLIENT_SECRET=imitated
           SETTINGS
+      - name: Build the image while everything else downloads
+        run: |
+          npm ci &
+          packages=$!
+          docker compose pull --quiet postgres rustfs &
+          images=$!
+          docker build --tag floorfable .
+          wait "$packages"
+          wait "$images"
       - name: Refuse a damaged setting
         run: |
           status=0

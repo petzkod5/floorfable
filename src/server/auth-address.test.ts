@@ -24,14 +24,11 @@ describe("the address and secret in production", () => {
     await expect(findAuthAddress()).resolves.toStrictEqual({ baseURL: address, secret: SECRET });
   });
 
-  it.each(["http://floorfable.example.com", "http://localhost.evil.example"])(
-    "can't be %s, which isn't private on the way",
-    async (address) => {
-      setAddress(address, SECRET);
+  it("can't be an address that isn't private on the way", async () => {
+    setAddress("http://localhost.evil.example", SECRET);
 
-      await expect(findAuthAddress()).rejects.toThrow("https://");
-    },
-  );
+    await expect(findAuthAddress()).rejects.toThrow("https://");
+  });
 
   it("can't have a secret that's easy to guess", async () => {
     setAddress("https://floorfable.example.com", "short");

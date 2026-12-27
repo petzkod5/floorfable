@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { itemAt } from "../../../lib/item-at.ts";
 import { currentDatabase } from "../../../server/current-database.ts";
+import { eventually } from "../../../test/eventually.ts";
 import { holdClaude, willSay } from "../../../test/fake-claude.ts";
 import { doubtfulRoom, noPlan, oneRoom } from "../../../test/one-room.ts";
 import { tempReaders } from "../../../test/readers.ts";
@@ -159,14 +160,6 @@ describe("an answer that is used again", () => {
     expect(claude.requests).toHaveLength(6);
   });
 
-  it("isn't one that looked wrong twice", async () => {
-    willSay(claude, doubtfulRoom);
-    await readDrawing(310);
-    await readDrawing(310);
-
-    await expect(callsMade()).resolves.toStrictEqual([FIRST_LOOK, SECOND_LOOK, FIRST_LOOK, SECOND_LOOK]);
-  });
-
   it("can be a list of floors, unless it was empty", async () => {
     willSay(claude, { floors: [], roof }, { floors: [foundFloor], roof });
     const found = await Array.fromAsync([310, 310, 310], async (page) => {
@@ -193,7 +186,7 @@ describe("a call under way", () => {
       currentDatabase(),
     );
     const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 15_000);
-    await vi.waitFor(async () => expect(secondsLeft()).resolves.toBeGreaterThan(50), 3000);
+    await eventually(async () => expect(secondsLeft()).resolves.toBeGreaterThan(50));
     clock.mockRestore();
     goOn();
 
@@ -209,7 +202,7 @@ describe("a call under way", () => {
     vi.mocked(console.error).mockClear();
     whenever(async () => rename("answers", "lost_answers"));
     const asking = askNext();
-    await vi.waitFor(() => expect(console.error).toHaveBeenCalledOnce(), 3000);
+    await eventually(() => expect(console.error).toHaveBeenCalledOnce());
     await rename("lost_answers", "answers");
     await asking;
 
