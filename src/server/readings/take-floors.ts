@@ -3,9 +3,9 @@ import { sql } from "kysely";
 import type { TakenFloor } from "../../lib/fable.ts";
 import { currentDatabase } from "../current-database.ts";
 
-export async function takeFloors(userId: string, floors: TakenFloor[]): Promise<void> {
+export async function takeFloors(userId: string, floors: TakenFloor[]): Promise<string[]> {
   if (floors.length === 0) {
-    return;
+    return [];
   }
   const readings = floors.map(({ reading }) => reading);
   const positions = floors.map(({ position }) => position);
@@ -15,6 +15,13 @@ export async function takeFloors(userId: string, floors: TakenFloor[]): Promise<
       AND (reading_id, position) IN (SELECT * FROM unnest(${readings}::uuid[], ${positions}::integer[]))
   `.execute(currentDatabase());
   await dropEarlierFailures(userId, floors);
+  const known = await currentDatabase()
+    .selectFrom("readings")
+    .select("id")
+    .where("user_id", "=", userId)
+    .where("id", "in", readings)
+    .execute();
+  return known.map(({ id }) => id);
 }
 
 async function dropEarlierFailures(userId: string, taken: TakenFloor[]): Promise<void> {

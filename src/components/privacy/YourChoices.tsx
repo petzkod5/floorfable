@@ -23,7 +23,8 @@ export function YourChoices(): ReactNode {
           </li>
           <li>Invites keep the address they were sent to, and the address of the admin who sent them.</li>
           <li>
-            We still know what each question to Claude was for, how it went and what it cost, but not whose it was.
+            We still know what each question to Claude was for, how it went and what it cost, and what was used in
+            Floorfable, but not whose it was.
           </li>
           <li>The backups still have what was deleted. It&apos;s gone from them about 14 days later.</li>
           <li>Photos you took stay in your browser until you delete them there or clear its site data.</li>

@@ -4,12 +4,14 @@ import type { ReadingProblem } from "../../lib/readings.ts";
 import { currentDatabase } from "../current-database.ts";
 import { deleteUnusedUploads } from "../pictures.ts";
 import type { QuestionKind } from "../reading-tables.ts";
+import type { WhichAnswer } from "../usage/use.ts";
 import { noteTasks } from "./task-log.ts";
 import type { TaskLog, WhichTasks } from "./task-log.ts";
 
 export type OpenQuestion = { id: string; userId: string; kind: QuestionKind };
 export type Ending =
-  | { state: "done"; answerId: string }
+  | { state: "done"; answerId: string; whichAnswer: Exclude<WhichAnswer, "first"> }
+  | { state: "done"; answerId: string; whichAnswer: "first"; problem: ReadingProblem }
   | { state: "failed"; problem: ReadingProblem; answerId?: string | null };
 
 const UNFINISHED = sql<boolean>`task.state IN ('waiting', 'preparing', 'prepared')`;
@@ -32,7 +34,7 @@ export async function endQuestion(question: OpenQuestion, ending: Ending, log: T
 
 export async function endTasks(which: WhichTasks, ending: Ending, log: TaskLog): Promise<void> {
   const problem = problemOf(ending);
-  await noteTasks(which, problem === null ? ending.state : `${ending.state}: ${problem}`, log);
+  await noteTasks(which, ending, log);
   await sql`
     UPDATE reading_tasks AS task
     SET state = ${ending.state}, problem = ${problem}, answer_id = ${ending.answerId ?? null},

@@ -5,6 +5,7 @@ import { failBusy, failGone, replyToSave } from "../../../../server/fable-replie
 import { deleteFable, getFable } from "../../../../server/fables.ts";
 import { failSignedOut, requireUser, requireUserOnThisSite } from "../../../../server/requests.ts";
 import { changeFable, replaceFable } from "../../../../server/save-fable.ts";
+import { recordUse } from "../../../../server/usage/record-use.ts";
 
 export const runtime = "nodejs";
 
@@ -17,7 +18,11 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
   }
   const { id } = await params;
   const fable = await getFable(user.id, id);
-  return fable ? Response.json(fable, { headers: { "cache-control": "private, no-store" } }) : failGone();
+  if (!fable) {
+    return failGone();
+  }
+  recordUse({ userId: user.id, fableId: fable.id, what: { name: "fable-opened" } });
+  return Response.json(fable, { headers: { "cache-control": "private, no-store" } });
 }
 
 export async function PATCH(request: Request, { params }: Context): Promise<Response> {

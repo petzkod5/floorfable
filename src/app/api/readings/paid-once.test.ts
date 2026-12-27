@@ -6,7 +6,16 @@ import { currentDatabase } from "../../../server/current-database.ts";
 import { holdClaude, willSay } from "../../../test/fake-claude.ts";
 import { doubtfulRoom, noPlan, oneRoom } from "../../../test/one-room.ts";
 import { tempReaders } from "../../../test/readers.ts";
-import { cancel, floorsOf, planOf, startHome, startSearch, tasksOf, uploadDrawings } from "../../../test/readings.ts";
+import {
+  cancel,
+  endsOf,
+  floorsOf,
+  planOf,
+  startHome,
+  startSearch,
+  tasksOf,
+  uploadDrawings,
+} from "../../../test/readings.ts";
 import { askNext, prepareAll, stopWhileAsking, work } from "../../../test/worker.ts";
 
 const { claude, storage, me, other } = tempReaders();
@@ -58,6 +67,10 @@ describe("the same picture", () => {
       ["done", "done", "done"],
       ["done"],
       ["done"],
+    ]);
+    await expect(endsOf(...homes)).resolves.toStrictEqual([
+      ...Array.from({ length: 4 }, () => "done, new"),
+      "done, saved",
     ]);
     expect(claude.requests).toHaveLength(2);
   });

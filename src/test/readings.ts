@@ -12,6 +12,7 @@ import { currentDatabase } from "../server/current-database.ts";
 import { withId } from "./fables.ts";
 import type { fakeClaude } from "./fake-claude.ts";
 import { upload } from "./pictures.ts";
+import { savedUses } from "./usage.ts";
 
 type Headers = Record<string, string>;
 
@@ -125,4 +126,15 @@ export async function floorsOf(headers: Headers, id: string): Promise<FindFloors
 export async function explain(response: Response): Promise<{ status: number; error: string }> {
   const { error } = errorReplySchema.parse(await response.json());
   return { status: response.status, error };
+}
+
+export async function endsOf(...readings: string[]): Promise<string[]> {
+  const uses = await savedUses();
+  return uses.flatMap(({ what }) => {
+    if (what.name !== "reading-ended" || !readings.includes(what.reading)) {
+      return [];
+    }
+    const { result, whichAnswer, problem, neededSecondLook } = what;
+    return [[result, whichAnswer, problem, neededSecondLook && "second look"].filter(Boolean).join(", ")];
+  });
 }

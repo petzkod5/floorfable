@@ -48,7 +48,9 @@ async function endWithFirstAnswers(questions: Interrupted[], log: TaskLog): Prom
   await Array.fromAsync(questions, async ({ id, userId, kind, firstAnswerId }) =>
     endQuestion(
       { id, userId, kind },
-      firstAnswerId === null ? INTERRUPTED : { state: "done", answerId: firstAnswerId },
+      firstAnswerId === null
+        ? INTERRUPTED
+        : { state: "done", answerId: firstAnswerId, whichAnswer: "first", problem: "interrupted" },
       log,
     ),
   );

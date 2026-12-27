@@ -58,7 +58,7 @@ async function takeLateAnswer(retry: Retry, task: FailedTask, log: TaskLog): Pro
   if (answerId === null) {
     return false;
   }
-  await endTasks(isTask(retry, task), { state: "done", answerId }, log);
+  await endTasks(isTask(retry, task), { state: "done", answerId, whichAnswer: "late" }, log);
   return true;
 }
 

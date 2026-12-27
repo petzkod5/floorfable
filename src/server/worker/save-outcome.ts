@@ -81,9 +81,9 @@ async function chooseAnswer({ id, content }: Answer, firstAnswerId: string | nul
       .where("id", "=", firstAnswerId)
       .executeTakeFirstOrThrow();
     const isBetter = pickBetter(content, rawPlanSchema.parse(first.content)) === content;
-    return { state: "done", answerId: isBetter ? id : firstAnswerId };
+    return isBetter ? { state: "done", answerId: id, whichAnswer: "new" } : fallBackOn(firstAnswerId, "unusable-plan");
   }
   return judge(content).isUsable
-    ? { state: "done", answerId: id }
+    ? { state: "done", answerId: id, whichAnswer: "new" }
     : { state: "failed", problem: "unusable-plan", answerId: id };
 }

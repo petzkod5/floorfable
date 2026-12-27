@@ -6,6 +6,7 @@ export function WhatWeKeep(): ReactNode {
       <h2 id="what-we-keep">What we keep</h2>
       <YourAccount />
       <YourHomes />
+      <WhatYouUse />
       <h3>Invites and the audit log</h3>
       <p>
         An invite keeps the email address it was sent to, who sent it, when, and which account used it. A list called
@@ -68,6 +69,23 @@ function YourHomes(): ReactNode {
           one.
         </li>
       </ul>
+    </>
+  );
+}
+
+function WhatYouUse(): ReactNode {
+  return (
+    <>
+      <h3>What you use</h3>
+      <p>
+        We note the days you&apos;re here, and when you have a plan read, when you save, open, change or delete a home,
+        and when you look through the stores. With it we keep a few facts, such as how many floors a home has, how long
+        a reading took or why it failed, and which parts of a home you changed, such as paint or furniture.
+      </p>
+      <p>
+        This shows us which parts of Floorfable people need, and which don&apos;t work well. We keep no names with it,
+        nothing you type, nothing from your plans and no IP address. You can&apos;t switch it off at the moment.
+      </p>
     </>
   );
 }
