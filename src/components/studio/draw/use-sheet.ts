@@ -19,19 +19,20 @@ export function useSheet(home: Home, kind: RoomKind, isDrawing: boolean): SheetC
   const floor = newFloor?.storey ?? level?.storey;
   const traced = house.levels.findLast(({ storey }) => floor !== undefined && storey < floor) ?? null;
   const isEmpty = newFloor !== null || isStarter(home);
+  const sketch = useMemo(() => (level && !isEmpty ? sketchOfLevel(level) : EMPTY_SKETCH), [level, isEmpty]);
   const sheet = useMemo(() => {
     if (!isDrawing || !level || floor === undefined) {
       return null;
     }
     return {
       floor,
-      sketch: isEmpty ? EMPTY_SKETCH : sketchOfLevel(level),
+      sketch,
       ids: newFloor ? [] : roomIdsOf(level.placed.rooms),
       isEmpty,
       newFloor,
       traced: traced ?? (newFloor && level),
       kind,
     };
-  }, [isDrawing, level, floor, traced, isEmpty, newFloor, kind]);
+  }, [isDrawing, level, sketch, floor, traced, isEmpty, newFloor, kind]);
   return { sheet, starter };
 }

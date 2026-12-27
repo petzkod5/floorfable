@@ -4,6 +4,7 @@ import { distance, edgesOf, polygonArea } from "../plan/geometry.ts";
 import type { Segment, Spot } from "../plan/geometry.ts";
 import { gapToLine } from "./spans.ts";
 
+export const MOST_CORNERS = 40;
 const SAME_CORNER = 0.02;
 
 export function tidyOutline(corners: Spot[]): Spot[] {

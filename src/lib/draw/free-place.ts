@@ -1,3 +1,4 @@
+import { itemAt } from "../item-at.ts";
 import { boundsOf } from "../plan/geometry.ts";
 import type { Bounds, Spot } from "../plan/geometry.ts";
 import { sharedArea } from "./outlines.ts";
@@ -9,6 +10,10 @@ export function shiftBy(corners: Spot[], { x, z }: Spot): Spot[] {
 }
 
 export function findFreeShift(corners: Spot[], beside: Spot[][], taken: Spot[][]): Spot {
+  return itemAt(findFreeShifts(corners, beside, taken), 0);
+}
+
+export function findFreeShifts(corners: Spot[], beside: Spot[][], taken: Spot[][]): Spot[] {
   const own = boundsOf(corners);
   const everything = boundsOf([...taken.flat(), ...corners]);
   const shifts = [...beside.map((outline) => boundsOf(outline)), everything].flatMap((other) =>
@@ -18,7 +23,7 @@ export function findFreeShift(corners: Spot[], beside: Spot[][], taken: Spot[][]
     const there = shiftBy(corners, by);
     return taken.every((outline) => sharedArea(there, outline) < MOST_SHARED);
   };
-  return shifts.find((by) => isFree(by)) ?? { x: everything.right - own.left, z: 0 };
+  return [...shifts.filter((by) => isFree(by)), { x: everything.right - own.left, z: 0 }];
 }
 
 function shiftsBeside(own: Bounds, other: Bounds): Spot[] {

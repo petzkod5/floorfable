@@ -4,12 +4,14 @@ import { READY_HOMES } from "../../../lib/actions/ready-homes.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import type { DrawTool } from "../../stage/draw/drawing.ts";
 import { Switch } from "../../Switch.tsx";
+import { describeShut, namesWithoutDoor } from "./describe-effects.ts";
 import { FloorForm } from "./FloorForm.tsx";
 import { NewRoomForm } from "./NewRoomForm.tsx";
 import { NewWallForm } from "./NewWallForm.tsx";
 import { OpeningChoice } from "./OpeningChoice.tsx";
 import { RoomForm } from "./RoomForm.tsx";
 import type { DrawingControl } from "./use-drawing.ts";
+import { useFocusOnAdded } from "./use-focus-on-added.ts";
 import { WallChoice } from "./WallChoice.tsx";
 import { WallPanel } from "./WallPanel.tsx";
 
@@ -25,11 +27,11 @@ const TOOLS: { value: DrawTool; label: string }[] = [
   { value: "passage", label: "Passage" },
   { value: "close", label: "Close wall" },
 ];
-const FIRST_HINT = "Drag across the sheet to draw the first room, or type its size.";
+const FIRST_HINT = "Drag across the sheet or click corner after corner to draw the first room, or type its size.";
 const HINTS: Record<DrawTool, string> = {
   choose:
     "Click a room, a wall, a door or a window to change it, or drag it to move it. Drag an end of a chosen wall, door or window to move that end.",
-  room: "Drag from corner to corner. Hold Alt to draw without snapping.",
+  room: "Drag from corner to corner, or click each corner in turn. To close the shape, click the first corner again or press Enter. Hold Alt to draw without snapping.",
   divide: "Draw a line across a room. It becomes a wall.",
   wall: "Drag from one end of the wall to the other. Type a length while you drag to set it.",
   door: "Click a wall to put a door in it.",
@@ -40,6 +42,7 @@ const HINTS: Record<DrawTool, string> = {
 
 export function DrawPanel({ drawing, units, onDone }: DrawPanelProps): ReactNode {
   const { tool, changeTool, isEmpty } = drawing;
+  const focusOnAdded = useFocusOnAdded(drawing);
   return (
     <div className="draw-tools">
       <div className="draw-top">
@@ -50,7 +53,7 @@ export function DrawPanel({ drawing, units, onDone }: DrawPanelProps): ReactNode
       </div>
       {!isEmpty && <Switch label="Tool" options={TOOLS} value={tool} onChange={changeTool} />}
       <p className="draw-hint">{isEmpty ? FIRST_HINT : HINTS[tool]}</p>
-      {tool === "room" && <NewRoomForm drawing={drawing} units={units} />}
+      {tool === "room" && <NewRoomForm drawing={drawing} units={units} onAdded={focusOnAdded} />}
       {tool === "wall" && <NewWallForm drawing={drawing} units={units} />}
       {isEmpty ? <OtherStart drawing={drawing} /> : <RoomsAndFloor drawing={drawing} units={units} />}
     </div>
@@ -74,8 +77,12 @@ function RoomsAndFloor({ drawing, units }: Pick<DrawPanelProps, "drawing" | "uni
   const { sketch, chosen, board } = drawing;
   const wall = board.walls.chosen;
   const room = sketch.rooms[chosen ?? -1];
+  const shut = namesWithoutDoor(sketch);
   return (
     <>
+      {shut.length > 0 && (
+        <p className="draw-warning">{describeShut(shut)}. Pick a door or a passage and click a wall of it.</p>
+      )}
       <RoomChoice drawing={drawing} />
       {room && chosen !== null && <RoomForm drawing={drawing} room={room} index={chosen} units={units} />}
       <WallChoice drawing={drawing} units={units} />

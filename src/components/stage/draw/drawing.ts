@@ -7,9 +7,10 @@ import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { OpeningKind } from "../../../lib/plan/schema.ts";
 
 export type DrawTool = "choose" | "room" | "divide" | "wall" | OpeningKind | "close";
+export type NewRoomDraft = { kind: "room"; corners: Spot[]; isOpen?: true };
+export type RoomDraft = NewRoomDraft | { kind: "move"; room: number; by: Spot };
 export type Draft =
-  | { kind: "room"; corners: Spot[] }
-  | { kind: "move"; room: number; by: Spot }
+  | RoomDraft
   | { kind: "divide"; room: number; from: Spot; to: Spot }
   | OpeningDraft
   | { kind: "close"; at: Spot }

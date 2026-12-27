@@ -1,4 +1,4 @@
-import { edgesOf } from "../plan/geometry.ts";
+import { edgesOf, middleOf } from "../plan/geometry.ts";
 import type { Segment } from "../plan/geometry.ts";
 import { isBetweenRooms, isIndoors } from "./between-rooms.ts";
 import { followRooms, isByHand } from "./by-hand.ts";
@@ -15,9 +15,11 @@ type Edge = Segment & { reach: number; links: EdgeLink[] };
 type Known = { before: Sketch; after: DrawnRoom[]; left: Edge[] };
 
 const ON_WALL = 0.3;
+const IN_SIGHT = 0.36;
 const ON_NEW_LINE = 0.05;
 const BESIDE_NEW_LINE = 0.2;
 const SAME_LINE = 0.02;
+const CLEARLY_NEARER = 0.1;
 const SHORTEST = 0.2;
 const SHORTEST_NEW = 0.05;
 export const USUAL_THICKNESS = { outside: 0.2, inside: 0.12 };
@@ -29,13 +31,13 @@ export function wallsAround(before: Sketch, next: NextRoom[], parts?: NextWalls)
   const left = edgesAround(rooms.filter((room) => !after.includes(room)));
   const drawn = next.filter(({ room }) => !rooms.includes(room)).flatMap((room) => edgesOfNext(room, before));
   const kept = edgesAround(after.filter((room) => rooms.includes(room)));
-  const moved = drawn.map((edge) => ({ ...edge, reach: isAmong(edge, left) ? ON_WALL : ON_NEW_LINE }));
-  const inUse = standing.flatMap((wall) => stretchesInUse(wall, left, [...kept, ...moved]));
+  const moved = drawn.map((edge) => ({ ...edge, reach: reachOf(edge, left) }));
+  const inUse = standing.flatMap((wall) => stretchesInUse(wall, left, { edges: [...kept, ...moved], walls: standing }));
   const settled = [...inUse, ...placed].flatMap((wall) => settleBeside(wall, moved, kept));
   const all = addMissing(settled, moved, { before, after, left });
   const touched = [...left, ...drawn];
   const isTouched = (wall: DrawnWall): boolean =>
-    !isByHand(wall, "line") && touched.some((edge) => shadowOn(wall, edge, ON_WALL).length > 0);
+    !isByHand(wall, "line") && touched.some((edge) => shadowOn(wall, edge, IN_SIGHT).length > 0);
   const others = all.filter((wall) => !isTouched(wall));
   const sorted = all.filter((wall) => isTouched(wall)).flatMap((wall) => sortAgain(wall, before.rooms, after));
   return [...others, ...joinInLine(sorted)];
@@ -60,16 +62,23 @@ function edgesAround(rooms: DrawnRoom[]): Edge[] {
     .flatMap(({ corners }) => edgesOf(corners).map((edge) => ({ ...edge, reach: ON_WALL, links: [] })));
 }
 
+function reachOf(edge: Edge, left: Edge[]): number {
+  if (isAmong(edge, left)) {
+    return ON_WALL;
+  }
+  return edge.links.length > 0 ? SAME_LINE : ON_NEW_LINE;
+}
+
 function isAmong(edge: Segment, others: Segment[]): boolean {
   return others.some((other) => shadowOn(edge, other, SAME_LINE).length > 0);
 }
 
-function stretchesInUse(wall: DrawnWall, left: Edge[], used: Edge[]): DrawnWall[] {
+function stretchesInUse(wall: DrawnWall, left: Edge[], now: { edges: Edge[]; walls: DrawnWall[] }): DrawnWall[] {
   if (isByHand(wall, "line")) {
     return [wall];
   }
-  const shadows = (edges: Edge[]): Span[] => edges.flatMap((edge) => shadowOn(wall, edge, edge.reach));
-  const vacated = shadows(left).flatMap((span) => without([span], shadows(used)));
+  const used = now.edges.flatMap((edge) => spansUsedBy(edge, wall, now.walls));
+  const vacated = left.flatMap((edge) => without(shadowOn(wall, edge, edge.reach), used));
   const gone = vacated.filter(longerThan(SHORTEST));
   const whole = { from: 0, to: lengthOf(wall) };
   return gone.length === 0
@@ -77,6 +86,16 @@ function stretchesInUse(wall: DrawnWall, left: Edge[], used: Edge[]): DrawnWall[
     : without([whole], gone)
         .filter(longerThan(SHORTEST))
         .map((span) => ({ ...wall, ...partOfLine(wall, span) }));
+}
+
+function spansUsedBy(edge: Edge, wall: DrawnWall, walls: DrawnWall[]): Span[] {
+  const spans = shadowOn(wall, edge, edge.reach);
+  const gapTo = (other: Segment): number => Math.abs(besideLine(edge, middleOf(other)));
+  const nearer = spans.length > 0 ? walls.filter((other) => gapTo(other) < gapTo(wall) - CLEARLY_NEARER) : [];
+  return without(
+    spans,
+    nearer.flatMap((other) => shadowOn(wall, other, ON_WALL)),
+  );
 }
 
 export function settleBeside(wall: DrawnWall, near: Segment[], exact: Segment[]): DrawnWall[] {
@@ -131,7 +150,7 @@ function sortAgain(wall: DrawnWall, before: DrawnRoom[], after: DrawnRoom[]): Dr
 function cutAtRooms(wall: DrawnWall, rooms: DrawnRoom[]): DrawnWall[] {
   const length = lengthOf(wall);
   const cuts = edgesAround(rooms)
-    .flatMap((edge) => shadowOn(wall, edge, edge.reach))
+    .flatMap((edge) => shadowOn(wall, edge, IN_SIGHT))
     .flatMap(({ from, to }) => [from, to])
     .filter((at) => at > SHORTEST && at < length - SHORTEST)
     .toSorted((first, second) => first - second)
