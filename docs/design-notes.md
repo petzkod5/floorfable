@@ -289,6 +289,10 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Esc and then Tab leaves the plan,** as in code editors. With 500 pieces, Tab alone would be a trap.
 - **Forward is where the person looks, not up on the plan,** so the same keys do the same after a change to **Walk**.
 - **The nudges of a piece up to a pause of 0.6 seconds are one change to undo** (`nudge.ts`), or twenty taps would take twenty undos.
+- **When the browser takes the mouse back, nobody asks why** (`use-mouse-let-go.ts`). Esc, another window and our own `freeMouse()` all send the same event. If the furniture window or an action is open by then, the piece stays in hand. Otherwise the hand is emptied.
+- **An Esc within 0.3 seconds of that belongs to the same press** (`wasJustEmptied`). Some browsers send the key and the event, in either order, and others only the event. One press must not empty the hand and end the walk too.
+- **After a piece is chosen on a walk, the focus goes to the bar and not back to the button that opened the window,** because the Enter that puts the piece down would press that button again.
+- **On a walk, a change between green and red isn't announced,** or a screen reader would talk with every step. The reason is said when someone tries to put the piece down.
 - **A question gives the focus to the answer that changes nothing,** so a second Enter deletes nothing.
 - **The menu for a wall opens when the right button is let go, not on `contextmenu`.** Linux and macOS send that event as the button goes down, and dragging with that button moves the view.
 - **The server leaves out hints that can go away.** It can't know whether they were used, and they'd flash up at each visit.
@@ -342,6 +346,12 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Pieces may overlap by 2 cm** (`footing.ts`), because kitchen rows stand flush and rounding must not turn them red.
 - **A turn that doesn't fit waits 0.9 seconds before it goes back.** Against a wall 45 degrees never fits, but 90 often does.
 - **During a drag React does nothing** (`take-hold.ts`). The 3D view overwrites the corners of that one piece in the shape that holds all furniture.
+- **On a walk, a wall in your line of sight stops the piece** (`place-ahead.ts`), with the 2 cm that lining up leaves in **Plan**. Otherwise a look at a wall would always be red.
+- **"You're standing there" isn't in `arrange`,** because **Plan** allows furniture on the spot where you stand.
+- **Directions on a walk count from the longest wall of the room,** so a piece can stand straight in a slanted room. A step goes to the next of the sixteen, not 22.5 degrees on, and so straightens a piece that Q or R turned a little.
+- **The angle is set when a piece is chosen, not when it appears in hand.** The next copy also appears in hand, but has to keep the angle of the one before.
+- **Scrolling is added up, except for a single jump of 50 pixels or more** (`scroll-steps.ts`). That's a click of a wheel, and some systems send less than 100 pixels for one. A touchpad sends a stream of small steps, which would spin the piece.
+- **What was searched for in the furniture window is kept in `HomeStage`** (`use-browsing.ts`), because a photo takes the whole panel off the page.
 - **A new piece gets a random id,** because a number would come back after an undo.
 
 ### Products
@@ -363,6 +373,10 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Only one thing builds shaders early at a time** (`take-turn.ts`). Two calls of `compileAsync` share their state in three.js, and one fails. On WebGL 2 it never ends if a shader goes away meanwhile.
 - **Materials and shapes carry what they may need from the start,** such as single-dot pictures, fog and `lightSpot`. Adding one later would make every shader again.
 - **The walls are drawn twice, first as distances alone** (`createRisenOutline`), so the card skips the costly colours of what they hide. The same didn't help for floors or furniture.
+- **A piece in hand on a walk is drawn twice, first as distances alone** (`nearestFacesOnly`). Otherwise its back and its insides would show through its see-through front.
+- **An empty hand on a walk still draws a piece, shrunk to nothing** (`SeeThroughPiece.tsx`). That way its shaders are built with the others at the start, and the first real piece doesn't freeze the picture.
+- **The piece in hand isn't part of the furniture,** so the light in the rooms is worked out once it's put down and not with every step.
+- **The pictures of simple furniture are drawn by our own small rasterizer** (`scripts/furniture`), because Node has no graphics card. They're files because the panel also has to work when 3D can't start.
 - **All furniture is one shape with one material,** with its colours and finishes on the corners. Add new finishes at the end of `FINISH_NAMES`, or make `models.json` again.
 - **Models, sky data and the denoiser are text,** because the comment check refuses files it can't read.
 - **There is one 3D view in all modes.** In **Plan** its frame only gets small, so nothing is loaded or compiled again.

@@ -64,7 +64,7 @@ Every floor is 2.5 m high, whatever the drawings say. Dormers aren't built, and 
 
 New homes come with simple furniture at real sizes. Whatever doesn't fit is left out, so a small room may stay nearly empty. **Furniture** in the dock hides it.
 
-You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-with-the-keyboard). A finger moves you, not the furniture.
+You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-with-the-keyboard). A finger moves you, not the furniture. New pieces can also be [added on a walk](#adding-furniture-on-a-walk).
 
 ![An armchair in hand on the plan, with its buttons](plan-furniture.webp)
 
@@ -80,9 +80,21 @@ You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-wit
 
 **Add furniture** opens a panel. Drag a type onto the plan, or click it and then the plan. Hold Shift to place several, and press Esc to put it away. A floor holds up to 500 pieces.
 
+### Adding furniture on a walk
+
+Press **Add furniture**, or hold E, push the mouse toward **Furniture** and let go. A window opens with furniture for the room you're in. Later in the same walk it opens where you left it. Click a piece to take it in hand.
+
+- **Place it:** look where it should stand, up to 6 m away. If you look at a wall, it goes right against it. Green means it can stand there. Red, with a cross on the floor, means it can't, and the bar at the bottom says why.
+- **Put it down:** click. Another one of the same is then in hand, for the next place.
+- **Turn it:** a click of the mouse wheel turns it by 22.5 degrees, counted from the walls of the room. Q and R turn it by 1 degree, or smoothly while you hold them.
+- **Choose another one:** right-click, or press **Change** in the bar. Click the room or press Esc to go back to the piece you had.
+- **Put it away:** press Esc or **Put away** in the bar, or hold E and choose **Put away**. The stairs, a photo, **Paint** and another view do it too.
+
+**With the keyboard,** comma and period turn the piece like the mouse wheel does, and Enter puts it down. This also works if the browser doesn't give the mouse back to the walk: drag to look around.
+
 ### Furniture from stores
 
-**From stores** in the same panel has real products at their true size, with a picture, a price and a link. You can filter them. You can't buy anything in the app. If a store stops selling a product, it stays in your home.
+**From stores** in the same panel or window has real products at their true size, with a picture, a price and a link. You can filter them. You can't buy anything in the app. If a store stops selling a product, it stays in your home.
 
 **Swap** replaces a piece with a product and keeps its back where it was.
 
@@ -90,7 +102,7 @@ You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-wit
 
 Tab goes to the stairs, then to you, then from piece to piece, starting in your room. The arrow keys move whatever has the bright ring, and Enter opens a piece's buttons. **To leave the plan,** press Esc and then Tab.
 
-To add a piece, press Enter on a type in the panel. It goes to a free place in your room.
+To add a piece in **Plan**, press Enter on a type in the panel. It goes to a free place in your room.
 
 A screen reader says what each piece is and where, what moved, and why something can't be done.
 
@@ -146,17 +158,19 @@ On a Mac, use Cmd in place of Ctrl.
 | --- | --- |
 | **1**, **2**, **3** | Plan, Model, Walk |
 | **M** | Back and forth between Plan and Walk |
-| **F**, **R**, **P** | Furniture, Rooms, Take a photo |
+| **F**, **R**, **P** | Furniture, Rooms, Take a photo. With a piece in hand on a walk, R turns it |
 | **Ctrl+Z**, **Ctrl+Shift+Z** | Undo, redo. Ctrl+Y redoes too |
 | **Page Up**, **Page Down** | A floor up or down |
-| **Esc** | Hides a tip, closes a panel, lets go of a piece, puts the paint away or ends a walk |
+| **Esc** | Hides a tip, closes a panel, lets go of a piece, puts the paint or the piece in hand away, or ends a walk |
 | **W A S D** | Walk and step aside. Hold Shift to run |
 | **Arrow keys** | On a walk, and in Plan with no piece chosen: walk and turn. In Model: turn the home. With a piece chosen: move it 10 cm |
 | **J L I K** | Look left, right, up and down. In Model: turn the home |
 | **+**, **−** | Zoom, in Model |
-| **E**, held | On a walk: choose an action, such as Paint |
-| **,** and **.** | Turn the chosen piece by 45 degrees |
+| **E**, held | On a walk: choose an action: Paint, Furniture or Put away |
+| **Q**, **R** | Turn the piece in hand on a walk by 1 degree, or smoothly while held: Q to the left, R to the right |
+| **,** and **.** | Turn the chosen piece by 45 degrees. On a walk, turn the piece in hand by 22.5 degrees |
+| **Enter** | Puts down the piece in hand on a walk |
 | **Alt**, held | Lines a piece up with a wall while you drag |
 | **Delete** | Removes the chosen piece |
 
-**If you speak to your computer or press keys by accident,** switch off **Single-key shortcuts** in **Settings**. The numbers, M, F, R, P and E then do nothing, nor do the keys that turn the home from above. Everything else keeps working.
+**If you speak to your computer or press keys by accident,** switch off **Single-key shortcuts** in **Settings**. The numbers, M, F, R, P, E and Q then do nothing, nor do the keys that turn the home from above. Everything else keeps working.

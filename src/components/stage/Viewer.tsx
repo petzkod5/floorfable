@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { SeeThroughPiece } from "./hand/SeeThroughPiece.tsx";
 import { LabelTracker } from "./LabelTracker.tsx";
 import type { LiftRef } from "./lift.ts";
 import { outlookOn } from "./outlook.ts";
@@ -14,22 +15,28 @@ export function Viewer({ scene, rise, lift }: ViewerProps): ReactNode {
   const { house, shown, size, walking, furniture, held, entry, labels, onReachFloor, onLeaveWalk } = scene;
   if (walking) {
     return (
-      <Walker
-        house={house}
-        floor={shown ?? house.ground}
-        destination={scene.destination}
-        furniture={furniture}
-        held={held}
-        entry={entry}
-        lift={lift}
-        paint={scene.editing?.editor.paint ?? null}
-        turns={scene.turns}
-        mark={scene.mark}
-        poses={scene.poses}
-        isInWindow={scene.isInWindow}
-        onReachFloor={onReachFloor}
-        onLeave={onLeaveWalk}
-      />
+      <>
+        {furniture.models && !scene.isInWindow && (
+          <SeeThroughPiece house={house} models={furniture.models} coming={scene.pieceMoves.coming} lift={lift} />
+        )}
+        <Walker
+          house={house}
+          floor={shown ?? house.ground}
+          destination={scene.destination}
+          furniture={furniture}
+          held={held}
+          entry={entry}
+          lift={lift}
+          inHand={scene.editing?.editor.paint ?? scene.carrying.piece}
+          hand={scene.carrying.hand}
+          turns={scene.turns}
+          mark={scene.mark}
+          poses={scene.poses}
+          isInWindow={scene.isInWindow}
+          onReachFloor={onReachFloor}
+          onLeave={onLeaveWalk}
+        />
+      </>
     );
   }
   const key = shown ? "floor" : "whole";

@@ -6,6 +6,7 @@ import "./dock.css";
 import "./compass.css";
 import "./edit.css";
 import "./floor-stack.css";
+import "./furniture-on-walk.css";
 import "./home-menu.css";
 import "./home-pages.css";
 import "./home-status.css";

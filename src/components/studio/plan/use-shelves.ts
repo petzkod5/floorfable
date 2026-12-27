@@ -1,15 +1,13 @@
-import { useState } from "react";
-
 import { hasText } from "../../../lib/has-text.ts";
 import { itemAt } from "../../../lib/item-at.ts";
 import { findFurniture, ROOM_SHELVES, shelfForRoom, TYPE_SHELVES } from "../../../lib/plan/furniture/shelves.ts";
 import type { Shelf } from "../../../lib/plan/furniture/shelves.ts";
-import type { Room } from "../../../lib/plan/model.ts";
 import type { PoseStore } from "../../stage/pose-store.ts";
 import type { Home } from "../home.ts";
 import { usePose } from "../walk/use-pose.ts";
+import { roomOnShow } from "./room-on-show.ts";
+import type { BrowsingControl, Sorting } from "./use-browsing.ts";
 
-export type Sorting = "room" | "type";
 type Shelves = {
   sorting: Sorting;
   shelves: Shelf[];
@@ -22,10 +20,8 @@ type Shelves = {
   search: (query: string) => void;
 };
 
-export function useShelves(home: Home, poses: PoseStore): Shelves {
-  const [sorting, setSorting] = useState<Sorting>("room");
-  const [chosen, setChosen] = useState<Shelf | null>(null);
-  const [query, setQuery] = useState("");
+export function useShelves(home: Home, poses: PoseStore, { now, change }: BrowsingControl): Shelves {
+  const { sorting, shelf: chosen, query } = now;
   const room = roomOnShow(
     home,
     usePose(poses, (pose) => pose.room),
@@ -35,11 +31,6 @@ export function useShelves(home: Home, poses: PoseStore): Shelves {
   const wanted = query.trim();
   const shown = hasText(wanted) ? found(wanted) : (chosen ?? usual);
 
-  function open(shelf: Shelf | null): void {
-    setChosen(shelf);
-    setQuery("");
-  }
-
   return {
     sorting,
     shelves: sorting === "room" ? ROOM_SHELVES : TYPE_SHELVES,
@@ -47,18 +38,10 @@ export function useShelves(home: Home, poses: PoseStore): Shelves {
     here: sorting === "room" && room ? usual : null,
     query,
     found: shown.types.length,
-    open,
-    sortBy: (next) => {
-      setSorting(next);
-      open(null);
-    },
-    search: setQuery,
+    open: (shelf) => change({ shelf, query: "" }),
+    sortBy: (next) => change({ sorting: next, shelf: null, query: "" }),
+    search: (next) => change({ query: next }),
   };
-}
-
-function roomOnShow({ house, shown }: Home, room: number | null): Room | undefined {
-  const level = shown === null ? undefined : house.levels[shown];
-  return room === null ? undefined : level?.placed.rooms[room];
 }
 
 function found(query: string): Shelf {

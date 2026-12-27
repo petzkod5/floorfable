@@ -1,0 +1,58 @@
+import type { ReactNode, RefObject } from "react";
+
+import { useSingleKeys } from "../../single-keys.ts";
+import { MODE_IN_USE, useFocusHeir } from "../../use-focus-heir.ts";
+
+type WalkHandBarProps = {
+  box: RefObject<HTMLDivElement | null>;
+  name: string;
+  whyNot: string | null;
+  isHidden: boolean;
+  onChange: () => void;
+  onPutAway: () => void;
+};
+type Hint = { keys: string[]; does: string };
+
+const PUT_DOWN: Hint = { keys: ["Click", "Enter"], does: "Put down" };
+const WITH_SINGLE_KEYS: Hint[] = [
+  PUT_DOWN,
+  { keys: ["Wheel"], does: "Turn" },
+  { keys: ["Q", "R"], does: "Turn a little" },
+];
+const WITHOUT_SINGLE_KEYS: Hint[] = [PUT_DOWN, { keys: ["Wheel", ",", "."], does: "Turn" }];
+
+export function WalkHandBar({ box, name, whyNot, isHidden, onChange, onPutAway }: WalkHandBarProps): ReactNode {
+  useFocusHeir(box, MODE_IN_USE);
+  const hints = useSingleKeys() ? WITH_SINGLE_KEYS : WITHOUT_SINGLE_KEYS;
+  return (
+    <div
+      ref={box}
+      className="furniture-in-hand"
+      role="group"
+      aria-label="Furniture in hand"
+      tabIndex={-1}
+      hidden={isHidden}
+    >
+      <p className={whyNot === null ? "hand-name" : "hand-name refused"}>
+        <strong>{name}</strong>
+        <span>{whyNot ?? "Fits here"}</span>
+      </p>
+      <ul>
+        {hints.map(({ keys, does }) => (
+          <li key={does}>
+            {keys.map((key) => (
+              <kbd key={key}>{key}</kbd>
+            ))}
+            {does}
+          </li>
+        ))}
+      </ul>
+      <button type="button" title="Right click" onClick={onChange}>
+        Change
+      </button>
+      <button type="button" title="Esc" onClick={onPutAway}>
+        Put away
+      </button>
+    </div>
+  );
+}
