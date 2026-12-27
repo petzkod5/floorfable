@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { itemAt } from "../../../lib/item-at.ts";
 import type { Spending, UsageCosts, Span } from "../../../lib/usage.ts";
-import { describeDate } from "../dates.ts";
+import { describeDate, kindOfSpan } from "../dates.ts";
 import { describeCost } from "../describe-cost.ts";
 import { describeNumber } from "../describe-number.ts";
 import { CostsOverTime } from "./CostsOverTime.tsx";
@@ -17,16 +17,16 @@ import { TimeBars } from "./TimeBars.tsx";
 import type { TimeBar } from "./TimeBars.tsx";
 import { UsageSection } from "./UsageSection.tsx";
 
-type CostsProps = { costs: UsageCosts; spans: Span[]; recordedSince: number | null };
+type CostsProps = { costs: UsageCosts; spans: Span[]; countedSince: number | null };
 
-export function Costs({ costs, spans, recordedSince }: CostsProps): ReactNode {
+export function Costs({ costs, spans, countedSince }: CostsProps): ReactNode {
   const { shown, leftOut } = costs;
   return (
     <UsageSection title="What costs the most">
       {shown.calls === 0 ? (
         <p>Claude wasn&apos;t asked anything in this period.</p>
       ) : (
-        <KnownCosts costs={costs} spans={spans} recordedSince={recordedSince} />
+        <KnownCosts costs={costs} spans={spans} countedSince={countedSince} />
       )}
       <p>
         Not shown here, because the accounts are left out: <strong>{describeCost(leftOut)}</strong>
@@ -35,7 +35,7 @@ export function Costs({ costs, spans, recordedSince }: CostsProps): ReactNode {
   );
 }
 
-function KnownCosts({ costs, spans, recordedSince }: CostsProps): ReactNode {
+function KnownCosts({ costs, spans, countedSince }: CostsProps): ReactNode {
   const { shown, parts, homesRead } = costs;
   return (
     <>
@@ -48,7 +48,7 @@ function KnownCosts({ costs, spans, recordedSince }: CostsProps): ReactNode {
       {homesRead > 0 && (
         <p className="usage-note">
           That&apos;s all dollars for reading plans
-          {recordedSince !== null && ` since ${describeDate(recordedSince)}`}, divided by{" "}
+          {countedSince !== null && ` since ${describeDate(countedSince)}`}, divided by{" "}
           {homesRead === 1 ? "1 home" : `${describeNumber(homesRead)} homes`} that gave at least one floor, also from a
           saved answer. Searches, second looks, failures, further floors and plans read again are in the dollars, but
           none of them is another home. Only if a Fable was deleted since does each of its further floors count as one.
@@ -57,7 +57,8 @@ function KnownCosts({ costs, spans, recordedSince }: CostsProps): ReactNode {
       <CostsTable parts={parts} spans={spans} />
       {hasUnknownPrice(shown) && (
         <p className="usage-note">
-          A dashed line under a week means that some of its calls have no known price. They may have cost something.
+          A dashed line under a {kindOfSpan(itemAt(spans, 0))} means that some of its calls have no known price. They
+          may have cost something.
         </p>
       )}
       <CostsOverTime parts={parts} spans={spans} />
@@ -75,7 +76,7 @@ function CostsTable({ parts, spans }: { parts: UsageCosts["parts"]; spans: Span[
           <th scope="col">Model</th>
           <th scope="col">Calls</th>
           <th scope="col">Cost</th>
-          <th scope="col">Dollars by week</th>
+          <th scope="col">Dollars by {kindOfSpan(itemAt(spans, 0))}</th>
         </tr>
       </thead>
       <tbody>

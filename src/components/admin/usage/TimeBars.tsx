@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Span } from "../../../lib/usage.ts";
-import { describeSpan } from "../dates.ts";
+import { describeSpan, kindOfSpan } from "../dates.ts";
 
 export type TimeBar = { span: Span; amount: number; words: string; isUncertain: boolean };
 
@@ -25,6 +25,6 @@ export function TimeBars({ bars, most }: { bars: TimeBar[]; most: number }): Rea
 function describeHighest(bars: TimeBar[]): string {
   const [highest] = bars.toSorted((one, other) => other.amount - one.amount);
   return highest && highest.amount > 0
-    ? `Most in the week of ${describeSpan(highest.span)}: ${highest.words}`
+    ? `Most in ${kindOfSpan(highest.span) === "week" ? "the week of " : ""}${describeSpan(highest.span)}: ${highest.words}`
     : "No bars to show";
 }

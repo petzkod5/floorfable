@@ -2,10 +2,11 @@ import type { ReactNode } from "react";
 
 import { itemAt } from "../../../lib/item-at.ts";
 import type { UsageCosts, Span } from "../../../lib/usage.ts";
-import { describeSpan } from "../dates.ts";
+import { describeSpan, kindOfSpan } from "../dates.ts";
 import { describeCalls, describeSpending, nameFeature } from "./describe-spending.ts";
 
 export function CostsOverTime({ parts, spans }: { parts: UsageCosts["parts"]; spans: Span[] }): ReactNode {
+  const kind = kindOfSpan(itemAt(spans, 0));
   const rows = parts
     .flatMap(({ feature, model, bySpan }) =>
       bySpan.map((spending, index) => ({ span: itemAt(spans, index), feature, model, spending })),
@@ -14,11 +15,13 @@ export function CostsOverTime({ parts, spans }: { parts: UsageCosts["parts"]; sp
     .toSorted((one, other) => other.span.from - one.span.from);
   return (
     <details className="usage-over-time">
-      <summary>Costs week by week</summary>
+      <summary>
+        Costs {kind} by {kind}
+      </summary>
       <table className="desk-table usage-table">
         <thead>
           <tr>
-            <th scope="col">Week</th>
+            <th scope="col">When</th>
             <th scope="col">What for</th>
             <th scope="col">Model</th>
             <th scope="col">Calls</th>

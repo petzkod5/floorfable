@@ -101,6 +101,8 @@ type UsageEventsTable = {
   details: JSONColumnType<object>;
 };
 
+type UsageDaysTable = { day: string; name: Use["name"]; times: number; times_without_admins: number };
+
 type FablesTable = {
   id: string;
   user_id: string;
@@ -168,6 +170,7 @@ export type Tables = ReadingTables & {
   invites: InvitesTable;
   audit_log: AuditLogTable;
   usage_events: UsageEventsTable;
+  usage_days: UsageDaysTable;
   fables: FablesTable;
   fable_floors: FableFloorsTable;
   pictures: PicturesTable;

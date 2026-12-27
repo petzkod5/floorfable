@@ -13,7 +13,7 @@ export async function countNewcomers(period: Period, leftOut: LeftOut): Promise<
   const { rows } = await sql<Newcomers>`
     WITH newcomers AS (
       SELECT id FROM users
-      WHERE "emailVerified" AND ${isWithin(sql`"createdAt"`, period)} AND "createdAt" >= ${period.recordedFrom}
+      WHERE "emailVerified" AND ${isWithin(sql`"createdAt"`, period)} AND "createdAt" >= ${period.completeFrom}
         AND NOT ${isIn(leftOut, sql`id`)}
     ), events AS MATERIALIZED (
       SELECT user_id, fable_id, at, name, details

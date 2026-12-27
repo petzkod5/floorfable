@@ -10,7 +10,7 @@ import type { Period } from "./period.ts";
 
 type SpendingRow = Spending & {
   isLeftOut: boolean;
-  isRecorded: boolean;
+  isComplete: boolean;
   feature: Feature | null;
   model: string;
   span: number;
@@ -28,7 +28,7 @@ export async function sumSpending(period: Period, leftOut: LeftOut): Promise<Omi
   return {
     shown: addUp(shown),
     leftOut: { dollars, withoutPrice },
-    forPlans: addUp(shown.filter(({ feature, isRecorded }) => isRecorded && feature !== "design")),
+    forPlans: addUp(shown.filter(({ feature, isComplete }) => isComplete && feature !== "design")),
     parts: parts.toSorted(compareParts),
   };
 }
@@ -36,7 +36,7 @@ export async function sumSpending(period: Period, leftOut: LeftOut): Promise<Omi
 async function sumBySpan(period: Period, leftOut: LeftOut): Promise<SpendingRow[]> {
   const { rows } = await sql<SpendingRow>`
     SELECT ${isIn(leftOut, sql`user_id`)} AS "isLeftOut", feature, coalesce(answered_by, model) AS model,
-      ${spanOf(ASKED_AT, period)} AS span, asked_at >= ${period.recordedFrom} AS "isRecorded", ${COST_COLUMNS}, count(*) AS calls,
+      ${spanOf(ASKED_AT, period)} AS span, asked_at >= ${period.completeFrom} AS "isComplete", ${COST_COLUMNS}, count(*) AS calls,
       count(*) FILTER (WHERE outcome = 'cancelled') AS cancelled,
       count(*) FILTER (WHERE outcome NOT IN ('answered', 'cancelled') OR (outcome IS NULL AND ${HAS_NO_PRICE})) AS failed,
       count(*) FILTER (WHERE dollars IS NULL AND NOT ${HAS_NO_PRICE}) AS "underWay"

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { readingProblemSchema } from "./readings.ts";
 
-export const usagePeriodSchema = z.enum(["4-weeks", "12-weeks", "52-weeks", "this-month", "last-month"]);
+export const usagePeriodSchema = z.enum(["4-weeks", "12-weeks", "52-weeks", "this-month", "last-month", "all"]);
 export const featureSchema = z.enum(["plan-search", "plan-reading", "second-look", "read-again", "design"]);
 export const useNameSchema = z.enum([
   "visited",
@@ -42,7 +42,7 @@ const costsSchema = z.object({
   ),
 });
 
-const amountSchema = z.object({ people: countSchema, times: countSchema });
+const amountSchema = z.object({ people: countSchema.nullable(), times: countSchema });
 const useSchema = z.object({ name: useNameSchema, total: amountSchema, bySpan: z.array(amountSchema) });
 
 const newcomersSchema = z.object({
@@ -75,6 +75,7 @@ export const usageReplySchema = z.object({
   leavesOutAdmins: z.boolean(),
   spans: z.array(spanSchema).min(1),
   recordedSince: z.number().nullable(),
+  completeSince: z.number().nullable(),
   costs: costsSchema,
   uses: z.array(useSchema),
   newcomers: newcomersSchema,
