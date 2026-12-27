@@ -20,10 +20,15 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 ### Talking to Claude
 
-- **The SDK gets the schema but not the parser** (`src/server/claude.ts`). With the parser, it throws on cut-off JSON before we can see why Claude stopped.
-- **A spent budget is partly recognised by its words** (`isOutOfMoney` in `src/server/claude-error.ts`). A limit set in the Console and an empty balance look like any other invalid request.
+- **The SDK gets the schema but not the parser** (`src/server/ai/ask-claude.ts`). With the parser, it throws on cut-off JSON before we can see why Claude stopped.
+- **A spent budget is partly recognised by its words** (`isOutOfMoney` in `src/server/ai/claude-error.ts`). A limit set in the Console and an empty balance look like any other invalid request.
 - **A failed request answers 500 or 503, never 502 or 504.** Cloudflare may replace those two with a page of its own.
 - **Who is signed in is asked again right before we call Claude,** because a plan can wait for a long time. An answer that is already on its way is finished and saved, because it's paid for.
+- **A question is only sent once its record is saved** (`src/server/ai/calls.ts`). The feature that asks writes the record in its own transaction, together with its own checks, and that can still be undone. So the module waits until the transaction is over, and then looks from outside whether the record is there. Whatever Claude is paid for has a row, even if the worker disappears. Only `npm run eval` asks without one, and prints what it cost.
+- **A feature that says no has the record deleted again.** An earlier try may have saved it although the reply of the database got lost.
+- **A call without `ended_at` is under way while its lease runs, and lost after that.** Its price is unknown then, not zero. `ended_at` is when Claude was done, though saving that can take another 5 minutes.
+- **`outcome` is only about Claude.** An answer that no home can be built from is `answered`. The database has no list of what it may be, because a word missing there would keep a price from being saved.
+- **A question with a limit on its answer (`mostTokens`) isn't handed to another model** if the first one declines. That one could cost more than the limit allows for.
 
 ## The queue for readings
 
@@ -35,7 +40,7 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Work is taken behind a lock of its own** (`holdTaking`). Two workers could otherwise both count 19 calls under way and both begin the last one.
 - **The row for the price of a call has a lease of its own** (`claude_calls`), because it's all that's left if the account is deleted during the call.
 - **A worker also counts its own calls** (`run-worker.ts`), because leases run out when Postgres is away for a minute. If only one of several workers loses Postgres, the others fill its places meanwhile, and together they can pass `CLAUDE_CALLS_AT_ONCE`.
-- **Leave to ask Claude is good for 30 seconds, by the worker's own clock** (`ask-question.ts`). If the database replies later, the lease may be over or the person blocked, so the worker asks for leave again.
+- **Leave to ask Claude is good for 30 seconds, by the worker's own clock** (`src/server/ai/calls.ts`). If the database replies later, the lease may be over or the person blocked, so the worker asks for leave again.
 - **Whoever looks writes down what was interrupted** (`noteInterrupted`). Everything else can then trust the states, even if no worker is left.
 - **A question only notes a first answer that a home can be built from** (`first_answer_id`), so the database alone can decide what an interrupted second look leaves behind.
 - **The id of a reading only counts together with its person,** because the browser picks it. Refusing somebody else's id would tell that it exists.
@@ -43,8 +48,8 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **A fourth unfinished home or search is refused, and the studio asks again until there's room.** Only while no worker runs, a fourth search ends the oldest one that still waits. After a few reloads nobody can see or cancel those, and it would wait behind them for good.
 - **The studio never gives up on a reading that has started** (`follow-reading.ts`), because it's paid for and goes on without the tab. Only **Cancel** ends it, and is sent until the server has it. A start without a reply is sent again with the same id, so it can't start twice.
 - **The web app has no key for Claude, no instructions and no sharp.** So what it imports from `src/server/readings` must never lead to `src/server/worker`.
-- **Nothing asks Claude twice.** The SDK's own repeats are off (`src/server/claude.ts`), and so is its log, which would print what it can't read.
-- **A model that declined can cost something too** (`src/server/claude-cost.ts`), and only `usage.iterations` says so. [Some reasons are free](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing) if nothing was written yet.
+- **Nothing asks Claude twice.** The SDK's own repeats are off (`src/server/ai/ask-claude.ts`), and so is its log, which would print what it can't read.
+- **A model that declined can cost something too** (`src/server/ai/claude-cost.ts`), and only `usage.iterations` says so. [Some reasons are free](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing) if nothing was written yet.
 - **A connection that breaks in the middle of an answer counts as unreachable,** not as a bad answer. After a bad answer the studio reads the whole picture instead, which would be the next paid request.
 - **Room for pictures is given out in the worker** (`room.ts`), because the size of a page is only known once it's prepared. Only one search at a time may ask for more, and nothing new is taken while it waits, so none waits for good.
 - **After the storage failed, a worker takes nothing until it answers again** (`storage-trouble.ts`). An outage of a minute would otherwise turn the whole queue into failures.

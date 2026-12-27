@@ -1,10 +1,10 @@
-import { Anthropic } from "@anthropic-ai/sdk";
-import type { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaContentBlockParam, BetaMessage } from "@anthropic-ai/sdk/resources/beta/messages";
+import type { z, ZodType } from "zod";
 
-import { hasText } from "../lib/has-text.ts";
-import { ClaudeError, toClaudeError } from "./claude-error.ts";
-import type { PictureForClaude } from "./image.ts";
+import { hasText } from "../../lib/has-text.ts";
+import type { PictureForClaude } from "../image.ts";
+import { ClaudeError } from "./claude-error.ts";
 
 export type Effort = "low" | "medium" | "high";
 export type Settings = { model: string; effort: Effort };
@@ -18,34 +18,13 @@ export type ClaudeQuestion<Answer> = {
   system: string;
   format: Format<Answer>;
   content: BetaContentBlockParam[];
+  mostTokens?: number;
 };
 
-const MAX_REPLY_TOKENS = 32_000;
-const WITHOUT_REPEATS_OR_LOG = { maxRetries: 0, logLevel: "off" } as const;
+export const MAX_REPLY_TOKENS = 32_000;
 
-export async function sendToClaude<Answer>(
-  { settings, system, format, content }: ClaudeQuestion<Answer>,
-  signal: AbortSignal,
-): Promise<BetaMessage> {
-  const { model, effort } = settings;
-  const hasFallback = !model.includes("haiku");
-  try {
-    return await new Anthropic(WITHOUT_REPEATS_OR_LOG).beta.messages
-      .stream(
-        {
-          model,
-          max_tokens: MAX_REPLY_TOKENS,
-          ...(hasFallback && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
-          system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-          output_config: { effort, format: { type: format.type, schema: format.schema } },
-          messages: [{ role: "user", content }],
-        },
-        { signal },
-      )
-      .finalMessage();
-  } catch (error) {
-    throw toClaudeError(error);
-  }
+export function formatOf<Schema extends ZodType>(schema: Schema): Format<z.infer<Schema>> {
+  return betaZodOutputFormat(schema);
 }
 
 export function readAnswer<Answer>({ format }: ClaudeQuestion<Answer>, message: BetaMessage): Answer {

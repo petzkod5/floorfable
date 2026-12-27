@@ -19,7 +19,6 @@ import { work } from "../../../test/worker.ts";
 
 const { claude, me } = tempReaders();
 
-const WHO_ANSWERS = "claude-opus-5-6";
 const SECRET = "Sauna in the cellar";
 
 const refusals: [string, number, FakeError][] = [
@@ -44,13 +43,13 @@ const answers: [string, typeof claude.reply][] = [
   ["unusable-plan", { text: JSON.stringify(noPlan) }],
 ];
 
-async function pricesOf(): Promise<string[]> {
+async function savedCalls(): Promise<string[]> {
   const calls = await currentDatabase()
     .selectFrom("claude_calls")
-    .select(["model", "dollars"])
+    .select(["model", "outcome", "answered_by", "dollars"])
     .orderBy("asked_at")
     .execute();
-  return calls.map(({ model, dollars }) => `${model} ${dollars}`);
+  return calls.map((call) => `${call.model} ${call.outcome} ${call.answered_by} ${call.dollars}`);
 }
 
 describe("what Claude says", () => {
@@ -59,13 +58,17 @@ describe("what Claude says", () => {
 
     expect(refused).toStrictEqual(refusals.map(([name]) => name));
     expect(claude.requests).toHaveLength(refusals.length);
-    await expect(pricesOf()).resolves.toStrictEqual(refusals.map(() => "claude-sonnet-5-6 null"));
+    await expect(savedCalls()).resolves.toStrictEqual(refusals.map(([name]) => `claude-sonnet-5-6 ${name} null null`));
 
     await forgetReadings();
     const useless = await Array.fromAsync(answers, async ([, reply]) => readOne(reply));
 
     expect(useless).toStrictEqual(answers.map(([name]) => name));
-    await expect(pricesOf()).resolves.toStrictEqual(answers.map(() => `${WHO_ANSWERS} 0.00044`));
+    await expect(savedCalls()).resolves.toStrictEqual(
+      ["declined", "too-detailed", "bad-answer", "bad-answer", "answered"].map(
+        (outcome) => `claude-sonnet-5-6 ${outcome} claude-opus-5-6 0.00044`,
+      ),
+    );
   });
 
   it("costs what a model that declined before it has cost too, unless that was free", async () => {
@@ -76,8 +79,8 @@ describe("what Claude says", () => {
     ];
     await Array.fromAsync(declined, async (declinedFirst) => readOne({ text: JSON.stringify(noPlan), declinedFirst }));
 
-    await expect(pricesOf()).resolves.toStrictEqual(
-      ["0.00244", "0.00044", "0.00344"].map((dollars) => `${WHO_ANSWERS} ${dollars}`),
+    await expect(savedCalls()).resolves.toStrictEqual(
+      ["0.00244", "0.00044", "0.00344"].map((dollars) => `claude-sonnet-5-6 answered claude-opus-5-6 ${dollars}`),
     );
   });
 

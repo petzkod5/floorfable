@@ -1,5 +1,6 @@
-import { AnthropicError, APIError } from "@anthropic-ai/sdk";
 import { ZodError } from "zod";
+
+import { mayQuoteAnAnswer } from "../ai/claude-error.ts";
 
 const QUIET_MS = 10_000;
 const lastReports = new Map<string, number>();
@@ -27,8 +28,5 @@ function describe(error: unknown): string {
 }
 
 function mayQuoteAPlan(error: Error): boolean {
-  const isFromTheApi = error instanceof APIError;
-  return (
-    error instanceof SyntaxError || error instanceof ZodError || (error instanceof AnthropicError && !isFromTheApi)
-  );
+  return error instanceof SyntaxError || error instanceof ZodError || mayQuoteAnAnswer(error);
 }

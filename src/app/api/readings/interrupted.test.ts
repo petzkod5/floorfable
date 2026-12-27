@@ -30,7 +30,7 @@ async function startMany(times: number): Promise<string[]> {
 async function savedCalls(): Promise<object[]> {
   return currentDatabase()
     .selectFrom("claude_calls")
-    .select(["user_id", "input_tokens", "output_tokens"])
+    .select(["user_id", "outcome", "input_tokens", "output_tokens"])
     .orderBy("asked_at")
     .execute();
 }
@@ -179,7 +179,9 @@ describe("an account that is deleted while Claude reads", () => {
     );
 
     expect(left.flat()).toStrictEqual([]);
-    await expect(savedCalls()).resolves.toStrictEqual([{ user_id: null, input_tokens: 10, output_tokens: 20 }]);
+    await expect(savedCalls()).resolves.toStrictEqual([
+      { user_id: null, outcome: "answered", input_tokens: 10, output_tokens: 20 },
+    ]);
   });
 
   it("leaves its place to nobody until the call has ended", async () => {

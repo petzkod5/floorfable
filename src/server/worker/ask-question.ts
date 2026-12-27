@@ -1,9 +1,9 @@
-import { randomUUID } from "node:crypto";
-
+import { askClaude } from "../ai/ask-claude.ts";
+import type { Feature } from "../ai/calls.ts";
 import { admitCall } from "./admit-call.ts";
 import { whileClaimed } from "./claims.ts";
 import { failQuestion, handOver } from "./hold-question.ts";
-import { BEFORE_A_CALL, keepTrying } from "./keep-trying.ts";
+import { keepTrying } from "./keep-trying.ts";
 import { openSubject } from "./open-subject.ts";
 import type { Subject } from "./open-subject.ts";
 import { problemOf } from "./prepare-task.ts";
@@ -13,7 +13,6 @@ import type { TakenQuestion } from "./take-question.ts";
 
 type Signals = { cancelled: AbortSignal; stop: AbortSignal };
 
-const LEAVE_LASTS_MS = 30_000;
 const TO_SAVE = { problem: "An answer couldn't be saved yet", longestMs: 5 * 60_000 };
 
 export async function askQuestion(question: TakenQuestion, place: Place, stop: AbortSignal): Promise<void> {
@@ -41,22 +40,28 @@ async function openOrFail(question: TakenQuestion, place: Place, cancelled: Abor
 }
 
 async function look(question: TakenQuestion, subject: Subject, signals: Signals): Promise<void> {
-  const call = { id: randomUUID(), key: subject.key };
-  if (!(await keepTrying(async () => hasLeave(question, subject, call.id), BEFORE_A_CALL))) {
+  const { id: jobId, userId, claim } = question;
+  const heard = await askClaude(
+    subject.about(question.look),
+    { feature: featureOf(question), userId, jobId, claim },
+    async (record) => admitCall(question, subject.key, record),
+    signals.cancelled,
+  );
+  if ("refusal" in heard) {
     return;
   }
-  const heard = await subject.ask(question.look, signals.cancelled);
-  const next = await keepTrying(async () => saveOutcome(question, call, heard), TO_SAVE);
+  const next = await keepTrying(async () => saveOutcome(question, subject.key, heard), TO_SAVE);
   if (next === "look-again") {
     await (signals.stop.aborted ? handOver(question) : look({ ...question, look: 2 }, subject, signals));
   }
 }
 
-async function hasLeave(question: TakenQuestion, subject: Subject, callId: string): Promise<boolean> {
-  const askedAt = performance.now();
-  const isAdmitted = await admitCall(question, subject, callId);
-  if (isAdmitted && performance.now() - askedAt > LEAVE_LASTS_MS) {
-    throw new Error("The leave to ask Claude came too late to be used.");
+function featureOf({ kind, look: whichLook }: TakenQuestion): Feature {
+  if (kind === "search") {
+    return "plan-search";
   }
-  return isAdmitted;
+  if (kind === "again") {
+    return "read-again";
+  }
+  return whichLook === 1 ? "plan-reading" : "second-look";
 }

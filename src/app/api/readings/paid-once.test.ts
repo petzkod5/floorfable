@@ -11,11 +11,19 @@ import { askNext, prepareAll, work } from "../../../test/worker.ts";
 
 const { claude, storage, me, other } = tempReaders();
 
+const SEARCH = "plan-search haiku-5-5 high";
+const FIRST_LOOK = "plan-reading sonnet-5-6 medium";
+const SECOND_LOOK = "second-look opus-5-6 medium";
 const roof = { shape: "gable", small_gable_rise: 0, rise: 8, seen_from_front: "shingles" };
 const foundFloor = { name: "Main level", storey: 0, page: 1, box: [8, 8, 308, 200] };
 
-function modelsAsked(): string[] {
-  return claude.requests.map(({ model }) => model.replace(/^claude-(?<name>[a-z]+)-.*$/u, "$<name>"));
+async function callsMade(): Promise<string[]> {
+  const calls = await currentDatabase()
+    .selectFrom("claude_calls")
+    .select(["feature", "model", "effort"])
+    .orderBy("asked_at")
+    .execute();
+  return calls.map(({ feature, model, effort }) => `${feature} ${model.replace("claude-", "")} ${effort}`);
 }
 
 async function readDrawing(width: number, again = false): Promise<string> {
@@ -93,7 +101,7 @@ describe("the same picture", () => {
 
     expect(between).toStrictEqual(["waiting"]);
     expect(plans.map(({ plan }) => plan.openings[0]?.start.y)).toStrictEqual([310, 310]);
-    expect(modelsAsked()).toStrictEqual(["sonnet", "opus"]);
+    await expect(callsMade()).resolves.toStrictEqual([FIRST_LOOK, SECOND_LOOK]);
   });
 
   it("is asked about anew by Read this plan again, whose answer an ordinary question then uses", async () => {
@@ -117,7 +125,7 @@ describe("the same picture", () => {
     expect(meanwhile).toStrictEqual(["waiting"]);
     await expect(tasksOf(me, again)).resolves.toStrictEqual(["done"]);
     await expect(tasksOf(me, ordinary)).resolves.toStrictEqual(["done"]);
-    expect(modelsAsked()).toStrictEqual(["sonnet", "opus"]);
+    await expect(callsMade()).resolves.toStrictEqual([FIRST_LOOK, "read-again opus-5-6 medium"]);
   });
 });
 
@@ -142,7 +150,7 @@ describe("an answer that is used again", () => {
     await readDrawing(310);
     await readDrawing(310);
 
-    expect(modelsAsked()).toStrictEqual(["sonnet", "opus", "sonnet", "opus"]);
+    await expect(callsMade()).resolves.toStrictEqual([FIRST_LOOK, SECOND_LOOK, FIRST_LOOK, SECOND_LOOK]);
   });
 
   it("can be a list of floors, unless it was empty", async () => {
@@ -155,7 +163,7 @@ describe("an answer that is used again", () => {
 
     expect(found.map(({ floors }) => floors.length)).toStrictEqual([0, 1, 1]);
     expect(found[2]).toStrictEqual(found[1]);
-    expect(claude.requests).toHaveLength(2);
+    await expect(callsMade()).resolves.toStrictEqual([SEARCH, SEARCH]);
   });
 });
 
