@@ -78,6 +78,12 @@ You can offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org) too. 
 - One address gets at most five emails an hour about signing up or a password.
 - A sign-in lasts 30 days.
 
+## Connected apps
+
+Claude and other apps connect at `<address>/api/mcp`. This needs no settings, but hosted ones such as claude.ai have to reach your server from the internet: `/api/mcp`, `/api/auth` and `/.well-known`. If your proxy asks for a sign-in of its own, let these paths through.
+
+One address can register at most 20 apps an hour. Everyone who connects through a hosted app shares its addresses.
+
 ## Before putting it online
 
 **Only your proxy may reach the app.** Sign-in is limited for each visitor's address, which the app learns from a header. Anyone who gets around the proxy can fake it, so use a Cloudflare Tunnel or a firewall. Then set one of these, or everyone may share one limit and one person can lock out the rest:

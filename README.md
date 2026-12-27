@@ -23,6 +23,18 @@ Something wrong, or a question? Write to support@floorfable.app.
 
 The app's **Privacy** page, linked below its sign-in form, says what else is kept, and which companies are involved. Its times for deleting plans only hold once the cleaning up is built.
 
+## Connect Claude or another app
+
+Claude and other apps that speak [MCP](https://modelcontextprotocol.io) can work on your Fables: look at a home, furnish it, paint it or rename it.
+
+1. Add `https://floorfable.app/api/mcp` in the app as a connector. On your own server, use its address with `/api/mcp`. **Settings** in the studio shows it too.
+2. The app opens Floorfable. Sign in, and choose whether it may **only look** or **look and change**.
+3. Ask it something, such as "Furnish the bedroom of my Fable".
+
+In Claude Code, step 1 is `claude mcp add --transport http floorfable https://floorfable.app/api/mcp`, and `/mcp` starts step 2.
+
+A connected app sees all your homes, and whoever makes it gets what it reads. **Disconnect** in **Settings** ends that at once. The [studio guide](docs/studio.md#connected-apps) says more.
+
 ## Run it
 
 You need [Node](https://nodejs.org) 22.18 or later and [Docker](https://docs.docker.com/get-started/get-docker/).

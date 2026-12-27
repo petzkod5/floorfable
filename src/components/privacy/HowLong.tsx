@@ -18,6 +18,7 @@ const TIMES = [
     howLong: "7 days, in case you want it back. Its file goes a day later",
   },
   { what: "Your sign-in on a device, with its IP address", howLong: "Until you sign out, or 30 days" },
+  { what: "An app you connected", howLong: "Until you disconnect it, or choose a new password" },
   { what: "The counts of wrong passwords, emails and requests", howLong: "A few hours" },
   { what: "Invites, the audit log and what readings cost", howLong: "They have no end date" },
   { what: "Brevo's record of the emails we sent you", howLong: "About 30 days" },

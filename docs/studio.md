@@ -116,6 +116,17 @@ From sunset, lamps light the rooms.
 
 Photos need a browser with WebGPU and a graphics card it can use. If yours can't, the button says so.
 
+## Connected apps
+
+Claude and other apps can work on your Fables through MCP. **Connected apps** in **Settings** has the address to add there. The app then brings you to Floorfable, where you choose what it may do:
+
+- **Only look:** it sees all your homes, with their names, plans, furniture and settings.
+- **Look and change:** it can also furnish, paint and rename them, start, duplicate and delete Fables, and have a plan read again. Uploading a plan only works in the studio.
+
+What an app changes is saved at once, and **Undo** in the studio doesn't reach it. If the Fable is open in a tab, that tab asks which version to keep at its next save, as with [a change on another device](#saving). To see the change right away, open the Fable again.
+
+**Disconnect** stops an app at its next request. A new password disconnects all of them. Signing out doesn't.
+
 ## Graphics
 
 **Quality** in **Settings** starts on **Auto**, which drops to **Low** if the view gets slow. A level you pick yourself stays.
