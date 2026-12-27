@@ -31,7 +31,7 @@ export async function runWorker(): Promise<void> {
     options: { once: { type: "boolean" }, source: { type: "string" } },
   }).values;
   const config = loadWorkerConfig();
-  const sources = await loadSources(config.sourcesPath);
+  const sources = await loadSources(new URL("../../sources.json", import.meta.url));
   const chosen = sources.filter(({ enabled, id }) => enabled && (only ?? id) === id);
   if (only !== undefined && chosen.length === 0) {
     const known = sources.map(({ id }) => id).join(", ");

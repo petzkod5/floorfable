@@ -1,13 +1,8 @@
 export type CachedAnswer = { body: string; etag: string; madeAt: number };
 
-export type ResponseCache = {
-  get: (key: string) => CachedAnswer | null | Promise<CachedAnswer | null>;
-  set: (key: string, answer: CachedAnswer, ttlMs: number) => unknown;
-};
-
 type Entry = { answer: CachedAnswer; expiresAt: number };
 
-export class MemoryCache implements ResponseCache {
+export class MemoryCache {
   private readonly entries = new Map<string, Entry>();
   private readonly maxEntries: number;
   private readonly now: () => number;

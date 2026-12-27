@@ -1,5 +1,4 @@
 import { env as processEnv } from "node:process";
-import { fileURLToPath } from "node:url";
 
 import { hasText } from "./has-text.ts";
 import { findSetting, readNumber, requireSetting } from "./settings.ts";
@@ -28,7 +27,6 @@ export type StorageConfig = {
 export type WorkerConfig = {
   databaseUrl: string;
   storage: StorageConfig;
-  sourcesPath: string;
   refreshMs: number;
   retryMs: number;
   concurrency: number;
@@ -77,7 +75,6 @@ export function loadWorkerConfig(env: Env = processEnv): WorkerConfig {
   return {
     databaseUrl: loadDatabaseUrl(env),
     storage: loadStorageConfig(env),
-    sourcesPath: findSetting(env, "CATALOG_SOURCES") ?? fileURLToPath(new URL("../sources.json", import.meta.url)),
     refreshMs: readNumber(env, "CATALOG_REFRESH_HOURS", { fallback: 6, min: 0.01 }) * HOUR_MS,
     retryMs: readNumber(env, "CATALOG_RETRY_MINUTES", { fallback: 30, min: 0.01 }) * MINUTE_MS,
     concurrency: Math.floor(readNumber(env, "CATALOG_CONCURRENCY", { fallback: 3, min: 1, max: 20 })),
