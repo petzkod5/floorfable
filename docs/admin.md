@@ -74,6 +74,12 @@ People can't delete their own account yet. The privacy page tells them to write 
 - **People who were working** keep their home on screen. Their changes are saved once they sign in again.
 - **To make an exception,** open **People**, choose the person, then **Keep signed in during an emergency**. This works beforehand too.
 
+## Backups
+
+**Last good backup** says when the newest [backup](self-hosting.md#backups) that has everything was made. It's marked once it's older than 36 hours, because a night was missed. **None** means that there's no good backup yet.
+
+Nothing sends an alert. After a restore, it shows the backup before the one that was restored, until the next one is made.
+
 ## Audit log
 
 It shows who joined, with which invite, and what admins did, newest first. Entries keep the addresses even after an account is deleted. The app can't change or delete them. What was done about one person is under **History** in their details, up to the newest 50 entries.

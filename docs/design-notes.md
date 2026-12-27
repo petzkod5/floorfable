@@ -89,6 +89,21 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 - **Signing up again starts the 30 days of an unconfirmed account anew** (`createdAt`). `link_until` keeps the account while a link to confirm it may work, because the database doesn't know those links.
 - **The files of a batch that fail are tried again in another order,** so a few that can't be deleted don't stand in front of the rest.
 
+## Backups
+
+- **The dump and the list of pictures come from one snapshot.** Otherwise a picture could be deleted or added between the two. `psql` holds the snapshot open, starts `pg_dump` with it, and then writes the list in the same transaction.
+- **The list is emptied first and written last.** A dump that fails leaves a list that can't be read, so it's never taken for a backup.
+- **A backup counts once every listed picture is there with the right size.** `back-up` lists the bucket again after copying, and only then stores the dump, its list and the time that Admin shows. The list is stored last, because it's what makes a backup complete.
+- **The app only has the public key.** Someone who gets into the server can't read older backups. The format is that of [age](https://age-encryption.org), so its own program opens them too.
+- **The list isn't encrypted.** It holds random names and sizes, which the bucket shows anyway, and old backups have to be deleted without the private key.
+- **Each pair of keys has its own folder.** After a change of keys, every picture is copied again, so no new backup relies on the old key.
+- **The view `backed_up_pictures` says which pictures are kept.** A new table that refers to pictures has to be added there, or its pictures are missing after a restore. Uploads and the pages of a reading aren't kept.
+- **Unfinished readings end during a restore,** as if the worker was gone. Going on with them would pay Claude again for work that the old server may have finished.
+- **`prepare-restored` refuses a database with a session.** Sessions are never in a dump, so one means that people are using this database.
+- **A damaged picture doesn't stop a restore.** It's named, and the home opens without it.
+- **The dump lies unencrypted on the server until `back-up` ran.** It's in a volume of its own, for the one user that both images share. `back-up` removes it, also after an error.
+- **Only one backup runs at a time,** held by a lock in the database, because two would delete each other's files.
+
 ## Signing in
 
 - **Each page checks who is signed in, not the layout around it.** Next.js can keep a layout while the page inside it changes, so a check there can be skipped.
@@ -358,7 +373,7 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 
 - **`scripts/collect-licences.ts` lists more packages than are shipped,** because nothing in the build's output says reliably what ended up in it. A notice too many does no harm.
 - **`NEXT_OUTPUT=standalone` is only set in the Dockerfile,** because `npm start` doesn't work with that output.
-- **One image has three commands:** `server.js`, `scripts/worker.ts` and `scripts/migrate.ts`. So the web app, the worker and the database always fit together.
+- **One image has every command:** `server.js`, `scripts/worker.ts`, `scripts/migrate.ts` and those for backups. So the web app, the worker, the database and the backups always fit together.
 - **An update replaces the web app first and the worker after it** (`docs/self-hosting.md`). A plain `docker compose up` stops every old container before it starts a new one, and the app would be away for as long as the old worker still reads, up to 16 minutes.
 - **So the old worker goes on after the migration.** A migration must not break what the version before writes to `reading_tasks`, `questions`, `answers`, `claude_calls` and `pictures`. Such a change takes two releases.
 - **The worker gets 16 minutes to stop,** because a call may take 10, and saving its answer another 5 if the database is away.

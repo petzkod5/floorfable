@@ -98,13 +98,79 @@ To show furniture from stores, run the [furniture catalog](../services/catalog/R
 
 ## Backups
 
-These have the only copy of people's work:
+The database and the bucket have the only copy of people's work. Back both up every night, to storage at another company. A backup is encrypted before it leaves your server, and whoever stores it can't read it.
 
-1. **The database,** with accounts, Fables and Claude's answers. Back it up first: `docker compose exec --no-TTY postgres pg_dump --username floorfable --format custom floorfable > floorfable.dump`
-2. **The bucket,** with the pictures of their plans. It's in the volume `floorfable_rustfs`.
-3. **`.env`,** somewhere safe and apart from the others, because it holds every key.
+### Set it up
 
-The worker deletes what nobody needs any more from the database and the bucket, once an hour. Files go a day after the database lets go of them, so finish copying the bucket within a day of copying the database. If no worker runs, nothing is deleted.
+1. Make a **private bucket** at a storage service with an S3 interface, with a key that can only use this bucket. Leave versioning off, or deleted pictures stay there.
+2. Make a pair of keys:
+
+   ```bash
+   docker compose run --rm back-up scripts/make-backup-keys.ts
+   ```
+
+3. Put `BACKUP_PUBLIC_KEY` and the settings that start with `BACKUP_S3_` in `.env`.
+4. **Keep these outside the server,** such as in a password manager:
+   - `BACKUP_PRIVATE_KEY`. It doesn't belong on the server. **Without it nobody can open a backup, not even you.**
+   - your `.env`. A new server needs all of it. With another `BETTER_AUTH_SECRET`, open invites and links in emails stop working.
+   - your `docker-compose.yml`, and which version of Floorfable you run
+
+### Every night
+
+Run both commands, for example with cron. People can go on working.
+
+```bash
+docker compose run --rm dump && docker compose run --rm back-up
+```
+
+- **`dump`** copies the database and lists every picture that a Fable or a reading uses, both as they were at the same moment. Sessions, links from emails and password tries are left out.
+- **`back-up`** copies the pictures that aren't in the bucket yet and checks that all of them are there with the right size. Only then does it keep the dump and call the backup good. It has to be done within a day of the dump, because the worker deletes files a day after nothing needs them.
+
+If something is missing, `back-up` says what, ends with an error, and keeps the older backups.
+
+**Backups are kept for 14 days,** and a picture for as long as one of them needs it. So what people delete is gone from the backups about 14 days later. Old ones are only deleted after a new good one.
+
+**[Admin](admin.md#backups) shows when the last good backup was made.** Nothing sends an alert, so look there now and then. After a change to your settings, try a restore on another computer.
+
+### Restore
+
+This needs an **empty** database and an empty bucket, such as on a new server.
+
+1. Put the `docker-compose.yml` and `.env` you kept in a new folder, with the same version of Floorfable or a newer one. Add `BACKUP_PRIVATE_KEY` to `.env`.
+2. Start only the database and the storage, and bring everything back:
+
+   ```bash
+   docker compose up --detach --wait postgres rustfs
+   docker compose run --rm fetch-backup
+   docker compose run --rm restore-dump
+   docker compose run --rm prepare-restored
+   ```
+
+   `fetch-backup` lists the backups and takes the newest. For another one, add its time: `docker compose run --rm fetch-backup scripts/fetch-backup.ts 2026-01-31T03:00:00.000Z`
+3. Take `BACKUP_PRIVATE_KEY` out of `.env` again, and start the rest:
+
+   ```bash
+   docker compose up --detach --wait
+   ```
+
+With your own database or storage, leave its name out of the first command, or the whole command if both are yours.
+
+`prepare-restored` names every picture that is missing or damaged, and then ends with an error. The homes still open, without that picture, so you can go on. It also ends what was being read when the backup was made, so nothing is paid for twice: people can try those floors again.
+
+**After a restore:**
+
+- What people did since the backup is lost.
+- Everyone has to sign in again.
+- **Accounts that were deleted since the backup are back. Delete them again.** The same goes for blocks, roles and settings that were changed since.
+- An invite that was used since works again until it expires.
+
+### Going back to an older version
+
+An older version doesn't start with the database of a newer one. **Going back means restoring the backup from before the update,** so what people did since the update is lost.
+
+1. Look in the bucket for the backup from before the update. Each one is a folder named after its time (UTC), under `backups`, and it's complete if `pictures.json` is in it.
+2. Run `docker compose down --volumes`. **This deletes the database and the pictures.**
+3. Put back the `docker-compose.yml` and `FLOORFABLE_IMAGE` from before the update, and [restore](#restore) that backup by its time.
 
 ## When something goes wrong
 
@@ -114,7 +180,7 @@ The worker deletes what nobody needs any more from the database and the bucket, 
 
 ## Updates
 
-1. Back up.
+1. [Back up](#every-night), and wait until it says that the backup is good. It's the only way [back to this version](#going-back-to-an-older-version).
 2. Replace `docker-compose.yml` with the one from the new release, and look for new settings in its `.env.example`.
 3. Run these, in this order:
 

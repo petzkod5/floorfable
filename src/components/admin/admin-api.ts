@@ -6,6 +6,8 @@ import { emergencyReplySchema } from "../../lib/emergency.ts";
 import type { EmergencyReply } from "../../lib/emergency.ts";
 import { inviteLinkReplySchema, invitesReplySchema, sentInviteReplySchema } from "../../lib/invites.ts";
 import type { Invite, SentInviteReply } from "../../lib/invites.ts";
+import { lastBackupReplySchema } from "../../lib/last-backup.ts";
+import type { LastBackupReply } from "../../lib/last-backup.ts";
 import { historyReplySchema, peopleReplySchema } from "../../lib/people.ts";
 import type { HistoryReply, ListedPerson } from "../../lib/people.ts";
 import { RefusedError } from "../refused-error.ts";
@@ -21,6 +23,10 @@ const PATIENCE_MS = 30_000;
 
 export async function loadSettings(): Promise<AccessSettings> {
   return accessSettingsSchema.parse(await ask("/api/admin/settings", {}));
+}
+
+export async function loadLastBackup(): Promise<LastBackupReply> {
+  return lastBackupReplySchema.parse(await ask("/api/admin/backup", {}));
 }
 
 export async function foreseeEmergency(): Promise<EmergencyReply> {

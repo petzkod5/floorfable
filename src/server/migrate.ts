@@ -66,7 +66,7 @@ async function waitForMigrations(transaction: Transaction<Tables>, lock: typeof 
   }
 }
 
-async function hasMigrations(transaction: Transaction<Tables>): Promise<boolean> {
+export async function hasMigrations(transaction: Database): Promise<boolean> {
   const { rows } = await sql<{ table: string | null }>`
     SELECT to_regclass('schema_migrations')::text AS "table"
   `.execute(transaction);

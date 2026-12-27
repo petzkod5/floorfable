@@ -140,6 +140,10 @@ type CleaningTable = {
   lease_until: Date | null;
 };
 
+type LastBackupTable = { is_only_row: Generated<boolean>; taken_at: Date };
+
+type BackedUpPicturesView = { id: string; key: string; size: number };
+
 export type Tables = ReadingTables & {
   schema_migrations: MigrationsTable;
   users: UsersTable;
@@ -156,4 +160,6 @@ export type Tables = ReadingTables & {
   pictures: PicturesTable;
   deleted_files: DeletedFilesTable;
   cleaning: CleaningTable;
+  last_backup: LastBackupTable;
+  backed_up_pictures: BackedUpPicturesView;
 };
