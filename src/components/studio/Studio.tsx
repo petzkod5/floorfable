@@ -47,6 +47,8 @@ export function Studio({ user }: { user: User }): ReactNode {
         openPanel={panel.name}
       />
       <StageSection
+        saving={saving}
+        opener={opener}
         homes={homes}
         panel={panel}
         menu={menu}

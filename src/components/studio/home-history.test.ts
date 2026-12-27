@@ -101,7 +101,10 @@ describe("undoing what the assistant did for one message", () => {
       angle,
     });
     const isNew = (one: string): boolean => !piecesUpstairs(start).has(one);
-    const id = itemAt([...piecesUpstairs(added).keys()].filter(isNew), 0);
+    const id = itemAt(
+      [...piecesUpstairs(added).keys()].filter((one) => isNew(one)),
+      0,
+    );
     const moved = edited(added, rearrangeUpstairs({ kind: "turn", id, angle: 1 }));
     const all = byAssistant(moved, "rename-home", { title: "Ours" });
     const more = byAssistant(all, "change-roof", { shape: "flat" });

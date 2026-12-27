@@ -61,7 +61,7 @@ export function useFloorReader(options: FloorAdderOptions): FloorReader {
   }
 
   function readAgain(picture: Picture): void {
-    const { name, storey } = shownFloor(home);
+    const { name, storey } = home.floors.find((floor) => isDrawnIn(floor, picture)) ?? shownFloor(home);
     void run(async (signal) => {
       report({ task: `Reading ${name}`, patience: WHILE_READING, pictures: [] });
       const reader = await findReader(home.id, signal);

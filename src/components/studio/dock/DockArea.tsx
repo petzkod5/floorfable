@@ -3,11 +3,15 @@ import type { ReactNode } from "react";
 import type { Destination } from "../../stage/destination.ts";
 import { isAsking } from "../../stage/edit/editing.ts";
 import type { Decorating } from "../../stage/edit/editing.ts";
+import { AssistantPanel } from "../assistant/AssistantPanel.tsx";
+import { AssistantVoice } from "../assistant/AssistantVoice.tsx";
+import type { Assistant } from "../assistant/use-assistant.ts";
 import { FurnitureMissing } from "../plan/FurnitureMissing.tsx";
 import type { Homes } from "../use-homes.ts";
 import type { ViewSettings } from "../view-settings.ts";
 import { ViewHint } from "../ViewHint.tsx";
 import { Dock } from "./Dock.tsx";
+import { DockPanel } from "./DockPanel.tsx";
 import { DockPanels } from "./DockPanels.tsx";
 import { NoticeLine } from "./NoticeLine.tsx";
 import type { Tool } from "./tool.ts";
@@ -24,11 +28,12 @@ type DockAreaProps = {
   isHidden: boolean;
   isAdding: boolean;
   has3d: boolean;
+  assistant: Assistant;
   onGoToRoom: (destination: Destination) => void;
 };
 
 export function DockArea(props: DockAreaProps): ReactNode {
-  const { homes, settings, tools, open, decorating, notice, isHidden, isAdding, has3d, onGoToRoom } = props;
+  const { homes, settings, tools, open, decorating, notice, isHidden, isAdding, has3d, assistant, onGoToRoom } = props;
   const { home, mode } = homes;
   const { furnishing } = settings;
   const isSaidInPanel = mode === "plan" && open === "add";
@@ -39,6 +44,10 @@ export function DockArea(props: DockAreaProps): ReactNode {
       <NoticeLine notice={notice} />
       {furnishing.isMissing && !isSaidInPanel && <FurnitureMissing furnishing={furnishing} />}
       <DockPanels home={home} settings={settings} open={open} onGoToRoom={onGoToRoom} />
+      <DockPanel name="assistant" label="Assistant" open={open}>
+        <AssistantPanel assistant={assistant} isOpen={open === "assistant"} />
+      </DockPanel>
+      <AssistantVoice said={assistant.state.said} />
       {isRoomForHint && (
         <ViewHint
           home={home}

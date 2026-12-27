@@ -5,19 +5,16 @@ import { HomeGuard } from "../crash/home-guard.ts";
 import { lazyStage } from "../lazy-stage.ts";
 import { useSingleKeys } from "../single-keys.ts";
 import { usePointingMark } from "../use-pointing-mark.ts";
-import type { OpenPanel } from "./dock/use-open-panel.ts";
 import { HomeStage } from "./HomeStage.tsx";
-import type { HomeMenuControl } from "./menu/use-home-menu.ts";
+import type { HomeStageProps } from "./HomeStage.tsx";
 import { useFurnishing } from "./use-furnishing.ts";
-import type { Homes } from "./use-homes.ts";
 import type { ViewSettings } from "./view-settings.ts";
 
-type StageSectionProps = { homes: Homes; panel: OpenPanel; menu: HomeMenuControl } & Pick<
-  ViewSettings,
-  "units" | "changeUnits" | "daylight"
->;
+type StageSectionProps = Pick<HomeStageProps, "homes" | "panel" | "menu" | "saving" | "opener"> &
+  Pick<ViewSettings, "units" | "changeUnits" | "daylight">;
 
-export function StageSection({ homes, panel, menu, units, changeUnits, daylight }: StageSectionProps): ReactNode {
+export function StageSection(props: StageSectionProps): ReactNode {
+  const { homes, panel, menu, saving, opener, units, changeUnits, daylight } = props;
   const furnishing = useFurnishing();
   const [stage, setStage] = useState(lazyStage);
   const hasSingleKeys = useSingleKeys();
@@ -38,6 +35,8 @@ export function StageSection({ homes, panel, menu, units, changeUnits, daylight 
           homes={homes}
           panel={panel}
           menu={menu}
+          saving={saving}
+          opener={opener}
           settings={{ units, changeUnits, daylight, furnishing, hasSingleKeys }}
         />
       </HomeGuard>

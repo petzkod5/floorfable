@@ -17,6 +17,7 @@ import type { Graphics } from "../../stage/graphics.ts";
 import type { Photo } from "../../stage/photo/use-photo.ts";
 import type { ViewMode } from "../../stage/view-mode.ts";
 import { formatClock } from "../../sun/day-format.ts";
+import { AssistantIcon } from "../assistant/AssistantIcon.tsx";
 import type { Homes } from "../use-homes.ts";
 import type { Painting } from "../use-painting.ts";
 import type { ViewSettings } from "../view-settings.ts";
@@ -155,6 +156,7 @@ function homeTools({ homes, settings, panel, painting }: Parts): Tool[] {
     },
     { label: "Rooms", shortcut: "R", Icon: RoomsIcon, ...opening("rooms") },
     ...time,
+    { label: "Assistant", shortcut: "T", Icon: AssistantIcon, ...opening("assistant") },
     { label: "Settings", shortcut: null, Icon: SettingsIcon, ...opening("settings") },
   ];
 }
