@@ -354,6 +354,13 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **`NEXT_OUTPUT=standalone` is only set in the Dockerfile,** because `npm start` doesn't work with that output.
 - **The image has whole packages for the worker** (`scripts/copy-worker-packages.ts`), because Next.js only copies the files that the web app needs.
 - **`npm run dev` doesn't use Node's watch mode for the worker** (`scripts/dev/workers.ts`). That crashes when Ctrl+C reaches it twice, once from the terminal and once from us.
+- **One image has three commands:** `server.js`, `scripts/worker.ts` and `scripts/migrate.ts`. So the web app, the worker and the database always fit together.
+- **An update replaces the web app first and the worker after it** (`docs/self-hosting.md`). A plain `docker compose up` stops every old container before it starts a new one, and the app would be away for as long as the old worker still reads, up to 16 minutes.
+- **So the old worker goes on after the migration.** A migration must not break what the version before writes to `reading_tasks`, `questions`, `answers`, `claude_calls` and `pictures`. Such a change takes two releases.
+- **The worker gets 16 minutes to stop,** because a call may take 10, and saving its answer another 5 if the database is away.
+- **`docker-compose.yml` lists every setting by name** instead of handing over the whole `.env`. Otherwise the web app would get the key for Claude too. A new setting has to be added there.
+- **`BUNDLED_POSTGRES` and `BUNDLED_RUSTFS` set how many copies run.** Compose doesn't wait for a service with none, so the same file works with a database or storage from elsewhere.
+- **Postgres and RustFS are in a network without a way out,** and publish no port. Nothing on the server can reach them by accident, and they reach nothing.
 - **The image has no shell.** To look inside, start its Node: `docker run --rm -it --entrypoint /nodejs/bin/node floorfable`.
 - **Fewer memory arenas** (`MALLOC_ARENA_MAX`) keep a hundred pictures at 900 MB instead of 1,020, because glibc gives each thread its own and rarely returns what it held.
 - **The image is published by the workflow that makes the release,** because a tag made with the default token doesn't start another one. GitHub holds back the checks of the release pull request for a similar reason, so someone has to approve them.

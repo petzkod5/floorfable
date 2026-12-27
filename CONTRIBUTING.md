@@ -28,7 +28,7 @@ npm run typecheck
 npm run build
 ```
 
-Every pull request has to pass them. CI also starts the Docker image. **When you change what is stored, sent, logged or deleted,** change the text of the privacy page too, in `src/components/privacy`, and the date in `src/app/privacy/page.tsx`.
+Every pull request has to pass them. CI also builds the image, starts `docker-compose.yml` and reads a plan with an imitated Claude (`scripts/try-compose`). **When you change what is stored, sent, logged or deleted,** change the text of the privacy page too, in `src/components/privacy`, and the date in `src/app/privacy/page.tsx`.
 
 After changing how plans are read, [measure it](docs/evaluation.md#measuring-it), which costs a few cents.
 
