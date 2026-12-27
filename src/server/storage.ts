@@ -2,6 +2,7 @@ import type { Readable } from "node:stream";
 
 import {
   CreateBucketCommand,
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
   PutObjectCommand,
@@ -14,7 +15,7 @@ import { giveUpAfter } from "./give-up-after.ts";
 import { readStorageSettings } from "./storage-settings.ts";
 import type { StorageSettings } from "./storage-settings.ts";
 
-type Store = { client: S3Client; bucket: string };
+export type Store = { client: S3Client; bucket: string };
 type NewFile = { content: Readable | Uint8Array; size: number; type: string };
 type SmallFile = { content: Uint8Array; type: string };
 type StoredFile = NonNullable<GetObjectCommandOutput["Body"]>;
@@ -51,6 +52,13 @@ export async function readFile(key: string, reader: AbortSignal): Promise<Uint8A
   return inTime(reader, async (signal) => {
     const file = await getFile(key, signal);
     return file.transformToByteArray();
+  });
+}
+
+export async function deleteFile(key: string): Promise<void> {
+  const { client, bucket } = currentStore();
+  await inTime(new AbortController().signal, async (signal) => {
+    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }), { abortSignal: signal });
   });
 }
 
@@ -109,7 +117,7 @@ function currentStore(): Store {
   return opened;
 }
 
-function openStore({ endpoint, region, bucket, ...credentials }: StorageSettings): Store {
+export function openStore({ endpoint, region, bucket, ...credentials }: StorageSettings): Store {
   const client = new S3Client({
     region,
     credentials,

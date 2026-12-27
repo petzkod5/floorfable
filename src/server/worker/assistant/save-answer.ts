@@ -3,13 +3,13 @@ import type { UpdateObject } from "kysely";
 
 import { assistantProblemSchema } from "../../../lib/assistant/conversation.ts";
 import type { AssistantProblem } from "../../../lib/assistant/conversation.ts";
-import type { ReadingProblem } from "../../../lib/readings.ts";
+import type { HeardCall } from "../../ai/ask-claude.ts";
+import { completeCall } from "../../ai/calls.ts";
+import type { Outcome } from "../../ai/calls.ts";
+import type { TalkAnswer } from "../../ai/talk.ts";
 import { currentDatabase } from "../../current-database.ts";
 import type { Tables } from "../../tables.ts";
-import type { Heard } from "../ask-claude.ts";
-import { completeCall } from "../save-outcome.ts";
 import { changeWhileHeld } from "./hold-message.ts";
-import type { Answer } from "./read-answer.ts";
 import type { TakenMessage } from "./take-message.ts";
 
 type Changes = UpdateObject<Tables, "assistant_messages">;
@@ -17,18 +17,18 @@ type Ending = { state: "done"; answer: string } | { state: "failed"; problem: As
 
 const NOTHING_LEFT_TO_DO = { exchange: "[]", wanted: "[]" };
 
-export async function saveAnswer(message: TakenMessage, callId: string, heard: Heard<Answer>): Promise<void> {
+export async function saveAnswer(message: TakenMessage, heard: HeardCall<TalkAnswer>): Promise<void> {
   await changeWhileHeld(message, async (held) => {
-    await completeCall({ id: callId }, heard.cost);
+    await completeCall(heard);
     if (!held) {
       return;
     }
-    if ("problem" in heard) {
-      await endMessage(message, { state: "failed", problem: toAssistantProblem(heard.problem) });
-    } else if (heard.content.kind === "said") {
-      await endMessage(message, { state: "done", answer: heard.content.words });
+    if (heard.outcome !== "answered") {
+      await endMessage(message, { state: "failed", problem: toAssistantProblem(heard.outcome) });
+    } else if (heard.answer.kind === "said") {
+      await endMessage(message, { state: "done", answer: heard.answer.words });
     } else {
-      await handToBrowser(message, heard.content);
+      await handToBrowser(message, heard.answer);
     }
   });
 }
@@ -39,7 +39,7 @@ export async function endMessage(message: TakenMessage, ending: Ending): Promise
 
 async function handToBrowser(
   message: TakenMessage,
-  { wanted, content }: Extract<Answer, { kind: "wants" }>,
+  { wanted, content }: Extract<TalkAnswer, { kind: "wants" }>,
 ): Promise<void> {
   await letGoWith(message, {
     state: "acting",
@@ -57,6 +57,7 @@ async function letGoWith({ claim }: TakenMessage, changes: Changes): Promise<voi
     .execute();
 }
 
-function toAssistantProblem(problem: ReadingProblem): AssistantProblem {
+function toAssistantProblem(outcome: Outcome): AssistantProblem {
+  const problem = outcome === "cancelled" ? "interrupted" : outcome;
   return assistantProblemSchema.safeParse(problem).data ?? "bad-answer";
 }

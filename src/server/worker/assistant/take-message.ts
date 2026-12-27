@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { sql } from "kysely";
 
-import type { Turn } from "../../assistant-tables.ts";
+import type { Turn } from "../../ai/talk.ts";
 import { currentDatabase, transact } from "../../current-database.ts";
 import { holdTaking } from "../../locks.ts";
 import { CALLS_UNDER_WAY, NEW_LEASE } from "../claims.ts";

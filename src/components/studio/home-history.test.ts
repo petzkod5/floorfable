@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { performAction } from "../../lib/actions/perform.ts";
+import { makeHome } from "../../lib/home/home.ts";
 import { surfaceId } from "../../lib/home/paint-surfaces.ts";
 import { asReadFloor, putFloorIn } from "../../lib/home/read-floors.ts";
 import { floorToArrange } from "../../lib/house/floor-to-arrange.ts";
@@ -8,6 +9,8 @@ import { itemAt } from "../../lib/item-at.ts";
 import type { Picture } from "../../lib/picture.ts";
 import type { FurnitureEdit } from "../../lib/plan/furniture/arrange.ts";
 import { ceilingOf } from "../../lib/plan/paint/ceilings.ts";
+import type { Pixel, RawPlan } from "../../lib/plan/schema.ts";
+import { addingWaiting } from "./add-waiting.ts";
 import { addStepOfMessage, editHome, openHome, redoStep, undoStep } from "./home-history.ts";
 import type { HomeEdit, HomeHistory } from "./home-history.ts";
 import { createSampleHome, joinFloors, keepShown, putContentIn, storeysToRead } from "./home.ts";
@@ -33,6 +36,18 @@ function readAgain(picture: Picture, floor: HomeFloor): HomeEdit {
 
 function rearrangeUpstairs(edit: FurnitureEdit): HomeEdit {
   return editFor(1, edit);
+}
+
+function nudge({ x, y }: Pixel): Pixel {
+  return { x: x + 10, y: y - 20 };
+}
+
+function redrawn(raw: RawPlan): RawPlan {
+  return {
+    ...raw,
+    dimensions: raw.dimensions.map((dimension) => ({ ...dimension, meters: dimension.meters * 2 })),
+    walls: raw.walls.map((wall) => ({ ...wall, start: nudge(wall.start), end: nudge(wall.end) })),
+  };
 }
 
 describe("undoing changes to the furniture", () => {
@@ -133,6 +148,38 @@ describe("undoing a new reading", () => {
   });
 });
 
+describe("a floor that arrives later", () => {
+  it("leaves the furniture and the paint of the others alone", () => {
+    const sample = createSampleHome();
+    const others = sample.floors.slice(1);
+    const late: HomeFloor = { ...itemAt(sample.floors, 0), picture: { id: crypto.randomUUID() } };
+    const start = openHome(makeHome({ ...sample, floors: others }));
+    const moved = edited(start, rearrangeUpstairs({ kind: "remove", id: "plant-6" }));
+    const changed = edited(moved, paint(itemAt(others, 0)));
+    const joined = edited(changed, addingWaiting(changed.home, { again: false }, [late]));
+
+    expect(joined.home.floors).toStrictEqual([late, ...changed.home.floors]);
+    expect(joined.home.paint).toStrictEqual(changed.home.paint);
+    expect(undoStep(joined).home.floors).toStrictEqual(changed.home.floors);
+  });
+
+  it("keeps furniture where it was on the picture when its plan was read again", () => {
+    const sample = createSampleHome();
+    const picture = { id: crypto.randomUUID() };
+    const spot = { x: 1, z: -2 };
+    const piece = { id: "chair", kind: "simple", type: "armchair", at: spot, angle: 0, placedBy: "person" } as const;
+    const upper = itemAt(sample.floors, 2);
+    const old: HomeFloor = { ...upper, picture, arrangement: { version: 1, pieces: [piece] } };
+    const { metersPerPixel } = old.plan.scale;
+    const start = openHome(putContentIn(sample, putFloorIn(sample, old)));
+    const again = addingWaiting(start.home, { again: true }, [{ ...upper, picture, raw: redrawn(upper.raw) }]);
+    const moved = edited(start, again).home.floors[2]?.arrangement?.pieces[0]?.at;
+
+    expect(moved?.x).toBeCloseTo((spot.x / metersPerPixel - 10) * metersPerPixel * 2);
+    expect(moved?.z).toBeCloseTo((spot.z / metersPerPixel + 20) * metersPerPixel * 2);
+  });
+});
+
 describe("building the whole home after reading a floor again", () => {
   it("keeps what is in the house, also once the new reading was undone", () => {
     const sample = createSampleHome();
@@ -143,7 +190,14 @@ describe("building the whole home after reading a floor again", () => {
       src: "",
       floor: { ...floor, name, storey, picture: { id: crypto.randomUUID() } },
     }));
-    const building: Building = { id: "uploaded", title: "Two versions", note: null, roof: null, floors: choices };
+    const building: Building = {
+      id: "uploaded",
+      fableId: "fable",
+      title: "Two versions",
+      note: null,
+      roof: null,
+      floors: choices,
+    };
     const { floor: upper } = itemAt(choices, 3);
     const reread: HomeFloor = { ...upper, width: upper.width + 1 };
 

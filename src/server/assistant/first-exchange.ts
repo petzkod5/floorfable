@@ -1,5 +1,5 @@
 import type { NewMessage, Step } from "../../lib/assistant/conversation.ts";
-import type { Turn } from "../assistant-tables.ts";
+import type { Turn } from "../ai/talk.ts";
 
 export type Earlier = { words: string; answer: string | null; steps: Step[] };
 

@@ -14,7 +14,12 @@ import type { Address } from "./fables.ts";
 import { writeWhileSignedIn } from "./people.ts";
 import type { SignedInUser } from "./people.ts";
 import { markUsed, PictureGoneError } from "./pictures.ts";
+import { takeFloors } from "./readings/take-floors.ts";
 import type { Tables } from "./tables.ts";
+import { describeEdit, describeNew } from "./usage/describe-save.ts";
+import type { Edit } from "./usage/describe-save.ts";
+import { recordUse } from "./usage/record-use.ts";
+import type { UsageEvent } from "./usage/record-use.ts";
 
 export type SaveResult =
   | { id: string; revision: number }
@@ -23,11 +28,12 @@ export type SaveResult =
   | "no-picture"
   | "signed-out"
   | typeof BUSY;
+type Written = SaveResult | { saved: SaveResult; event: UsageEvent };
 type OwnFable = { owner: SignedInUser; id: string };
 type Stamp = { revision: number; saveId: string };
 type Head = Pick<Insertable<Tables["fables"]>, "title" | "settings" | "roof">;
 
-export async function createFable(owner: SignedInUser, { id, saveId, ...fable }: NewFable): Promise<SaveResult> {
+export async function createFable(owner: SignedInUser, { id, saveId, taken, ...fable }: NewFable): Promise<SaveResult> {
   const { id: userId } = owner;
   return saveWhole(owner, async () => {
     const hasRoom = (await countFables(userId)) < MAX_FABLES;
@@ -36,33 +42,43 @@ export async function createFable(owner: SignedInUser, { id, saveId, ...fable }:
       const known = await findSave({ userId, id }, saveId);
       return known === "gone" ? "full" : known;
     }
+    const readings = await takeFloors(userId, taken);
     await addFloors({ userId, id }, fable);
-    return { id, revision: 1 };
+    return { saved: { id, revision: 1 }, event: { userId, fableId: id, what: describeNew(fable, readings) } };
   });
 }
 
 export async function replaceFable(
   { owner, id }: OwnFable,
-  { revision, saveId, ...fable }: ReplacedFable,
+  { revision, saveId, taken, ...fable }: ReplacedFable,
 ): Promise<SaveResult> {
   const address = { userId: owner.id, id };
   return saveWhole(owner, async () => {
+    const before = await holdFable(address, revision);
     const saved = await updateFable(address, { revision, saveId }, headOf(fable));
     if (typeof saved === "object") {
+      await takeFloors(owner.id, taken);
       await currentDatabase().deleteFrom("fable_floors").where("fable_id", "=", id).execute();
       await addFloors(address, fable);
     }
-    return saved;
+    const { title, settings, house } = fable;
+    const changes = { title, settings, roof: house?.roof ?? null };
+    return before ? { saved, event: edited(address, { before, changes, hasOtherFloors: true }) } : saved;
   });
 }
 
 export async function changeFable({ owner, id }: OwnFable, changed: ChangedFable): Promise<SaveResult> {
-  return writeWhileSignedIn(owner, async () => writeChanges({ userId: owner.id, id }, changed));
+  return saveWhole(owner, async () => writeChanges({ userId: owner.id, id }, changed));
 }
 
-async function saveWhole(owner: SignedInUser, save: () => Promise<SaveResult>): Promise<SaveResult> {
+async function saveWhole(owner: SignedInUser, save: () => Promise<Written>): Promise<SaveResult> {
   try {
-    return await writeWhileSignedIn(owner, save);
+    const written = await writeWhileSignedIn(owner, save);
+    if (typeof written === "string" || !("event" in written)) {
+      return written;
+    }
+    recordUse(written.event);
+    return written.saved;
   } catch (error) {
     if (error instanceof PictureGoneError) {
       return "no-picture";
@@ -71,17 +87,11 @@ async function saveWhole(owner: SignedInUser, save: () => Promise<SaveResult>): 
   }
 }
 
-async function writeChanges(address: Address, { changes, ...stamp }: ChangedFable): Promise<SaveResult> {
+async function writeChanges(address: Address, { changes, taken, ...stamp }: ChangedFable): Promise<Written> {
   const { title, settings, roof, floors = [] } = changes;
   const database = currentDatabase();
-  const stored = await database
-    .selectFrom("fables")
-    .select("title")
-    .where(isAt(address))
-    .where("revision", "=", stamp.revision)
-    .forUpdate()
-    .executeTakeFirst();
-  if (!stored) {
+  const before = await holdFable(address, stamp.revision);
+  if (!before) {
     return findSave(address, stamp.saveId);
   }
   const storeys = await database
@@ -95,14 +105,30 @@ async function writeChanges(address: Address, { changes, ...stamp }: ChangedFabl
     return "misfit";
   }
   await Promise.all(changed.map(async ({ position, change }) => changeFloor(address.id, position, change)));
+  await takeFloors(address.userId, taken);
   if (roof !== undefined) {
-    await makeHouse(address.id, stored.title);
+    await makeHouse(address.id, before.title);
   }
-  return updateFable(address, stamp, {
+  const saved = await updateFable(address, stamp, {
     ...(title !== undefined && { title }),
     ...(settings && { settings: JSON.stringify(settings) }),
     ...(roof !== undefined && { roof: toJson(roof) }),
   });
+  return { saved, event: edited(address, { before, changes, hasOtherFloors: false }) };
+}
+
+function edited({ userId, id }: Address, edit: Edit): UsageEvent {
+  return { userId, fableId: id, what: async () => describeEdit(id, edit) };
+}
+
+async function holdFable(address: Address, revision: number): Promise<Edit["before"] | undefined> {
+  return currentDatabase()
+    .selectFrom("fables")
+    .select(["title", "settings", "roof"])
+    .where(isAt(address))
+    .where("revision", "=", revision)
+    .forNoKeyUpdate()
+    .executeTakeFirst();
 }
 
 async function changeFloor(id: string, position: number, { plan, arrangement }: FloorChanges): Promise<void> {

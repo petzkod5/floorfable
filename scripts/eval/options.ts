@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 
-import type { Effort, Settings } from "../../src/server/claude.ts";
+import type { Effort, Settings } from "../../src/server/ai/claude.ts";
 import { FIRST_LOOK } from "../../src/server/read-plan.ts";
 
 type EvalOptions = {

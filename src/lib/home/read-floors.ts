@@ -1,13 +1,19 @@
 import { z } from "zod";
 
-import { drawnFloorSchema } from "../fable.ts";
+import type { Arrangement } from "../arrangement.ts";
+import { drawnFloorSchema, takenFloorSchema } from "../fable.ts";
 import { storeySchema } from "../floors.ts";
+import { carryOnPicture } from "../house/carry-place.ts";
 import type { Picture } from "../picture.ts";
 import { buildPlan } from "../plan/build.ts";
 import { isDrawnIn, withContent } from "./home.ts";
 import type { Home, HomeContent, HomeFloor } from "./home.ts";
 
-export const readFloorSchema = drawnFloorSchema.extend({ name: z.string(), storey: storeySchema });
+export const readFloorSchema = drawnFloorSchema.extend({
+  name: z.string(),
+  storey: storeySchema,
+  task: takenFloorSchema.optional(),
+});
 export type ReadFloor = z.infer<typeof readFloorSchema>;
 
 export function asReadFloor({ raw, ...floor }: HomeFloor): ReadFloor {
@@ -38,8 +44,19 @@ export function putReadingIn(home: Home, picture: Picture, reading: HomeFloor): 
   if (!floor) {
     return home;
   }
-  const { name, storey, arrangement } = floor;
+  const { name, storey } = floor;
+  const arrangement = carryFurniture(floor, reading);
   return withContent(home, putFloorIn(home, { ...reading, name, storey, arrangement }));
+}
+
+function carryFurniture(floor: HomeFloor, reading: HomeFloor): Arrangement | null {
+  const { arrangement } = floor;
+  return (
+    arrangement && {
+      ...arrangement,
+      pieces: arrangement.pieces.map((piece) => ({ ...piece, at: carryOnPicture(piece.at, floor, reading) })),
+    }
+  );
 }
 
 function withoutStorey({ floors, paint }: HomeContent, storey: number): Pick<HomeContent, "floors" | "paint"> {

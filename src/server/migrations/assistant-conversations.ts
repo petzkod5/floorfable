@@ -33,5 +33,8 @@ export const assistantConversations: Migration = {
     );
     CREATE INDEX assistant_messages_by_fable ON assistant_messages(fable_id, asked_at);
     CREATE INDEX waiting_assistant_messages ON assistant_messages(since) WHERE state = 'waiting';
+    ALTER TABLE claude_calls DROP CONSTRAINT claude_calls_feature_check;
+    ALTER TABLE claude_calls ADD CONSTRAINT claude_calls_feature_check
+      CHECK (feature IN ('plan-search', 'plan-reading', 'second-look', 'read-again', 'design', 'assistant'));
   `,
 };

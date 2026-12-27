@@ -8,12 +8,22 @@ The home fills the window. The button at the top left opens the menu, and the do
 
 - **Upload a floor plan** takes a PDF or a picture. You can also drop a file anywhere on the page. One plan is read at a time.
 - **Choose floors** shows for a document with several floors. Pick one, or **Build the whole home**.
-- **Your Fables** lists your saved homes, to open or delete.
+- **Your Fables** lists your saved homes, to open or delete. **Open the sample house** is below them.
 - **Plan picture** marks what was found on your plan, and says what's worth checking. **Enlarge** shows it across the window. If something is wrong, **Read this plan again** asks a more careful model. It starts with bare walls, and **Undo** brings the old home back.
 - **Roof** changes the shape, the ridge and the pitch, and shows the house from outside meanwhile.
 - **Who sees your plans** opens the privacy page.
 
 Progress shows under the button, with **Cancel**. If many homes are being read, yours waits for its turn. If you leave the page, the reading goes on. Choose the same plan again to get it.
+
+### Coming back to a reading
+
+A plan is read to the end even if you close the page. When you're back, on any device you're signed in on, a card under the button shows how far it is.
+
+- **Open** makes the home, or opens the Fable the floors are for and adds them. It says **Add to this home** if that Fable is the one you're looking at. Furniture and paint of the other floors stay.
+- **Try again** reads the floors that failed once more, without a new upload. Open the floors that worked first: until the others are read, the card only offers **Cancel**. A picture that can't be opened or was lost has to be uploaded again.
+- **Cancel** and **Delete** end the reading. You're asked first if a floor that's ready would be lost.
+
+If only some floors could be read, the home is built from those, and the card names the others and why. With 50 Fables, a finished home waits on its card until you delete one.
 
 ## Saving
 
@@ -24,9 +34,11 @@ A saved home is called a **Fable**. There's no save button: a plan is saved once
 - **If your session ends,** sign in again in another tab.
 - **Duplicate** saves your last changes, makes a second Fable and goes on in that one.
 
-You can keep 50 Fables with 8 floors each, and 1 GB of plan pictures. Pictures of deleted Fables stay for now, and all together may take 2 GB.
+You can keep 50 Fables with 8 floors each, and 1 GB of plan pictures. A picture that nothing uses any more stays for 7 days, and all together may take 2 GB. A reading uses its picture until all of its floors are in a Fable, or for 30 days. Deleting a Fable also ends what is being read for it.
 
-A Fable opens where you stopped, if you open it in the same browser.
+The studio opens the Fable you used last. If that one was deleted or can't be opened, you get the one before it. A Fable that crashed doesn't open by itself again until you open it from **Your Fables**. Without a Fable you get the sample house, with a button to upload a plan.
+
+A Fable opens where you stopped, if you open it in the same browser. Another browser knows only when your Fables were last saved, so it opens the one you changed last.
 
 ## Looking around
 
@@ -52,7 +64,7 @@ Every floor is 2.5 m high, whatever the drawings say. Dormers aren't built, and 
 
 New homes come with simple furniture at real sizes. Whatever doesn't fit is left out, so a small room may stay nearly empty. **Furniture** in the dock hides it.
 
-You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-with-the-keyboard). A finger moves you, not the furniture.
+You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-with-the-keyboard). A finger moves you, not the furniture. You can also [move](#moving-furniture-on-a-walk) and [add](#adding-furniture-on-a-walk) furniture on a walk.
 
 ![An armchair in hand on the plan, with its buttons](plan-furniture.webp)
 
@@ -68,9 +80,34 @@ You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-wit
 
 **Add furniture** opens a panel. Drag a type onto the plan, or click it and then the plan. Hold Shift to place several, and press Esc to put it away. A floor holds up to 500 pieces.
 
+### Adding furniture on a walk
+
+Press **Add furniture**, or hold E, push the mouse toward **Furniture** and let go. A window opens with furniture for the room you're in. Later in the same walk it opens where you left it. Click a piece to take it in hand.
+
+- **Place it:** look where it should stand, up to 6 m away. If you look at a wall, it goes right against it. Green means it can stand there. Red, with a cross on the floor, means it can't, and the bar at the bottom says why.
+- **Put it down:** click. Another one of the same is then in hand, for the next place.
+- **Turn it:** a click of the mouse wheel turns it by 22.5 degrees, counted from the walls of the room. Q and R turn it by 1 degree, or smoothly while you hold them.
+- **Choose another one:** right-click, or press **Change** in the bar. Click the room or press Esc to go back to the piece you had.
+- **Put it away:** press Esc or **Put away** in the bar, or hold E and choose **Put away**. The stairs, a photo, **Paint** and another view do it too.
+
+**With the keyboard,** comma and period turn the piece like the mouse wheel does, and Enter puts it down. This also works if the browser doesn't give the mouse back to the walk: drag to look around.
+
+### Moving furniture on a walk
+
+Look at a piece from up to 3 m away. It gets an outline, and its name appears at the bottom. The first click on a walk only takes the mouse.
+
+- **Pick it up:** click. It stays where it is until you look around or walk, and then goes where you look. You turn it like a new piece, and green and red mean the same.
+- **Put it down:** click again. Your hand is then empty. Picking up, turning and putting down is one step to undo.
+- **Put it back:** right-click, or press Esc or **Put back** in the bar. The stairs, a photo, **Paint**, **Undo** and another view do it too.
+- **Remove it:** click the mouse wheel or press Delete. Delete also removes the piece in hand.
+- **Duplicate it:** hold Shift and click the mouse wheel. The copy is in hand like a new piece.
+- **Swap it:** hold E, push the mouse toward **Swap** and let go. **Move**, **Duplicate** and **Remove** are there too, and gray while you aren't looking at a piece.
+
+**With the keyboard,** hold E and choose with the arrow keys, then put the piece down with Enter. With **Single-key shortcuts** switched off in **Settings**, the bar at the bottom has buttons for the piece you're looking at.
+
 ### Furniture from stores
 
-**From stores** in the same panel has real products at their true size, with a picture, a price and a link. You can filter them. You can't buy anything in the app. If a store stops selling a product, it stays in your home.
+**From stores** in the same panel or window has real products at their true size, with a picture, a price and a link. You can filter them. You can't buy anything in the app. If a store stops selling a product, it stays in your home.
 
 **Swap** replaces a piece with a product and keeps its back where it was.
 
@@ -78,7 +115,7 @@ You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-wit
 
 Tab goes to the stairs, then to you, then from piece to piece, starting in your room. The arrow keys move whatever has the bright ring, and Enter opens a piece's buttons. **To leave the plan,** press Esc and then Tab.
 
-To add a piece, press Enter on a type in the panel. It goes to a free place in your room.
+To add a piece in **Plan**, press Enter on a type in the panel. It goes to a free place in your room.
 
 A screen reader says what each piece is and where, what moved, and why something can't be done.
 
@@ -160,17 +197,20 @@ On a Mac, use Cmd in place of Ctrl.
 | --- | --- |
 | **1**, **2**, **3** | Plan, Model, Walk |
 | **M** | Back and forth between Plan and Walk |
-| **F**, **R**, **T**, **P** | Furniture, Rooms, Assistant, Take a photo |
+| **F**, **R**, **T**, **P** | Furniture, Rooms, Assistant, Take a photo. With a piece in hand on a walk, R turns it |
 | **Ctrl+Z**, **Ctrl+Shift+Z** | Undo, redo. Ctrl+Y redoes too |
 | **Page Up**, **Page Down** | A floor up or down |
-| **Esc** | Hides a tip, closes a panel, lets go of a piece, puts the paint away or ends a walk |
+| **Esc** | Hides a tip, closes a panel, lets go of a piece, puts the paint or a new piece in hand away, puts a moved piece back, or ends a walk |
 | **W A S D** | Walk and step aside. Hold Shift to run |
 | **Arrow keys** | On a walk, and in Plan with no piece chosen: walk and turn. In Model: turn the home. With a piece chosen: move it 10 cm |
 | **J L I K** | Look left, right, up and down. In Model: turn the home |
 | **+**, **−** | Zoom, in Model |
-| **E**, held | On a walk: choose an action, such as Paint |
-| **,** and **.** | Turn the chosen piece by 45 degrees |
+| **E**, held | On a walk: choose an action: Paint, Furniture, Move, Duplicate, Swap, Remove or Put away |
+| **Q**, **R** | Turn the piece in hand on a walk by 1 degree, or smoothly while held: Q to the left, R to the right |
+| **,** and **.** | Turn the chosen piece by 45 degrees. On a walk, turn the piece in hand by 22.5 degrees |
+| **Enter** | Puts down the piece in hand on a walk |
 | **Alt**, held | Lines a piece up with a wall while you drag |
-| **Delete** | Removes the chosen piece |
+| **Delete** | Removes the chosen piece. On a walk, the one you look at or have in hand |
+| **Mouse wheel**, clicked | On a walk: removes the piece you look at. With Shift, duplicates it |
 
-**If you speak to your computer or press keys by accident,** switch off **Single-key shortcuts** in **Settings**. The numbers, M, F, R, T, P and E then do nothing, nor do the keys that turn the home from above. Everything else keeps working.
+**If you speak to your computer or press keys by accident,** switch off **Single-key shortcuts** in **Settings**. The numbers, M, F, R, T, P, E and Q then do nothing, nor do the keys that turn the home from above. Everything else keeps working.

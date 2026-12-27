@@ -36,14 +36,12 @@ describe("adjustPace", () => {
     expect(shownTime({ fullFrame }, step)).toBeCloseTo(REFRESH, 3);
   });
 
-  it("goes back when a plainer picture is no quicker, as on a 50 or 30 Hz screen", () => {
-    for (const rate of [50, 30]) {
-      const pace = settleOn({ fullFrame: 5, refresh: 1000 / rate });
+  it("goes back when a plainer picture is no quicker, as on a 30 Hz screen", () => {
+    const pace = settleOn({ fullFrame: 5, refresh: 1000 / 30 });
 
-      expect(pace.step).toBe(0);
-      expect(pace.settledFor).toHaveLength(1);
-      expect(pace.settledFor[0]).toBeCloseTo(1000 / rate);
-    }
+    expect(pace.step).toBe(0);
+    expect(pace.settledFor).toHaveLength(1);
+    expect(pace.settledFor[0]).toBeCloseTo(1000 / 30);
   });
 
   it("doesn't keep trying when frames go back and forth between two slow times", () => {

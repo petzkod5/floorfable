@@ -1,3 +1,4 @@
+import { PUT as changeBlock } from "../app/api/admin/people/blocked/route.ts";
 import { PATCH as changeFable } from "../app/api/fables/[id]/route.ts";
 import { POST as startReading } from "../app/api/readings/route.ts";
 import { withId } from "./fables.ts";
@@ -25,6 +26,12 @@ export async function holdReading({ cookie }: Visitor): Promise<HeldRequest> {
   const headers = { cookie };
   const reading = homeOf(await uploadDrawings(headers, 310));
   return hold(JSON.stringify(reading), async (body) => startReading(requestWith({ method: "POST", headers, body })));
+}
+
+export async function holdBlock({ cookie }: Visitor, id: string): Promise<HeldRequest> {
+  return hold(JSON.stringify({ id, isBlocked: true }), async (body) =>
+    changeBlock(requestWith({ method: "PUT", headers: { cookie }, body })),
+  );
 }
 
 async function hold(content: BodyInit, send: (body: ReadableStream) => Promise<Response>): Promise<HeldRequest> {

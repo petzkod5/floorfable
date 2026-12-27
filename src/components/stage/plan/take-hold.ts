@@ -1,6 +1,6 @@
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
 import { checkerFor, isSamePlace, placeOf } from "../../../lib/plan/furniture/arrange.ts";
-import type { FloorToArrange, Place, Refusal } from "../../../lib/plan/furniture/arrange.ts";
+import type { FloorToArrange, FurnitureEdit, Place, Refusal } from "../../../lib/plan/furniture/arrange.ts";
 import { snapToWall } from "../../../lib/plan/furniture/snap-to-wall.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { Arranging } from "./arranging.ts";
@@ -62,11 +62,8 @@ export function takeHold({ piece, floor, grip, onHold, onStand, onRest, onArrang
   }
 
   function drop(): void {
-    const isTurnedOnly = now.at.x === start.at.x && now.at.z === start.at.z;
-    const isKept =
-      !isSamePlace(now, start) &&
-      onArrange(isTurnedOnly ? { kind: "turn", id, angle: now.angle } : { kind: "move", id, ...now });
-    if (isKept) {
+    const edit = editTo(now, id, start);
+    if (edit && onArrange(edit)) {
       onRest(now);
     } else {
       putBack();
@@ -74,4 +71,12 @@ export function takeHold({ piece, floor, grip, onHold, onStand, onRest, onArrang
   }
 
   return { grip, wanted: () => wanted, isGood: () => refusal === null, show, step, drop, putBack };
+}
+
+export function editTo(now: Place, id: string, start: Place): FurnitureEdit | null {
+  if (isSamePlace(now, start)) {
+    return null;
+  }
+  const isTurnedOnly = now.at.x === start.at.x && now.at.z === start.at.z;
+  return isTurnedOnly ? { kind: "turn", id, angle: now.angle } : { kind: "move", id, ...now };
 }

@@ -24,7 +24,11 @@ const TIMES = [
   { what: "Your sign-in on a device, with its IP address", howLong: "Until you sign out, or 30 days" },
   { what: "An app you connected", howLong: "Until you disconnect it, or choose a new password" },
   { what: "The counts of wrong passwords, emails and requests", howLong: "A few hours" },
-  { what: "Invites, the audit log and what readings and the assistant cost", howLong: "They have no end date" },
+  { what: "Invites, the audit log and what we note about each question to Claude", howLong: "They have no end date" },
+  {
+    what: "What you use in Floorfable",
+    howLong: "13 months. Then only counts for each day are left, without anything about you",
+  },
   { what: "Brevo's record of the emails we sent you", howLong: "About 30 days" },
   { what: "Backups", howLong: "14 days. We make one every night" },
 ];

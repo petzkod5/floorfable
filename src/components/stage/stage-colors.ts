@@ -8,3 +8,5 @@ export const PRODUCT_BLOCK = "#c8b89c";
 export const FRONT_DOOR = "#4a7a87";
 export const GARAGE_DOOR = "#8b9391";
 export const DOOR_HANDLE = "#34312d";
+export const GOOD = "#4fd58a";
+export const REFUSED = "#ff5f5f";

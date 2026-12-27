@@ -1,17 +1,15 @@
 import { createHash } from "node:crypto";
 
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-
-import { toImageBlock } from "./claude.ts";
-import type { ClaudeQuestion, Settings } from "./claude.ts";
+import type { RawPlan } from "../lib/plan/schema.ts";
+import { formatOf, toImageBlock } from "./ai/claude.ts";
+import type { ClaudeQuestion, Settings } from "./ai/claude.ts";
 import type { PictureForClaude } from "./image.ts";
-import { replySchema } from "./reply.ts";
-import type { Reply } from "./reply.ts";
+import { replySchema, unpackReply } from "./reply.ts";
 
 export const FIRST_LOOK: Settings = { model: "claude-sonnet-5-6", effort: "medium" };
 export const SECOND_LOOK: Settings = { model: "claude-opus-5-6", effort: "medium" };
 
-const FORMAT = betaZodOutputFormat(replySchema);
+const FORMAT = formatOf(replySchema);
 
 const SYSTEM = `You read architectural floor plans and trace them precisely enough to build a 3D model.
 
@@ -67,11 +65,11 @@ export function readingKey({ data }: PictureForClaude, settings = FIRST_LOOK): s
     .digest("hex");
 }
 
-export function aboutPlan(image: PictureForClaude, settings: Settings): ClaudeQuestion<Reply> {
+export function aboutPlan(image: PictureForClaude, settings: Settings): ClaudeQuestion<RawPlan> {
   return {
     settings,
     system: SYSTEM,
-    format: FORMAT,
+    format: { ...FORMAT, parse: (text) => unpackReply(FORMAT.parse(text)) },
     content: [
       toImageBlock(image),
       { type: "text", text: `Trace this floor plan. The image is ${image.width} by ${image.height} pixels.` },

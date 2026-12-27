@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
 
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import type { BetaContentBlockParam } from "@anthropic-ai/sdk/resources/beta/messages";
 import { z } from "zod";
 
 import { addMargins, keepBestDrawings, numberStoreys } from "../lib/floors.ts";
@@ -9,8 +7,8 @@ import type { Floor, FoundHome } from "../lib/floors.ts";
 import { ROOF_SHAPES, USUAL_ROOF } from "../lib/house/roof-plan.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import { clamp } from "../lib/plan/geometry.ts";
-import { toImageBlock } from "./claude.ts";
-import type { ClaudeQuestion, Settings } from "./claude.ts";
+import { formatOf, toImageBlock } from "./ai/claude.ts";
+import type { ClaudeQuestion, Settings } from "./ai/claude.ts";
 import type { PreparedImage } from "./image.ts";
 
 export const FINDER: Settings = { model: "claude-haiku-5-5", effort: "high" };
@@ -47,7 +45,7 @@ const foundOnPagesSchema = z.object({ floors: z.array(foundFloorSchema), roof: f
 
 type FoundOnPages = z.infer<typeof foundOnPagesSchema>;
 
-const FORMAT = betaZodOutputFormat(foundOnPagesSchema);
+const FORMAT = formatOf(foundOnPagesSchema);
 
 const SYSTEM = `You find the floor plans in a document, such as a builder's brochure or a set of construction drawings, so each floor can be cut out and read on its own.
 
@@ -82,11 +80,11 @@ export function floorsKey(pages: PreparedImage[]): string {
   return hash.digest("hex");
 }
 
-export function aboutPages(pages: PreparedImage[]): ClaudeQuestion<FoundOnPages> {
+export function aboutPages(pages: PreparedImage[]): ClaudeQuestion<FoundHome> {
   return {
     settings: FINDER,
     system: SYSTEM,
-    format: FORMAT,
+    format: { ...FORMAT, parse: (text) => toFoundHome(FORMAT.parse(text), pages) },
     content: [
       ...pages.flatMap((page, index) => introducePage(page, index + 1)),
       { type: "text", text: "Find the complete floors." },
@@ -94,7 +92,7 @@ export function aboutPages(pages: PreparedImage[]): ClaudeQuestion<FoundOnPages>
   };
 }
 
-export function toFoundHome({ floors, roof }: FoundOnPages, pages: PreparedImage[]): FoundHome {
+function toFoundHome({ floors, roof }: FoundOnPages, pages: PreparedImage[]): FoundHome {
   const placed = floors.flatMap((found) => placeOnPage(found, pages[found.page - 1]));
   return { floors: addMargins(keepBestDrawings(numberStoreys(placed))), roof: toRoofPlan(roof) };
 }
@@ -107,7 +105,7 @@ function toRoofPlan({ shape, rise, seen_from_front: seenFromFront }: FoundRoof):
   return { shape, pitch, ridge: RIDGE_BY_FRONT.get(seenFromFront) ?? null };
 }
 
-function introducePage(page: PreparedImage, number: number): BetaContentBlockParam[] {
+function introducePage(page: PreparedImage, number: number): ClaudeQuestion<FoundHome>["content"] {
   return [{ type: "text", text: `Page ${number}, ${page.width} by ${page.height} pixels:` }, toImageBlock(page)];
 }
 

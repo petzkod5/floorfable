@@ -10,8 +10,7 @@ import { useNotice } from "./dock/use-notice.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
 import { useShortcuts } from "./dock/use-shortcuts.ts";
 import type { HomeMenuControl } from "./menu/use-home-menu.ts";
-import { useArranging } from "./plan/use-arranging.ts";
-import type { Adding } from "./plan/use-arranging.ts";
+import { useAdding } from "./plan/use-adding.ts";
 import type { Saving } from "./saving/use-saving.ts";
 import { StudioStage } from "./StudioStage.tsx";
 import type { FableOpener } from "./use-fable-opener.ts";
@@ -19,6 +18,7 @@ import { useHomePhoto } from "./use-home-photo.ts";
 import type { Homes } from "./use-homes.ts";
 import { useLook } from "./use-look.ts";
 import { usePainting } from "./use-painting.ts";
+import type { Painting } from "./use-painting.ts";
 import { useViewMoves } from "./view-pad/use-view-moves.ts";
 import type { ViewSettings } from "./view-settings.ts";
 
@@ -32,23 +32,21 @@ export type HomeStageProps = {
   settings: ViewSettings;
 };
 
+type GoingParts = Pick<HomeStageProps, "homes" | "panel"> & { painting: Painting; has3d: boolean };
+
 export function HomeStage({ stage, homes: real, panel, menu, settings, ...kept }: HomeStageProps): ReactNode {
   const { homes, graphics, has3d, stay } = useLook(real, menu);
   const painting = usePainting(homes, panel);
   const photo = useHomePhoto(homes, stay);
   const { notice, say } = useNotice();
-  const { arranging, adding } = useArranging({ homes, panel, settings, isPhotoOpen: photo.isOpen, say });
-  const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, graphics, say });
+  const { arranging, adding, isAdding, furnitureWindow } = useAdding({ homes, panel, painting, settings, photo, say });
+  const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, graphics, arranging, say });
   const isBusy = photo.isOpen || painting.decorating.choice?.step === "wheel";
   const { turns, moves } = useViewMoves(homes.mode, has3d);
   const assistant = useAssistant({ homes, painting, has3d, settings, panel, say, ...kept });
   useShortcuts(isBusy ? [] : [...tools.flat(), floors.up, floors.down, ...moves]);
 
-  function goToRoom(next: Destination): void {
-    panel.close();
-    painting.stopChoosing();
-    homes.goToRoom(next, has3d ? "walk" : "plan");
-  }
+  const goToRoom = roomGoer({ homes, panel, painting, has3d });
 
   return (
     <>
@@ -60,6 +58,7 @@ export function HomeStage({ stage, homes: real, panel, menu, settings, ...kept }
         photo={photo}
         decorating={painting.decorating}
         arranging={arranging}
+        furnitureWindow={furnitureWindow}
         turns={turns}
         onSay={say}
         onGoToRoom={goToRoom}
@@ -69,7 +68,7 @@ export function HomeStage({ stage, homes: real, panel, menu, settings, ...kept }
           homes={homes}
           settings={settings}
           floors={floors}
-          open={panel.name}
+          panel={panel}
           arranging={arranging}
           adding={adding}
           has3d={has3d}
@@ -86,7 +85,7 @@ export function HomeStage({ stage, homes: real, panel, menu, settings, ...kept }
         decorating={painting.decorating}
         notice={notice}
         isHidden={photo.isOpen}
-        isAdding={isPicking(homes, panel, adding) || Boolean(arranging?.coming)}
+        isAdding={isAdding}
         has3d={has3d}
         assistant={assistant}
         onGoToRoom={goToRoom}
@@ -95,6 +94,10 @@ export function HomeStage({ stage, homes: real, panel, menu, settings, ...kept }
   );
 }
 
-function isPicking({ mode }: Homes, { name }: OpenPanel, { swapping }: Adding): boolean {
-  return mode === "plan" && name === "add" && swapping === null;
+function roomGoer({ homes, panel, painting, has3d }: GoingParts): (next: Destination) => void {
+  return (next) => {
+    panel.close();
+    painting.stopChoosing();
+    homes.goToRoom(next, has3d ? "walk" : "plan");
+  };
 }

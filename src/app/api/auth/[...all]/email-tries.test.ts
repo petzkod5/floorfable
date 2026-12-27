@@ -7,6 +7,7 @@ import { sendEmail } from "../../../../server/email.ts";
 import { sendLimited } from "../../../../server/limited-email.ts";
 import { startEmail } from "../../../../server/lockout.ts";
 import { tempAccounts } from "../../../../test/accounts.ts";
+import { eventually } from "../../../../test/eventually.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({ sendEmail: vi.fn<typeof sendEmail>() }));
 vi.mock(import("node:timers/promises"), { spy: true });
@@ -59,7 +60,7 @@ describe("an email that the service didn't take", () => {
     vi.mocked(sendEmail).mockRejectedValue(REFUSED_FOR_NOW);
     const sent = Array.from({ length: 60 }, async (_, index) => send(`crowd-${index}@example.com`));
     const allSent = Promise.allSettled(sent);
-    await vi.waitFor(() => expect(sendEmail).toHaveBeenCalledTimes(60));
+    await eventually(() => expect(sendEmail).toHaveBeenCalledTimes(60));
     vi.mocked(sendEmail).mockReset();
     goOn(null);
     const results = await allSent;

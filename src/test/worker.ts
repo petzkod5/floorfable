@@ -10,6 +10,7 @@ import { createRoom } from "../server/worker/room.ts";
 import { takeQuestion } from "../server/worker/take-question.ts";
 import type { TakenQuestion } from "../server/worker/take-question.ts";
 import { takeTask } from "../server/worker/take-task.ts";
+import type { FakeClaude } from "./fake-claude.ts";
 import type { Visitor } from "./people.ts";
 import { planOf, startHome } from "./readings.ts";
 
@@ -44,6 +45,17 @@ export async function answerNext(callsAtOnce = LIMITS.callsAtOnce): Promise<bool
     await answerMessage(message);
   }
   return message !== null;
+}
+
+export async function stopWhileAsking(claude: Pick<FakeClaude, "whileAsked">): Promise<void> {
+  const { whileAsked } = claude;
+  const stop = new AbortController();
+  claude.whileAsked = async () => {
+    stop.abort();
+    await whileAsked?.();
+  };
+  await askNext(stop.signal);
+  claude.whileAsked = whileAsked;
 }
 
 export async function takeAtOnce(times: number, callsAtOnce: number): Promise<TakenQuestion[]> {

@@ -9,6 +9,7 @@ import { currentDatabase } from "../current-database.ts";
 import { hasRoomToRead } from "../fables.ts";
 import type { SignedInUser } from "../people.ts";
 import { findPrepared, findUpload, markUsed, PictureGoneError } from "../pictures.ts";
+import { recordUse } from "../usage/record-use.ts";
 import { areReadingsPaused } from "./are-readings-paused.ts";
 import { endEarly } from "./cancel-reading.ts";
 import { changeOwnReadings } from "./change-readings.ts";
@@ -19,12 +20,26 @@ type TaskPicture = { upload_id: string } | { picture_id: string };
 
 export async function startReading(user: SignedInUser, reading: NewReading): Promise<Start> {
   try {
-    return await changeOwnReadings(user, async (log) => start(user, reading, log));
+    const outcome = await changeOwnReadings(user, async (log) => start(user, reading, log));
+    if (outcome === "started") {
+      recordStart(user.id, reading);
+    }
+    return outcome;
   } catch (error) {
     if (error instanceof PictureGoneError) {
       return "no-picture";
     }
     throw error;
+  }
+}
+
+function recordStart(userId: string, reading: NewReading): void {
+  const started = { name: "reading-started", reading: reading.id } as const;
+  if (reading.kind === "search") {
+    recordUse({ userId, what: { ...started, kind: "search", pagesOrFloors: reading.pages.length } });
+  } else {
+    const kind = reading.again ? "again" : "home";
+    recordUse({ userId, fableId: reading.fable, what: { ...started, kind, pagesOrFloors: reading.floors.length } });
   }
 }
 
@@ -51,11 +66,15 @@ async function start(user: SignedInUser, reading: NewReading, log: TaskLog): Pro
   return "started";
 }
 
-async function countUnfinished(userId: string, kind: NewReading["kind"]): Promise<number> {
+export async function countUnfinished(
+  userId: string,
+  kind: NewReading["kind"],
+  except: string | null = null,
+): Promise<number> {
   const { rows } = await sql<{ count: number }>`
     SELECT count(DISTINCT reading_id) AS count FROM reading_tasks
     WHERE user_id = ${userId} AND state IN ('waiting', 'preparing', 'prepared')
-      AND (kind = 'search') = ${kind === "search"}
+      AND (kind = 'search') = ${kind === "search"} AND reading_id IS DISTINCT FROM ${except}::uuid
   `.execute(currentDatabase());
   return rows[0]?.count ?? 0;
 }

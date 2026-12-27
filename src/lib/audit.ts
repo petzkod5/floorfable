@@ -57,6 +57,8 @@ const ACTIONS = {
     group: "people",
     describe: ({ about }) => `took ${about} off the emergency exceptions`,
   },
+  "left-out": { group: "people", describe: ({ about }) => `left ${about} out of Usage` },
+  "counted-again": { group: "people", describe: ({ about }) => `counted ${about} in Usage again` },
   blocked: { group: "people", describe: ({ about }) => `blocked ${about}` },
   unblocked: { group: "people", describe: ({ about }) => `unblocked ${about}` },
   deleted: { group: "people", describe: ({ about }) => `deleted the account of ${about}` },

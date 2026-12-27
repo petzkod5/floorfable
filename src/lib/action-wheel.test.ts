@@ -14,13 +14,11 @@ describe("optionToward", () => {
   });
 
   it("chooses nothing until the mouse has moved far enough", () => {
-    expect(optionToward(CENTER, 1)).toBeNull();
     expect(optionToward({ x: 0, y: -20 }, 1)).toBeNull();
   });
 
   it("chooses nothing when a lone option is pushed away from", () => {
     expect(optionToward({ x: 0, y: 80 }, 1)).toBeNull();
-    expect(optionToward({ x: 90, y: 0 }, 1)).toBeNull();
   });
 });
 

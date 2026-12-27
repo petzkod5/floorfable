@@ -1,5 +1,5 @@
 import type { Arrangement } from "../arrangement.ts";
-import type { FableSettings } from "../fable.ts";
+import type { FableSettings, TakenFloor } from "../fable.ts";
 import { buildHouse, changeRoofs, rearrange } from "../house/house.ts";
 import type { House } from "../house/house.ts";
 import type { RoofPlan } from "../house/roof-plan.ts";
@@ -20,6 +20,7 @@ export type HomeFloor = {
   raw: RawPlan;
   plan: Plan;
   arrangement: Arrangement | null;
+  task?: TakenFloor | undefined;
 };
 export type HomeContent = { floors: HomeFloor[]; roof: RoofPlan | null; paint: Coat[] };
 type HomeParts = HomeContent & { id: string; title: string };
@@ -27,9 +28,16 @@ export type Home = HomeParts & { house: House };
 export type View = Omit<FableSettings, "paint">;
 export type OpenHome = { home: Home; view: View };
 
+const SAMPLE_ID = "sample";
+export const SAMPLE_TITLE = "Sample house";
+
+export function isSample({ id }: Pick<Home, "id">): boolean {
+  return id === SAMPLE_ID;
+}
+
 export function createSampleHome(): Home {
   const floors = SAMPLE_FLOORS.map((floor) => ({ ...floor, plan: buildPlan(floor.raw), arrangement: null }));
-  return makeHome({ id: "sample", title: "Sample house", floors, roof: SAMPLE_ROOF, paint: [] });
+  return makeHome({ id: SAMPLE_ID, title: SAMPLE_TITLE, floors, roof: SAMPLE_ROOF, paint: [] });
 }
 
 export function makeHome<Parts extends HomeParts>(parts: Parts): Parts & { house: House } {

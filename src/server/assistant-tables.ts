@@ -1,11 +1,9 @@
-import type { BetaContentBlockParam } from "@anthropic-ai/sdk/resources/beta/messages";
 import type { Generated, JSONColumnType } from "kysely";
 
 import type { AssistantProblem, Message, Step, Wanted } from "../lib/assistant/conversation.ts";
+import type { Turn } from "./ai/talk.ts";
 
 type JsonList<Entry> = JSONColumnType<Entry[], string | undefined>;
-
-export type Turn = { role: "user" | "assistant"; content: BetaContentBlockParam[] };
 
 type AssistantMessagesTable = {
   user_id: string;

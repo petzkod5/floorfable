@@ -1,6 +1,6 @@
 import type { ArrangedPiece } from "../arrangement.ts";
 import type { Level } from "../house/level.ts";
-import { alongLongestSide, quarterTurns } from "../house/nearest-place.ts";
+import { quarterTurns } from "../house/nearest-place.ts";
 import { footprint, isBoxInside, outlineOf, overlaps } from "../plan/box.ts";
 import type { Box } from "../plan/box.ts";
 import { asShown, checkerFor } from "../plan/furniture/arrange.ts";
@@ -8,6 +8,7 @@ import type { FloorToArrange, Place } from "../plan/furniture/arrange.ts";
 import { isRug } from "../plan/furniture/catalog.ts";
 import { doorClearance } from "../plan/furniture/room-to-furnish.ts";
 import { snapToWall } from "../plan/furniture/snap-to-wall.ts";
+import { alongLongestSide } from "../plan/furniture/turn-by-room.ts";
 import { waysThrough } from "../plan/furniture/ways-through.ts";
 import { boundsOf, centroidOf, distance } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";

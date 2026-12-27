@@ -1,11 +1,11 @@
-import type { BetaImageBlockParam, BetaTextBlockParam } from "@anthropic-ai/sdk/resources/beta/messages";
-
 import { CALLS_IN_A_ROW, isUnfinished } from "../../lib/assistant/conversation.ts";
 import type { ActionResult, Results, Unreported } from "../../lib/assistant/conversation.ts";
-import type { Turn } from "../assistant-tables.ts";
+import type { Turn, TurnBlock } from "../ai/talk.ts";
 import type { SignedInUser } from "../people.ts";
 import { changeOwnMessage } from "./change-message.ts";
 import type { Refusal, StoredMessage } from "./change-message.ts";
+
+type PartOfResult = Extract<TurnBlock, { type: "image" | "text" }>;
 
 const MOST_PICTURES = 5;
 const MOST_EXCHANGED = 4_000_000;
@@ -87,7 +87,7 @@ function holdsPicture(block: Turn["content"][number]): boolean {
   );
 }
 
-function pictureBlocks(picture: string | null, hasRoom: boolean): (BetaImageBlockParam | BetaTextBlockParam)[] {
+function pictureBlocks(picture: string | null, hasRoom: boolean): PartOfResult[] {
   if (picture === null) {
     return [];
   }
@@ -96,6 +96,6 @@ function pictureBlocks(picture: string | null, hasRoom: boolean): (BetaImageBloc
     : [toText(NO_MORE_PICTURES)];
 }
 
-function toText(text: string): BetaTextBlockParam {
+function toText(text: string): Extract<TurnBlock, { type: "text" }> {
   return { type: "text", text };
 }

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { itemAt } from "../../../lib/item-at.ts";
 import { catalogProduct, catalogVariant } from "../../../server/catalog/product-for-tests.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
+import { forgetUses, savedUses } from "../../../test/usage.ts";
 import { GET as getCategories } from "./categories/route.ts";
 import { GET as getProduct } from "./product/route.ts";
 import { GET as search } from "./route.ts";
@@ -72,13 +73,19 @@ describe("browsing store furniture", () => {
 
   it("refuses filters it doesn't know without asking the catalog, and gives an empty page when nothing matches", async () => {
     const person = await newUser("picky@example.com");
+    await forgetUses();
     const fetch = answerWith({ items: [], total: 0, limit: 24, offset: 0 });
     const bad = ["minPrice=-1", "room=attic", "mounting=wall", "start=99999"];
     const refused = await Promise.all(bad.map(async (filters) => searchFor(filters, person)));
 
     expect(refused.map(([status]) => status)).toStrictEqual([400, 400, 400, 400]);
     expect(fetch).not.toHaveBeenCalled();
+    await expect(savedUses()).resolves.toStrictEqual([]);
     await expect(searchFor("q=throne", person)).resolves.toStrictEqual([200, { products: [], total: 0, next: null }]);
+
+    await searchFor("q=sofa", person);
+
+    await expect(savedUses()).resolves.toMatchObject([{ what: { name: "stores-browsed" } }]);
   });
 
   it("says the stores can't be reached when the catalog is late or answers in an unknown form", async () => {

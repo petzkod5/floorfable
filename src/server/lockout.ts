@@ -23,6 +23,11 @@ export async function forgetPasswordTries(email: string): Promise<void> {
     .execute();
 }
 
+export async function forgetOldTries(now = Date.now()): Promise<void> {
+  await forgetOldTriesOf("password", now);
+  await forgetOldTriesOf("email", now);
+}
+
 export async function startEmail(address: string, max: number, now = Date.now()): Promise<boolean> {
   return countOne({ kind: "email", person: fingerprint(address), max, now });
 }
@@ -49,14 +54,17 @@ async function takeBack(kind: Kind, email: string): Promise<void> {
     .execute();
 }
 
-async function countOne({ kind, person, max, now }: Count): Promise<boolean> {
-  const database = currentDatabase();
-  await database
+async function forgetOldTriesOf(kind: Kind, now: number): Promise<void> {
+  await currentDatabase()
     .deleteFrom("password_tries")
     .where("kind", "=", kind)
     .where("since", "<=", new Date(now - COUNTS_LAST_MS[kind]))
     .execute();
-  const counted = await database
+}
+
+async function countOne({ kind, person, max, now }: Count): Promise<boolean> {
+  await forgetOldTriesOf(kind, now);
+  const counted = await currentDatabase()
     .insertInto("password_tries")
     .values({ kind, person, count: 1, since: new Date(now) })
     .onConflict((conflict) =>

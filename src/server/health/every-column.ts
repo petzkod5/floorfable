@@ -2,9 +2,11 @@ import type { Tables } from "../tables.ts";
 import { APP_COLUMNS } from "./app-columns.ts";
 import { ASSISTANT_COLUMNS } from "./assistant-columns.ts";
 import type { ColumnsOf } from "./columns-of.ts";
+import { USAGE_COLUMNS } from "./usage-columns.ts";
 
 export const EVERY_COLUMN: ColumnsOf<Tables> = {
   ...ASSISTANT_COLUMNS,
+  ...USAGE_COLUMNS,
   ...APP_COLUMNS,
   schema_migrations: {
     version: true,
@@ -22,7 +24,9 @@ export const EVERY_COLUMN: ColumnsOf<Tables> = {
     is_admin: true,
     is_blocked: true,
     is_exception: true,
+    is_left_out: true,
     last_seen_at: true,
+    link_until: true,
   },
   sessions: {
     id: true,
@@ -125,6 +129,7 @@ export const EVERY_COLUMN: ColumnsOf<Tables> = {
     key: true,
     size: true,
     is_stored: true,
+    is_lost: true,
     type: true,
     width: true,
     height: true,
@@ -202,7 +207,9 @@ export const EVERY_COLUMN: ColumnsOf<Tables> = {
     id: true,
     user_id: true,
     question_id: true,
+    feature: true,
     model: true,
+    effort: true,
     asked_at: true,
     input_tokens: true,
     cached_tokens: true,
@@ -210,9 +217,27 @@ export const EVERY_COLUMN: ColumnsOf<Tables> = {
     dollars: true,
     claim: true,
     lease_until: true,
+    answered_by: true,
+    ended_at: true,
+    outcome: true,
   },
   worker_seen: {
     is_only_row: true,
     at: true,
+  },
+  cleaning: {
+    is_only_row: true,
+    began_at: true,
+    claim: true,
+    lease_until: true,
+  },
+  last_backup: {
+    is_only_row: true,
+    taken_at: true,
+  },
+  backed_up_pictures: {
+    id: true,
+    key: true,
+    size: true,
   },
 };

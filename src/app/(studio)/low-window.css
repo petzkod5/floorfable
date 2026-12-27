@@ -105,19 +105,19 @@
     position: absolute;
   }
 
-  .stage .paint-in-hand {
+  .stage :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view) {
     bottom: calc(var(--over-dock) - 14px);
   }
 
-  .stage .paint-in-hand > * {
+  .stage :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view) > * {
     min-height: 30px;
   }
 
-  .paint-in-hand:not([hidden]) ~ .view-pad {
+  :is(.paint-in-hand, .furniture-in-hand):not([hidden]) ~ .view-pad {
     display: none;
   }
 
-  .studio:has(.paint-in-hand:not([hidden])) .note:not(.choices, .problem) {
+  .studio:has(:is(.paint-in-hand, .furniture-in-hand):not([hidden])) .note:not(.choices, .problem) {
     visibility: hidden;
   }
 
@@ -214,33 +214,33 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .dock-panel.add .panel-scroll {
+  :is(.dock-panel.add, .furniture-window) .panel-scroll {
     display: block;
     padding-bottom: 10px;
     overflow-y: auto;
   }
 
-  .dock-panel.add :is(.simple-pieces, .stores) {
+  :is(.dock-panel.add, .furniture-window) :is(.simple-pieces, .stores) {
     display: flex;
     flex-direction: column;
     gap: 10px;
     margin-top: 8px;
   }
 
-  .dock-panel.add :is(.shelf-list, .shelf, .store-filters, .store-results, .store-details) {
+  :is(.dock-panel.add, .furniture-window) :is(.shelf-list, .shelf, .store-filters, .store-results, .store-details) {
     flex: none;
     max-height: none;
     padding-bottom: 0;
     overflow: visible;
   }
 
-  .dock-panel.add .shelf-list {
+  :is(.dock-panel.add, .furniture-window) .shelf-list {
     display: flex;
     flex-wrap: wrap;
     gap: 2px;
   }
 
-  .dock-panel.add .shelf-list button {
+  :is(.dock-panel.add, .furniture-window) .shelf-list button {
     gap: 6px;
   }
 

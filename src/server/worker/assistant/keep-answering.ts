@@ -1,6 +1,6 @@
 import { readCallsAtOnce } from "../calls-at-once.ts";
+import { attempt, repeat } from "../repeat.ts";
 import { rest } from "../rest.ts";
-import { attempt, repeat } from "../run-worker.ts";
 import { answerMessage } from "./answer-message.ts";
 import { takeMessage } from "./take-message.ts";
 import type { TakenMessage } from "./take-message.ts";

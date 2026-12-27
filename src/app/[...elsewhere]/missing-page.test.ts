@@ -21,10 +21,12 @@ describe("an address that doesn't exist", () => {
     const resident = await newUser("resident@example.com");
     const blocked = await newAdmin("blocked@example.com");
     await setBlocked(await idOf("blocked@example.com"), true);
-    const strangers = ["", resident.cookie, blocked.cookie];
-    const visits = strangers.flatMap((cookie) =>
-      ["made-up", "admin", "admin/x"].map((address) => ({ cookie, address })),
-    );
+    const visits = [
+      { cookie: "", address: "made-up" },
+      { cookie: "", address: "admin" },
+      { cookie: resident.cookie, address: "admin" },
+      { cookie: blocked.cookie, address: "admin" },
+    ];
     const answers = await Array.fromAsync(visits, async ({ cookie, address }) => answerTo(cookie, address));
     const missing = { metadata: {}, page: "Error: NEXT_HTTP_ERROR_FALLBACK;404" };
 

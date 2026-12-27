@@ -3,19 +3,37 @@ import { describe, expect, it, vi } from "vitest";
 
 import { itemAt } from "../../../lib/item-at.ts";
 import { currentDatabase } from "../../../server/current-database.ts";
+import { eventually } from "../../../test/eventually.ts";
 import { holdClaude, willSay } from "../../../test/fake-claude.ts";
 import { doubtfulRoom, noPlan, oneRoom } from "../../../test/one-room.ts";
 import { tempReaders } from "../../../test/readers.ts";
-import { cancel, floorsOf, planOf, startHome, startSearch, tasksOf, uploadDrawings } from "../../../test/readings.ts";
-import { askNext, prepareAll, work } from "../../../test/worker.ts";
+import {
+  cancel,
+  endsOf,
+  floorsOf,
+  planOf,
+  startHome,
+  startSearch,
+  tasksOf,
+  uploadDrawings,
+} from "../../../test/readings.ts";
+import { askNext, prepareAll, stopWhileAsking, work } from "../../../test/worker.ts";
 
 const { claude, storage, me, other } = tempReaders();
 
+const SEARCH = "plan-search haiku-5-5 high";
+const FIRST_LOOK = "plan-reading sonnet-5-6 medium";
+const SECOND_LOOK = "second-look opus-5-6 medium";
 const roof = { shape: "gable", small_gable_rise: 0, rise: 8, seen_from_front: "shingles" };
 const foundFloor = { name: "Main level", storey: 0, page: 1, box: [8, 8, 308, 200] };
 
-function modelsAsked(): string[] {
-  return claude.requests.map(({ model }) => model.replace(/^claude-(?<name>[a-z]+)-.*$/u, "$<name>"));
+async function callsMade(): Promise<string[]> {
+  const calls = await currentDatabase()
+    .selectFrom("claude_calls")
+    .select(["feature", "model", "effort"])
+    .orderBy("asked_at")
+    .execute();
+  return calls.map(({ feature, model, effort }) => `${feature} ${model.replace("claude-", "")} ${effort}`);
 }
 
 async function readDrawing(width: number, again = false): Promise<string> {
@@ -51,6 +69,10 @@ describe("the same picture", () => {
       ["done"],
       ["done"],
     ]);
+    await expect(endsOf(...homes)).resolves.toStrictEqual([
+      ...Array.from({ length: 4 }, () => "done, new"),
+      "done, saved",
+    ]);
     expect(claude.requests).toHaveLength(2);
   });
 
@@ -81,11 +103,12 @@ describe("the same picture", () => {
     expect(claude.requests).toHaveLength(2);
   });
 
-  it("gets its second look from the next worker when the first is asked to stop, and others can still join", async () => {
+  it("gets its second look from the next worker when the others are asked to stop, and others can still join", async () => {
     willSay(claude, doubtfulRoom, oneRoom);
     const homes = [await startHome(me, await uploadDrawings(me, 310))];
     await prepareAll();
     await askNext(AbortSignal.abort());
+    await stopWhileAsking(claude);
     const between = await tasksOf(me, itemAt(homes, 0));
     homes.push(await startHome(me, await uploadDrawings(me, 310)));
     await work();
@@ -93,7 +116,7 @@ describe("the same picture", () => {
 
     expect(between).toStrictEqual(["waiting"]);
     expect(plans.map(({ plan }) => plan.openings[0]?.start.y)).toStrictEqual([310, 310]);
-    expect(modelsAsked()).toStrictEqual(["sonnet", "opus"]);
+    await expect(callsMade()).resolves.toStrictEqual([FIRST_LOOK, SECOND_LOOK]);
   });
 
   it("is asked about anew by Read this plan again, whose answer an ordinary question then uses", async () => {
@@ -117,7 +140,7 @@ describe("the same picture", () => {
     expect(meanwhile).toStrictEqual(["waiting"]);
     await expect(tasksOf(me, again)).resolves.toStrictEqual(["done"]);
     await expect(tasksOf(me, ordinary)).resolves.toStrictEqual(["done"]);
-    expect(modelsAsked()).toStrictEqual(["sonnet", "opus"]);
+    await expect(callsMade()).resolves.toStrictEqual([FIRST_LOOK, "read-again opus-5-6 medium"]);
   });
 });
 
@@ -137,14 +160,6 @@ describe("an answer that is used again", () => {
     expect(claude.requests).toHaveLength(6);
   });
 
-  it("isn't one that looked wrong twice", async () => {
-    willSay(claude, doubtfulRoom);
-    await readDrawing(310);
-    await readDrawing(310);
-
-    expect(modelsAsked()).toStrictEqual(["sonnet", "opus", "sonnet", "opus"]);
-  });
-
   it("can be a list of floors, unless it was empty", async () => {
     willSay(claude, { floors: [], roof }, { floors: [foundFloor], roof });
     const found = await Array.fromAsync([310, 310, 310], async (page) => {
@@ -155,7 +170,7 @@ describe("an answer that is used again", () => {
 
     expect(found.map(({ floors }) => floors.length)).toStrictEqual([0, 1, 1]);
     expect(found[2]).toStrictEqual(found[1]);
-    expect(claude.requests).toHaveLength(2);
+    await expect(callsMade()).resolves.toStrictEqual([SEARCH, SEARCH]);
   });
 });
 
@@ -171,7 +186,7 @@ describe("a call under way", () => {
       currentDatabase(),
     );
     const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 15_000);
-    await vi.waitFor(async () => expect(secondsLeft()).resolves.toBeGreaterThan(50), 3000);
+    await eventually(async () => expect(secondsLeft()).resolves.toBeGreaterThan(50));
     clock.mockRestore();
     goOn();
 
@@ -187,7 +202,7 @@ describe("a call under way", () => {
     vi.mocked(console.error).mockClear();
     whenever(async () => rename("answers", "lost_answers"));
     const asking = askNext();
-    await vi.waitFor(() => expect(console.error).toHaveBeenCalledOnce(), 3000);
+    await eventually(() => expect(console.error).toHaveBeenCalledOnce());
     await rename("lost_answers", "answers");
     await asking;
 

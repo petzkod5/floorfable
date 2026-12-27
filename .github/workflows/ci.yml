@@ -137,82 +137,93 @@ jobs:
     name: Container
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
-        env:
-          POSTGRES_USER: floorfable
-          POSTGRES_PASSWORD: floorfable
-        ports:
-          - 127.0.0.1:5432:5432
-        options: >-
-          --health-cmd "pg_isready --host 127.0.0.1 --username floorfable"
-          --health-interval 1s
-          --health-retries 30
-      rustfs:
-        image: rustfs/rustfs@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
-        env:
-          RUSTFS_VOLUMES: /data
-          RUSTFS_ADDRESS: 0.0.0.0:9000
-          RUSTFS_ACCESS_KEY: floorfable
-          RUSTFS_SECRET_KEY: floorfable
-        ports:
-          - 127.0.0.1:9000:9000
     env:
-      DATABASE_URL: postgres://floorfable:floorfable@127.0.0.1:5432/floorfable
-      BETTER_AUTH_URL: http://localhost:3000
-      BETTER_AUTH_SECRET: only-for-this-check-and-never-online
-      S3_ENDPOINT: http://127.0.0.1:9000
-      S3_BUCKET: floorfable
-      S3_ACCESS_KEY_ID: floorfable
-      S3_SECRET_ACCESS_KEY: floorfable
+      COMPOSE_FILE: docker-compose.yml:scripts/try-compose/docker-compose.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Build the image
-        run: docker build --tag floorfable .
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+          cache: npm
       - name: Write its settings
-        run: printenv | grep --extended-regexp '^(DATABASE_URL|BETTER_AUTH_|S3_)' > floorfable.env
-      - name: Prepare the database and the bucket
-        run: docker run --rm --network host --env-file floorfable.env floorfable scripts/migrate.ts
+        run: |
+          cat > .env <<'SETTINGS'
+          FLOORFABLE_IMAGE=floorfable
+          BETTER_AUTH_URL=http://localhost:3000
+          BETTER_AUTH_SECRET=only-for-this-check-and-never-online
+          ADMIN_EMAILS=owner@example.com
+          POSTGRES_PASSWORD=floorfable
+          S3_ACCESS_KEY_ID=floorfable
+          S3_SECRET_ACCESS_KEY=floorfable
+          ANTHROPIC_API_KEY=imitated
+          POCKET_ID_URL=http://host.docker.internal:4010
+          POCKET_ID_CLIENT_ID=floorfable
+          POCKET_ID_CLIENT_SECRET=imitated
+          SETTINGS
+      - name: Build the image while everything else downloads
+        run: |
+          npm ci &
+          packages=$!
+          docker compose pull --quiet postgres rustfs &
+          images=$!
+          docker build --tag floorfable .
+          wait "$packages"
+          wait "$images"
       - name: Refuse a damaged setting
         run: |
-          settings=(--env-file floorfable.env --env ADMIN_EMAILS=damaged)
           status=0
-          timeout 30 docker run --rm --network host "${settings[@]}" floorfable > refused.txt 2>&1 || status=$?
+          timeout 120 docker compose run --rm --env ADMIN_EMAILS=damaged web > refused.txt 2>&1 || status=$?
           cat refused.txt
           [ "$status" = 1 ]
-          grep --quiet ADMIN_EMAILS refused.txt
-      - name: Start it
-        run: docker run --detach --name floorfable --network host --env-file floorfable.env floorfable
-      - name: Wait until it is healthy
-        timeout-minutes: 1
-        run: until [ "$(docker inspect --format '{{.State.Health.Status}}' floorfable)" = healthy ]; do sleep 1; done
+          grep --quiet "ADMIN_EMAILS takes" refused.txt
+      - name: Start everything and wait until it is healthy
+        run: docker compose up --detach --wait --wait-timeout 120
+      - name: Become the first super admin and read a plan with an imitated Claude
+        run: node --env-file=.env scripts/try-compose/run.ts
       - name: Open the sign-in page
         run: |
+          curl --fail --silent --show-error http://127.0.0.1:3000/api/health
           page=$(curl --fail --silent --show-error http://127.0.0.1:3000/login)
           [[ $page =~ /_next/static/[^\"]+\.js ]]
           curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:3000${BASH_REMATCH[0]}"
           curl --fail --silent --show-error --output /dev/null http://127.0.0.1:3000/pdfjs/pdf.worker.min.mjs
-      - name: Start a worker and stop it again
+      - name: Keep the key for Claude away from the web app
         run: |
-          docker run --detach --name worker --no-healthcheck --network host --env-file floorfable.env floorfable scripts/worker.ts
-          timeout 30 bash -c 'until docker logs worker 2>&1 | grep --quiet "Waiting for plans"; do sleep 1; done'
-          docker stop worker
-          docker logs worker
-          [ "$(docker inspect --format '{{.State.ExitCode}}' worker)" = 0 ]
+          docker compose exec --no-TTY web /nodejs/bin/node --eval "process.exit('ANTHROPIC_API_KEY' in process.env ? 1 : 0)"
+      - name: Make a backup, lose the database and restore it
+        env:
+          BACKUP_S3_ENDPOINT: http://rustfs:9000
+          BACKUP_S3_BUCKET: floorfable
+          BACKUP_S3_ACCESS_KEY_ID: floorfable
+          BACKUP_S3_SECRET_ACCESS_KEY: floorfable
+        run: |
+          docker compose run --rm --no-TTY --no-deps back-up scripts/make-backup-keys.ts >> .env
+          docker compose run --rm dump
+          docker compose run --rm back-up
+          docker compose down
+          docker volume rm floorfable_postgres
+          docker compose up --detach --wait postgres rustfs
+          docker compose run --rm fetch-backup
+          docker compose run --rm restore-dump
+          docker compose run --rm prepare-restored
+          docker compose up --detach --wait --wait-timeout 120
+      - name: Stop the worker
+        run: |
+          docker compose stop worker
+          [ "$(docker inspect --format '{{.State.ExitCode}}' "$(docker compose ps --all --quiet worker)")" = 0 ]
       - name: Check its licences
         run: |
-          docker cp floorfable:/app/LICENSE.md shipped-licence.md
+          docker compose cp web:/app/LICENSE.md shipped-licence.md
           cmp LICENSE.md shipped-licence.md
-          docker cp floorfable:/usr/share/common-licenses/LGPL-3 lgpl.txt
-          docker cp floorfable:/usr/share/common-licenses/GPL-3 gpl.txt
-          docker cp floorfable:/nodejs/LICENSE node-licence.txt
+          docker compose cp web:/usr/share/common-licenses/LGPL-3 lgpl.txt
+          docker compose cp web:/usr/share/common-licenses/GPL-3 gpl.txt
+          docker compose cp web:/nodejs/LICENSE node-licence.txt
           curl --fail --silent --show-error --output licences.txt http://127.0.0.1:3000/licences.txt
           for package in @img/sharp-libvips-linux-x64 @fontsource-variable/geist pdfjs-dist react three; do
             grep "^$package [0-9].*: " licences.txt
           done
       - name: Show its logs
         if: failure()
-        run: docker logs floorfable; docker logs worker
+        run: docker compose logs

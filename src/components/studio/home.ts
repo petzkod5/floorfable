@@ -1,4 +1,5 @@
 import { MAX_FLOORS } from "../../lib/fable.ts";
+import type { TakenFloor } from "../../lib/fable.ts";
 import {
   createSampleHome as createSample,
   groundFloor,
@@ -12,13 +13,21 @@ import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import type { Picture } from "../../lib/picture.ts";
 
-export { groundFloor } from "../../lib/home/home.ts";
+export { groundFloor, isDrawnIn, isSample, SAMPLE_TITLE } from "../../lib/home/home.ts";
 export type { HomeFloor } from "../../lib/home/home.ts";
 export type Home = SavedHome & { shown: number | null };
 
-export type FloorChoice = { name: string; storey: number; picture: Blob; src: string; floor: HomeFloor | null };
+export type FloorChoice = {
+  name: string;
+  storey: number;
+  picture: Blob;
+  src: string;
+  floor: HomeFloor | null;
+  task?: TakenFloor;
+};
 export type Building = {
   id: string;
+  fableId: string;
   title: string;
   note: string | null;
   roof: RoofPlan | null;
@@ -29,7 +38,11 @@ export function createSampleHome(): Home {
   return { ...createSample(), shown: 1 };
 }
 
-export function joinFloors(home: Home, { id, title, roof }: Building, floors: HomeFloor[]): Home {
+export function joinFloors(
+  home: Home,
+  { id, title, roof }: Pick<Building, "id" | "title" | "roof">,
+  floors: HomeFloor[],
+): Home {
   const next =
     home.id === id
       ? putContentIn(home, addFloors(home, floors))
@@ -57,6 +70,26 @@ export function rememberFloors(building: Building, floors: HomeFloor[]): Buildin
     return { ...choice, floor: read && (floors.find((floor) => isDrawnIn(floor, read.picture)) ?? read) };
   });
   return { ...building, floors: choices };
+}
+
+export function noteTasks(building: Building, reading: string, pictures: Blob[]): Building {
+  const choices = building.floors.map((choice) => {
+    const position = pictures.indexOf(choice.picture);
+    return position === -1 ? choice : { ...choice, task: { reading, position } };
+  });
+  return { ...building, floors: choices };
+}
+
+export function rememberTasks(building: Building, floors: HomeFloor[]): Building {
+  const choices = building.floors.map((choice) => {
+    const floor = floors.find(({ task }) => isSameTask(task, choice.task));
+    return floor ? { ...choice, floor } : choice;
+  });
+  return { ...building, floors: choices };
+}
+
+export function isSameTask(first: TakenFloor | undefined, second: TakenFloor | undefined): boolean {
+  return first !== undefined && first.reading === second?.reading && first.position === second.position;
 }
 
 export function putContentIn(home: Home, content: HomeContent): Home {

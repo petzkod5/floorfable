@@ -7,14 +7,15 @@ import { useSingleKeys } from "../single-keys.ts";
 import { usePointingMark } from "../use-pointing-mark.ts";
 import { HomeStage } from "./HomeStage.tsx";
 import type { HomeStageProps } from "./HomeStage.tsx";
+import { LoadingHome } from "./LoadingHome.tsx";
 import { useFurnishing } from "./use-furnishing.ts";
 import type { ViewSettings } from "./view-settings.ts";
 
 type StageSectionProps = Pick<HomeStageProps, "homes" | "panel" | "menu" | "saving" | "opener"> &
-  Pick<ViewSettings, "units" | "changeUnits" | "daylight">;
+  Pick<ViewSettings, "units" | "changeUnits" | "daylight"> & { isArriving: boolean };
 
 export function StageSection(props: StageSectionProps): ReactNode {
-  const { homes, panel, menu, saving, opener, units, changeUnits, daylight } = props;
+  const { homes, panel, menu, saving, opener, units, changeUnits, daylight, isArriving } = props;
   const furnishing = useFurnishing();
   const [stage, setStage] = useState(lazyStage);
   const hasSingleKeys = useSingleKeys();
@@ -25,6 +26,14 @@ export function StageSection(props: StageSectionProps): ReactNode {
     setStage(lazyStage());
     panel.close();
     homes.changeMode("model");
+  }
+
+  if (isArriving) {
+    return (
+      <section className="stage" aria-label="3D model of your home">
+        <LoadingHome isLoading />
+      </section>
+    );
   }
 
   return (

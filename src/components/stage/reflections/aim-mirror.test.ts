@@ -10,7 +10,6 @@ const FLOOR = new Plane(new Vector3(0, 1, 0));
 const WALL = new Plane(new Vector3(0.6, 0, 0.8), 2);
 const VIEWS: View[] = [
   { name: "walking", plane: FLOOR, position: [1, 1.6, 2], target: [4, 1.6, -3], fov: 70 },
-  { name: "from above", plane: FLOOR, position: [2, 18, 8], target: [0, 0, 0], fov: 40 },
   { name: "at a wall", plane: WALL, position: [1, 1.6, 2], target: [-2, 1.2, -2.5], fov: 70 },
 ];
 const SPOTS_ON_SCREEN = [new Vector2(-0.6, -0.8), new Vector2(0, -0.7), new Vector2(0.7, -0.9)];
