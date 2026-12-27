@@ -45,8 +45,8 @@ export async function talkToClaude<Refusal>(
   return askOnRecord(talkAsking(talk), purpose, admit, cancelled);
 }
 
-export async function askForEval<Answer>(question: ClaudeQuestion<Answer>): Promise<Heard<Answer>> {
-  return hear(toAsking(question), new AbortController().signal);
+export async function askForEval<Answer>(asking: Asking<Answer>): Promise<Heard<Answer>> {
+  return hear(asking, new AbortController().signal);
 }
 
 async function askOnRecord<Answer, Refusal>(

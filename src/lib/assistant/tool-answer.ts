@@ -1,5 +1,5 @@
-import { MOST_DESCRIBED } from "../../../lib/assistant/conversation.ts";
-import type { ActionResult, Step } from "../../../lib/assistant/conversation.ts";
+import { MOST_DESCRIBED } from "./conversation.ts";
+import type { ActionResult, Step } from "./conversation.ts";
 
 export type ToolAnswer = Pick<ActionResult, "step" | "answer" | "picture">;
 
