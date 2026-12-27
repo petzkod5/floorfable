@@ -45,6 +45,10 @@ export function withContent(home: Home, { floors, roof, paint }: HomeContent): H
   return { ...home, floors, roof, paint, house: roof === home.roof ? house : changeRoofs(house, roof) };
 }
 
+export function groundFloor({ house }: Home): number {
+  return house.levels.indexOf(house.ground);
+}
+
 export function haveSameFloors(first: Pick<Home, "floors">, second: Pick<Home, "floors">): boolean {
   return (
     first.floors.length === second.floors.length && first.floors.every((floor, index) => floor === second.floors[index])
