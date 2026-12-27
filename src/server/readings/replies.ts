@@ -7,9 +7,8 @@ import type { startReading } from "./start-reading.ts";
 
 type NotStarted = Exclude<Awaited<ReturnType<typeof startReading>>, "started" | "known">;
 
-const TOO_MANY = `You already have ${MAX_UNFINISHED} plans waiting to be read. Wait until one is done, or cancel one.`;
-const GONE = "That reading isn't there.";
-const ENDED = "That reading has ended.";
+const TOO_MANY = `You already have ${MAX_UNFINISHED} homes being read. Try again when one of them is done.`;
+const GONE = "That plan isn't being read any more. Try again.";
 
 const REFUSALS: Record<NotStarted, () => Response> = {
   ended: failEnded,
@@ -37,5 +36,5 @@ export function failNoReading(): Response {
 }
 
 function failEnded(): Response {
-  return fail(410, ENDED);
+  return fail(410, GONE);
 }

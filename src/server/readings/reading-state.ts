@@ -24,13 +24,12 @@ export async function readState(reading: Reading): Promise<ReadingState | "ended
   if (!known) {
     return null;
   }
-  return known.ended_at === null
-    ? {
-        tasks: await readTasks(reading),
-        homesAhead: await countHomesAhead(reading),
-        isPaused: await areReadingsPaused(),
-      }
-    : "ended";
+  if (known.ended_at !== null) {
+    return "ended";
+  }
+  const tasks = await readTasks(reading);
+  const isWaiting = tasks.some(({ state }) => state === "waiting");
+  return { tasks, homesAhead: isWaiting ? await countHomesAhead(reading) : 0, isPaused: await areReadingsPaused() };
 }
 
 async function readTasks({ userId, id }: Reading): Promise<TaskState[]> {
@@ -59,12 +58,15 @@ function shownState(state: States["state"], isAsking: boolean): TaskState["state
 
 async function countHomesAhead({ userId, id }: Reading): Promise<number> {
   const { rows } = await sql<{ count: number }>`
-    SELECT count(DISTINCT (task.user_id, task.reading_id)) AS count
+    SELECT count(*) AS count
     FROM readings AS mine
     JOIN readings AS other ON (other.asked_at, other.id) < (mine.asked_at, mine.id)
-    JOIN reading_tasks AS task ON task.user_id = other.user_id AND task.reading_id = other.id
-    WHERE mine.user_id = ${userId} AND mine.id = ${id} AND mine.kind = 'home' AND task.kind <> 'search'
-      AND task.state IN ('waiting', 'preparing', 'prepared')
+    WHERE mine.user_id = ${userId} AND mine.id = ${id} AND mine.kind = 'home' AND other.kind = 'home'
+      AND EXISTS (
+        SELECT FROM reading_tasks AS task
+        WHERE task.user_id = other.user_id AND task.reading_id = other.id
+          AND task.state IN ('waiting', 'preparing', 'prepared')
+      )
   `.execute(currentDatabase());
   return rows[0]?.count ?? 0;
 }

@@ -26,7 +26,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 ## The queue for readings
 
-`src/server/readings` is what the web app does with a reading: start it, say how it stands, hand out its answer, cancel it. `src/server/worker` does the work: it prepares pictures and asks Claude. The queue is in Postgres. Nothing in the studio uses it yet. The old routes still read inside the request.
+`src/server/readings` is what the web app does with a reading: start it, say how it stands, hand out its answer, cancel it. `src/server/worker` does the work: it prepares pictures and asks Claude. The queue is in Postgres. `src/components/studio/readings` starts readings in the browser and follows them.
 
 | Word | Meaning |
 | --- | --- |
@@ -46,12 +46,17 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **A question belongs to its first home.** A person's homes are read one after another, and the same picture can be in two of them. The unique index allows one open question for each picture and person. **Read this plan again** isn't part of it.
 - **The id of a reading only counts together with its person.** The browser picks it. Somebody else's id would otherwise have to be refused, which tells that it exists.
 - **Cancel works for an id that isn't there yet.** It can overtake the request it's meant for. That request then finds that the reading has ended.
-- **At most three unfinished searches,** as for homes, or one person could fill the queue.
+- **A fourth unfinished search ends the oldest one that still waits,** and a fourth home is refused. Nobody can see or cancel a search after a reload, so refusing it would leave people without a way out while no worker runs. With up to three tabs nothing is lost.
 - **Nothing asks Claude twice.** The SDK's own repeats are off (`src/server/claude.ts`), and so is its log, which would print what it can't read.
 - **A connection that breaks in the middle of an answer counts as unreachable,** not as a bad answer. After a bad answer the studio reads the whole picture instead, which would be the next paid request.
 - **Room for pictures is given out in the worker** (`src/server/worker/room.ts`), because the size of a page is only known once it's prepared. Whoever takes a question has room for one picture of 4 MB, and gives back what it doesn't need. A search with more pages asks for more page by page. Only one search at a time may do that, and nothing new is taken while it waits, so two can't wait for each other and none waits for good.
 - **After the storage failed, a worker takes nothing until it answers again** (`src/server/worker/storage-trouble.ts`). Everything it does needs a picture, so an outage of a minute would otherwise turn the whole queue into failures.
 - **The log never quotes** (`src/server/worker/report-problem.ts`). The message of a failed `JSON.parse` contains a piece of the text, which can be the name of a room.
+- **The studio never gives up on a reading that has started** (`follow-reading.ts`). It's paid for, and goes on without the tab. If nothing answers, or the person was signed out, it says so and keeps asking. Only **Cancel** ends it, on the server too.
+- **A start without a reply is sent again with the same id,** so it can't start twice.
+- **Nothing is asked while the tab is hidden.** When it's seen again, it asks at once.
+- **If one floor fails, the studio waits for the others** before it says so. They're paid for, and stay in the list.
+- **The web app doesn't hold the key for Claude, the instructions or sharp.** What it imports from `src/server/readings` must not lead to `src/server/worker`.
 - **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off.
 
 ## Uploads and pictures

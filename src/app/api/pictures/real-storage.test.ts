@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { env } from "node:process";
 
 import { HeadObjectCommand, S3Client } from "@aws-sdk/client-s3";
@@ -11,7 +10,8 @@ import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { readSample } from "../../../test/fables.ts";
 import { fakeClaude } from "../../../test/fake-claude.ts";
 import { oneRoom } from "../../../test/one-room.ts";
-import { deletedFiles, openPicture, picturesOf, readPlanIn, send, upload } from "../../../test/pictures.ts";
+import { deletedFiles, openPicture, picturesOf, send, upload } from "../../../test/pictures.ts";
+import { readPicture } from "../../../test/worker.ts";
 
 const { S3_TEST_ENDPOINT: endpoint = "", S3_TEST_ACCESS_KEY = "", S3_TEST_SECRET_KEY = "" } = env;
 const MB = 1024 * 1024;
@@ -34,7 +34,7 @@ async function lookFor(key: string) {
 describe("a real S3 store", () => {
   beforeAll(() => {
     vi.stubEnv("S3_ENDPOINT", endpoint);
-    vi.stubEnv("S3_BUCKET", `floorfable-test-${randomUUID()}`);
+    vi.stubEnv("S3_BUCKET", `floorfable-test-${crypto.randomUUID()}`);
     vi.stubEnv("S3_ACCESS_KEY_ID", S3_TEST_ACCESS_KEY);
     vi.stubEnv("S3_SECRET_ACCESS_KEY", S3_TEST_SECRET_KEY);
   });
@@ -54,7 +54,7 @@ describe("a real S3 store", () => {
     await expect(lookFor(key)).resolves.toStrictEqual({ size: plan.byteLength, statusWithoutKey: 403 });
 
     claude.reply = { text: JSON.stringify(oneRoom) };
-    const { picture } = await readPlanIn(person, uploaded);
+    const { picture } = await readPicture(person, uploaded);
     const opened = await openPicture(person, picture.id);
     const { size } = await opened.blob();
     const { key: keptKey } = itemAt(await picturesOf(EMAIL), 0);
