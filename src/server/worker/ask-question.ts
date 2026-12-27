@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { admitCall } from "./admit-call.ts";
 import { whileClaimed } from "./claims.ts";
 import { failQuestion, handOver } from "./hold-question.ts";
-import { BEFORE_A_CALL, keepTrying } from "./keep-trying.ts";
+import { BEFORE_A_CALL, keepTrying, TO_SAVE } from "./keep-trying.ts";
 import { openSubject } from "./open-subject.ts";
 import type { Subject } from "./open-subject.ts";
 import { problemOf } from "./prepare-task.ts";
@@ -14,7 +14,6 @@ import type { TakenQuestion } from "./take-question.ts";
 type Signals = { cancelled: AbortSignal; stop: AbortSignal };
 
 const LEAVE_LASTS_MS = 30_000;
-const TO_SAVE = { problem: "An answer couldn't be saved yet", longestMs: 5 * 60_000 };
 
 export async function askQuestion(question: TakenQuestion, place: Place, stop: AbortSignal): Promise<void> {
   try {

@@ -6,7 +6,7 @@ import type { RawBuilder } from "kysely";
 import { currentDatabase, transact } from "../current-database.ts";
 import { holdTaking } from "../locks.ts";
 import type { Look, QuestionKind } from "../reading-tables.ts";
-import { NEW_LEASE } from "./claims.ts";
+import { CALLS_UNDER_WAY, NEW_LEASE } from "./claims.ts";
 
 export type TakenQuestion = {
   claim: string;
@@ -39,14 +39,6 @@ const NO_CALL_FOR_ANOTHER_HOME = sql<boolean>`NOT EXISTS (
     AND NOT EXISTS (
       SELECT FROM reading_tasks AS task WHERE task.question_id = other.id AND task.reading_id = first.id
     )
-)`;
-
-const PLACES_TAKEN = sql<number>`(
-  SELECT count(*) FROM (
-    SELECT claim FROM questions WHERE claim IS NOT NULL AND lease_until > clock_timestamp()
-    UNION
-    SELECT claim FROM claude_calls WHERE claim IS NOT NULL AND lease_until > clock_timestamp()
-  ) AS claims
 )`;
 
 export async function takeQuestion(limits: Limits): Promise<TakenQuestion | null> {
@@ -84,7 +76,7 @@ function nextQuestion({ callsAtOnce, mostPages }: Limits): RawBuilder<unknown> {
       LIMIT 1
     ) AS first
     WHERE question.state = 'waiting'
-      AND ${PLACES_TAKEN} < ${callsAtOnce}
+      AND ${CALLS_UNDER_WAY} < ${callsAtOnce}
       AND ${pagesOf("question")} <= ${mostPages}
       AND CASE question.kind WHEN 'search' THEN ${NO_OTHER_SEARCH} ELSE ${NO_OLDER_HOME} AND ${NO_CALL_FOR_ANOTHER_HOME} END
     ORDER BY question.kind = 'search' DESC, first.asked_at, first.id, first.position

@@ -1,6 +1,12 @@
 import { Anthropic } from "@anthropic-ai/sdk";
 import type { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import type { BetaContentBlockParam, BetaMessage } from "@anthropic-ai/sdk/resources/beta/messages";
+import type {
+  BetaContentBlockParam,
+  BetaMessage,
+  BetaMessageParam,
+  BetaMessageStreamParams,
+  BetaTool,
+} from "@anthropic-ai/sdk/resources/beta/messages";
 
 import { hasText } from "../lib/has-text.ts";
 import { ClaudeError, toClaudeError } from "./claude-error.ts";
@@ -20,6 +26,12 @@ export type ClaudeQuestion<Answer> = {
   content: BetaContentBlockParam[];
 };
 
+type Asked = Pick<
+  BetaMessageStreamParams,
+  "model" | "system" | "messages" | "output_config" | "tools" | "cache_control"
+>;
+export type ClaudeTalk = { settings: Settings; system: string; tools: BetaTool[]; messages: BetaMessageParam[] };
+
 const MAX_REPLY_TOKENS = 32_000;
 const WITHOUT_REPEATS_OR_LOG = { maxRetries: 0, logLevel: "off" } as const;
 
@@ -28,17 +40,44 @@ export async function sendToClaude<Answer>(
   signal: AbortSignal,
 ): Promise<BetaMessage> {
   const { model, effort } = settings;
-  const hasFallback = !model.includes("haiku");
+  return send(
+    {
+      model,
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      output_config: { effort, format: { type: format.type, schema: format.schema } },
+      messages: [{ role: "user", content }],
+    },
+    signal,
+  );
+}
+
+export async function talkToClaude(
+  { settings, system, tools, messages }: ClaudeTalk,
+  signal: AbortSignal,
+): Promise<BetaMessage> {
+  const { model, effort } = settings;
+  return send(
+    {
+      model,
+      tools,
+      cache_control: { type: "ephemeral" },
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      output_config: { effort },
+      messages,
+    },
+    signal,
+  );
+}
+
+async function send(request: Asked, signal: AbortSignal): Promise<BetaMessage> {
+  const hasFallback = !request.model.includes("haiku");
   try {
     return await new Anthropic(WITHOUT_REPEATS_OR_LOG).beta.messages
       .stream(
         {
-          model,
+          ...request,
           max_tokens: MAX_REPLY_TOKENS,
           ...(hasFallback && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
-          system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-          output_config: { effort, format: { type: format.type, schema: format.schema } },
-          messages: [{ role: "user", content }],
         },
         { signal },
       )

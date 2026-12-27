@@ -10,6 +10,8 @@ const contentBlockSchema = z.object({
   type: z.string(),
   text: z.string().optional(),
   source: z.object({ media_type: z.string() }).optional(),
+  tool_use_id: z.string().optional(),
+  is_error: z.boolean().optional(),
 });
 const systemBlockSchema = z.object({ cache_control: z.object({ type: z.string() }) });
 const messageSchema = z.object({ content: z.array(contentBlockSchema) });
@@ -18,20 +20,23 @@ const sentRequestSchema = z.object({
   model: z.string(),
   system: z.array(systemBlockSchema),
   messages: z.array(messageSchema),
-  output_config: z.object({ format: z.object({ type: z.string() }) }),
+  output_config: z.object({ format: z.object({ type: z.string() }).optional() }),
+  tools: z.array(z.object({ name: z.string() })).optional(),
 });
 
 type SentRequest = z.infer<typeof sentRequestSchema>;
 export type FakeError = { type: string; message: string; details?: { error_code: string } };
+type FakeTool = { name: string; input: object };
 type FakeReply = {
   status?: number;
   error?: FakeError;
   text?: string;
+  tools?: FakeTool[];
   stop?: string;
   damaged?: string;
   declinedFirst?: { category: string; output_tokens: number };
 };
-type BlockEvent = { type: string; index: number; content_block?: object };
+type BlockEvent = { type: string; index: number; content_block?: object; delta?: object };
 type FakeClaude = { requests: SentRequest[]; reply: FakeReply; whileAsked: (() => Promise<void> | void) | null };
 
 export function fakeClaude(): FakeClaude {
@@ -95,7 +100,8 @@ async function answer(claude: FakeClaude, request: IncomingMessage, response: Se
   }
 }
 
-function toEventStream({ text: reply = "", stop = "end_turn", damaged, declinedFirst }: FakeReply): string {
+function toEventStream({ text: reply = "", tools = [], damaged, declinedFirst, ...rest }: FakeReply): string {
+  const { stop = tools.length > 0 ? "tool_use" : "end_turn" } = rest;
   if (damaged !== undefined) {
     return `event: content_block_delta\ndata: ${damaged}\n\n`;
   }
@@ -117,6 +123,7 @@ function toEventStream({ text: reply = "", stop = "end_turn", damaged, declinedF
     { type: "content_block_start", index, content_block: { type: "text", text: "" } },
     { type: "content_block_delta", index, delta: { type: "text_delta", text: reply } },
     { type: "content_block_stop", index },
+    ...tools.flatMap((tool, position) => toolEvents(tool, index + position + 1)),
     {
       type: "message_delta",
       delta: { stop_reason: stop, stop_sequence: null },
@@ -153,4 +160,13 @@ function portOf(server: Server): number {
     throw new Error("The fake Claude server isn't listening on a port.");
   }
   return address.port;
+}
+
+function toolEvents({ name, input }: FakeTool, index: number): BlockEvent[] {
+  const block = { type: "tool_use", id: `toolu_${crypto.randomUUID()}`, name, input: {} };
+  return [
+    { type: "content_block_start", index, content_block: block },
+    { type: "content_block_delta", index, delta: { type: "input_json_delta", partial_json: JSON.stringify(input) } },
+    { type: "content_block_stop", index },
+  ];
 }

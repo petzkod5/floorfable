@@ -1,3 +1,4 @@
+import { assistantConversations } from "./assistant-conversations.ts";
 import { connectedApps } from "./connected-apps.ts";
 import { failedInviteEmails } from "./failed-invite-emails.ts";
 import { initial } from "./initial.ts";
@@ -15,4 +16,5 @@ export const MIGRATIONS: readonly Migration[] = [
   readings,
   thumbnails,
   connectedApps,
+  assistantConversations,
 ];

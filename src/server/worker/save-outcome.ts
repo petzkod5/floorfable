@@ -45,7 +45,7 @@ export async function saveOutcome(question: TakenQuestion, call: Call, heard: He
   return next;
 }
 
-async function completeCall({ id }: Call, cost: Cost | null): Promise<void> {
+export async function completeCall({ id }: Pick<Call, "id">, cost: Cost | null): Promise<void> {
   await currentDatabase()
     .updateTable("claude_calls")
     .set({ claim: null, lease_until: null, ...(cost && toColumns(cost)) })

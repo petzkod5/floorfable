@@ -3,6 +3,8 @@ import { sql } from "kysely";
 import type { ReadPlanReply } from "../lib/api-replies.ts";
 import { currentDatabase } from "../server/current-database.ts";
 import { askQuestion } from "../server/worker/ask-question.ts";
+import { answerMessage } from "../server/worker/assistant/answer-message.ts";
+import { takeMessage } from "../server/worker/assistant/take-message.ts";
 import { prepareTask } from "../server/worker/prepare-task.ts";
 import { createRoom } from "../server/worker/room.ts";
 import { takeQuestion } from "../server/worker/take-question.ts";
@@ -36,6 +38,14 @@ export async function askNext(stop = NEVER): Promise<boolean> {
   return question !== null;
 }
 
+export async function answerNext(callsAtOnce = LIMITS.callsAtOnce): Promise<boolean> {
+  const message = await takeMessage(callsAtOnce);
+  if (message) {
+    await answerMessage(message);
+  }
+  return message !== null;
+}
+
 export async function takeAtOnce(times: number, callsAtOnce: number): Promise<TakenQuestion[]> {
   const limits = { ...LIMITS, callsAtOnce };
   const taken = await Promise.all(Array.from({ length: times }, async () => takeQuestion(limits)));
@@ -63,6 +73,7 @@ export async function loseWorker(): Promise<void> {
   await sql`UPDATE reading_tasks SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
   await sql`UPDATE questions SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
   await sql`UPDATE claude_calls SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
+  await sql`UPDATE assistant_messages SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
 }
 
 export async function readPicture(person: Visitor, picture: string, more?: { again: boolean }): Promise<ReadPlanReply> {

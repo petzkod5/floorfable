@@ -2,6 +2,7 @@ import { closeDatabases } from "../current-database.ts";
 import { stopIfRefused, stopUnlessMigrated } from "../stop-if-refused.ts";
 import { readStorageSettings } from "../storage-settings.ts";
 import { checkSuperAdmins } from "../super-admins.ts";
+import { keepAnswering } from "./assistant/keep-answering.ts";
 import { readCallsAtOnce } from "./calls-at-once.ts";
 import { runWorker } from "./run-worker.ts";
 
@@ -16,8 +17,8 @@ export async function startWorker(): Promise<void> {
     checkSuperAdmins();
   });
   await stopUnlessMigrated();
-  console.info("Waiting for plans to read.");
-  await runWorker(stop);
+  console.info("Waiting for plans to read and messages to answer.");
+  await Promise.all([runWorker(stop), keepAnswering(stop)]);
   await closeDatabases();
 }
 
