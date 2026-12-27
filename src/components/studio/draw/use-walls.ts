@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { changeHome } from "../../../lib/actions/perform.ts";
+import { describeLost } from "../../../lib/draw/describe-lost.ts";
 import { sketchOfLevel } from "../../../lib/draw/redraw-floors.ts";
 import { shortReason } from "../../../lib/draw/short-reason.ts";
 import type { Sketch } from "../../../lib/draw/sketch.ts";
@@ -42,7 +43,7 @@ export function useWalls({ homes, floor, sketch, units }: WallsOptions, say: Say
       return false;
     }
     const level = homes.latest().house.levels.find(({ storey }) => storey === floor);
-    say(level ? describe(sketchOfLevel(level)) : DONE);
+    say(level ? describeChange(sketch, sketchOfLevel(level), describe) : DONE);
     choose(after);
     return true;
   }
@@ -68,6 +69,11 @@ export function useWalls({ homes, floor, sketch, units }: WallsOptions, say: Say
       return isDone;
     },
   };
+}
+
+function describeChange(before: Sketch | null, now: Sketch, describe: (now: Sketch) => string): string {
+  const lost = (before?.openings.length ?? 0) - now.openings.length;
+  return `${describe(now)}${describeLost(lost)}`;
 }
 
 function describeAt(sketch: Sketch, at: Spot, units: Units): string {

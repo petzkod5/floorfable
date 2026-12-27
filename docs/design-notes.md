@@ -343,7 +343,6 @@ The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openin
 
 - **The preview of a wall is the action itself,** done on the home and thrown away (`build` in `use-drawing.ts`). It takes a few milliseconds, and what you see can't differ from what you get. A new tool adds its kind of `Draft` and the action for it in `edit-for-draft.ts`.
 - **Arrow keys gather steps until a pause** (`use-wall-keys.ts`), so that moving a wall is one step to undo. A step that would be refused isn't taken.
-
 - **Everything drawn by hand is an action,** the same ones the assistant and connected apps use. So it can be undone, saved and refused in one way.
 - **The empty sheet is the starter home** (`starter-home.ts`), shown without its one room. A home without rooms can't be built, and the first room replaces that one. This is also why nothing is saved before, and why undoing the first room leads back to the sheet.
 - **A new floor that starts empty isn't in the home yet** (`use-new-floor.ts`), for the same reason. The studio shows an empty sheet over the next floor, and the first room draws the floor. Another floor, view or home, or closing the panel, drops it.

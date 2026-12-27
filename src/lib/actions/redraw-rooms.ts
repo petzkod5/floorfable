@@ -1,3 +1,4 @@
+import { describeLost } from "../draw/describe-lost.ts";
 import { drawRooms } from "../draw/draw-rooms.ts";
 import type { Drawn } from "../draw/draw-rooms.ts";
 import type { Redrawing } from "../draw/redraw-floors.ts";
@@ -58,11 +59,4 @@ export function findAll(level: Level, ids: string[]): Refused | { refusal: null;
 
 export function keepAll({ rooms }: Sketch): NextRoom[] {
   return rooms.map((room, from) => ({ from, room }));
-}
-
-function describeLost(lost: number): string {
-  if (lost === 0) {
-    return "";
-  }
-  return lost === 1 ? ", and one door or window went" : `, and ${lost} doors and windows went`;
 }
