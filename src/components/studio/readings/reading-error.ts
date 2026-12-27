@@ -1,7 +1,7 @@
 import type { ReadingProblem } from "../../../lib/readings.ts";
 import { AppError } from "../../app-error.ts";
 
-const WORDS: Record<ReadingProblem, string> = {
+export const WORDS: Record<ReadingProblem, string> = {
   busy: "Claude is busy right now. Try again in a few minutes.",
   unreachable: "Claude can't be reached right now. Try again in a few minutes.",
   "spend-limit": "Readings are paused. Your Fables are safe.",

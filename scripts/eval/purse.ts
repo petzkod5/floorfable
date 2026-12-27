@@ -1,6 +1,7 @@
-import { affordableTokens, costOf, worstCostOf } from "../../src/server/claude-cost.ts";
-import { MAX_REPLY_TOKENS, readAnswer, sendToClaude } from "../../src/server/claude.ts";
-import type { ClaudeQuestion } from "../../src/server/claude.ts";
+import { askForEval } from "../../src/server/ai/ask-claude.ts";
+import { affordableTokens, worstCostOf } from "../../src/server/ai/claude-cost.ts";
+import { MAX_REPLY_TOKENS } from "../../src/server/ai/claude.ts";
+import type { ClaudeQuestion } from "../../src/server/ai/claude.ts";
 import { DESIGNER } from "../../src/server/worker/design/designer.ts";
 import type { Designer } from "../../src/server/worker/design/designer.ts";
 
@@ -33,8 +34,11 @@ export class Purse {
     }
     const worst = worstCostOf(model, inputBytes, mostTokens);
     this.spent += worst;
-    const message = await sendToClaude({ ...question, mostTokens }, new AbortController().signal);
-    this.spent += costOf(message, model).dollars - worst;
-    return readAnswer(question, message);
+    const heard = await askForEval({ ...question, mostTokens });
+    this.spent += (heard.cost?.dollars ?? worst) - worst;
+    if (heard.outcome !== "answered") {
+      throw new Error(`Claude's answer couldn't be used: ${heard.outcome}`);
+    }
+    return heard.answer;
   }
 }

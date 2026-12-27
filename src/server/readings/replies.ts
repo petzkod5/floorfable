@@ -7,7 +7,7 @@ import type { startReading } from "./start-reading.ts";
 
 type NotStarted = Exclude<Awaited<ReturnType<typeof startReading>>, "started" | "known">;
 
-const TOO_MANY = `You already have ${MAX_UNFINISHED} plans being read. Try again when one of them is done.`;
+const TOO_MANY = `You already have ${MAX_UNFINISHED} plans being read. Wait until one of them is done, or cancel it.`;
 const GONE = "That plan isn't being read any more. Try again.";
 
 const REFUSALS: Record<NotStarted, () => Response> = {

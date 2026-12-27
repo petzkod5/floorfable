@@ -1,8 +1,9 @@
 import type { ArrangedPiece } from "../arrangement.ts";
-import { distanceToBox, facing, footprint, outlineOf } from "../plan/box.ts";
+import { distanceToBox, facing, footprint } from "../plan/box.ts";
 import { asShown, checkerFor } from "../plan/furniture/arrange.ts";
 import type { FloorToArrange, Place } from "../plan/furniture/arrange.ts";
 import { isRug } from "../plan/furniture/catalog.ts";
+import { alongLongestSide } from "../plan/furniture/turn-by-room.ts";
 import { boundsOf, distance } from "../plan/geometry.ts";
 import type { Bounds, Spot } from "../plan/geometry.ts";
 import { BODY_RADIUS, forward } from "../plan/walk.ts";
@@ -64,11 +65,6 @@ function boundsBeside({ x, z }: Spot): Bounds {
     top: z - REACH_WITHOUT_ROOM,
     bottom: z + REACH_WITHOUT_ROOM,
   };
-}
-
-function alongLongestSide(corners: Spot[] | null): number {
-  const [longest] = corners ? outlineOf(corners).edges.toSorted((first, second) => second.width - first.width) : [];
-  return longest ? Math.atan2(-longest.along.z, longest.along.x) : 0;
 }
 
 function quarterTurns(angle: number): number[] {

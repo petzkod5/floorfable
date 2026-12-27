@@ -1,3 +1,5 @@
+import { finishBackground } from "../background.ts";
+import { keepCleaning } from "../cleaning/keep-cleaning.ts";
 import { closeDatabases } from "../current-database.ts";
 import { readDesignLimits } from "../designs/design-limits.ts";
 import { findAddress } from "../env.ts";
@@ -22,7 +24,8 @@ export async function startWorker(): Promise<void> {
   });
   await stopUnlessMigrated();
   console.info("Waiting for plans to read.");
-  await Promise.all([runWorker(stop), keepDesigning(stop)]);
+  await Promise.all([runWorker(stop), keepDesigning(stop), keepCleaning(stop)]);
+  await finishBackground();
   await closeDatabases();
 }
 

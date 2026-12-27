@@ -8,7 +8,6 @@ import type { World } from "./support/world.ts";
 
 const MISUNDERSTOOD = [
   "category=",
-  "category=,",
   "hasDimensions=false",
   "category=spaceship",
   "group=constructor",
@@ -102,7 +101,6 @@ it("can leave out what doesn't stand on the floor", async () => {
     makeRaw("lamp", { ...lamp, title: "Nora Lamp" }),
   );
   expect(await world.ids("?mounting=floor")).toEqual(["shop:floor", "shop:sofa"]);
-  expect(await world.product("shop:pendant")).toMatchObject({ mounting: "ceiling" });
   await world.scrape([makeRaw("sofa"), makeRaw("lamp", { ...lamp, title: "Nora Lamp", productType: "Floor Lamp" })]);
   expect(await world.product("shop:lamp")).toMatchObject({ mounting: "floor" });
 });

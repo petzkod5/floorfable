@@ -1,7 +1,7 @@
 import { noteLostDesigns } from "../../designs/change-designs.ts";
 import { readCallsAtOnce } from "../calls-at-once.ts";
+import { attempt, repeat } from "../repeat.ts";
 import { rest } from "../rest.ts";
-import { attempt, repeat } from "../run-worker.ts";
 import { takeDesign } from "./take-design.ts";
 import type { TakenDesign } from "./take-design.ts";
 import { workOnDesign } from "./work-on-design.ts";

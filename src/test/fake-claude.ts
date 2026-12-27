@@ -6,6 +6,9 @@ import { text } from "node:stream/consumers";
 import { afterAll, beforeAll, beforeEach, vi } from "vitest";
 import { z } from "zod";
 
+import { toEventStream } from "./claude-stream.ts";
+import type { StreamedReply } from "./claude-stream.ts";
+
 const contentBlockSchema = z.object({
   type: z.string(),
   text: z.string().optional(),
@@ -24,16 +27,8 @@ const sentRequestSchema = z.object({
 
 type SentRequest = z.infer<typeof sentRequestSchema>;
 export type FakeError = { type: string; message: string; details?: { error_code: string } };
-type FakeReply = {
-  status?: number;
-  error?: FakeError;
-  text?: string;
-  stop?: string;
-  damaged?: string;
-  declinedFirst?: { category: string; output_tokens: number };
-};
-type BlockEvent = { type: string; index: number; content_block?: object };
-type FakeClaude = { requests: SentRequest[]; reply: FakeReply; whileAsked: (() => Promise<void> | void) | null };
+type FakeReply = StreamedReply & { status?: number; error?: FakeError; damaged?: string };
+export type FakeClaude = { requests: SentRequest[]; reply: FakeReply; whileAsked: (() => Promise<void> | void) | null };
 
 export function fakeClaude(): FakeClaude {
   const claude: FakeClaude = { requests: [], reply: {}, whileAsked: null };
@@ -89,63 +84,15 @@ async function answer(claude: FakeClaude, request: IncomingMessage, response: Se
   const { status, error } = claude.reply;
   if (status === undefined) {
     response.writeHead(200, { "content-type": "text/event-stream" });
-    response.end(toEventStream(claude.reply));
+    response.end(streamOf(claude.reply));
   } else {
     response.writeHead(status, { "content-type": "application/json" });
     response.end(JSON.stringify({ type: "error", error }));
   }
 }
 
-function toEventStream({ text: reply = "", stop = "end_turn", damaged, declinedFirst }: FakeReply): string {
-  if (damaged !== undefined) {
-    return `event: content_block_delta\ndata: ${damaged}\n\n`;
-  }
-  const usage = { input_tokens: 10, output_tokens: 20 };
-  const message = {
-    id: "msg_1",
-    type: "message",
-    role: "assistant",
-    model: "claude-opus-5-6",
-    content: [],
-    stop_reason: null,
-    stop_sequence: null,
-    usage,
-  };
-  const index = declinedFirst ? 1 : 0;
-  const events = [
-    { type: "message_start", message },
-    ...(declinedFirst ? handOn(declinedFirst.category) : []),
-    { type: "content_block_start", index, content_block: { type: "text", text: "" } },
-    { type: "content_block_delta", index, delta: { type: "text_delta", text: reply } },
-    { type: "content_block_stop", index },
-    {
-      type: "message_delta",
-      delta: { stop_reason: stop, stop_sequence: null },
-      usage: { ...usage, iterations: declinedFirst ? attemptsAfter(declinedFirst.output_tokens, usage) : null },
-    },
-    { type: "message_stop" },
-  ];
-  return events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join("");
-}
-
-function handOn(category: string): BlockEvent[] {
-  const block = {
-    type: "fallback",
-    from: { model: "claude-sonnet-5-6" },
-    to: { model: "claude-opus-5-6" },
-    trigger: { type: "refusal", category },
-  };
-  return [
-    { type: "content_block_start", index: 0, content_block: block },
-    { type: "content_block_stop", index: 0 },
-  ];
-}
-
-function attemptsAfter(written: number, usage: object): object[] {
-  return [
-    { type: "message", model: "claude-sonnet-5-6", input_tokens: 1000, output_tokens: written },
-    { type: "fallback_message", model: "claude-opus-5-6", ...usage },
-  ];
+function streamOf({ damaged, ...reply }: FakeReply): string {
+  return damaged === undefined ? toEventStream(reply) : `event: content_block_delta\ndata: ${damaged}\n\n`;
 }
 
 function portOf(server: Server): number {

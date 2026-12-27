@@ -6,12 +6,13 @@ import { describeSettings } from "./words.ts";
 
 type SettingsLineProps = {
   settings: AccessSettings | null;
+  warning: string;
   opens: string;
   isOpen: boolean;
   onToggle: () => void;
 };
 
-export function SettingsLine({ settings, opens, isOpen, onToggle }: SettingsLineProps): ReactNode {
+export function SettingsLine({ settings, warning, opens, isOpen, onToggle }: SettingsLineProps): ReactNode {
   return (
     <button
       type="button"
@@ -24,6 +25,7 @@ export function SettingsLine({ settings, opens, isOpen, onToggle }: SettingsLine
       <span>
         <span className="sr-only">Settings: </span>
         {describeSettings(settings)}
+        {warning}
       </span>
       <ChevronIcon />
     </button>

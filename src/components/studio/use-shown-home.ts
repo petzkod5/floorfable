@@ -24,7 +24,7 @@ export type ShownHome = Pick<HistoryControl, "latest" | "edit" | "undo" | "redo"
     canUndo: boolean;
     canRedo: boolean;
     building: Building | null;
-    idForReading: () => string | null;
+    fableForReading: () => Autosave<Work>["fableForReading"];
     changeFloor: (floor: number | null) => void;
     changeRoof: (roof: RoofPlan) => void;
     rename: (title: string) => void;
@@ -50,7 +50,7 @@ export function useShownHome(autosave: Autosave<Work>): ShownHome {
     building,
     ...inView,
     latest,
-    idForReading: () => autosave.idForReading,
+    fableForReading: () => autosave.fableForReading,
     edit,
     undo,
     redo,
@@ -64,11 +64,11 @@ export function useShownHome(autosave: Autosave<Work>): ShownHome {
       edit(next);
       look(fromAbove());
     },
-    openHome: ({ home: next, saved }) => {
+    openHome: ({ home: next, saved, ...opened }) => {
       keepView();
       const lastView = saved && lastViewOf(saved.id);
       const found = lastView && findView(lastView, next.house);
-      open({ home: found ? { ...next, shown: found.floor } : next, saved });
+      open({ ...opened, home: found ? { ...next, shown: found.floor } : next, saved });
       look(found ?? fromAbove());
     },
     setBuilding,

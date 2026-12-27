@@ -5,8 +5,11 @@ import { fableSchema, MAX_FABLES } from "../lib/fable.ts";
 import type { Fable, FableSummary } from "../lib/fable.ts";
 import { idSchema } from "../lib/id.ts";
 import { currentDatabase } from "./current-database.ts";
+import type { SignedInUser } from "./people.ts";
+import { endReadingsFor } from "./readings/cancel-reading.ts";
+import { changeOwnReadings } from "./readings/change-readings.ts";
 import type { Tables } from "./tables.ts";
-import { takeTurn } from "./turns.ts";
+import { recordUse } from "./usage/record-use.ts";
 
 export type Address = { userId: string; id: string };
 type FloorRow = Pick<Selectable<Tables["fable_floors"]>, (typeof FLOOR_COLUMNS)[number]>;
@@ -78,14 +81,21 @@ function floorOf({
   return { name, storey, plan, arrangement, width, height, picture };
 }
 
-export async function deleteFable(userId: string, id: string): Promise<boolean | typeof BUSY> {
-  return takeTurn(userId, async () => {
+export async function deleteFable(user: SignedInUser, id: string): Promise<boolean | "signed-out" | typeof BUSY> {
+  const fable = { userId: user.id, id };
+  const outcome = await changeOwnReadings(user, async (log) => {
     const { numDeletedRows } = await currentDatabase()
       .deleteFrom("fables")
-      .where(isAt({ userId, id }))
+      .where(isAt(fable))
       .executeTakeFirstOrThrow();
-    return numDeletedRows === 1n;
+    const isDeleted = numDeletedRows === 1n;
+    await (isDeleted ? endReadingsFor(fable, log) : null);
+    return isDeleted;
   });
+  if (outcome === true) {
+    recordUse({ userId: user.id, what: { name: "fable-deleted" } });
+  }
+  return outcome;
 }
 
 export async function hasRoomToRead(userId: string, fableId: string | null): Promise<boolean> {

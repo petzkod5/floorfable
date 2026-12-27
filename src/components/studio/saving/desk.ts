@@ -86,8 +86,8 @@ export function revise<Work>(desk: Desk<Work>, changes: Partial<Desk<Work>>): vo
 }
 
 export function describeDesk<Work>(desk: Desk<Work>, isUnsaved: boolean): SaveState {
-  const { id, revision, why, copyStop, isNewCopy, isCopyUnmade } = desk;
-  const fableId = revision === null ? null : id;
+  const { id, revision, stop, why, copyStop, isNewCopy, isCopyUnmade } = desk;
+  const fableId = revision === null && stop !== "outdated" ? null : id;
   return { status: statusOf(desk, isUnsaved), fableId, why, copyStop, isNewCopy, isCopyUnmade };
 }
 

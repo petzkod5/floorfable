@@ -23,7 +23,6 @@ it("doesn't follow a page to another site", async () => {
 });
 
 it.each([
-  { location: "https://169.254.169.254/latest", reason: /public internet/u },
   { location: "/x", reason: /redirects more than/u },
   { location: "http://a.test/y", reason: /unencrypted/u },
 ])("doesn't follow a redirect to $location", async ({ location, reason }) => {

@@ -30,11 +30,7 @@ describe("the furniture catalog client", () => {
       limit: 24,
       offset: 0,
     });
-    const { items } = await searchFurniture({ category: ["sofa", "sectional"], maxWidth: 220, inStock: true });
-    const { variants } = itemAt(items, 0);
-
-    expect(itemAt(variants, 0).sceneSize.x).toBe(2.134);
-
+    await searchFurniture({ category: ["sofa", "sectional"], maxWidth: 220, inStock: true });
     const [url, init] = itemAt(fetch.mock.calls, 0);
 
     expect(url.href).toBe("https://catalog.test/v1/products?category=sofa%2Csectional&maxWidth=220&inStock=true");

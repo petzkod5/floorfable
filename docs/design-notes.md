@@ -20,10 +20,16 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 ### Talking to Claude
 
-- **The SDK gets the schema but not the parser** (`src/server/claude.ts`). With the parser, it throws on cut-off JSON before we can see why Claude stopped.
-- **A spent budget is partly recognised by its words** (`isOutOfMoney` in `src/server/claude-error.ts`). A limit set in the Console and an empty balance look like any other invalid request.
+- **The SDK gets the schema but not the parser** (`src/server/ai/ask-claude.ts`). With the parser, it throws on cut-off JSON before we can see why Claude stopped.
+- **Early versions of Node 26 are left out** (`engines` in `package.json`). From 26.3.1 to 26.5.0, `fetch` sends requests over HTTP/2 one after another once a connection is open, so Claude would get one question at a time.
+- **A spent budget is partly recognised by its words** (`isOutOfMoney` in `src/server/ai/claude-error.ts`). A limit set in the Console and an empty balance look like any other invalid request.
 - **A failed request answers 500 or 503, never 502 or 504.** Cloudflare may replace those two with a page of its own.
 - **Who is signed in is asked again right before we call Claude,** because a plan can wait for a long time. An answer that is already on its way is finished and saved, because it's paid for.
+- **A question is only sent once its record is saved** (`src/server/ai/calls.ts`). The feature that asks writes the record in its own transaction, together with its own checks, and that can still be undone. So the module waits until the transaction is over, and then looks from outside whether the record is there. Whatever Claude is paid for has a row, even if the worker disappears. Only `npm run eval` asks without one, and prints what it cost.
+- **A feature that says no has the record deleted again.** An earlier try may have saved it although the reply of the database got lost.
+- **A call without `ended_at` is under way while its lease runs, and lost after that.** Its price is unknown then, not zero. `ended_at` is when Claude was done, though saving that can take another 5 minutes.
+- **`outcome` is only about Claude.** An answer that no home can be built from is `answered`. The database has no list of what it may be, because a word missing there would keep a price from being saved.
+- **A question with a limit on its answer (`mostTokens`) isn't handed to another model** if the first one declines. That one could cost more than the limit allows for.
 
 ## The queue for readings
 
@@ -35,22 +41,34 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Work is taken behind a lock of its own** (`holdTaking`). Two workers could otherwise both count 19 calls under way and both begin the last one.
 - **The row for the price of a call has a lease of its own** (`claude_calls`), because it's all that's left if the account is deleted during the call.
 - **A worker also counts its own calls** (`run-worker.ts`), because leases run out when Postgres is away for a minute. If only one of several workers loses Postgres, the others fill its places meanwhile, and together they can pass `CLAUDE_CALLS_AT_ONCE`.
-- **Leave to ask Claude is good for 30 seconds, by the worker's own clock** (`ask-question.ts`). If the database replies later, the lease may be over or the person blocked, so the worker asks for leave again.
+- **Leave to ask Claude is good for 30 seconds, by the worker's own clock** (`src/server/ai/calls.ts`). If the database replies later, the lease may be over or the person blocked, so the worker asks for leave again.
 - **Whoever looks writes down what was interrupted** (`noteInterrupted`). Everything else can then trust the states, even if no worker is left.
 - **A question only notes a first answer that a home can be built from** (`first_answer_id`), so the database alone can decide what an interrupted second look leaves behind.
 - **The id of a reading only counts together with its person,** because the browser picks it. Refusing somebody else's id would tell that it exists.
 - **Cancel works for an id that isn't there yet,** because it can overtake the request it's meant for.
 - **A fourth unfinished home or search is refused, and the studio asks again until there's room.** Only while no worker runs, a fourth search ends the oldest one that still waits. After a few reloads nobody can see or cancel those, and it would wait behind them for good.
 - **The studio never gives up on a reading that has started** (`follow-reading.ts`), because it's paid for and goes on without the tab. Only **Cancel** ends it, and is sent until the server has it. A start without a reply is sent again with the same id, so it can't start twice.
-- **If one floor fails, the studio waits for the others** before it says so, because they're paid for too.
 - **The web app has no key for Claude, no instructions and no sharp.** So what it imports from `src/server/readings` must never lead to `src/server/worker`.
-- **Nothing asks Claude twice.** The SDK's own repeats are off (`src/server/claude.ts`), and so is its log, which would print what it can't read.
-- **A model that declined can cost something too** (`src/server/claude-cost.ts`), and only `usage.iterations` says so. [Some reasons are free](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing) if nothing was written yet.
+- **Nothing asks Claude twice.** The SDK's own repeats are off (`src/server/ai/ask-claude.ts`), and so is its log, which would print what it can't read.
+- **A model that declined can cost something too** (`src/server/ai/claude-cost.ts`), and only `usage.iterations` says so. [Some reasons are free](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing) if nothing was written yet.
 - **A connection that breaks in the middle of an answer counts as unreachable,** not as a bad answer. After a bad answer the studio reads the whole picture instead, which would be the next paid request.
 - **Room for pictures is given out in the worker** (`room.ts`), because the size of a page is only known once it's prepared. Only one search at a time may ask for more, and nothing new is taken while it waits, so none waits for good.
+- **A long search takes the room of many homes.** Five searches of 20 detailed pages filled a worker, and at times only 9 to 15 of 20 calls were under way. So a second worker helps although the limit on calls stays the same.
+- **A worker that is asked to stop gives back a question it hasn't asked yet** (`askQuestion`). Its call could otherwise begin so late that it takes longer than the 16 minutes a worker gets.
 - **After the storage failed, a worker takes nothing until it answers again** (`storage-trouble.ts`). An outage of a minute would otherwise turn the whole queue into failures.
 - **The log never quotes** (`report-problem.ts`). The message of a failed `JSON.parse` contains a piece of the text, which can be the name of a room.
-- **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off.
+- **If one floor fails, the home is built from the others.** They're paid for. The failed one goes to the card, which is there after a reload too, so there is one message for it and not two.
+- **A reading is meant for one Fable, fixed when it's asked for.** For a new home that's an id no Fable has yet, and its first save takes it. So two tabs that open the same reading make one Fable: the second save is a conflict, not another home.
+- **A save says which floors it takes over** (`takeFloors` in `src/server/readings/take-floors.ts`), and marks them in its own transaction. A refused save leaves the card, and a repeated one finds the marks already made. Marks for readings that aren't the person's are passed over, because a save must not fail for them.
+- **A taken floor takes its earlier failures with it** (`dropEarlierFailures`): the same picture, meant for the same Fable, in a reading asked for before. Otherwise the card would go on saying that a floor in the home couldn't be read, and **Try again** would pay for it once more.
+- **Readings that ended before there were cards count as taken** (`earlier-readings.ts` in `src/server/migrations`). Nothing says which of them are in a Fable, and nobody could come back to them before.
+- **A sample floor that was read again opens in a new sample house,** because the reading holds only that floor. Never in the home on screen, which can be a Fable that began as the sample. Its title is enough to know it: a renamed sample is saved, so the Fable of its reading exists.
+- **The card leaves out what this tab already has:** the reading it's following, and floors of the open home that aren't saved yet.
+- **Try again names the number of the failed try** (`src/server/readings/try-again.ts`), and is counted up in the same update. A second click finds another number and changes nothing.
+- **Try again first looks for an answer that came late.** It was paid for, so it's used if a home can be built from it, also for **Read this plan again**. Otherwise Claude is asked anew, from the prepared picture if there is one, else from the upload.
+- **A floor that's tried again belongs to the session that asked for it,** because the first one may have ended. It counts towards the three unfinished homes.
+- **Nothing opens by itself.** Someone may be at work on another home when a reading ends.
+- **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off. The clean-up also has to know them: without the setting, the daily counts without admins would include super admins for good.
 
 ## Designs by AI
 
@@ -72,16 +90,55 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 
 - **A refusal is sent at once, but part of the rest is still read and thrown away** (`src/server/capped-body.ts`). Closing at once cost clients such as `cloudflared` 4 to 9 answers in 100.
 - **An upload has to say its length** (`src/server/pass-on.ts`). The storage then gets one ordinary request, and one that breaks off leaves nothing behind. Left alone, the S3 client sends signed chunks instead.
+- **Hundreds of uploads at once keep new visitors waiting for seconds.** They wait to be let in at all, while Node passes on a piece of every upload in between. Connections that were already open got their answers in under 0.1 seconds. A pause after every piece (`setImmediate`) didn't reliably help.
 - **Whoever hangs up has to end the request to the storage too.** The S3 client doesn't notice that its stream has failed and would wait for good.
 - **The storage is asked before the body is sent** (`expectContinueHeader`), so a full one says so first. It also gives each upload its own connection, so slow senders can't use up those of others.
 - **A picture's row is saved before its file is written** (`src/server/pictures.ts`), so there's never a file that no row knows about.
-- **The database itself notes the file of every deleted row** (`note_deleted_file`), so no code can forget it. Nothing deletes those files yet. Whatever does has to wait a day, because an upload may still be on its way and a backup may still need the file.
+- **The database itself notes the file of every deleted row** (`note_deleted_file`), so no code can forget it. The clean-up waits a day before it deletes the file, because an upload may still be on its way and a backup may still need the file.
 - **A picture never changes, and a Fable names it by id.** So walls and picture always belong together, and a duplicate needs no copy.
 - **Saving changes the picture's row even if nothing about it is new** (`markUsed`). Whoever deletes unused pictures at that moment then has to look again; a lock alone wouldn't make them.
 - **Storage limits are checked when an upload starts, never when something is saved,** so nobody loses work over them.
 - **A prepared picture remembers its upload** (`made_from`). If the answer got lost, the browser asks again with the id of an upload that is gone by then.
 - **The worker draws the small pictures in Your Fables** and keeps them in the row of the picture (`thumbnail`), at about 2 kB each. So the web app opens no picture, and there's no second file to delete or back up. Pictures from before that have none.
 - **The names of the sample's pictures stay for good** (`src/lib/picture.ts`), because saved Fables refer to them.
+
+## Cleaning up
+
+Once an hour, one worker deletes what has run out (`src/server/cleaning`). The table in [#201](https://github.com/petzkod5/floorfable/issues/201) says what goes when.
+
+- **Every step first renews the turn in its own transaction** (`isStillCleaning`). That holds the row until the step is saved, so a worker that was frozen and one that took over never delete at the same time.
+- **A turn that began in the future doesn't count** (`beginCleaning`). After a clock that ran ahead, nothing would be deleted until that date.
+- **Expired sign-ins are deleted in parts,** because a million at once held up the emergency switch for 13 seconds.
+- **Whether something is used is always asked again behind the person's row.** Whoever starts using a picture or an answer holds that row too, so it can't happen in between. The foreign keys would refuse the rest.
+- **Someone who is busy is left for later** (`cleanUnlessBusy`): tried three times, then an hour later. A save never waits behind a clean-up that waits for something else.
+- **The mark on an unused picture only starts its 7 days.** What refers to the picture decides whether it goes.
+- **A reading that is still being worked on is never ended,** however old it is, because it may just have been paid for.
+- **A cancelled question stays until its lease is over.** It still counts as a call to Claude.
+- **An answer also stays while its question does.** One that arrived late belongs to a floor that doesn't point to it yet.
+- **Ids of ended readings are deleted in parts and without the person's row** (`ended-readings.ts`). One person can make a million of them in an hour, and that person's saves waited more than 15 seconds.
+- **Events about use become counts by whole days, oldest first** (`old-uses.ts`). One statement deletes a day's events and saves how many it deleted, so nothing is lost or counted twice, wherever a worker stops. The counts are made once: who is an admin or left out is asked at that moment, and never again.
+- **A day goes 13 months after its beginning, not its end.** Its last events are then a few hours short of 13 months, but none is ever kept longer than that and the hour until the next clean-up. The months are added to the day and not taken from today, because 13 months before March 31 is already February 28.
+- **Counts are added if the day already has some.** That only happens after a clock was wrong. Without it, every later clean-up would fail at that day.
+- **Signing up again starts the 30 days of an unconfirmed account anew** (`createdAt`). `link_until` keeps the account while a link to confirm it may work, because the database doesn't know those links.
+- **The files of a batch that fail are tried again in another order,** so a few that can't be deleted don't stand in front of the rest.
+
+## Backups
+
+- **The dump and the list of pictures come from one snapshot.** Otherwise a picture could be deleted or added between the two. `psql` holds the snapshot open, starts `pg_dump` with it, and then writes the list in the same transaction.
+- **The list is emptied first and written last.** A dump that fails leaves a list that can't be read, so it's never taken for a backup.
+- **A backup counts once every listed picture is there with the right size.** `back-up` lists the bucket again after copying, and only then stores the dump, its list and the time that Admin shows. The list is stored last, because it's what makes a backup complete.
+- **The app only has the public key.** Someone who gets into the server can't read older backups. The format is that of [age](https://age-encryption.org), so its own program opens them too.
+- **The list isn't encrypted.** It holds random names and sizes, which the bucket shows anyway, and old backups have to be deleted without the private key.
+- **Each pair of keys has its own folder.** After a change of keys, every picture is copied again, so no new backup relies on the old key.
+- **The view `backed_up_pictures` says which pictures are kept.** A new table that refers to pictures has to be added there, or its pictures are missing after a restore. Uploads and the pages of a reading aren't kept.
+- **Unfinished readings end during a restore,** as if the worker was gone. Going on with them would pay Claude again for work that the old server may have finished.
+- **`prepare-restored` refuses a database with a session.** Sessions are never in a dump, so one means that people are using this database.
+- **It also refuses a database without an account.** Otherwise a failed restore would look like a good one, and 14 days later backups of an empty database would have replaced the real ones.
+- **A damaged picture doesn't stop a restore.** It's named, the home opens without it, and `is_lost` keeps it out of later backups, which would never be good otherwise. `is_stored` can't say this, because such a home couldn't be saved any more.
+- **The name of a picture is encrypted with it** (`sealed-picture.ts`). Someone who can write to the bucket could otherwise swap two pictures, and one person would see another's plan. Opened with the `age` program, a picture has its name in the first 36 bytes.
+- **The newest three backups stay, whatever their age.** A clock that runs ahead for one night would otherwise delete all the others.
+- **The dump lies unencrypted on the server until `back-up` ran.** It's in a volume of its own, for the one user that both images share. `back-up` removes it, also after an error.
+- **Only one backup runs at a time,** held by a lock in the database, because two would delete each other's files. `dump` takes the same lock, or it could write over a dump that is being taken.
 
 ## Signing in
 
@@ -127,6 +184,42 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **A call without a price is named, not counted as zero** (`describe-cost.ts`). Claude may have charged for a call that was cancelled or lost.
 - **The audit log is read from a position, not a page number** (`src/server/audit-log.ts`), so an entry written meanwhile neither repeats nor hides one.
 
+## What people use
+
+The server writes one row in `usage_events` for each thing that somebody did (`src/server/usage`). The browser sends nothing for it.
+
+- **An event is written after the change is saved, in the background** (`recordUse`). If that fails, it's in the log, and the person notices nothing. An event can be lost that way, but none tells of something that was undone.
+- **Events wait in a line,** so they never use more than one connection. If too many wait, some are lost, because saving a home matters more.
+- **A save holds its Fable `FOR NO KEY UPDATE`** (`holdFable` in `src/server/save-fable.ts`). With `FOR UPDATE` it would wait for an event about the same Fable that is just being written.
+- **`use.ts` is the only list of events.** Its schemas allow numbers, ids of readings, yes or no, and words from fixed lists, so nothing that somebody typed can get in. The privacy page says what is noted, so a new event may need a new sentence there.
+- **After a deletion the rows stay without the ids** of the account and the Fable. A day has only one row for a visit, for the stores, and for opening and for editing a Fable, but the database only insists on that while the ids are there (`NULLS DISTINCT`). Otherwise two rows that lose their ids would be equal, and the deletion would fail.
+- **Deleting a Fable is noted without its id,** because there's no Fable left to point to. The same goes for the start of a reading for a new home.
+- **A day is a day in UTC,** as in Admin.
+- **Every way a floor or a search can end goes through `noteTasks`,** so `reading-ended` is collected there. A floor that's tried again ends more than once, and the latest event for a reading and position counts. Its time is that of the change, not of the writing.
+- **An answer that came late has no seconds,** because the floor had already ended, and the time since then says nothing about the reading. Neither has one that was interrupted: it ends when somebody notices, which can be days later after a backup was restored.
+- **A home that is saved as a whole counts as changed floors,** because what was sent doesn't say which floors are new. Furniture or a plan that changed in the same save isn't noted.
+- **Opening a home is noted once a day** for each person and Fable. The app also opens homes by itself, such as the last one, and the server can't tell that from a click, so the number of loads would say little.
+- **At most 1,000 events in 24 hours are noted for one account** (`MOST_A_DAY`), and the rest is left out. Deleting an account takes the ids out of all of its events, and with a million of them Postgres would give up on that.
+- **A visit is noted where `last_seen_at` is saved:** at most once an hour, and again after midnight UTC, so that the new day isn't missed.
+
+### The page about use
+
+Usage in Admin adds all of this up when someone opens it (`src/server/usage/read-usage.ts`).
+
+- **People and Usage add up dollars with the same SQL** (`COST_COLUMNS` in `src/server/reading-costs.ts`), so they can't disagree about a call without a price.
+- **The answer has no id, no address and no number of accounts that are left out.** Whoever is left out is found first (`findLeftOut`), because only the server knows who is a super admin. About them the answer has only what People shows too: the dollars and the calls without a price.
+- **Leaving someone out is a mark on the account, not a list of its own.** It goes when the account goes, and it's set like an emergency exception. It never ends a session, because it doesn't change what the person may do. A super admin's mark is ignored (`isAlwaysLeftOut`), because nobody could take it away.
+- **A home's average is a division of two totals.** No call is matched to a home. Dollars from before the events are complete don't count for it (`completeFrom` in `period.ts`), because nobody knows how many homes they gave. The events are complete from the first one, or from the day after the last one that only has counts.
+- **A home is a reading without a Fable.** Someone who picks one floor at a time starts a reading for each, and all but the first are for a Fable that exists. Deleting the Fable empties that column, so its further floors look like homes afterwards.
+- **An edit that only changed `floors` isn't an edit for the steps of new people.** Picking another floor saves the whole Fable again.
+- **Accounts that joined before the events are complete aren't in the steps of new people,** or they would look as if they had stopped.
+- **The latest end of a floor counts in all of time, not in the period** (`judge-readings.ts`). A floor that failed in one month and worked in the next belongs to the next.
+- **The steps of new people are grouped, not joined** (`count-newcomers.ts`). Postgres can't guess how many rows a condition on `details` leaves, and compared every Fable with every floor.
+- **How often something was used goes by the name of the event only** (`count-uses.ts`), so the counts in `usage_days` are added to it. They don't say how many people it was, so neither does any number they're part of. Whatever has fewer details than the events starts later on the page, and the page says so.
+- **"From the start" goes by month and not by week,** because the bars of a few years would be too thin on a phone. It's the only period that goes back far enough for `usage_days`.
+- **A day with only accounts that are left out is saved with zeros,** so the page still knows when the recording began.
+- **A call that is over without an outcome counts as failed.** Its worker is gone.
+
 ## The database
 
 - **Only add migrations at the end of the list** (`src/server/migrations`). One in a different place makes the database count as newer, which also catches two branches that each added one.
@@ -144,7 +237,8 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **A connection that is silent for 35 seconds is ended** (`src/server/database.ts`), because no statement may take that long. `query_timeout` of `pg` would put it back into the pool, where the next query hangs too. Migrations have no such limit.
 - **Plans and furniture are `json`, not `jsonb`,** which refuses the character U+0000 that text from a PDF can contain.
 - **The times in our tables are exact to the millisecond,** as in JavaScript. Finer ones would be rounded on the way, and the audit log would skip entries.
-- **The Postgres for tests belongs to a process of its own** (`scripts/keep-test-postgres.ts`), because Vitest doesn't clean up after Ctrl+C.
+- **The Postgres for tests belongs to a process of its own** (`scripts/keep-test-postgres.ts`), because Vitest doesn't clean up after Ctrl+C. It runs with `restart_after_crash` off and `io_method` set to `sync`. On Windows its child processes are stopped first, and Postgres would replace them with new ones that keep the test run from ending.
+- **Tests hash passwords at almost no cost** (`src/test/quick-passwords.ts`). Real hashing is slow on purpose, and tests sign in hundreds of people.
 - **Whoever starts the development containers holds port 15431.** Two checkouts that create them at once make each other fail, and a port is free again as soon as its process is gone.
 
 ### Whether the app can be used
@@ -187,6 +281,10 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Only a small save outlives its tab,** because browsers allow 64 KB for that. The question before closing is what protects people's work.
 - **At 50 Fables a saved reading is refused too,** though it costs nothing, because its home would have no place.
 - **The last view is kept in the browser only** (`src/components/fables/last-views.ts`). In the Fable, looking around would make a new revision, and a second tab would be out of date for nothing.
+- **Which Fable was used last comes from the last save and the last view,** whichever is later (`last-used.ts`). So a change on another device counts, and so does only looking around in this browser.
+- **The page brings the list of Fables along,** so the first picture already knows whether a home is coming. The sample would otherwise flash up at each visit.
+- **If the app doesn't answer, no other Fable is tried** (`use-arrival.ts`). It says nothing about that Fable, and each try can take long. For the same reason at most five are tried.
+- **The id of a crashed Fable is noted by the crash page** (`crashed-fables.ts`), from a variable and not from React, because the studio is gone by then. A missing file after an update doesn't count, because the Fable isn't to blame.
 
 ## Undo and late answers
 
@@ -194,6 +292,7 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **A floor is recognised by the id of its picture,** not by its reading (`isDrawnIn` in `home.ts`), because one picture can be read several times.
 - **An answer never takes over from what someone did meanwhile** (`late-answers.ts`). A name is only replaced if it's still the old one. A reading goes to the floor with its picture, or waits in the list if an undo took that floor out.
 - **Of several dropped files none is read,** because a reading costs money and the browser decides which file comes first.
+- **Furniture stays where it was on the picture when a plan is read again** (`carryOnPicture`), because the new reading may have another scale or centre. The built-in plans of the sample are drawn on uncropped pictures, so their first new reading keeps places relative to the middle of the walls.
 - **Changing the roof leaves the floors as they are** (`changeRoofs`), or the walls would rise again as in a new home.
 
 ## Keys, focus and screen readers
@@ -206,6 +305,12 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Esc and then Tab leaves the plan,** as in code editors. With 500 pieces, Tab alone would be a trap.
 - **Forward is where the person looks, not up on the plan,** so the same keys do the same after a change to **Walk**.
 - **The nudges of a piece up to a pause of 0.6 seconds are one change to undo** (`nudge.ts`), or twenty taps would take twenty undos.
+- **When the browser takes the mouse back, nobody asks why** (`use-mouse-let-go.ts`). Esc, another window and our own `freeMouse()` all send the same event. If the furniture window or an action is open by then, the piece stays in hand. Otherwise the hand is emptied.
+- **An Esc within 0.3 seconds of that belongs to the same press** (`wasJustEmptied`). Some browsers send the key and the event, in either order, and others only the event. One press must not empty the hand and end the walk too.
+- **After a piece is chosen on a walk, the focus goes to the bar and not back to the button that opened the window,** because the Enter that puts the piece down would press that button again.
+- **With single keys off, the buttons for the piece you look at stay on the page while you look at none** (`PieceInView.tsx`). Otherwise the focus would be lost between two pieces.
+- **The middle button is stopped at `mousedown`** (`use-no-autoscroll.ts`), because that's when a browser starts to scroll by itself.
+- **On a walk, a change between green and red isn't announced,** or a screen reader would talk with every step. The reason is said when someone tries to put the piece down.
 - **A question gives the focus to the answer that changes nothing,** so a second Enter deletes nothing.
 - **The menu for a wall opens when the right button is let go, not on `contextmenu`.** Linux and macOS send that event as the button goes down, and dragging with that button moves the view.
 - **The server leaves out hints that can go away.** It can't know whether they were used, and they'd flash up at each visit.
@@ -259,6 +364,17 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Pieces may overlap by 2 cm** (`footing.ts`), because kitchen rows stand flush and rounding must not turn them red.
 - **A turn that doesn't fit waits 0.9 seconds before it goes back.** Against a wall 45 degrees never fits, but 90 often does.
 - **During a drag React does nothing** (`take-hold.ts`). The 3D view overwrites the corners of that one piece in the shape that holds all furniture.
+- **On a walk, a wall in your line of sight stops the piece** (`place-ahead.ts`), with the 2 cm that lining up leaves in **Plan**. Otherwise a look at a wall would always be red.
+- **"You're standing there" isn't in `arrange`,** because **Plan** allows furniture on the spot where you stand.
+- **A piece in hand on a walk is still in the home** (`WalkHand`). It's only hidden, and left out of what blocks the way. So putting it back is no change, and putting it down is one.
+- **Any other change to the home puts a held piece back** (`use-new-pieces.ts`). After an undo or a new reading, its number and its old place may belong to something else.
+- **A piece may always go back to where it was, even if that place is refused.** A new reading can leave a piece in a wall, and picking it up must not trap it in your hand.
+- **A picked-up piece waits for 0.01 radians or 2 cm of movement** (`glide.ts`), because a click shakes the mouse. Without that, two clicks would move the piece a little.
+- **For the piece you look at, a wall that starts at the floor hides what's behind it at any height** (`piece-ahead.ts`), so nobody moves furniture through a window. Above doors only the lintel does.
+- **Directions on a walk count from the longest wall of the room,** so a piece can stand straight in a slanted room. A step goes to the next of the sixteen, not 22.5 degrees on, and so straightens a piece that Q or R turned a little.
+- **The angle is set when a piece is chosen, not when it appears in hand.** The next copy also appears in hand, but has to keep the angle of the one before.
+- **Scrolling is added up, except for a single jump of 50 pixels or more** (`scroll-steps.ts`). That's a click of a wheel, and some systems send less than 100 pixels for one. A touchpad sends a stream of small steps, which would spin the piece.
+- **What was searched for in the furniture window is kept in `HomeStage`** (`use-browsing.ts`), because a photo takes the whole panel off the page.
 - **A new piece gets a random id,** because a number would come back after an undo.
 
 ### Products
@@ -280,6 +396,10 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Only one thing builds shaders early at a time** (`take-turn.ts`). Two calls of `compileAsync` share their state in three.js, and one fails. On WebGL 2 it never ends if a shader goes away meanwhile.
 - **Materials and shapes carry what they may need from the start,** such as single-dot pictures, fog and `lightSpot`. Adding one later would make every shader again.
 - **The walls are drawn twice, first as distances alone** (`createRisenOutline`), so the card skips the costly colours of what they hide. The same didn't help for floors or furniture.
+- **A piece in hand on a walk is drawn twice, first as distances alone** (`nearestFacesOnly`). Otherwise its back and its insides would show through its see-through front.
+- **An empty hand on a walk still draws a piece, shrunk to nothing** (`SeeThroughPiece.tsx`). That way its shaders are built with the others at the start, and the first real piece doesn't freeze the picture.
+- **The piece in hand is drawn apart from the furniture,** so the light in the rooms is worked out once it's put down and not with every step. A picked-up piece keeps its light until then, but not its shadow or its mirror.
+- **The pictures of simple furniture are drawn by our own small rasterizer** (`scripts/furniture`), because Node has no graphics card. They're files because the panel also has to work when 3D can't start.
 - **All furniture is one shape with one material,** with its colours and finishes on the corners. Add new finishes at the end of `FINISH_NAMES`, or make `models.json` again.
 - **Models, sky data and the denoiser are text,** because the comment check refuses files it can't read.
 - **There is one 3D view in all modes.** In **Plan** its frame only gets small, so nothing is loaded or compiled again.
@@ -368,8 +488,15 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 
 - **`scripts/collect-licences.ts` lists more packages than are shipped,** because nothing in the build's output says reliably what ended up in it. A notice too many does no harm.
 - **`NEXT_OUTPUT=standalone` is only set in the Dockerfile,** because `npm start` doesn't work with that output.
+- **One image has every command:** `server.js`, `scripts/worker.ts`, `scripts/migrate.ts` and those for backups. So the web app, the worker, the database and the backups always fit together.
 - **The image has whole packages for the worker** (`scripts/copy-worker-packages.ts`), because Next.js only copies the files that the web app needs.
 - **`npm run dev` doesn't use Node's watch mode for the worker** (`scripts/dev/workers.ts`). That crashes when Ctrl+C reaches it twice, once from the terminal and once from us.
+- **An update replaces the web app first and the worker after it** (`docs/self-hosting.md`). A plain `docker compose up` stops every old container before it starts a new one, and the app would be away for as long as the old worker still reads, up to 16 minutes.
+- **So the old worker goes on after the migration.** A migration must not break what the version before writes to `reading_tasks`, `questions`, `answers`, `claude_calls` and `pictures`. Such a change takes two releases.
+- **The worker gets 16 minutes to stop,** because a call may take 10, and saving its answer another 5 if the database is away.
+- **`docker-compose.yml` lists every setting by name** instead of handing over the whole `.env`. Otherwise the web app would get the key for Claude too. A new setting has to be added there.
+- **`BUNDLED_POSTGRES` and `BUNDLED_RUSTFS` set how many copies run.** Compose doesn't wait for a service with none, so the same file works with a database or storage from elsewhere.
+- **Postgres and RustFS are in a network without a way out,** and publish no port. Nothing on the server can reach them by accident, and they reach nothing.
 - **The image has no shell.** To look inside, start its Node: `docker run --rm -it --entrypoint /nodejs/bin/node floorfable`.
 - **Fewer memory arenas** (`MALLOC_ARENA_MAX`) keep a hundred pictures at 900 MB instead of 1,020, because glibc gives each thread its own and rarely returns what it held.
 - **The image is published by the workflow that makes the release,** because a tag made with the default token doesn't start another one. GitHub holds back the checks of the release pull request for a similar reason, so someone has to approve them.

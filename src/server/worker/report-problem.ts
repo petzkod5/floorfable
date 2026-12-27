@@ -1,5 +1,6 @@
-import { AnthropicError, APIError } from "@anthropic-ai/sdk";
 import { ZodError } from "zod";
+
+import { ClaudeError, isOurMistake, mayQuoteAnAnswer } from "../ai/claude-error.ts";
 
 const QUIET_MS = 10_000;
 const lastReports = new Map<string, number>();
@@ -18,17 +19,20 @@ export function reportProblem(what: string, error: unknown): void {
   }
 }
 
-function describe(error: unknown): string {
+function describe(error: unknown, isAboutAnAnswer = false): string {
   if (!(error instanceof Error)) {
     return "for an unknown reason";
   }
-  const words = mayQuoteAPlan(error) ? error.name : (error.stack ?? error.name);
-  return error.cause === undefined ? words : `${words}\nCaused by ${describe(error.cause)}`;
+  const words = isAboutAnAnswer || mayQuoteAPlan(error) ? withoutMessage(error) : (error.stack ?? error.name);
+  const isOurs = error instanceof ClaudeError && isOurMistake(error);
+  return error.cause === undefined ? words : `${words}\nCaused by ${describe(error.cause, isOurs)}`;
+}
+
+function withoutMessage({ name, message, stack = "" }: Error): string {
+  const start = stack.lastIndexOf(message);
+  return start === -1 ? name : `${name}${stack.slice(start + message.length)}`;
 }
 
 function mayQuoteAPlan(error: Error): boolean {
-  const isFromTheApi = error instanceof APIError;
-  return (
-    error instanceof SyntaxError || error instanceof ZodError || (error instanceof AnthropicError && !isFromTheApi)
-  );
+  return error instanceof SyntaxError || error instanceof ZodError || mayQuoteAnAnswer(error);
 }

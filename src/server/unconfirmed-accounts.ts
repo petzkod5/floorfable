@@ -10,7 +10,7 @@ import { findOpenedInvite } from "./invite-link.ts";
 import { answerNewcomer, confirmAccount, startAgain } from "./joining.ts";
 import { isKnownBrowser } from "./known-browser.ts";
 import { sendLimited } from "./limited-email.ts";
-import { findPerson } from "./people.ts";
+import { findPerson, keepForLink } from "./people.ts";
 import { findCredential } from "./replaced-passwords.ts";
 
 type Recipient = { api: Auth["api"]; user: User; headers: Headers };
@@ -54,6 +54,7 @@ export async function answerSignUpAgain({ api, user, headers }: Recipient): Prom
 
 export async function sendConfirmation(recipient: Recipient, url: string): Promise<void> {
   const { user } = recipient;
+  await keepForLink(user.email);
   if ((await findCredential(user.id)) === null) {
     runInBackground(async () => sendPasswordLink(recipient));
     return;

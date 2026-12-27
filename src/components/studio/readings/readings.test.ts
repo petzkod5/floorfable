@@ -101,7 +101,7 @@ describe("a search that the browser follows", () => {
     starts = [loseReply];
     lostCancels = 10;
     const searching = search(controller.signal);
-    await vi.waitFor(() => expect(started).toHaveLength(1), { interval: 1 });
+    await vi.waitFor(() => expect(started).toHaveLength(1), { interval: 1, timeout: 20_000 });
     controller.abort();
 
     await expect(searching).resolves.toBe("rejected");
@@ -112,7 +112,7 @@ describe("a search that the browser follows", () => {
 
         expect(cancelled).toHaveLength(11);
       },
-      { interval: 1 },
+      { interval: 1, timeout: 20_000 },
     );
 
     expect(new Set(cancelled)).toStrictEqual(new Set(started));

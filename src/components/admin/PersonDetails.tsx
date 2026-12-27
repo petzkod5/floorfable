@@ -36,7 +36,8 @@ type PersonDetailsProps = {
 export function PersonDetails(props: PersonDetailsProps): ReactNode {
   const { me, person, settings, loaded, isOutdated, change, noteBefore, whenGone, onClose } = props;
   const { note } = change;
-  const { id, email, role, isBlocked, isException, fables, costs, joinedAt, lastSeenAt, signsInWith } = person;
+  const { id, email, role, isBlocked, isException, isLeftOut, fables, costs, joinedAt, lastSeenAt, signsInWith } =
+    person;
   const titleId = useId();
   const months = nameMonths(loaded.data.month);
   const facts = [
@@ -50,6 +51,7 @@ export function PersonDetails(props: PersonDetailsProps): ReactNode {
     [`Cost in ${months.thisMonth}`, describeCost(costs.thisMonth)],
     [`Cost in ${months.lastMonth}`, describeCost(costs.lastMonth)],
     ["In an emergency", describeEmergency(person)],
+    ["In Usage", isLeftOut ? "Always left out" : "Counted"],
   ] as const;
 
   return (
@@ -69,7 +71,7 @@ export function PersonDetails(props: PersonDetailsProps): ReactNode {
         ))}
       </dl>
       <PersonActions me={me} person={person} isOutdated={isOutdated} change={change} />
-      <PersonHistory key={[role, isBlocked, isException].join(" ")} id={id} />
+      <PersonHistory key={[role, isBlocked, isException, isLeftOut].join(" ")} id={id} />
     </DetailsFrame>
   );
 }

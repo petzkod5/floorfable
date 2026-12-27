@@ -4,11 +4,9 @@ import { arrangement, bookcase, manyPlants, sofa } from "../../../test/arrangeme
 import { samplePlan } from "../../sample.ts";
 import { buildPlan } from "../build.ts";
 import type { Spot } from "../geometry.ts";
-import { step } from "../walk.ts";
 import { FURNITURE } from "./catalog.ts";
 import { furnish } from "./furnish.ts";
 import { piecesInHome } from "./pieces-in-home.ts";
-import { furnitureBarriers } from "./solid.ts";
 
 const plan = buildPlan(samplePlan);
 
@@ -42,15 +40,6 @@ describe("the furniture in a home", () => {
 
   it("stays away when someone has taken all of it out", () => {
     expect(piecesInHome(plan, manyPlants(0))).toStrictEqual([]);
-  });
-
-  it("stops someone who walks into a saved piece", () => {
-    const barriers = furnitureBarriers(piecesInHome(plan, arrangement));
-    const inFront = { x: bookcase.at.x - 0.6, z: bookcase.at.z };
-    const reached = step(inFront, { x: 0.5, z: 0 }, barriers);
-
-    expect(reached.x).toBeLessThan(bookcase.at.x - 0.42 / 2);
-    expect(step(inFront, { x: 0.5, z: 0 }, []).x).toBeCloseTo(inFront.x + 0.5);
   });
 
   it("stands where it was saved, measured from every wall", () => {

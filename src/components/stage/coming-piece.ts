@@ -1,7 +1,14 @@
 import type { Place } from "../../lib/plan/furniture/arrange.ts";
 import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
+import type { Verdict } from "./plan/take-hold.ts";
 
-export type ComingPiece = { floor: number; piece: ShownPiece; place: Place; isPlaced: boolean };
+export type ComingPiece = {
+  floor: number;
+  piece: ShownPiece;
+  place: Place;
+  verdict: Verdict | null;
+  isPlaced: boolean;
+};
 export type ComingPieces = {
   get: () => ComingPiece | null;
   show: (coming: Omit<ComingPiece, "isPlaced">) => void;

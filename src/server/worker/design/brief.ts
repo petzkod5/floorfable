@@ -1,9 +1,9 @@
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 
 import type { Categories } from "../../../../services/catalog/src/contract.ts";
 import type { Taste } from "../../../lib/design/taste.ts";
-import type { ClaudeQuestion, Settings } from "../../claude.ts";
+import { formatOf } from "../../ai/claude.ts";
+import type { ClaudeQuestion, Settings } from "../../ai/claude.ts";
 import { inCentimetres } from "./open-home.ts";
 import type { DesignHome } from "./open-home.ts";
 
@@ -22,7 +22,7 @@ const briefSchema = z.object({
 
 export type Brief = z.infer<typeof briefSchema>;
 
-const FORMAT = betaZodOutputFormat(briefSchema);
+const FORMAT = formatOf(briefSchema);
 
 const SYSTEM = `You are an interior designer. You plan which furniture a home needs, before anyone goes shopping.
 

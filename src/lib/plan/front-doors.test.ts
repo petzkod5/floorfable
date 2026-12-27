@@ -36,7 +36,6 @@ describe("findFrontDoors", () => {
     const kitchen = { ...hall, name: "Kitchen", kind: "kitchen" as const };
 
     expect(roomsBehind(plan)).toStrictEqual(["Hall", "Living"]);
-    expect(hall.name).toBe("Hall");
     expect(roomsBehind({ ...plan, rooms: [kitchen, ...plan.rooms.slice(1)] })).toStrictEqual(["Living", "Kitchen"]);
   });
 

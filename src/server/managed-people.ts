@@ -1,10 +1,14 @@
+import { isDeepStrictEqual } from "node:util";
+
 import { sql } from "kysely";
 
 import {
   answerSignIn,
+  isAlwaysLeftOut,
   keepsSessions,
   mayChangeRole,
   mayChooseException,
+  mayLeaveOut,
   mayManage,
   roleOf,
 } from "../lib/access-rules.ts";
@@ -39,7 +43,7 @@ export async function listPeople(): Promise<Omit<ListedPerson, "costs">[]> {
   const settings = await readSettings();
   const { rows } = await sql<PersonRow>`
     SELECT users.id, users.email, is_admin AS "isAdmin", is_blocked AS "isBlocked", is_exception AS "isException",
-      "createdAt", last_seen_at AS "lastSeenAt",
+      is_left_out AS "isLeftOut", "createdAt", last_seen_at AS "lastSeenAt",
       (SELECT count(*) FROM fables WHERE user_id = users.id) AS fables,
       ARRAY(SELECT DISTINCT "providerId" FROM accounts WHERE "userId" = users.id ORDER BY 1) AS "signsInWith",
       used.sent_by AS "invitedBy", NULLIF(used.email, users.email) AS "invitedAs"
@@ -56,6 +60,7 @@ export async function listPeople(): Promise<Omit<ListedPerson, "costs">[]> {
       ...person,
       role,
       isBlocked: answerSignIn(settings, standing) === "BLOCKED",
+      isLeftOut: isAlwaysLeftOut(person.isLeftOut, role),
       joinedAt: createdAt.getTime(),
       lastSeenAt: lastSeenAt?.getTime() ?? null,
     };
@@ -122,6 +127,22 @@ export function setException(isException: boolean): PersonChange {
   };
 }
 
+export function setLeftOut(isLeftOut: boolean): PersonChange {
+  return {
+    isAllowed: mayLeaveOut,
+    apply: async ({ id }) => {
+      const { numUpdatedRows } = await currentDatabase()
+        .updateTable("users")
+        .set({ is_left_out: isLeftOut })
+        .where("id", "=", id)
+        .where("is_left_out", "!=", isLeftOut)
+        .executeTakeFirstOrThrow();
+      const action = isLeftOut ? "left-out" : "counted-again";
+      return { result: "changed", action: numUpdatedRows === 0n ? null : action };
+    },
+  };
+}
+
 export function deleteAccount(typedEmail: string): PersonChange {
   return {
     isAllowed: mayManage,
@@ -144,7 +165,8 @@ export function failGoneAccount(): Response {
 
 async function endOutdatedSessions(before: Account): Promise<void> {
   const after = await findConfirmedAccount(before.id);
-  if (after && !keepsSessions(await readSettings(), before, after)) {
+  const hasSameStanding = isDeepStrictEqual(before, after);
+  if (after && !hasSameStanding && !keepsSessions(await readSettings(), before, after)) {
     await currentDatabase().deleteFrom("sessions").where("userId", "=", after.id).execute();
   }
 }

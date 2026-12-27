@@ -4,6 +4,7 @@ import { arrangementSchema } from "./arrangement.ts";
 import { storeySchema } from "./floors.ts";
 import { hasNull } from "./has-null.ts";
 import { roofPlanSchema } from "./house/roof-plan.ts";
+import { idSchema } from "./id.ts";
 import { pictureSchema } from "./picture.ts";
 import { coatsSchema } from "./plan/paint/coats.ts";
 import { rawPlanSchema } from "./plan/schema.ts";
@@ -58,6 +59,15 @@ export const fableTitleSchema = z
 const pickedIdSchema = z.uuid({ error: OLD_PAGE }).toLowerCase();
 const revisionSchema = z.int({ error: OLD_PAGE }).min(1);
 
+const takenFloorSchema = z.object({
+  reading: idSchema,
+  position: z
+    .int()
+    .min(0)
+    .max(MAX_FLOORS - 1),
+});
+const takenFloorsSchema = z.array(takenFloorSchema).max(MAX_FLOORS).default([]);
+
 const floorChangesSchema = z.object({
   storey: z.int(),
   plan: rawPlanSchema.optional(),
@@ -77,6 +87,7 @@ const fableChangesSchema = z
 export const changedFableSchema = z.object({
   revision: revisionSchema,
   saveId: pickedIdSchema,
+  taken: takenFloorsSchema,
   changes: fableChangesSchema,
 });
 
@@ -109,6 +120,7 @@ const wholeFableSchema = z.object(
     house: fableHouseSchema.nullable(),
     settings: fableSettingsSchema,
     saveId: pickedIdSchema,
+    taken: takenFloorsSchema,
   },
   { error: OLD_PAGE },
 );
@@ -134,7 +146,8 @@ export type FableSettings = z.infer<typeof fableSettingsSchema>;
 export type FableChanges = z.infer<typeof fableChangesSchema>;
 export type FloorChanges = z.infer<typeof floorChangesSchema>;
 export type ChangedFable = z.infer<typeof changedFableSchema>;
-export type WholeFable = Omit<z.infer<typeof wholeFableSchema>, "saveId">;
+export type WholeFable = Omit<z.infer<typeof wholeFableSchema>, "saveId" | "taken">;
+export type TakenFloor = z.infer<typeof takenFloorSchema>;
 export type NewFable = z.infer<typeof newFableSchema>;
 export type ReplacedFable = z.infer<typeof replacedFableSchema>;
 export type FableHouse = z.infer<typeof fableHouseSchema>;

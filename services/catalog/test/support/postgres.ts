@@ -31,6 +31,7 @@ export async function setup(): Promise<void> {
       debug("%s", line);
     },
     initdbFlags: ["--encoding=UTF8", "--locale=C"],
+    postgresFlags: ["-c", "restart_after_crash=off", "-c", "io_method=sync"],
   });
   running = { postgres, folder };
   await postgres.initialise();

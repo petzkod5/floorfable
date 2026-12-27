@@ -1,8 +1,8 @@
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 
 import type { DesignedPiece } from "../../../lib/design/design.ts";
-import type { ClaudeQuestion, Settings } from "../../claude.ts";
+import { formatOf } from "../../ai/claude.ts";
+import type { ClaudeQuestion, Settings } from "../../ai/claude.ts";
 import { wishesOf } from "./brief.ts";
 import { inCentimetres } from "./open-home.ts";
 import type { DesignHome } from "./open-home.ts";
@@ -24,7 +24,7 @@ export type Round = { standing: { chosen: ChosenPiece; piece: DesignedPiece }[];
 export type Settled = Pick<Round, "standing"> & { everRejected: Rejected[] };
 
 const MOST_DESCRIBED = 160;
-const FORMAT = betaZodOutputFormat(choiceSchema);
+const FORMAT = formatOf(choiceSchema);
 
 const SYSTEM = `You are an interior designer. You choose furniture from a list of offers and place it in a home.
 

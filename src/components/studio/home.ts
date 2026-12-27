@@ -2,6 +2,7 @@ import type { Arrangement } from "../../lib/arrangement.ts";
 import type { Design, DesignedPiece } from "../../lib/design/design.ts";
 import { placeDesign } from "../../lib/design/place-design.ts";
 import { MAX_FLOORS } from "../../lib/fable.ts";
+import type { TakenFloor } from "../../lib/fable.ts";
 import { floorToArrange } from "../../lib/house/floor-to-arrange.ts";
 import { buildHouse, changeRoofs, rearrange } from "../../lib/house/house.ts";
 import type { House } from "../../lib/house/house.ts";
@@ -27,6 +28,7 @@ export type HomeFloor = {
   raw: RawPlan;
   plan: Plan;
   arrangement: Arrangement | null;
+  task?: TakenFloor;
 };
 export type HomeContent = { floors: HomeFloor[]; roof: RoofPlan | null; paint: Coat[] };
 type HomeParts = HomeContent & {
@@ -36,18 +38,33 @@ type HomeParts = HomeContent & {
 };
 export type Home = HomeParts & { house: House };
 
-export type FloorChoice = { name: string; storey: number; picture: Blob; src: string; floor: HomeFloor | null };
+export type FloorChoice = {
+  name: string;
+  storey: number;
+  picture: Blob;
+  src: string;
+  floor: HomeFloor | null;
+  task?: TakenFloor;
+};
 export type Building = {
   id: string;
+  fableId: string;
   title: string;
   note: string | null;
   roof: RoofPlan | null;
   floors: FloorChoice[];
 };
 
+const SAMPLE_ID = "sample";
+export const SAMPLE_TITLE = "Sample house";
+
+export function isSample({ id }: Home): boolean {
+  return id === SAMPLE_ID;
+}
+
 export function createSampleHome(): Home {
   const floors = SAMPLE_FLOORS.map((floor) => ({ ...floor, plan: buildPlan(floor.raw), arrangement: null }));
-  return makeHome({ id: "sample", title: "Sample house", floors, roof: SAMPLE_ROOF, shown: 1, paint: [] });
+  return makeHome({ id: SAMPLE_ID, title: SAMPLE_TITLE, floors, roof: SAMPLE_ROOF, shown: 1, paint: [] });
 }
 
 export function makeHome(parts: HomeParts): Home {
@@ -55,7 +72,7 @@ export function makeHome(parts: HomeParts): Home {
   return { ...parts, floors, house: buildHouse(floors, parts.roof) };
 }
 
-export function joinFloors(home: Home, building: Building, floors: HomeFloor[]): Home {
+export function joinFloors(home: Home, building: Pick<Building, "id" | "title" | "roof">, floors: HomeFloor[]): Home {
   const { id, title, roof } = building;
   let joined = home.id === id ? home : null;
   for (const floor of floors) {
@@ -88,6 +105,26 @@ export function rememberFloors(building: Building, floors: HomeFloor[]): Buildin
     return { ...choice, floor: read && (floors.find((floor) => isDrawnIn(floor, read.picture)) ?? read) };
   });
   return { ...building, floors: choices };
+}
+
+export function noteTasks(building: Building, reading: string, pictures: Blob[]): Building {
+  const choices = building.floors.map((choice) => {
+    const position = pictures.indexOf(choice.picture);
+    return position === -1 ? choice : { ...choice, task: { reading, position } };
+  });
+  return { ...building, floors: choices };
+}
+
+export function rememberTasks(building: Building, floors: HomeFloor[]): Building {
+  const choices = building.floors.map((choice) => {
+    const floor = floors.find(({ task }) => isSameTask(task, choice.task));
+    return floor ? { ...choice, floor } : choice;
+  });
+  return { ...building, floors: choices };
+}
+
+export function isSameTask(first: TakenFloor | undefined, second: TakenFloor | undefined): boolean {
+  return first !== undefined && first.reading === second?.reading && first.position === second.position;
 }
 
 export function withFloor(home: Home, floor: HomeFloor): Home {

@@ -8,7 +8,12 @@ import type { Autosave } from "./saving/autosave.ts";
 import type { View, Work } from "./saving/work.ts";
 
 type HomeDetails = Partial<Pick<Home, "title" | "shown">>;
-export type OpenedHome = { home: Home; saved: { id: string; revision: number; view: View } | null };
+export type OpenedHome = {
+  home: Home;
+  saved: { id: string; revision: number; view: View } | null;
+  newId?: string;
+  isUnkept?: boolean;
+};
 export type HistoryControl = {
   history: HomeHistory;
   latest: () => Home;
@@ -49,13 +54,15 @@ export function useHomeHistory(autosave: Autosave<Work>): HistoryControl {
     [autosave, adjust],
   );
 
-  function open({ home, saved }: OpenedHome): void {
+  function open({ home, saved, newId, isUnkept = false }: OpenedHome): void {
     latest.current = openHome(home);
     setHistory(latest.current);
     if (saved) {
       autosave.openSaved({ home, view: saved.view }, { id: saved.id, revision: saved.revision });
+    } else if (isUnkept) {
+      autosave.openUnkept({ home, view: autosave.work.view }, newId);
     } else {
-      autosave.openNew({ home, view: autosave.work.view });
+      autosave.openNew({ home, view: autosave.work.view }, newId);
     }
   }
 

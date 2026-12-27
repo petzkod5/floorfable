@@ -1,8 +1,11 @@
 import type { Tables } from "../tables.ts";
+import type { ColumnsOf } from "./columns-of.ts";
+import { DESIGN_COLUMNS } from "./design-columns.ts";
+import { USAGE_COLUMNS } from "./usage-columns.ts";
 
-type EveryColumn = { [Table in keyof Tables]: { [Column in keyof Tables[Table]]: true } };
-
-export const EVERY_COLUMN: EveryColumn = {
+export const EVERY_COLUMN: ColumnsOf<Tables> = {
+  ...USAGE_COLUMNS,
+  ...DESIGN_COLUMNS,
   schema_migrations: {
     version: true,
     name: true,
@@ -19,7 +22,9 @@ export const EVERY_COLUMN: EveryColumn = {
     is_admin: true,
     is_blocked: true,
     is_exception: true,
+    is_left_out: true,
     last_seen_at: true,
+    link_until: true,
   },
   sessions: {
     id: true,
@@ -122,6 +127,7 @@ export const EVERY_COLUMN: EveryColumn = {
     key: true,
     size: true,
     is_stored: true,
+    is_lost: true,
     type: true,
     width: true,
     height: true,
@@ -199,7 +205,9 @@ export const EVERY_COLUMN: EveryColumn = {
     id: true,
     user_id: true,
     question_id: true,
+    feature: true,
     model: true,
+    effort: true,
     asked_at: true,
     input_tokens: true,
     cached_tokens: true,
@@ -207,34 +215,27 @@ export const EVERY_COLUMN: EveryColumn = {
     dollars: true,
     claim: true,
     lease_until: true,
+    answered_by: true,
+    ended_at: true,
+    outcome: true,
   },
   worker_seen: {
     is_only_row: true,
     at: true,
   },
-  taste_profiles: {
-    fable_id: true,
-    answers: true,
-    designed_with: true,
-    updated_at: true,
-  },
-  designs: {
-    user_id: true,
-    id: true,
-    session_id: true,
-    state: true,
-    step: true,
-    problem: true,
+  cleaning: {
+    is_only_row: true,
+    began_at: true,
     claim: true,
     lease_until: true,
-    asked_at: true,
-    asking_since: true,
   },
-  design_papers: {
-    user_id: true,
-    design_id: true,
-    fable_id: true,
-    design_order: true,
-    result: true,
+  last_backup: {
+    is_only_row: true,
+    taken_at: true,
+  },
+  backed_up_pictures: {
+    id: true,
+    key: true,
+    size: true,
   },
 };

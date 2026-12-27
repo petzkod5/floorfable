@@ -2,16 +2,18 @@ import type { ReactNode } from "react";
 
 import { mayChangeSettings } from "../../lib/access-rules.ts";
 import type { AccessSettings, Role } from "../../lib/access-rules.ts";
+import { BackupNow } from "./BackupNow.tsx";
 import { NewAccountsChoice } from "./NewAccountsChoice.tsx";
 import { SettingsNow } from "./SettingsNow.tsx";
 import { SignInSwitch } from "./SignInSwitch.tsx";
 import { TryAgain } from "./TryAgain.tsx";
+import type { LastBackupState } from "./use-last-backup.ts";
 import type { SettingsControl } from "./use-settings.ts";
 
-type SettingsProps = { id: string; role: Role; control: SettingsControl; isOpen: boolean };
+type SettingsProps = { id: string; role: Role; control: SettingsControl; backup: LastBackupState; isOpen: boolean };
 type KnownSettingsProps = Pick<SettingsProps, "role" | "control"> & { settings: AccessSettings };
 
-export function Settings({ id, role, control, isOpen }: SettingsProps): ReactNode {
+export function Settings({ id, role, control, backup, isOpen }: SettingsProps): ReactNode {
   const { settings, refresh } = control;
   return (
     <section
@@ -31,6 +33,7 @@ export function Settings({ id, role, control, isOpen }: SettingsProps): ReactNod
       ) : (
         <KnownSettings role={role} control={control} settings={settings} />
       )}
+      <BackupNow backup={backup} />
     </section>
   );
 }

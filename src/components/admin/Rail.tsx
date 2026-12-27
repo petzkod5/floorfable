@@ -9,7 +9,9 @@ import { SECTIONS } from "./sections.ts";
 import type { Section } from "./sections.ts";
 import { Settings } from "./Settings.tsx";
 import { SettingsLine } from "./SettingsLine.tsx";
+import { useLastBackup } from "./use-last-backup.ts";
 import type { SettingsControl } from "./use-settings.ts";
+import { warnAboutBackup } from "./words.ts";
 
 import "./rail.css";
 
@@ -22,6 +24,7 @@ type RailProps = {
 export function Rail({ me, section, control }: RailProps): ReactNode {
   const settingsId = useId();
   const [isOpen, setIsOpen] = useState(false);
+  const backup = useLastBackup();
   return (
     <aside className="desk-rail">
       <p className="desk-brand">
@@ -44,11 +47,12 @@ export function Rail({ me, section, control }: RailProps): ReactNode {
       </nav>
       <SettingsLine
         settings={control.settings}
+        warning={warnAboutBackup(backup.reply)}
         opens={settingsId}
         isOpen={isOpen}
         onToggle={() => setIsOpen(!isOpen)}
       />
-      <Settings id={settingsId} role={me.role} control={control} isOpen={isOpen} />
+      <Settings id={settingsId} role={me.role} control={control} backup={backup} isOpen={isOpen} />
     </aside>
   );
 }

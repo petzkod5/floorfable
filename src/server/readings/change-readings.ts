@@ -4,7 +4,7 @@ import { holdPerson, holdPersonUnlessBusy, writeWhileSignedIn } from "../people.
 import type { SignedInUser } from "../people.ts";
 import { waitForTurn } from "../picture-line.ts";
 import { endInterrupted, findInterruptedPeople } from "./interrupted.ts";
-import { printLog } from "./task-log.ts";
+import { printLog, recordEnded } from "./task-log.ts";
 import type { TaskLog } from "./task-log.ts";
 
 type Change<Result> = (log: TaskLog) => Promise<Result> | Result;
@@ -25,22 +25,20 @@ export async function changeReadingsOf<Result>(userId: string, change: Change<Re
   return typeof changed === "string" ? changed : printed(changed);
 }
 
+export async function changeReadingsUnlessBusy<Result>(userId: string, change: Change<Result>): Promise<Result | null> {
+  const changed = await transact(async () =>
+    (await holdPersonUnlessBusy(userId)) ? changeAfterInterrupted(userId, change) : null,
+  );
+  return changed && printed(changed);
+}
+
 export async function noteInterrupted(isWanted: (userId: string) => boolean = () => true): Promise<void> {
   const people = await findInterruptedPeople();
   const wanted = people.filter((userId) => isWanted(userId));
-  const outcomes = await Promise.allSettled(wanted.map(async (userId) => noteInterruptedOf(userId)));
+  const outcomes = await Promise.allSettled(wanted.map(async (userId) => changeReadingsUnlessBusy(userId, () => null)));
   const failure = outcomes.find(({ status }) => status === "rejected");
   if (failure?.status === "rejected") {
     throw failure.reason;
-  }
-}
-
-async function noteInterruptedOf(userId: string): Promise<void> {
-  const changed = await transact(async () =>
-    (await holdPersonUnlessBusy(userId)) ? changeAfterInterrupted(userId, () => null) : null,
-  );
-  if (changed) {
-    printed(changed);
   }
 }
 
@@ -52,5 +50,6 @@ async function changeAfterInterrupted<Result>(userId: string, change: Change<Res
 
 function printed<Result>({ result, log }: Changed<Result>): Result {
   printLog(log);
+  recordEnded(log);
   return result;
 }

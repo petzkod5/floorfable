@@ -1,27 +1,21 @@
 import type { NotNull } from "kysely";
 
-import type { Settings } from "../claude.ts";
+import type { ClaudeQuestion } from "../ai/claude.ts";
 import { currentDatabase } from "../current-database.ts";
-import { aboutPages, FINDER, floorsKey, PAGE_TILES, toFoundHome } from "../find-floors.ts";
+import { aboutPages, floorsKey, PAGE_TILES } from "../find-floors.ts";
 import { prepareImage } from "../image.ts";
 import type { PreparedImage } from "../image.ts";
 import { PictureGoneError } from "../pictures.ts";
 import { aboutPlan, FIRST_LOOK, readingKey, SECOND_LOOK } from "../read-plan.ts";
 import type { Look } from "../reading-tables.ts";
-import { unpackReply } from "../reply.ts";
 import { readFile } from "../storage.ts";
-import { hearClaude } from "./ask-claude.ts";
-import type { Heard } from "./ask-claude.ts";
+import type { Content } from "./judge.ts";
 import { BEFORE_A_CALL, keepTrying } from "./keep-trying.ts";
 import type { Place } from "./room.ts";
 import type { TakenQuestion } from "./take-question.ts";
 
 type Format = Pick<PreparedImage, "type" | "width" | "height">;
-export type Subject = {
-  key: string;
-  settingsFor: (look: Look) => Settings;
-  ask: (look: Look, cancelled: AbortSignal) => Promise<Heard>;
-};
+export type Subject = { key: string; about: (look: Look) => ClaudeQuestion<Content> };
 
 export async function openSubject(question: TakenQuestion, place: Place, cancelled: AbortSignal): Promise<Subject> {
   return question.kind === "search" ? openPages(question, place, cancelled) : openFloor(question, place, cancelled);
@@ -34,11 +28,7 @@ async function openFloor({ id }: TakenQuestion, place: Place, cancelled: AbortSi
   }
   const { key, ...format } = picture;
   const image = await place.load(async () => ({ ...format, data: await readFile(key, cancelled) }), cancelled);
-  return {
-    key: readingKey(image),
-    settingsFor: settingsForPlan,
-    ask: async (look, signal) => hearClaude(aboutPlan(image, settingsForPlan(look)), unpackReply, signal),
-  };
+  return { key: readingKey(image), about: (look) => aboutPlan(image, look === 1 ? FIRST_LOOK : SECOND_LOOK) };
 }
 
 async function findPicture(questionId: string): Promise<(Format & { key: string }) | undefined> {
@@ -51,20 +41,12 @@ async function findPicture(questionId: string): Promise<(Format & { key: string 
     .executeTakeFirst();
 }
 
-function settingsForPlan(look: Look): Settings {
-  return look === 1 ? FIRST_LOOK : SECOND_LOOK;
-}
-
 async function openPages({ id }: TakenQuestion, place: Place, cancelled: AbortSignal): Promise<Subject> {
   const uploads = await keepTrying(async () => findPages(id), BEFORE_A_CALL);
   const pages = await Array.fromAsync(uploads, async ({ key }) =>
     place.load(async () => preparePage(key, cancelled), cancelled),
   );
-  return {
-    key: floorsKey(pages),
-    settingsFor: () => FINDER,
-    ask: async (_, signal) => hearClaude(aboutPages(pages), (found) => toFoundHome(found, pages), signal),
-  };
+  return { key: floorsKey(pages), about: () => aboutPages(pages) };
 }
 
 async function findPages(questionId: string): Promise<{ key: string }[]> {

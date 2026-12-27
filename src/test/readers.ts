@@ -15,7 +15,7 @@ type Readers = {
 };
 
 export const MY_EMAIL = "reader@example.com";
-const OTHER_EMAIL = "other@example.com";
+export const OTHER_EMAIL = "other@example.com";
 
 export function tempReaders(): Readers {
   const readers = { claude: fakeClaude(), storage: fakeStorage(), me: { cookie: "" }, other: { cookie: "" } };

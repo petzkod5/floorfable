@@ -1,6 +1,6 @@
 export type Push = { x: number; y: number };
 
-export const WHEEL_RADIUS = 96;
+export const WHEEL_RADIUS = 100;
 
 const SMALLEST_PUSH = 36;
 const WIDEST_REACH = Math.PI / 3;

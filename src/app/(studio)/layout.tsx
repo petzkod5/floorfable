@@ -7,6 +7,7 @@ import "./dock.css";
 import "./compass.css";
 import "./edit.css";
 import "./floor-stack.css";
+import "./furniture-on-walk.css";
 import "./home-menu.css";
 import "./home-pages.css";
 import "./home-status.css";
@@ -19,6 +20,7 @@ import "./plan-picture.css";
 import "./plan.css";
 import "./stores.css";
 import "./view-pad.css";
+import "./waiting-homes.css";
 import "./forced-colors.css";
 import "./low-window.css";
 

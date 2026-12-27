@@ -9,6 +9,7 @@ export const PEOPLE_FILTERS: [PeopleFilter, ...PeopleFilter[]] = [
   { label: "Admins", keeps: ({ role }) => role !== "user" },
   { label: "Blocked", keeps: ({ isBlocked }) => isBlocked },
   { label: "Emergency exceptions", keeps: ({ isException }) => isException },
+  { label: "Left out of Usage", keeps: ({ isLeftOut }) => isLeftOut },
 ];
 
 export function findPeople(people: ListedPerson[], { keeps }: PeopleFilter, search: string): ListedPerson[] {

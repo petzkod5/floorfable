@@ -18,14 +18,15 @@ export async function sendSave(ownerId: string, save: Save<Work>): Promise<Outco
 }
 
 async function send(ownerId: string, { id, revision, saveId, before, work, copyOf }: Save<Work>): Promise<number> {
+  const taken = work.home.floors.flatMap(({ task }) => task ?? []);
   const changes = before && changesBetween(before, work);
   if (revision !== null && changes) {
-    return changeFable({ id, ownerId }, { revision, saveId, changes });
+    return changeFable({ id, ownerId }, { revision, saveId, taken, changes });
   }
   const fable = { ...toStoredHome(work.home), settings: settingsOf(work) };
   return revision === null
-    ? createFable(ownerId, { id, saveId, copyOf, ...fable })
-    : replaceFable({ id, ownerId }, { revision, saveId, ...fable });
+    ? createFable(ownerId, { id, saveId, taken, copyOf, ...fable })
+    : replaceFable({ id, ownerId }, { revision, saveId, taken, ...fable });
 }
 
 function outcomeOf(error: unknown): Outcome {

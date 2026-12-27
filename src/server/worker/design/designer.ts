@@ -1,5 +1,5 @@
 import type { DesignStep } from "../../../lib/design/design.ts";
-import type { ClaudeQuestion, Settings } from "../../claude.ts";
+import type { ClaudeQuestion, Settings } from "../../ai/claude.ts";
 
 export type Designer = {
   settings: Settings;

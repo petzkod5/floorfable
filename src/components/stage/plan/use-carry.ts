@@ -48,7 +48,7 @@ export function useCarry({ board, floor, index, scale, coming, arranging }: Carr
     hand.current.at = place;
     markNew(outline.current, place, isGood ? "good" : "refused");
     if (isGood) {
-      coming.show({ floor: index, piece: shown, place });
+      coming.show({ floor: index, piece: shown, place, verdict: null });
     }
   }
 

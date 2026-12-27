@@ -5,7 +5,14 @@ import { explainToUser } from "./explain-to-user.ts";
 import type { Patience } from "./patience.ts";
 import type { Reader } from "./readings/follow-reading.ts";
 
-export type Progress = { task: string; patience: Patience; pictures: Blob[]; news?: string | null; startedAt?: number };
+export type Progress = {
+  task: string;
+  patience: Patience;
+  pictures: Blob[];
+  reading?: string;
+  news?: string | null;
+  startedAt?: number;
+};
 type Job = (signal: AbortSignal) => Promise<void>;
 export type LatestJob = {
   progress: Progress | null;
