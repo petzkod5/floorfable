@@ -1,3 +1,4 @@
+import { keepCleaning } from "../cleaning/keep-cleaning.ts";
 import { closeDatabases } from "../current-database.ts";
 import { stopIfRefused, stopUnlessMigrated } from "../stop-if-refused.ts";
 import { readStorageSettings } from "../storage-settings.ts";
@@ -17,7 +18,7 @@ export async function startWorker(): Promise<void> {
   });
   await stopUnlessMigrated();
   console.info("Waiting for plans to read.");
-  await runWorker(stop);
+  await Promise.all([runWorker(stop), keepCleaning(stop)]);
   await closeDatabases();
 }
 

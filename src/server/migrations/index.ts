@@ -1,3 +1,4 @@
+import { cleaning } from "./cleaning.ts";
 import { earlierReadings } from "./earlier-readings.ts";
 import { failedInviteEmails } from "./failed-invite-emails.ts";
 import { initial } from "./initial.ts";
@@ -14,5 +15,6 @@ export const MIGRATIONS: readonly Migration[] = [
   pictures,
   readings,
   thumbnails,
+  cleaning,
   earlierReadings,
 ];

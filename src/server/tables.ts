@@ -21,6 +21,7 @@ type UsersTable = {
   is_blocked: Generated<boolean>;
   is_exception: Generated<boolean>;
   last_seen_at: Date | null;
+  link_until: Date | null;
 };
 
 type SessionsTable = {
@@ -132,6 +133,13 @@ export type PicturesTable = {
 
 type DeletedFilesTable = { key: string; deleted_at: Generated<Date> };
 
+type CleaningTable = {
+  is_only_row: Generated<boolean>;
+  began_at: Date;
+  claim: string | null;
+  lease_until: Date | null;
+};
+
 export type Tables = ReadingTables & {
   schema_migrations: MigrationsTable;
   users: UsersTable;
@@ -147,4 +155,5 @@ export type Tables = ReadingTables & {
   fable_floors: FableFloorsTable;
   pictures: PicturesTable;
   deleted_files: DeletedFilesTable;
+  cleaning: CleaningTable;
 };

@@ -2,6 +2,7 @@ import type { Readable } from "node:stream";
 
 import {
   CreateBucketCommand,
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
   PutObjectCommand,
@@ -51,6 +52,13 @@ export async function readFile(key: string, reader: AbortSignal): Promise<Uint8A
   return inTime(reader, async (signal) => {
     const file = await getFile(key, signal);
     return file.transformToByteArray();
+  });
+}
+
+export async function deleteFile(key: string): Promise<void> {
+  const { client, bucket } = currentStore();
+  await inTime(new AbortController().signal, async (signal) => {
+    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }), { abortSignal: signal });
   });
 }
 

@@ -20,6 +20,7 @@ export const EVERY_COLUMN: EveryColumn = {
     is_blocked: true,
     is_exception: true,
     last_seen_at: true,
+    link_until: true,
   },
   sessions: {
     id: true,
@@ -211,5 +212,11 @@ export const EVERY_COLUMN: EveryColumn = {
   worker_seen: {
     is_only_row: true,
     at: true,
+  },
+  cleaning: {
+    is_only_row: true,
+    began_at: true,
+    claim: true,
+    lease_until: true,
   },
 };

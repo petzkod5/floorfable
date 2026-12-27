@@ -69,13 +69,30 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Whoever hangs up has to end the request to the storage too.** The S3 client doesn't notice that its stream has failed and would wait for good.
 - **The storage is asked before the body is sent** (`expectContinueHeader`), so a full one says so first. It also gives each upload its own connection, so slow senders can't use up those of others.
 - **A picture's row is saved before its file is written** (`src/server/pictures.ts`), so there's never a file that no row knows about.
-- **The database itself notes the file of every deleted row** (`note_deleted_file`), so no code can forget it. Nothing deletes those files yet. Whatever does has to wait a day, because an upload may still be on its way and a backup may still need the file.
+- **The database itself notes the file of every deleted row** (`note_deleted_file`), so no code can forget it. The clean-up waits a day before it deletes the file, because an upload may still be on its way and a backup may still need the file.
 - **A picture never changes, and a Fable names it by id.** So walls and picture always belong together, and a duplicate needs no copy.
 - **Saving changes the picture's row even if nothing about it is new** (`markUsed`). Whoever deletes unused pictures at that moment then has to look again; a lock alone wouldn't make them.
 - **Storage limits are checked when an upload starts, never when something is saved,** so nobody loses work over them.
 - **A prepared picture remembers its upload** (`made_from`). If the answer got lost, the browser asks again with the id of an upload that is gone by then.
 - **The worker draws the small pictures in Your Fables** and keeps them in the row of the picture (`thumbnail`), at about 2 kB each. So the web app opens no picture, and there's no second file to delete or back up. Pictures from before that have none.
 - **The names of the sample's pictures stay for good** (`src/lib/picture.ts`), because saved Fables refer to them.
+
+## Cleaning up
+
+Once an hour, one worker deletes what has run out (`src/server/cleaning`). The table in [#201](https://github.com/petzkod5/floorfable/issues/201) says what goes when.
+
+- **Every step first renews the turn in its own transaction** (`isStillCleaning`). That holds the row until the step is saved, so a worker that was frozen and one that took over never delete at the same time.
+- **A turn that began in the future doesn't count** (`beginCleaning`). After a clock that ran ahead, nothing would be deleted until that date.
+- **Expired sign-ins are deleted in parts,** because a million at once held up the emergency switch for 13 seconds.
+- **Whether something is used is always asked again behind the person's row.** Whoever starts using a picture or an answer holds that row too, so it can't happen in between. The foreign keys would refuse the rest.
+- **Someone who is busy is left for later** (`cleanUnlessBusy`): tried three times, then an hour later. A save never waits behind a clean-up that waits for something else.
+- **The mark on an unused picture only starts its 7 days.** What refers to the picture decides whether it goes.
+- **A reading that is still being worked on is never ended,** however old it is, because it may just have been paid for.
+- **A cancelled question stays until its lease is over.** It still counts as a call to Claude.
+- **An answer also stays while its question does.** One that arrived late belongs to a floor that doesn't point to it yet.
+- **Ids of ended readings are deleted in parts and without the person's row** (`ended-readings.ts`). One person can make a million of them in an hour, and that person's saves waited more than 15 seconds.
+- **Signing up again starts the 30 days of an unconfirmed account anew** (`createdAt`). `link_until` keeps the account while a link to confirm it may work, because the database doesn't know those links.
+- **The files of a batch that fail are tried again in another order,** so a few that can't be deleted don't stand in front of the rest.
 
 ## Signing in
 
@@ -365,6 +382,13 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **`NEXT_OUTPUT=standalone` is only set in the Dockerfile,** because `npm start` doesn't work with that output.
 - **The image has whole packages for the worker** (`scripts/copy-worker-packages.ts`), because Next.js only copies the files that the web app needs.
 - **`npm run dev` doesn't use Node's watch mode for the worker** (`scripts/dev/workers.ts`). That crashes when Ctrl+C reaches it twice, once from the terminal and once from us.
+- **One image has three commands:** `server.js`, `scripts/worker.ts` and `scripts/migrate.ts`. So the web app, the worker and the database always fit together.
+- **An update replaces the web app first and the worker after it** (`docs/self-hosting.md`). A plain `docker compose up` stops every old container before it starts a new one, and the app would be away for as long as the old worker still reads, up to 16 minutes.
+- **So the old worker goes on after the migration.** A migration must not break what the version before writes to `reading_tasks`, `questions`, `answers`, `claude_calls` and `pictures`. Such a change takes two releases.
+- **The worker gets 16 minutes to stop,** because a call may take 10, and saving its answer another 5 if the database is away.
+- **`docker-compose.yml` lists every setting by name** instead of handing over the whole `.env`. Otherwise the web app would get the key for Claude too. A new setting has to be added there.
+- **`BUNDLED_POSTGRES` and `BUNDLED_RUSTFS` set how many copies run.** Compose doesn't wait for a service with none, so the same file works with a database or storage from elsewhere.
+- **Postgres and RustFS are in a network without a way out,** and publish no port. Nothing on the server can reach them by accident, and they reach nothing.
 - **The image has no shell.** To look inside, start its Node: `docker run --rm -it --entrypoint /nodejs/bin/node floorfable`.
 - **Fewer memory arenas** (`MALLOC_ARENA_MAX`) keep a hundred pictures at 900 MB instead of 1,020, because glibc gives each thread its own and rarely returns what it held.
 - **The image is published by the workflow that makes the release,** because a tag made with the default token doesn't start another one. GitHub holds back the checks of the release pull request for a similar reason, so someone has to approve them.
