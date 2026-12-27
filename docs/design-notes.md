@@ -40,8 +40,8 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **A question only notes a first answer that a home can be built from** (`first_answer_id`), so the database alone can decide what an interrupted second look leaves behind.
 - **The id of a reading only counts together with its person,** because the browser picks it. Refusing somebody else's id would tell that it exists.
 - **Cancel works for an id that isn't there yet,** because it can overtake the request it's meant for.
-- **A fourth unfinished search ends the oldest one that still waits,** while a fourth home is refused. After a reload nobody can see or cancel a search, so refusing it would be a dead end while no worker runs.
-- **The studio never gives up on a reading that has started** (`follow-reading.ts`), because it's paid for and goes on without the tab. Only **Cancel** ends it. A start without a reply is sent again with the same id, so it can't start twice.
+- **A fourth unfinished home or search is refused, and the studio asks again until there's room.** Only while no worker runs, a fourth search ends the oldest one that still waits. After a few reloads nobody can see or cancel those, and it would wait behind them for good.
+- **The studio never gives up on a reading that has started** (`follow-reading.ts`), because it's paid for and goes on without the tab. Only **Cancel** ends it, and is sent until the server has it. A start without a reply is sent again with the same id, so it can't start twice.
 - **If one floor fails, the studio waits for the others** before it says so, because they're paid for too.
 - **The web app has no key for Claude, no instructions and no sharp.** So what it imports from `src/server/readings` must never lead to `src/server/worker`.
 - **Nothing asks Claude twice.** The SDK's own repeats are off (`src/server/claude.ts`), and so is its log, which would print what it can't read.

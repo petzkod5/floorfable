@@ -138,6 +138,7 @@ describe("the queue", () => {
 describe("a worker whose leases have run out", () => {
   it("still counts the calls that it has under way", async () => {
     const [mine] = [await start(me, 301), await start(other, 311)];
+    await prepareAll();
     const { isAsked, goOn } = holdClaude(claude);
     vi.stubEnv("CLAUDE_CALLS_AT_ONCE", "1");
     const stop = new AbortController();
@@ -185,6 +186,7 @@ describe("cancelling", () => {
 describe("a worker that is asked to stop", () => {
   it("finishes the call that is under way and takes nothing new", async () => {
     const [mine, theirs] = [await start(me, 301), await start(other, 311)];
+    await prepareAll();
     const { isAsked, goOn } = holdClaude(claude);
     vi.stubEnv("CLAUDE_CALLS_AT_ONCE", "1");
     const stop = new AbortController();

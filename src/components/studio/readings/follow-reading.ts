@@ -2,7 +2,7 @@ import type { NewReading, ReadingState, TaskState } from "../../../lib/readings.
 import { NoAnswerError } from "../../no-answer-error.ts";
 import { RefusedError } from "../../refused-error.ts";
 import { SignedOutError } from "../../signed-out-error.ts";
-import { describeNews, NOT_ANSWERING } from "./describe-news.ts";
+import { BEHIND_YOUR_OWN, describeNews, NOT_ANSWERING } from "./describe-news.ts";
 import { untilNextLook } from "./next-look.ts";
 import { cancelReading, requestState, startReading } from "./readings-api.ts";
 
@@ -14,10 +14,11 @@ export type Reader = {
 };
 type EndTask = (task: TaskState) => Promise<void>;
 
+const TOO_MANY = 429;
+const FIRST_LOOKS_MS = [400, 600];
 const OFTEN_FOR_MS = 60_000;
 const OFTEN_MS = 2000;
 const SELDOM_MS = 5000;
-const CANCEL_TRIES = 3;
 
 export async function followReading(reading: NewReading, reader: Reader, onEnded: EndTask): Promise<void> {
   const { id } = reading;
@@ -53,6 +54,9 @@ async function untilAllEnded(id: string, reader: Reader, onEnded: EndTask): Prom
 
 async function* statesOf(id: string, reader: Reader): AsyncGenerator<ReadingState> {
   const startedAt = performance.now();
+  for (const wait of FIRST_LOOKS_MS) {
+    yield nextState(id, reader, wait);
+  }
   while (!reader.signal.aborted) {
     yield nextState(id, reader, performance.now() - startedAt < OFTEN_FOR_MS ? OFTEN_MS : SELDOM_MS);
   }
@@ -89,19 +93,20 @@ function throwUnlessSignedOut(error: unknown, reader: Reader): void {
 }
 
 function throwUnlessItPasses(error: unknown, { tell }: Reader): void {
-  if (!willPass(error)) {
+  const isBehindOwn = error instanceof RefusedError && error.status === TOO_MANY;
+  if (!isBehindOwn && !willPass(error)) {
     throw error;
   }
-  tell(NOT_ANSWERING);
+  tell(isBehindOwn ? BEHIND_YOUR_OWN : NOT_ANSWERING);
 }
 
-async function cancelForSure(id: string, ownerId: string, triesLeft = CANCEL_TRIES): Promise<void> {
+async function cancelForSure(id: string, ownerId: string): Promise<void> {
   try {
     await cancelReading(id, ownerId);
   } catch (error) {
-    if (triesLeft > 1 && willPass(error)) {
-      await untilNextLook(OFTEN_MS);
-      await cancelForSure(id, ownerId, triesLeft - 1);
+    if (willPass(error)) {
+      await untilNextLook(SELDOM_MS);
+      await cancelForSure(id, ownerId);
     }
   }
 }
