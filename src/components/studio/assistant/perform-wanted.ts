@@ -31,6 +31,7 @@ const WORDS = new Map<string, Words>([
   ["change-roof", { ...UNKNOWN, refused: "Couldn't change the roof" }],
   ["check-home", { looked: "Checked the ways, windows and sizes", refused: "Couldn't check the home" }],
   ["draw-floor", { ...UNKNOWN, refused: "Couldn't draw that floor" }],
+  ["copy-floor", { ...UNKNOWN, refused: "Couldn't copy that floor" }],
   ["rename-floor", { ...UNKNOWN, refused: "Couldn't rename that floor" }],
   ["remove-floor", { ...UNKNOWN, refused: "Couldn't take that floor out" }],
   ["add-rooms", { ...UNKNOWN, refused: "Couldn't add those rooms" }],

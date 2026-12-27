@@ -23,7 +23,6 @@ import { useStroke } from "./use-stroke.ts";
 type DrawBoardProps = {
   house: House;
   level: Level;
-  below: Level | null;
   pieces: ShownPiece[];
   coats: Coat[];
   units: Units;
@@ -35,16 +34,18 @@ const ROOM_TO_DRAW = 2;
 const EMPTY_SHEET: Bounds = { left: -7, right: 7, top: -5, bottom: 5 };
 
 export function DrawBoard(props: DrawBoardProps): ReactNode {
-  const { house, level, below, pieces, coats, units, view, drawing } = props;
+  const { house, level, pieces, coats, units, view, drawing } = props;
   const board = useRef<HTMLDivElement>(null);
   const room = useRoomForPlan(board, view);
   const climbs = useMemo(() => climbsFrom(house, level), [house, level]);
   const floor = useMemo(() => floorToArrange(house, level), [house, level]);
-  const { isEmpty } = drawing;
-  const bounds = useMemo(
-    () => (isEmpty ? EMPTY_SHEET : widen(boundsAround(level.placed, climbs))),
-    [isEmpty, level, climbs],
-  );
+  const { isEmpty, traced } = drawing;
+  const bounds = useMemo(() => {
+    if (isEmpty) {
+      return traced ? widen(boundsAround(traced.placed, [])) : EMPTY_SHEET;
+    }
+    return widen(boundsAround(level.placed, climbs));
+  }, [isEmpty, traced, level, climbs]);
   const scale = useMemo(() => room && fitBeside(room.board, room.view, bounds), [room, bounds]);
   const { draft, handleDown, handleMove, handleUp, handleLeave, handleCancel } = useStroke({
     board,
@@ -65,7 +66,7 @@ export function DrawBoard(props: DrawBoardProps): ReactNode {
       {scale && (
         <svg viewBox={viewBoxOf(scale)} role="img" aria-label={isEmpty ? "Empty sheet" : `Plan of ${level.name}`}>
           <SheetGrid scale={scale} units={units} />
-          {below && <FloorBelow level={below} />}
+          {traced && <TracedFloor level={traced} />}
           {!isEmpty && (
             <g className="drawn-floor">
               <PlanDrawing level={level} climbs={climbs} pieces={pieces} floor={floor} coats={coats} />
@@ -82,9 +83,9 @@ export function DrawBoard(props: DrawBoardProps): ReactNode {
   );
 }
 
-function FloorBelow({ level: { placed } }: { level: Level }): ReactNode {
+function TracedFloor({ level: { placed } }: { level: Level }): ReactNode {
   return (
-    <g className="floor-below">
+    <g className="traced-floor">
       {placed.walls.map(({ start, end, thickness }) => (
         <line
           key={`${start.x},${start.z},${end.x},${end.z}`}

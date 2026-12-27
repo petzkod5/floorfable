@@ -7,22 +7,31 @@ import { isStarter } from "../../../lib/home/starter-home.ts";
 import type { RoomKind } from "../../../lib/plan/schema.ts";
 import type { Home } from "../home.ts";
 import type { Sheet } from "./edit-for-draft.ts";
+import { useNewFloor } from "./use-new-floor.ts";
+import type { FloorStarter } from "./use-new-floor.ts";
 
-export function useSheet(home: Home, kind: RoomKind): Sheet | null {
+type SheetControl = { sheet: Sheet | null; starter: FloorStarter };
+
+export function useSheet(home: Home, kind: RoomKind, isDrawing: boolean): SheetControl {
+  const { newFloor, ...starter } = useNewFloor(home, isDrawing);
   const { house, shown } = home;
   const level = shown === null ? undefined : house.levels[shown];
-  const isEmpty = isStarter(home);
-  return useMemo(
-    () =>
-      level
-        ? {
-            floor: level.storey,
-            sketch: isEmpty ? EMPTY_SKETCH : sketchOfLevel(level),
-            ids: roomIdsOf(level.placed.rooms),
-            isEmpty,
-            kind,
-          }
-        : null,
-    [level, isEmpty, kind],
-  );
+  const floor = newFloor?.storey ?? level?.storey;
+  const traced = house.levels.findLast(({ storey }) => floor !== undefined && storey < floor) ?? null;
+  const isEmpty = newFloor !== null || isStarter(home);
+  const sheet = useMemo(() => {
+    if (!isDrawing || !level || floor === undefined) {
+      return null;
+    }
+    return {
+      floor,
+      sketch: isEmpty ? EMPTY_SKETCH : sketchOfLevel(level),
+      ids: newFloor ? [] : roomIdsOf(level.placed.rooms),
+      isEmpty,
+      newFloor,
+      traced: traced ?? (newFloor && level),
+      kind,
+    };
+  }, [isDrawing, level, floor, traced, isEmpty, newFloor, kind]);
+  return { sheet, starter };
 }

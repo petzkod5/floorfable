@@ -118,6 +118,18 @@ function openingsAt({ home }: OpenHome, x: number): number {
   return walls.flatMap(({ openings }) => openings).length;
 }
 
+function openingCounts({ home }: OpenHome): Record<"door" | "window" | "stairs", number>[] {
+  return home.house.levels.map(({ placed: { walls, stairs } }) => {
+    const kinds = walls.flatMap(({ openings }) => openings.map(({ kind }) => kind));
+    const count = (wanted: string): number => kinds.filter((kind) => kind === wanted).length;
+    return { door: count("door"), window: count("window"), stairs: stairs.length };
+  });
+}
+
+function wallsOf({ home }: OpenHome, floor: number): unknown {
+  return home.house.levels.at(floor)?.placed.walls;
+}
+
 function lampIn({ home }: OpenHome): { x: number; z: number } | undefined {
   const pieces = home.floors.find(({ storey }) => storey === 0)?.arrangement?.pieces ?? [];
   return pieces.find(({ id }) => id === "lamp")?.at;
@@ -221,6 +233,40 @@ describe("drawing a house", () => {
       [2, 0, 0, 1],
       [2, 1, 1, 1],
     ]);
+  });
+
+  it("copies a floor with its doors and windows, but without its stairs and its front door", () => {
+    const house = perform(buildHouse(), [["remove-floor", { floor: 1 }]]);
+    const copied = perform(house, [
+      ["copy-floor", { floor: 0, to: 1, name: "Upstairs" }],
+      ["add-stairs", STAIRS],
+      ["copy-floor", { floor: 1, to: 2, name: "Attic" }],
+    ]);
+
+    expect(openingCounts(house)).toStrictEqual([{ door: 4, window: 1, stairs: 0 }]);
+    expect(openingCounts(copied)).toStrictEqual([
+      { door: 4, window: 1, stairs: 1 },
+      { door: 3, window: 1, stairs: 1 },
+      { door: 3, window: 1, stairs: 0 },
+    ]);
+    expect(performAction(copied, "copy-floor", { floor: 0, to: 1, name: "Again" }).kind).toBe("refused");
+  });
+
+  it("takes a floor out from between two others and puts one back there, with every wall in its place", () => {
+    const house = perform(buildHouse(), [
+      ["copy-floor", { floor: 1, to: 2, name: "Attic" }],
+      ["add-stairs", { ...STAIRS, floor: 1 }],
+    ]);
+    const without = perform(house, [["remove-floor", { floor: 1 }]]);
+    const joined = perform(without, [["add-stairs", STAIRS]]);
+    const refilled = perform(joined, [["draw-floor", UPPER_FLOOR]]);
+
+    expect(without.home.house.levels.map(({ storey }) => storey)).toStrictEqual([0, 2]);
+    expect(openingCounts(without).map(({ stairs }) => stairs)).toStrictEqual([0, 0]);
+    expect(joined.home.house.stairs).toHaveLength(1);
+    expect(refilled.home.house.levels.map(({ storey }) => storey)).toStrictEqual([0, 1, 2]);
+    expect(openingCounts(refilled).map(({ stairs }) => stairs)).toStrictEqual([0, 0, 0]);
+    expect([wallsOf(refilled, 0), wallsOf(refilled, -1)]).toStrictEqual([wallsOf(house, 0), wallsOf(house, -1)]);
   });
 
   it("offers homes to begin with in which people can reach every room", () => {

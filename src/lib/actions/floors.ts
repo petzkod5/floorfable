@@ -4,21 +4,20 @@ import { drawFloorIn, renameFloor, withoutFloor } from "../draw/change-floors.ts
 import { drawRooms } from "../draw/draw-rooms.ts";
 import { tidyOutline } from "../draw/outlines.ts";
 import { EMPTY_SKETCH } from "../draw/sketch.ts";
-import { FLOOR_LIMIT, MAX_FLOORS } from "../fable.ts";
 import type { Home } from "../home/home.ts";
-import type { House } from "../house/house.ts";
-import { itemAt } from "../item-at.ts";
 import { defineHomeChange, refuse } from "./action.ts";
 import type { HomeOutcome } from "./action.ts";
+import { copiedFloorInput, copyFloorTo } from "./copy-floor.ts";
 import { floorNameInput, newRoomInput } from "./draw-inputs.ts";
 import { findLevel } from "./find.ts";
 import { floorInput } from "./inputs.ts";
+import { findMisplacement } from "./place-for-floor.ts";
 import { whenUsable } from "./redraw.ts";
 
 const MOST_ROOMS = 60;
 const drawnFloorInput = z.strictObject({
   floor: floorInput.describe(
-    "The number of the floor: 0 for the ground floor, 1 for the one above it, -1 for a basement. A new floor goes right above or below the others.",
+    "The number of the floor: 0 for the ground floor, 1 for the one above it, -1 for a basement. A new floor goes right above or below the others, or where a floor was removed.",
   ),
   name: floorNameInput,
   rooms: z.array(newRoomInput).min(1).max(MOST_ROOMS),
@@ -36,6 +35,14 @@ export const FLOOR_ACTIONS = {
     },
     drawFloor,
   ),
+  "copy-floor": defineHomeChange(
+    {
+      description:
+        "Adds a floor with the same rooms, walls, doors and windows as another one. Stairs, furniture, paint and outdoor rooms aren't copied. Doors to the outside only come along if the new floor stands on the ground, and windows only if it isn't a basement.",
+      input: copiedFloorInput,
+    },
+    copyFloorTo,
+  ),
   "rename-floor": defineHomeChange(
     { description: "Gives a floor another name.", input: renamedInput },
     (home, { floor: storey, name }) => {
@@ -50,7 +57,7 @@ export const FLOOR_ACTIONS = {
   "remove-floor": defineHomeChange(
     {
       description:
-        "Takes the highest or the lowest floor out of the home, with its furniture and paint and the stairs that lead to it.",
+        "Takes a floor out of the home, with its furniture and paint and the stairs that lead to it. The floors above it come down, and the others keep their numbers.",
       input: removedInput,
       isDestructive: true,
     },
@@ -74,25 +81,13 @@ function drawFloor(home: Home, { floor: storey, name, rooms }: z.infer<typeof dr
     : refuse(drawn.refusal);
 }
 
-function findMisplacement({ levels }: House, storey: number): string | null {
-  const [below, above] = [itemAt(levels, 0).storey - 1, itemAt(levels, -1).storey + 1];
-  if (storey < below || storey > above) {
-    return `A new floor goes right above or below the others: ${above} or ${below}.`;
-  }
-  return levels.length >= MAX_FLOORS && !levels.some((level) => level.storey === storey) ? FLOOR_LIMIT : null;
-}
-
 function removeFloor(home: Home, { floor: storey }: z.infer<typeof removedInput>): HomeOutcome {
   const found = findLevel(home, storey);
   if (found.refusal) {
     return found;
   }
-  const { levels } = home.house;
-  if (levels.length === 1) {
+  if (home.house.levels.length === 1) {
     return refuse("A home needs at least one floor. Draw this one again instead.");
-  }
-  if (found.level !== levels.at(0) && found.level !== levels.at(-1)) {
-    return refuse("Only the highest or the lowest floor can go.");
   }
   return whenUsable(() => ({
     refusal: null,

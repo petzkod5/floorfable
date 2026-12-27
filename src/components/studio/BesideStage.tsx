@@ -88,7 +88,7 @@ function PlanPanels(props: PlanPanelsProps & { furniture: ReactNode }): ReactNod
         {furniture}
       </DockPanel>
       <DockPanel name="draw" label="Change rooms" open={open}>
-        {drawing && <DrawPanel drawing={drawing} homes={homes} units={settings.units} onDone={close} />}
+        {drawing && <DrawPanel drawing={drawing} units={settings.units} onDone={close} />}
       </DockPanel>
     </>
   );

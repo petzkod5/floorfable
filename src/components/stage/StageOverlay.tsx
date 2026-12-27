@@ -76,7 +76,6 @@ function PlanOverlay(props: PlanOverlayProps): ReactNode {
       <DrawBoard
         house={house}
         level={shown}
-        below={house.levels[index - 1] ?? null}
         pieces={(furniture.models && furniture.pieces[index]) ?? []}
         coats={coats}
         units={units}

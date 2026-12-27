@@ -2,24 +2,29 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { outlineAround } from "../../../lib/draw/outline-around.ts";
-import type { Homes } from "../use-homes.ts";
+import type { HomeEdit } from "../home-history.ts";
+import type { NewFloor } from "./edit-for-draft.ts";
 import type { DrawingControl } from "./use-drawing.ts";
 
-type AddFloorProps = { drawing: DrawingControl; homes: Homes };
+type Start = "walls" | "rooms" | "nothing";
 
-export function AddFloor({ drawing, homes }: AddFloorProps): ReactNode {
-  const { floor, sketch, home, perform } = drawing;
-  const { levels } = home.house;
-  const [hasSameRooms, setHasSameRooms] = useState(false);
+const STARTS: { value: Start; label: string }[] = [
+  { value: "walls", label: "the outside walls of this floor" },
+  { value: "rooms", label: "the same rooms, doors and windows" },
+  { value: "nothing", label: "an empty sheet" },
+];
 
-  function add(by: 1 | -1): void {
-    const storey = floor + by;
-    const name = nameOfFloor(storey);
-    const rooms = hasSameRooms
-      ? sketch.rooms.filter(({ kind }) => kind !== "outdoor")
-      : [{ name: "Room", kind: "other" as const, corners: outlineAround(sketch.rooms) }];
-    if (perform({ name: "draw-floor", input: { floor: storey, name, rooms } }, `Added ${name}`)) {
-      homes.changeFloor(by === 1 ? levels.length : 0);
+export function AddFloor({ drawing }: { drawing: DrawingControl }): ReactNode {
+  const { floor, home, perform, beginFloor } = drawing;
+  const [start, setStart] = useState<Start>("walls");
+  const isFree = (storey: number): boolean => !home.house.levels.some((level) => level.storey === storey);
+
+  function add(storey: number): void {
+    const added = { storey, name: nameOfFloor(storey) };
+    if (start === "nothing") {
+      beginFloor(added);
+    } else {
+      perform(start === "rooms" ? copyOf(drawing, added) : wallsLike(drawing, added), `Added ${added.name}`);
     }
   }
 
@@ -28,27 +33,39 @@ export function AddFloor({ drawing, homes }: AddFloorProps): ReactNode {
       <label className="draw-field">
         A new floor starts with
         <select
-          value={hasSameRooms ? "rooms" : "walls"}
-          onChange={({ target }) => setHasSameRooms(target.value === "rooms")}
+          value={start}
+          onChange={({ target }) => setStart(STARTS.find(({ value }) => value === target.value)?.value ?? "walls")}
         >
-          <option value="walls">the outside walls of this floor</option>
-          <option value="rooms">the same rooms as this floor</option>
+          {STARTS.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </select>
       </label>
       <div className="draw-buttons">
-        {floor === levels.at(-1)?.storey && (
-          <button type="button" onClick={() => add(1)}>
+        {isFree(floor + 1) && (
+          <button type="button" onClick={() => add(floor + 1)}>
             Add a floor above
           </button>
         )}
-        {floor === levels.at(0)?.storey && (
-          <button type="button" onClick={() => add(-1)}>
+        {isFree(floor - 1) && (
+          <button type="button" onClick={() => add(floor - 1)}>
             Add a floor below
           </button>
         )}
       </div>
     </>
   );
+}
+
+function copyOf({ floor }: DrawingControl, { storey, name }: NewFloor): HomeEdit {
+  return { name: "copy-floor", input: { floor, to: storey, name } };
+}
+
+function wallsLike({ sketch }: DrawingControl, { storey, name }: NewFloor): HomeEdit {
+  const rooms = [{ name: "Room", kind: "other" as const, corners: outlineAround(sketch.rooms) }];
+  return { name: "draw-floor", input: { floor: storey, name, rooms } };
 }
 
 function nameOfFloor(storey: number): string {
