@@ -51,7 +51,7 @@ function KnownCosts({ costs, weeks, recordedSince }: CostsProps): ReactNode {
           {recordedSince !== null && ` since ${describeDate(recordedSince)}`}, divided by{" "}
           {homesRead === 1 ? "1 home" : `${describeNumber(homesRead)} homes`} that gave at least one floor, also from a
           saved answer. Searches, second looks, failures, further floors and plans read again are in the dollars, but
-          none of them is another home.
+          none of them is another home. Only if a Fable was deleted since does each of its further floors count as one.
         </p>
       )}
       <CostsTable parts={parts} weeks={weeks} />

@@ -68,9 +68,9 @@ describe("the dollars on the page about use", () => {
 
     expect(usage.costs).toMatchObject({
       shown: { dollars: 5, calls: 4, failed: 0, cancelled: 1, underWay: 1, withoutPrice: 1 },
-      leftOut: { dollars: 2, withoutPrice: 1 },
       forPlans: { calls: 0 },
     });
+    expect(JSON.parse(reply)).toHaveProperty("costs.leftOut", { dollars: 2, withoutPrice: 1 });
     expect(withoutAdmins.costs.leftOut).toStrictEqual({ dollars: 3, withoutPrice: 1 });
     expect(dollarsAround(lastMonth, monday)).toStrictEqual([[32, 64]]);
     await expect(sumOfUsage("this-month", true)).resolves.toStrictEqual(costs.everyone.thisMonth);
