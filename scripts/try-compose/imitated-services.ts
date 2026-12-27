@@ -11,6 +11,7 @@ import { toEventStream } from "../../src/test/claude-stream.ts";
 import { oneRoom } from "../../src/test/one-room.ts";
 
 type Reply = { type: string; body: string };
+type Answer = (body: string) => Promise<Reply> | Reply;
 type Imitated = { countCalls: () => number; close: () => void };
 type SigningKey = { privateKey: CryptoKey; keyId: string };
 type Person = { sub: string; email: string; email_verified: boolean; name: string };
@@ -23,22 +24,36 @@ export async function imitateServices(email: string): Promise<Imitated> {
   const keyId = randomUUID();
   const keys = await generateKeyPair(ALGORITHM);
   let calls = 0;
-  const replies: Record<string, (body: string) => Promise<Reply> | Reply> = {
-    "/.well-known/openid-configuration": () => toJson(describePocketId()),
-    "/jwks": async () => toJson({ keys: [{ ...(await exportJWK(keys.publicKey)), kid: keyId, alg: ALGORITHM }] }),
-    "/userinfo": () => toJson(person),
-    "/token": async (body) =>
-      toJson({ access_token: "token", token_type: "Bearer", id_token: await signIn(person, body, { ...keys, keyId }) }),
-    "/v1/messages": () => {
-      calls += 1;
-      return { type: "text/event-stream", body: toEventStream({ text: JSON.stringify(oneRoom) }) };
-    },
-  };
+  const replies = new Map<string, Answer>([
+    ["/.well-known/openid-configuration", () => toJson(describePocketId())],
+    ["/jwks", async () => toJson({ keys: [{ ...(await exportJWK(keys.publicKey)), kid: keyId, alg: ALGORITHM }] })],
+    ["/userinfo", () => toJson(person)],
+    [
+      "/token",
+      async (body) =>
+        toJson({
+          access_token: "token",
+          token_type: "Bearer",
+          id_token: await signIn(person, body, { ...keys, keyId }),
+        }),
+    ],
+    [
+      "/v1/messages",
+      () => {
+        calls += 1;
+        return { type: "text/event-stream", body: toEventStream({ text: JSON.stringify(oneRoom) }) };
+      },
+    ],
+  ]);
   const server = createServer((request, response) => {
     void (async () => {
-      const reply = replies[pathOf(request)];
-      const { type, body } = (await reply?.(await text(request))) ?? { type: "text/plain", body: "" };
-      response.writeHead(reply ? 200 : 404, { "content-type": type }).end(body);
+      const reply = replies.get(pathOf(request));
+      if (typeof reply !== "function") {
+        response.writeHead(404).end();
+        return;
+      }
+      const { type, body } = await reply(await text(request));
+      response.writeHead(200, { "content-type": type }).end(body);
     })();
   });
   await once(server.listen(PORT), "listening");
