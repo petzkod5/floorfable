@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { noteShownFable } from "../../crash/crashed-fables.ts";
 import { createSampleHome } from "../home.ts";
+import type { Home } from "../home.ts";
 import { Autosave } from "./autosave.ts";
 import { sendSave } from "./send-save.ts";
 import { differs, titleOf } from "./work.ts";
@@ -16,6 +17,8 @@ export type Saving = {
 };
 
 const FIRST_VIEW: Work["view"] = { units: "ft", sun: { on: false, settings: null } };
+
+let firstHome: Home | null = null;
 
 export function useSaving(ownerId: string): Saving {
   const [saving, setSaving] = useState(() => startSaving(ownerId));
@@ -59,7 +62,8 @@ export function useSaving(ownerId: string): Saving {
 }
 
 function startSaving(ownerId: string): Pick<Saving, "autosave" | "question"> {
-  const sample = { home: createSampleHome(), view: FIRST_VIEW };
+  firstHome ??= createSampleHome();
+  const sample = { home: firstHome, view: FIRST_VIEW };
   const autosave = new Autosave<Work>(sample, { send: async (save) => sendSave(ownerId, save), differs });
   return { autosave, question: null };
 }
