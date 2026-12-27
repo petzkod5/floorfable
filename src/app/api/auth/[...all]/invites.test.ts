@@ -1,8 +1,7 @@
-import { setTimeout as pause } from "node:timers/promises";
-
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { INVITE_LASTS_MS } from "../../../../lib/access-rules.ts";
+import { finishBackground } from "../../../../server/background.ts";
 import { currentDatabase } from "../../../../server/current-database.ts";
 import { sendEmail } from "../../../../server/email.ts";
 import { listInvites } from "../../../../server/invites.ts";
@@ -43,7 +42,7 @@ async function ownLinkAfter(route: string, other: string) {
   const cookie = await invite(own);
   const { link } = await signUpWith(cookie, own);
   await callAuth(route, { email: other, password: "correct horse battery", name: "Tester" }, { cookie });
-  await pause(50);
+  await finishBackground();
   return open({ link, cookie: "" });
 }
 
