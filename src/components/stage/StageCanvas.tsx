@@ -7,6 +7,7 @@ import { CanvasGuard } from "./CanvasGuard.tsx";
 import { leaveOutClockWarning } from "./clock-warning.ts";
 import { asWebGpu, createRenderer } from "./create-renderer.ts";
 import type { Graphics } from "./graphics.ts";
+import { Horizon } from "./Horizon.tsx";
 import { NoView } from "./NoView.tsx";
 import { outlookOn, takeViewpoint, viewpointOn } from "./outlook.ts";
 import { asPerspective } from "./perspective.ts";
@@ -48,8 +49,9 @@ export function StageCanvas({ graphics, live, scene, isPaused, children }: Stage
             live.current = state;
           }
         }}
-        camera={{ fov: 40, near: 0.05, far: scene.size * 12 }}
+        camera={{ fov: 40, near: 0.05 }}
       >
+        <Horizon size={scene.size} />
         {children}
         <ArrivalWatch onShow={onShow} />
       </Canvas>
