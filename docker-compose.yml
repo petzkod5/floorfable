@@ -1,0 +1,121 @@
+name: floorfable
+
+x-app: &app
+  image: ${FLOORFABLE_IMAGE:-ghcr.io/petzkod5/floorfable:latest}
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [default, storage]
+  mem_limit: 1g
+
+x-storage: &storage
+  DATABASE_URL: ${DATABASE_URL:-postgres://floorfable:${POSTGRES_PASSWORD:?Set it in .env}@postgres:5432/floorfable}
+  S3_ENDPOINT: ${S3_ENDPOINT:-http://rustfs:9000}
+  S3_REGION:
+  S3_BUCKET: ${S3_BUCKET:-floorfable}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set it in .env}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set it in .env}
+
+services:
+  postgres:
+    image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+    scale: ${BUNDLED_POSTGRES:-1}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: floorfable
+      POSTGRES_PASSWORD:
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C --locale-provider=builtin --builtin-locale=C.UTF-8
+    volumes:
+      - postgres:/var/lib/postgresql
+    networks: [storage]
+    healthcheck:
+      test: ["CMD", "pg_isready", "--host", "127.0.0.1", "--username", "floorfable"]
+      start_period: 1m
+      start_interval: 1s
+    mem_limit: 1g
+
+  rustfs:
+    image: rustfs/rustfs:1.1.0@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
+    scale: ${BUNDLED_RUSTFS:-1}
+    restart: unless-stopped
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_OBS_LOG_DIRECTORY: ""
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY}
+    volumes:
+      - rustfs:/data
+    networks: [storage]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:9000/health/ready"]
+      start_period: 1m
+      start_interval: 1s
+    mem_limit: 2g
+
+  migrate:
+    <<: *app
+    command: ["scripts/migrate.ts"]
+    restart: "no"
+    environment: *storage
+    healthcheck: { disable: true }
+    depends_on:
+      postgres: { condition: service_healthy }
+      rustfs: { condition: service_healthy }
+
+  web:
+    <<: *app
+    environment:
+      <<: *storage
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set it in .env}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set it in .env}
+      ADMIN_EMAILS:
+      TRUSTED_PROXIES:
+      VISITOR_ADDRESS_HEADER:
+      SMTP_HOST:
+      SMTP_PORT:
+      SMTP_USER:
+      SMTP_PASSWORD:
+      EMAIL_FROM:
+      GOOGLE_CLIENT_ID:
+      GOOGLE_CLIENT_SECRET:
+      GITHUB_CLIENT_ID:
+      GITHUB_CLIENT_SECRET:
+      POCKET_ID_URL:
+      POCKET_ID_CLIENT_ID:
+      POCKET_ID_CLIENT_SECRET:
+      APPLE_CLIENT_ID:
+      APPLE_TEAM_ID:
+      APPLE_KEY_ID:
+      APPLE_PRIVATE_KEY:
+      CATALOG_API_URL:
+      CATALOG_API_TOKEN:
+      CATALOG_PICTURES_URL:
+    ports:
+      - "127.0.0.1:${FLOORFABLE_PORT:-3000}:3000"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *app
+    command: ["scripts/worker.ts"]
+    environment:
+      <<: *storage
+      ANTHROPIC_API_KEY:
+      CLAUDE_CALLS_AT_ONCE:
+      ADMIN_EMAILS:
+    healthcheck: { disable: true }
+    stop_grace_period: 16m
+    mem_limit: 1536m
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+networks:
+  storage:
+    internal: true
+
+volumes:
+  postgres:
+  rustfs:

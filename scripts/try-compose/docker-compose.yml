@@ -1,0 +1,7 @@
+services:
+  web:
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  worker:
+    environment:
+      ANTHROPIC_BASE_URL: http://host.docker.internal:4010
+    extra_hosts: ["host.docker.internal:host-gateway"]
