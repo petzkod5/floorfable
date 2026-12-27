@@ -131,6 +131,19 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **The Postgres for tests belongs to a process of its own** (`scripts/keep-test-postgres.ts`), because Vitest doesn't clean up after Ctrl+C.
 - **Whoever starts the development containers holds port 15431.** Two checkouts that create them at once make each other fail, and a port is free again as soon as its process is gone.
 
+### Whether the app can be used
+
+`/api/health` (`src/server/health`) says whether people can sign in, open and save. `/api/alive` only says that the process answers.
+
+- **The image asks `/api/health`,** because Docker never restarts a container for being unhealthy. Whatever does restart them should ask `/api/alive`: the app refuses to start without its database, so restarting would make an outage longer.
+- **Overwriting a row works on a full disk,** and so do other small writes that fit into space the tables already have. So the check also makes Postgres put a megabyte into a temporary file (`src/server/disk-space.ts`).
+- **A worker that takes a question asks for that megabyte too.** On a full disk the row for a call was saved and the call paid for, but its answer couldn't be saved.
+- **The write is committed,** because one that is undone doesn't wait for the disk as a save does. Its row in `settings` is its own, so it waits for nobody.
+- **One query names every column and reads the first page of every table** (`every-column.ts`), so damage further inside isn't found. A view has no `ctid`. The name then means the empty one around it, and only the view's columns are checked.
+- **Everyone who asks within 10 seconds gets the same answer,** also while it's still being found, because strangers may ask.
+- **After 3 seconds the check hangs up** (`brief-transaction.ts`). A frozen Postgres can't keep to its own limits, and checks that wait for it would use up every connection. It never takes the last free one from people either.
+- **The log quotes Postgres except about logins and connections.** Those messages hold names and addresses, so only their code is printed.
+
 ## What a page may load
 
 - **Every page has a nonce, so none can be made while building** (`src/server/content-policy.ts`). It would have no nonce, and none of its scripts would run. Development makes every page afresh, so nobody would notice there.
