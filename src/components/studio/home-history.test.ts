@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
 
+import { performAction } from "../../lib/actions/perform.ts";
 import { makeHome } from "../../lib/home/home.ts";
 import { surfaceId } from "../../lib/home/paint-surfaces.ts";
 import { asReadFloor, putFloorIn } from "../../lib/home/read-floors.ts";
+import { floorToArrange } from "../../lib/house/floor-to-arrange.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import type { Picture } from "../../lib/picture.ts";
 import type { FurnitureEdit } from "../../lib/plan/furniture/arrange.ts";
 import { ceilingOf } from "../../lib/plan/paint/ceilings.ts";
 import type { Pixel, RawPlan } from "../../lib/plan/schema.ts";
 import { addingWaiting } from "./add-waiting.ts";
-import { editHome, openHome, redoStep, undoStep } from "./home-history.ts";
+import { addStepOfMessage, editHome, openHome, redoStep, undoStep } from "./home-history.ts";
 import type { HomeEdit, HomeHistory } from "./home-history.ts";
-import { createSampleHome, joinFloors, putContentIn, storeysToRead } from "./home.ts";
+import { createSampleHome, joinFloors, keepShown, putContentIn, storeysToRead } from "./home.ts";
 import type { Building, HomeFloor } from "./home.ts";
 import { editFor } from "./plan/arrange-on.ts";
 
@@ -62,6 +64,68 @@ describe("undoing changes to the furniture", () => {
     expect(back.home).toStrictEqual(start.home);
     expect(undoStep(back).home).toStrictEqual(changed.home);
     expect(edited(back, rearrangeUpstairs({ kind: "put-back" })).past).toHaveLength(2);
+  });
+});
+
+function byAssistant(before: HomeHistory, name: string, input: object): HomeHistory {
+  const { home } = before;
+  const outcome = performAction({ home, view: { units: "m", sun: { on: false, settings: null } } }, name, input);
+
+  expect(outcome.kind).toBe("changed");
+
+  const { opened } = { opened: { home }, ...outcome };
+  return addStepOfMessage(before, keepShown(home, opened.home), { words: name, storey: 1, message: "one" });
+}
+
+function piecesUpstairs({ home: { house } }: HomeHistory): Map<string, string> {
+  const { pieces } = floorToArrange(house, itemAt(house.levels, 2)).onShow;
+  return new Map(pieces.map(({ id, at }) => [id, JSON.stringify(at)]));
+}
+
+describe("undoing what the assistant did for one message", () => {
+  it("takes back all of it in one step, also when the person changed things in between, and keeps theirs", () => {
+    const start = openHome(createSampleHome());
+    const before = piecesUpstairs(start);
+    const [first = "", second = "", third = ""] = [...before.keys()];
+    const removed = byAssistant(start, "remove-furniture", { floor: 1, id: first });
+    const byHand = edited(
+      edited(removed, rearrangeUpstairs({ kind: "remove", id: second })),
+      paint(itemAt(start.home.floors, 1)),
+    );
+    const all = byAssistant(byHand, "remove-furniture", { floor: 1, id: third });
+    const undone = undoStep(all);
+
+    expect([...piecesUpstairs(all).keys()]).not.toContain(first);
+    expect(undone.home.paint).toStrictEqual(byHand.home.paint);
+    expect(new Set(piecesUpstairs(undone).keys())).toStrictEqual(
+      new Set([...before.keys()].filter((id) => id !== second)),
+    );
+    expect(piecesUpstairs(redoStep(undone))).toStrictEqual(piecesUpstairs(all));
+    expect(undoStep(undoStep(undone)).home).toStrictEqual(start.home);
+  });
+
+  it("takes away a piece it added even if the person moved it, and leaves no empty step behind", () => {
+    const start = openHome(createSampleHome());
+    const [first = ""] = piecesUpstairs(start).keys();
+    const { at, angle } = itemAt(floorToArrange(start.home.house, itemAt(start.home.house.levels, 2)).onShow.pieces, 0);
+    const removed = byAssistant(start, "remove-furniture", { floor: 1, id: first });
+    const added = byAssistant(removed, "add-furniture", {
+      floor: 1,
+      item: { kind: "simple", type: "plant" },
+      at,
+      angle,
+    });
+    const isNew = (one: string): boolean => !piecesUpstairs(start).has(one);
+    const id = itemAt(
+      [...piecesUpstairs(added).keys()].filter((one) => isNew(one)),
+      0,
+    );
+    const moved = edited(added, rearrangeUpstairs({ kind: "turn", id, angle: 1 }));
+    const all = byAssistant(moved, "rename-home", { title: "Ours" });
+    const more = byAssistant(all, "change-roof", { shape: "flat" });
+
+    expect(more.past).toHaveLength(1);
+    expect(undoStep(more).home.floors).toStrictEqual(start.home.floors);
   });
 });
 

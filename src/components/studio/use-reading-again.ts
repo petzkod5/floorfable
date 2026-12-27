@@ -28,7 +28,7 @@ export function useReadingAgain(options: FloorAdderOptions): (picture: Picture) 
   }
 
   return (picture) => {
-    const { name, storey } = shownFloor(home);
+    const { name, storey } = home.floors.find((floor) => isDrawnIn(floor, picture)) ?? shownFloor(home);
     const id = crypto.randomUUID();
     void job.run(async (signal) => {
       job.report({ task: `Reading ${name}`, patience: WHILE_READING, pictures: [], reading: id });

@@ -6,9 +6,13 @@ const TIMES = [
     what: "An account whose email address was never confirmed",
     howLong: "30 days after the last sign-up with that address",
   },
+  {
+    what: "Your conversation with the assistant about a Fable",
+    howLong: "Until you press Start over, delete the Fable, or ask us to delete the account",
+  },
   { what: "A plan that was read but not saved", howLong: "30 days" },
   {
-    what: "What Claude answered",
+    what: "What Claude answered about a plan",
     howLong:
       "30 days, or longer while an unsaved plan needs it. This is apart from your Fables, so that the same plan doesn't have to be read twice",
   },

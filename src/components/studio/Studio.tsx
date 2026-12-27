@@ -49,6 +49,8 @@ export function Studio({ user, fables }: { user: User; fables: FableSummary[] })
         isArriving={opener.isArriving}
       />
       <StageSection
+        saving={saving}
+        opener={opener}
         homes={homes}
         panel={panel}
         menu={menu}

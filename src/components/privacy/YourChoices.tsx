@@ -8,7 +8,11 @@ export function YourChoices(): ReactNode {
       <section>
         <h2 id="deleting">How to have it deleted</h2>
         <p>
-          <strong>A Fable:</strong> delete it yourself under <strong>Your Fables</strong> in the home menu.
+          <strong>A Fable:</strong> delete it yourself under <strong>Your Fables</strong> in the home menu. What you
+          wrote to the assistant about it goes with it.
+        </p>
+        <p>
+          <strong>A conversation with the assistant:</strong> press <strong>Start over</strong> above it.
         </p>
         <p>
           <strong>A connected app:</strong> choose <strong>Disconnect</strong> in the settings. It can&apos;t get at
@@ -16,8 +20,8 @@ export function YourChoices(): ReactNode {
         </p>
         <p>
           <strong>Your account:</strong> you can&apos;t delete it yourself yet. Write to <SupportLink /> from the email
-          address of your account, and we delete it for you. Your account, your Fables, your readings and your sign-ins
-          are then gone at once, and the files of your pictures about a day later.
+          address of your account, and we delete it for you. Your account, your Fables, your conversations, your
+          readings and your sign-ins are then gone at once, and the files of your pictures about a day later.
         </p>
         <p>Some things stay:</p>
         <ul>

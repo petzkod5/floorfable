@@ -1,9 +1,11 @@
 import type { Tables } from "../tables.ts";
 import { APP_COLUMNS } from "./app-columns.ts";
+import { ASSISTANT_COLUMNS } from "./assistant-columns.ts";
 import type { ColumnsOf } from "./columns-of.ts";
 import { USAGE_COLUMNS } from "./usage-columns.ts";
 
 export const EVERY_COLUMN: ColumnsOf<Tables> = {
+  ...ASSISTANT_COLUMNS,
   ...USAGE_COLUMNS,
   ...APP_COLUMNS,
   schema_migrations: {

@@ -15,8 +15,8 @@ export function WhatWeKeep(): ReactNode {
       </p>
       <h3>The server&apos;s log</h3>
       <p>
-        The server writes down errors and what each reading cost. This log isn&apos;t meant to hold names, email
-        addresses or anything from your plans.
+        The server writes down errors and what each reading and each answer of the assistant cost. This log isn&apos;t
+        meant to hold names, email addresses or anything from your plans.
       </p>
       <InYourBrowser />
     </section>
@@ -61,6 +61,11 @@ function YourHomes(): ReactNode {
         <li>
           What Claude answered about your plans. And for each question to Claude: what it was for, how long it took, how
           it ended and what it cost.
+        </li>
+        <li>
+          If you use the assistant: what you wrote, what it answered and did, and what that cost. This belongs to the
+          Fable it was about. While it works on an answer, also the description and the pictures of your home that it
+          got.
         </li>
         <li>
           A PDF stays on your device. Your browser turns its first 20 pages into pictures and sends only those. A photo

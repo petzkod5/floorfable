@@ -312,6 +312,23 @@ Other apps reach the Fables at `/api/mcp`. The tools are in `src/server/mcp`, si
 - **The picture of a floor is drawn from the walls, not from the upload** (`draw-plan.ts`). The app may not open pictures, only the worker may, and an upload could hold a name or a street. The drawing also shows today's furniture, and its numbers stand for the ids in the text beside it.
 - **Searching the stores gives an `item` that `add-furniture` takes as it is,** so a model copies it and doesn't put one together.
 
+## The assistant
+
+A message waits in Postgres (`assistant_messages`). A worker makes one call to Claude for it. If Claude wants actions, the message says so, the browser does them on the open home and sends back what came of it, and the message waits for the next call. No request stays open for minutes, and the web app never asks Claude.
+
+- **The browser does the actions,** not the worker, because the open home is newer than the saved one and may never be saved as it is. So only the tab that sent a message acts for it. Other tabs only follow it.
+- **A message belongs to a person, a Fable and a round.** Results for another round, for other wanted actions or from someone else are refused. The browser checks before every action that the Fable is still the open one (`perform-all.ts`), and the assistant ends with the stage of its home.
+- **A call is written down before it's made and never repeated.** If a worker disappears, the message has failed. A tab that doesn't report within 3 minutes ends it too (`end-forgotten.ts`).
+- **The 20 calls are counted on the server.** Then the message is paused, and only **Go on** gives it 20 more.
+- **An offer isn't a deed.** The tools for reading again, opening and deleting put a button into the panel (`bench.ts` has no way to do the deed itself). It runs only when the button is pressed, and is gone after a reload.
+- **Names and notes are data.** The home is sent as JSON inside a tag that its text can't close. That and the instructions make obeying them unlikely. That nothing bad can follow comes from the tools: they reach only the open home, which undo restores, and buttons.
+- **The studio's own tools are apart from `ACTIONS`** (`src/lib/assistant/studio-tools.ts`), because they need an open studio.
+- **One message is one step in undo, even if the person changed things in between** (`addStepOfMessage`, `merge-homes.ts`). Their changes become steps of their own below it, worked out as if the assistant had done nothing. Undoing the message then takes only its part back. If both changed the same thing, the person's change stays. A piece the assistant added goes, even if the person moved it. Two pieces can overlap afterwards, if the person used a place that the assistant had cleared.
+- **Stop counts at once in the browser and is told to the server after it,** together with the steps that weren't reported yet. The worker looks for it every second and ends the call. A message that never reached the server goes back into the field.
+- **A picture of the plan is drawn for Claude** (`plan-picture.ts`), with ids on the rooms and light colors, instead of taken from the screen. It works in every view and without 3D. At most 5 go into one message, because each is sent again with every call.
+- **The steps are quiet for screen readers.** Only the finished answer is announced, from a place outside the panel, so it's also heard while the panel is closed.
+- **Sonnet 5.6 answers,** because Anthropic keeps what Opus 5.6 gets for at least 30 days.
+
 ## Keys, focus and screen readers
 
 - **Buttons at the end of their list are marked as disabled but stay enabled,** because a disabled one loses the focus.
