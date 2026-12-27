@@ -25,7 +25,7 @@ The app's **Privacy** page, linked below its sign-in form, says what else is kep
 
 ## Run it
 
-You need [Node](https://nodejs.org) 22.18 or later and [Docker](https://docs.docker.com/get-started/get-docker/).
+You need [Node](https://nodejs.org) 22.18 or later, but not 26.0 to 26.5.0, and [Docker](https://docs.docker.com/get-started/get-docker/).
 
 ```bash
 git clone --config core.autocrlf=false https://github.com/petzkod5/floorfable.git
