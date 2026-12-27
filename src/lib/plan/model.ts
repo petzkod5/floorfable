@@ -25,6 +25,7 @@ export type Plan = {
   width: number;
   depth: number;
   center: Pixel;
+  place: Spot | null;
   scale: Scale;
   warnings: string[];
   unplaced: number;

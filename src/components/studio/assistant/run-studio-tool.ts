@@ -4,6 +4,7 @@ import { findLevel, findRoom } from "../../../lib/actions/find.ts";
 import { STUDIO_TOOLS } from "../../../lib/assistant/studio-tools.ts";
 import type { StudioToolName } from "../../../lib/assistant/studio-tools.ts";
 import { itemAt } from "../../../lib/item-at.ts";
+import { isDrawnHere } from "../../../lib/picture.ts";
 import type { Bench } from "./bench.ts";
 import { listFables, offerFable } from "./offer-fable.ts";
 import { drawPlanPicture } from "./plan-picture.ts";
@@ -92,6 +93,9 @@ function offerReading({ floor }: Input<"offer-to-read-plan-again">, bench: Bench
     return refuseWith("Couldn't find that floor", found.refusal.message);
   }
   const { picture, name } = itemAt(home.floors, home.house.levels.indexOf(found.level));
+  if (isDrawnHere(picture)) {
+    return refuseWith("There's no plan to read for that floor", `${name} was drawn here, so it has no plan to read.`);
+  }
   bench.offer({ kind: "read-again", picture, name });
   return answerWith("done", `Offered to read the plan of ${name} again`, {
     shown: "A button. Nothing has been read. The person decides.",

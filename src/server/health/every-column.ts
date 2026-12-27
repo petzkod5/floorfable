@@ -123,6 +123,7 @@ export const EVERY_COLUMN: ColumnsOf<Tables> = {
     height: true,
     picture_id: true,
     built_in_picture: true,
+    drawn_id: true,
   },
   pictures: {
     id: true,

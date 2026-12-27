@@ -15,16 +15,19 @@ import type { HomesControl } from "./use-homes.ts";
 import { useLeaveHome } from "./use-leave-home.ts";
 import { useReadingOpener } from "./use-reading-opener.ts";
 import { useSampleOpener } from "./use-sample-opener.ts";
+import { useStarterOpener } from "./use-starter-opener.ts";
 
 type FableOpenerOptions = HomesControl & {
   ownerId: string;
   saving: Saving;
   fables: FableSummary[];
   onRestore: (id: string, view: View) => void;
+  onStarted: () => void;
 };
 export type FableOpener = {
   open: (id: string) => void;
   openSample: () => void;
+  startWithAssistant: () => void;
   isArriving: boolean;
   loadNewer: (id: string) => void;
   openWaiting: (home: WaitingHome) => void;
@@ -84,6 +87,7 @@ export function useFableOpener(options: FableOpenerOptions): FableOpener {
   return {
     open,
     openSample: useSampleOpener(options),
+    startWithAssistant: useStarterOpener(options),
     isArriving: useArrival({ ...options, show }),
     loadNewer: (id) => {
       void loadNewer(id);

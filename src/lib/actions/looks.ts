@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { ArrangedPiece } from "../arrangement.ts";
+import { checkHome } from "../home/check-home.ts";
 import { describePartOfHome, describeWholeHome, northOf } from "../home/describe-home.ts";
 import type { HomeDescription } from "../home/describe-home.ts";
 import { findFreePlaces } from "../home/free-places.ts";
@@ -57,6 +58,14 @@ export const LOOK_ACTIONS = {
       input: roomForPieceInput,
     },
     findPlaces,
+  ),
+  "check-home": defineLook(
+    {
+      description:
+        "Checks whether every room can be reached on foot from the front door, whether stairs join the floors, whether bedrooms and living rooms have a window, and whether rooms are big enough for what they are. Use it after building or changing rooms, doors or stairs.",
+      input: z.strictObject({}),
+    },
+    ({ home }) => ({ refusal: null, answer: checkHome(home) }),
   ),
 };
 

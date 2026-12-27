@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { arrangementSchema, productPieceSchema } from "../arrangement.ts";
 import { idSchema } from "../id.ts";
-import { rawPlanSchema } from "../plan/schema.ts";
+import { savedPlanSchema } from "../plan/saved-plan.ts";
 import { tasteSchema } from "./taste.ts";
 
 export const USUAL_CURRENCY = "USD";
@@ -36,7 +36,7 @@ export const designOrderSchema = scopeSchema.extend({
     z.object({
       name: z.string(),
       storey: z.int(),
-      plan: rawPlanSchema,
+      plan: savedPlanSchema,
       arrangement: arrangementSchema.nullable(),
     }),
   ),

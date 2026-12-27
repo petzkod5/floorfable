@@ -2,22 +2,28 @@ import { floorToArrange } from "../house/floor-to-arrange.ts";
 import type { Level } from "../house/level.ts";
 import type { RoofPlan } from "../house/roof-plan.ts";
 import { USUAL_ROOF } from "../house/roof-plan.ts";
-import type { Spot } from "../plan/geometry.ts";
 import type { Units } from "../plan/units.ts";
 import { describeFurniture } from "./describe-furniture.ts";
 import type { PieceDescription } from "./describe-furniture.ts";
 import { describeOpenings, describeRoomIn, summarizeRoom } from "./describe-rooms.ts";
 import type { OpeningDescription, RoomDescription, RoomSummary } from "./describe-rooms.ts";
+import { describeStairs } from "./describe-stairs.ts";
+import type { StairsDescription } from "./describe-stairs.ts";
 import type { Home, OpenHome, View } from "./home.ts";
 import { keepSome } from "./keep-some.ts";
 import { describePaint } from "./paint-surfaces.ts";
 import type { SurfaceDescription } from "./paint-surfaces.ts";
 import { roomIdsOf } from "./room-ids.ts";
-import { round, roundSpot, shorten } from "./tidy.ts";
+import { round, shorten } from "./tidy.ts";
 import { compassFor } from "./where-in-room.ts";
 
 type FloorSummary = { floor: number; name: string; width: number; depth: number; isEstimated: boolean };
-type FloorWithRooms = FloorSummary & { rooms: RoomSummary[]; furniture: number; warnings: string[] };
+type FloorWithRooms = FloorSummary & {
+  rooms: RoomSummary[];
+  stairs: StairsDescription[];
+  furniture: number;
+  warnings: string[];
+};
 type Parts = {
   openings: OpeningDescription[];
   furniture: PieceDescription[];
@@ -36,8 +42,11 @@ type HomeSummary = {
   warnings: string[];
   leftOut: string[];
 };
-type FloorDescription = { scope: "floor" } & FloorSummary & { rooms: RoomDescription[] } & Parts;
-export type WholeRoomDescription = { scope: "room"; floor: number; corners: Spot[] } & RoomDescription & Parts;
+type FloorDescription = { scope: "floor" } & FloorSummary & {
+    rooms: RoomDescription[];
+    stairs: StairsDescription[];
+  } & Parts;
+export type WholeRoomDescription = { scope: "room"; floor: number } & RoomDescription & Parts;
 export type HomeDescription = HomeSummary | FloorDescription | WholeRoomDescription;
 type Wanted = { level: Level; room: number | null; skip: number };
 
@@ -49,7 +58,7 @@ const MOST_SURFACES = 200;
 const MOST_WARNINGS = 10;
 
 export function describeWholeHome({ home, view }: OpenHome): HomeSummary {
-  const floors = home.house.levels.map((level) => summarizeFloor(level, countPieces(home, level)));
+  const floors = home.house.levels.map((level) => summarizeFloor(home, level));
   const { shape, pitch, ridge } = home.roof ?? USUAL_ROOF;
   return {
     scope: "home",
@@ -69,11 +78,9 @@ export function describeWholeHome({ home, view }: OpenHome): HomeSummary {
 
 export function describePartOfHome({ home, view }: OpenHome, { level, room, skip }: Wanted): HomeDescription {
   const parts = describeParts({ home, view }, { level, room, skip });
-  const whole = room === null ? null : level.placed.rooms[room];
   const described = room === null ? null : describeRoomIn(level, room);
-  if (whole && described) {
-    const corners = whole.corners.map((corner) => roundSpot(corner));
-    return { scope: "room", floor: level.storey, ...described, corners, ...parts };
+  if (described) {
+    return { scope: "room", floor: level.storey, ...described, ...parts };
   }
   const rooms = keepSome(
     level.placed.rooms.flatMap((_, index) => describeRoomIn(level, index) ?? []),
@@ -83,6 +90,7 @@ export function describePartOfHome({ home, view }: OpenHome, { level, room, skip
     scope: "floor",
     ...sizeOf(level),
     rooms: rooms.kept,
+    stairs: describeStairs(home.house, level),
     ...parts,
     leftOut: [
       ...rooms.leftOut,
@@ -122,7 +130,7 @@ function countPieces({ house }: Home, level: Level): number {
   return floorToArrange(house, level).onShow.pieces.length;
 }
 
-function summarizeFloor(level: Level, furniture: number): { summary: FloorWithRooms; leftOut: string[] } {
+function summarizeFloor(home: Home, level: Level): { summary: FloorWithRooms; leftOut: string[] } {
   const { plan, name } = level;
   const ids = roomIdsOf(plan.rooms);
   const rooms = keepSome(
@@ -133,7 +141,13 @@ function summarizeFloor(level: Level, furniture: number): { summary: FloorWithRo
     plan.warnings.map((warning) => shorten(warning)),
     { most: MOST_WARNINGS, name: `warnings about ${shorten(name)}` },
   );
-  const summary = { ...sizeOf(level), rooms: rooms.kept, furniture, warnings: warnings.kept };
+  const summary = {
+    ...sizeOf(level),
+    rooms: rooms.kept,
+    stairs: describeStairs(home.house, level),
+    furniture: countPieces(home, level),
+    warnings: warnings.kept,
+  };
   return { summary, leftOut: [...rooms.leftOut, ...warnings.leftOut] };
 }
 

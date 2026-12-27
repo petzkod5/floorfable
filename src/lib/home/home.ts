@@ -8,7 +8,7 @@ import type { Picture } from "../picture.ts";
 import { buildPlan } from "../plan/build.ts";
 import type { Plan } from "../plan/model.ts";
 import type { Coat } from "../plan/paint/coats.ts";
-import type { RawPlan } from "../plan/schema.ts";
+import type { SavedPlan } from "../plan/saved-plan.ts";
 import { SAMPLE_FLOORS, SAMPLE_ROOF } from "../sample-house.ts";
 
 export type HomeFloor = {
@@ -17,7 +17,7 @@ export type HomeFloor = {
   picture: Picture;
   width: number;
   height: number;
-  raw: RawPlan;
+  raw: SavedPlan;
   plan: Plan;
   arrangement: Arrangement | null;
   task?: TakenFloor | undefined;

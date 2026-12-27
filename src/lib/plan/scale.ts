@@ -1,5 +1,6 @@
 import type { Scale } from "./model.ts";
 import { hasFiniteEnds, pixelLength } from "./pixels.ts";
+import type { SavedPlan } from "./saved-plan.ts";
 import type { RawPlan } from "./schema.ts";
 
 type Span = { ratio: number; pixels: number };
@@ -9,8 +10,13 @@ const SHORTEST_SPAN_PIXELS = 10;
 const FALLBACK_WIDTH_METERS = 12;
 const RATIO_TOLERANCE = 0.15;
 const SMALLEST_AGREEING_SHARE = 0.6;
+const GUESSED = "No measurements were found on the plan, so sizes are a guess.";
 
-export function findScale(raw: RawPlan, pixelWidth: number): ScaleReading {
+export function findScale(raw: SavedPlan, pixelWidth: number): ScaleReading {
+  if (raw.fixed) {
+    const { metersPerPixel, source } = raw.fixed;
+    return { scale: { metersPerPixel, source }, warnings: source === "estimated" ? [GUESSED] : [] };
+  }
   const spans = printedSpans(raw);
   return spans.length > 0 ? measuredScale(spans) : estimatedScale(raw, pixelWidth);
 }
@@ -40,7 +46,7 @@ function estimatedScale(raw: RawPlan, pixelWidth: number): ScaleReading {
   const width = guess > 0 ? guess : FALLBACK_WIDTH_METERS;
   return {
     scale: { metersPerPixel: width / Math.max(pixelWidth, 1), source: "estimated" },
-    warnings: ["No measurements were found on the plan, so sizes are a guess."],
+    warnings: [GUESSED],
   };
 }
 

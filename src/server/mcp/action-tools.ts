@@ -24,7 +24,7 @@ export const ACTION_TOOLS: Tool[] = Object.entries(ACTIONS).map(([name, action])
 export const changeFableTool = defineTool(
   {
     name: "change-fable",
-    description: `Does several changes to one Fable in one go, all or none: if one is refused, nothing is saved. Use it to furnish a room. Each change is one of ${changeNames.join(", ")}, with the same input as the tool of that name.`,
+    description: `Does several changes to one Fable in one go, all or none: if one is refused, nothing is saved. Use it to furnish a room or to build a floor. Each change is one of ${changeNames.join(", ")}, with the same input as the tool of that name.`,
     kind: "change",
     marks: { isDestructive: true },
     input: z.strictObject({

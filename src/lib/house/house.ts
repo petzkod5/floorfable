@@ -1,14 +1,13 @@
 import { itemAt } from "../item-at.ts";
 import { boundsOf } from "../plan/geometry.ts";
-import type { Spot } from "../plan/geometry.ts";
 import { findRoof } from "../plan/roof.ts";
 import type { RoomKind } from "../plan/schema.ts";
-import { findShift } from "./align.ts";
 import { clearWays } from "./clear-ways.ts";
 import { findStairs } from "./find-stairs.ts";
 import { STOREY_HEIGHT } from "./level.ts";
 import type { Level, StoreyPlan } from "./level.ts";
 import { movePlan } from "./move-plan.ts";
+import { placeFloors } from "./place-floors.ts";
 import type { RoofPlan } from "./roof-plan.ts";
 import type { RoofFaces } from "./roof-shapes.ts";
 import { findRoofs } from "./roofs.ts";
@@ -69,12 +68,7 @@ export function rearrange(house: House, storeys: Pick<StoreyPlan, "arrangement">
 
 function stack(storeys: StoreyPlan[]): Level[] {
   const groundAt = findGroundIndex(storeys);
-  const shifts: Spot[] = [{ x: 0, z: 0 }];
-  for (const [index, { plan }] of storeys.slice(1).entries()) {
-    const below = itemAt(shifts, index);
-    const shift = findShift(itemAt(storeys, index).plan, plan);
-    shifts.push({ x: below.x + shift.x, z: below.z + shift.z });
-  }
+  const shifts = placeFloors(storeys.map(({ plan }) => plan));
   const origin = itemAt(shifts, groundAt);
   return storeys.map((storey, index) => {
     const { x, z } = itemAt(shifts, index);

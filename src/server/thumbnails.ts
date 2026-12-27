@@ -1,4 +1,4 @@
-import { addressOf, pictureSchema } from "../lib/picture.ts";
+import { addressOf, builtInPictureSchema } from "../lib/picture.ts";
 import { currentDatabase } from "./current-database.ts";
 import { isAt } from "./fables.ts";
 
@@ -17,7 +17,7 @@ export async function findThumbnail(userId: string, id: string): Promise<Thumbna
     .executeTakeFirst();
   const { built_in_picture: builtIn = null, thumbnail = null } = found ?? {};
   if (builtIn !== null) {
-    return { address: addressOf(pictureSchema.parse({ builtIn })) };
+    return { address: addressOf(builtInPictureSchema.parse({ builtIn })) };
   }
   return thumbnail && { drawn: new Uint8Array(thumbnail) };
 }

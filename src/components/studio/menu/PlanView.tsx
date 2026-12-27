@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { addressOf } from "../../../lib/picture.ts";
+import { isDrawnHere, keyOf } from "../../../lib/picture.ts";
 import type { Picture } from "../../../lib/picture.ts";
 import { shownFloor } from "../home.ts";
 import type { Home } from "../home.ts";
@@ -17,16 +17,17 @@ export function PlanView({ home, busy, onReadAgain }: PlanViewProps): ReactNode 
   const { picture, raw } = floor;
   return (
     <>
-      <PlanPicture key={addressOf(picture)} floor={floor} />
+      <PlanPicture key={keyOf(picture)} floor={floor} />
       <PlanKey />
-      <p>{describeFound(raw)}</p>
-      {!busy && (
+      <p>{describeFound(raw, isDrawnHere(picture) ? "Drawn here, with" : "Found")}</p>
+      {!busy && !isDrawnHere(picture) && (
         <p className="again">
           Something wrong?{" "}
           <button type="button" className="link" onClick={() => onReadAgain(picture)}>
             Read this plan again
           </button>
-          . You can undo it.
+          . {raw.fixed?.isRedrawn === true && "That also takes back the changes to its rooms, doors and stairs. "}You
+          can undo it.
         </p>
       )}
       <Warnings warnings={warningsOf(home)} />

@@ -312,6 +312,18 @@ Everything that can be done to a home is a named action in `src/lib/actions`. Th
 - **The studio may bring its own words for undo** (`words`), such as "built the whole home", where it knows more than the action.
 - **To add the edits of rooms or whole floors,** give each a file of actions made with `defineHomeChange` and add it to `HOME_ACTIONS` in `perform.ts`. Undo, the checks and everyone who uses the list then know it. Once rooms can be drawn, they need saved ids: one made from a name changes with the name.
 
+## Drawing rooms and floors
+
+The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openings, outlines of rooms and stairs. It comes from the built floor and is written back as a plan of the kind Claude reads, so everything else works as before.
+
+- **The first change pins all floors** (`fixed` in `saved-plan.ts`): their middle, scale and place in the house. Otherwise a new outer wall would move the middle, and with it the furniture and paint, and floors would be laid over each other anew.
+- **`fixed` isn't in the schema that Claude answers with,** because that is part of the key under which readings are kept.
+- **Walls follow the outlines of rooms** (`walls-around.ts`). Only walls beside a changed room are touched. A wall goes when no room uses it any more, and comes where a new edge has none. A side that was open before stays open.
+- **Neighbours change in one call.** Rooms may not overlap, so a wall between two rooms could otherwise never move.
+- **Openings and paint move to the wall that took the place of theirs** (`carry-openings.ts`, `carry-paint.ts`). If there's none, they go.
+- **A drawn floor has a `drawn` id in place of a picture,** so everything that tells floors apart by their picture still can. There's nothing to read again, and no thumbnail.
+- **Stairs are written on both floors,** as a plan would show them, and refused if they run through walls or don't join.
+
 ## Connected apps
 
 Other apps reach the Fables at `/api/mcp`. The tools are in `src/server/mcp`, signing in is in `src/server/apps`.
@@ -344,6 +356,8 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Stop counts at once in the browser and is told to the server after it,** together with the steps that weren't reported yet. The worker looks for it every second and ends the call. A message that never reached the server goes back into the field.
 - **A picture of the plan is drawn for Claude** (`plan-picture.ts`), with ids on the rooms and light colors, instead of taken from the screen. It works in every view and without 3D. At most 5 go into one message, because each is sent again with every call.
 - **The steps are quiet for screen readers.** Only the finished answer is announced, from a place outside the panel, so it's also heard while the panel is closed.
+- **It starts from one plain room** (`starter-home.ts`), because a home without walls can't be built or saved yet. It replaces that room.
+- **Its homes are checked by code** (`check-home.ts`), not by Claude: someone walks from the front door through every room, without the furniture and with the same steps as on a walk (`reach-rooms.ts`). Sizes are what a room needs to be of use, not building rules.
 - **Sonnet 5.6 answers,** because Anthropic keeps what Opus 5.6 gets for at least 30 days.
 
 ## Keys, focus and screen readers

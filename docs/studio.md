@@ -146,8 +146,8 @@ You paint the floor you're on. **Remove paint** takes a color off. **Done** or E
 
 Open **Assistant**, or press T, and write what you'd like, such as "Put a desk under the window in the small bedroom and paint that wall green". It works on the open home, and you see each change as it's made. Below your message is a line for each step, then the answer.
 
-- **What it can do:** add, move, turn, swap and remove furniture, search the stores, paint, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan.
-- **What it can't do:** move walls, doors or windows, take photos, start or copy a Fable, upload files, or change your account.
+- **What it can do:** draw, change and remove rooms, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, search the stores, paint, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
+- **What it can't do:** take photos, start or copy a Fable, upload files, or change your account.
 - **It knows where you are,** so "this room" works in Plan and on a walk.
 - **Some things need your press of a button:** reading a plan again, opening another Fable and deleting one. The assistant can only show you the button.
 - **Undo takes back everything it did for one message at once.** What you changed yourself in between stays. The name, the units and the sunlight aren't in undo.
@@ -157,9 +157,19 @@ Open **Assistant**, or press T, and write what you'd like, such as "Put a desk u
 
 The conversation is kept with its Fable. **Start over** deletes it. The first message about the sample home saves that home as a Fable. Enter sends, and Shift+Enter starts a new line.
 
+### Starting a home with it
+
+Without a floor plan, choose **Start with the assistant** in the home menu and say what you wish for, such as "A small house for four with an office". It asks a few questions, and "you decide" is always an answer. Then it tells you its plan, and draws it once you agree: rooms, doors and windows, stairs, more floors and the roof. Go on talking to change it, such as "make the kitchen bigger".
+
+What it draws is a sketch, not a plan to build from. It doesn't check building rules.
+
+- **You start with one empty room,** which the assistant replaces. If you stop halfway, what was drawn until then stays and opens again.
+- **Changing a room keeps the others,** with their furniture and paint. Doors and windows move along with their wall. One that no longer has a wall goes, and the step says so.
+- **A plan you uploaded can be changed too.** **Read this plan again** then takes back the changes to its rooms, doors and stairs.
+
 ## Undo
 
-**Undo** takes back up to 100 changes to the paint, the furniture, the roof and the floors, new readings included. All that the assistant did for one message is one of them. The list empties when you open another home. The name, the units and the sunlight aren't in it.
+**Undo** takes back up to 100 changes to the paint, the furniture, the rooms, the roof and the floors, new readings included. All that the assistant did for one message is one of them. The list empties when you open another home. The name, the units and the sunlight aren't in it.
 
 ## Sunlight
 

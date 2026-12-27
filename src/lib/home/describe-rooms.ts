@@ -12,7 +12,7 @@ import { round, roundSpot, shorten } from "./tidy.ts";
 import type { Compass } from "./where-in-room.ts";
 
 export type RoomSummary = { id: string; name: string; kind: RoomKind; area: number };
-export type RoomDescription = RoomSummary & { width: number; depth: number; middle: Spot };
+export type RoomDescription = RoomSummary & { width: number; depth: number; middle: Spot; corners: Spot[] };
 export type OpeningDescription = {
   kind: OpeningKind;
   room: string | null;
@@ -33,6 +33,7 @@ export function describeRoomIn({ placed }: Level, index: number): RoomDescriptio
     width: round(right - left),
     depth: round(bottom - top),
     middle: roundSpot(centroidOf(room.corners)),
+    corners: room.corners.map((corner) => roundSpot(corner)),
   };
 }
 
