@@ -5,6 +5,7 @@ import type { LazyStage } from "../lazy-stage.ts";
 import type { Destination } from "../stage/destination.ts";
 import type { Decorating } from "../stage/edit/editing.ts";
 import type { Graphics } from "../stage/graphics.ts";
+import type { FurnitureWindowControl } from "../stage/hand/carrying.ts";
 import type { Photo } from "../stage/photo/use-photo.ts";
 import type { Arranging } from "../stage/plan/arranging.ts";
 import type { ViewTurns } from "../stage/view-turns.ts";
@@ -22,6 +23,7 @@ type StudioStageProps = {
   photo: Photo;
   decorating: Decorating;
   arranging: Arranging | null;
+  furnitureWindow: FurnitureWindowControl;
   turns: ViewTurns;
   onSay: (text: string) => void;
   onGoToRoom: (destination: Destination) => void;
@@ -56,6 +58,7 @@ export function StudioStage(props: StudioStageProps): ReactNode {
             photo={photo}
             decorating={decorating}
             arranging={arranging}
+            furnitureWindow={props.furnitureWindow}
             poses={poses}
             turns={turns}
             windowTools={

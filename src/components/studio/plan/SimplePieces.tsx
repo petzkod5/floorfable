@@ -9,13 +9,14 @@ import type { Home } from "../home.ts";
 import { FoundCount } from "./FoundCount.tsx";
 import { PieceTile } from "./PieceTile.tsx";
 import { ShelfList } from "./ShelfList.tsx";
+import type { BrowsingControl, Sorting } from "./use-browsing.ts";
 import { useShelves } from "./use-shelves.ts";
-import type { Sorting } from "./use-shelves.ts";
 
 type SimplePiecesProps = {
   home: Home;
   poses: PoseStore;
   units: Units;
+  browsing: BrowsingControl;
   coming: ArrangedPiece | null;
   onPick: (piece: ArrangedPiece, isPointed: boolean) => void;
 };
@@ -25,8 +26,8 @@ const SORTINGS: { value: Sorting; label: string }[] = [
   { value: "type", label: "By type" },
 ];
 
-export function SimplePieces({ home, poses, units, coming, onPick }: SimplePiecesProps): ReactNode {
-  const { sorting, shelves, shown, here, query, found, open, sortBy, search } = useShelves(home, poses);
+export function SimplePieces({ home, poses, units, browsing, coming, onPick }: SimplePiecesProps): ReactNode {
+  const { sorting, shelves, shown, here, query, found, open, sortBy, search } = useShelves(home, poses, browsing);
   const inHand = coming?.kind === "simple" ? coming.type : null;
   return (
     <div className="simple-pieces">

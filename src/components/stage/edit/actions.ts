@@ -1,23 +1,36 @@
 import type { ReactNode } from "react";
 
-import type { PaintTarget } from "../../../lib/plan/paint/coats.ts";
-import { PaintIcon } from "../../Icons.tsx";
-import type { Choice, Place } from "./editing.ts";
+import { FurnitureIcon, PaintIcon, RemoveIcon } from "../../Icons.tsx";
 
 export type Action = {
+  does: "paint" | "furnish" | "put-away";
   label: string;
   detail: string;
   outcome: string;
   Icon: () => ReactNode;
-  begin: (target: PaintTarget | null, place: Place | null) => Choice;
+};
+export const PAINT: Action = {
+  does: "paint",
+  label: "Paint",
+  detail: "Walls, ceilings and frames",
+  outcome: "choose a color",
+  Icon: PaintIcon,
 };
 
 export const ACTIONS: Action[] = [
+  PAINT,
   {
-    label: "Paint",
-    detail: "Walls, ceilings and frames",
-    outcome: "choose a color",
-    Icon: PaintIcon,
-    begin: (target, place) => ({ step: "colors", target, place, trying: null }),
+    does: "furnish",
+    label: "Furniture",
+    detail: "Add a piece to the room",
+    outcome: "choose a piece",
+    Icon: FurnitureIcon,
+  },
+  {
+    does: "put-away",
+    label: "Put away",
+    detail: "The piece in your hand",
+    outcome: "empty your hand",
+    Icon: RemoveIcon,
   },
 ];

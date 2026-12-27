@@ -9,9 +9,13 @@ const RING = { inner: 62, outer: 134 };
 const ROUNDED = { inner: RING.inner + 4, outer: RING.outer - 4 };
 const SEEN_FROM = 6;
 
-export function ActionWheel({ onLetGo }: { onLetGo: (action: Action | null) => void }): ReactNode {
-  const push = useWheelPush(ACTIONS.length, (option) => onLetGo(actionAt(option)));
-  const chosen = actionAt(optionToward(push, ACTIONS.length));
+type ActionWheelProps = { isHandFull: boolean; onLetGo: (action: Action | null) => void };
+
+export function ActionWheel({ isHandFull, onLetGo }: ActionWheelProps): ReactNode {
+  const isOff = ({ does }: Action): boolean => does === "put-away" && !isHandFull;
+  const orNothing = (action: Action | null): Action | null => (action && isOff(action) ? null : action);
+  const push = useWheelPush(ACTIONS.length, (option) => onLetGo(orNothing(actionAt(option))));
+  const chosen = orNothing(actionAt(optionToward(push, ACTIONS.length)));
   const heading = (Math.atan2(push.x, -push.y) * 180) / Math.PI;
   const isPushed = Math.hypot(push.x, push.y) > SEEN_FROM;
   return (
@@ -23,7 +27,7 @@ export function ActionWheel({ onLetGo }: { onLetGo: (action: Action | null) => v
           {ACTIONS.map((action, index) => (
             <path
               key={action.label}
-              className={action === chosen ? "wheel-wedge chosen" : "wheel-wedge"}
+              className={`wheel-wedge ${lookOf(action === chosen, isOff(action))}`}
               d={wedgeOutline(index, ACTIONS.length, ROUNDED)}
             />
           ))}
@@ -33,9 +37,14 @@ export function ActionWheel({ onLetGo }: { onLetGo: (action: Action | null) => v
           )}
         </svg>
         {ACTIONS.map((action, index) => (
-          <WheelLabel key={action.label} action={action} index={index} isChosen={action === chosen} />
+          <WheelLabel
+            key={action.label}
+            action={action}
+            index={index}
+            look={lookOf(action === chosen, isOff(action))}
+          />
         ))}
-        <p className="wheel-hub">{chosen ? chosen.detail : "Move the mouse up"}</p>
+        <p className="wheel-hub">{chosen ? chosen.detail : "Move the mouse toward an action"}</p>
       </div>
       <p className="wheel-key" role="status">
         <kbd>E</kbd> {chosen ? `Let go to ${chosen.outcome}` : "Let go to cancel"}
@@ -44,17 +53,21 @@ export function ActionWheel({ onLetGo }: { onLetGo: (action: Action | null) => v
   );
 }
 
-function WheelLabel({ action, index, isChosen }: { action: Action; index: number; isChosen: boolean }): ReactNode {
+function WheelLabel({ action, index, look }: { action: Action; index: number; look: string }): ReactNode {
   const { x, y } = placeOnWheel(index, ACTIONS.length);
   return (
-    <span
-      className={isChosen ? "wheel-action chosen" : "wheel-action"}
-      style={{ translate: `calc(${x}px - 50%) calc(${y}px - 50%)` }}
-    >
+    <span className={`wheel-action ${look}`} style={{ translate: `calc(${x}px - 50%) calc(${y}px - 50%)` }}>
       <action.Icon />
       {action.label}
     </span>
   );
+}
+
+function lookOf(isChosen: boolean, isOff: boolean): string {
+  if (isOff) {
+    return "off";
+  }
+  return isChosen ? "chosen" : "";
 }
 
 function actionAt(option: number | null): Action | null {

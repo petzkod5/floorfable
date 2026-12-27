@@ -168,6 +168,7 @@
   display: grid;
   justify-items: center;
   gap: 4px;
+  font-size: 13px;
   font-weight: 600;
   transition: color 0.1s;
 }
@@ -179,6 +180,15 @@
 
 .wheel-action.chosen {
   color: var(--ink-dark);
+}
+
+.wheel-wedge.off {
+  opacity: 0.45;
+}
+
+.wheel-action.off {
+  color: var(--ink-soft);
+  opacity: 0.55;
 }
 
 .wheel-hub {

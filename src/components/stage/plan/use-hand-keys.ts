@@ -47,6 +47,6 @@ export function useHandKeys(isActive: boolean, { snap, turn, remove, escape }: H
   }, [isActive]);
 }
 
-function keyOf({ key, code, shiftKey }: KeyboardEvent): string {
+export function keyOf({ key, code, shiftKey }: KeyboardEvent): string {
   return (shiftKey ? WITH_SHIFT.get(code) : null) ?? key;
 }

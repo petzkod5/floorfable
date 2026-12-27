@@ -3,10 +3,15 @@ import { floorToArrange } from "../../../lib/house/floor-to-arrange.ts";
 import type { Level } from "../../../lib/house/level.ts";
 import { refusalToAdd } from "../../../lib/plan/furniture/arrange.ts";
 import { describeRefusal } from "../../../lib/plan/furniture/describe-arranging.ts";
+import { squaredUp } from "../../../lib/plan/furniture/turn-by-room.ts";
+import { roomDirection } from "../../stage/hand/room-direction.ts";
+import type { Photo } from "../../stage/photo/use-photo.ts";
 import type { Arranging } from "../../stage/plan/arranging.ts";
+import type { ViewMode } from "../../stage/view-mode.ts";
 import type { OpenPanel } from "../dock/use-open-panel.ts";
 import type { Home } from "../home.ts";
 import type { Homes } from "../use-homes.ts";
+import type { Painting } from "../use-painting.ts";
 import type { ViewSettings } from "../view-settings.ts";
 import { addNearby } from "./add-nearby.ts";
 import { arrangeOn } from "./arrange-on.ts";
@@ -14,22 +19,26 @@ import { useNewPieces } from "./use-new-pieces.ts";
 import { useSwapping } from "./use-swapping.ts";
 import type { Swapping } from "./use-swapping.ts";
 
-type ArrangingOptions = {
+export type ArrangingOptions = {
   homes: Homes;
   panel: OpenPanel;
+  painting: Painting;
   settings: ViewSettings;
-  isPhotoOpen: boolean;
+  photo: Photo;
   say: (text: string) => void;
 };
-export type Adding = Pick<Arranging, "onPickUp" | "onAddNearby"> & Omit<Swapping, "onSwap">;
-type ArrangingControl = { arranging: Arranging | null; adding: Adding };
+export type PickingControl = Pick<Swapping, "swapping" | "onKeep"> & {
+  onPick: (piece: ArrangedPiece, byPointer: boolean) => void;
+};
+export type ArrangingControl = { arranging: Arranging | null; picking: PickingControl };
 
-export function useArranging({ homes, panel, settings, isPhotoOpen, say }: ArrangingOptions): ArrangingControl {
+export function useArranging({ homes, panel, painting, settings, photo, say }: ArrangingOptions): ArrangingControl {
   const { home, mode, latest } = homes;
-  const onArrange = settings.furnishing.isFurnished && !isPhotoOpen ? arrangeOn(homes, say) : null;
-  const { coming, added, carry, remember } = useNewPieces(onArrange && mode === "plan" ? home.shown : null);
-
-  const { onSwap, ...swap } = useSwapping({ homes, panel, canArrange: onArrange !== null, say });
+  const onArrange = settings.furnishing.isFurnished && !photo.isOpen ? arrangeOn(homes, say) : null;
+  const { coming, added, carry, remember } = useNewPieces(
+    onArrange && home.shown !== null && mayCarry(mode, painting) ? { floor: home.shown, mode } : null,
+  );
+  const { swapping, onSwap, onSwapIn, onKeep } = useSwapping({ homes, panel, canArrange: onArrange !== null, say });
 
   function hasRoomFor(piece: ArrangedPiece): boolean {
     const now = latest();
@@ -43,21 +52,35 @@ export function useArranging({ homes, panel, settings, isPhotoOpen, say }: Arran
     return level !== null && refusal === null;
   }
 
-  const adding: Adding = {
-    ...swap,
-    onPickUp: (piece) => {
-      if (hasRoomFor(piece)) {
-        carry(piece, latest().shown);
-      }
-    },
-    onAddNearby: (piece, angle) => {
-      if (hasRoomFor(piece) && addNearby({ ...homes, home: latest() }, { piece, angle, say })) {
-        remember(piece.id);
-      }
-    },
-  };
+  function pickUp(piece: ArrangedPiece): boolean {
+    const { shown } = latest();
+    const isPossible = hasRoomFor(piece) && shown !== null;
+    if (isPossible) {
+      carry(piece, { floor: shown, mode });
+    }
+    return isPossible;
+  }
+
+  function addNear(piece: ArrangedPiece, angle: number | null): void {
+    if (hasRoomFor(piece) && addNearby({ ...homes, home: latest() }, { piece, angle, say })) {
+      remember(piece.id);
+    }
+  }
+
+  function pick(piece: ArrangedPiece, byPointer: boolean): void {
+    if (swapping) {
+      onSwapIn(piece);
+    } else if (mode !== "walk") {
+      (byPointer ? pickUp : addNear)(piece, null);
+    } else if (pickUp(turnedToYou(piece, homes))) {
+      painting.decorating.editor?.onPutAway();
+      panel.close();
+    }
+  }
+
   const arranging = onArrange && {
-    ...adding,
+    onPickUp: pickUp,
+    onAddNearby: addNear,
     coming,
     added,
     onArrange,
@@ -65,7 +88,17 @@ export function useArranging({ homes, panel, settings, isPhotoOpen, say }: Arran
     onPutAway: () => carry(null, null),
     onSay: say,
   };
-  return { arranging, adding };
+  return { arranging, picking: { swapping, onKeep, onPick: pick } };
+}
+
+function mayCarry(mode: ViewMode, { isOn, decorating }: Painting): boolean {
+  return mode === "plan" || (mode === "walk" && !isOn && decorating.choice?.step !== "colors");
+}
+
+function turnedToYou(piece: ArrangedPiece, { home, poses }: Homes): ArrangedPiece {
+  const level = levelOnShow(home);
+  const person = poses.get();
+  return level && person ? { ...piece, angle: squaredUp(person.heading, roomDirection(level, poses)) } : piece;
 }
 
 function levelOnShow({ house, shown }: Home): Level | null {

@@ -15,6 +15,7 @@ import {
 } from "../../Icons.tsx";
 import type { Graphics } from "../../stage/graphics.ts";
 import type { Photo } from "../../stage/photo/use-photo.ts";
+import type { Arranging } from "../../stage/plan/arranging.ts";
 import type { ViewMode } from "../../stage/view-mode.ts";
 import { formatClock } from "../../sun/day-format.ts";
 import type { Homes } from "../use-homes.ts";
@@ -33,6 +34,7 @@ type Parts = {
   painting: Painting;
   photo: Photo;
   graphics: Graphics;
+  arranging: Arranging | null;
   say: (text: string) => void;
 };
 
@@ -113,8 +115,9 @@ function historyTools({ homes, painting, say }: Parts): Tool[] {
   ];
 }
 
-function homeTools({ homes, settings, panel, painting }: Parts): Tool[] {
+function homeTools({ homes, settings, panel, painting, arranging }: Parts): Tool[] {
   const { daylight, furnishing } = settings;
+  const isHandFull = homes.mode === "walk" && Boolean(arranging?.coming);
   const opening = (opens: PanelName): Pick<Tool, "opens" | "use"> => ({
     opens,
     use: () => {
@@ -153,7 +156,7 @@ function homeTools({ homes, settings, panel, painting }: Parts): Tool[] {
       needs3d: true,
       use: painting.toggle,
     },
-    { label: "Rooms", shortcut: "R", Icon: RoomsIcon, ...opening("rooms") },
+    { label: "Rooms", shortcut: isHandFull ? null : "R", Icon: RoomsIcon, ...opening("rooms") },
     ...time,
     { label: "Settings", shortcut: null, Icon: SettingsIcon, ...opening("settings") },
   ];
@@ -161,7 +164,7 @@ function homeTools({ homes, settings, panel, painting }: Parts): Tool[] {
 
 function addTool(mode: ViewMode, { opens, use }: Pick<Tool, "opens" | "use">): Tool {
   const tool = { label: "Add furniture", shortcut: null, Icon: AddIcon, needsMouse: true, use };
-  return mode === "plan" ? { ...tool, ...(opens && { opens }) } : { ...tool, isOff: true, whyOff: "in Plan" };
+  return mode === "model" ? { ...tool, isOff: true, whyOff: "in Plan or Walk" } : { ...tool, ...(opens && { opens }) };
 }
 
 function photoTools({ panel, painting, photo, graphics }: Parts): Tool[] {

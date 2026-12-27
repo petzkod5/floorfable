@@ -4,6 +4,7 @@ import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { Destination } from "./destination.ts";
 import { ActionPicker } from "./edit/ActionPicker.tsx";
+import { HandOnWalk } from "./hand/HandOnWalk.tsx";
 import type { Arranging } from "./plan/arranging.ts";
 import { PlanBoard } from "./plan/PlanBoard.tsx";
 import { StandIn } from "./plan/StandIn.tsx";
@@ -56,7 +57,8 @@ export function StageOverlay(props: StageOverlayProps): ReactNode {
     <>
       {isWalk && <TouchPad held={held} entry={entry} />}
       {!isWalk && shown && <RoomLabels ref={labels} rooms={shown.plan.rooms} units={units} onPick={pickRoom} />}
-      {editing && <ActionPicker coats={coats} editing={editing} walking={isWalk} />}
+      {editing && <ActionPicker coats={coats} editing={editing} walking={isWalk} carrying={scene.carrying} />}
+      <HandOnWalk scene={scene} view={view} />
     </>
   );
 }
