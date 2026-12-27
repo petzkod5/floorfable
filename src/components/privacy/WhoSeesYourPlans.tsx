@@ -13,6 +13,12 @@ export function WhoSeesYourPlans(): ReactNode {
         the plan, such as a name or a street.
       </p>
       <p>
+        <strong>Apps you connect.</strong> If you connect Claude or another app to your account, it sees all your homes:
+        their names, plans, furniture and settings. If you allow it, it can change and delete them too. It doesn&apos;t
+        get the pictures you uploaded. Whoever makes the app gets what it reads and handles it by their own rules.
+        Without your consent no app sees anything.
+      </p>
+      <p>
         <strong>Not the admins.</strong> Admins look after the accounts. They see your email address, when you joined
         and were last here, how you sign in, who invited you, whether you&apos;re an admin or blocked, and how many
         homes you saved. They also see what your readings cost this month and last month, the invites and the audit log.

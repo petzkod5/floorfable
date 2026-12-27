@@ -38,7 +38,7 @@ export async function callAuth(route: string, body: object, headers: Record<stri
   const answer = await handler(
     new Request(`http://localhost/api/auth${route}`, {
       method: "POST",
-      body: JSON.stringify(body),
+      body: body instanceof URLSearchParams ? body : JSON.stringify(body),
       headers: {
         "content-type": "application/json",
         origin: "http://localhost",

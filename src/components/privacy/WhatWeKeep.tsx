@@ -36,6 +36,10 @@ function YourAccount(): ReactNode {
         <li>When you joined, who invited you, and when you last used Floorfable, noted at most once an hour.</li>
         <li>For each device you sign in on: its IP address, and the name and version of its browser.</li>
         <li>
+          For each app you connect: its name, what it may do and since when. Its keys are only kept scrambled (as a
+          hash).
+        </li>
+        <li>
           For a short time, how often someone typed a wrong password for an email address, how many emails it was sent,
           and how many requests came from an IP address. This stops people who guess passwords.
         </li>
@@ -78,9 +82,9 @@ function InYourBrowser(): ReactNode {
         were in each home and which hints you&apos;ve seen are kept in your browser only. We never get them.
       </p>
       <p>
-        Floorfable&apos;s cookies are only for signing in and for opening an invite. One keeps you signed in for up to
-        30 days, and the others last a day at most. Cloudflare, which stands in front of Floorfable, may set one of its
-        own to tell people from bots.
+        Floorfable&apos;s cookies are only for signing in, opening an invite and connecting an app. One keeps you signed
+        in for up to 30 days, and the others last a day at most. Cloudflare, which stands in front of Floorfable, may
+        set one of its own to tell people from bots.
       </p>
     </>
   );

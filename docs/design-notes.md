@@ -196,6 +196,23 @@ Everything that can be done to a home is a named action in `src/lib/actions`. Th
 - **The studio may bring its own words for undo** (`words`), such as "built the whole home", where it knows more than the action.
 - **To add the edits of rooms or whole floors,** give each a file of actions made with `defineHomeChange` and add it to `HOME_ACTIONS` in `perform.ts`. Undo, the checks and everyone who uses the list then know it. Once rooms can be drawn, they need saved ids: one made from a name changes with the name.
 
+## Connected apps
+
+Other apps reach the Fables at `/api/mcp`. The tools are in `src/server/mcp`, signing in is in `src/server/apps`.
+
+- **The tools are made from `ACTIONS`** (`action-tools.ts`), so a new action is a new tool. An action that takes something away needs `isDestructive`, so that the app asks first.
+- **A connection is the row that holds the person's consent** (`oauth_consents`). Each request looks for it, and a token without one is worth nothing. Disconnect, a block, a new password, deleting the account and turning sign-in off delete the row. A save and the worker lock it as they lock a session, so neither goes on after it's gone.
+- **Tokens are random text and stored as hashes.** Better Auth's own MCP plugin makes signed ones, which stay valid until they expire and need a key in the database.
+- **A refresh token works once, and using it again ends all of them.** Better Auth can keep the last answer for a repeat, but then the database would hold working tokens. An app that loses an answer has to be connected again.
+- **An app is told to ask for every right** (`admit-app.ts`), because most ask only for what the refusal names. The person takes rights away on the consent page.
+- **Nothing an app registers is ever opened by the server.** Fields with addresses of keys or notices are refused, or a stranger could make the server call any address.
+- **An app picks its own name,** so the consent page says so and shows where the answer goes.
+- **What an app asked for waits in a cookie while the person signs in** (`asking-cookie.ts`). It's too long for `next`, and its signature could run out meanwhile.
+- **The route never looks at cookies.** Another website could otherwise act through a visitor's browser.
+- **The whole answer is read before a request's turn ends.** Older clients get a stream, which would start before the work is done and get around the limit of three at once.
+- **The picture of a floor is drawn from the walls, not from the upload** (`draw-plan.ts`). The app may not open pictures, only the worker may, and an upload could hold a name or a street. The drawing also shows today's furniture, and its numbers stand for the ids in the text beside it.
+- **Searching the stores gives an `item` that `add-furniture` takes as it is,** so a model copies it and doesn't put one together.
+
 ## Keys, focus and screen readers
 
 - **Buttons at the end of their list are marked as disabled but stay enabled,** because a disabled one loses the focus.

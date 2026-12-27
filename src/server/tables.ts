@@ -5,6 +5,7 @@ import type { Arrangement } from "../lib/arrangement.ts";
 import type { FableSettings } from "../lib/fable.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
+import type { AppTables } from "./app-tables.ts";
 import type { ReadingTables } from "./reading-tables.ts";
 
 type MigrationsTable = { version: number; name: string; applied_at: Generated<Date> };
@@ -132,19 +133,20 @@ export type PicturesTable = {
 
 type DeletedFilesTable = { key: string; deleted_at: Generated<Date> };
 
-export type Tables = ReadingTables & {
-  schema_migrations: MigrationsTable;
-  users: UsersTable;
-  sessions: SessionsTable;
-  accounts: AccountsTable;
-  verifications: VerificationsTable;
-  rate_limits: RateLimitsTable;
-  password_tries: PasswordTriesTable;
-  settings: SettingsTable;
-  invites: InvitesTable;
-  audit_log: AuditLogTable;
-  fables: FablesTable;
-  fable_floors: FableFloorsTable;
-  pictures: PicturesTable;
-  deleted_files: DeletedFilesTable;
-};
+export type Tables = AppTables &
+  ReadingTables & {
+    schema_migrations: MigrationsTable;
+    users: UsersTable;
+    sessions: SessionsTable;
+    accounts: AccountsTable;
+    verifications: VerificationsTable;
+    rate_limits: RateLimitsTable;
+    password_tries: PasswordTriesTable;
+    settings: SettingsTable;
+    invites: InvitesTable;
+    audit_log: AuditLogTable;
+    fables: FablesTable;
+    fable_floors: FableFloorsTable;
+    pictures: PicturesTable;
+    deleted_files: DeletedFilesTable;
+  };

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { ConnectedApps } from "../../connected-apps/ConnectedApps.tsx";
 import { GraphicsSettings } from "../../quality/GraphicsSettings.tsx";
 import { SettingsSection } from "../../settings/SettingsSection.tsx";
 import { Toggle } from "../../settings/Toggle.tsx";
@@ -50,6 +51,7 @@ export function SettingsPanel({ settings }: { settings: ViewSettings }): ReactNo
       </SettingsSection>
       <KeyboardSettings />
       <GraphicsSettings />
+      <ConnectedApps />
       <SmallLinks />
     </>
   );

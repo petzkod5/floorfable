@@ -11,6 +11,10 @@ export function YourChoices(): ReactNode {
           <strong>A Fable:</strong> delete it yourself under <strong>Your Fables</strong> in the home menu.
         </p>
         <p>
+          <strong>A connected app:</strong> choose <strong>Disconnect</strong> in the settings. It can&apos;t get at
+          your homes any more, but keeps what it already read.
+        </p>
+        <p>
           <strong>Your account:</strong> you can&apos;t delete it yourself yet. Write to <SupportLink /> from the email
           address of your account, and we delete it for you. Your account, your Fables, your readings and your sign-ins
           are then gone at once, and the files of your pictures within a day.

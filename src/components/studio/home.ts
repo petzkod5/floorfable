@@ -1,11 +1,18 @@
 import { MAX_FLOORS } from "../../lib/fable.ts";
-import { createSampleHome as createSample, isDrawnIn, makeHome, withContent } from "../../lib/home/home.ts";
+import {
+  createSampleHome as createSample,
+  groundFloor,
+  isDrawnIn,
+  makeHome,
+  withContent,
+} from "../../lib/home/home.ts";
 import type { Home as SavedHome, HomeContent, HomeFloor } from "../../lib/home/home.ts";
 import { addFloors } from "../../lib/home/read-floors.ts";
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import type { Picture } from "../../lib/picture.ts";
 
+export { groundFloor } from "../../lib/home/home.ts";
 export type { HomeFloor } from "../../lib/home/home.ts";
 export type Home = SavedHome & { shown: number | null };
 
@@ -63,10 +70,6 @@ export function keepShown(before: Home, after: SavedHome): Home {
 function findFloorLike(home: SavedHome, { storey }: HomeFloor): number {
   const index = home.floors.findIndex((floor) => floor.storey === storey);
   return index === -1 ? groundFloor(home) : index;
-}
-
-export function groundFloor({ house }: SavedHome): number {
-  return house.levels.indexOf(house.ground);
 }
 
 export function shownFloor(home: Home): HomeFloor {

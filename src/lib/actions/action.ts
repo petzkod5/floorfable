@@ -14,7 +14,7 @@ export type ActionOutcome<Answer> =
   | { kind: "answered"; answer: Answer }
   | { kind: "changed"; opened: OpenHome; change: Change; hasEffect: boolean };
 
-type Facts<Schema extends z.ZodType> = { description: string; input: Schema };
+type Facts<Schema extends z.ZodType> = { description: string; input: Schema; isDestructive?: boolean };
 type Rule<Schema extends z.ZodType, Subject, Outcome> = (subject: Subject, input: z.output<Schema>) => Outcome;
 type Checked<Subject, Outcome> = (subject: Subject, input: unknown) => Outcome | Refused;
 type Performed<Answer> = { perform: (opened: OpenHome, input: unknown) => ActionOutcome<Answer> };
