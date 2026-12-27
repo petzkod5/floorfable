@@ -377,6 +377,7 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Only a change of the home's shape may make its surfaces again,** because a new surface has no light until all of it is worked out. So parts of a floor look at what they need and not at the whole floor.
 - **Indoors the exposure is five times as long by day, and the same in every room.** In 27 rooms we tried, that made white walls about as bright as on Low. What isn't measured, such as the sky, is divided by it.
 - **Doors and frames get light but don't block any** (`blocksLight`). A point between a frame and the corner of the room was nearly dark and showed as a smudge.
+- **A piece's surfaces are grouped once for each model, before it's turned** (`furniture-patches.ts`). In the finished shape, rounding would group a few of them differently each time a piece moves.
 - **Lamps have a finer sheet of light than daylight** (`lamp-sheet.ts`), because a lamp's shadows are sharper. Close to a lamp the light levels off, or the wall would be as bright as the shade.
 - **Ceiling lamps belong to the house and not to the furniture** (`src/lib/house/ceiling-lamps.ts`), so nothing is saved for them, and homes with changed furniture have them too.
 - **On Low, lamplight is a colour added in the shader,** not a light in the scene, because photos read those and trace the lamps by themselves.

@@ -20,6 +20,28 @@ const SIDES: Triple[] = [
   [0, 0, -1],
 ];
 
+const known = new WeakMap<BufferGeometry, Patch[]>();
+
+export function patchesOfModels(placed: { model: BufferGeometry; angle: number }[]): Patch[] {
+  let start = 0;
+  return placed.flatMap(({ model, angle }) => {
+    const first = start;
+    start += model.getAttribute("position").count / 3;
+    return unturnedPatches(model).map((patch) => ({
+      ...patch,
+      facing: turned(patch.facing, angle),
+      triangles: patch.triangles.map((triangle) => first + triangle),
+    }));
+  });
+}
+
+function unturnedPatches(model: BufferGeometry): Patch[] {
+  const patches =
+    known.get(model) ?? furniturePatches(model, [{ angle: 0, corners: model.getAttribute("position").count }]);
+  known.set(model, patches);
+  return patches;
+}
+
 export function furniturePatches(shape: BufferGeometry, pieces: PieceInShape[]): Patch[] {
   let start = 0;
   return pieces.flatMap(({ angle, corners, blocksLight = true }) => {

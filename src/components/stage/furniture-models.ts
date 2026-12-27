@@ -6,11 +6,12 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { itemAt } from "../../lib/item-at.ts";
 import { FURNITURE_TYPES } from "../../lib/plan/furniture/catalog.ts";
 import type { FurnitureType, ShownPiece } from "../../lib/plan/furniture/catalog.ts";
-import { furniturePatches } from "./indoor-light/furniture-patches.ts";
+import { patchesOfModels } from "./indoor-light/furniture-patches.ts";
 import { setPatches } from "./indoor-light/patches.ts";
 import { findLamps } from "./lamps.ts";
 import { layTexture } from "./lay-texture.ts";
 import type { PieceMove } from "./piece-moves.ts";
+import { cornersIn, placeModel, sphereAround } from "./place-model.ts";
 import { productShape } from "./product-shape.ts";
 import type { FurnitureModels } from "./product-shape.ts";
 
@@ -41,14 +42,18 @@ export function furnitureShape(pieces: ShownPiece[], models: FurnitureModels): B
   if (pieces.length === 0) {
     return new BufferGeometry();
   }
-  const placed = pieces.map((piece) => placedShape(piece, models));
-  const merged = mergeGeometries(placed);
-  for (const shape of placed) {
-    shape.dispose();
+  const placed = pieces.map((piece) => ({ model: shapeOf(piece, models), at: piece.at, angle: piece.angle }));
+  const shape = mergeGeometries(placed.map(({ model }) => model));
+  let start = 0;
+  for (const one of placed) {
+    placeModel(shape, one, start);
+    start += cornersIn(one.model);
   }
-  const placings = pieces.map((piece) => ({ angle: piece.angle, corners: cornersIn(piece, models) }));
-  findLamps(merged, placings);
-  return setPatches(merged, furniturePatches(merged, placings));
+  findLamps(
+    shape,
+    placed.map(({ model }) => ({ corners: cornersIn(model) })),
+  );
+  return setPatches(shape, patchesOfModels(placed));
 }
 
 export function movePiece(
@@ -56,33 +61,20 @@ export function movePiece(
   { pieces, models }: Furnishing,
   { index, at, angle }: PieceMove,
 ): void {
-  const before = pieces.slice(0, index).reduce((sum, piece) => sum + cornersIn(piece, models), 0);
-  const moved = placedShape({ ...itemAt(pieces, index), at, angle }, models);
+  const start = pieces.slice(0, index).reduce((sum, piece) => sum + cornersIn(shapeOf(piece, models)), 0);
+  const model = shapeOf(itemAt(pieces, index), models);
+  placeModel(shape, { model, at, angle }, start);
   for (const name of ["position", "normal"]) {
-    copyInto(shape.getAttribute(name), moved.getAttribute(name), before);
+    sendAgain(shape.getAttribute(name), start, cornersIn(model));
   }
-  moved.computeBoundingSphere();
-  if (moved.boundingSphere) {
-    shape.boundingSphere?.union(moved.boundingSphere);
-  }
-  moved.dispose();
+  shape.boundingSphere?.union(sphereAround(shape, start, cornersIn(model)));
 }
 
-function copyInto(whole: ShapePart, part: ShapePart, before: number): void {
-  if (whole instanceof BufferAttribute) {
-    const start = before * whole.itemSize;
-    whole.array.set(part.array, start);
-    whole.addUpdateRange(start, part.array.length);
-    whole.needsUpdate = true;
+function sendAgain(part: ShapePart, start: number, count: number): void {
+  if (part instanceof BufferAttribute) {
+    part.addUpdateRange(start * part.itemSize, count * part.itemSize);
+    part.needsUpdate = true;
   }
-}
-
-function cornersIn(piece: ShownPiece, models: FurnitureModels): number {
-  return shapeOf(piece, models).getAttribute("position").count;
-}
-
-function placedShape(piece: ShownPiece, models: FurnitureModels): BufferGeometry {
-  return shapeOf(piece, models).clone().rotateY(piece.angle).translate(piece.at.x, 0, piece.at.z);
 }
 
 function shapeOf(piece: ShownPiece, models: FurnitureModels): BufferGeometry {
