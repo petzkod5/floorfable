@@ -32,6 +32,23 @@ const NO_OLDER_HOME = sql<boolean>`NOT EXISTS (
     AND (reading.asked_at, reading.id) < (first.asked_at, first.id)
 )`;
 
+const NO_CALL_FOR_ANOTHER_HOME = sql<boolean>`NOT EXISTS (
+  SELECT FROM questions AS other
+  WHERE other.claim IS NOT NULL AND other.user_id = question.user_id AND other.kind <> 'search'
+    AND other.lease_until > clock_timestamp()
+    AND NOT EXISTS (
+      SELECT FROM reading_tasks AS task WHERE task.question_id = other.id AND task.reading_id = first.id
+    )
+)`;
+
+const PLACES_TAKEN = sql<number>`(
+  SELECT count(*) FROM (
+    SELECT claim FROM questions WHERE claim IS NOT NULL AND lease_until > clock_timestamp()
+    UNION
+    SELECT claim FROM claude_calls WHERE claim IS NOT NULL AND lease_until > clock_timestamp()
+  ) AS claims
+)`;
+
 export async function takeQuestion(limits: Limits): Promise<TakenQuestion | null> {
   const claim = randomUUID();
   const { rows } = await transact(async () => {
@@ -67,9 +84,9 @@ function nextQuestion({ callsAtOnce, mostPages }: Limits): RawBuilder<unknown> {
       LIMIT 1
     ) AS first
     WHERE question.state = 'waiting'
-      AND (SELECT count(*) FROM questions WHERE claim IS NOT NULL AND lease_until > clock_timestamp()) < ${callsAtOnce}
+      AND ${PLACES_TAKEN} < ${callsAtOnce}
       AND ${pagesOf("question")} <= ${mostPages}
-      AND CASE question.kind WHEN 'search' THEN ${NO_OTHER_SEARCH} ELSE ${NO_OLDER_HOME} END
+      AND CASE question.kind WHEN 'search' THEN ${NO_OTHER_SEARCH} ELSE ${NO_OLDER_HOME} AND ${NO_CALL_FOR_ANOTHER_HOME} END
     ORDER BY question.kind = 'search' DESC, first.asked_at, first.id, first.position
     LIMIT 1 FOR UPDATE OF question SKIP LOCKED
   `;

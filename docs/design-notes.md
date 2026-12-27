@@ -32,8 +32,8 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Time is `clock_timestamp()`, never `now()`,** which is when the transaction began. After waiting for a lock, that would still see a lease that has run out.
 - **Whatever decides about a person's readings holds that person's row first,** and waits in a line for it. So a task can't join a question that is just ending, and eight floors waiting for one row don't use up every connection.
 - **Work is taken behind a lock of its own** (`holdTaking`). Two workers could otherwise both count 19 calls under way and both begin the last one.
-- **A worker also counts its own calls** (`run-worker.ts`), because their leases run out when Postgres is away for a minute. If only one of several workers loses Postgres, the others can't know about its calls, and together they can pass `CLAUDE_CALLS_AT_ONCE`.
-- **Calls for a deleted account are counted by the row for their price** (`claude_calls`), which is all that's left of them.
+- **The row for the price of a call has a lease of its own** (`claude_calls`), because it's all that's left if the account is deleted during the call.
+- **A worker also counts its own calls** (`run-worker.ts`), because leases run out when Postgres is away for a minute. If only one of several workers loses Postgres, the others fill its places meanwhile, and together they can pass `CLAUDE_CALLS_AT_ONCE`.
 - **Leave to ask Claude is good for 30 seconds, by the worker's own clock** (`ask-question.ts`). If the database replies later, the lease may be over or the person blocked, so the worker asks for leave again.
 - **Whoever looks writes down what was interrupted** (`noteInterrupted`). Everything else can then trust the states, even if no worker is left.
 - **A question only notes a first answer that a home can be built from** (`first_answer_id`), so the database alone can decide what an interrupted second look leaves behind.

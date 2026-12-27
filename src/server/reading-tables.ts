@@ -68,12 +68,14 @@ type AnswersTable = {
   is_reusable: boolean;
 };
 
-type ClaudeCallsTable = {
+export type ClaudeCallsTable = {
   id: string;
   user_id: string | null;
   question_id: string;
   model: string;
   asked_at: Generated<Date>;
+  claim: string | null;
+  lease_until: Date | null;
   input_tokens: number | null;
   cached_tokens: number | null;
   output_tokens: number | null;

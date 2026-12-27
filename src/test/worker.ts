@@ -54,4 +54,5 @@ export async function work(): Promise<void> {
 export async function loseWorker(): Promise<void> {
   await sql`UPDATE reading_tasks SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
   await sql`UPDATE questions SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
+  await sql`UPDATE claude_calls SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
 }

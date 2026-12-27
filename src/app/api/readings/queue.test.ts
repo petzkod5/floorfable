@@ -55,6 +55,23 @@ describe("the queue", () => {
     expect(widthsAsked(claude)).toStrictEqual([301, 311, 312, 302]);
   });
 
+  it("starts no other home of a person while calls of a cancelled one go on for a third", async () => {
+    const first = await start(me, 301, 302);
+    await start(me, 303);
+    await start(me, 301, 302);
+    await prepareAll();
+    const taken = await takeAtOnce(5, 20);
+    await cancel(me, first);
+
+    expect(taken).toHaveLength(2);
+    await expect(takeAtOnce(5, 20)).resolves.toStrictEqual([]);
+
+    await askAll(taken);
+    await work();
+
+    expect(widthsAsked(claude).slice(2)).toStrictEqual([303]);
+  });
+
   it("never gives a task or a place to two workers, and keeps the place of a call that is being ended", async () => {
     const [mine, theirs] = [await start(me, 301, 302, 303), await start(other, 311, 312, 313)];
     const tasks = await Promise.all(Array.from({ length: 6 }, async () => takeTask()));
@@ -115,6 +132,25 @@ describe("the queue", () => {
 
     expect(states.flat().filter((state) => state === "waiting").length).toBeGreaterThan(2);
     expect(claude.requests).toHaveLength(0);
+  });
+});
+
+describe("a worker whose leases have run out", () => {
+  it("still counts the calls that it has under way", async () => {
+    const [mine] = [await start(me, 301), await start(other, 311)];
+    const { isAsked, goOn } = holdClaude(claude);
+    vi.stubEnv("CLAUDE_CALLS_AT_ONCE", "1");
+    const stop = new AbortController();
+    const running = runWorker(stop.signal);
+    await isAsked;
+    await loseWorker();
+    await pause(1200);
+    const meanwhile = [await tasksOf(me, mine), claude.requests.length];
+    stop.abort();
+    goOn();
+    await running;
+
+    expect(meanwhile).toStrictEqual([["interrupted"], 1]);
   });
 });
 
