@@ -1,17 +1,16 @@
 import { divideOutline } from "../../../lib/draw/divide-outline.ts";
-import { drawRooms } from "../../../lib/draw/draw-rooms.ts";
 import { shiftBy } from "../../../lib/draw/free-place.ts";
 import { rectangle } from "../../../lib/draw/outline-around.ts";
 import { USUAL_WIDTH, placeInWall } from "../../../lib/draw/place-in-wall.ts";
-import { shortReason } from "../../../lib/draw/short-reason.ts";
 import type { Sketch } from "../../../lib/draw/sketch.ts";
 import { snapShift, snapSpot, snappingTo } from "../../../lib/draw/snap.ts";
+import { findPathFault } from "../../../lib/draw/trace-outline.ts";
 import type { WallDraft } from "../../../lib/draw/wall-draft.ts";
 import { isInside, middleOf } from "../../../lib/plan/geometry.ts";
 import type { Segment, Spot } from "../../../lib/plan/geometry.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import { moveEndTo, moveWallBy, newWallAlong } from "./draft-wall.ts";
-import type { Draft, Drawing } from "./drawing.ts";
+import type { Draft, Drawing, RoomDraft } from "./drawing.ts";
 import type { Grab } from "./grab.ts";
 import { STEP } from "./steps.ts";
 
@@ -20,7 +19,6 @@ type OtherDraft = Exclude<Draft, WallDraft>;
 type Shape = { corners: Spot[] | null; line: Segment | null; fault: string | null };
 
 const FREE_STEP = 0.001;
-const NEW_ROOM = { name: "The new room", kind: "other" as const };
 
 export function draftFrom(drawing: Drawing, stroke: Stroke): Draft | null {
   const { tool, sketch } = drawing;
@@ -74,13 +72,12 @@ function shapeOfDivision({ rooms }: Sketch, { room, from, to }: Extract<Draft, {
     : { corners: null, line: { start: from, end: to }, fault: "Draw the line across a room" };
 }
 
-function shapeOfRoom(sketch: Sketch, draft: Extract<Draft, { kind: "room" | "move" }>): Shape {
-  const moved = draft.kind === "move" ? sketch.rooms[draft.room] : undefined;
-  const corners = draft.kind === "room" ? draft.corners : shiftBy(moved?.corners ?? [], draft.by);
-  const room = { ...(moved ?? NEW_ROOM), corners };
-  const kept = sketch.rooms.map((one, from) => ({ from, room: one === moved ? room : one }));
-  const { refusal } = drawRooms(sketch, moved ? kept : [...kept, { from: null, room }]);
-  return { corners, line: null, fault: refusal === null ? null : shortReason(refusal) };
+function shapeOfRoom(sketch: Sketch, draft: RoomDraft): Shape {
+  if (draft.kind === "move") {
+    return { corners: shiftBy(sketch.rooms[draft.room]?.corners ?? [], draft.by), line: null, fault: null };
+  }
+  const { corners, isOpen } = draft;
+  return { corners, line: null, fault: isOpen ? findPathFault(sketch, corners) : null };
 }
 
 function moveFrom(sketch: Sketch, room: number, { start, now, isFree, units }: Stroke): Draft | null {

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { KIND_NAMES } from "../../../lib/draw/kind-names.ts";
 import type { DrawnRoom } from "../../../lib/draw/sketch.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import { JoinRow } from "./JoinRow.tsx";
@@ -29,7 +30,10 @@ export function RoomForm({ drawing, room, index, units }: RoomFormProps): ReactN
           longest={LONGEST_NAME}
           onRename={(name) => change({ name }, `Named it ${name}`)}
         />
-        <KindChoice value={room.kind} onChange={(kind) => change({ kind }, `Changed ${room.name}`)} />
+        <KindChoice
+          value={room.kind}
+          onChange={(kind) => change({ kind }, `Changed ${room.name} to ${KIND_NAMES[kind]}`)}
+        />
       </div>
       <MoveButtons drawing={drawing} id={id} units={units} />
       <DivideButtons drawing={drawing} room={room} id={id} />

@@ -46,7 +46,7 @@ function measured(drawn: Draft | null, typed: string, units: Units): Draft | nul
   return drawn && isWallDraft(drawn) && meters !== null ? withMeasure(drawn, meters) : drawn;
 }
 
-function typeKey({ key, ctrlKey, metaKey }: KeyboardEvent, typed: string): string | null {
+export function typeKey({ key, ctrlKey, metaKey }: KeyboardEvent, typed: string): string | null {
   if (ctrlKey || metaKey) {
     return null;
   }

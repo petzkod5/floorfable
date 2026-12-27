@@ -15,7 +15,7 @@ import type { Drawing } from "./drawing.ts";
 import { DrawSheet } from "./DrawSheet.tsx";
 import { GRID_SQUARE } from "./grid-square.ts";
 import { SheetGrid } from "./SheetGrid.tsx";
-import { useStroke } from "./use-stroke.ts";
+import { useDrawStroke } from "./use-draw-stroke.ts";
 
 type DrawBoardProps = {
   house: House;
@@ -27,7 +27,8 @@ type DrawBoardProps = {
   drawing: Drawing;
 };
 
-const ROOM_TO_DRAW = 2;
+const AROUND = 2;
+const AROUND_NEW_ROOM = 5;
 const EMPTY_SHEET: Bounds = { left: -7, right: 7, top: -5, bottom: 5 };
 
 export function DrawBoard(props: DrawBoardProps): ReactNode {
@@ -35,15 +36,16 @@ export function DrawBoard(props: DrawBoardProps): ReactNode {
   const board = useRef<HTMLDivElement>(null);
   const room = useRoomForPlan(board, view);
   const climbs = useMemo(() => climbsFrom(house, level), [house, level]);
-  const { isEmpty, traced } = drawing;
+  const { isEmpty, traced, tool } = drawing;
+  const around = tool === "room" && !isEmpty ? AROUND_NEW_ROOM : AROUND;
   const bounds = useMemo(() => {
     if (isEmpty) {
-      return traced ? widen(boundsAround(traced.placed, [])) : EMPTY_SHEET;
+      return traced ? widen(boundsAround(traced.placed, []), around) : EMPTY_SHEET;
     }
-    return widen(boundsAround(level.placed, climbs));
-  }, [isEmpty, traced, level, climbs]);
+    return widen(boundsAround(level.placed, climbs), around);
+  }, [isEmpty, traced, level, climbs, around]);
   const scale = useMemo(() => room && fitBeside(room.board, room.view, bounds), [room, bounds]);
-  const { draft, typed, handleDown, handleMove, handleUp, handleLeave, handleCancel } = useStroke({
+  const { draft, typed, handleDown, handleMove, handleUp, handleLeave, handleCancel } = useDrawStroke({
     board,
     scale,
     drawing,
@@ -100,11 +102,11 @@ function TracedFloor({ level: { placed } }: { level: Level }): ReactNode {
   );
 }
 
-function widen({ left, right, top, bottom }: Bounds): Bounds {
+function widen({ left, right, top, bottom }: Bounds, around: number): Bounds {
   return {
-    left: left - ROOM_TO_DRAW,
-    right: right + ROOM_TO_DRAW,
-    top: top - ROOM_TO_DRAW,
-    bottom: bottom + ROOM_TO_DRAW,
+    left: left - around,
+    right: right + around,
+    top: top - around,
+    bottom: bottom + around,
   };
 }

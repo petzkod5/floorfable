@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
+import { KIND_NAMES } from "../../../lib/draw/kind-names.ts";
 import type { RoomKind } from "../../../lib/plan/schema.ts";
-import { KIND_NAMES, kindFrom } from "./kind-names.ts";
+import { kindFrom } from "./kind-from.ts";
 
 type KindChoiceProps = { value: RoomKind; onChange: (kind: RoomKind) => void };
 

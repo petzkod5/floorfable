@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 
 import { shortReason } from "../../../lib/draw/short-reason.ts";
@@ -12,6 +12,7 @@ import { ARROW_WAYS } from "./arrow-ways.ts";
 import type { Drawing } from "./drawing.ts";
 import { STEP } from "./steps.ts";
 import { useFocusOnChosen } from "./use-focus-on-chosen.ts";
+import { usePause } from "./use-pause.ts";
 
 type WallKeysOptions = { board: RefObject<HTMLElement | null>; drawing: Drawing; units: Units };
 type Nudge = { wall: Stretch; meters: number };
@@ -22,7 +23,6 @@ export type WallKeys = {
 };
 type Step = { wall: Stretch; way: Spot; isLarge: boolean };
 
-const PAUSE = 600;
 const LEAST_SIDEWAYS = 0.35;
 const LARGE_STEP = 10;
 const ALONG = "Those keys run along this wall. Use the other two arrow keys to move it";
@@ -109,15 +109,4 @@ function takeStep(
   }
   const { refusal } = drawing.build(shiftSideways(wall.line, meters));
   return refusal === null ? { wall, meters } : shortReason(refusal);
-}
-
-function usePause(nudge: Nudge | null, settle: () => void): void {
-  const settleLater = useEffectEvent(settle);
-  useEffect(() => {
-    if (!nudge) {
-      return;
-    }
-    const timer = setTimeout(() => settleLater(), PAUSE);
-    return () => clearTimeout(timer);
-  }, [nudge]);
 }

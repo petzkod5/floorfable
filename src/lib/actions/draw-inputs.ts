@@ -1,11 +1,11 @@
 import { z } from "zod";
 
+import { MOST_CORNERS } from "../draw/outlines.ts";
 import { MAX_FLOOR_NAME } from "../fable.ts";
 import { hasNull } from "../has-null.ts";
 import { roomKindSchema } from "../plan/schema.ts";
 
 const FARTHEST = 100;
-const MOST_CORNERS = 40;
 const LONGEST_ROOM_NAME = 80;
 
 const metersInput = z.number().min(-FARTHEST).max(FARTHEST);

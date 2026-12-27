@@ -12,16 +12,24 @@ import { grabAt } from "./grab.ts";
 import type { Grab } from "./grab.ts";
 import { useTypedLength } from "./use-typed-length.ts";
 
-type StrokeOptions = { board: RefObject<HTMLElement | null>; scale: PlanScale | null; drawing: Drawing; units: Units };
+export type StrokeOptions = {
+  board: RefObject<HTMLElement | null>;
+  scale: PlanScale | null;
+  drawing: Drawing;
+  units: Units;
+};
 type Handler = (event: ReactPointerEvent) => void;
-type StrokeControl = Record<"handleDown" | "handleMove" | "handleUp" | "handleLeave" | "handleCancel", Handler> & {
+export type StrokeControl = Record<
+  "handleDown" | "handleMove" | "handleUp" | "handleLeave" | "handleCancel",
+  Handler
+> & {
   draft: Draft | null;
   typed: string;
 };
 type Press = { start: Spot; grab: Grab; x: number; y: number; isDrag: boolean };
 
-const LONGEST_TAP = 5;
-const NEAR_ENOUGH = 10;
+export const LONGEST_TAP = 5;
+export const NEAR_ENOUGH = 10;
 const AT_ONCE = new Set<DrawTool>(["door", "window", "passage", "close"]);
 
 export function useStroke(options: StrokeOptions): StrokeControl {
@@ -90,7 +98,7 @@ export function useStroke(options: StrokeOptions): StrokeControl {
   };
 }
 
-function spotAt({ nativeEvent }: ReactPointerEvent, { board, scale }: StrokeOptions): Spot | null {
+export function spotAt({ nativeEvent }: ReactPointerEvent, { board, scale }: StrokeOptions): Spot | null {
   return board.current && scale && spotUnder(board.current, scale, nativeEvent);
 }
 
@@ -108,7 +116,7 @@ function finishStroke({ isDrag, grab }: Press, done: Draft | null, { walls, onCh
   }
 }
 
-function useEscape(isDrawing: boolean, drop: () => void): void {
+export function useEscape(isDrawing: boolean, drop: () => void): void {
   const press = useEffectEvent((event: KeyboardEvent) => {
     if (event.key === "Escape") {
       event.stopPropagation();

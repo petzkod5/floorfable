@@ -10,6 +10,7 @@ import { isWallDraft } from "../../stage/draw/drawing.ts";
 import type { Draft, DrawTool, Drawing } from "../../stage/draw/drawing.ts";
 import type { HomeEdit } from "../home-history.ts";
 import type { Homes } from "../use-homes.ts";
+import { describeEffects, describeShift } from "./describe-effects.ts";
 import { editForDraft, storeyAddedBy } from "./edit-for-draft.ts";
 import type { Sheet } from "./edit-for-draft.ts";
 import { spotAfter } from "./edit-for-wall.ts";
@@ -69,7 +70,7 @@ export function useDrawing({ homes, isOpen, units, say }: DrawingOptions): Drawi
     chosen: room,
     walls: wallBoard,
     onChoose: choose,
-    onDraw: (draft) => draw(draft, { sheet, choice, perform }),
+    onDraw: (draft) => draw(draft, { sheet, choice, units, perform }),
     onSay: say,
     build: (draft) => buildWith(homes, editForDraft(sheet, draft), sheet.floor),
   };
@@ -93,7 +94,9 @@ export function useDrawing({ homes, isOpen, units, say }: DrawingOptions): Drawi
   };
 }
 
-function draw(draft: Draft, { sheet, choice, perform }: { sheet: Sheet; choice: Choice; perform: Perform }): void {
+type Drawer = { sheet: Sheet; choice: Choice; units: Units; perform: Perform };
+
+function draw(draft: Draft, { sheet, choice, units, perform }: Drawer): void {
   const edit = editForDraft(sheet, draft);
   if (isWallDraft(draft)) {
     if (choice.walls.change(edit, spotAfter(draft))) {
@@ -102,10 +105,14 @@ function draw(draft: Draft, { sheet, choice, perform }: { sheet: Sheet; choice: 
     }
     return;
   }
-  const isDone = perform(edit, DONE[draft.kind], REFUSED[draft.kind]);
+  const isDone = perform(edit, wordsFor(draft, units), REFUSED[draft.kind]);
   if (isDone && draft.kind !== "opening" && draft.kind !== "close") {
     choice.choose(draft.kind === "room" ? sheet.sketch.rooms.length : draft.room);
   }
+}
+
+function wordsFor(draft: Exclude<Draft, WallDraft>, units: Units): string {
+  return draft.kind === "move" ? `${DONE.move} ${describeShift(draft.by, units)}` : DONE[draft.kind];
 }
 
 function beginWith({ takeFrom, latest }: Homes, ready: ReadyHome): string {
@@ -120,8 +127,9 @@ function performerFor({ edit, changeFloor, latest, isPreview = false }: Homes, s
       say(PREVIEW);
       return false;
     }
+    const before = latest();
     const refusal = edit(next);
-    say(refusal ? (refused ?? shortReason(refusal.message)) : done);
+    say(refusal ? (refused ?? shortReason(refusal.message)) : `${done}${describeEffects(next, before, latest())}`);
     const added = refusal ? null : storeyAddedBy(next);
     if (added !== null) {
       changeFloor(latest().floors.findIndex(({ storey }) => storey === added));

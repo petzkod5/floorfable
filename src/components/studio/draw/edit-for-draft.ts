@@ -1,4 +1,5 @@
 import { freeName } from "../../../lib/draw/free-name.ts";
+import { KIND_NAMES } from "../../../lib/draw/kind-names.ts";
 import type { Sketch } from "../../../lib/draw/sketch.ts";
 import type { Level } from "../../../lib/house/level.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
@@ -7,7 +8,6 @@ import { isWallDraft } from "../../stage/draw/drawing.ts";
 import type { Draft } from "../../stage/draw/drawing.ts";
 import type { HomeEdit } from "../home-history.ts";
 import { editForWall } from "./edit-for-wall.ts";
-import { KIND_NAMES } from "./kind-names.ts";
 
 export type NewFloor = { storey: number; name: string };
 export type Sheet = {

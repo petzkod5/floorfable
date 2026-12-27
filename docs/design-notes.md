@@ -325,6 +325,10 @@ The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openin
 - **When a room is divided, both parts come from it,** and when two are joined, one comes from both. That is how paint, doors and windows find their new walls.
 - **A room that moves as a whole takes its openings along,** but a door in a wall that a neighbour needs stays with that wall.
 - **Corners closer than a wall is thick count as one line** when rooms are joined (`join-outlines.ts`), because plans that were read have small gaps between rooms.
+- **A room called after its kind gets the name of its new kind** (`kind-names.ts`). Whether somebody typed the name isn't saved: a room named Bedroom 2 of the kind bedroom counts as not named. The id changes with the name, as with any new name, but furniture and paint go by place and stay.
+- **When a terrace becomes a room, it gets walls all around** (`follow-outline.ts`). It had none, but not because somebody opened its sides.
+- **Edges that moved leave their old wall behind, however small the step** (`reachOf`). Otherwise a room that is nudged by 5 cm would lose its walls bit by bit. A wall that a neighbour has a nearer one for goes too, or a room that moves away and back would end up with two.
+- **A room without a door is a warning and no refusal** (`ways-in.ts`), because a room is always drawn before its door. An open side or stairs count as a way in. The assistant finds such rooms with `check-home`.
 - **Stairs are written on both floors,** as a plan would show them, and refused if they run through walls or don't join.
 
 ### Walls by hand
@@ -342,7 +346,9 @@ The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openin
 ### Drawing by hand
 
 - **The preview of a wall is the action itself,** done on the home and thrown away (`build` in `use-drawing.ts`). It takes a few milliseconds, and what you see can't differ from what you get. A new tool adds its kind of `Draft` and the action for it in `edit-for-draft.ts`.
-- **Arrow keys gather steps until a pause** (`use-wall-keys.ts`), so that moving a wall is one step to undo. A step that would be refused isn't taken.
+- **The same goes for a room,** except while its shape is still open (`trace-outline.ts`). Then only the sides drawn so far are checked, because the line that would close the shape often runs through a room that the finished one goes around.
+- **A room added by its size goes where no door or window is lost,** if there's such a place. With the keyboard it's put down first and moved then, and what was lost wouldn't come back.
+- **Arrow keys gather steps until a pause** (`use-wall-keys.ts`, `use-room-keys.ts`), so that moving a wall or a room is one step to undo. A step that would be refused isn't taken.
 - **Everything drawn by hand is an action,** the same ones the assistant and connected apps use. So it can be undone, saved and refused in one way.
 - **The empty sheet is the starter home** (`starter-home.ts`), shown without its one room. A home without rooms can't be built, and the first room replaces that one. This is also why nothing is saved before, and why undoing the first room leads back to the sheet.
 - **A new floor that starts empty isn't in the home yet** (`use-new-floor.ts`), for the same reason. The studio shows an empty sheet over the next floor, and the first room draws the floor. Another floor, view or home, or closing the panel, drops it.

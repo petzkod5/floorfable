@@ -65,17 +65,28 @@ Every floor is 2.5 m high, whatever the drawings say. Dormers aren't built, and 
 
 **Change rooms** in the dock opens the tools in **Plan**. They work on a home you started from scratch and on one from a plan.
 
-**On an empty sheet,** drag to draw the first room, or type its size and press **Add this room**. You can also begin with a studio flat, a two-bedroom flat or a small house, and change it. The home is saved once it has a room. Until then, **Model**, **Walk** and photos wait. If you undo the first room, the empty sheet is back.
+**On an empty sheet,** drag or click corner after corner to draw the first room, or type its size and press **Add this room**. You can also begin with a studio flat, a two-bedroom flat or a small house, and change it. The home is saved once it has a room. Until then, **Model**, **Walk** and photos wait. If you undo the first room, the empty sheet is back.
 
-- **Add room:** drag from corner to corner. Corners snap to other rooms and to round lengths; hold Alt to draw freely. Red means it can't be there, and says why.
-- **Move a room:** choose it and drag it. Its furniture and the doors and windows in its own walls come along. A wall that another room needs stays, with its doors.
+- **Add room:** pick its kind and drag from corner to corner. For an L or any other shape, [click each corner](#rooms-of-any-shape). Its walls come with it, and where it touches another room, the two share the wall. Corners snap to other rooms and to round lengths; hold Alt to draw freely. Red means it can't be there, and says why.
+- **Name and kind:** a room is called after its kind until you type a name. The kind decides the automatic furniture; if you've arranged the floor, your furniture stays. A **Terrace** has no walls.
+- **Move a room:** choose it and drag it, or go to it with Tab and use the arrow keys. Its furniture and the doors and windows in its own walls come along. A wall that another room needs stays, with its doors.
 - **Divide a room:** draw a line across it. The line becomes a wall. The larger part keeps the name.
 - **Join two rooms:** choose one, and the other beside **Join with**. The larger one gives its name and kind.
 - **Copy** a room with its doors and windows, but without furniture.
 - **Remove** a room, and its furniture goes with it. Walls that other rooms need stay. The last room can't be removed.
 - **Doors, windows and passages:** pick one and click a wall. **Close wall** takes one out.
 
+The panel names rooms that have no door yet. They're allowed, but nobody can walk into them. A side that's open to another room counts as a way in.
+
 Walls that stay keep their paint. Each step is one **Undo**.
+
+### Rooms of any shape
+
+With **Add room**, click the first corner, then the next ones around the room. To close the shape, click the first corner again or press Enter. You see the length of each side and the area inside.
+
+- **To set a length,** point the way the side goes, type it and press Enter.
+- **Backspace** takes the last corner back, and **Esc** drops the shape.
+- Corners snap like [walls](#walls).
 
 ### Walls
 
@@ -91,7 +102,7 @@ You see the home as it will be while you drag, with the lengths of the wall and 
 
 Walls snap to the ends of other walls, then to lines through them, then to right angles, and else to steps of 5 cm or 1 inch. Hold Alt to go without.
 
-**With the keyboard,** Tab goes from wall to wall, and a screen reader hears which rooms a wall is between and how long it is. The arrow keys move it by 5 cm or 1 inch, with Shift ten times as far. All presses without a pause are one **Undo**. Delete removes the wall, and Esc goes back to the panel.
+**With the keyboard,** Tab goes from room to room and then from wall to wall, and a screen reader hears which rooms a wall is between and how long it is. The arrow keys move a room or a wall by 5 cm or 1 inch, with Shift ten times as far. All presses without a pause are one **Undo**. Delete removes a wall, and Esc goes back to the panel. After you add a room by its size, it has the focus, so you can move it right away.
 
 **For everything else with the keyboard,** use the panel: type the size of a new room or the length of a new wall, pick a room and a wall from the lists, and move, divide, join, copy or remove with the buttons.
 
