@@ -20,7 +20,7 @@ export function PlaceField({ place, onChange, children }: PlaceFieldProps): Reac
         <CitySelect id={id} place={place} onChange={onChange} />
       </div>
       {children}
-      <button type="button" onClick={isLooking ? stop : look}>
+      <button type="button" className="quiet" onClick={isLooking ? stop : look}>
         {isLooking ? "Stop looking" : "Use my location"}
       </button>
       <p role="status">{isLooking && "Finding you…"}</p>

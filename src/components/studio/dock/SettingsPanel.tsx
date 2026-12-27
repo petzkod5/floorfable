@@ -16,6 +16,7 @@ export function SettingsPanel({ settings }: { settings: ViewSettings }): ReactNo
   const hasViewButtons = useViewButtons();
   return (
     <>
+      <h2>Settings</h2>
       <SettingsSection title="Daylight">
         <Toggle label="Real sunlight" isOn={daylight.isOn} onToggle={() => daylight.toggle()} />
         <p className="setting-note">{explainLight(daylight)}</p>

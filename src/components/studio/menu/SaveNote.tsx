@@ -31,7 +31,7 @@ export function SaveNote({ autosave, titles, onLoadNewer, onSeeFables }: SaveNot
           This Fable was deleted in another tab or on another device.
           <small>What you see here isn&apos;t saved any more.</small>
         </p>
-        <button type="button" onClick={() => autosave.startAgain()}>
+        <button type="button" className="quiet" onClick={() => autosave.startAgain()}>
           Save it as a new Fable
         </button>
       </div>
@@ -68,12 +68,13 @@ function OutdatedNote({ autosave, titles, onLoadNewer, onSeeFables }: SaveNotePr
         {copyStop && <small>The duplicate couldn&apos;t be made. {copyStop === "full" ? NO_ROOM : why}</small>}
       </p>
       {fableId !== null && (
-        <button type="button" onClick={() => onLoadNewer(fableId)}>
+        <button type="button" className="quiet" onClick={() => onLoadNewer(fableId)}>
           Discard mine and load
         </button>
       )}
       <button
         type="button"
+        className="quiet"
         onClick={() => {
           void autosave.copy(asCopy(titles));
         }}
@@ -93,11 +94,12 @@ function CopyRefusedNote({ autosave, titles, onSeeFables }: Omit<SaveNoteProps, 
         The duplicate couldn&apos;t be made. {copyStop === "full" ? NO_ROOM : why}
         <small>You&apos;re still in the original. Changes since then wait until you choose where they go.</small>
       </p>
-      <button type="button" onClick={() => autosave.keepOriginal()}>
+      <button type="button" className="quiet" onClick={() => autosave.keepOriginal()}>
         Go on in the original
       </button>
       <button
         type="button"
+        className="quiet"
         onClick={() => {
           void autosave.copy(asCopyAgain(titles));
         }}
@@ -111,7 +113,7 @@ function CopyRefusedNote({ autosave, titles, onSeeFables }: Omit<SaveNoteProps, 
 
 function SeeFables({ onClick }: { onClick: () => void }): ReactNode {
   return (
-    <button type="button" onClick={onClick}>
+    <button type="button" className="quiet" onClick={onClick}>
       Your Fables
     </button>
   );

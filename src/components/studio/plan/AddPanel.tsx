@@ -41,16 +41,16 @@ export function AddPanel({ home, poses, units, coming, adding }: AddPanelProps):
 
   return (
     <>
-      <h2 className="sr-only">Add furniture</h2>
       {swapping ? (
         <div className="add-source">
-          <p>Swapping the {nameOf(swapping)}</p>
-          <button type="button" className="store-action" onClick={onKeep}>
+          <h2>Swapping the {nameOf(swapping)}</h2>
+          <button type="button" className="quiet" onClick={onKeep}>
             Keep it
           </button>
         </div>
       ) : (
         <div className="add-source">
+          <h2>Add furniture</h2>
           <Switch label="Where the furniture comes from" options={SOURCES} value={source} onChange={setSource} />
         </div>
       )}

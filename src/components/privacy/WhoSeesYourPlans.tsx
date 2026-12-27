@@ -1,0 +1,27 @@
+import type { ReactNode } from "react";
+
+export function WhoSeesYourPlans(): ReactNode {
+  return (
+    <section>
+      <h2 id="who-sees-your-plans">Who sees your plans</h2>
+      <p>
+        <strong>You.</strong> Nobody else can open your homes in Floorfable, and there are no links to share them.
+      </p>
+      <p>
+        <strong>Claude.</strong> It gets the pictures of the pages or floors, and our instructions for reading them. We
+        don&apos;t send your name, your email address or the name of your file. But Claude sees whatever is printed on
+        the plan, such as a name or a street.
+      </p>
+      <p>
+        <strong>Not the admins.</strong> Admins look after the accounts. They see your email address, when you joined
+        and were last here, how you sign in, who invited you, whether you&apos;re an admin or blocked, and how many
+        homes you saved. They also see the invites and the audit log. They can&apos;t see your homes, their names, your
+        plans, your password or your IP address.
+      </p>
+      <p>
+        <strong>Whoever runs the server</strong> could technically get at what is stored on it, as with any online
+        service.
+      </p>
+    </section>
+  );
+}

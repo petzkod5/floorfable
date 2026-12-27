@@ -1,7 +1,7 @@
 .stage {
   --window-height: calc(var(--window-width) * 0.625);
   --add-top: calc(var(--window-top) + var(--window-height) + 46px);
-  --add-bottom: 104px;
+  --add-bottom: 100px;
 }
 
 .stage > .dock-panel.add {
@@ -34,7 +34,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
+  min-height: var(--button-height);
   padding-right: 10px;
 }
 
@@ -52,7 +52,7 @@
   height: 32px;
   padding: 0 10px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--corner);
   background: var(--fill);
   color: inherit;
   font: inherit;
@@ -85,7 +85,7 @@
   min-height: 30px;
   padding: 4px 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--corner);
   background: none;
   color: var(--ink-soft);
   font-weight: 500;
@@ -130,7 +130,7 @@
   align-self: start;
   gap: 8px 12px;
   padding: 6px 7px 6px 13px;
-  border-radius: 9px;
+  border-radius: var(--corner-large);
   background: var(--sheet);
   font-size: 13px;
   font-weight: 500;
@@ -139,20 +139,6 @@
 
 .dock-area > .furniture-missing {
   box-shadow: var(--lift);
-}
-
-.furniture-missing button {
-  min-height: 30px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 7px;
-  background: var(--fill-strong);
-}
-
-@media (pointer: coarse) {
-  .furniture-missing button {
-    min-height: 44px;
-  }
 }
 
 .piece-tiles {
@@ -168,7 +154,7 @@
   height: 100%;
   padding: 8px 4px 7px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--corner);
   background: var(--fill);
   font-size: 12px;
   line-height: 1.3;
@@ -233,7 +219,7 @@
 
 @media (max-width: 620px) and (min-height: 501px) and (not (pointer: coarse)) {
   .stage {
-    --add-bottom: 164px;
+    --add-bottom: 160px;
     --add-height: min(210px, 40dvh);
   }
 
@@ -241,7 +227,7 @@
     top: auto;
     right: 60px;
     bottom: var(--add-bottom);
-    left: 10px;
+    left: var(--margin);
     width: auto;
     height: var(--add-height);
   }

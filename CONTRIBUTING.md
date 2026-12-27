@@ -1,0 +1,46 @@
+# Contributing
+
+The rules for code, tests and pull requests are in [AGENTS.md](AGENTS.md), for people too. Report security problems [in private](SECURITY.md).
+
+## Setup
+
+Start with [Run it](README.md#run-it) in the README. Then:
+
+- **To read plans,** run `ant auth login` with the [ant CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) instead of using a key, if you like. You pay for each reading either way.
+- **To try signing up,** send an invite from **Admin** and open its link in a private window. Emails show in the terminal unless you set up an email service.
+- **To do without the test account,** put `FLOORFABLE_TEST_ACCOUNT=off` in `.env.local`. It never exists in production.
+
+`npm run dev` starts Postgres and RustFS in Docker, on ports 15432 and 15433 of your own computer. All checkouts share these containers, but each has its own database and bucket. They keep running when you stop the app.
+
+- **To remove them,** run `docker compose --file docker-compose.dev.yml down`. With `--volumes`, that deletes the data of every checkout.
+- **If the database is newer than your branch,** start over by deleting it, with the name from the message: `docker exec floorfable-dev-postgres-1 dropdb --username floorfable --force <name>`.
+
+## Checks
+
+```bash
+npm ci --prefix services/catalog --ignore-scripts   # once, for lint
+npm test                # needs no key and no Docker, and costs nothing
+npm run lint
+npm run lint:fix        # fixes what it can
+npm run typecheck
+npm run build
+```
+
+Every pull request has to pass them. CI also starts the Docker image. **When you change what is stored, sent, logged or deleted,** change the text of the privacy page too, in `src/components/privacy`, and the date in `src/app/privacy/page.tsx`.
+
+After changing how plans are read, [measure it](docs/evaluation.md#measuring-it), which costs a few cents.
+
+## Making files again
+
+- **Furniture, sky data and photo denoiser:** see `SOURCES.md` in each folder of `public`. After a new sky, copy the checksums the script prints to `src/lib/sky-data.ts`.
+- **The picture for shared links:** open the sample in a window of 1800 by 630 pixels at a pixel ratio of 1, with **Quality** on **High**. Go upstairs and switch on **Real sunlight**: New York, June 21, 2026, 6:00 PM, the top of the plan facing north. Zoom in two steps, take a photo, download it and run `node scripts/make-link-pictures.ts <file>`.
+
+## Releases
+
+A pull request is squashed into one commit with its title, so the title has to be a [conventional commit](https://www.conventionalcommits.org). [release-please](https://github.com/googleapis/release-please) collects these commits in a pull request with the next version and its changelog.
+
+1. Choose **Approve workflows to run** on that pull request. GitHub holds its checks back because a bot opened it.
+2. Merge it. This tags the release and publishes the image.
+3. If publishing fails, open the run under **Actions** and choose **Re-run failed jobs**.
+
+Until 1.0, `feat` and breaking changes raise the middle number, and `fix` and `perf` the last one. Other types don't make a release by themselves.

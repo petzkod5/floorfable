@@ -21,7 +21,7 @@ export function ProgressNote({ progress, reminders, onCancel }: ProgressNoteProp
         </small>
         <WaitingReminder reminders={reminders} question={null} />
       </p>
-      <button type="button" onClick={onCancel}>
+      <button type="button" className="quiet" onClick={onCancel}>
         Cancel
       </button>
       <div className="tape" aria-hidden="true" />

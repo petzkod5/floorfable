@@ -39,6 +39,7 @@ export function AccountRow({ user, saving, onSignOut }: AccountRowProps): ReactN
         </p>
         <button
           type="button"
+          className="quiet"
           disabled={working}
           onClick={() => {
             void signOut();

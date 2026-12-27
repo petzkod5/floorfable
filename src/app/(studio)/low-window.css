@@ -87,7 +87,6 @@
     padding-bottom: 56px;
     overflow-y: auto;
     border-radius: 0;
-    background: var(--sheet);
     box-shadow: none;
     scroll-padding-bottom: 56px;
     animation: none;
@@ -131,14 +130,14 @@
   }
 
   .home-corner.open h1 {
-    max-width: calc(100% - 24px);
-    margin: 12px 12px 0;
+    max-width: calc(100% - 2 * var(--margin));
+    margin: var(--margin) var(--margin) 0;
   }
 
   .home-corner.open .home-status {
     align-self: stretch;
     max-width: none;
-    margin: 0 12px;
+    margin: 0 var(--margin);
   }
 
   .studio .home-corner .dock-panel.home:not([hidden]) {
@@ -146,7 +145,6 @@
     border-radius: 0;
     background: none;
     box-shadow: none;
-    backdrop-filter: none;
   }
 
   .dock-panel.home .panel-scroll {
@@ -174,11 +172,9 @@
     max-width: none;
     height: 100%;
     margin: 0;
-    padding-right: 52px;
+    padding-right: 58px;
     border-radius: 0;
-    background: var(--sheet);
     box-shadow: none;
-    backdrop-filter: none;
     animation: none;
   }
 
@@ -198,8 +194,8 @@
 
     .tool[aria-expanded="true"] {
       position: fixed;
-      top: 8px;
-      right: 8px;
+      top: var(--margin);
+      right: var(--margin);
       z-index: 2;
       width: 38px;
       padding: 0;
@@ -254,7 +250,7 @@
   }
 
   .studio:has(.dock-panel.add:not([hidden])) .plan-board {
-    inset: 62px 64px var(--over-dock) 12px;
+    inset: 62px 64px var(--over-dock) var(--margin);
     visibility: visible;
   }
 
@@ -283,7 +279,7 @@
 
     .stage .plan-board {
       z-index: 1;
-      inset: 44px 12px 36px;
+      inset: 44px var(--margin) 36px;
     }
   }
 
@@ -315,7 +311,7 @@
     max-height: 100%;
     margin: 0;
     overflow-y: auto;
-    border-radius: 12px;
+    border-radius: var(--corner-large);
     pointer-events: auto;
   }
 

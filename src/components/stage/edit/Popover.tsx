@@ -19,7 +19,7 @@ export function Popover({ label, place, onClose, onEscape, children }: PopoverPr
     <div className="popover-layer">
       <div
         ref={box}
-        className={place ? "popover" : "popover centered"}
+        className={place ? "panel popover" : "panel popover centered"}
         role="dialog"
         aria-label={label}
         tabIndex={-1}
@@ -32,5 +32,5 @@ export function Popover({ label, place, onClose, onEscape, children }: PopoverPr
 }
 
 function keepIn(at: number, all: string): string {
-  return `clamp(8px, ${at + 4}px, calc(${all} - 100% - 8px))`;
+  return `clamp(12px, ${at + 4}px, calc(${all} - 100% - 12px))`;
 }

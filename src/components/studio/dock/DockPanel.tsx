@@ -23,7 +23,7 @@ export function DockPanel({ name, label, open, toggle, children }: DockPanelProp
     <div
       ref={box}
       id={panelId(name)}
-      className={`dock-panel ${name}`}
+      className={`panel dock-panel ${name}`}
       role="group"
       aria-label={label}
       tabIndex={-1}

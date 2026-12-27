@@ -1,7 +1,9 @@
+import { useId } from "react";
 import type { ReactNode } from "react";
 
 import type { Quality } from "../../lib/quality.ts";
 import { SettingsSection } from "../settings/SettingsSection.tsx";
+import { Toggle } from "../settings/Toggle.tsx";
 import { Switch } from "../Switch.tsx";
 import { chooseAmbientOcclusion, useAmbientOcclusion } from "./use-ambient-occlusion.ts";
 import { chooseDepthOfField, useDepthOfField } from "./use-depth-of-field.ts";
@@ -25,8 +27,8 @@ export function GraphicsSettings(): ReactNode {
           label="Quality"
           options={[
             { value: "auto", label: "Auto" },
-            { value: "high", label: NAMES.high },
             { value: "low", label: NAMES.low },
+            { value: "high", label: NAMES.high },
           ]}
           value={choice ?? "auto"}
           onChange={(next) => chooseQuality(next === "auto" ? null : next)}
@@ -54,22 +56,17 @@ export function GraphicsSettings(): ReactNode {
 }
 
 function DepthOfField({ isHigh }: { isHigh: boolean }): ReactNode {
-  const level = useDepthOfField();
+  const id = useId();
+  const isOn = useDepthOfField() === "on";
   return (
     <>
-      <div className="setting">
-        <span>Depth of field</span>
-        <Switch
-          label="Depth of field"
-          options={[
-            { value: "off", label: "Off" },
-            { value: "on", label: "On" },
-          ]}
-          value={level}
-          onChange={chooseDepthOfField}
-        />
-      </div>
-      <p className="setting-note">
+      <Toggle
+        label="Depth of field"
+        isOn={isHigh && isOn}
+        whyOffId={isHigh ? undefined : id}
+        onToggle={() => chooseDepthOfField(isOn ? "off" : "on")}
+      />
+      <p id={id} className="setting-note">
         {isHigh
           ? "On a walk, softly blurs what's nearer or further than what you look at."
           : "On a walk, this needs High quality."}

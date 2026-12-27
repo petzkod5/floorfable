@@ -7,7 +7,7 @@ export function SignedOutNote({ problem }: { problem: string | null }): ReactNod
         You were signed out. Sign in again in a new tab, then come back here.
         {problem !== null && <small>{problem}</small>}
       </p>
-      <a href="/login" target="_blank" rel="noreferrer">
+      <a className="quiet" href="/login" target="_blank" rel="noreferrer">
         Sign in
       </a>
     </div>

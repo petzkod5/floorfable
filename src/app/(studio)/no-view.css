@@ -30,20 +30,6 @@
   gap: 8px;
 }
 
-.no-view-actions button {
-  min-height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 9px;
-  background: var(--fill-strong);
-  font-weight: 600;
-}
-
-.no-view-actions button:hover {
-  background: var(--ink);
-  color: var(--ink-dark);
-}
-
 .in-window .no-view {
   gap: 10px;
   padding: 10px 12px;
@@ -59,12 +45,6 @@
 
 .in-window .no-view p {
   margin-top: 4px;
-}
-
-@media (pointer: fine) {
-  .in-window .no-view-actions button {
-    min-height: 34px;
-  }
 }
 
 @media (max-width: 620px) {

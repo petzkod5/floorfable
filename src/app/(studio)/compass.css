@@ -61,7 +61,7 @@
   height: 22px;
   padding: 0 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--corner-small);
   background: none;
   font-size: 13px;
   font-weight: 600;
@@ -176,6 +176,10 @@
 }
 
 @media (max-height: 500px) {
+  .walk-view {
+    background: linear-gradient(rgb(8 12 16 / 0.54), rgb(8 12 16 / 0.46) 25dvh, transparent 33dvh);
+  }
+
   .compass {
     top: 10px;
     width: calc(100% - 290px);
@@ -185,7 +189,7 @@
   .paint-in-hand ~ .walk-view .room-here {
     top: 62px;
     bottom: auto;
-    left: 16px;
+    left: var(--margin);
     max-width: 125px;
   }
 }
