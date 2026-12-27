@@ -44,6 +44,14 @@ export async function assertMigrated(database: Database, migrations = MIGRATIONS
     await waitForMigrations(transaction, SHARED);
     return (await hasMigrations(transaction)) ? readApplied(transaction) : [];
   });
+  refuseOtherVersion(applied, migrations);
+}
+
+export async function assertStillMigrated(transaction: Database): Promise<void> {
+  refuseOtherVersion(await readApplied(transaction), MIGRATIONS);
+}
+
+function refuseOtherVersion(applied: string[], migrations: readonly Migration[]): void {
   refuseNewer(applied, migrations);
   if (applied.length < migrations.length) {
     throw new Error(
@@ -84,7 +92,7 @@ async function hasMigrations(transaction: Transaction<Tables>): Promise<boolean>
   return rows.some(({ table }) => table !== null);
 }
 
-async function readApplied(transaction: Transaction<Tables>): Promise<string[]> {
+async function readApplied(transaction: Database): Promise<string[]> {
   const rows = await transaction.selectFrom("schema_migrations").select("name").orderBy("version").execute();
   return rows.map(({ name }) => name);
 }

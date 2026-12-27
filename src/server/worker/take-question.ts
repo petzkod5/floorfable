@@ -4,6 +4,7 @@ import { sql } from "kysely";
 import type { RawBuilder } from "kysely";
 
 import { currentDatabase, transact } from "../current-database.ts";
+import { requireDiskSpace } from "../disk-space.ts";
 import { holdTaking } from "../locks.ts";
 import type { Look, QuestionKind } from "../reading-tables.ts";
 import { NEW_LEASE } from "./claims.ts";
@@ -53,13 +54,17 @@ export async function takeQuestion(limits: Limits): Promise<TakenQuestion | null
   const claim = randomUUID();
   const { rows } = await transact(async () => {
     await holdTaking("questions");
-    return sql<TakenQuestion>`
+    const taken = await sql<TakenQuestion>`
       UPDATE questions
       SET state = 'asking', claim = ${claim}, lease_until = ${NEW_LEASE},
         asking_since = coalesce(asking_since, clock_timestamp())
       WHERE id = (${nextQuestion(limits)})
       RETURNING claim, id, user_id AS "userId", kind, look, ${pagesOf("questions")} AS pages
     `.execute(currentDatabase());
+    if (taken.rows.length > 0) {
+      await requireDiskSpace();
+    }
+    return taken;
   });
   return rows[0] ?? null;
 }

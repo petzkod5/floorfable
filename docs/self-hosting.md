@@ -49,7 +49,7 @@ docker run --detach --name floorfable-worker --network floorfable --no-healthche
 
 **The last container is the worker, which reads the plans.** You can start several. Without one, everything else works, and people read that readings are paused.
 
-`scripts/migrate.ts` prepares the database and makes the bucket. The app doesn't start on a database that is older or newer than itself. `/api/health` says whether it can use the database.
+`scripts/migrate.ts` prepares the database and makes the bucket. The app doesn't start on a database that is older or newer than itself. [`/api/health`](#watching-it) says whether people can use it.
 
 **To create the first account,** open the app, choose **Forgot password?** and type your address from `ADMIN_EMAILS`. The email has a link to choose a password. Without an email service, use the button of another service, with an account that has this address. Then [invite people](admin.md#inviting-someone).
 
@@ -115,7 +115,14 @@ The app and the worker keep nothing in their containers. The app deletes nothing
 
 - **Readings:** people only see that plans can't be read. The worker's log says why, such as a refused key or a spent budget, and what to change. If Claude is often busy, set `CLAUDE_CALLS_AT_ONCE` lower than 20.
 - **Pictures:** if the storage can't be reached, Fables still open and are saved. Only uploads and plan pictures have to wait.
+- **The database:** if it can't be written or its disk is full, nothing can be saved, and the worker takes no new plan, so none is paid for in vain.
 - **Crashes:** the crash page shows a code and asks people to write to support@floorfable.app. For an error on the server, the code starts with the `digest` in the log.
+
+### Watching it
+
+Have `/api/health` asked every minute or so. It answers 200 while people can sign in, open their homes and save, and 503 while they can't. It names the `database` and the `settings` that admins change, and also the `storage` and the `worker`, which can be `away` without a 503. The log says why, once when something breaks and once when it's over, but only while somebody asks.
+
+Whatever restarts containers by itself, such as a liveness probe in Kubernetes or an auto-healer, should ask `/api/alive` instead: a restart mends an app that is stuck, but doesn't bring a database back.
 
 ## Updates
 
