@@ -17,6 +17,7 @@ const SERVER = {
   listen_addresses: "127.0.0.1",
   max_connections: "300",
   restart_after_crash: "off",
+  io_method: "sync",
   fsync: "off",
   synchronous_commit: "off",
   full_page_writes: "off",
