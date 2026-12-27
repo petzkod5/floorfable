@@ -546,6 +546,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Where two surfaces lie in one place, the library's order picks the one that is seen** (`tie-breaker.ts`). That's one look in fifteen, and any other rule changes the light.
 - **Points stay 3 cm from edges, and what isn't measured gets half the even light.** Otherwise the foot of a wall glows, and slivers along edges show white.
 - **Only a change of the home's shape may make its surfaces again,** because a new surface has no light until all of it is worked out. So parts of a floor look at what they need and not at the whole floor.
+- **What the points of the last three homes see is remembered while the page is open** (`known-homes.ts`), because finding it takes many seconds and people go back and forth between model and walk. It's used again only if every corner, surface and lamp is the same. The workers still stop with the walk: one that rests keeps hundreds of megabytes that it only needed while tracing.
 - **Indoors the exposure is five times as long by day, and the same in every room.** In 27 rooms we tried, that made white walls about as bright as on Low. What isn't measured, such as the sky, is divided by it.
 - **Doors and frames get light but don't block any** (`blocksLight`). A point between a frame and the corner of the room was nearly dark and showed as a smudge.
 - **Lamps have a finer sheet of light than daylight** (`lamp-sheet.ts`), because a lamp's shadows are sharper. Close to a lamp the light levels off, or the wall would be as bright as the shade.

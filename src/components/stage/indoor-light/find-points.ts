@@ -5,7 +5,7 @@ import type { HomeTracer } from "./home-tracer.ts";
 
 export type Point = { spot: number; at: Triple; chart: Chart; surface: number };
 export type Points = { list: Point[]; links: Links };
-export type Links = { right: Uint8Array; below: Uint8Array };
+export type Links = { right: Uint8Array<ArrayBuffer>; below: Uint8Array<ArrayBuffer> };
 
 const OFF_THE_SURFACE = 0.01;
 const OFF_THE_EDGE = 0.03;

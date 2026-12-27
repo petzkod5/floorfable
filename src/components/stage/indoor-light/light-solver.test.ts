@@ -6,6 +6,8 @@ import { dotIn, DOTS_PER_SPOT } from "./lamp-sheet.ts";
 import { LightSolver } from "./light-solver.ts";
 import { spotsOf } from "./smooth.ts";
 
+type Home = ConstructorParameters<typeof LightSolver>[0];
+type Day = Parameters<LightSolver["light"]>[0];
 type Sheet = { from: Triple; across: Triple; up: Triple; facing: Triple };
 
 const WALL = 0.1;
@@ -42,35 +44,41 @@ function brightestIn(chart: Chart, light: Float32Array, lamps: Uint16Array): num
   return Math.max(...spots) + Math.max(...dots);
 }
 
-describe("LightSolver", () => {
-  it("keeps daylight and lamps out of a sealed room next to a bright one", () => {
-    const bright = room(0).slice(0, -1);
-    const sheets = [...bright, ...room(SIZE + WALL)];
-    const surfaces = sheets.map(({ facing }): Surface => ({
+function homeOf(sheets: Sheet[]): Home {
+  return {
+    corners: new Float32Array(sheets.flatMap((sheet) => cornersOf(sheet))),
+    surfaceOf: new Uint16Array(sheets.flatMap((_, index) => [index, index])),
+    surfaces: sheets.map(({ facing }): Surface => ({
       facing,
       spacing: 0.5,
       reach: Infinity,
       isSolid: true,
       blocksLight: true,
       isAlwaysLit: facing[1] < 0,
-    }));
-    const surfaceOf = new Uint16Array(sheets.flatMap((_, index) => [index, index]));
-    const corners = new Float32Array(sheets.flatMap((sheet) => cornersOf(sheet)));
-    const solver = new LightSolver({
-      corners,
-      surfaceOf,
-      surfaces,
-      lamps: [{ at: [SIZE / 2, 2, 1], radius: 0.2, strength: 1 }],
-      parts: 1,
-    });
+    })),
+    lamps: [{ at: [SIZE / 2, 2, 1], radius: 0.2, strength: 1 }],
+    parts: 1,
+  };
+}
+
+function dayOn({ length }: Sheet[]): Day {
+  return {
+    sky: new Float32Array((SPOTS - FIRST_SKY) * 3).fill(1),
+    sun: { toward: [0, 0.6, 0.8], color: [3, 3, 3] },
+    lamps: [1, 1, 1],
+    colors: new Float32Array(length * 3).fill(0.8),
+    glows: new Float32Array(length * 3),
+  };
+}
+
+describe("LightSolver", () => {
+  const bright = room(0).slice(0, -1);
+  const sheets = [...bright, ...room(SIZE + WALL)];
+
+  it("keeps daylight and lamps out of a sealed room next to a bright one", () => {
+    const solver = new LightSolver(homeOf(sheets));
     solver.trace(0);
-    const light = solver.light({
-      sky: new Float32Array((SPOTS - FIRST_SKY) * 3).fill(1),
-      sun: { toward: [0, 0.6, 0.8], color: [3, 3, 3] },
-      lamps: [1, 1, 1],
-      colors: new Float32Array(sheets.length * 3).fill(0.8),
-      glows: new Float32Array(sheets.length * 3),
-    });
+    const light = solver.light(dayOn(sheets));
 
     const brightest = solver.charts
       .filter((chart) => chart !== null)
@@ -79,5 +87,15 @@ describe("LightSolver", () => {
     expect(brightest).toHaveLength(sheets.length);
     expect(Math.min(...brightest.slice(0, bright.length))).toBeGreaterThan(0.1);
     expect(Math.max(...brightest.slice(bright.length))).toBe(0);
+  });
+
+  it("lights a home it knows exactly as when it was traced", () => {
+    const solver = new LightSolver(homeOf(sheets));
+    solver.trace(0);
+
+    const again = new LightSolver({ ...homeOf(sheets), traced: structuredClone(solver.traced) });
+
+    expect(again.light(dayOn(sheets))).toStrictEqual(solver.light(dayOn(sheets)));
+    expect(again.traced).toStrictEqual(solver.traced);
   });
 });

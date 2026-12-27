@@ -1,6 +1,7 @@
 import { clamp } from "../../../lib/plan/geometry.ts";
 import { answerSchema } from "./messages.ts";
-import type { DayOrder, HomeOrder, Light, Order } from "./messages.ts";
+import type { DayOrder, HomeShape, Light, Order } from "./messages.ts";
+import type { TracedHome } from "./traced-home.ts";
 
 const MOST_WORKERS = 6;
 const LEFT_FOR_THE_VIEW = 2;
@@ -10,8 +11,8 @@ export class LightWorkers {
   private readonly solver = startWorker(this.stopped.signal);
   private readonly helpers: Worker[];
 
-  constructor(home: Omit<HomeOrder, "part" | "parts">, onLight: (light: Light) => void) {
-    const parts = clamp(navigator.hardwareConcurrency - LEFT_FOR_THE_VIEW, 1, MOST_WORKERS);
+  constructor(home: HomeShape, traced: TracedHome | null, onLight: (light: Light) => void) {
+    const parts = traced ? 1 : clamp(navigator.hardwareConcurrency - LEFT_FOR_THE_VIEW, 1, MOST_WORKERS);
     this.helpers = Array.from({ length: parts - 1 }, () => startWorker(this.stopped.signal));
     for (const [part, worker] of [this.solver, ...this.helpers].entries()) {
       worker.addEventListener("message", ({ data }: MessageEvent<unknown>) => {
@@ -23,7 +24,7 @@ export class LightWorkers {
           worker.terminate();
         }
       });
-      give(worker, { ...home, part, parts });
+      give(worker, { ...home, traced, part, parts });
     }
   }
 

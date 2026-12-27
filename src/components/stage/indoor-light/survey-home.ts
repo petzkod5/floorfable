@@ -8,12 +8,12 @@ import { SurfaceMaterial } from "../surface-material.ts";
 import { ATLAS_SIZE, dot, unit } from "./chart.ts";
 import type { Chart, PlacedLamp, Surface, Triple } from "./chart.ts";
 import { MeasuredMaterial } from "./measured-material.ts";
-import type { HomeOrder } from "./messages.ts";
+import type { HomeShape } from "./messages.ts";
 import { cornersOf, LIGHT_SPOT, patchesOf } from "./patches.ts";
 import type { Patch } from "./patches.ts";
 
 type PlacedPatch = { mesh: Mesh; patch: Patch; corners: Triple[]; surface: Surface };
-export type Survey = { patches: PlacedPatch[]; order: Omit<HomeOrder, "part" | "parts">; charts: (Chart | null)[] };
+export type Survey = { patches: PlacedPatch[]; order: HomeShape; charts: (Chart | null)[] };
 
 const EVEN_SCALE = new Vector3(1, 1, 1);
 
