@@ -36,6 +36,7 @@ export function YourChoices(): ReactNode {
           </li>
           <li>The backups still have what was deleted. It&apos;s gone from them about 14 days later.</li>
           <li>Photos you took stay in your browser until you delete them there or clear its site data.</li>
+          <li>Copies of plan pictures stay in your browser until you sign out or clear its cache.</li>
           <li>The companies above keep what they have by their own rules.</li>
         </ul>
       </section>

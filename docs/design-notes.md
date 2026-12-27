@@ -100,6 +100,9 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Storage limits are checked when an upload starts, never when something is saved,** so nobody loses work over them.
 - **A prepared picture remembers its upload** (`made_from`). If the answer got lost, the browser asks again with the id of an upload that is gone by then.
 - **The worker draws the small pictures in Your Fables** and keeps them in the row of the picture (`thumbnail`), at about 2 kB each. So the web app opens no picture, and there's no second file to delete or back up. Pictures from before that have none.
+- **The browser keeps plan pictures, but asks before it shows one** (`no-cache`). Who is signed in and whose picture it is are checked before every 304. Small pictures aren't asked for again for a week, because the wait is the trips and not their 2 kB. Their address changes with every save, and `Vary: Cookie` keeps them from anyone who signs in later.
+- **A picture has no `ETag` if the connection closes after it** (`showsItsEnd`), so it's sent anew each time. Older nginx speaks HTTP/1.0 to the app, where a picture that breaks off looks whole, and the browser would keep half of it. Its length can't tell, because Next.js removes `content-length`.
+- **Signing out empties the browser's cache** (`Clear-Site-Data`), because a plan can show a name or a street. The app's scripts go with it and load again.
 - **The names of the sample's pictures stay for good** (`src/lib/picture.ts`), because saved Fables refer to them.
 
 ## Cleaning up
