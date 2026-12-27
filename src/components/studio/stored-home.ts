@@ -1,8 +1,9 @@
 import { MAX_FLOOR_NAME } from "../../lib/fable.ts";
 import type { Fable, FableHouse, WholeFable } from "../../lib/fable.ts";
+import { makeHome } from "../../lib/home/home.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
-import { groundFloor, makeHome } from "./home.ts";
+import { groundFloor } from "./home.ts";
 import type { Home, HomeFloor } from "./home.ts";
 import { titleOf } from "./saving/work.ts";
 import type { View } from "./saving/work.ts";

@@ -66,12 +66,12 @@ function boundsBeside({ x, z }: Spot): Bounds {
   };
 }
 
-function alongLongestSide(corners: Spot[] | null): number {
+export function alongLongestSide(corners: Spot[] | null): number {
   const [longest] = corners ? outlineOf(corners).edges.toSorted((first, second) => second.width - first.width) : [];
   return longest ? Math.atan2(-longest.along.z, longest.along.x) : 0;
 }
 
-function quarterTurns(angle: number): number[] {
+export function quarterTurns(angle: number): number[] {
   return [0, 1, 3, 2].map((quarters) => angle + (quarters * Math.PI) / 2);
 }
 

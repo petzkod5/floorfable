@@ -1,20 +1,13 @@
 import { FLOOR_LIMIT, MAX_FLOORS } from "../../lib/fable.ts";
+import { isDrawnIn } from "../../lib/home/home.ts";
+import { asReadFloor } from "../../lib/home/read-floors.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import type { Picture } from "../../lib/picture.ts";
 import { AppError } from "../app-error.ts";
 import { readFloor } from "./floor-reading.ts";
 import type { Reader } from "./floor-reading.ts";
-import {
-  hasRoomForFloor,
-  isDrawnIn,
-  joinFloors,
-  rememberFloors,
-  rememberReading,
-  shownFloor,
-  storeysToRead,
-} from "./home.ts";
-import type { Building, FloorChoice, Home, HomeFloor } from "./home.ts";
-import { putReadingIn } from "./late-answers.ts";
+import { hasRoomForFloor, rememberFloors, rememberReading, shownFloor, storeysToRead } from "./home.ts";
+import type { Building, FloorChoice, HomeFloor } from "./home.ts";
 import { WHILE_READING } from "./patience.ts";
 import { useFloorAdder } from "./use-floor-adder.ts";
 import type { FloorAdderOptions } from "./use-floor-adder.ts";
@@ -54,8 +47,7 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
       const added = next;
       const { floors } = latest();
       setBuilding((now) => now && rememberFloors(now, floors));
-      const join = (now: Home): Home => joinFloors(now, building, [added]);
-      await add({ words: `added ${name}`, source: building, join }, signal);
+      await add({ floors: [added], source: building, isWhole: false }, signal);
     });
   }
 
@@ -68,8 +60,7 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
       report({ task: `Reading ${task}`, patience: WHILE_READING, pictures: unread.map(({ picture }) => picture) });
       const reader = await findReader(whole.id, signal);
       const floors = await Promise.all(choices.map(async (choice) => choice.floor ?? read(choice, reader)));
-      const join = (now: Home): Home => ({ ...joinFloors(now, whole, floors), shown: null });
-      await add({ words: "built the whole home", source: whole, join }, signal);
+      await add({ floors, source: whole, isWhole: true }, signal);
     });
   }
 
@@ -85,7 +76,10 @@ export function useFloorReader({ job, ...options }: FloorReaderOptions): FloorRe
           `${name} isn't in the home any more, so its new reading wasn't put in. You can still add it under Choose floors.`,
         );
       }
-      edit({ words: "read the plan again", storey, apply: (now) => putReadingIn(now, picture, floor) });
+      const refusal = edit({ name: "replace-reading", input: { picture, reading: asReadFloor(floor) } });
+      if (refusal) {
+        throw new AppError(refusal.message);
+      }
     });
   }
 

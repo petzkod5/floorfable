@@ -1,10 +1,13 @@
+import { asReadFloor } from "../../lib/home/read-floors.ts";
+import { AppError } from "../app-error.ts";
 import { requireRoom } from "../fables/fables-api.ts";
 import type { Reader } from "./floor-reading.ts";
-import type { Building, Home } from "./home.ts";
+import { findFloorDrawnIn, joinFloors } from "./home.ts";
+import type { Building, HomeFloor } from "./home.ts";
 import type { LeaveHome } from "./use-leave-home.ts";
 import type { ShownHome } from "./use-shown-home.ts";
 
-type Addition = { words: string; source: Building; join: (now: Home) => Home };
+type Addition = { floors: HomeFloor[]; source: Building; isWhole: boolean };
 export type FloorAdderOptions = { ownerId: string; shownHome: ShownHome; leaveHome: LeaveHome };
 type FloorAdder = {
   findReader: (homeId: string, signal: AbortSignal) => Promise<Reader>;
@@ -12,7 +15,7 @@ type FloorAdder = {
 };
 
 export function useFloorAdder({ ownerId, shownHome, leaveHome }: FloorAdderOptions): FloorAdder {
-  const { latest, idForReading, editFromAbove, openHome } = shownHome;
+  const { latest, idForReading, addFloors, openHome } = shownHome;
 
   return {
     findReader: async (homeId, signal) => {
@@ -22,11 +25,19 @@ export function useFloorAdder({ ownerId, shownHome, leaveHome }: FloorAdderOptio
       }
       return { ownerId, fableId, signal };
     },
-    add: async ({ words, source, join }, signal) => {
+    add: async ({ floors, source, isWhole }, signal) => {
       if (latest().id === source.id) {
-        editFromAbove({ words, storey: null, apply: join });
+        const input = { floors: floors.map((floor) => asReadFloor(floor)) };
+        const refusal = addFloors(
+          { name: "add-read-floors", input, ...(isWhole && { words: "built the whole home" }) },
+          (now) => (isWhole ? null : findFloorDrawnIn(now, floors.at(-1)?.picture)),
+        );
+        if (refusal) {
+          throw new AppError(refusal.message);
+        }
       } else if ((await leaveHome(signal)) !== "stay") {
-        openHome({ home: join(latest()), saved: null });
+        const home = joinFloors(latest(), source, floors);
+        openHome({ home: isWhole ? { ...home, shown: null } : home, saved: null });
       }
     },
   };

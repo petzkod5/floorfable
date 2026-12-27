@@ -1,11 +1,12 @@
 import { MAX_TITLE } from "../../../lib/fable.ts";
 import type { FableChanges, FableSettings, FloorChanges } from "../../../lib/fable.ts";
+import type { OpenHome } from "../../../lib/home/home.ts";
 import { isSamePicture } from "../../../lib/picture.ts";
 import { visibleCoats } from "../../../lib/plan/paint/coats.ts";
 import type { Home, HomeFloor } from "../home.ts";
 import type { Scope } from "./desk.ts";
 
-export type View = Omit<FableSettings, "paint">;
+export type View = OpenHome["view"];
 export type Work = { home: Home; view: View };
 
 const UNNAMED = "Home without a name";

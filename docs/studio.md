@@ -94,7 +94,7 @@ You paint the floor you're on. **Remove paint** takes a color off. **Done** or E
 
 ## Undo
 
-**Undo** takes back up to 100 changes to the paint, the furniture, the roof and the floors, new readings included. The list empties when you open another home.
+**Undo** takes back up to 100 changes to the paint, the furniture, the roof and the floors, new readings included. The list empties when you open another home. The name, the units and the sunlight aren't in it.
 
 ## Sunlight
 

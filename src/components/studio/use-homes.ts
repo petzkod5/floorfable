@@ -1,3 +1,4 @@
+import { makeHome } from "../../lib/home/home.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import type { Picture } from "../../lib/picture.ts";
 import { AppError } from "../app-error.ts";
@@ -5,7 +6,6 @@ import { requireRoom } from "../fables/fables-api.ts";
 import { ONE_AT_A_TIME } from "./describe-waiting.ts";
 import type { CutFloor } from "./find-floors-in-file.ts";
 import { readFloor } from "./floor-reading.ts";
-import { makeHome } from "./home.ts";
 import type { Building, FloorChoice } from "./home.ts";
 import { openFile } from "./open-file.ts";
 import { WHILE_READING, WHILE_SEARCHING } from "./patience.ts";
@@ -17,7 +17,7 @@ import { useLeaveHome } from "./use-leave-home.ts";
 import { useShownHome } from "./use-shown-home.ts";
 import type { ShownHome } from "./use-shown-home.ts";
 
-export type Homes = Omit<ShownHome, "editFromAbove" | "setBuilding" | "createUrl" | "idForReading"> &
+export type Homes = Omit<ShownHome, "addFloors" | "setBuilding" | "createUrl" | "idForReading"> &
   Pick<LatestJob, "progress" | "problem" | "reminders" | "cancel" | "clearProblem"> & {
     upload: (files: File[]) => void;
     pick: (choice: FloorChoice) => void;

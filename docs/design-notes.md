@@ -131,10 +131,26 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 ## Undo and late answers
 
 - **A step keeps the floors, the roof and the paint from before and after it** (`src/components/studio/home-history.ts`), not how to reverse the change. A reading replaces all three at once.
-- **A floor is recognised by the id of its picture,** not by its reading (`isDrawnIn` in `home.ts`), because one picture can be read several times.
+- **A floor is recognised by the id of its picture,** not by its reading (`isDrawnIn` in `src/lib/home/home.ts`), because one picture can be read several times.
 - **An answer never takes over from what someone did meanwhile** (`late-answers.ts`). A name is only replaced if it's still the old one. A reading goes to the floor with its picture, or waits in the list if an undo took that floor out.
 - **Of several dropped files none is read,** because a reading costs money and the browser decides which file comes first.
 - **Changing the roof leaves the floors as they are** (`changeRoofs`), or the walls would rise again as in a new home.
+
+## Actions
+
+Everything that can be done to a home is a named action in `src/lib/actions`. The studio's buttons use the list, and so can anything else, in a browser or on the server: `performAction` in `perform.ts` takes a home, a name and an input it doesn't trust.
+
+- **A change is a name and an input, not a function** (`HomeEdit`), so it can be sent, checked and repeated. Undo takes only names from the list, so a change that isn't in it doesn't compile.
+- **A refusal is an answer, not an error.** It says why and names what is in the way, so that whoever asked can try another place. A wrong input is refused the same way and changes nothing.
+- **Actions that only look at a home have the kind `look`,** the others `change`. What needs an open studio, such as the view, the camera, undo and redo, isn't in the list, because the server has none of it.
+- **The name, the units and the sunlight are in the list but not in undo** (`isUndoable`). The studio's own fields still set them directly: half a name isn't a valid one, and the sun moves with every frame while the day plays.
+- **Floors from a reading go through the list but aren't offered** (`readings.ts`). `ACTIONS` leaves them out, because anyone who could send a reading could make one up.
+- **Ids hold as long as the plan.** Furniture keeps its own. A room is called after its name, with a number if the name is taken. A surface goes by its kind and place, like its paint. All of them belong to one floor, so an action names the floor too, by its height and not its place in a list.
+- **Places are metres from the middle of the ground floor, on every floor.** Angles are in degrees, because people and models get radians wrong. Only the ids of surfaces hold places on their own floor, so read them as names.
+- **A description never leaves something out without a word** (`leftOut`). A floor can hold 500 pieces, so an answer gives 100 at a time.
+- **`find-free-places` rounds a place before it checks it,** so what it answers is accepted as it stands. It also keeps doors clear, which adding by hand doesn't ask for.
+- **The studio may bring its own words for undo** (`words`), such as "built the whole home", where it knows more than the action.
+- **To add the edits of rooms or whole floors,** give each a file of actions made with `defineHomeChange` and add it to `HOME_ACTIONS` in `perform.ts`. Undo, the checks and everyone who uses the list then know it. Once rooms can be drawn, they need saved ids: one made from a name changes with the name.
 
 ## Keys, focus and screen readers
 

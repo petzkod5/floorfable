@@ -1,8 +1,14 @@
-import { haveSameFloors, withContent } from "./home.ts";
-import type { Home, HomeContent } from "./home.ts";
+import type { Change, Refusal } from "../../lib/actions/action.ts";
+import { changeHome } from "../../lib/actions/perform.ts";
+import type { UndoableCall } from "../../lib/actions/perform.ts";
+import { haveSameFloors } from "../../lib/home/home.ts";
+import type { HomeContent } from "../../lib/home/home.ts";
+import { keepShown, putContentIn } from "./home.ts";
+import type { Home } from "./home.ts";
 
-export type HomeEdit = { words: string; storey: number | null; apply: (now: Home) => Home };
-type Step = Omit<HomeEdit, "apply"> & { before: HomeContent; after: HomeContent };
+export type HomeEdit = UndoableCall & { words?: string };
+type StepName = Pick<Change, "words" | "storey">;
+type Step = StepName & { before: HomeContent; after: HomeContent };
 export type HomeHistory = { home: Home; past: Step[]; future: Step[] };
 
 const MOST_STEPS = 100;
@@ -11,9 +17,18 @@ export function openHome(home: Home): HomeHistory {
   return { home, past: [], future: [] };
 }
 
-export function editHome(history: HomeHistory, { words, storey, apply }: HomeEdit): HomeHistory {
+export function editHome(history: HomeHistory, edit: HomeEdit): { history: HomeHistory; refusal: Refusal | null } {
+  const outcome = changeHome(history.home, edit);
+  if (outcome.refusal) {
+    return { history, refusal: outcome.refusal };
+  }
+  const { words, storey } = outcome.change;
+  const after = keepShown(history.home, outcome.home);
+  return { history: addStep(history, after, { words: edit.words ?? words, storey }), refusal: null };
+}
+
+export function addStep(history: HomeHistory, after: Home, { words, storey }: StepName): HomeHistory {
   const before = history.home;
-  const after = apply(before);
   if (haveSameContent(before, after)) {
     return { ...history, home: after };
   }
@@ -24,14 +39,14 @@ export function editHome(history: HomeHistory, { words, storey, apply }: HomeEdi
 export function undoStep({ home, past, future }: HomeHistory): HomeHistory {
   const step = past.at(-1);
   return step
-    ? { home: withContent(home, step.before), past: past.slice(0, -1), future: [...future, step] }
+    ? { home: putContentIn(home, step.before), past: past.slice(0, -1), future: [...future, step] }
     : { home, past, future };
 }
 
 export function redoStep({ home, past, future }: HomeHistory): HomeHistory {
   const step = future.at(-1);
   return step
-    ? { home: withContent(home, step.after), past: [...past, step], future: future.slice(0, -1) }
+    ? { home: putContentIn(home, step.after), past: [...past, step], future: future.slice(0, -1) }
     : { home, past, future };
 }
 

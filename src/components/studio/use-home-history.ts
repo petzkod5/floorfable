@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { Refusal } from "../../lib/actions/action.ts";
 import { describeStep, editHome, openHome, redoStep, undoStep } from "./home-history.ts";
 import type { HomeEdit, HomeHistory } from "./home-history.ts";
 import type { Home } from "./home.ts";
@@ -12,7 +13,7 @@ export type OpenedHome = { home: Home; saved: { id: string; revision: number; vi
 export type HistoryControl = {
   history: HomeHistory;
   latest: () => Home;
-  edit: (edit: HomeEdit) => void;
+  edit: (edit: HomeEdit) => Refusal | null;
   adjust: (change: (now: Home) => HomeDetails) => void;
   open: (opened: OpenedHome) => void;
   undo: () => string | null;
@@ -32,7 +33,16 @@ export function useHomeHistory(autosave: Autosave<Work>): HistoryControl {
     [autosave],
   );
 
-  const edit = useCallback((next: HomeEdit) => show(editHome(latest.current, next)), [show]);
+  const edit = useCallback(
+    (next: HomeEdit) => {
+      const { history: after, refusal } = editHome(latest.current, next);
+      if (!refusal) {
+        show(after);
+      }
+      return refusal;
+    },
+    [show],
+  );
   const adjust = useCallback(
     (change: (now: Home) => HomeDetails) => {
       const { home } = latest.current;

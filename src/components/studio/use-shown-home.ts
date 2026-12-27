@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
+import type { Refusal } from "../../lib/actions/action.ts";
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import { lastViewOf } from "../fables/last-views.ts";
-import { describeRoofChange } from "./describe-roof-change.ts";
 import type { HomeEdit } from "./home-history.ts";
-import { withRoof } from "./home.ts";
 import type { Building, Home } from "./home.ts";
 import { findView } from "./last-view.ts";
 import type { Autosave } from "./saving/autosave.ts";
@@ -28,7 +27,7 @@ export type ShownHome = Pick<HistoryControl, "latest" | "edit" | "undo" | "redo"
     changeFloor: (floor: number | null) => void;
     changeRoof: (roof: RoofPlan) => void;
     rename: (title: string) => void;
-    editFromAbove: (edit: HomeEdit) => void;
+    addFloors: (edit: HomeEdit, findShown: (now: Home) => number | null) => Refusal | null;
     openHome: (opened: OpenedHome) => void;
     setBuilding: Dispatch<SetStateAction<Building | null>>;
     createUrl: (picture: Blob) => string;
@@ -55,14 +54,18 @@ export function useShownHome(autosave: Autosave<Work>): ShownHome {
     undo,
     redo,
     changeFloor: (shown) => adjust(() => ({ shown })),
-    changeRoof: (roof) => {
-      edit({ words: describeRoofChange(home.roof, roof), storey: null, apply: (now) => withRoof(now, roof) });
+    changeRoof: ({ shape, pitch, ridge }) => {
+      edit({ name: "change-roof", input: { shape, pitch, ridge } });
       stopHeading();
     },
     rename: (title) => adjust(() => ({ title })),
-    editFromAbove: (next) => {
-      edit(next);
-      look(fromAbove());
+    addFloors: (next, findShown) => {
+      const refusal = edit(next);
+      if (!refusal) {
+        adjust((now) => ({ shown: findShown(now) }));
+        look(fromAbove());
+      }
+      return refusal;
     },
     openHome: ({ home: next, saved }) => {
       keepView();
