@@ -1,0 +1,40 @@
+import { sql } from "kysely";
+
+import type { UsageQuestion, UsageReply } from "../../lib/usage.ts";
+import { currentDatabase } from "../current-database.ts";
+import { countNewcomers } from "./count-newcomers.ts";
+import { countUses } from "./count-uses.ts";
+import { judgeReadings } from "./judge-readings.ts";
+import { findLeftOut } from "./left-out.ts";
+import { findPeriod } from "./period.ts";
+import { sumSpending } from "./sum-spending.ts";
+
+export async function readUsage({ period: choice, leavesOutAdmins }: UsageQuestion): Promise<UsageReply> {
+  const firstEvent = await findFirstEvent();
+  const period = findPeriod(choice, new Date(), firstEvent);
+  const leftOut = await findLeftOut(leavesOutAdmins);
+  const { readings, homesRead } = await judgeReadings(period, leftOut);
+  return {
+    period: choice,
+    leavesOutAdmins,
+    weeks: period.weeks,
+    recordedSince: firstEvent && firstEvent > period.from ? firstEvent.setUTCHours(0, 0, 0, 0) : null,
+    costs: { ...(await sumSpending(period, leftOut)), homesRead },
+    uses: await countUses(period, leftOut),
+    newcomers: await countNewcomers(period, leftOut),
+    readings,
+    storedBytes: await sumStored(),
+  };
+}
+
+async function findFirstEvent(): Promise<Date | null> {
+  const { rows } = await sql<{ at: Date | null }>`SELECT min(at) AS at FROM usage_events`.execute(currentDatabase());
+  return rows[0]?.at ?? null;
+}
+
+async function sumStored(): Promise<number> {
+  const { rows } = await sql<{ bytes: number }>`
+    SELECT coalesce(sum(size), 0) AS bytes FROM pictures WHERE is_stored AND NOT is_lost
+  `.execute(currentDatabase());
+  return rows[0]?.bytes ?? 0;
+}

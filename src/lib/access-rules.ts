@@ -115,6 +115,10 @@ export function keepsSessions(setting: SignInSetting, before: Standing, after: S
   return answerSignIn(setting, before) === "yes" && staysSignedIn(setting, after);
 }
 
+export function isAlwaysLeftOut(isMarked: boolean, role: Role): boolean {
+  return isMarked && role !== "super";
+}
+
 export function isListed(email: string, superAdmins: string[]): boolean {
   return superAdmins.includes(email.toLowerCase());
 }
@@ -153,5 +157,9 @@ export function mayChangeRole(admin: Role, person: Role): boolean {
 }
 
 export function mayChooseException(admin: Role, person: Role): boolean {
+  return admin === "super" && mayManage(admin, person);
+}
+
+export function mayLeaveOut(admin: Role, person: Role): boolean {
   return admin === "super" && mayManage(admin, person);
 }

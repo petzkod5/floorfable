@@ -4,7 +4,8 @@ import type { FoundHome } from "../lib/floors.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
 import type { ReadingProblem } from "../lib/readings.ts";
-import type { Feature, Outcome } from "./ai/calls.ts";
+import type { Feature } from "../lib/usage.ts";
+import type { Outcome } from "./ai/calls.ts";
 import type { Effort } from "./ai/claude.ts";
 
 export type QuestionKind = "search" | "floor" | "again";

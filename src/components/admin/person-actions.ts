@@ -1,12 +1,12 @@
-import { mayChangeRole, mayChooseException, mayManage } from "../../lib/access-rules.ts";
+import { mayChangeRole, mayChooseException, mayLeaveOut, mayManage } from "../../lib/access-rules.ts";
 import type { ListedPerson } from "../../lib/people.ts";
 import type { User } from "../../lib/user.ts";
-import { deleteAccount, setAdmin, setBlocked, setException } from "./admin-api.ts";
+import { deleteAccount, setAdmin, setBlocked, setException, setLeftOut } from "./admin-api.ts";
 import { count } from "./describe-invite.ts";
 
 export type Question = { title: string; text: string; toType: string | null };
 export type PersonAction = {
-  key: "role" | "exception" | "access" | "account";
+  key: "role" | "exception" | "usage" | "access" | "account";
   about: string;
   label: string;
   isDangerous: boolean;
@@ -21,7 +21,9 @@ export function actionsFor(me: User, person: ListedPerson): PersonAction[] {
   }
   const roleActions = mayChangeRole(me.role, person.role) ? [changeRole(person)] : [];
   const exceptionActions = mayChooseException(me.role, person.role) ? [changeException(person)] : [];
-  return [...roleActions, ...exceptionActions, person.isBlocked ? unblock(person) : block(person), remove(person)];
+  const usageActions = mayLeaveOut(me.role, person.role) ? [changeLeftOut(person)] : [];
+  const settings = [...roleActions, ...exceptionActions, ...usageActions];
+  return [...settings, person.isBlocked ? unblock(person) : block(person), remove(person)];
 }
 
 export function whyNoActions(me: User, person: ListedPerson): string {
@@ -55,6 +57,18 @@ function changeException({ id, email, isException }: ListedPerson): PersonAction
     question: null,
     done: isException ? `${email} isn't an emergency exception any more.` : `${email} is an emergency exception now.`,
     run: async () => setException(id, !isException),
+  };
+}
+
+function changeLeftOut({ id, email, isLeftOut }: ListedPerson): PersonAction {
+  return {
+    key: "usage",
+    about: email,
+    label: isLeftOut ? "Count in Usage again" : "Leave out of Usage",
+    isDangerous: false,
+    question: null,
+    done: isLeftOut ? `${email} is counted in Usage again.` : `${email} is left out of Usage now.`,
+    run: async () => setLeftOut(id, !isLeftOut),
   };
 }
 

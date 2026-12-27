@@ -1,48 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { peopleReplySchema } from "../../../../lib/people.ts";
-import type { PeopleReply } from "../../../../lib/people.ts";
-import { currentDatabase } from "../../../../server/current-database.ts";
+import { addCall, openPeople } from "../../../../test/costs.ts";
 import { willSay } from "../../../../test/fake-claude.ts";
 import { doubtfulRoom, noPlan, oneRoom } from "../../../../test/one-room.ts";
-import { boss, BOSS, idOf, newAdmin, offerPeople, remove } from "../../../../test/people.ts";
+import { BOSS, idOf, newAdmin, offerPeople, remove } from "../../../../test/people.ts";
 import { MY_EMAIL, tempReaders } from "../../../../test/readers.ts";
 import { startHome, uploadDrawings } from "../../../../test/readings.ts";
 import { loseWorker, work } from "../../../../test/worker.ts";
-import { GET as listPeople } from "./route.ts";
 
 const { claude, me } = tempReaders();
 offerPeople();
-
-async function openPeople(): Promise<PeopleReply> {
-  const response = await listPeople(new Request("http://localhost/api/admin/people", { headers: boss }));
-  return peopleReplySchema.parse(await response.json());
-}
 
 async function costOfReader() {
   const { people } = await openPeople();
   const reader = people.find(({ email }) => email === MY_EMAIL);
   return [reader?.costs.thisMonth.dollars.toFixed(5), reader?.costs.thisMonth.withoutPrice];
-}
-
-async function addCall(email: string, at: number, dollars: number | null): Promise<void> {
-  const tokens = dollars === null ? null : 1;
-  await currentDatabase()
-    .insertInto("claude_calls")
-    .values({
-      id: crypto.randomUUID(),
-      user_id: await idOf(email),
-      question_id: crypto.randomUUID(),
-      feature: "plan-reading",
-      model: "claude-opus-5-6",
-      effort: "medium",
-      asked_at: new Date(at),
-      input_tokens: tokens,
-      cached_tokens: tokens,
-      output_tokens: tokens,
-      dollars,
-    })
-    .execute();
 }
 
 describe("what each person's readings cost", () => {
@@ -85,12 +57,12 @@ describe("what each person's readings cost", () => {
     await newAdmin(gone);
     const { month } = await openPeople();
     const now = new Date();
-    await addCall(BOSS, month, 1);
-    await addCall(BOSS, month - 1, 2);
-    await addCall(BOSS, Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1) - 1, 4);
-    await addCall(gone, month, 8);
-    await addCall(gone, month, null);
-    await addCall(gone, month - 1, 16);
+    await addCall(BOSS, month, { dollars: 1 });
+    await addCall(BOSS, month - 1, { dollars: 2 });
+    await addCall(BOSS, Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1) - 1, { dollars: 4 });
+    await addCall(gone, month, { dollars: 8 });
+    await addCall(gone, month, {});
+    await addCall(gone, month - 1, { dollars: 16 });
     const id = await idOf(gone);
     await remove(id, gone);
     const reply = await openPeople();

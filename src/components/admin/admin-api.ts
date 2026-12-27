@@ -10,6 +10,8 @@ import { lastBackupReplySchema } from "../../lib/last-backup.ts";
 import type { LastBackupReply } from "../../lib/last-backup.ts";
 import { historyReplySchema, peopleReplySchema } from "../../lib/people.ts";
 import type { HistoryReply, PeopleReply } from "../../lib/people.ts";
+import { usageReplySchema } from "../../lib/usage.ts";
+import type { UsageQuestion, UsageReply } from "../../lib/usage.ts";
 import { RefusedError } from "../refused-error.ts";
 import { request } from "../request.ts";
 import { SignedOutError } from "../signed-out-error.ts";
@@ -86,12 +88,21 @@ export async function setException(id: string, isException: boolean): Promise<vo
   await ask("/api/admin/people/exception", change("PUT", { id, isException }));
 }
 
+export async function setLeftOut(id: string, isLeftOut: boolean): Promise<void> {
+  await ask("/api/admin/people/left-out", change("PUT", { id, isLeftOut }));
+}
+
 export async function setBlocked(id: string, isBlocked: boolean): Promise<void> {
   await ask("/api/admin/people/blocked", change("PUT", { id, isBlocked }));
 }
 
 export async function deleteAccount(id: string, typedEmail: string): Promise<void> {
   await ask("/api/admin/people/delete", change("POST", { id, typedEmail }));
+}
+
+export async function loadUsage({ period, leavesOutAdmins }: UsageQuestion): Promise<UsageReply> {
+  const question = new URLSearchParams({ period, leavesOutAdmins: String(leavesOutAdmins) });
+  return usageReplySchema.parse(await ask(`/api/admin/usage?${question.toString()}`, {}));
 }
 
 function change(method: "POST" | "PUT", wanted: object): RequestInit {

@@ -1,12 +1,12 @@
 import { sql } from "kysely";
 
+import type { Feature } from "../../lib/usage.ts";
 import { currentDatabase, leaveTransaction } from "../current-database.ts";
 import { NEW_LEASE } from "../worker/claims.ts";
 import type { Cost } from "./claude-cost.ts";
 import type { ClaudeProblem } from "./claude-error.ts";
 import type { Settings } from "./claude.ts";
 
-export type Feature = "plan-search" | "plan-reading" | "second-look" | "read-again" | "design";
 export type Outcome = "answered" | "cancelled" | ClaudeProblem;
 export type Purpose = { feature: Feature; userId: string; jobId: string; claim: string };
 export type Recorded = typeof RECORDED;
