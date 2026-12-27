@@ -27,7 +27,7 @@ const sentRequestSchema = z.object({
 type SentRequest = z.infer<typeof sentRequestSchema>;
 export type FakeError = { type: string; message: string; details?: { error_code: string } };
 type FakeReply = StreamedReply & { status?: number; error?: FakeError; damaged?: string };
-type FakeClaude = { requests: SentRequest[]; reply: FakeReply; whileAsked: (() => Promise<void> | void) | null };
+export type FakeClaude = { requests: SentRequest[]; reply: FakeReply; whileAsked: (() => Promise<void> | void) | null };
 
 export function fakeClaude(): FakeClaude {
   const claude: FakeClaude = { requests: [], reply: {}, whileAsked: null };

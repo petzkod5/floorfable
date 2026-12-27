@@ -1,32 +1,36 @@
 import { useState } from "react";
 
-import type { Fable } from "../../lib/fable.ts";
+import type { Fable, FableSummary } from "../../lib/fable.ts";
 import type { WaitingHome } from "../../lib/readings.ts";
 import { AppError } from "../app-error.ts";
 import { requestFable } from "../fables/fables-api.ts";
 import { loadOnceSaved } from "./load-once-saved.ts";
-import { WHILE_OPENING } from "./patience.ts";
+import { OPENING } from "./patience.ts";
 import type { Saving } from "./saving/use-saving.ts";
 import { differs } from "./saving/work.ts";
 import type { View } from "./saving/work.ts";
 import { homeFromFable, viewFromFable } from "./stored-home.ts";
+import { useArrival } from "./use-arrival.ts";
 import type { HomesControl } from "./use-homes.ts";
 import { useLeaveHome } from "./use-leave-home.ts";
 import { useReadingOpener } from "./use-reading-opener.ts";
+import { useSampleOpener } from "./use-sample-opener.ts";
 
 type FableOpenerOptions = HomesControl & {
   ownerId: string;
   saving: Saving;
+  fables: FableSummary[];
   onRestore: (id: string, view: View) => void;
 };
 export type FableOpener = {
   open: (id: string) => void;
+  openSample: () => void;
+  isArriving: boolean;
   loadNewer: (id: string) => void;
   openWaiting: (home: WaitingHome) => void;
   isLoadingNewer: boolean;
 };
 
-const OPENING = { task: "Opening your Fable", patience: WHILE_OPENING, pictures: [] };
 const CHANGED_MEANWHILE =
   "You changed this home while the other version was loading. Your changes are still here, so choose again.";
 
@@ -80,6 +84,8 @@ export function useFableOpener(options: FableOpenerOptions): FableOpener {
 
   return {
     open,
+    openSample: useSampleOpener(options),
+    isArriving: useArrival({ ...options, show }),
     loadNewer: (id) => {
       void loadNewer(id);
     },

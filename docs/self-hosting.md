@@ -190,6 +190,70 @@ An older version doesn't start with the database of a newer one. **Going back me
 3. Run `docker compose down --volumes`. **This deletes the database and the pictures.**
 4. Put back the `docker-compose.yml` and `FLOORFABLE_IMAGE` from before the update, and [restore](#restore) that backup by its time.
 
+## Growing
+
+The file is meant for about 100 people. In December 2026 we tried that with an imitated Claude that takes two minutes for each answer: 100 people uploaded a photo of 48 megapixels at the same moment, and ten more searched 20 detailed pages. Everything arrived, also when a worker was stopped in the middle, and nothing was asked twice.
+
+| | One worker | Two workers | Two workers |
+| --- | --- | --- | --- |
+| `CLAUDE_CALLS_AT_ONCE` | 20 | 20 | 40 |
+| The last home was read after | 17 minutes | 16 minutes | 10 minutes |
+| Longest wait of a home | 13 minutes | 12 minutes | 6 minutes |
+| Longest wait of a search | 6 minutes | 2 minutes | 2 minutes |
+
+| Memory | Most in use | Limit |
+| --- | --- | --- |
+| Web app | 294 MiB | 1 GiB |
+| Each worker | 683 MiB | 1.5 GiB |
+| Postgres | 141 MiB | 1 GiB |
+| RustFS | 1,440 MiB, mostly files it keeps at hand | 2 GiB |
+
+That was on a fast desktop computer (Ryzen 9 9950X3D, Windows 10, Docker Desktop), so a small server takes longer. **While all of them uploaded at once, for about six seconds, a new visitor waited up to 5 seconds for the sign-in page.** Otherwise it took a fraction of a second. The time that detailed plans take with the real Claude hasn't been measured yet.
+
+**Disk space:** a furnished home of three floors took 7 KB in the database and 180 KB of pictures, when its plans were clean drawings. The photos were kept at about 0.5 MB each. The most is about 4 MB for each floor.
+
+### How many questions at once
+
+`CLAUDE_CALLS_AT_ONCE` counts for all workers together, and is 20 if left empty. If it's more than your Anthropic account allows, readings fail and people have to try again. If it's too low, they only wait longer.
+
+Anthropic doesn't publish a limit on how many questions are under way, but on how many tokens go in and out each minute, for each model.
+
+1. Look up **output tokens per minute** for Claude Sonnet under [Rate limits](https://platform.claude.com/spending/rate-limits).
+2. Have several detailed plans read at the same time, and look at the output tokens per minute under [Usage](https://platform.claude.com/spending/api-usage). Divide them by the number of plans. That's what one question uses.
+3. Divide the limit by that, and take half of it. The rest is for busy minutes, and for whatever else uses your account.
+
+Do the same with input tokens, and take the smaller number. Anthropic also limits [how fast the use may grow](https://platform.claude.com/docs/en/api/rate-limits), so raise the setting in steps. If `docker compose logs worker` shows tasks that failed with `busy`, lower it.
+
+After a change, run the two `up` commands under [Updates](#updates). Every worker needs the same number.
+
+### When to add something
+
+| Step | When | How |
+| --- | --- | --- |
+| **More questions at once** | Homes regularly wait more than 5 minutes, and your Anthropic account allows more | Raise `CLAUDE_CALLS_AT_ONCE`. One worker managed 40 |
+| **Another worker** | Homes still wait that long, or many people search long PDFs. A worker has room for about five searches of 20 detailed pages, and takes fewer homes meanwhile | Add `--scale worker=2` to every `docker compose up` that starts the worker. It may use another 1.5 GB of memory. The limits hold for all workers together |
+| **A second web app** | The web app keeps one processor busy, or updates may no longer interrupt anyone | Run it on another port or server with the same settings, behind a proxy that shares out the visitors. We haven't tried this |
+| **A connection pooler** | All connections together come near the limit of Postgres, which is 100. A web app can open up to 40 and a worker 10, so that's before the third web app. With 100 people and two workers, 35 were open | See below |
+| **Managed Postgres and storage** | One server is no longer enough, or everything may no longer depend on it | Stop the app, copy the database and the bucket, then [change the settings](#your-own-database-or-storage) |
+
+The worker's log says for every floor how long it waited.
+
+**With PgBouncer,** set `DATABASE_URL` to its address. We tried version 1.26 with `pool_mode = transaction`. It refuses the app until this is in its settings:
+
+```ini
+ignore_startup_parameters = extra_float_digits,statement_timeout,lock_timeout,idle_in_transaction_session_timeout
+```
+
+The app's time limits then have to be set in Postgres itself, or a stuck query holds its connection for good:
+
+```sql
+ALTER ROLE floorfable SET statement_timeout = '30s';
+ALTER ROLE floorfable SET lock_timeout = '15s';
+ALTER ROLE floorfable SET idle_in_transaction_session_timeout = '10s';
+```
+
+Run backups and restores with the address of Postgres itself, because they hold on to one connection.
+
 ## When something goes wrong
 
 - **Readings:** people only see that plans can't be read. `docker compose logs worker` says why, such as a refused key or a spent budget, and what to change. If Claude is often busy, set `CLAUDE_CALLS_AT_ONCE` lower than 20.

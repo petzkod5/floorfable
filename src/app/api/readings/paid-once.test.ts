@@ -7,7 +7,7 @@ import { holdClaude, willSay } from "../../../test/fake-claude.ts";
 import { doubtfulRoom, noPlan, oneRoom } from "../../../test/one-room.ts";
 import { tempReaders } from "../../../test/readers.ts";
 import { cancel, floorsOf, planOf, startHome, startSearch, tasksOf, uploadDrawings } from "../../../test/readings.ts";
-import { askNext, prepareAll, work } from "../../../test/worker.ts";
+import { askNext, prepareAll, stopWhileAsking, work } from "../../../test/worker.ts";
 
 const { claude, storage, me, other } = tempReaders();
 
@@ -89,11 +89,12 @@ describe("the same picture", () => {
     expect(claude.requests).toHaveLength(2);
   });
 
-  it("gets its second look from the next worker when the first is asked to stop, and others can still join", async () => {
+  it("gets its second look from the next worker when the others are asked to stop, and others can still join", async () => {
     willSay(claude, doubtfulRoom, oneRoom);
     const homes = [await startHome(me, await uploadDrawings(me, 310))];
     await prepareAll();
     await askNext(AbortSignal.abort());
+    await stopWhileAsking(claude);
     const between = await tasksOf(me, itemAt(homes, 0));
     homes.push(await startHome(me, await uploadDrawings(me, 310)));
     await work();

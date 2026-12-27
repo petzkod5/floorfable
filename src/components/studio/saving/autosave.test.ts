@@ -38,6 +38,22 @@ describe("saving by itself", () => {
     vi.useRealTimers();
   });
 
+  it("makes no Fable of a sample that was only opened", async () => {
+    const { autosave, sent } = startSaving();
+    autosave.openSaved("saved", { id: "flat", revision: 4 });
+    autosave.openUnkept("sample");
+    autosave.hurry();
+    await vi.advanceTimersByTimeAsync(LONG_ENOUGH);
+
+    expect(sent).toHaveLength(0);
+
+    autosave.change("painted sample");
+    await vi.advanceTimersByTimeAsync(LONG_ENOUGH);
+
+    expect(sent).toMatchObject([{ revision: null, work: "painted sample" }]);
+    expect(sent[0]?.id).not.toBe("flat");
+  });
+
   it("sends one save at a time, and what changed meanwhile in the next one", async () => {
     const { autosave, sent, answer } = startSaving();
     autosave.openSaved("saved", { id: "flat", revision: 4 });
