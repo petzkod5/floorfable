@@ -1,0 +1,58 @@
+import { sql } from "kysely";
+
+import { currentDatabase } from "../server/current-database.ts";
+import { askQuestion } from "../server/worker/ask-question.ts";
+import { prepareTask } from "../server/worker/prepare-task.ts";
+import { createRoom } from "../server/worker/room.ts";
+import { takeQuestion } from "../server/worker/take-question.ts";
+import type { TakenQuestion } from "../server/worker/take-question.ts";
+import { takeTask } from "../server/worker/take-task.ts";
+
+const NEVER = new AbortController().signal;
+const LIMITS = { callsAtOnce: 20, mostPages: 20 };
+
+export async function prepareNext(): Promise<boolean> {
+  const task = await takeTask();
+  if (task) {
+    await prepareTask(task);
+  }
+  return task !== null;
+}
+
+export async function prepareAll(): Promise<void> {
+  if (await prepareNext()) {
+    await prepareAll();
+  }
+}
+
+export async function askNext(stop = NEVER): Promise<boolean> {
+  const question = await takeQuestion(LIMITS);
+  if (question) {
+    await askQuestion(question, createRoom().enter(question.pages), stop);
+  }
+  return question !== null;
+}
+
+export async function takeAtOnce(times: number, callsAtOnce: number): Promise<TakenQuestion[]> {
+  const limits = { ...LIMITS, callsAtOnce };
+  const taken = await Promise.all(Array.from({ length: times }, async () => takeQuestion(limits)));
+  return taken.filter((question) => question !== null);
+}
+
+export async function askAll(questions: TakenQuestion[]): Promise<void> {
+  await Promise.all(
+    questions.map(async (question) => askQuestion(question, createRoom().enter(question.pages), NEVER)),
+  );
+}
+
+export async function work(): Promise<void> {
+  if ((await prepareNext()) || (await askNext())) {
+    await work();
+  }
+}
+
+export async function loseWorker(): Promise<void> {
+  await sql`UPDATE reading_tasks SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
+  await sql`UPDATE questions SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
+  await sql`UPDATE claude_calls SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
+}

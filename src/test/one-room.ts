@@ -21,3 +21,15 @@ export const oneRoom: Reply = {
   rooms: [{ name: "Studio", kind: "living", outline: [10, 10, 410, 10, 410, 310, 10, 310] }],
   notes: [],
 };
+
+export const doubtfulRoom: Reply = { ...oneRoom, doors: [[100, 150, 190, 150]] };
+
+export const noPlan: Reply = {
+  ...oneRoom,
+  problem: "This is a photo of a cat.",
+  outer_walls: [],
+  doors: [],
+  windows: [],
+  stairs: [],
+  rooms: [],
+};

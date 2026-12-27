@@ -14,12 +14,11 @@ const SHARED = sql.raw("pg_advisory_xact_lock_shared");
 const LOCK_NOT_AVAILABLE = "55P03";
 
 export async function migrateDatabase(connectionString: string): Promise<string[]> {
-  const database = openDatabase(connectionString, 1);
-  try {
-    return await migrate(database);
-  } finally {
-    await database.destroy();
-  }
+  return withPatientDatabase(connectionString, migrate);
+}
+
+export async function assertDatabaseMigrated(connectionString: string): Promise<void> {
+  await withPatientDatabase(connectionString, assertMigrated);
 }
 
 export async function migrate(database: Database, migrations = MIGRATIONS): Promise<string[]> {
@@ -50,6 +49,18 @@ export async function assertMigrated(database: Database, migrations = MIGRATIONS
     throw new Error(
       `The database is older than this version of Floorfable: it's at ${applied.length} and has to be at ${migrations.length}. Run "npm run migrate" first.`,
     );
+  }
+}
+
+async function withPatientDatabase<Result>(
+  connectionString: string,
+  work: (database: Database) => Promise<Result>,
+): Promise<Result> {
+  const database = openDatabase(connectionString, { connections: 1, longestSilenceMs: 0 });
+  try {
+    return await work(database);
+  } finally {
+    await database.destroy();
   }
 }
 

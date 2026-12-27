@@ -1,3 +1,6 @@
+import { sql } from "kysely";
+import type { SelectQueryBuilder } from "kysely";
+
 import { answerSignIn, roleOf } from "../lib/access-rules.ts";
 import type { Account, Person, SignInRefusal } from "../lib/access-rules.ts";
 import type { BUSY } from "../lib/auth-messages.ts";
@@ -6,6 +9,7 @@ import type { User } from "../lib/user.ts";
 import { currentDatabase, transact } from "./current-database.ts";
 import { readSettings } from "./settings.ts";
 import { findSuperAdmins } from "./super-admins.ts";
+import type { Tables } from "./tables.ts";
 import { takeTurn } from "./turns.ts";
 
 export type SignedInUser = User & { sessionId: string };
@@ -66,18 +70,25 @@ export async function letIn(id: string): Promise<User | SignInRefusal | "NO_ACCO
 }
 
 export async function findStillSignedIn({ id, sessionId }: SignedInUser): Promise<User | null> {
-  const database = currentDatabase();
-  await database.selectFrom("users").select("id").where("id", "=", id).forNoKeyUpdate().execute();
-  const session = await database
-    .selectFrom("sessions")
-    .select("id")
-    .where("id", "=", sessionId)
-    .where("userId", "=", id)
-    .where("expiresAt", ">", new Date())
-    .forKeyShare()
-    .executeTakeFirst();
-  const user = session ? await letIn(id) : "NO_ACCOUNT";
+  await holdPerson(id);
+  const [session] = await holdSessions(id, [sessionId]);
+  const user = session === undefined ? "NO_ACCOUNT" : await letIn(id);
   return typeof user === "string" ? null : user;
+}
+
+export async function findSessionsLetIn(userId: string, sessionIds: string[]): Promise<string[]> {
+  const sessions = await holdSessions(userId, sessionIds);
+  return sessions.length === 0 || typeof (await letIn(userId)) === "string" ? [] : sessions;
+}
+
+export async function holdPerson(id: string): Promise<boolean> {
+  const held = await personToHold(id).executeTakeFirst();
+  return held !== undefined;
+}
+
+export async function holdPersonUnlessBusy(id: string): Promise<boolean> {
+  const held = await personToHold(id).skipLocked().executeTakeFirst();
+  return held !== undefined;
 }
 
 export async function findSessionHolders(workingAfter: Date): Promise<Account[]> {
@@ -96,6 +107,23 @@ export async function writeWhileSignedIn<Result>(
   return takeTurn(user.id, async () =>
     transact(async () => ((await findStillSignedIn(user)) ? write() : "signed-out")),
   );
+}
+
+function personToHold(id: string): SelectQueryBuilder<Tables, "users", { id: string }> {
+  return currentDatabase().selectFrom("users").select("id").where("id", "=", id).forNoKeyUpdate();
+}
+
+async function holdSessions(userId: string, ids: string[]): Promise<string[]> {
+  const sessions = await currentDatabase()
+    .selectFrom("sessions")
+    .select("id")
+    .where((eb) => eb("id", "=", eb.fn.any(eb.val(ids))))
+    .where("userId", "=", userId)
+    .where("expiresAt", ">", sql<Date>`clock_timestamp()`)
+    .orderBy("id")
+    .forKeyShare()
+    .execute();
+  return sessions.map(({ id }) => id);
 }
 
 async function findAccount(id: string): Promise<Account | null> {

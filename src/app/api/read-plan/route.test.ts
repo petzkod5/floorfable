@@ -137,11 +137,11 @@ describe("POST /api/read-plan", () => {
     expect(status).toBe(200);
   });
 
-  it("asks once more when the output doesn't fit the schema, then gives up", async () => {
+  it("never asks again by itself when the output doesn't fit the schema", async () => {
     claude.reply = { stop: "schema_enforcement_failed", text: "{}" };
     const result = await failToRead();
 
-    expect(claude.requests).toHaveLength(2);
+    expect(claude.requests).toHaveLength(1);
     expect(result).toStrictEqual({ status: 503, error: "The plan came back incomplete. Try again." });
   });
 

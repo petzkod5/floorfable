@@ -52,6 +52,10 @@ async function answer(storage: FakeStorage, request: IncomingMessage, response: 
     response.writeHead(storage.problem === "forgets" ? 500 : 200).end();
     return;
   }
+  if (request.method === "HEAD") {
+    response.writeHead(200).end();
+    return;
+  }
   await storage.whileOpened?.(key);
   const file = storage.files.get(key);
   response.writeHead(file ? 200 : 404).end(file);
