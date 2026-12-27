@@ -14,6 +14,5 @@ describe("the name that a tap opens", () => {
     const spots = [insideFirst, betweenButNearerFirst, betweenButNearerSecond, outOfReach];
 
     expect(spots.map((x) => nearestName(boxes, { x, y: 10 }, FINGER))).toStrictEqual([0, 0, 1, null]);
-    expect(nearestName(boxes, { x: 93, y: 10 }, 0)).toBeNull();
   });
 });

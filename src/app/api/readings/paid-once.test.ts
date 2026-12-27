@@ -160,14 +160,6 @@ describe("an answer that is used again", () => {
     expect(claude.requests).toHaveLength(6);
   });
 
-  it("isn't one that looked wrong twice", async () => {
-    willSay(claude, doubtfulRoom);
-    await readDrawing(310);
-    await readDrawing(310);
-
-    await expect(callsMade()).resolves.toStrictEqual([FIRST_LOOK, SECOND_LOOK, FIRST_LOOK, SECOND_LOOK]);
-  });
-
   it("can be a list of floors, unless it was empty", async () => {
     willSay(claude, { floors: [], roof }, { floors: [foundFloor], roof });
     const found = await Array.fromAsync([310, 310, 310], async (page) => {

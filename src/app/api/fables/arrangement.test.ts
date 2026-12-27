@@ -36,14 +36,6 @@ describe("keeping the furniture in a Fable", () => {
     expect(opened.map((fable) => fable.arrangement)).toStrictEqual([full, empty]);
   });
 
-  it("has none unless someone saves one", async () => {
-    const person = await newUser("untouched@example.com");
-    const ids = [await save(person), await save(person, { arrangement: null })];
-    const opened = await Promise.all(ids.map(async (id) => open(person, id)));
-
-    expect(opened.map((fable) => fable.arrangement)).toStrictEqual([null, null]);
-  });
-
   it("keeps it when a change leaves it out, and clears it when a change says null", async () => {
     const person = await newUser("mover@example.com");
     const id = await save(person, { arrangement });

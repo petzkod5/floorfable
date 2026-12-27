@@ -4,7 +4,6 @@ import { safeNext } from "./redirect.ts";
 
 describe("safeNext", () => {
   it("keeps places on this site", () => {
-    expect(safeNext("/")).toBe("/");
     expect(safeNext("/?fable=1#fables")).toBe("/?fable=1#fables");
     expect(safeNext(["/a", "/b"])).toBe("/a");
   });

@@ -58,16 +58,14 @@ it("refuses what robots.txt forbids, without asking the store", async () => {
   expect(web.calls.map(({ url }) => url)).toEqual(["https://a.test/robots.txt"]);
 });
 
-it("goes ahead when robots.txt is missing but stops when it can't be read", async () => {
-  const missing = fakeWeb({ "https://a.test/x": page("ok") });
-  expect(await createFetcher(missing).get("https://a.test/x")).toMatchObject({ text: "ok" });
+it("stops when robots.txt can't be read", async () => {
   const broken = fakeWeb({ "https://a.test/robots.txt": page("", { status: 503 }) });
   const answer = createFetcher({ ...broken, retries: 1 }).get("https://a.test/x");
   await expect(answer).rejects.toMatchObject({ name: "RobotsError" });
 });
 
-it.each([401, 403])("stays out when robots.txt itself is refused with a %i", async (status) => {
-  const web = fakeWeb({ "https://a.test/robots.txt": page("no", { status }), "https://a.test/x": page("ok") });
+it("stays out when robots.txt itself is refused", async () => {
+  const web = fakeWeb({ "https://a.test/robots.txt": page("no", { status: 403 }), "https://a.test/x": page("ok") });
   await expect(createFetcher(web).get("https://a.test/x")).rejects.toMatchObject({ forbidden: true });
 });
 

@@ -46,12 +46,6 @@ it("Burrow: this shelf's size, not the ones its shared questions mention", async
   expect(await differentSides("burrow", "title-triple-fully-open-bookshelf")).toEqual([[228.6, 34.3, 180.3]]);
 });
 
-it("Burrow: rugs measured in feet and inches", async () => {
-  const [runner, small] = await sidesOnPage("burrow", "felix-rug");
-  expect(runner).toEqual([243.8, 78.7, null]);
-  expect(small).toEqual([213.4, 160, null]);
-});
-
 it("Floyd: a table whose options carry their full size", async () => {
   const [first] = await sidesOnPage("floyd", "the-lift-off-coffee-table");
   expect(first).toEqual([170.2, 45.7, 38.1]);

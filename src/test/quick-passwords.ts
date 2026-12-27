@@ -6,7 +6,11 @@ vi.mock(import("node:crypto"), async (load) => {
   const crypto = await load();
   const scrypt = new Proxy(crypto.scrypt, {
     apply: (target, self, given: unknown[]) => {
-      Reflect.apply(target, self, given.map((part) => makeQuick(part)));
+      Reflect.apply(
+        target,
+        self,
+        given.map((part) => makeQuick(part)),
+      );
     },
   });
   return { ...crypto, scrypt };

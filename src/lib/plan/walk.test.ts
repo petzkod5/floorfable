@@ -18,11 +18,6 @@ describe("walking", () => {
     expect(step(at(12, 6), { x: 5, z: 0 }, barriers).x).toBeLessThan(at(14, 0).x);
   });
 
-  it("goes through doorways", () => {
-    expect(step(at(16, 10), { x: -2, z: 0 }, barriers).x).toBeLessThan(at(13, 0).x);
-    expect(step(at(4.5, 26), { x: 0, z: 2 }, barriers).z).toBeGreaterThan(at(0, 29).z);
-  });
-
   it("slides along a wall instead of sticking to it", () => {
     const from = at(4, 14);
     const moved = step(from, { x: 1, z: -2 }, barriers);

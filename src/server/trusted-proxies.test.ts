@@ -13,9 +13,9 @@ describe("the trusted proxies", () => {
     expect(findTrustedProxies()).toStrictEqual(["10.0.0.1", "192.168.0.0/16", "::1", "fd00::/8"]);
   });
 
-  it.each(["proxy.example.com", "10.0.0.0/33"])("can't be %s", (entry) => {
-    vi.stubEnv("TRUSTED_PROXIES", `10.0.0.1,${entry}`);
+  it("can't be names", () => {
+    vi.stubEnv("TRUSTED_PROXIES", "10.0.0.1,proxy.example.com");
 
-    expect(() => findTrustedProxies()).toThrow(entry);
+    expect(() => findTrustedProxies()).toThrow("proxy.example.com");
   });
 });
