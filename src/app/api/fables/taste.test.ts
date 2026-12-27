@@ -5,6 +5,7 @@ import { currentDatabase } from "../../../server/current-database.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { answer, tasteOf } from "../../../test/designs.ts";
 import { remove, save } from "../../../test/fables.ts";
+import { savedUses } from "../../../test/usage.ts";
 
 tempAccounts();
 
@@ -22,6 +23,9 @@ describe("answers", () => {
     await answer(person, first, cosy, cosy);
     const copy = await save(person, { copyOf: first });
     await answer(person, first, {}, cosy);
+    const uses = await savedUses();
+
+    expect(uses.at(-1)?.what).toMatchObject({ name: "fable-saved", from: "duplicate" });
 
     await expect(tasteOf(person, second)).resolves.toStrictEqual({ answers: NO_ANSWERS, designedWith: null });
     await expect(tasteOf(person, copy)).resolves.toStrictEqual({ answers: cosy, designedWith: cosy });

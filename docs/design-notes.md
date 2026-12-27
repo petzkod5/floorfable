@@ -197,6 +197,7 @@ The server writes one row in `usage_events` for each thing that somebody did (`s
 - **A day is a day in UTC,** as in Admin.
 - **Every way a floor or a search can end goes through `noteTasks`,** so `reading-ended` is collected there. A floor that's tried again ends more than once, and the latest event for a reading and position counts. Its time is that of the change, not of the writing.
 - **An answer that came late has no seconds,** because the floor had already ended, and the time since then says nothing about the reading. Neither has one that was interrupted: it ends when somebody notices, which can be days later after a backup was restored.
+- **Every way a design can end goes through `endDesigns`,** which also collects `design-ended`. Its seconds start when a worker takes it, so one cancelled before that has none, and neither has an interrupted one.
 - **A home that is saved as a whole counts as changed floors,** because what was sent doesn't say which floors are new. Furniture or a plan that changed in the same save isn't noted.
 - **Opening a home is noted once a day** for each person and Fable. The app also opens homes by itself, such as the last one, and the server can't tell that from a click, so the number of loads would say little.
 - **At most 1,000 events in 24 hours are noted for one account** (`MOST_A_DAY`), and the rest is left out. Deleting an account takes the ids out of all of its events, and with a million of them Postgres would give up on that.

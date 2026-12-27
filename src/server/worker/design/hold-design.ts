@@ -4,6 +4,7 @@ import { designOrderSchema } from "../../../lib/design/design.ts";
 import type { Design, DesignOrder, DesignProblem, DesignStep } from "../../../lib/design/design.ts";
 import { currentDatabase } from "../../current-database.ts";
 import { changeDesignsOf } from "../../designs/change-designs.ts";
+import { endDesigns } from "../../designs/end-designs.ts";
 import { isHeld } from "../claims.ts";
 import type { TakenDesign } from "./take-design.ts";
 
@@ -35,19 +36,14 @@ export async function noteStep({ claim }: TakenDesign, step: DesignStep): Promis
 }
 
 export async function endDesign(taken: TakenDesign, wanted: Ending): Promise<string> {
-  return changeDesignsOf(taken.userId, async () => {
+  return changeDesignsOf(taken.userId, async (events) => {
     if (!(await holdDesign(taken))) {
       return "cancelled";
     }
     const isKept = wanted.state === "failed" || (await savePaper(taken, wanted.design));
     const ending = isKept ? wanted : FABLE_GONE;
-    const problem = ending.state === "failed" ? ending.problem : null;
-    await currentDatabase()
-      .updateTable("designs")
-      .set({ state: ending.state, problem, claim: null, lease_until: null })
-      .where("claim", "=", taken.claim)
-      .execute();
-    return problem ?? "done";
+    await endDesigns(sql<boolean>`design.claim = ${taken.claim}`, ending, events);
+    return ending.state === "failed" ? ending.problem : "done";
   });
 }
 

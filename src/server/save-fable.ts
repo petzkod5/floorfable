@@ -48,10 +48,11 @@ export async function createFable(
     }
     const readings = await takeFloors(userId, taken);
     await addFloors({ userId, id }, fable);
-    if (copyOf !== null) {
+    const isCopy = copyOf !== null;
+    if (isCopy) {
       await copyTaste({ userId, id: copyOf }, id);
     }
-    return { saved: { id, revision: 1 }, event: { userId, fableId: id, what: describeNew(fable, readings) } };
+    return { saved: { id, revision: 1 }, event: { userId, fableId: id, what: describeNew(fable, readings, isCopy) } };
   });
 }
 

@@ -6,17 +6,16 @@ import { NO_ANSWERS } from "../../lib/design/taste.ts";
 import type { Fable } from "../../lib/fable.ts";
 import { currentDatabase } from "../current-database.ts";
 import { getFable } from "../fables.ts";
-import { writeWhileSignedIn } from "../people.ts";
 import type { SignedInUser } from "../people.ts";
-import { endLostDesigns } from "./change-designs.ts";
+import { changeOwnDesigns, endLostDesigns } from "./change-designs.ts";
 import { readDesignLimits } from "./design-limits.ts";
 import { readTaste } from "./taste-profiles.ts";
 
 export type Start = "started" | "known" | "ended" | "gone" | "one-at-a-time" | "too-many" | "signed-out" | typeof BUSY;
 
 export async function startDesign(user: SignedInUser, design: NewDesign): Promise<Start> {
-  return writeWhileSignedIn(user, async () => {
-    await endLostDesigns(user.id);
+  return changeOwnDesigns(user, async (events): Promise<Start> => {
+    await endLostDesigns(user.id, events);
     const known = await currentDatabase()
       .selectFrom("designs")
       .select("state")
