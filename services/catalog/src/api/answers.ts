@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 
-import type { CachedAnswer, ResponseCache } from "../cache.ts";
+import type { CachedAnswer, MemoryCache } from "../cache.ts";
 import { JSON_TYPE } from "./respond.ts";
 
 type Make = () => Promise<unknown>;
 
-type AnswersOptions = { cache: ResponseCache; ttlMs: number; now: () => number };
+type AnswersOptions = { cache: MemoryCache; ttlMs: number; now: () => number };
 
 const ETAG_CHARS = 27;
 
@@ -30,8 +30,7 @@ export class Answers {
   }
 
   private async answerFor(key: string, make: Make): Promise<CachedAnswer> {
-    const kept = await this.lookUp(key);
-    return kept ?? this.underWay.get(key) ?? this.start(key, make);
+    return this.options.cache.get(key) ?? this.underWay.get(key) ?? this.start(key, make);
   }
 
   private async start(key: string, make: Make): Promise<CachedAnswer> {
@@ -45,27 +44,10 @@ export class Answers {
       const madeAt = this.options.now();
       const body = JSON.stringify(await make());
       const answer = { body, etag: etagOf(body), madeAt };
-      await this.keep(key, answer);
+      this.options.cache.set(key, answer, this.options.ttlMs);
       return answer;
     } finally {
       this.underWay.delete(key);
-    }
-  }
-
-  private async lookUp(key: string): Promise<CachedAnswer | null> {
-    try {
-      return await this.options.cache.get(key);
-    } catch {
-      return null;
-    }
-  }
-
-  private async keep(key: string, answer: CachedAnswer): Promise<boolean> {
-    try {
-      await this.options.cache.set(key, answer, this.options.ttlMs);
-      return true;
-    } catch {
-      return false;
     }
   }
 }

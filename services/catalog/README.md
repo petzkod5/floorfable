@@ -89,7 +89,7 @@ Size, price, currency and stock are judged **on the same option**: `inStock=true
 - `POST /v1/refresh`: ask the workers to read `{"source":"medley"}`, or everything, soon.
 - `GET /health/live`, `/health/ready`, `/health/ingestion`: is it running, can it reach the database, and has every store been read lately. The last is for alerts, not for restarting containers.
 
-**Freshness.** Each copy of the API remembers answers for `CATALOG_CACHE_SECONDS` (120, at most 300), then asks the database again. Answers carry an `ETag`, an `Age` and `Cache-Control: max-age=120, stale-while-revalidate=300`. To share a cache between copies, implement [`ResponseCache`](./src/cache.ts) with Valkey or Redis.
+**Freshness.** Each copy of the API remembers answers for `CATALOG_CACHE_SECONDS` (120, at most 300), then asks the database again. Answers carry an `ETag`, an `Age` and `Cache-Control: max-age=120, stale-while-revalidate=300`.
 
 ### The contract
 

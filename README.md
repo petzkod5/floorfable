@@ -10,8 +10,6 @@ Floorfable is an invite-only Alpha. Open the link in your invitation to join. It
 
 Something wrong, or a question? Write to support@floorfable.app.
 
-<a id="how-it-works"></a>
-
 ## What happens with your plan
 
 - **A PDF stays on your device.** Your browser turns its first 20 pages into pictures and uploads only those. A picture is uploaded as it is.
@@ -19,7 +17,7 @@ Something wrong, or a question? Write to support@floorfable.app.
 - **Floorfable keeps the picture of each floor it read,** without the place and the camera that a phone adds to photos, along with Claude's answer and the home you make.
 - **In the app, only you can open your homes.** Admins see how many you have, not what's in them. Whoever runs the server can reach what's stored on it.
 - **Deleting a Fable, as a saved home is called, removes the home at once.** Its pictures stay for 7 days in case you want them back, and their files for a day more. Claude's answers go 30 days after they were given.
-- <a id="the-privacy-page"></a>**To have your account deleted,** write to support@floorfable.app. An admin removes it with your Fables, readings and answers. The files follow about a day later.
+- **To have your account deleted,** write to support@floorfable.app. An admin removes it with your Fables, readings and answers. The files follow about a day later.
 
 The app's **Privacy** page, linked below its sign-in form, says what else is kept, and which companies are involved. The worker deletes what has run out, once an hour.
 
@@ -62,14 +60,14 @@ To read your own plans, copy `.env.example` to `.env.local`, add an [Anthropic k
 
 ## Read more
 
-- <a id="the-home-menu"></a><a id="the-dock"></a><a id="switching-off-the-single-keys"></a><a id="the-live-plan"></a><a id="changing-the-furniture"></a><a id="adding-furniture"></a><a id="furniture-from-stores"></a><a id="using-the-plan-with-the-keyboard"></a><a id="undo-and-redo"></a><a id="painting"></a><a id="painting-and-turning-with-the-keyboard"></a><a id="homes-with-several-floors"></a><a id="furniture"></a><a id="accounts-and-fables"></a><a id="opening-a-home"></a><a id="walking-through"></a><a id="sunlight"></a><a id="daylight-in-the-rooms"></a><a id="taking-a-photo"></a><a id="graphics-quality"></a><a id="while-the-home-loads"></a><a id="without-3d"></a>[Using the studio](docs/studio.md): walking, painting, furniture, light, photos and all the keys
-- <a id="run-it-with-docker"></a><a id="signing-in"></a><a id="sending-email"></a><a id="before-putting-it-online"></a><a id="shared-links-search-engines-and-missing-pages"></a>[Self-hosting](docs/self-hosting.md): Docker Compose, settings, email, sign-in services, [backing up and restoring](docs/self-hosting.md#backups), updates, and [growing](docs/self-hosting.md#growing): what it can take, how to choose `CLAUDE_CALLS_AT_ONCE`, and when to add a worker or more
-- <a id="who-can-create-an-account"></a><a id="inviting-someone"></a><a id="admins"></a><a id="managing-people"></a><a id="turning-sign-in-off"></a>[Admin](docs/admin.md): invites, roles, people, turning sign-in off and the last good backup
-- <a id="what-a-reading-costs"></a>[Costs and accuracy](docs/evaluation.md) of readings, and how to measure them
-- <a id="check-it"></a><a id="releases"></a>[Contributing](CONTRIBUTING.md): setup, checks and releases
-- <a id="materials"></a>[Design notes](docs/design-notes.md): the reasons behind surprising code
-- <a id="furniture-catalog"></a>[Furniture catalog](services/catalog/README.md): the service that reads furniture stores
-- <a id="whats-next"></a>[Open issues](https://github.com/petzkod5/floorfable/issues): what's next
+- [Using the studio](docs/studio.md): walking, painting, furniture, light, photos and all the keys
+- [Self-hosting](docs/self-hosting.md): Docker Compose, settings, email, sign-in services, [backing up and restoring](docs/self-hosting.md#backups), updates, and [growing](docs/self-hosting.md#growing): what it can take, how to choose `CLAUDE_CALLS_AT_ONCE`, and when to add a worker or more
+- [Admin](docs/admin.md): invites, roles, people, turning sign-in off and the last good backup
+- [Costs and accuracy](docs/evaluation.md) of readings, and how to measure them
+- [Contributing](CONTRIBUTING.md): setup, checks and releases
+- [Design notes](docs/design-notes.md): the reasons behind surprising code
+- [Furniture catalog](services/catalog/README.md): the service that reads furniture stores
+- [Open issues](https://github.com/petzkod5/floorfable/issues): what's next
 - [Security](SECURITY.md): how to report a problem in private
 
 ## Licence

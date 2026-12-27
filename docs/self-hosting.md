@@ -309,5 +309,3 @@ If you [built the image yourself](#your-own-image), build it again from the new 
 Only the newest version gets [security fixes](../SECURITY.md).
 
 **From 0.1.0 or 0.2.0,** nothing is taken over. Those versions kept accounts and Fables in SQLite, in a `.data` folder or in the volume, and newer ones don't read them. Changing only the image isn't enough: stop the old container and start with [Run it with Docker](#run-it-with-docker).
-
-**If you ran unreleased code from between 0.2.0 and 0.3.0,** a database from before pictures moved to RustFS loses its Fables when it's brought up to date, because their pictures were in the database. Accounts, invites and settings stay.

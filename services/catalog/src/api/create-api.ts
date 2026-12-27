@@ -1,4 +1,4 @@
-import type { ResponseCache } from "../cache.ts";
+import type { MemoryCache } from "../cache.ts";
 import type { Logger } from "../log.ts";
 import { message } from "../message.ts";
 import type { CatalogReader } from "../read/types.ts";
@@ -14,7 +14,7 @@ import { respond } from "./respond.ts";
 
 export type ApiOptions = {
   store: CatalogReader;
-  cache: ResponseCache;
+  cache: MemoryCache;
   cacheTtlMs: number;
   staleAfterMs: number;
   imageBaseUrl: string;
