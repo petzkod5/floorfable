@@ -31,7 +31,7 @@ function toProblem({ kind, problem, failed }: EndedRow): ReadingQuality["problem
 function latestEnds({ from, to }: Period, leftOut: LeftOut): RawBuilder<unknown> {
   return sql`
     SELECT * FROM (
-      SELECT DISTINCT ON (user_id, reading, position) event.at, ended.*
+      SELECT DISTINCT ON (user_id, reading, position) event.at, event.fable_id, ended.*
       FROM usage_events AS event CROSS JOIN LATERAL jsonb_to_record(event.details) AS ended(
         reading text, position integer, kind text, result text, problem text,
         "whichAnswer" text, "neededSecondLook" boolean, seconds jsonb
@@ -57,7 +57,7 @@ async function judgeEnded(latest: RawBuilder<unknown>): Promise<EndedRow[]> {
       count(*) FILTER (WHERE result = 'done' AND "whichAnswer" = 'saved') AS "savedAnswers",
       percentile_disc(0.5) WITHIN GROUP (ORDER BY wait) AS "halfWithin",
       percentile_disc(0.9) WITHIN GROUP (ORDER BY wait) AS "mostWithin",
-      count(DISTINCT reading) FILTER (WHERE result = 'done') AS homes
+      count(DISTINCT reading) FILTER (WHERE result = 'done' AND fable_id IS NULL) AS homes
     FROM timed GROUP BY GROUPING SETS ((kind), (problem))
     ORDER BY array_position(ARRAY['search', 'floor', 'again'], kind), failed DESC, problem
   `.execute(currentDatabase());

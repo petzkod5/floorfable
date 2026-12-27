@@ -188,9 +188,11 @@ The server writes one row in `usage_events` for each thing that somebody did (`s
 Usage in Admin adds all of this up when someone opens it (`src/server/usage/read-usage.ts`).
 
 - **People and Usage add up dollars with the same SQL** (`COST_COLUMNS` in `src/server/reading-costs.ts`), so they can't disagree about a call without a price.
-- **The answer has no id, no address and no number of accounts that are left out.** Whoever is left out is found first (`findLeftOut`), because only the server knows who is a super admin.
-- **Leaving someone out is a mark on the account, not a list of its own.** It goes when the account goes, and it's set like an emergency exception. It never ends a session, because it doesn't change what the person may do.
+- **The answer has no id, no address and no number of accounts that are left out.** Whoever is left out is found first (`findLeftOut`), because only the server knows who is a super admin. About them the answer has only what People shows too: the dollars and the calls without a price.
+- **Leaving someone out is a mark on the account, not a list of its own.** It goes when the account goes, and it's set like an emergency exception. It never ends a session, because it doesn't change what the person may do. A super admin's mark is ignored (`isAlwaysLeftOut`), because nobody could take it away.
 - **A home's average is a division of two totals.** No call is matched to a home. Dollars from before the first event don't count for it (`recordedFrom` in `period.ts`), because nobody knows how many homes they gave.
+- **A home is a reading without a Fable.** Someone who picks one floor at a time starts a reading for each, and all but the first are for a Fable that exists. Deleting the Fable empties that column, so its further floors look like homes afterwards.
+- **An edit that only changed `floors` isn't an edit for the steps of new people.** Picking another floor saves the whole Fable again.
 - **Accounts that joined before the first event aren't in the steps of new people,** or they would look as if they had stopped. No period is longer than a year, so nothing that counts is ever deleted for its age.
 - **The latest end of a floor counts in all of time, not in the period** (`judge-readings.ts`). A floor that failed in one month and worked in the next belongs to the next.
 - **The steps of new people are grouped, not joined** (`count-newcomers.ts`). Postgres can't guess how many rows a condition on `details` leaves, and compared every Fable with every floor.

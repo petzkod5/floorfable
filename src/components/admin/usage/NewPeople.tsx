@@ -21,8 +21,8 @@ export function NewPeople({ newcomers }: { newcomers: Newcomers }): ReactNode {
             whole={newcomers.joined}
           />
           <p className="usage-note">
-            Whoever joined this week can&apos;t have come back in a later one yet. Edits of a Fable that was deleted
-            since aren&apos;t counted.
+            Only adding a floor isn&apos;t an edit, and edits of a Fable that was deleted since aren&apos;t counted.
+            Whoever edited for the first time this week can&apos;t have come back in a later one yet.
           </p>
         </>
       )}
