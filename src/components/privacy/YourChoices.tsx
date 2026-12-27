@@ -13,7 +13,7 @@ export function YourChoices(): ReactNode {
         <p>
           <strong>Your account:</strong> you can&apos;t delete it yourself yet. Write to <SupportLink /> from the email
           address of your account, and we delete it for you. Your account, your Fables, your readings and your sign-ins
-          are then gone at once, and the files of your pictures within a day.
+          are then gone at once, and the files of your pictures about a day later.
         </p>
         <p>Some things stay:</p>
         <ul>

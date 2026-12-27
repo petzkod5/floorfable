@@ -51,7 +51,9 @@ If someone says their link doesn't work, the page behind it says why. **Send aga
 **People** lists everyone with a confirmed account. Search by email, or choose someone to see when they joined and were last here, how they sign in and who invited them. You see how many Fables they have, never the Fables.
 
 - **Block** signs someone out everywhere and keeps them out until you choose **Unblock**. Their Fables are kept.
-- **Delete account** removes the account and its Fables for good, and asks you to type the address first. Their pictures and Claude's answers [stay on the server](self-hosting.md#backups) for now. The invite and the audit log keep the address. They can join again with a new account.
+- **Delete account** removes the account and its Fables for good, and asks you to type the address first. Their pictures and Claude's answers go with it, and the files about a day later. What the readings cost is kept without a name. The invite and the audit log keep the address. They can join again with a new account.
+
+Someone who signs up but never confirms their address isn't in the list. That account is deleted 30 days after the last sign-up with the address.
 
 People can't delete their own account yet. The privacy page tells them to write to support@floorfable.app from the address of their account.
 

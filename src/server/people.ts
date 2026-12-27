@@ -44,6 +44,24 @@ export async function findUnconfirmedAccount(email: string): Promise<string | nu
   return account?.id ?? null;
 }
 
+export async function noteSignUp(unconfirmedId: string): Promise<void> {
+  await currentDatabase()
+    .updateTable("users")
+    .set({ createdAt: new Date() })
+    .where("id", "=", unconfirmedId)
+    .where("emailVerified", "=", false)
+    .execute();
+}
+
+export async function keepForLink(email: string): Promise<void> {
+  await currentDatabase()
+    .updateTable("users")
+    .set({ link_until: sql<Date>`clock_timestamp() + interval '1 hour'` })
+    .where("email", "=", email.toLowerCase())
+    .where("emailVerified", "=", false)
+    .execute();
+}
+
 export async function findConfirmedAccount(id: string): Promise<Account | null> {
   const account = await findAccount(id);
   return account?.isConfirmed === true ? account : null;

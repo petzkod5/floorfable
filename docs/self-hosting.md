@@ -102,7 +102,7 @@ These have the only copy of people's work:
 
 The `floorfable` volume holds Claude's answers. If it's lost, a plan that is uploaded again is paid for again.
 
-The app deletes nothing from the bucket or that volume yet, not even for a deleted account.
+The worker deletes what nobody needs any more from the database and the bucket, once an hour. Files go a day after the database lets go of them, so finish copying the bucket within a day of copying the database. If no worker runs, nothing is deleted.
 
 ## When something goes wrong
 

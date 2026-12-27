@@ -5,7 +5,7 @@ import { noteInterrupted } from "../readings/change-readings.ts";
 import { askQuestion } from "./ask-question.ts";
 import { readCallsAtOnce } from "./calls-at-once.ts";
 import { prepareTask } from "./prepare-task.ts";
-import { reportProblem } from "./report-problem.ts";
+import { attempt, repeat } from "./repeat.ts";
 import { rest } from "./rest.ts";
 import { createRoom } from "./room.ts";
 import { waitForStorage } from "./storage-trouble.ts";
@@ -17,7 +17,6 @@ type Running = Set<Promise<boolean>>;
 
 const NEXT_LOOK_MS = 500;
 const NEXT_CHECK_MS = 1000;
-const AFTER_A_PROBLEM_MS = 5000;
 const PREPARED_AT_ONCE = 4;
 
 export async function runWorker(stop: AbortSignal): Promise<void> {
@@ -78,26 +77,4 @@ async function lookAfterReadings(): Promise<void> {
     UPDATE worker_seen SET at = clock_timestamp() WHERE at < clock_timestamp() - interval '15 seconds'
   `.execute(currentDatabase());
   await noteInterrupted();
-}
-
-async function repeat(work: Work, wait: Work, stop: AbortSignal): Promise<void> {
-  for await (const isWell of rounds(work, stop)) {
-    await (isWell ? wait() : rest(AFTER_A_PROBLEM_MS, stop));
-  }
-}
-
-async function* rounds(work: Work, stop: AbortSignal): AsyncGenerator<boolean> {
-  while (!stop.aborted) {
-    yield attempt("A worker couldn't look for work", work);
-  }
-}
-
-async function attempt(what: string, work: Work): Promise<boolean> {
-  try {
-    await work();
-    return true;
-  } catch (error) {
-    reportProblem(what, error);
-    return false;
-  }
 }

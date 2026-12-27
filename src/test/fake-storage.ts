@@ -52,6 +52,11 @@ async function answer(storage: FakeStorage, request: IncomingMessage, response: 
     response.writeHead(storage.problem === "forgets" ? 500 : 200).end();
     return;
   }
+  if (request.method === "DELETE") {
+    storage.files.delete(key);
+    response.writeHead(204).end();
+    return;
+  }
   if (request.method === "HEAD") {
     response.writeHead(200).end();
     return;
