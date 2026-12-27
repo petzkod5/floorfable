@@ -7,6 +7,7 @@ import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
 import type { AppTables } from "./app-tables.ts";
 import type { ReadingTables } from "./reading-tables.ts";
+import type { Use } from "./usage/use.ts";
 
 type MigrationsTable = { version: number; name: string; applied_at: Generated<Date> };
 
@@ -21,7 +22,9 @@ type UsersTable = {
   is_admin: Generated<boolean>;
   is_blocked: Generated<boolean>;
   is_exception: Generated<boolean>;
+  is_left_out: Generated<boolean>;
   last_seen_at: Date | null;
+  link_until: Date | null;
 };
 
 type SessionsTable = {
@@ -90,6 +93,17 @@ type AuditLogTable = {
   signed_out: number | null;
 };
 
+type UsageEventsTable = {
+  id: GeneratedAlways<number>;
+  at: Date;
+  user_id: string | null;
+  fable_id: string | null;
+  name: Use["name"];
+  details: JSONColumnType<object>;
+};
+
+type UsageDaysTable = { day: Date; name: Use["name"]; times: number; times_without_admins: number };
+
 type FablesTable = {
   id: string;
   user_id: string;
@@ -122,6 +136,7 @@ export type PicturesTable = {
   key: string;
   size: number;
   is_stored: Generated<boolean>;
+  is_lost: Generated<boolean>;
   type: "image/png" | "image/jpeg" | null;
   width: number | null;
   height: number | null;
@@ -132,6 +147,17 @@ export type PicturesTable = {
 };
 
 type DeletedFilesTable = { key: string; deleted_at: Generated<Date> };
+
+type CleaningTable = {
+  is_only_row: Generated<boolean>;
+  began_at: Date;
+  claim: string | null;
+  lease_until: Date | null;
+};
+
+type LastBackupTable = { is_only_row: Generated<boolean>; taken_at: Date };
+
+type BackedUpPicturesView = { id: string; key: string; size: number };
 
 export type Tables = AppTables &
   ReadingTables & {
@@ -145,8 +171,13 @@ export type Tables = AppTables &
     settings: SettingsTable;
     invites: InvitesTable;
     audit_log: AuditLogTable;
+    usage_events: UsageEventsTable;
+    usage_days: UsageDaysTable;
     fables: FablesTable;
     fable_floors: FableFloorsTable;
     pictures: PicturesTable;
     deleted_files: DeletedFilesTable;
+    cleaning: CleaningTable;
+    last_backup: LastBackupTable;
+    backed_up_pictures: BackedUpPicturesView;
   };

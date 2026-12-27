@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto";
 
 import { sql } from "kysely";
-import type { Updateable } from "kysely";
 
 import { pickBetter } from "../../lib/plan/judge-reading.ts";
 import { rawPlanSchema } from "../../lib/plan/schema.ts";
-import type { Cost } from "../claude-cost.ts";
+import type { ReadingProblem } from "../../lib/readings.ts";
+import type { HeardCall } from "../ai/ask-claude.ts";
+import { completeCall } from "../ai/calls.ts";
+import type { Outcome } from "../ai/calls.ts";
 import { currentDatabase } from "../current-database.ts";
-import type { ClaudeCallsTable } from "../reading-tables.ts";
 import { changeReadingsOf } from "../readings/change-readings.ts";
 import { endQuestion } from "../readings/end-question.ts";
 import type { Ending } from "../readings/end-question.ts";
-import type { Heard } from "./ask-claude.ts";
 import { fallBackOn, holdQuestion } from "./hold-question.ts";
 import { judge } from "./judge.ts";
 import type { Content } from "./judge.ts";
@@ -20,10 +20,15 @@ import type { TakenQuestion } from "./take-question.ts";
 type Call = { id: string; key: string };
 type Answer = { id: string; content: Content };
 
-export async function saveOutcome(question: TakenQuestion, call: Call, heard: Heard): Promise<"look-again" | "over"> {
+export async function saveOutcome(
+  question: TakenQuestion,
+  key: string,
+  heard: HeardCall<Content>,
+): Promise<"look-again" | "over"> {
+  const call = { id: heard.id, key };
   const next = await changeReadingsOf(question.userId, async (log) => {
-    await completeCall(call, heard.cost);
-    const answer = "content" in heard ? await addAnswer(question, call, heard.content) : null;
+    await completeCall(heard);
+    const answer = heard.outcome === "answered" ? await addAnswer(question, call, heard.answer) : null;
     const held = await holdQuestion(question);
     if (!held) {
       return "over";
@@ -34,27 +39,19 @@ export async function saveOutcome(question: TakenQuestion, call: Call, heard: He
     }
     const ending = answer
       ? await chooseAnswer(answer, held.firstAnswerId)
-      : fallBackOn(held.firstAnswerId, "problem" in heard ? heard.problem : "interrupted");
+      : fallBackOn(held.firstAnswerId, problemOf(heard.outcome));
     await endQuestion(question, ending, log);
     return "over";
   });
   if (next === "no-account") {
-    await completeCall(call, heard.cost);
+    await completeCall(heard);
     return "over";
   }
   return next;
 }
 
-async function completeCall({ id }: Call, cost: Cost | null): Promise<void> {
-  await currentDatabase()
-    .updateTable("claude_calls")
-    .set({ claim: null, lease_until: null, ...(cost && toColumns(cost)) })
-    .where("id", "=", id)
-    .execute();
-}
-
-function toColumns({ model, inputTokens, cachedTokens, outputTokens, dollars }: Cost): Updateable<ClaudeCallsTable> {
-  return { model, input_tokens: inputTokens, cached_tokens: cachedTokens, output_tokens: outputTokens, dollars };
+function problemOf(outcome: Outcome): ReadingProblem {
+  return outcome === "answered" || outcome === "cancelled" ? "interrupted" : outcome;
 }
 
 async function addAnswer({ id, userId }: TakenQuestion, { id: callId, key }: Call, content: Content): Promise<Answer> {
@@ -84,9 +81,9 @@ async function chooseAnswer({ id, content }: Answer, firstAnswerId: string | nul
       .where("id", "=", firstAnswerId)
       .executeTakeFirstOrThrow();
     const isBetter = pickBetter(content, rawPlanSchema.parse(first.content)) === content;
-    return { state: "done", answerId: isBetter ? id : firstAnswerId };
+    return isBetter ? { state: "done", answerId: id, whichAnswer: "new" } : fallBackOn(firstAnswerId, "unusable-plan");
   }
   return judge(content).isUsable
-    ? { state: "done", answerId: id }
+    ? { state: "done", answerId: id, whichAnswer: "new" }
     : { state: "failed", problem: "unusable-plan", answerId: id };
 }

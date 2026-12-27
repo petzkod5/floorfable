@@ -47,7 +47,7 @@ async function readTasks({ userId, id }: Reading): Promise<TaskState[]> {
   }));
 }
 
-function shownState(state: States["state"], isAsking: boolean): TaskState["state"] {
+export function shownState(state: States["state"], isAsking: boolean): TaskState["state"] {
   if (state === "waiting") {
     return isAsking ? "preparing" : "waiting";
   }
@@ -57,7 +57,7 @@ function shownState(state: States["state"], isAsking: boolean): TaskState["state
   return state;
 }
 
-async function countHomesAhead({ userId, id }: Reading): Promise<number> {
+export async function countHomesAhead({ userId, id }: Reading): Promise<number> {
   const { rows } = await sql<{ count: number }>`
     SELECT count(*) AS count
     FROM readings AS mine

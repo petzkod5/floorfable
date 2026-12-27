@@ -3,8 +3,9 @@ import { replacedFableSchema } from "../../../../lib/fable.ts";
 import { readChanges, readFable } from "../../../../server/fable-form.ts";
 import { failBusy, failGone, replyToSave } from "../../../../server/fable-replies.ts";
 import { deleteFable, getFable } from "../../../../server/fables.ts";
-import { requireUser, requireUserOnThisSite } from "../../../../server/requests.ts";
+import { failSignedOut, requireUser, requireUserOnThisSite } from "../../../../server/requests.ts";
 import { changeFable, replaceFable } from "../../../../server/save-fable.ts";
+import { recordUse } from "../../../../server/usage/record-use.ts";
 
 export const runtime = "nodejs";
 
@@ -17,7 +18,11 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
   }
   const { id } = await params;
   const fable = await getFable(user.id, id);
-  return fable ? Response.json(fable, { headers: { "cache-control": "private, no-store" } }) : failGone();
+  if (!fable) {
+    return failGone();
+  }
+  recordUse({ userId: user.id, fableId: fable.id, what: { name: "fable-opened" } });
+  return Response.json(fable, { headers: { "cache-control": "private, no-store" } });
 }
 
 export async function PATCH(request: Request, { params }: Context): Promise<Response> {
@@ -52,9 +57,12 @@ export async function DELETE(request: Request, { params }: Context): Promise<Res
     return user;
   }
   const { id } = await params;
-  const isDeleted = await deleteFable(user.id, id);
+  const isDeleted = await deleteFable(user, id);
   if (isDeleted === BUSY) {
     return failBusy();
+  }
+  if (isDeleted === "signed-out") {
+    return failSignedOut();
   }
   return isDeleted ? new Response(null, { status: 204 }) : failGone();
 }

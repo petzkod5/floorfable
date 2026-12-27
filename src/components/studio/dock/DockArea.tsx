@@ -28,18 +28,17 @@ type DockAreaProps = {
 };
 
 export function DockArea(props: DockAreaProps): ReactNode {
-  const { homes, settings, tools, open, decorating, notice, isHidden, isAdding, has3d, onGoToRoom } = props;
+  const { homes, settings, tools, open, decorating, notice, isHidden, isAdding, onGoToRoom } = props;
   const { home, mode } = homes;
   const { furnishing } = settings;
-  const isSaidInPanel = mode === "plan" && open === "add";
-  const isRoomForHint =
-    (has3d || mode === "plan") && (open === null || open === "add") && !isAsking(decorating.choice) && notice === null;
+  const isSaidInPanel = mode !== "model" && open === "add";
+  const mayHint = notice === null && !isAsking(decorating.choice) && isRoomForHint(props);
   return (
     <div className="dock-area" hidden={isHidden}>
       <NoticeLine notice={notice} />
       {furnishing.isMissing && !isSaidInPanel && <FurnitureMissing furnishing={furnishing} />}
       <DockPanels home={home} settings={settings} open={open} onGoToRoom={onGoToRoom} />
-      {isRoomForHint && (
+      {mayHint && (
         <ViewHint
           home={home}
           mode={mode}
@@ -51,4 +50,11 @@ export function DockArea(props: DockAreaProps): ReactNode {
       <Dock tools={tools} open={open} />
     </div>
   );
+}
+
+function isRoomForHint({ homes: { mode }, open, isAdding, has3d }: DockAreaProps): boolean {
+  if (mode === "plan") {
+    return open === null || open === "add";
+  }
+  return has3d && (open === null || open === "add") && !(mode === "walk" && (isAdding || open === "add"));
 }

@@ -4,11 +4,29 @@
 
 | | About |
 | --- | --- |
-| A simple plan | 1 to 2 cents |
-| Each floor of a detailed plan, such as construction drawings | 5 cents |
+| A simple plan | 3 cents |
+| Each floor of a detailed plan, such as construction drawings | 4 to 7 cents |
 | Finding the floors in a document | under half a cent |
 
 The worker prints the price of every reading, and [**People** in Admin](admin.md#managing-people) shows what each person cost. For a hard limit, set a [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. When it's reached, people read that readings are paused and that their Fables are safe. Plans that were read before still open.
+
+## How long it takes
+
+In December 2026 we uploaded eight plans with 12 floors in the running app. Most were old drawings from public archives, with measurements and notes:
+
+| | Floors | Seconds for each floor | Price of each floor |
+| --- | --- | --- | --- |
+| A clean, simple drawing | 1 | 11 | 3 cents |
+| A photo of a small plan on paper | 1 | 18 | 4 cents |
+| Scans, a blueprint and construction drawings | 7 | 24 to 40 | 4 to 7 cents |
+| A PDF of 16 detailed sheets | 3 | 30 to 42 | 5 to 7 cents |
+
+- **Finding the floors** took 4 to 9 seconds, and 14 for the 16 sheets. A home of one floor was there 21 to 48 seconds after the upload.
+- **Every home was usable.** Mistakes were small, mostly in stairs, porches and tiny closets.
+- **No answer came near a limit.** The longest took 52 seconds, and the worker gives up after 10 minutes. It had 6,300 tokens, and 32,000 are allowed.
+- **Claude Opus 5.6 was never needed by itself.** Reading two of the floors again with it took 11 and 52 seconds, and cost 4 and 16 cents.
+
+It's a small sample: each floor was read once, and only those two a second time.
 
 ## What keeps it low
 
@@ -35,6 +53,6 @@ The five plans are drawn by the computer from homes whose walls, rooms, doors, w
 - **Real plans are harder.** These are clean drawings, so expect lower scores on scans and photos.
 - **One run is a small sample.** Answers differ from run to run, so use `--trials` before you believe a small difference.
 - **It doesn't test finding floors** in a document, stairs or roofs.
-- **The prices at the top are rough.** The readings behind them weren't kept, so go by your own log.
+- **The prices at the top come from eight plans.** Yours may differ, so go by your own log.
 
 When the models were compared in December 2026, Haiku missed a few openings without any warning. That's why it only finds floors.

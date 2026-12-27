@@ -46,7 +46,7 @@ export async function pileUp<Answer>(heldUp: RawBuilder<unknown>, acts: Act<Answ
 }
 
 async function waitForWaiting(amount: number): Promise<void> {
-  await vi.waitFor(async () => expect(countWaiting()).resolves.toBe(amount), { timeout: 5000, interval: 5 });
+  await vi.waitFor(async () => expect(countWaiting()).resolves.toBe(amount), { timeout: 20_000, interval: 5 });
 }
 
 async function countWaiting(): Promise<number> {

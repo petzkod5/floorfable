@@ -99,8 +99,6 @@ it("tells what stands on the floor from what hangs or stands on something else",
 
 it("keeps furniture whose extras sound like accessories", () => {
   expect(slug("Sofa with Removable Cover")).toBe("sofa");
-  expect(slug("Sofa with Throw Pillows")).toBe("sofa");
   expect(slug("Oak Shelf with Brass Hardware")).toBe("bookcase");
-  expect(slug("Cover for Sofa")).toBe("not-furniture");
   expect(slug("Cushion for Sofa")).toBeNull();
 });

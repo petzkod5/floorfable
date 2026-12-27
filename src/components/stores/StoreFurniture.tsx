@@ -1,58 +1,57 @@
-import { useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { ArrangedPiece } from "../../lib/arrangement.ts";
 import type { Units } from "../../lib/plan/units.ts";
-import type { StoreProduct } from "../../lib/store-furniture.ts";
 import { useBorrowedFocus } from "../use-borrowed-focus.ts";
-import { countFilters, filtersLike, toSearch } from "./store-filters.ts";
-import type { StoreFilters } from "./store-filters.ts";
+import { toSearch } from "./store-filters.ts";
+import type { StoreBrowsing, StoreFilters } from "./store-filters.ts";
 import { StoreDetails } from "./StoreDetails.tsx";
 import type { PickProduct } from "./StoreDetails.tsx";
 import { StoreFiltersForm } from "./StoreFiltersForm.tsx";
 import { StoreResults } from "./StoreResults.tsx";
 import { requestStoreCategories } from "./stores-api.ts";
+import { StoreSearch } from "./StoreSearch.tsx";
 import { useFromStores } from "./use-from-stores.ts";
 import { useStoreSearch } from "./use-store-search.ts";
 
-type StoreFurnitureProps = { units: Units; swapping: ArrangedPiece | null; onPick: PickProduct };
+type StoreFurnitureProps = {
+  units: Units;
+  swapping: ArrangedPiece | null;
+  browsing: { now: StoreBrowsing; change: (changed: Partial<StoreBrowsing>) => void };
+  onPick: PickProduct;
+};
 
-export function StoreFurniture({ units, swapping, onPick }: StoreFurnitureProps): ReactNode {
+export function StoreFurniture({ units, swapping, browsing, onPick }: StoreFurnitureProps): ReactNode {
   const box = useRef<HTMLDivElement>(null);
   const filtersId = useId();
-  const [filters, setFilters] = useState(() => filtersLike(swapping));
-  const [isFiltering, setIsFiltering] = useState(false);
-  const [opened, setOpened] = useState<StoreProduct | null>(null);
+  const { filters, isFiltering, opened } = browsing.now;
+  const openedBefore = useRef(opened);
   const found = useStoreSearch(toSearch(filters, units));
   const categories = useFromStores(`categories ${found.attempt}`, requestStoreCategories);
   useBorrowedFocus(box, swapping !== null);
-  const count = countFilters(filters);
 
   function change(changed: Partial<StoreFilters>): void {
-    setFilters({ ...filters, ...changed });
-    setOpened(null);
+    browsing.change({ filters: { ...filters, ...changed }, opened: null });
+  }
+
+  function goBack(): void {
+    if (opened === openedBefore.current) {
+      box.current?.focus({ preventScroll: true });
+      openedBefore.current = null;
+    }
+    browsing.change({ opened: null });
   }
 
   return (
     <div ref={box} className="stores" tabIndex={-1}>
-      <div className="add-top">
-        <input
-          type="search"
-          aria-label="Search the stores"
-          placeholder="Search the stores"
-          value={filters.query}
-          onChange={({ target }) => change({ query: target.value })}
-        />
-        <button
-          type="button"
-          className="quiet"
-          aria-expanded={isFiltering}
-          aria-controls={filtersId}
-          onClick={() => setIsFiltering(!isFiltering)}
-        >
-          {count > 0 ? `Filters (${count})` : "Filters"}
-        </button>
-      </div>
+      <StoreSearch
+        filters={filters}
+        filtersId={filtersId}
+        isFiltering={isFiltering}
+        onSearch={(query) => change({ query })}
+        onShowFilters={(next) => browsing.change({ isFiltering: next })}
+      />
       {isFiltering && (
         <StoreFiltersForm
           id={filtersId}
@@ -62,14 +61,19 @@ export function StoreFurniture({ units, swapping, onPick }: StoreFurnitureProps)
           onChange={change}
         />
       )}
-      <StoreResults found={found} units={units} isHidden={opened !== null} onOpen={setOpened} />
+      <StoreResults
+        found={found}
+        units={units}
+        isHidden={opened !== null}
+        onOpen={(product) => browsing.change({ opened: product })}
+      />
       {opened && (
         <StoreDetails
           key={opened.id}
           product={opened}
           units={units}
           action={swapping ? "Swap it in" : "Place it"}
-          onBack={() => setOpened(null)}
+          onBack={goBack}
           onPick={onPick}
         />
       )}

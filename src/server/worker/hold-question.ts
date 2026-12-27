@@ -20,7 +20,9 @@ export async function holdQuestion({ claim }: TakenQuestion): Promise<HeldQuesti
 }
 
 export function fallBackOn(firstAnswerId: string | null, problem: ReadingProblem): Ending {
-  return firstAnswerId === null ? { state: "failed", problem } : { state: "done", answerId: firstAnswerId };
+  return firstAnswerId === null
+    ? { state: "failed", problem }
+    : { state: "done", answerId: firstAnswerId, whichAnswer: "first", problem };
 }
 
 export async function failQuestion(question: TakenQuestion, problem: ReadingProblem): Promise<void> {

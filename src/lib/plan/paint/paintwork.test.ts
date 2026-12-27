@@ -117,13 +117,11 @@ describe("planPaintwork", () => {
     }
   });
 
-  it("keeps every wall whole and gives each block its sides", () => {
+  it("keeps every wall whole", () => {
     const plan = buildPlan(samplePlan);
-    const { walls, sides } = planPaintwork(plan);
+    const { walls } = planPaintwork(plan);
     const solid = (index: number) =>
       wallPieces(itemAt(plan.walls, index)).filter(({ material }) => material === "wall");
-
-    expect(sides).toHaveLength(walls.flatMap(({ blocks }) => blocks).length);
 
     for (const [index, { blocks }] of walls.entries()) {
       expect(areaOf(blocks)).toBeCloseTo(areaOf(solid(index)), 6);

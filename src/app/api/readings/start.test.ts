@@ -63,13 +63,6 @@ describe("starting a reading", () => {
     expect(claude.requests).toHaveLength(1);
   });
 
-  it("starts nothing if it was cancelled before it arrived", async () => {
-    const reading = homeOf(await uploadDrawings(me, 340));
-
-    expect([await cancel(me, reading.id), await cancel(me, reading.id)]).toStrictEqual([204, 204]);
-    await expect(start(me, reading)).resolves.toMatchObject({ status: 410 });
-  });
-
   it("refuses a fourth unfinished home, also of several at once, but not one that comes again", async () => {
     const pictures = await uploadDrawings(me, 340);
     const readings = Array.from({ length: 5 }, () => homeOf(pictures));

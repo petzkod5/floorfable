@@ -10,7 +10,7 @@ import { currentDatabase, transact, transactUnlessBusy } from "./current-databas
 import { findOpenedInvite } from "./invite-link.ts";
 import { findSavedInvite, offerInvite, saveInvite, shareAccount, spendInvite } from "./invites.ts";
 import { holdJoining } from "./locks.ts";
-import { findPerson, findUnconfirmedAccount } from "./people.ts";
+import { findPerson, findUnconfirmedAccount, keepForLink, noteSignUp } from "./people.ts";
 import { readSettings } from "./settings.ts";
 import { findSuperAdmins } from "./super-admins.ts";
 import { takeTurn } from "./turns.ts";
@@ -78,6 +78,7 @@ export async function prepareForPassword(email: string, invite: Invite | null): 
     if (isSuperAdmin) {
       await openAccount(email);
     }
+    await keepForLink(email);
     if (invite) {
       await offerToUnconfirmed(isSuperAdmin ? null : await findUnconfirmedAccount(email), invite);
     }
@@ -90,6 +91,7 @@ export async function startAgain({ id, email }: Account, invite: Invite | null):
     const newcomer = await findNewcomer(id);
     const isUnconfirmed = typeof newcomer !== "string";
     if (isUnconfirmed) {
+      await noteSignUp(id);
       await currentDatabase()
         .deleteFrom("accounts")
         .where("userId", "=", id)

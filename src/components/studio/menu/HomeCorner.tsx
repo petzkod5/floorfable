@@ -24,19 +24,25 @@ type HomeCornerProps = {
   opener: FableOpener;
   menu: HomeMenuControl;
   openPanel: PanelName | null;
+  isArriving: boolean;
 };
 
-export function HomeCorner({ user, homes, units, saving, opener, menu, openPanel }: HomeCornerProps): ReactNode {
+export function HomeCorner(props: HomeCornerProps): ReactNode {
+  const { user, homes, units, saving, opener, menu, openPanel, isArriving } = props;
   const button = useRef<HTMLButtonElement>(null);
   const { wasSignedOut } = useSession();
   const { isOpen } = menu;
-  const { open } = opener;
   const { title } = homes.home;
   const shelf = useShelf(saving.autosave, { ownerId: user.id, title, menu });
   return (
     <div className={`home-corner ${homes.mode} ${isOpen ? "open" : ""} ${menu.showsOutside ? "outside" : ""}`}>
       <h1>
-        <HomeButton ref={button} name={titleOf({ title })} menu={menu} autosave={saving.autosave} />
+        <HomeButton
+          ref={button}
+          name={isArriving ? "Your home" : titleOf({ title })}
+          menu={menu}
+          autosave={saving.autosave}
+        />
       </h1>
       <HomeStatus
         homes={homes}
@@ -46,6 +52,7 @@ export function HomeCorner({ user, homes, units, saving, opener, menu, openPanel
         titles={shelf.titles}
         wasSignedOut={wasSignedOut}
         homeButton={button}
+        offersUpload={!isArriving && openPanel === null}
       />
       <DockPanel name="home" label="Home menu" open={openPanel} toggle={button}>
         <HomeMenu
@@ -55,7 +62,7 @@ export function HomeCorner({ user, homes, units, saving, opener, menu, openPanel
           saving={saving}
           menu={menu}
           shelf={shelf}
-          onOpen={open}
+          opener={opener}
         />
       </DockPanel>
     </div>

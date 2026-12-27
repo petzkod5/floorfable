@@ -32,7 +32,9 @@ export function useWalkKeys(held: HeldActions, entry: EntryRef, onLeave: () => v
 
     const press = (event: KeyboardEvent): void => {
       if (event.key === "Escape") {
-        freeMouseOr(leave);
+        if (!event.repeat) {
+          freeMouseOr(leave);
+        }
         return;
       }
       const action = KEY_ACTIONS.get(event.code);

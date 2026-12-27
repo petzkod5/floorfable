@@ -9,7 +9,6 @@ import { MARKS_LAST } from "../draw-order.ts";
 import type { LiftRef } from "../lift.ts";
 import { Lifted } from "../Lifted.tsx";
 import { CUT_EDGE, HIGHLIGHT } from "../stage-colors.ts";
-import type { Mark } from "./use-mark.ts";
 
 const FROM_ABOVE = 0.07;
 const ON_A_WALK = 0.02;
@@ -19,13 +18,13 @@ const BOX = new BoxGeometry();
 const DARK = seenThrough(CUT_EDGE);
 const BRIGHT = seenThrough(HIGHLIGHT);
 
-type SurfaceMarkProps = { mark: Mark; walking: boolean; lift: LiftRef };
+type SurfaceMarkProps = { edges: Edge[]; walking: boolean; lift: LiftRef };
 
-export function SurfaceMark({ mark, walking, lift }: SurfaceMarkProps): ReactNode {
+export function SurfaceMark({ edges, walking, lift }: SurfaceMarkProps): ReactNode {
   const width = walking ? ON_A_WALK : FROM_ABOVE;
   return (
     <Lifted lift={lift}>
-      {withKeys(mark.edges, describeEdge).map(({ key, item: edge }) => (
+      {withKeys(edges, describeEdge).map(({ key, item: edge }) => (
         <group key={key}>
           <Beam edge={edge} width={width * RIM} material={DARK} order={MARKS_LAST} />
           <Beam edge={edge} width={width} material={BRIGHT} order={MARKS_LAST + 1} />

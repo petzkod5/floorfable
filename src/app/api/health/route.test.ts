@@ -10,6 +10,27 @@ import { alterDatabase, tempDatabase } from "../../../test/database.ts";
 import { fakeStorage, portOf } from "../../../test/fake-storage.ts";
 import { GET as checkHealth } from "./route.ts";
 
+const patience = vi.hoisted(() => ({ factor: 1 }));
+
+vi.mock(import("../../../server/give-up-after.ts"), async (load) => {
+  const { giveUpAfter } = await load();
+  return {
+    giveUpAfter: async <Result>(patienceMs: number, work: Promise<Result>, explain: () => Error) =>
+      giveUpAfter(patienceMs * patience.factor, work, explain),
+  };
+});
+
+vi.mock(import("../../../server/migrate.ts"), async (load) => {
+  const { assertStillMigrated, ...others } = await load();
+  return {
+    ...others,
+    assertStillMigrated: async (database) => {
+      await sql`SET LOCAL statement_timeout = '15s'`.execute(database);
+      await assertStillMigrated(database);
+    },
+  };
+});
+
 const storage = fakeStorage();
 const temp = tempDatabase();
 const WELL = { status: "ok", database: "ok", settings: "ok", storage: "ok", worker: "ok" };
@@ -54,6 +75,7 @@ async function holdConnections(count: number): Promise<() => Promise<void>> {
 
 describe("asking whether people can use the app", () => {
   beforeEach(async () => {
+    patience.factor = 5;
     vi.stubEnv("DATABASE_URL", temp.url);
     vi.spyOn(performance, "now").mockImplementation(() => time);
     vi.spyOn(console, "info").mockReturnValue();
@@ -142,6 +164,7 @@ describe("asking whether people can use the app", () => {
   });
 
   it("leaves the last connection to people, and says no when it gets none", async () => {
+    patience.factor = 0.1;
     const log = vi.spyOn(console, "error").mockReturnValue();
     const release = await holdConnections(9);
     const asking = askLater();
@@ -156,6 +179,7 @@ describe("asking whether people can use the app", () => {
   });
 
   it("gives up on a database that never answers, tries it once for all, and names no address", async () => {
+    patience.factor = 0.1;
     let connections = 0;
     const silent = createServer((socket) => {
       connections += 1;

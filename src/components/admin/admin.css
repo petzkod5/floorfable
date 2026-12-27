@@ -93,6 +93,26 @@
   color: var(--ink);
 }
 
+.desk-backup {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.desk-backup > h2 {
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.desk-backup[data-problem] {
+  padding: 8px 10px;
+  border-radius: var(--corner);
+  background: var(--problem);
+  color: var(--ink);
+}
+
 .desk .desk-problem {
   padding: 8px 10px;
   border-radius: var(--corner);

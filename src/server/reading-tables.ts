@@ -1,9 +1,12 @@
-import type { Generated, JSONColumnType } from "kysely";
+import type { ColumnType, Generated, JSONColumnType } from "kysely";
 
 import type { FoundHome } from "../lib/floors.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
 import type { ReadingProblem } from "../lib/readings.ts";
+import type { Feature } from "../lib/usage.ts";
+import type { Outcome } from "./ai/calls.ts";
+import type { Effort } from "./ai/claude.ts";
 
 export type QuestionKind = "search" | "floor" | "again";
 export type Look = 1 | 2;
@@ -68,12 +71,17 @@ type AnswersTable = {
   is_reusable: boolean;
 };
 
-export type ClaudeCallsTable = {
+type ClaudeCallsTable = {
   id: string;
   user_id: string | null;
   question_id: string;
+  feature: ColumnType<Feature | null, Feature, never>;
   model: string;
+  effort: ColumnType<Effort | null, Effort, never>;
+  answered_by: string | null;
   asked_at: Generated<Date>;
+  ended_at: Date | null;
+  outcome: Outcome | null;
   claim: string | null;
   lease_until: Date | null;
   input_tokens: number | null;

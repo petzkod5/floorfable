@@ -6,6 +6,7 @@ export function WhatWeKeep(): ReactNode {
       <h2 id="what-we-keep">What we keep</h2>
       <YourAccount />
       <YourHomes />
+      <WhatYouUse />
       <h3>Invites and the audit log</h3>
       <p>
         An invite keeps the email address it was sent to, who sent it, when, and which account used it. A list called
@@ -33,7 +34,7 @@ function YourAccount(): ReactNode {
           If you sign in with GitHub or Apple: the name, the email address and the account number they give us. From
           GitHub also the address of your profile picture.
         </li>
-        <li>When you joined, who invited you, and when you last used Floorfable, noted at most once an hour.</li>
+        <li>When you joined, who invited you, and when you last used Floorfable, noted about once an hour.</li>
         <li>For each device you sign in on: its IP address, and the name and version of its browser.</li>
         <li>
           For each app you connect: its name, what it may do and since when. Its keys are only kept scrambled (as a
@@ -57,7 +58,10 @@ function YourHomes(): ReactNode {
           Each home you save, called a Fable: its name, which usually comes from the name of your file, the picture of
           each floor, a small one for your list, and your furniture, paint, roof and settings.
         </li>
-        <li>What Claude answered about your plans, and what that cost.</li>
+        <li>
+          What Claude answered about your plans. And for each question to Claude: what it was for, how long it took, how
+          it ended and what it cost.
+        </li>
         <li>
           A PDF stays on your device. Your browser turns its first 20 pages into pictures and sends only those. A photo
           is sent as it is. We make a new picture from it without hidden details, such as the place and the camera, and
@@ -69,6 +73,23 @@ function YourHomes(): ReactNode {
           one.
         </li>
       </ul>
+    </>
+  );
+}
+
+function WhatYouUse(): ReactNode {
+  return (
+    <>
+      <h3>What you use</h3>
+      <p>
+        We note the days you&apos;re here, and when you have a plan read, when you save, open, change or delete a home,
+        and when you look through the stores. With it we keep a few facts, such as how many floors a home has, how long
+        a reading took or why it failed, and which parts of a home you changed, such as paint or furniture.
+      </p>
+      <p>
+        This shows us which parts of Floorfable people need, and which don&apos;t work well. We keep no names with it,
+        nothing you type, nothing from your plans and no IP address. You can&apos;t switch it off at the moment.
+      </p>
     </>
   );
 }

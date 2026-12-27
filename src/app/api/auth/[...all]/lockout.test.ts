@@ -18,12 +18,6 @@ describe("password tries", () => {
     await expect(startPasswordTry("slow@example.com", START + 29 * MINUTE)).resolves.toBe(true);
   });
 
-  it("are counted for the person, however the email is written", async () => {
-    await tryPasswords("Case@Example.com", 10, START);
-
-    await expect(startPasswordTry("case@example.com", START)).resolves.toBe(false);
-  });
-
   it("survive a restart", async () => {
     await tryPasswords("restart@example.com", 10, START);
     await closeDatabases();

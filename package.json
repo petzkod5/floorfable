@@ -1,6 +1,6 @@
 {
   "name": "floorfable",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -20,7 +20,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "migrate": "node --env-file-if-exists=.env.local scripts/migrate.ts",
     "worker": "node --env-file-if-exists=.env.local scripts/worker.ts",
-    "test": "vitest run --testTimeout=30000",
+    "test": "vitest run",
     "make-sample": "node scripts/make-sample.ts",
     "eval": "node --env-file-if-exists=.env.local scripts/eval/run.ts"
   },
@@ -33,6 +33,7 @@
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@takram/three-atmosphere": "^0.19.1",
+    "age-encryption": "^0.3.1",
     "better-auth": "^1.7.31",
     "kysely": "^0.29.10",
     "next": "^16.5.3",
@@ -72,6 +73,6 @@
     }
   },
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22.18 <26 || >=26.5.1"
   }
 }

@@ -2,6 +2,7 @@ import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import { UploadIcon } from "../../Icons.tsx";
+import { PlanFileInput } from "./PlanFileInput.tsx";
 
 type UploadRowProps = { busy: boolean; onFile: (file: File) => void };
 
@@ -22,20 +23,7 @@ export function UploadRow({ busy, onFile }: UploadRowProps): ReactNode {
         Who sees your plans
         <span className="sr-only"> (opens in a new tab)</span>
       </a>
-      <input
-        ref={picker}
-        type="file"
-        accept="application/pdf,image/png,image/jpeg,image/webp,image/gif"
-        aria-label="Floor plan file"
-        hidden
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (file) {
-            onFile(file);
-          }
-        }}
-      />
+      <PlanFileInput ref={picker} onFile={onFile} />
     </>
   );
 }

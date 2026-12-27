@@ -287,7 +287,7 @@
     bottom: 154px;
   }
 
-  .touch-pad:has(~ .paint-in-hand) {
+  .touch-pad:has(~ :is(.paint-in-hand, .furniture-in-hand)) {
     bottom: 206px;
   }
 
@@ -297,7 +297,7 @@
     row-gap: 4px;
   }
 
-  .paint-in-hand:not([hidden]) ~ .dock-area .notice {
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:has(button)):not([hidden]) ~ .dock-area .notice {
     max-width: calc(100% - 88px);
     margin-bottom: 92px;
   }
@@ -372,12 +372,12 @@
     display: none;
   }
 
-  .paint-in-hand:not([hidden]) ~ .dock-area .notice {
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:has(button)):not([hidden]) ~ .dock-area .notice {
     margin-bottom: 48px;
   }
 
   .touch-pad,
-  .touch-pad:has(~ .paint-in-hand) {
+  .touch-pad:has(~ :is(.paint-in-hand, .furniture-in-hand)) {
     bottom: var(--over-dock);
   }
 
@@ -386,7 +386,7 @@
       --over-dock: 120px;
     }
 
-    .touch-pad:has(~ .paint-in-hand) {
+    .touch-pad:has(~ :is(.paint-in-hand, .furniture-in-hand)) {
       bottom: calc(var(--over-dock) + 52px);
     }
   }

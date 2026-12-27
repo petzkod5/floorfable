@@ -38,6 +38,22 @@ describe("saving by itself", () => {
     vi.useRealTimers();
   });
 
+  it("makes no Fable of a sample that was only opened", async () => {
+    const { autosave, sent } = startSaving();
+    autosave.openSaved("saved", { id: "flat", revision: 4 });
+    autosave.openUnkept("sample");
+    autosave.hurry();
+    await vi.advanceTimersByTimeAsync(LONG_ENOUGH);
+
+    expect(sent).toHaveLength(0);
+
+    autosave.change("painted sample");
+    await vi.advanceTimersByTimeAsync(LONG_ENOUGH);
+
+    expect(sent).toMatchObject([{ revision: null, work: "painted sample" }]);
+    expect(sent[0]?.id).not.toBe("flat");
+  });
+
   it("sends one save at a time, and what changed meanwhile in the next one", async () => {
     const { autosave, sent, answer } = startSaving();
     autosave.openSaved("saved", { id: "flat", revision: 4 });
@@ -61,7 +77,7 @@ describe("saving by itself", () => {
 
   it("repeats a save without a reply exactly as it was, before it sends anything newer", async () => {
     const { autosave, sent, answer } = startSaving();
-    autosave.openNew("read");
+    autosave.openNew("read", "meant for this reading");
     autosave.change("painted");
     await answer({ kind: "unsure" });
 
@@ -71,7 +87,9 @@ describe("saving by itself", () => {
     await answer({ kind: "saved", revision: 1 });
     await answer({ kind: "saved", revision: 2 });
 
-    expect(sent.slice(2)).toMatchObject([{ id: sent[0]?.id, revision: 1, before: "read", work: "painted" }]);
+    expect(sent.slice(2)).toMatchObject([
+      { id: "meant for this reading", revision: 1, before: "read", work: "painted" },
+    ]);
     expect(autosave.isUnsaved).toBe(false);
   });
 

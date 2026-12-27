@@ -2,15 +2,17 @@ import sharp from "sharp";
 
 import { GET as readAnswer } from "../app/api/readings/[id]/answers/[position]/route.ts";
 import { DELETE as cancelReading, GET as readState } from "../app/api/readings/[id]/route.ts";
-import { POST as startReading } from "../app/api/readings/route.ts";
+import { POST as retry } from "../app/api/readings/[id]/tries/route.ts";
+import { GET as listWaiting, POST as startReading } from "../app/api/readings/route.ts";
 import { errorReplySchema, findFloorsReplySchema, readPlanReplySchema } from "../lib/api-replies.ts";
 import type { FindFloorsReply, ReadPlanReply } from "../lib/api-replies.ts";
-import { readingStateSchema } from "../lib/readings.ts";
-import type { NewHome, ReadingState } from "../lib/readings.ts";
+import { readingStateSchema, waitingHomesReplySchema } from "../lib/readings.ts";
+import type { FailedTry, NewHome, ReadingState, WaitingHome } from "../lib/readings.ts";
 import { currentDatabase } from "../server/current-database.ts";
 import { withId } from "./fables.ts";
 import type { fakeClaude } from "./fake-claude.ts";
 import { upload } from "./pictures.ts";
+import { savedUses } from "./usage.ts";
 
 type Headers = Record<string, string>;
 
@@ -55,7 +57,7 @@ export async function start(headers: Headers, reading: object): Promise<Response
 
 export function homeOf(pictures: string[], more: Partial<NewHome> = {}): NewHome {
   const floors = pictures.map((picture, storey) => ({ name: `Floor ${storey}`, storey, picture }));
-  const usual = { title: "Flat", roof: null, fable: null, again: false };
+  const usual = { title: "Flat", roof: null, fable: crypto.randomUUID(), again: false };
   return { kind: "home", id: crypto.randomUUID(), ...usual, floors, ...more };
 }
 
@@ -90,6 +92,17 @@ export async function tasksOf(headers: Headers, id: string): Promise<string[]> {
   return tasks.map(({ state, problem }) => problem ?? state);
 }
 
+export async function waitingHomes(headers: Headers): Promise<WaitingHome[]> {
+  const response = await listWaiting(new Request(ADDRESS, { headers }));
+  return waitingHomesReplySchema.parse(await response.json()).homes;
+}
+
+export async function tryAgain(headers: Headers, id: string, ...tries: FailedTry[]): Promise<number> {
+  const request = new Request(`${ADDRESS}/${id}/tries`, { method: "POST", headers, body: JSON.stringify({ tries }) });
+  const { status } = await retry(request, withId(id));
+  return status;
+}
+
 export async function cancel(headers: Headers, id: string): Promise<number> {
   const { status } = await cancelReading(new Request(`${ADDRESS}/${id}`, { method: "DELETE", headers }), withId(id));
   return status;
@@ -113,4 +126,15 @@ export async function floorsOf(headers: Headers, id: string): Promise<FindFloors
 export async function explain(response: Response): Promise<{ status: number; error: string }> {
   const { error } = errorReplySchema.parse(await response.json());
   return { status: response.status, error };
+}
+
+export async function endsOf(...readings: string[]): Promise<string[]> {
+  const uses = await savedUses();
+  return uses.flatMap(({ what }) => {
+    if (what.name !== "reading-ended" || !readings.includes(what.reading)) {
+      return [];
+    }
+    const { result, whichAnswer, problem, neededSecondLook } = what;
+    return [[result, whichAnswer, problem, neededSecondLook && "second look"].filter(Boolean).join(", ")];
+  });
 }

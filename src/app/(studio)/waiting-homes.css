@@ -1,0 +1,61 @@
+.waiting-homes {
+  max-height: max(130px, 28vh);
+  overflow-y: auto;
+  border-radius: var(--corner-large);
+  pointer-events: auto;
+}
+
+.waiting-homes:empty {
+  display: none;
+}
+
+.card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.card-buttons > :is(button, div) {
+  flex: auto;
+}
+
+.note.waiting .sure {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.note.waiting .danger {
+  min-height: var(--button-height);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--wall);
+  color: var(--ink-dark);
+  font: inherit;
+  font-weight: 600;
+}
+
+@media (max-width: 620px) and (min-height: 501px) {
+  .waiting-homes {
+    max-height: max(220px, 28vh);
+  }
+
+  .home-corner.model:not(.open) .waiting-homes {
+    margin-right: 52px;
+  }
+}
+
+@media (max-height: 500px) {
+  .home-corner.plan:not(.open) .waiting-homes {
+    max-height: max(56px, 100vh - 22.5vw - 104px);
+  }
+}
+
+@media (max-width: 540px) and (max-height: 500px), (max-height: 300px) {
+  .home-corner:not(.open) .waiting-homes {
+    max-height: none;
+  }
+}

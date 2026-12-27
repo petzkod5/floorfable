@@ -1,23 +1,66 @@
 import type { ReactNode } from "react";
 
-import type { PaintTarget } from "../../../lib/plan/paint/coats.ts";
-import { PaintIcon } from "../../Icons.tsx";
-import type { Choice, Place } from "./editing.ts";
+import { DuplicateIcon, FurnitureIcon, PaintIcon, RemoveIcon, SwapIcon } from "../../Icons.tsx";
+import type { PieceChange } from "../hand/change-piece.ts";
+import { MoveIcon, PutAwayIcon } from "./WheelIcons.tsx";
 
 export type Action = {
+  does: "paint" | "furnish" | "put-away" | PieceChange;
   label: string;
   detail: string;
   outcome: string;
   Icon: () => ReactNode;
-  begin: (target: PaintTarget | null, place: Place | null) => Choice;
+};
+export const PAINT: Action = {
+  does: "paint",
+  label: "Paint",
+  detail: "Walls, ceilings and frames",
+  outcome: "choose a color",
+  Icon: PaintIcon,
 };
 
 export const ACTIONS: Action[] = [
+  PAINT,
   {
-    label: "Paint",
-    detail: "Walls, ceilings and frames",
-    outcome: "choose a color",
-    Icon: PaintIcon,
-    begin: (target, place) => ({ step: "colors", target, place, trying: null }),
+    does: "furnish",
+    label: "Furniture",
+    detail: "Add a piece to the room",
+    outcome: "choose a piece",
+    Icon: FurnitureIcon,
+  },
+  {
+    does: "move",
+    label: "Move",
+    detail: "The piece you look at",
+    outcome: "take it in hand",
+    Icon: MoveIcon,
+  },
+  {
+    does: "duplicate",
+    label: "Duplicate",
+    detail: "Another one like it",
+    outcome: "take a copy in hand",
+    Icon: DuplicateIcon,
+  },
+  {
+    does: "swap",
+    label: "Swap",
+    detail: "For a piece from a store",
+    outcome: "choose another piece",
+    Icon: SwapIcon,
+  },
+  {
+    does: "remove",
+    label: "Remove",
+    detail: "The piece you look at",
+    outcome: "remove it",
+    Icon: RemoveIcon,
+  },
+  {
+    does: "put-away",
+    label: "Put away",
+    detail: "The piece in your hand",
+    outcome: "empty your hand",
+    Icon: PutAwayIcon,
   },
 ];

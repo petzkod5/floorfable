@@ -11,6 +11,7 @@ import { stayOrStepAside } from "../../lib/house/stay-or-step-aside.ts";
 import { groundsOf, levelOf, walk } from "../../lib/house/walk-house.ts";
 import type { Grounds } from "../../lib/house/walk-house.ts";
 import type { Arrival } from "../../lib/plan/entrance.ts";
+import { isStandingIn } from "../../lib/plan/furniture/place-ahead.ts";
 import { stepAside } from "../../lib/plan/furniture/step-aside.ts";
 import type { Spot } from "../../lib/plan/geometry.ts";
 import type { Point } from "../../lib/plan/path.ts";
@@ -18,6 +19,7 @@ import { findBarriers, findStart, step } from "../../lib/plan/walk.ts";
 import type { Destination } from "./destination.ts";
 import type { EntryRef } from "./entry.ts";
 import { fadeIn } from "./fade-in.ts";
+import type { Lifted } from "./hand/carrying.ts";
 import type { LiftRef } from "./lift.ts";
 import type { Look } from "./look.ts";
 import type { PoseStore } from "./pose-store.ts";
@@ -30,6 +32,7 @@ type BodyOptions = {
   floor: Level;
   destination: Destination | null;
   furniture: FurnitureState;
+  lifted: Lifted | null;
   arrival: Arrival;
   look: RefObject<Look>;
   lift: LiftRef;
@@ -43,7 +46,8 @@ type Body = { at: RefObject<Point>; move: (by: Spot) => void };
 
 const STANDING_STILL: Spot = { x: 0, z: 0 };
 
-export function useBody(options: BodyOptions): Body {
+export function useBody({ lifted, ...given }: BodyOptions): Body {
+  const options = { ...given, furniture: useStanding(given.furniture, lifted) };
   const { house, floor, destination, arrival, look, entry } = options;
   const { grounds, isFurnished } = useGrounds(house, options.furniture);
   const at = useRef<Point>({ ...arrival.at, y: 0 });
@@ -80,24 +84,13 @@ export function useBody(options: BodyOptions): Body {
 
   const takenUp = useSharedPose(options.poses, { house, at, look, level, entry, onMoveTo: reach, standNear });
 
-  const makeRoom = useEffectEvent(() => {
-    const here = at.current;
-    const isKept = here === takenUp.current && here === standNear(level.current, here);
-    at.current = isKept ? here : { ...here, ...besideFurniture(options, level.current, here) };
-    invalidate();
-  });
-
   useLayoutEffect(() => goTo(floor), [floor]);
   useLayoutEffect(() => {
     if (destination) {
       goToRoom(destination);
     }
   }, [destination]);
-  useLayoutEffect(() => {
-    if (isFurnished) {
-      makeRoom();
-    }
-  }, [isFurnished]);
+  useRoomToStand({ ...options, isFurnished, lifted }, { at, level, takenUp, standNear });
 
   return {
     at,
@@ -111,8 +104,53 @@ export function useBody(options: BodyOptions): Body {
   };
 }
 
+type Furnished = Pick<BodyOptions, "house" | "furniture" | "lifted"> & { isFurnished: boolean };
+type Standing = {
+  at: RefObject<Point>;
+  level: RefObject<Level>;
+  takenUp: RefObject<Point | null>;
+  standNear: (on: Level, spot: Point) => Point;
+};
+
+function useRoomToStand(furnished: Furnished, { at, level, takenUp, standNear }: Standing): void {
+  const { house, furniture, lifted, isFurnished } = furnished;
+
+  const makeRoom = useEffectEvent(() => {
+    const here = at.current;
+    const isKept = here === takenUp.current && here === standNear(level.current, here);
+    at.current = isKept ? here : { ...here, ...besideFurniture(furnished, level.current, here) };
+    invalidate();
+  });
+
+  const stepOut = useEffectEvent(() => {
+    const pieces = furniture.pieces[house.levels.indexOf(level.current)] ?? [];
+    if (isFurnished && pieces.some((piece) => isStandingIn(at.current, piece))) {
+      makeRoom();
+    }
+  });
+
+  useLayoutEffect(() => {
+    if (isFurnished) {
+      makeRoom();
+    }
+  }, [isFurnished]);
+  useLayoutEffect(() => {
+    if (!lifted) {
+      stepOut();
+    }
+  }, [lifted]);
+}
+
 function stayOn(wanted: Level, before: Level, at: Point): Point {
   return wanted.storey === before.storey ? carryPoint(at, before, wanted) : at;
+}
+
+function useStanding({ pieces, models }: FurnitureState, lifted: Lifted | null): FurnitureState {
+  const standing = useMemo(() => {
+    const isStanding = (floor: number, index: number): boolean => floor !== lifted?.floor || index !== lifted.index;
+    return lifted ? pieces.map((onFloor, floor) => onFloor.filter((_, index) => isStanding(floor, index))) : pieces;
+  }, [pieces, lifted]);
+  return { pieces: standing, models };
 }
 
 function useGrounds(house: House, { pieces, models }: FurnitureState): { grounds: Grounds; isFurnished: boolean } {
@@ -127,6 +165,6 @@ function findOpenSpot({ placed }: Level): Standpoint {
   return { at: step(at, STANDING_STILL, barriers), heading };
 }
 
-function besideFurniture({ house, furniture }: BodyOptions, on: Level, spot: Spot): Spot {
+function besideFurniture({ house, furniture }: Pick<BodyOptions, "house" | "furniture">, on: Level, spot: Spot): Spot {
   return stepAside(spot, on.placed, furniture.pieces[house.levels.indexOf(on)] ?? []);
 }

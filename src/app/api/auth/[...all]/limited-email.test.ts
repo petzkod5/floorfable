@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { sendEmail } from "../../../../server/email.ts";
 import { askForPassword, callAuth, newUser, signIn, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import { eventually } from "../../../../test/eventually.ts";
 import { lastEmail, resetToken } from "../../../../test/mailbox.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({
@@ -48,7 +49,7 @@ describe("emails that anyone can ask for", () => {
     const email = "member@example.com";
     await newUser(email);
     await flood(async () => signUp({ email }));
-    await vi.waitFor(() => expect(lastEmail()?.subject).toBe("You already have an account"));
+    await eventually(() => expect(lastEmail()?.subject).toBe("You already have an account"));
     await askForPassword(email);
 
     expect(lastEmail()?.subject).toBe("Reset your password");

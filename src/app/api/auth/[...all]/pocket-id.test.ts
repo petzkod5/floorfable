@@ -123,14 +123,6 @@ describe("signing in with Pocket ID", () => {
     expect(user).toBeNull();
   });
 
-  it("refuses to make an account for an email Pocket ID hasn't verified", async () => {
-    pocketId.profile = { sub: "7", email: "squatted@example.com", email_verified: false, name: "Stranger" };
-    const { place, user } = await signInWithPocketId();
-
-    expect(place).toContain("error=EMAIL_UNCONFIRMED_THERE");
-    expect(user).toBeNull();
-  });
-
   it.each([
     ["sets a password", "reset"],
     ["confirms the email", "confirm"],

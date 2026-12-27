@@ -2,6 +2,7 @@ import type { ErrorInfo } from "next/error";
 import type { ReactNode } from "react";
 
 import { isMissingFile, RELOAD_FOR_FILES } from "../missing-files.ts";
+import { forgiveShownFable } from "./crashed-fables.ts";
 import { CrashReport } from "./CrashReport.tsx";
 
 type HomeCrashProps = { onTryAgain: () => void };
@@ -22,6 +23,7 @@ export function HomeCrash({ onTryAgain }: HomeCrashProps, { error, reset }: Erro
   }
 
   function tryAgain(): void {
+    forgiveShownFable();
     onTryAgain();
     reset();
   }

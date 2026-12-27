@@ -1,0 +1,209 @@
+.usage-left-out {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-bottom: 10px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.usage-left-out .desk-switch {
+  gap: 10px;
+}
+
+.usage-numbers {
+  display: grid;
+  gap: 34px;
+  padding: 14px 0 24px;
+  font-size: 14px;
+}
+
+.usage-numbers[aria-busy="true"] {
+  opacity: 0.5;
+}
+
+.usage-since {
+  max-width: 720px;
+  color: var(--ink-soft);
+}
+
+.usage-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.usage-section > h2 {
+  font-size: 17px;
+}
+
+.usage-section > p {
+  max-width: 720px;
+  color: var(--ink-soft);
+}
+
+.usage-section > p > strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.usage-section > .usage-note {
+  font-size: 13px;
+}
+
+.desk .usage-table tbody :is(td, th) {
+  color: var(--ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.desk .usage-table tbody th {
+  width: 24%;
+  font-weight: 500;
+}
+
+.desk .usage-table tbody .usage-model {
+  white-space: nowrap;
+}
+
+.usage-table small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.desk .usage-table tbody td:has(> .time-bars, > .share-bar) {
+  width: 36%;
+  padding-right: 10px;
+}
+
+.usage-over-time > summary {
+  width: fit-content;
+  padding: 6px 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.usage-over-time > summary:hover {
+  color: var(--ink);
+}
+
+.time-bars {
+  display: flex;
+  height: 34px;
+}
+
+.time-bars > span {
+  display: flex;
+  flex: 1;
+  align-items: end;
+  justify-content: center;
+  min-width: 0;
+  max-width: 34px;
+  padding: 0 1px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.time-bars > span[data-uncertain] {
+  border-bottom: 2px dashed var(--ink-soft);
+}
+
+.time-bars > span:hover {
+  background: var(--fill);
+}
+
+.time-bars > span > span {
+  flex: 1;
+  max-width: 24px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+
+.time-bars > span[data-some] > span {
+  min-height: 2px;
+}
+
+.desk .usage-table tbody td:has(> .share-bar) {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.share-bar {
+  display: inline-block;
+  width: calc(100% - 52px);
+  height: 10px;
+  margin-right: 10px;
+  border-radius: 0 4px 4px 0;
+  background: var(--fill);
+}
+
+.share-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
+
+.share-bar[data-some] > span {
+  min-width: 2px;
+}
+
+@container desk-main (max-width: 700px) {
+  .usage-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .usage-table tbody tr {
+    display: grid;
+    gap: 4px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--edge);
+  }
+
+  .desk .usage-table tbody :is(td, th),
+  .desk .usage-table tbody td:has(> .time-bars, > .share-bar) {
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .desk .usage-table tbody td:has(> .time-bars, > .share-bar) {
+    padding-top: 6px;
+  }
+
+  .usage-table td[data-head] {
+    display: flex;
+    gap: 14px;
+    justify-content: space-between;
+    text-align: right;
+  }
+
+  .usage-table td[data-head]::before {
+    flex: none;
+    color: var(--ink-soft);
+    content: attr(data-head);
+  }
+}
+
+@media (pointer: coarse) {
+  .usage-over-time > summary {
+    padding: 12px 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .time-bars > span > span,
+  .share-bar > span {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
