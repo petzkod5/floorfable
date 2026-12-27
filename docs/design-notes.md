@@ -189,7 +189,7 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 The server writes one row in `usage_events` for each thing that somebody did (`src/server/usage`). The browser sends nothing for it.
 
 - **An event is written after the change is saved, in the background** (`recordUse`). If that fails, it's in the log, and the person notices nothing. An event can be lost that way, but none tells of something that was undone.
-- **Events wait in a line,** so they never use more than one connection. If too many wait, some are lost, because saving a home matters more.
+- **Events wait in a line,** so they never use more than one connection. If too many wait, some are lost, because saving a home matters more. The log only gets their number, once a minute (`lost-events.ts`), or one busy person could fill the disk with it.
 - **A save holds its Fable `FOR NO KEY UPDATE`** (`holdFable` in `src/server/save-fable.ts`). With `FOR UPDATE` it would wait for an event about the same Fable that is just being written.
 - **`use.ts` is the only list of events.** Its schemas allow numbers, ids of readings, yes or no, and words from fixed lists, so nothing that somebody typed can get in. The privacy page says what is noted, so a new event may need a new sentence there.
 - **After a deletion the rows stay without the ids** of the account and the Fable. A day has only one row for a visit, for the stores, and for opening and for editing a Fable, but the database only insists on that while the ids are there (`NULLS DISTINCT`). Otherwise two rows that lose their ids would be equal, and the deletion would fail.
