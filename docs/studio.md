@@ -64,7 +64,7 @@ Every floor is 2.5 m high, whatever the drawings say. Dormers aren't built, and 
 
 New homes come with simple furniture at real sizes. Whatever doesn't fit is left out, so a small room may stay nearly empty. **Furniture** in the dock hides it.
 
-You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-with-the-keyboard). A finger moves you, not the furniture. New pieces can also be [added on a walk](#adding-furniture-on-a-walk).
+You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-with-the-keyboard). A finger moves you, not the furniture. You can also [move](#moving-furniture-on-a-walk) and [add](#adding-furniture-on-a-walk) furniture on a walk.
 
 ![An armchair in hand on the plan, with its buttons](plan-furniture.webp)
 
@@ -91,6 +91,19 @@ Press **Add furniture**, or hold E, push the mouse toward **Furniture** and let 
 - **Put it away:** press Esc or **Put away** in the bar, or hold E and choose **Put away**. The stairs, a photo, **Paint** and another view do it too.
 
 **With the keyboard,** comma and period turn the piece like the mouse wheel does, and Enter puts it down. This also works if the browser doesn't give the mouse back to the walk: drag to look around.
+
+### Moving furniture on a walk
+
+Look at a piece from up to 3 m away. It gets an outline, and its name appears at the bottom. The first click on a walk only takes the mouse.
+
+- **Pick it up:** click. It stays where it is until you look around or walk, and then goes where you look. You turn it like a new piece, and green and red mean the same.
+- **Put it down:** click again. Your hand is then empty. Picking up, turning and putting down is one step to undo.
+- **Put it back:** right-click, or press Esc or **Put back** in the bar. The stairs, a photo, **Paint**, **Undo** and another view do it too.
+- **Remove it:** click the mouse wheel or press Delete. Delete also removes the piece in hand.
+- **Duplicate it:** hold Shift and click the mouse wheel. The copy is in hand like a new piece.
+- **Swap it:** hold E, push the mouse toward **Swap** and let go. **Move**, **Duplicate** and **Remove** are there too, and gray while you aren't looking at a piece.
+
+**With the keyboard,** hold E and choose with the arrow keys, then put the piece down with Enter. With **Single-key shortcuts** switched off in **Settings**, the bar at the bottom has buttons for the piece you're looking at.
 
 ### Furniture from stores
 
@@ -161,16 +174,17 @@ On a Mac, use Cmd in place of Ctrl.
 | **F**, **R**, **P** | Furniture, Rooms, Take a photo. With a piece in hand on a walk, R turns it |
 | **Ctrl+Z**, **Ctrl+Shift+Z** | Undo, redo. Ctrl+Y redoes too |
 | **Page Up**, **Page Down** | A floor up or down |
-| **Esc** | Hides a tip, closes a panel, lets go of a piece, puts the paint or the piece in hand away, or ends a walk |
+| **Esc** | Hides a tip, closes a panel, lets go of a piece, puts the paint or a new piece in hand away, puts a moved piece back, or ends a walk |
 | **W A S D** | Walk and step aside. Hold Shift to run |
 | **Arrow keys** | On a walk, and in Plan with no piece chosen: walk and turn. In Model: turn the home. With a piece chosen: move it 10 cm |
 | **J L I K** | Look left, right, up and down. In Model: turn the home |
 | **+**, **−** | Zoom, in Model |
-| **E**, held | On a walk: choose an action: Paint, Furniture or Put away |
+| **E**, held | On a walk: choose an action: Paint, Furniture, Move, Duplicate, Swap, Remove or Put away |
 | **Q**, **R** | Turn the piece in hand on a walk by 1 degree, or smoothly while held: Q to the left, R to the right |
 | **,** and **.** | Turn the chosen piece by 45 degrees. On a walk, turn the piece in hand by 22.5 degrees |
 | **Enter** | Puts down the piece in hand on a walk |
 | **Alt**, held | Lines a piece up with a wall while you drag |
-| **Delete** | Removes the chosen piece |
+| **Delete** | Removes the chosen piece. On a walk, the one you look at or have in hand |
+| **Mouse wheel**, clicked | On a walk: removes the piece you look at. With Shift, duplicates it |
 
 **If you speak to your computer or press keys by accident,** switch off **Single-key shortcuts** in **Settings**. The numbers, M, F, R, P, E and Q then do nothing, nor do the keys that turn the home from above. Everything else keeps working.

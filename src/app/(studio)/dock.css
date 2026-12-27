@@ -297,7 +297,7 @@
     row-gap: 4px;
   }
 
-  :is(.paint-in-hand, .furniture-in-hand):not([hidden]) ~ .dock-area .notice {
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:has(button)):not([hidden]) ~ .dock-area .notice {
     max-width: calc(100% - 88px);
     margin-bottom: 92px;
   }
@@ -372,7 +372,7 @@
     display: none;
   }
 
-  :is(.paint-in-hand, .furniture-in-hand):not([hidden]) ~ .dock-area .notice {
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:has(button)):not([hidden]) ~ .dock-area .notice {
     margin-bottom: 48px;
   }
 

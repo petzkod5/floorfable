@@ -9,10 +9,9 @@ const RING = { inner: 62, outer: 134 };
 const ROUNDED = { inner: RING.inner + 4, outer: RING.outer - 4 };
 const SEEN_FROM = 6;
 
-type ActionWheelProps = { isHandFull: boolean; onLetGo: (action: Action | null) => void };
+type ActionWheelProps = { isOff: (action: Action) => boolean; onLetGo: (action: Action | null) => void };
 
-export function ActionWheel({ isHandFull, onLetGo }: ActionWheelProps): ReactNode {
-  const isOff = ({ does }: Action): boolean => does === "put-away" && !isHandFull;
+export function ActionWheel({ isOff, onLetGo }: ActionWheelProps): ReactNode {
   const orNothing = (action: Action | null): Action | null => (action && isOff(action) ? null : action);
   const push = useWheelPush(ACTIONS.length, (option) => onLetGo(orNothing(actionAt(option))));
   const chosen = orNothing(actionAt(optionToward(push, ACTIONS.length)));

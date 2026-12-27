@@ -13,8 +13,8 @@ import { EYE_HEIGHT } from "../../lib/plan/walk.ts";
 import type { Destination } from "./destination.ts";
 import type { Mark } from "./edit/use-mark.ts";
 import type { EntryRef } from "./entry.ts";
+import type { Carrying } from "./hand/carrying.ts";
 import { useHandAhead } from "./hand/use-hand-ahead.ts";
-import type { WalkHand } from "./hand/walk-hand.ts";
 import type { LiftRef } from "./lift.ts";
 import type { Look } from "./look.ts";
 import type { PoseStore } from "./pose-store.ts";
@@ -36,7 +36,7 @@ type WalkerProps = {
   entry: EntryRef;
   lift: LiftRef;
   inHand: object | null;
-  hand: WalkHand;
+  carrying: Carrying;
   turns: ViewTurns;
   mark: Mark | null;
   poses: PoseStore;
@@ -49,7 +49,8 @@ const BEFORE_OTHERS = -1;
 const UNFURNISHED: ShownPiece[] = [];
 
 export function Walker(props: WalkerProps): ReactNode {
-  const { house, floor, destination, furniture, held, entry, lift, isInWindow, onReachFloor, onLeave } = props;
+  const { house, floor, destination, furniture, carrying, held, entry, lift, isInWindow, onReachFloor, onLeave } =
+    props;
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
   const { blocks, arrival } = useWayIn(house, furniture);
@@ -60,6 +61,7 @@ export function Walker(props: WalkerProps): ReactNode {
     floor,
     destination,
     furniture,
+    lifted: carrying.lifted,
     arrival,
     look,
     lift,
@@ -76,11 +78,12 @@ export function Walker(props: WalkerProps): ReactNode {
     look,
     entry,
     inHand: props.inHand,
+    swapped: carrying.arranging?.swapped ?? null,
     turns: props.turns,
     mark: props.mark,
     mayHoldMouse: !isInWindow,
   });
-  useHandAhead(props.hand, { floor, at, look, entry });
+  useHandAhead(carrying, { floor, at, look, entry });
 
   useFrame((_, delta) => {
     if (fly(delta)) {

@@ -167,15 +167,15 @@
   left: 50%;
   display: grid;
   justify-items: center;
-  gap: 4px;
-  font-size: 13px;
+  gap: 2px;
+  font-size: 12px;
   font-weight: 600;
   transition: color 0.1s;
 }
 
 .wheel-action svg {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
 }
 
 .wheel-action.chosen {

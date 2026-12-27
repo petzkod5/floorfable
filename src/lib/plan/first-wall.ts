@@ -13,21 +13,24 @@ export function firstWallOn(line: Segment, walls: Box[]): WallAhead | null {
   let first: Crossing | null = null;
   for (const wall of walls) {
     const crossing = crossBox(line, wall);
-    if (crossing && crossing.from < (first?.from ?? Infinity)) {
+    if (crossing && isAhead(crossing) && crossing.from < (first?.from ?? Infinity)) {
       first = crossing;
     }
   }
   return first && { point: away(line.start, wayAlong(line), first.from), normal: first.normal };
 }
 
-function crossBox(line: Segment, { at, along, width, depth }: Box): Crossing | null {
+export function crossBox(line: Segment, { at, along, width, depth }: Box): Crossing | null {
   const across = { x: -along.z, z: along.x };
   const lengthwise = crossSide(line, at, { way: along, half: width / 2 });
   const sideways = crossSide(line, at, { way: across, half: depth / 2 });
   const later = lengthwise.from > sideways.from ? lengthwise : sideways;
   const to = Math.min(lengthwise.to, sideways.to);
-  const isAhead = later.from >= 0 && later.from <= 1;
-  return isAhead && later.from < to ? { ...later, to } : null;
+  return later.from < to ? { ...later, to } : null;
+}
+
+export function isAhead({ from }: Pick<Crossing, "from">): boolean {
+  return from >= 0 && from <= 1;
 }
 
 function crossSide(line: Segment, middle: Spot, { way, half }: Side): Crossing {

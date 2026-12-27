@@ -12,6 +12,7 @@ import { arrangeOn } from "./arrange-on.ts";
 type SwappingOptions = { homes: Homes; panel: OpenPanel; canArrange: boolean; say: (text: string) => void };
 export type Swapping = {
   swapping: ArrangedPiece | null;
+  swapped: ArrangedPiece | null;
   onSwap: (piece: ArrangedPiece) => void;
   onSwapIn: (piece: ArrangedPiece) => void;
   onKeep: () => void;
@@ -20,7 +21,8 @@ export type Swapping = {
 export function useSwapping({ homes, panel, canArrange, say }: SwappingOptions): Swapping {
   const { home, mode, latest } = homes;
   const [wanted, setWanted] = useState<{ id: string; floor: number } | null>(null);
-  const canSwap = canArrange && mode === "plan" && panel.name === "add" && wanted?.floor === home.shown;
+  const [swapped, setSwapped] = useState<ArrangedPiece | null>(null);
+  const canSwap = canArrange && mode !== "model" && panel.name === "add" && wanted?.floor === home.shown;
   const swapping = canSwap ? findPiece(home, wanted.id) : null;
   if (wanted && !swapping) {
     setWanted(null);
@@ -36,12 +38,14 @@ export function useSwapping({ homes, panel, canArrange, say }: SwappingOptions):
     const words = describeEdit(edit, floorToArrange(now.house, level));
     if (arrangeOn({ ...homes, home: now }, say)?.(edit) === true) {
       panel.close();
+      setSwapped(mode === "walk" ? piece : null);
       say(asSentence(words));
     }
   }
 
   return {
     swapping,
+    swapped,
     onSwap: ({ id }) => {
       if (home.shown !== null) {
         setWanted({ id, floor: home.shown });

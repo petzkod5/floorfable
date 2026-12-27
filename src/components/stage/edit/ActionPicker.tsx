@@ -1,18 +1,18 @@
-import { useCallback } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
 import { colorAt } from "../../../lib/plan/paint/coats.ts";
 import type { Coat, PaintTarget } from "../../../lib/plan/paint/coats.ts";
 import { freeMouse } from "../../held-mouse.ts";
-import { wasPointedLast } from "../../use-pointing-mark.ts";
 import type { Carrying } from "../hand/carrying.ts";
+import { changePiece, isPieceChange } from "../hand/change-piece.ts";
 import { ActionMenu } from "./ActionMenu.tsx";
 import type { Action } from "./actions.ts";
 import { ActionWheel } from "./ActionWheel.tsx";
+import { ColorStep } from "./ColorStep.tsx";
 import { chooseSurface, CHOOSING_COLOR, isAsking, isPointing } from "./editing.ts";
-import type { ChoosingColor, Editing, Paint, Place } from "./editing.ts";
+import type { Editing, Paint, Place } from "./editing.ts";
 import { PaintInHand } from "./PaintInHand.tsx";
-import { PaintPicker } from "./PaintPicker.tsx";
 import { Popover } from "./Popover.tsx";
 import { useEditKeys } from "./use-edit-keys.ts";
 import { useMouseHeld } from "./use-mouse-held.ts";
@@ -43,6 +43,8 @@ export function ActionPicker({ coats, editing, walking, carrying }: ActionPicker
 
 function ChoiceStep({ coats, editing, carrying }: Omit<ActionPickerProps, "walking">): ReactNode {
   const { choice, aimedAt, onChoice } = editing;
+  const { arranging, furnitureWindow, piece, sight } = carrying;
+  const seen = useSyncExternalStore(sight.subscribe, sight.get)?.piece ?? null;
   const close = useCallback(() => onChoice(null), [onChoice]);
 
   function choosePaint(target: PaintTarget | null, place: Place | null): void {
@@ -56,20 +58,27 @@ function ChoiceStep({ coats, editing, carrying }: Omit<ActionPickerProps, "walki
       return;
     }
     onChoice(null);
-    if (action?.does === "furnish") {
-      carrying.furnitureWindow.onOpen();
-    } else if (action) {
-      carrying.arranging?.onPutAway();
+    if (action) {
+      furnish(action.does);
     }
   }
 
+  function furnish(does: Action["does"]): void {
+    if (does === "furnish") {
+      furnitureWindow.onOpen();
+    } else if (does === "put-away") {
+      arranging?.onPutAway();
+    } else if (isPieceChange(does) && seen && arranging) {
+      changePiece(does, seen, arranging);
+    }
+  }
+
+  function isOff({ does }: Action): boolean {
+    return (does === "put-away" && piece === null) || (isPieceChange(does) && seen === null);
+  }
+
   if (choice?.step === "wheel") {
-    return (
-      <ActionWheel
-        isHandFull={carrying.piece !== null}
-        onLetGo={(action) => begin(action, choice.target ?? aimedAt.current)}
-      />
-    );
+    return <ActionWheel isOff={isOff} onLetGo={(action) => begin(action, choice.target ?? aimedAt.current)} />;
   }
   if (choice?.step === "menu") {
     const { target, place } = choice;
@@ -80,34 +89,6 @@ function ChoiceStep({ coats, editing, carrying }: Omit<ActionPickerProps, "walki
     );
   }
   return choice?.step === "colors" && <ColorStep choice={choice} editing={editing} onClose={close} />;
-}
-
-type ColorStepProps = { choice: ChoosingColor; editing: Editing; onClose: () => void };
-
-function ColorStep({ choice, editing: { editor, onChoice }, onClose }: ColorStepProps): ReactNode {
-  const { target, place, trying } = choice;
-
-  function closeOrPutAway(): void {
-    onClose();
-    if (!editor.paint) {
-      editor.onPutAway();
-    }
-  }
-
-  return (
-    <Popover label="Paint" place={place} onClose={onClose} onEscape={closeOrPutAway}>
-      <PaintPicker
-        title={(place && target?.name) ?? "Paint"}
-        inHand={editor.paint}
-        trying={trying}
-        onTry={(paint) => onChoice({ ...choice, trying: paint })}
-        onPick={(paint) => {
-          onChoice(wasPointedLast() || place ? null : chooseSurface(null));
-          editor.onPick(paint, place ? target : null);
-        }}
-      />
-    </Popover>
-  );
 }
 
 function Crosshair({ paint }: { paint: Paint | null }): ReactNode {
