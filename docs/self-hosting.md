@@ -208,7 +208,9 @@ The file is meant for about 100 people. In December 2026 we tried that with an i
 | Postgres | 141 MiB | 1 GiB |
 | RustFS | 1,440 MiB, mostly files it keeps at hand | 2 GiB |
 
-That was on a fast desktop computer (Ryzen 9 9950X3D, Windows 10, Docker Desktop), so a small server takes longer. **While all of them uploaded at once, for about six seconds, a new visitor waited up to 5 seconds for the sign-in page.** Otherwise it took a fraction of a second. The time that detailed plans take with the real Claude hasn't been measured yet.
+That was on a fast desktop computer (Ryzen 9 9950X3D, Windows 10, Docker Desktop), so a small server takes longer. **While all of them uploaded at once, for about six seconds, a new visitor waited up to 5 seconds for the sign-in page.** Otherwise it took a fraction of a second.
+
+**The real Claude is faster than that.** It took [11 to 42 seconds for each floor](evaluation.md#how-long-it-takes) of eight plans, not two minutes. So expect shorter waits than in the table, but we haven't tried 100 people with the real Claude.
 
 **Disk space:** a furnished home of three floors took 7 KB in the database and 180 KB of pictures, when its plans were clean drawings. The photos were kept at about 0.5 MB each. The most is about 4 MB for each floor.
 
@@ -219,8 +221,8 @@ That was on a fast desktop computer (Ryzen 9 9950X3D, Windows 10, Docker Desktop
 Anthropic doesn't publish a limit on how many questions are under way, but on how many tokens go in and out each minute, for each model.
 
 1. Look up **output tokens per minute** for Claude Sonnet under [Rate limits](https://platform.claude.com/spending/rate-limits).
-2. Have several detailed plans read at the same time, and look at the output tokens per minute under [Usage](https://platform.claude.com/spending/api-usage). Divide them by the number of plans. That's what one question uses.
-3. Divide the limit by that, and take half of it. The rest is for busy minutes, and for whatever else uses your account.
+2. Have several detailed plans read at the same time, and look at the output tokens per minute under [Usage](https://platform.claude.com/spending/api-usage). Divide them by the number of plans. That's what one question uses. We measured about 9,000.
+3. Divide the limit by that, and take half of it. The rest is for busy minutes, and for whatever else uses your account. With a limit of 400,000, that makes about 20.
 
 Do the same with input tokens, and take the smaller number. Anthropic also limits [how fast the use may grow](https://platform.claude.com/docs/en/api/rate-limits), so raise the setting in steps. If `docker compose logs worker` shows tasks that failed with `busy`, lower it.
 
