@@ -1,10 +1,13 @@
 import { finishBackground } from "../background.ts";
 import { keepCleaning } from "../cleaning/keep-cleaning.ts";
 import { closeDatabases } from "../current-database.ts";
+import { readDesignLimits } from "../designs/design-limits.ts";
+import { findAddress } from "../env.ts";
 import { stopIfRefused, stopUnlessMigrated } from "../stop-if-refused.ts";
 import { readStorageSettings } from "../storage-settings.ts";
 import { checkSuperAdmins } from "../super-admins.ts";
 import { readCallsAtOnce } from "./calls-at-once.ts";
+import { keepDesigning } from "./design/keep-designing.ts";
 import { runWorker } from "./run-worker.ts";
 
 const STOP_SIGNALS = ["SIGTERM", "SIGINT", "SIGHUP"];
@@ -15,11 +18,13 @@ export async function startWorker(): Promise<void> {
   await stopIfRefused("The worker can't start with these settings:", () => {
     readStorageSettings();
     readCallsAtOnce();
+    readDesignLimits();
+    findAddress("CATALOG_API_URL");
     checkSuperAdmins();
   });
   await stopUnlessMigrated();
   console.info("Waiting for plans to read.");
-  await Promise.all([runWorker(stop), keepCleaning(stop)]);
+  await Promise.all([runWorker(stop), keepDesigning(stop), keepCleaning(stop)]);
   await finishBackground();
   await closeDatabases();
 }

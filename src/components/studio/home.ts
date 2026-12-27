@@ -1,4 +1,6 @@
 import type { Arrangement } from "../../lib/arrangement.ts";
+import type { Design, DesignedPiece } from "../../lib/design/design.ts";
+import { placeDesign } from "../../lib/design/place-design.ts";
 import { MAX_FLOORS } from "../../lib/fable.ts";
 import type { TakenFloor } from "../../lib/fable.ts";
 import { floorToArrange } from "../../lib/house/floor-to-arrange.ts";
@@ -156,6 +158,15 @@ export function withFurniture(home: Home, storey: number, edit: FurnitureEdit): 
     ...home,
     floors: home.floors.with(index, { ...floor, arrangement: arranged.arrangement }),
   });
+}
+
+export function withDesign(home: Home, { pieces, startOver }: Design): { home: Home; leftOut: DesignedPiece[] } {
+  const { arrangements, refused } = placeDesign(home.house, pieces, { startOver, mayNudge: false });
+  const floors = home.floors.map((floor) => {
+    const arrangement = arrangements.get(floor.storey);
+    return arrangement ? { ...floor, arrangement } : floor;
+  });
+  return { home: withContent(home, { ...home, floors }), leftOut: refused.map(({ piece }) => piece) };
 }
 
 export function withContent(home: Home, { floors, roof, paint }: HomeContent): Home {

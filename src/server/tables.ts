@@ -5,6 +5,7 @@ import type { Arrangement } from "../lib/arrangement.ts";
 import type { FableSettings } from "../lib/fable.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
+import type { DesignTables } from "./design-tables.ts";
 import type { ReadingTables } from "./reading-tables.ts";
 import type { Use } from "./usage/use.ts";
 
@@ -158,24 +159,25 @@ type LastBackupTable = { is_only_row: Generated<boolean>; taken_at: Date };
 
 type BackedUpPicturesView = { id: string; key: string; size: number };
 
-export type Tables = ReadingTables & {
-  schema_migrations: MigrationsTable;
-  users: UsersTable;
-  sessions: SessionsTable;
-  accounts: AccountsTable;
-  verifications: VerificationsTable;
-  rate_limits: RateLimitsTable;
-  password_tries: PasswordTriesTable;
-  settings: SettingsTable;
-  invites: InvitesTable;
-  audit_log: AuditLogTable;
-  usage_events: UsageEventsTable;
-  usage_days: UsageDaysTable;
-  fables: FablesTable;
-  fable_floors: FableFloorsTable;
-  pictures: PicturesTable;
-  deleted_files: DeletedFilesTable;
-  cleaning: CleaningTable;
-  last_backup: LastBackupTable;
-  backed_up_pictures: BackedUpPicturesView;
-};
+export type Tables = ReadingTables &
+  DesignTables & {
+    schema_migrations: MigrationsTable;
+    users: UsersTable;
+    sessions: SessionsTable;
+    accounts: AccountsTable;
+    verifications: VerificationsTable;
+    rate_limits: RateLimitsTable;
+    password_tries: PasswordTriesTable;
+    settings: SettingsTable;
+    invites: InvitesTable;
+    audit_log: AuditLogTable;
+    usage_events: UsageEventsTable;
+    usage_days: UsageDaysTable;
+    fables: FablesTable;
+    fable_floors: FableFloorsTable;
+    pictures: PicturesTable;
+    deleted_files: DeletedFilesTable;
+    cleaning: CleaningTable;
+    last_backup: LastBackupTable;
+    backed_up_pictures: BackedUpPicturesView;
+  };

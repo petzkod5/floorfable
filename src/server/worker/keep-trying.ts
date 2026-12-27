@@ -5,6 +5,7 @@ import { reportProblem } from "./report-problem.ts";
 type Patience = { problem: string; longestMs: number };
 
 export const BEFORE_A_CALL: Patience = { problem: "A step before a call has to be repeated", longestMs: 60_000 };
+export const TO_SAVE: Patience = { problem: "An answer couldn't be saved yet", longestMs: 5 * 60_000 };
 const NEXT_TRY_MS = 2000;
 
 export async function keepTrying<Result>(

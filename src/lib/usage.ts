@@ -13,6 +13,7 @@ export const useNameSchema = z.enum([
   "fable-edited",
   "fable-deleted",
   "stores-browsed",
+  "design-ended",
 ]);
 
 const countSchema = z.int().min(0);

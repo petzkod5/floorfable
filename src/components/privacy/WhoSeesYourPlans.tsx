@@ -10,7 +10,8 @@ export function WhoSeesYourPlans(): ReactNode {
       <p>
         <strong>Claude.</strong> It gets the pictures of the pages or floors, and our instructions for reading them. We
         don&apos;t send your name, your email address or the name of your file. But Claude sees whatever is printed on
-        the plan, such as a name or a street.
+        the plan, such as a name or a street. If you let it design your home, it also gets your answers, the names and
+        shapes of your rooms and the names of furniture that stays.
       </p>
       <p>
         <strong>Not the admins.</strong> Admins look after the accounts. They see your email address, when you joined

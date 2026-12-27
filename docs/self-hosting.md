@@ -1,6 +1,6 @@
 # Self-hosting
 
-**Only invite people you trust with your Anthropic credit.** Floorfable reads one home at a time for each person and lets two more wait, but nobody has a limit for a day or a month. So one person could use up all your credit. Before you let anyone in, set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. It's the only hard stop, and it holds for everyone together. [Admin](admin.md#managing-people) shows what each person cost, and can block them.
+**Only invite people you trust with your Anthropic credit.** Floorfable reads one home at a time for each person and lets two more wait, but only [designs](#designs) have a limit for a day. So one person could use up all your credit. Before you let anyone in, set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. It's the only hard stop, and it holds for everyone together. [Admin](admin.md#managing-people) shows what each person cost, and can block them.
 
 You need:
 
@@ -97,6 +97,17 @@ You can offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org) too. 
 Search engines are asked to list nothing. A shared link shows the same title and picture for every page, so an invite gives nothing away.
 
 To show furniture from stores, run the [furniture catalog](../services/catalog/README.md) and set `CATALOG_API_URL`, `CATALOG_API_TOKEN` and `CATALOG_PICTURES_URL`. Without the last one, the pictures stay empty.
+
+### Designs
+
+**Design with AI** needs the furniture catalog. The worker calls it, so it needs `CATALOG_API_URL` and `CATALOG_API_TOKEN` as well as the web app. Two settings limit what designs may cost:
+
+| Setting | What it does | If left empty |
+| --- | --- | --- |
+| `DESIGN_MAX_USD` | The most one design may cost, all its questions together | 0.50 |
+| `DESIGNS_PER_DAY` | How many designs each person can have in 24 hours | 10 |
+
+Each person can only have one design made at a time. The worker's log prints the price of each.
 
 ## Backups
 

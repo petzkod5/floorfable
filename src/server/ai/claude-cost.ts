@@ -27,6 +27,17 @@ export function priceFor(model: string): Price {
   return PRICES.get(model) ?? OPUS_PRICE;
 }
 
+export function worstCostOf(model: string, inputBytes: number, outputTokens: number): number {
+  const { input, output } = priceFor(model);
+  return (inputBytes * input * CACHE_WRITE_SURCHARGE + outputTokens * output) / TOKENS_PER_PRICE;
+}
+
+export function affordableTokens(model: string, inputBytes: number, dollars: number): number {
+  const { output } = priceFor(model);
+  const left = dollars - worstCostOf(model, inputBytes, 0);
+  return Math.max(0, Math.floor((left * TOKENS_PER_PRICE) / output));
+}
+
 export function costOf(message: BetaMessage, requestedModel: string): Cost {
   const { model, usage } = message;
   const { iterations } = usage;

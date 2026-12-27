@@ -19,6 +19,7 @@ export type Homes = Omit<ShownHome, "editFromAbove" | "setBuilding" | "createUrl
     pick: (choice: FloorChoice) => void;
     readAll: (building: Building) => void;
     readAgain: (picture: Picture) => void;
+    isPreview?: boolean;
   };
 
 type HomesOptions = { ownerId: string; saving: Saving; onSignedOut: () => void; onFloorsFound: () => void };

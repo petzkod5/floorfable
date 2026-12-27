@@ -7,7 +7,10 @@ import type { Arranging } from "../../stage/plan/arranging.ts";
 import { withFurniture } from "../home.ts";
 import type { Homes } from "../use-homes.ts";
 
-export function arrangeOn({ home, edit }: Homes, say: (text: string) => void): Arranging["onArrange"] | null {
+export function arrangeOn(
+  { home, edit, isPreview = false }: Homes,
+  say: (text: string) => void,
+): Arranging["onArrange"] | null {
   const { house, shown } = home;
   const level = shown === null ? undefined : house.levels[shown];
   if (!level) {
@@ -15,6 +18,10 @@ export function arrangeOn({ home, edit }: Homes, say: (text: string) => void): A
   }
   const { storey } = level;
   return (change) => {
+    if (isPreview) {
+      say("Keep or discard the design before you change the furniture");
+      return false;
+    }
     const floor = floorToArrange(house, level);
     const { refusal } = arrange(floor, change);
     if (refusal) {

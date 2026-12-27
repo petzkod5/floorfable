@@ -35,7 +35,10 @@ function Anthropic(): ReactNode {
   return (
     <>
       <h3>Anthropic makes Claude</h3>
-      <p>It gets the pictures of your plans and Claude&apos;s answers. Anthropic says about this:</p>
+      <p>
+        It gets the pictures of your plans, what you tell the designer and Claude&apos;s answers. Anthropic says about
+        this:
+      </p>
       <ul>
         <li>
           <a href={TRAINING}>By default, it doesn&apos;t train its models with them.</a>
