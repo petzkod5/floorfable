@@ -7,6 +7,7 @@ import type { Homes } from "../use-homes.ts";
 import { CopyUnmadeNote } from "./CopyUnmadeNote.tsx";
 import { LeaveNote } from "./LeaveNote.tsx";
 import { ProgressNote } from "./ProgressNote.tsx";
+import { SampleNote } from "./SampleNote.tsx";
 import { SaveNote } from "./SaveNote.tsx";
 import { SignedOutNote } from "./SignedOutNote.tsx";
 import type { HomeMenuControl } from "./use-home-menu.ts";
@@ -20,10 +21,11 @@ type HomeStatusProps = {
   titles: string[];
   wasSignedOut: boolean;
   homeButton: RefObject<HTMLElement | null>;
+  offersUpload: boolean;
 };
 
 export function HomeStatus(props: HomeStatusProps): ReactNode {
-  const { homes, saving, opener, menu, titles, wasSignedOut, homeButton } = props;
+  const { homes, saving, opener, menu, titles, wasSignedOut, homeButton, offersUpload } = props;
   const { progress, problem, reminders, cancel, clearProblem } = homes;
   const { autosave, question } = saving;
   const { offerFloors, offerFables } = menu;
@@ -47,6 +49,13 @@ export function HomeStatus(props: HomeStatusProps): ReactNode {
             <SaveNote autosave={autosave} titles={titles} onLoadNewer={loadNewer} onSeeFables={offerFables} />
           )}
           {problem !== null && <ProblemNote problem={problem} onDismiss={clearProblem} />}
+          <SampleNote
+            homes={homes}
+            autosave={autosave}
+            isWanted={offersUpload}
+            hasFables={titles.length > 0}
+            onSeeFables={offerFables}
+          />
           <WaitingHomes homes={homes} autosave={autosave} onOpen={openWaiting} />
         </>
       )}

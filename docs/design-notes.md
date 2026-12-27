@@ -219,6 +219,10 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Only a small save outlives its tab,** because browsers allow 64 KB for that. The question before closing is what protects people's work.
 - **At 50 Fables a saved reading is refused too,** though it costs nothing, because its home would have no place.
 - **The last view is kept in the browser only** (`src/components/fables/last-views.ts`). In the Fable, looking around would make a new revision, and a second tab would be out of date for nothing.
+- **Which Fable was used last comes from the last save and the last view,** whichever is later (`last-used.ts`). So a change on another device counts, and so does only looking around in this browser.
+- **The page brings the list of Fables along,** so the first picture already knows whether a home is coming. The sample would otherwise flash up at each visit.
+- **If the app doesn't answer, no other Fable is tried** (`use-arrival.ts`). It says nothing about that Fable, and each try can take long. For the same reason at most five are tried.
+- **The id of a crashed Fable is noted by the crash page** (`crashed-fables.ts`), from a variable and not from React, because the studio is gone by then. A missing file after an update doesn't count, because the Fable isn't to blame.
 
 ## Undo and late answers
 

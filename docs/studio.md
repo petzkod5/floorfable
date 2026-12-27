@@ -8,7 +8,7 @@ The home fills the window. The button at the top left opens the menu, and the do
 
 - **Upload a floor plan** takes a PDF or a picture. You can also drop a file anywhere on the page. One plan is read at a time.
 - **Choose floors** shows for a document with several floors. Pick one, or **Build the whole home**.
-- **Your Fables** lists your saved homes, to open or delete.
+- **Your Fables** lists your saved homes, to open or delete. **Open the sample house** is below them.
 - **Plan picture** marks what was found on your plan, and says what's worth checking. **Enlarge** shows it across the window. If something is wrong, **Read this plan again** asks a more careful model. It starts with bare walls, and **Undo** brings the old home back.
 - **Roof** changes the shape, the ridge and the pitch, and shows the house from outside meanwhile.
 - **Who sees your plans** opens the privacy page.
@@ -36,7 +36,9 @@ A saved home is called a **Fable**. There's no save button: a plan is saved once
 
 You can keep 50 Fables with 8 floors each, and 1 GB of plan pictures. A picture that nothing uses any more stays for 7 days, and all together may take 2 GB. A reading uses its picture until all of its floors are in a Fable, or for 30 days. Deleting a Fable also ends what is being read for it.
 
-A Fable opens where you stopped, if you open it in the same browser.
+The studio opens the Fable you used last. If that one was deleted or can't be opened, you get the one before it. A Fable that crashed doesn't open by itself again until you open it from **Your Fables**. Without a Fable you get the sample house, with a button to upload a plan.
+
+A Fable opens where you stopped, if you open it in the same browser. Another browser knows only when your Fables were last saved, so it opens the one you changed last.
 
 ## Looking around
 
