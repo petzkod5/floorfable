@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { explainProblem } from "./explain-problem.ts";
 import { useReturn } from "./use-return.ts";
 
-type Loaded<Data> = { data: Data; loadedAt: number; version: number };
+export type Loaded<Data> = { data: Data; loadedAt: number; version: number };
 type State<Data> = { loaded: Loaded<Data> | null; loadProblem: string | null };
 type Loading<Data> = State<Data> & { isOutdated: boolean; reload: () => Promise<void> };
 

@@ -15,7 +15,6 @@ Copy `.env.example` to `.env.docker` and fill it in. That file explains every se
 
 | Setting | Value |
 | --- | --- |
-| `ANTHROPIC_API_KEY` | Your key. Without it, only the sample home works |
 | `DATABASE_URL` | `postgres://floorfable:<password>@floorfable-postgres:5432/floorfable` |
 | `S3_ENDPOINT` | `http://floorfable-rustfs:9000` |
 | `S3_BUCKET` | `floorfable` |
@@ -24,7 +23,7 @@ Copy `.env.example` to `.env.docker` and fill it in. That file explains every se
 | `BETTER_AUTH_SECRET` | At least 32 random characters. Changing it signs everyone out and ends every invite |
 | `ADMIN_EMAILS` | Your own address, or nobody can open **Admin** |
 
-The app checks its settings when it starts. If one is damaged or half filled in, it stops, and its log names the setting.
+Leave `ANTHROPIC_API_KEY` empty there: only the worker needs it, and gets it below. The app checks its settings when it starts. If one is damaged or half filled in, it stops, and its log names the setting.
 
 ## Run it with Docker
 
@@ -43,16 +42,20 @@ until docker exec floorfable-postgres pg_isready --host 127.0.0.1 --username flo
 docker run --rm --network floorfable --env-file .env.docker \
   ghcr.io/petzkod5/floorfable:latest scripts/migrate.ts
 docker run --detach --name floorfable --network floorfable --publish 127.0.0.1:3000:3000 \
-  --env-file .env.docker --volume floorfable:/data ghcr.io/petzkod5/floorfable:latest
+  --env-file .env.docker ghcr.io/petzkod5/floorfable:latest
+docker run --detach --name floorfable-worker --network floorfable --no-healthcheck --stop-timeout 960 \
+  --env-file .env.docker --env ANTHROPIC_API_KEY=<key> ghcr.io/petzkod5/floorfable:latest scripts/worker.ts
 ```
 
-`scripts/migrate.ts` prepares the database and makes the bucket. The app doesn't start on a database that is older or newer than itself. `/api/health` says whether it can use the database.
+**The last container is the worker, which reads the plans.** You can start several. Without one, everything else works, and people read that readings are paused.
+
+`scripts/migrate.ts` prepares the database and makes the bucket. The app doesn't start on a database that is older or newer than itself. [`/api/health`](#watching-it) says whether people can use it.
 
 **To create the first account,** open the app, choose **Forgot password?** and type your address from `ADMIN_EMAILS`. The email has a link to choose a password. Without an email service, use the button of another service, with an account that has this address. Then [invite people](admin.md#inviting-someone).
 
 To check that an image was built by this repo, run `gh attestation verify oci://ghcr.io/petzkod5/floorfable:latest --repo petzkod5/floorfable`.
 
-**Without Docker,** put the same settings in `.env.local`, then run `npm ci`, `npm run build`, `npm run migrate` and `npm start`. The app then only accepts connections from its own computer.
+**Without Docker,** put the same settings in `.env.local`, then run `npm ci`, `npm run build`, `npm run migrate` and `npm start`, and `npm run worker` beside it. The app then only accepts connections from its own computer.
 
 ## Sending email
 
@@ -96,25 +99,31 @@ To show furniture from stores, run the [furniture catalog](../services/catalog/R
 
 These have the only copy of people's work:
 
-1. **The database,** with accounts and Fables. Back it up first.
+1. **The database,** with accounts, Fables and Claude's answers. Back it up first.
 2. **The bucket,** with the pictures of their plans.
 3. **`.env.docker`,** somewhere safe and apart from the others, because it holds every key.
 
-The `floorfable` volume holds Claude's answers. If it's lost, a plan that is uploaded again is paid for again.
-
-The worker deletes what nobody needs any more from the database and the bucket, once an hour. Files go a day after the database lets go of them, so finish copying the bucket within a day of copying the database. If no worker runs, nothing is deleted.
+The app and the worker keep nothing in their containers. The worker deletes what nobody needs any more from the database and the bucket, once an hour. Files go a day after the database lets go of them, so finish copying the bucket within a day of copying the database. If no worker runs, nothing is deleted.
 
 ## When something goes wrong
 
-- **Readings:** people only see that plans can't be read. The log says why, such as a refused key or a spent budget, and what to change.
+- **Readings:** people only see that plans can't be read. The worker's log says why, such as a refused key or a spent budget, and what to change. If Claude is often busy, set `CLAUDE_CALLS_AT_ONCE` lower than 20.
 - **Pictures:** if the storage can't be reached, Fables still open and are saved. Only uploads and plan pictures have to wait.
+- **The database:** if it can't be written or its disk is full, nothing can be saved, and the worker takes no new plan, so none is paid for in vain.
 - **Crashes:** the crash page shows a code and asks people to write to support@floorfable.app. For an error on the server, the code starts with the `digest` in the log.
+
+### Watching it
+
+Have `/api/health` asked every minute or so. It answers 200 while people can sign in, open their homes and save, and 503 while they can't. It names the `database` and the `settings` that admins change, and also the `storage` and the `worker`, which can be `away` without a 503. The log says why, once when something breaks and once when it's over, but only while somebody asks.
+
+Whatever restarts containers by itself, such as a liveness probe in Kubernetes or an auto-healer, should ask `/api/alive` instead: a restart mends an app that is stuck, but doesn't bring a database back.
 
 ## Updates
 
 1. Back up.
-2. Run `docker rm --force floorfable`. The volumes stay.
-3. Pull the new image, then run the last two commands above again.
+2. Run `docker stop floorfable-worker`. It finishes what it's reading, which can take 16 minutes. If it's killed instead, those readings show as interrupted.
+3. Run `docker rm --force floorfable floorfable-worker`. The volumes stay.
+4. Pull the new image, then run the last three commands above again.
 
 Only the newest version gets [security fixes](../SECURITY.md).
 

@@ -50,6 +50,10 @@ If someone says their link doesn't work, the page behind it says why. **Send aga
 
 **People** lists everyone with a confirmed account. Search by email, or choose someone to see when they joined and were last here, how they sign in and who invited them. You see how many Fables they have, never the Fables.
 
+**Cost** is what Claude charged for each person's readings this month, second looks and useless answers included. An answer that is used again costs nothing. The line above the list has the total for this month and the last, with accounts that were deleted since. Under **Sort by**, choose a cost to see who spent the most. Months begin at midnight UTC.
+
+"1 call without a price" means that a call has no known price: it was cancelled, or it failed. Claude may have charged for it. A call that is still under way is only counted once it ends.
+
 - **Block** signs someone out everywhere and keeps them out until you choose **Unblock**. Their Fables are kept.
 - **Delete account** removes the account and its Fables for good, and asks you to type the address first. Their pictures and Claude's answers go with it, and the files about a day later. What the readings cost is kept without a name. The invite and the audit log keep the address. They can join again with a new account.
 

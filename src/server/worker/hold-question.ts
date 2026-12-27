@@ -5,16 +5,16 @@ import { currentDatabase } from "../current-database.ts";
 import { changeReadingsOf } from "../readings/change-readings.ts";
 import { endQuestion } from "../readings/end-question.ts";
 import type { Ending } from "../readings/end-question.ts";
-import { isHeld } from "./claims.ts";
+import { isHeld, NEW_LEASE } from "./claims.ts";
 import type { TakenQuestion } from "./take-question.ts";
 
 type HeldQuestion = { firstAnswerId: string | null };
 
 export async function holdQuestion({ claim }: TakenQuestion): Promise<HeldQuestion | null> {
   const { rows } = await sql<HeldQuestion>`
-    SELECT first_answer_id AS "firstAnswerId" FROM questions AS question
+    UPDATE questions AS question SET lease_until = ${NEW_LEASE}
     WHERE question.state = 'asking' AND ${isHeld("question", claim)}
-    FOR UPDATE
+    RETURNING first_answer_id AS "firstAnswerId"
   `.execute(currentDatabase());
   return rows[0] ?? null;
 }

@@ -68,6 +68,19 @@ describe("what Claude says", () => {
     await expect(pricesOf()).resolves.toStrictEqual(answers.map(() => `${WHO_ANSWERS} 0.00044`));
   });
 
+  it("costs what a model that declined before it has cost too, unless that was free", async () => {
+    const declined = [
+      { category: "bio", output_tokens: 0 },
+      { category: "cyber", output_tokens: 0 },
+      { category: "cyber", output_tokens: 100 },
+    ];
+    await Array.fromAsync(declined, async (declinedFirst) => readOne({ text: JSON.stringify(noPlan), declinedFirst }));
+
+    await expect(pricesOf()).resolves.toStrictEqual(
+      ["0.00244", "0.00044", "0.00344"].map((dollars) => `${WHO_ANSWERS} ${dollars}`),
+    );
+  });
+
   it("still tells why no home can be built from it", async () => {
     claude.reply = { text: JSON.stringify(noPlan) };
     const id = await startHome(me, await uploadDrawings(me, 310));

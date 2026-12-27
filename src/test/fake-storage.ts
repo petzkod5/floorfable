@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
-import type { IncomingMessage, Server, ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Server } from "node:net";
 import { buffer } from "node:stream/consumers";
 
 import { afterAll, beforeAll, vi } from "vitest";
@@ -74,7 +75,7 @@ async function store(storage: FakeStorage, key: string, request: IncomingMessage
   }
 }
 
-function portOf(server: Server): number {
+export function portOf(server: Server): number {
   const address = server.address();
   if (address === null || typeof address === "string") {
     throw new Error("The fake storage isn't listening on a port.");

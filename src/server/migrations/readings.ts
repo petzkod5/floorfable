@@ -49,11 +49,14 @@ export const readings: Migration = {
       question_id uuid NOT NULL,
       model text NOT NULL,
       asked_at timestamptz(3) NOT NULL DEFAULT clock_timestamp(),
+      claim uuid UNIQUE,
+      lease_until timestamptz(3),
       input_tokens integer,
       cached_tokens integer,
       output_tokens integer,
       dollars double precision,
-      CHECK (num_nonnulls(input_tokens, cached_tokens, output_tokens, dollars) IN (0, 4))
+      CHECK (num_nonnulls(input_tokens, cached_tokens, output_tokens, dollars) IN (0, 4)),
+      CHECK ((claim IS NULL) = (lease_until IS NULL))
     );
     CREATE INDEX claude_calls_by_user ON claude_calls(user_id, asked_at);
     CREATE INDEX claude_calls_by_question ON claude_calls(question_id);

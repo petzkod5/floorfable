@@ -54,9 +54,15 @@ export async function work(): Promise<void> {
   }
 }
 
+export async function seeWorker(isThere: boolean): Promise<void> {
+  const at = isThere ? sql<Date>`clock_timestamp()` : sql<Date>`'epoch'`;
+  await currentDatabase().updateTable("worker_seen").set({ at }).execute();
+}
+
 export async function loseWorker(): Promise<void> {
   await sql`UPDATE reading_tasks SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
   await sql`UPDATE questions SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
+  await sql`UPDATE claude_calls SET lease_until = 'epoch' WHERE claim IS NOT NULL`.execute(currentDatabase());
 }
 
 export async function readPicture(person: Visitor, picture: string, more?: { again: boolean }): Promise<ReadPlanReply> {

@@ -25,7 +25,7 @@ type PersonChange = {
   isAllowed: (admin: Role, person: Role) => boolean;
   apply: (person: Account) => Promise<{ result: Outcome; action: AuditAction | null }>;
 };
-type PersonRow = Omit<ListedPerson, "role" | "joinedAt" | "lastSeenAt"> & {
+type PersonRow = Omit<ListedPerson, "role" | "joinedAt" | "lastSeenAt" | "costs"> & {
   isAdmin: boolean;
   createdAt: Date;
   lastSeenAt: Date | null;
@@ -34,7 +34,7 @@ type Mark = "is_admin" | "is_blocked" | "is_exception";
 
 const NO_LONGER_HERE = "That account doesn't exist any more.";
 
-export async function listPeople(): Promise<ListedPerson[]> {
+export async function listPeople(): Promise<Omit<ListedPerson, "costs">[]> {
   const superAdmins = findSuperAdmins();
   const settings = await readSettings();
   const { rows } = await sql<PersonRow>`

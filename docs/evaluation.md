@@ -8,14 +8,14 @@
 | Each floor of a detailed plan, such as construction drawings | 5 cents |
 | Finding the floors in a document | under half a cent |
 
-The log prints the price of every reading. For a hard limit, set a [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. When it's reached, people read that readings are paused and that their Fables are safe. Plans that were read before still open.
+The worker prints the price of every reading, and [**People** in Admin](admin.md#managing-people) shows what each person cost. For a hard limit, set a [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. When it's reached, people read that readings are paused and that their Fables are safe. Plans that were read before still open.
 
 ## What keeps it low
 
 - **Claude Sonnet 5.6 reads each plan first.** Claude Opus 5.6 costs about twice as much. It steps in when more than a tenth of the doors and windows match no wall, when no home can be built, or when someone presses **Read this plan again**.
 - **Claude Haiku 5.5 finds the floors.** Only the floors you pick are read in detail.
 - **Answers are bare lists of numbers,** because the length of an answer is a large part of its price.
-- **Answers are kept.** The same picture usually costs nothing the next time. It's paid for again after a new version changes the instructions or the model, if the kept answers were deleted, or if no home could be built from the answer.
+- **Answers are kept.** The same picture usually costs nothing the next time. It's paid for again after a new version changes the instructions or the model, if the kept answers were deleted, or if the answer looked wrong.
 
 ## Measuring it
 
