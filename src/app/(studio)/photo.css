@@ -23,10 +23,6 @@
   cursor: default;
 }
 
-.photo-picture[hidden] {
-  display: none;
-}
-
 .photo-card {
   position: relative;
   display: grid;
@@ -50,7 +46,6 @@
 }
 
 .photo-album {
-  grid-template-rows: auto auto;
   max-height: 100%;
   overflow: auto;
 }
@@ -133,7 +128,7 @@
   color: var(--ink-dark);
 }
 
-.large-photo {
+:is(.large-photo, .large-plan) {
   width: 100%;
   max-width: none;
   height: 100%;

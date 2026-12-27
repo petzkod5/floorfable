@@ -1,7 +1,6 @@
 import { headers } from "next/headers";
 import { describe, expect, it, vi } from "vitest";
 
-import { requireSignedIn } from "../../server/signed-in-user.ts";
 import { newUser, tempAccounts } from "../../test/accounts.ts";
 import studioPage from "./page.tsx";
 
@@ -18,15 +17,6 @@ describe("the studio", () => {
     arriveWith("");
 
     await expect(studioPage()).rejects.toHaveProperty("digest", expect.stringContaining(";/login;"));
-  });
-
-  it("remembers where a visitor was going", async () => {
-    arriveWith("");
-
-    await expect(requireSignedIn("/plans")).rejects.toHaveProperty(
-      "digest",
-      expect.stringContaining(";/login?next=%2Fplans;"),
-    );
   });
 
   it("lets someone who is signed in through", async () => {

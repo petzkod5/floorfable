@@ -3,7 +3,6 @@ import { setTimeout as pause } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
 
 import { currentDatabase } from "../../../../server/current-database.ts";
-import type { sendEmail } from "../../../../server/email.ts";
 import { checkPassword, hashPassword } from "../../../../server/passwords.ts";
 import { askForPassword, callAuth, newUser, shapeOf, signIn, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { invite, offerInvites } from "../../../../test/invites.ts";
@@ -14,10 +13,7 @@ const GUESS = "a stranger's guess";
 const MORE_THAN_FIT = 103;
 const guessing = vi.hoisted(() => Promise.withResolvers<string>());
 
-vi.mock(import("../../../../server/email.ts"), () => ({
-  canSendEmail: () => true,
-  sendEmail: vi.fn<typeof sendEmail>(),
-}));
+vi.mock(import("../../../../server/email.ts"), async () => import("../../../../test/fake-email.ts"));
 
 vi.mock(import("../../../../server/passwords.ts"), async (load) => {
   const passwords = await load();

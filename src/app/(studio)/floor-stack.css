@@ -14,10 +14,6 @@
   width: var(--width);
   height: fit-content;
   margin-block: auto;
-  border-radius: var(--corner-large);
-  background: var(--glass);
-  box-shadow: var(--lift);
-  backdrop-filter: blur(24px) saturate(1.3);
 }
 
 .floors-only {

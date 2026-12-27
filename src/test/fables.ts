@@ -12,7 +12,8 @@ type Fields = Record<string, unknown>;
 type Context = { params: Promise<{ id: string }> };
 
 const ADDRESS = "http://localhost/api/fables";
-export const settings = { units: "m", sun: { on: false, settings: null } };
+export const settings = { units: "m", sun: { on: false, settings: null }, paint: [] };
+const house = { name: "Flat", storey: 0, roof: null, otherFloors: [] };
 
 export async function readSample(): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await readFile("public/sample-main-floor.png"));
@@ -22,7 +23,7 @@ export async function post(headers: Headers, fields: Fields = {}): Promise<Respo
   const stamp = { id: crypto.randomUUID(), saveId: crypto.randomUUID() };
   const { width, height } = SAMPLE_IMAGE;
   const drawing = { plan: samplePlan, arrangement: null, picture: { builtIn: "sample-main-floor" }, width, height };
-  const fable = { ...stamp, title: "Flat", ...drawing, house: null, settings, ...fields };
+  const fable = { ...stamp, title: "Flat", ...drawing, house, settings, ...fields };
   return POST(new Request(ADDRESS, { method: "POST", body: JSON.stringify(fable), headers }));
 }
 

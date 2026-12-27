@@ -1,8 +1,6 @@
 import { APP_SCOPES } from "../../../../../lib/connected-apps.ts";
 import { issuerFor, mcpAddress } from "../../../../../server/apps/app-address.ts";
 
-export const runtime = "nodejs";
-
 export function GET({ headers }: Request): Response {
   return Response.json({
     resource: mcpAddress(headers),

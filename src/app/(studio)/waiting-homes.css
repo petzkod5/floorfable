@@ -5,10 +5,6 @@
   pointer-events: auto;
 }
 
-.waiting-homes:empty {
-  display: none;
-}
-
 .card-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -25,17 +21,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-.note.waiting .danger {
-  min-height: var(--button-height);
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--corner);
-  background: var(--wall);
-  color: var(--ink-dark);
-  font: inherit;
-  font-weight: 600;
 }
 
 @media (max-width: 620px) and (min-height: 501px) {

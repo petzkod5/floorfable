@@ -1,7 +1,5 @@
 import { cookieForInvite } from "../../../server/invite-link.ts";
 
-export const runtime = "nodejs";
-
 type Visit = { params: Promise<{ code: string }> };
 
 export async function GET(_request: Request, { params }: Visit): Promise<Response> {

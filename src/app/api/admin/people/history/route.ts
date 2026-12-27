@@ -4,8 +4,6 @@ import { readHistory } from "../../../../../server/audit-log.ts";
 import { failGoneAccount } from "../../../../../server/managed-people.ts";
 import { findConfirmedAccount } from "../../../../../server/people.ts";
 
-export const runtime = "nodejs";
-
 async function read(request: Request): Promise<Response> {
   const person = await findConfirmedAccount(new URL(request.url).searchParams.get("id") ?? "");
   if (!person) {

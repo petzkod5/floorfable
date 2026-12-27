@@ -28,7 +28,7 @@ export const rawPlanSchema = z.object({
   walls: z.array(z.object({ start: pixelSchema, end: pixelSchema, thickness: z.number(), exterior: z.boolean() })),
   openings: z.array(z.object({ kind: openingKindSchema, start: pixelSchema, end: pixelSchema })),
   rooms: z.array(z.object({ name: z.string(), kind: roomKindSchema, corners: z.array(pixelSchema) })),
-  stairs: z.array(rawStairSchema).default([]),
+  stairs: z.array(rawStairSchema),
   notes: z.array(z.string()),
 });
 

@@ -25,10 +25,7 @@ import {
   tryEverything,
 } from "../../../../test/people.ts";
 
-vi.mock(import("../../../../server/email.ts"), () => ({
-  canSendEmail: () => true,
-  sendEmail: vi.fn<typeof sendEmail>(),
-}));
+vi.mock(import("../../../../server/email.ts"), async () => import("../../../../test/fake-email.ts"));
 
 const claude = offerReadings();
 tempAccounts();

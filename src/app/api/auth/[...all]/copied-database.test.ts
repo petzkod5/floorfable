@@ -2,16 +2,12 @@ import { sql } from "kysely";
 import { describe, expect, it, vi } from "vitest";
 
 import { currentDatabase } from "../../../../server/current-database.ts";
-import type { sendEmail } from "../../../../server/email.ts";
 import { noUsableSecrets } from "../../../../server/migrations/no-usable-secrets.ts";
 import { askForPassword, callAuth, newUser, tempAccounts } from "../../../../test/accounts.ts";
 import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
 import { resetToken } from "../../../../test/mailbox.ts";
 
-vi.mock(import("../../../../server/email.ts"), () => ({
-  canSendEmail: () => true,
-  sendEmail: vi.fn<typeof sendEmail>(),
-}));
+vi.mock(import("../../../../server/email.ts"), async () => import("../../../../test/fake-email.ts"));
 
 const LONG_BROWSER = "browser".repeat(1000);
 const NO_KEYS = { accessToken: null, refreshToken: null, idToken: null };

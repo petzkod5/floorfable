@@ -37,7 +37,7 @@ async function writeOrder(userId: string, { fable: id, room, startOver }: NewDes
 }
 
 function floorsOf({ house, plan, arrangement }: Fable): DesignOrder["floors"] {
-  const { name = "", storey = 0, otherFloors = [] } = house ?? {};
+  const { name, storey, otherFloors } = house;
   return [
     { name, storey, plan, arrangement },
     ...otherFloors.map((floor) => ({

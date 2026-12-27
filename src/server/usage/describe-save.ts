@@ -13,7 +13,7 @@ type FableHead = { title: string; settings: FableSettings; roof: RoofPlan | null
 export type Edit = { before: FableHead; changes: FableChanges; hasOtherFloors: boolean };
 
 export function describeNew({ picture, house }: WholeFable, readings: string[], isCopy: boolean): Use {
-  const pictures = [picture, ...(house?.otherFloors ?? []).map((floor) => floor.picture)];
+  const pictures = [picture, ...house.otherFloors.map((floor) => floor.picture)];
   return { name: "fable-saved", from: isCopy ? "duplicate" : sourceOf(pictures), floors: pictures.length, readings };
 }
 

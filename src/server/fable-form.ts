@@ -18,10 +18,7 @@ export async function readFable<Fable extends WholeFable>(
   request: Request,
   schema: z.ZodType<Fable>,
 ): Promise<Fable | Response> {
-  return readSave(request, schema, ({ plan, house }) => [
-    plan,
-    ...(house?.otherFloors ?? []).map((floor) => floor.plan),
-  ]);
+  return readSave(request, schema, ({ plan, house }) => [plan, ...house.otherFloors.map((floor) => floor.plan)]);
 }
 
 async function readSave<Save extends object>(

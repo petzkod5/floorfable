@@ -16,11 +16,11 @@ export function toStoredHome(home: Home): Omit<WholeFable, "settings"> {
 
 export function openFable({ id, title, house, settings: { units, sun, paint }, ...main }: Fable): OpenHome {
   const floors = [
-    floorFrom({ name: house?.name ?? title, storey: house?.storey ?? 0 }, main),
-    ...(house?.otherFloors ?? []).map(({ name, storey, ...drawing }) => floorFrom({ name, storey }, drawing)),
+    floorFrom({ name: house.name, storey: house.storey }, main),
+    ...house.otherFloors.map(({ name, storey, ...drawing }) => floorFrom({ name, storey }, drawing)),
   ];
   return {
-    home: makeHome({ id, title, floors, roof: house?.roof ?? null, paint }),
+    home: makeHome({ id, title, floors, roof: house.roof, paint }),
     view: { units, sun: { on: sun.on && sun.settings !== null, settings: sun.settings } },
   };
 }

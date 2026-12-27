@@ -57,7 +57,7 @@ export async function getFable(userId: string, id: string): Promise<Fable | null
   }
   const { title, settings, roof, revision, updated_at: updatedAt } = main;
   const { name, storey, ...drawing } = floorOf(main);
-  const house = name === null ? null : { name, storey, roof, otherFloors: others.map((floor) => floorOf(floor)) };
+  const house = { name, storey, roof, otherFloors: others.map((floor) => floorOf(floor)) };
   return fableSchema.parse({
     id: main.id,
     title,

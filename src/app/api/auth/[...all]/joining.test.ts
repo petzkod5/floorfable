@@ -21,10 +21,7 @@ import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
 import { openInvite } from "../../../../test/invites.ts";
 import { follow, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 
-vi.mock(import("../../../../server/email.ts"), () => ({
-  canSendEmail: () => true,
-  sendEmail: vi.fn<typeof sendEmail>(),
-}));
+vi.mock(import("../../../../server/email.ts"), async () => import("../../../../test/fake-email.ts"));
 
 const codeSchema = z.object({ code: z.string().optional() });
 

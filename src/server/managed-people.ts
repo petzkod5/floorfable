@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 import { sql } from "kysely";
+import type { z } from "zod";
 
 import {
   answerSignIn,
@@ -21,7 +22,7 @@ import { endConnectionsOf } from "./apps/connections.ts";
 import { currentDatabase } from "./current-database.ts";
 import { forgetCounts } from "./lockout.ts";
 import { findConfirmedAccount } from "./people.ts";
-import { fail } from "./requests.ts";
+import { fail, readJson } from "./requests.ts";
 import { readSettings } from "./settings.ts";
 import { findSuperAdmins } from "./super-admins.ts";
 
@@ -35,8 +36,17 @@ type PersonRow = Omit<ListedPerson, "role" | "joinedAt" | "lastSeenAt" | "costs"
   createdAt: Date;
   lastSeenAt: Date | null;
 };
-type Mark = "is_admin" | "is_blocked" | "is_exception";
 
+const MARKS = {
+  isAdmin: { column: "is_admin", isAllowed: mayChangeRole, set: "made-admin", unset: "removed-admin" },
+  isBlocked: { column: "is_blocked", isAllowed: mayManage, set: "blocked", unset: "unblocked" },
+  isException: {
+    column: "is_exception",
+    isAllowed: mayChooseException,
+    set: "made-exception",
+    unset: "removed-exception",
+  },
+} as const;
 const NO_LONGER_HERE = "That account doesn't exist any more.";
 
 export async function listPeople(): Promise<Omit<ListedPerson, "costs">[]> {
@@ -68,7 +78,18 @@ export async function listPeople(): Promise<Omit<ListedPerson, "costs">[]> {
   });
 }
 
-export async function changePerson(admin: Admin, id: string, change: PersonChange): Promise<Response> {
+export function changeAsked<Wanted extends { id: string }>(
+  schema: z.ZodType<Wanted>,
+  toChange: (wanted: Wanted) => PersonChange,
+  maxBytes = 200,
+): (request: Request, admin: Admin) => Promise<Response> {
+  return async (request, admin) => {
+    const wanted = await readJson(request, schema, maxBytes);
+    return wanted instanceof Response ? wanted : changePerson(admin, wanted.id, toChange(wanted));
+  };
+}
+
+async function changePerson(admin: Admin, id: string, change: PersonChange): Promise<Response> {
   const result = await changeAsAdmin<Outcome | "gone">(admin, {
     isAllowed: async (me) => {
       const person = await findConfirmedAccount(id);
@@ -89,41 +110,20 @@ export async function changePerson(admin: Admin, id: string, change: PersonChang
   return replyTo(result);
 }
 
-export function setBlocked(isBlocked: boolean): PersonChange {
+export function setMark(name: keyof typeof MARKS, isSet: boolean): PersonChange {
+  const { column, isAllowed, set, unset } = MARKS[name];
   return {
-    isAllowed: mayManage,
-    apply: async ({ id, isBlocked: before }) => {
-      if (before === isBlocked) {
+    isAllowed,
+    apply: async ({ id, [name]: before }) => {
+      if (before === isSet) {
         return { result: "changed", action: null };
       }
-      await mark(id, "is_blocked", isBlocked);
-      return { result: "changed", action: isBlocked ? "blocked" : "unblocked" };
-    },
-  };
-}
-
-export function setAdmin(isAdmin: boolean): PersonChange {
-  return {
-    isAllowed: mayChangeRole,
-    apply: async ({ id, isAdmin: before }) => {
-      if (before === isAdmin) {
-        return { result: "changed", action: null };
-      }
-      await mark(id, "is_admin", isAdmin);
-      return { result: "changed", action: isAdmin ? "made-admin" : "removed-admin" };
-    },
-  };
-}
-
-export function setException(isException: boolean): PersonChange {
-  return {
-    isAllowed: mayChooseException,
-    apply: async ({ id, isException: before }) => {
-      if (before === isException) {
-        return { result: "changed", action: null };
-      }
-      await mark(id, "is_exception", isException);
-      return { result: "changed", action: isException ? "made-exception" : "removed-exception" };
+      await currentDatabase()
+        .updateTable("users")
+        .set({ [column]: isSet })
+        .where("id", "=", id)
+        .execute();
+      return { result: "changed", action: isSet ? set : unset };
     },
   };
 }
@@ -171,14 +171,6 @@ async function endOutdatedSessions(before: Account): Promise<void> {
     await currentDatabase().deleteFrom("sessions").where("userId", "=", after.id).execute();
     await endConnectionsOf([after.id]);
   }
-}
-
-async function mark(id: string, name: Mark, isSet: boolean): Promise<void> {
-  await currentDatabase()
-    .updateTable("users")
-    .set({ [name]: isSet })
-    .where("id", "=", id)
-    .execute();
 }
 
 function replyTo(result: Outcome | "gone" | "not-allowed"): Response {

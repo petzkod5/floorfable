@@ -5,8 +5,6 @@ import { adminRoute } from "../../../../server/admin.ts";
 import { fail } from "../../../../server/requests.ts";
 import { readUsage } from "../../../../server/usage/read-usage.ts";
 
-export const runtime = "nodejs";
-
 const questionSchema = z.object({ period: usagePeriodSchema, leavesOutAdmins: z.stringbool() });
 
 async function read(request: Request): Promise<Response> {

@@ -1,26 +1,20 @@
-import { decodeJwt, exportPKCS8, generateKeyPair } from "jose";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { decodeJwt } from "jose";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { itemAt } from "../../../../lib/item-at.ts";
 import { auth } from "../../../../server/auth.ts";
 import { callAuth, cookieFrom, tempAccounts } from "../../../../test/accounts.ts";
+import { offerApple } from "../../../../test/fake-apple.ts";
 
 const YEAR = 365 * 24 * 60 * 60_000;
 const redirectSchema = z.object({ url: z.string() });
 const secretSchema = z.object({ exp: z.number() });
 
 tempAccounts();
+offerApple();
 
 describe("signing in with Apple", () => {
-  beforeAll(async () => {
-    const { privateKey } = await generateKeyPair("ES256", { extractable: true });
-    vi.stubEnv("APPLE_CLIENT_ID", "com.example.floorfable");
-    vi.stubEnv("APPLE_TEAM_ID", "TEAM");
-    vi.stubEnv("APPLE_KEY_ID", "KEY");
-    vi.stubEnv("APPLE_PRIVATE_KEY", await exportPKCS8(privateKey));
-  });
-
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();

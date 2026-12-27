@@ -5,8 +5,6 @@ import { adminRoute } from "../../../../server/admin.ts";
 import { positionSchema, readAuditLog } from "../../../../server/audit-log.ts";
 import { fail } from "../../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 const questionSchema = z.object({ group: auditGroupSchema.optional(), before: positionSchema.optional() });
 
 async function read(request: Request): Promise<Response> {

@@ -5,10 +5,6 @@
   pointer-events: auto;
 }
 
-.dock-panel[hidden] {
-  display: none;
-}
-
 .dock-panel:focus {
   outline: none;
 }

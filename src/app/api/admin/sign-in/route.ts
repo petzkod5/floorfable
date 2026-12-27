@@ -7,8 +7,6 @@ import { adminRoute } from "../../../../server/admin.ts";
 import { foreseeEmergency, setSignIn } from "../../../../server/emergency.ts";
 import { fail, readJson } from "../../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 const MAX_LENGTH = 100;
 const wantedSchema = z.object({ isSignInOn: z.boolean() });
 

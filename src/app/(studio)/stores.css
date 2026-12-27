@@ -200,10 +200,6 @@
   outline-offset: -3px;
 }
 
-.store-results[hidden] {
-  display: none;
-}
-
 .plan-board:has(.plan-held [data-verdict]:not([data-verdict=""])) .product-note {
   pointer-events: none;
 }

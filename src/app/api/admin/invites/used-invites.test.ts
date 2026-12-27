@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import { describeEntry } from "../../../../lib/audit.ts";
 import { readAuditLog } from "../../../../server/audit-log.ts";
 import { currentDatabase } from "../../../../server/current-database.ts";
-import type { sendEmail } from "../../../../server/email.ts";
 import { listInvites } from "../../../../server/invites.ts";
 import { listPeople } from "../../../../server/managed-people.ts";
 import { cookieFrom, setNewAccounts, signUp, tempAccounts } from "../../../../test/accounts.ts";
@@ -11,10 +10,7 @@ import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
 import { invite, offerInvites } from "../../../../test/invites.ts";
 import { follow, linkInEmail } from "../../../../test/mailbox.ts";
 
-vi.mock(import("../../../../server/email.ts"), () => ({
-  canSendEmail: () => true,
-  sendEmail: vi.fn<typeof sendEmail>(),
-}));
+vi.mock(import("../../../../server/email.ts"), async () => import("../../../../test/fake-email.ts"));
 
 tempAccounts();
 offerGitHub();

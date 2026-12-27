@@ -48,7 +48,7 @@ export const sunSettingsSchema = z.object({
 export const fableSettingsSchema = z.object({
   units: z.enum(UNITS),
   sun: z.object({ on: z.boolean(), settings: sunSettingsSchema.nullable() }),
-  paint: coatsSchema.default([]),
+  paint: coatsSchema,
 });
 
 export const fableTitleSchema = z
@@ -119,7 +119,7 @@ const wholeFableSchema = z.object(
   {
     title: fableTitleSchema,
     ...drawnFloorSchema.shape,
-    house: fableHouseSchema.nullable(),
+    house: fableHouseSchema,
     settings: fableSettingsSchema,
     saveId: pickedIdSchema,
     taken: takenFloorsSchema,
@@ -137,7 +137,7 @@ const fableSummarySchema = z.object({ id: z.string(), title: z.string(), updated
 export const fableSchema = fableSummarySchema.extend({
   revision: revisionSchema,
   ...drawnFloorSchema.shape,
-  house: fableHouseSchema.nullable(),
+  house: fableHouseSchema,
   settings: fableSettingsSchema,
 });
 

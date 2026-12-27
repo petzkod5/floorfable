@@ -71,7 +71,7 @@ export async function replaceFable(
       await addFloors(address, fable);
     }
     const { title, settings, house } = fable;
-    const changes = { title, settings, roof: house?.roof ?? null };
+    const changes = { title, settings, roof: house.roof };
     return before ? { saved, event: edited(address, { before, changes, hasOtherFloors: true }) } : saved;
   });
 }
@@ -115,9 +115,6 @@ async function writeChanges(address: Address, { changes, taken, ...stamp }: Chan
   }
   await Promise.all(changed.map(async ({ position, change }) => changeFloor(address.id, position, change)));
   await takeFloors(address.userId, taken);
-  if (roof !== undefined) {
-    await makeHouse(address.id, before.title);
-  }
   const saved = await updateFable(address, stamp, {
     ...(title !== undefined && { title }),
     ...(settings && { settings: JSON.stringify(settings) }),
@@ -155,16 +152,6 @@ async function changeFloor(id: string, position: number, { plan, arrangement }: 
     .execute();
 }
 
-async function makeHouse(id: string, name: string): Promise<void> {
-  await currentDatabase()
-    .updateTable("fable_floors")
-    .set({ name })
-    .where("fable_id", "=", id)
-    .where("position", "=", 0)
-    .where("name", "is", null)
-    .execute();
-}
-
 async function addFable({ userId, id }: Address, saveId: string, fable: WholeFable): Promise<boolean> {
   const now = new Date();
   const { numInsertedOrUpdatedRows } = await currentDatabase()
@@ -198,7 +185,7 @@ async function updateFable(
 }
 
 async function addFloors({ userId, id }: Address, { house, ...main }: WholeFable): Promise<void> {
-  const { name = null, storey = 0, otherFloors = [] } = house ?? {};
+  const { name, storey, otherFloors } = house;
   const floors = [{ ...main, name, storey }, ...otherFloors];
   await markUsed(
     userId,
@@ -244,7 +231,7 @@ async function findSave(address: Address, saveId: string): Promise<SaveResult> {
 }
 
 function headOf({ title, settings, house }: WholeFable): Head {
-  return { title, settings: JSON.stringify(settings), roof: toJson(house?.roof ?? null) };
+  return { title, settings: JSON.stringify(settings), roof: toJson(house.roof) };
 }
 
 function toJson(value: Arrangement | RoofPlan | null): string | null {

@@ -3,17 +3,13 @@ import { z } from "zod";
 
 import { auth, currentUser } from "../../../../server/auth.ts";
 import { currentDatabase } from "../../../../server/current-database.ts";
-import type { sendEmail } from "../../../../server/email.ts";
 import { knownBrowser } from "../../../../server/known-browser.ts";
 import { callAuth, cookieFrom, newUser, setUnconfirmed, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { fakePocketId } from "../../../../test/fake-pocket-id.ts";
 import { follow, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 import { idOf } from "../../../../test/people.ts";
 
-vi.mock(import("../../../../server/email.ts"), () => ({
-  canSendEmail: () => true,
-  sendEmail: vi.fn<typeof sendEmail>(),
-}));
+vi.mock(import("../../../../server/email.ts"), async () => import("../../../../test/fake-email.ts"));
 
 const pocketId = fakePocketId();
 tempAccounts();
