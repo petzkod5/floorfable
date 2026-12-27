@@ -339,10 +339,22 @@ The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openin
 - **The limits are checked before a home is built** (`find-limit.ts`, `whenUsable`), so that a change is refused and not lost when it's saved.
 - **Paint of a removed wall goes,** even if another wall of the room faces the same way (`isInPlace` in `carry-paint.ts`).
 
+### Doors and windows by hand
+
+- **Each reason for a refusal has a sentence of its own** (`opening-blockers.ts`): another opening, the end of the wall, or a wall that meets this one. What an opening already covers doesn't count, so one that Claude read too close to a corner can still be changed.
+- **A new place gives way by up to 60 cm, a dragged end doesn't** (`staysPut`). If it did, the other end would move too.
+- **The narrowest opening is `MIN_OPENING`,** because `buildPlan` drops narrower ones without a word.
+- **An opening holds on to its wall** (`HOLD` in `place-in-wall.ts`). Where two walls meet, both are equally near, and it would jump into the other one.
+- **The chosen front door is a mark on the opening** (`isFront` in `saved-plan.ts`), so it goes wherever the door goes and is gone when the door is. Like `byHand`, it isn't in the schema that Claude answers with.
+- **The mark only counts while the door leads outside.** `findFrontDoors` puts it first among the doors that do. Moving the door inside takes the mark off. A room drawn in front of it leaves the mark, so the choice is back when that room goes.
+- **A chosen door needs no room for the flight.** If the camera can't fly in there, the walk still begins behind that door. If something blocks the way in, it begins at the next door.
+- **Copies of a door aren't front doors.**
+- **Furniture in front of a door is marked but not refused** (`isInDoorway`). People may put a chair there, but should see it when a new door comes.
+
 ### Drawing by hand
 
 - **The preview of a wall is the action itself,** done on the home and thrown away (`build` in `use-drawing.ts`). It takes a few milliseconds, and what you see can't differ from what you get. A new tool adds its kind of `Draft` and the action for it in `edit-for-draft.ts`.
-- **Arrow keys gather steps until a pause** (`use-wall-keys.ts`), so that moving a wall is one step to undo. A step that would be refused isn't taken.
+- **Arrow keys gather steps until a pause** (`step-keys.ts`), so that moving a wall or a door is one step to undo. A step that would be refused isn't taken.
 - **Everything drawn by hand is an action,** the same ones the assistant and connected apps use. So it can be undone, saved and refused in one way.
 - **The empty sheet is the starter home** (`starter-home.ts`), shown without its one room. A home without rooms can't be built, and the first room replaces that one. This is also why nothing is saved before, and why undoing the first room leads back to the sheet.
 - **A new floor that starts empty isn't in the home yet** (`use-new-floor.ts`), for the same reason. The studio shows an empty sheet over the next floor, and the first room draws the floor. Another floor, view or home, or closing the panel, drops it.
@@ -430,7 +442,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **An unseen roof keeps the sun out of the rooms** (`findRoof`). It stops short of the walls' outer faces, because an overhang would shade them like eaves the home may not have.
 - **A roof remembers an unusual pitch once another is chosen** (`unusualPitch`). A document may say 7.5 in 12, and the list only offers whole numbers.
 - **After a change of the roof, the house is only shown from outside, not moved there** (`use-look.ts`), so every way out of the page leads back to your place.
-- **Plans don't say which door is the front one** (`src/lib/plan/front-doors.ts`). Of two doors alike, the narrower wins, because the wide one is often a patio door.
+- **Plans don't say which door is the front one** (`src/lib/plan/front-doors.ts`), so it's a guess until somebody chooses. Of two doors alike, the narrower wins, because the wide one is often a patio door.
 - **The front door blocks nobody.** It isn't in the lists of what stands in the way, so it can't shut anyone in.
 - **Paint is saved by its place and kind, not by the number of its wall** (`coats.ts`). If a later version builds the plan differently, paint whose wall has moved is left out instead of landing on another.
 

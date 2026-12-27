@@ -57,13 +57,15 @@ export function findGarageDoors(plan: Plan, roof = findRoof(plan)): FrontDoor[] 
 function considerDoor(wall: Wall, opening: Opening, home: Home): Candidate | null {
   const sides = sidesOf(wall, opening, home);
   const width = opening.to - opening.from;
-  if (!sides || isGarageDoor(sides.inside.room, width)) {
+  const isChosen = opening.isFront === true;
+  if (!sides || (isGarageDoor(sides.inside.room, width) && !(isChosen && width <= WIDEST_FRONT_DOOR))) {
     return null;
   }
   const { inside, outside, middle } = sides;
   return {
     door: { wall, opening, middle, inward: inside.way, into: inside.room },
     rank: [
+      isChosen ? 0 : 1,
       outside.room && !FRONT_PORCH.test(outside.room.name) ? 1 : 0,
       welcomeOf(inside.room),
       width > USUAL_FRONT_DOOR ? 1 : 0,

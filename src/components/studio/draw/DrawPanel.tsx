@@ -7,6 +7,7 @@ import { Switch } from "../../Switch.tsx";
 import { FloorForm } from "./FloorForm.tsx";
 import { NewRoomForm } from "./NewRoomForm.tsx";
 import { NewWallForm } from "./NewWallForm.tsx";
+import { OpeningChoice } from "./OpeningChoice.tsx";
 import { RoomForm } from "./RoomForm.tsx";
 import type { DrawingControl } from "./use-drawing.ts";
 import { WallChoice } from "./WallChoice.tsx";
@@ -26,7 +27,8 @@ const TOOLS: { value: DrawTool; label: string }[] = [
 ];
 const FIRST_HINT = "Drag across the sheet to draw the first room, or type its size.";
 const HINTS: Record<DrawTool, string> = {
-  choose: "Click a room or a wall to change it, or drag it to move it. Drag an end of a chosen wall to move that end.",
+  choose:
+    "Click a room, a wall, a door or a window to change it, or drag it to move it. Drag an end of a chosen wall, door or window to move that end.",
   room: "Drag from corner to corner. Hold Alt to draw without snapping.",
   divide: "Draw a line across a room. It becomes a wall.",
   wall: "Drag from one end of the wall to the other. Type a length while you drag to set it.",
@@ -78,6 +80,7 @@ function RoomsAndFloor({ drawing, units }: Pick<DrawPanelProps, "drawing" | "uni
       {room && chosen !== null && <RoomForm drawing={drawing} room={room} index={chosen} units={units} />}
       <WallChoice drawing={drawing} units={units} />
       {wall && <WallPanel drawing={drawing} wall={wall} units={units} />}
+      <OpeningChoice drawing={drawing} units={units} />
       <FloorForm drawing={drawing} />
     </>
   );

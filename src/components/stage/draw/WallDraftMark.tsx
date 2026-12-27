@@ -12,6 +12,7 @@ import type { Units } from "../../../lib/plan/units.ts";
 import { withKeys } from "../../../lib/with-keys.ts";
 
 type LengthsProps = { line: Segment; sketch: Sketch; units: Units; pixelsPerMeter: number };
+type LengthMarksProps = Pick<LengthsProps, "units" | "pixelsPerMeter"> & { lines: Segment[] };
 type WallDraftMarkProps = Omit<LengthsProps, "line" | "sketch"> & {
   draft: WallDraft;
   built: Sketch | null;
@@ -47,7 +48,11 @@ export function WallDraftMark(props: WallDraftMarkProps): ReactNode {
 }
 
 export function Lengths({ line, sketch, units, pixelsPerMeter }: LengthsProps): ReactNode {
-  return withKeys(linesBeside(sketch, line), ({ start }) => `${start.x},${start.z}`).map(({ key, item }, index) => {
+  return <LengthMarks lines={linesBeside(sketch, line)} units={units} pixelsPerMeter={pixelsPerMeter} />;
+}
+
+export function LengthMarks({ lines, units, pixelsPerMeter }: LengthMarksProps): ReactNode {
+  return withKeys(lines, ({ start }) => `${start.x},${start.z}`).map(({ key, item }, index) => {
     const { x, z } = middleOf(item);
     const below = index === 0 ? ABOVE + LENGTH_SIZE / pixelsPerMeter : 0;
     return (

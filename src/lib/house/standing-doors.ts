@@ -2,13 +2,14 @@ import { itemAt } from "../item-at.ts";
 import { wallBox } from "../plan/box.ts";
 import { boxOfBar, roomForCasing } from "../plan/casings.ts";
 import type { FrameBar } from "../plan/casings.ts";
-import { findFrontDoors, findGarageDoors, WIDEST_FRONT_DOOR } from "../plan/front-doors.ts";
+import { findGarageDoors, WIDEST_FRONT_DOOR } from "../plan/front-doors.ts";
 import type { FrontDoor } from "../plan/front-doors.ts";
 import type { Plan, Wall } from "../plan/model.ts";
 import { onStorey } from "../plan/paint/coats.ts";
 import type { PaintTarget } from "../plan/paint/coats.ts";
 import { doorIn } from "../plan/paint/doors.ts";
 import type { Side } from "../plan/paint/stretches.ts";
+import { frontDoorOf } from "./front-door.ts";
 import { LOWEST_OF_GARAGE_DOOR, rollUp } from "./garage-door.ts";
 import type { Level } from "./level.ts";
 import { Obstacles } from "./obstacles.ts";
@@ -44,8 +45,8 @@ export function standingDoors(home: Furnished): StandingDoor[] {
 }
 
 function findDoors(home: Furnished): StandingDoor[] {
-  const { placed, base, cover } = home.level;
-  const [front] = base === 0 ? findFrontDoors(placed, cover) : [];
+  const { placed, cover } = home.level;
+  const front = frontDoorOf(home.level);
   return [
     ...(front ? openFrontDoor(front, home) : []),
     ...findGarageDoors(placed, cover).flatMap((door) => openGarageDoor(door, home)),
