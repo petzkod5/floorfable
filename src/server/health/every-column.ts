@@ -229,6 +229,14 @@ export const EVERY_COLUMN: EveryColumn = {
     is_only_row: true,
     taken_at: true,
   },
+  usage_events: {
+    id: true,
+    at: true,
+    user_id: true,
+    fable_id: true,
+    name: true,
+    details: true,
+  },
   backed_up_pictures: {
     id: true,
     key: true,

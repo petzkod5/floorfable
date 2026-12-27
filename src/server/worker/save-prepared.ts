@@ -23,7 +23,7 @@ export async function savePrepared(task: TakenTask, picture: KnownPicture): Prom
     const answerId = task.kind === "again" ? null : await findSavedAnswer(task.userId, task.kind, picture.questionKey);
     await (answerId === null
       ? waitForAnswer(task, picture.questionKey)
-      : endTasks(only(task), { state: "done", answerId }, log));
+      : endTasks(only(task), { state: "done", answerId, answer: "saved" }, log));
     if (picture.isNew) {
       await noteStored(picture.id);
     }

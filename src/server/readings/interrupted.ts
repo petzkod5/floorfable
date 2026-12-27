@@ -3,12 +3,12 @@ import { sql } from "kysely";
 import { currentDatabase } from "../current-database.ts";
 import type { QuestionKind } from "../reading-tables.ts";
 import { endQuestion, endTasks } from "./end-question.ts";
-import type { Ending } from "./end-question.ts";
+import { fallBackOn } from "./ending.ts";
 import type { TaskLog } from "./task-log.ts";
 
 type Interrupted = { id: string; userId: string; kind: QuestionKind; firstAnswerId: string | null };
 
-const INTERRUPTED: Ending = { state: "failed", problem: "interrupted" };
+const INTERRUPTED = fallBackOn(null, "interrupted");
 
 export async function endInterrupted(userId: string, log: TaskLog): Promise<void> {
   await endTasks(
@@ -46,10 +46,6 @@ export async function findInterruptedPeople(): Promise<string[]> {
 
 async function endWithFirstAnswers(questions: Interrupted[], log: TaskLog): Promise<void> {
   await Array.fromAsync(questions, async ({ id, userId, kind, firstAnswerId }) =>
-    endQuestion(
-      { id, userId, kind },
-      firstAnswerId === null ? INTERRUPTED : { state: "done", answerId: firstAnswerId },
-      log,
-    ),
+    endQuestion({ id, userId, kind }, fallBackOn(firstAnswerId, "interrupted"), log),
   );
 }

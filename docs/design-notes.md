@@ -165,6 +165,20 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 - **A call without a price is named, not counted as zero** (`describe-cost.ts`). Claude may have charged for a call that was cancelled or lost.
 - **The audit log is read from a position, not a page number** (`src/server/audit-log.ts`), so an entry written meanwhile neither repeats nor hides one.
 
+## What people use
+
+The table `usage_events` says which parts of Floorfable people use, and [#301](https://github.com/petzkod5/floorfable/issues/301) says why and what is never in it. `src/server/usage/events.ts` lists the events and all they may hold.
+
+- **An event is collected in the transaction of the change and written after it,** in the background. So a change that is undone or only repeated leaves none, and an event that can't be written is only a line in the log.
+- **All events of a process wait in one line** (`recordUsage`), so they use one connection, however slow the database is. What waits for 10 seconds is left out.
+- **Whoever or whatever is gone when an event is written is left out of it.** The foreign keys would refuse the whole event. So the rows of the person and the Fable are held first.
+- **One row a day only holds while the ids are there.** After a deletion several rows can look the same, and an index that compared them would make the deletion fail.
+- **Opening a Fable counts once a day for each person.** The studio opens the last one by itself at every visit and reload, so how often would say nothing. On how many days says which homes are still in use.
+- **An account gets at most 1000 events in 24 hours.** Deleting it empties the id in each of them. That took 18 seconds for a million, and Postgres gives up after 30.
+- **How a reading ended is noted where every ending passes** (`noteTasks`), with the time of the change. A floor that is tried again ends more than once, and its latest event counts.
+- **An interrupted reading seems to take until somebody notices.** A late answer has no times at all, because they'd include how long the person waited to try again.
+- **Nothing deletes events yet.** That's [#305](https://github.com/petzkod5/floorfable/issues/305), which has to be in before the first ones are 13 months old.
+
 ## The database
 
 - **Only add migrations at the end of the list** (`src/server/migrations`). One in a different place makes the database count as newer, which also catches two branches that each added one.

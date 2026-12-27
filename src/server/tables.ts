@@ -6,6 +6,7 @@ import type { FableSettings } from "../lib/fable.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
 import type { ReadingTables } from "./reading-tables.ts";
+import type { StoredEvent } from "./usage/events.ts";
 
 type MigrationsTable = { version: number; name: string; applied_at: Generated<Date> };
 
@@ -143,6 +144,15 @@ type CleaningTable = {
 
 type LastBackupTable = { is_only_row: Generated<boolean>; taken_at: Date };
 
+type UsageEventsTable = {
+  id: GeneratedAlways<number>;
+  at: Date;
+  user_id: string | null;
+  fable_id: string | null;
+  name: StoredEvent["name"];
+  details: JSONColumnType<StoredEvent["details"]>;
+};
+
 type BackedUpPicturesView = { id: string; key: string; size: number };
 
 export type Tables = ReadingTables & {
@@ -162,5 +172,6 @@ export type Tables = ReadingTables & {
   deleted_files: DeletedFilesTable;
   cleaning: CleaningTable;
   last_backup: LastBackupTable;
+  usage_events: UsageEventsTable;
   backed_up_pictures: BackedUpPicturesView;
 };

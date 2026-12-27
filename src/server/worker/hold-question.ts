@@ -4,7 +4,7 @@ import type { ReadingProblem } from "../../lib/readings.ts";
 import { currentDatabase } from "../current-database.ts";
 import { changeReadingsOf } from "../readings/change-readings.ts";
 import { endQuestion } from "../readings/end-question.ts";
-import type { Ending } from "../readings/end-question.ts";
+import { fallBackOn } from "../readings/ending.ts";
 import { isHeld, NEW_LEASE } from "./claims.ts";
 import type { TakenQuestion } from "./take-question.ts";
 
@@ -17,10 +17,6 @@ export async function holdQuestion({ claim }: TakenQuestion): Promise<HeldQuesti
     RETURNING first_answer_id AS "firstAnswerId"
   `.execute(currentDatabase());
   return rows[0] ?? null;
-}
-
-export function fallBackOn(firstAnswerId: string | null, problem: ReadingProblem): Ending {
-  return firstAnswerId === null ? { state: "failed", problem } : { state: "done", answerId: firstAnswerId };
 }
 
 export async function failQuestion(question: TakenQuestion, problem: ReadingProblem): Promise<void> {

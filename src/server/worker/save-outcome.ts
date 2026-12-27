@@ -11,8 +11,9 @@ import type { Outcome } from "../ai/calls.ts";
 import { currentDatabase } from "../current-database.ts";
 import { changeReadingsOf } from "../readings/change-readings.ts";
 import { endQuestion } from "../readings/end-question.ts";
-import type { Ending } from "../readings/end-question.ts";
-import { fallBackOn, holdQuestion } from "./hold-question.ts";
+import { fallBackOn } from "../readings/ending.ts";
+import type { Ending } from "../readings/ending.ts";
+import { holdQuestion } from "./hold-question.ts";
 import { judge } from "./judge.ts";
 import type { Content } from "./judge.ts";
 import type { TakenQuestion } from "./take-question.ts";
@@ -81,9 +82,9 @@ async function chooseAnswer({ id, content }: Answer, firstAnswerId: string | nul
       .where("id", "=", firstAnswerId)
       .executeTakeFirstOrThrow();
     const isBetter = pickBetter(content, rawPlanSchema.parse(first.content)) === content;
-    return { state: "done", answerId: isBetter ? id : firstAnswerId };
+    return { state: "done", answerId: isBetter ? id : firstAnswerId, answer: "new" };
   }
   return judge(content).isUsable
-    ? { state: "done", answerId: id }
+    ? { state: "done", answerId: id, answer: "new" }
     : { state: "failed", problem: "unusable-plan", answerId: id };
 }

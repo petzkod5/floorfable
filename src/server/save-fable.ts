@@ -1,4 +1,4 @@
-import type { Insertable, Updateable } from "kysely";
+import type { Insertable, Selectable, Updateable } from "kysely";
 
 import type { Refusal } from "../lib/api-replies.ts";
 import type { Arrangement } from "../lib/arrangement.ts";
@@ -9,13 +9,15 @@ import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import type { Picture } from "../lib/picture.ts";
 import { matchFloors } from "./change-floors.ts";
 import { currentDatabase } from "./current-database.ts";
-import { countFables, isAt } from "./fables.ts";
+import { countFables, isAt, listFloors } from "./fables.ts";
 import type { Address } from "./fables.ts";
-import { writeWhileSignedIn } from "./people.ts";
 import type { SignedInUser } from "./people.ts";
 import { markUsed, PictureGoneError } from "./pictures.ts";
 import { takeFloors } from "./readings/take-floors.ts";
 import type { Tables } from "./tables.ts";
+import { partsIn, partsReplaced } from "./usage/changed-parts.ts";
+import type { FablePart, UsageEvent } from "./usage/events.ts";
+import { writeAndRecord } from "./usage/record-usage.ts";
 
 export type SaveResult =
   | { id: string; revision: number }
@@ -26,19 +28,21 @@ export type SaveResult =
   | typeof BUSY;
 type OwnFable = { owner: SignedInUser; id: string };
 type Stamp = { revision: number; saveId: string };
+type StoredHead = Pick<Selectable<Tables["fables"]>, "title" | "settings" | "roof">;
 type Head = Pick<Insertable<Tables["fables"]>, "title" | "settings" | "roof">;
 
 export async function createFable(owner: SignedInUser, { id, saveId, taken, ...fable }: NewFable): Promise<SaveResult> {
   const { id: userId } = owner;
-  return saveWhole(owner, async () => {
+  return saveWhole(owner, async (events) => {
     const hasRoom = (await countFables(userId)) < MAX_FABLES;
     const isMade = hasRoom && (await addFable({ userId, id }, saveId, fable));
     if (!isMade) {
       const known = await findSave({ userId, id }, saveId);
       return known === "gone" ? "full" : known;
     }
-    await takeFloors(userId, taken);
+    const readings = await takeFloors(userId, taken);
     await addFloors({ userId, id }, fable);
+    events.push(describeNew({ userId, id }, fable, readings));
     return { id, revision: 1 };
   });
 }
@@ -48,9 +52,12 @@ export async function replaceFable(
   { revision, saveId, taken, ...fable }: ReplacedFable,
 ): Promise<SaveResult> {
   const address = { userId: owner.id, id };
-  return saveWhole(owner, async () => {
+  return saveWhole(owner, async (events) => {
+    const before = await holdFable(address, revision);
+    const floorsBefore = before ? await listFloors(id) : [];
     const saved = await updateFable(address, { revision, saveId }, headOf(fable));
-    if (typeof saved === "object") {
+    if (before && typeof saved === "object") {
+      events.push(describeEdit(address, partsReplaced(before, floorsBefore, fable)));
       await takeFloors(owner.id, taken);
       await currentDatabase().deleteFrom("fable_floors").where("fable_id", "=", id).execute();
       await addFloors(address, fable);
@@ -60,12 +67,15 @@ export async function replaceFable(
 }
 
 export async function changeFable({ owner, id }: OwnFable, changed: ChangedFable): Promise<SaveResult> {
-  return writeWhileSignedIn(owner, async () => writeChanges({ userId: owner.id, id }, changed));
+  return writeAndRecord(owner, async (events) => writeChanges({ userId: owner.id, id }, changed, events));
 }
 
-async function saveWhole(owner: SignedInUser, save: () => Promise<SaveResult>): Promise<SaveResult> {
+async function saveWhole(
+  owner: SignedInUser,
+  save: (events: UsageEvent[]) => Promise<SaveResult>,
+): Promise<SaveResult> {
   try {
-    return await writeWhileSignedIn(owner, save);
+    return await writeAndRecord(owner, save);
   } catch (error) {
     if (error instanceof PictureGoneError) {
       return "no-picture";
@@ -74,16 +84,14 @@ async function saveWhole(owner: SignedInUser, save: () => Promise<SaveResult>): 
   }
 }
 
-async function writeChanges(address: Address, { changes, taken, ...stamp }: ChangedFable): Promise<SaveResult> {
+async function writeChanges(
+  address: Address,
+  { changes, taken, ...stamp }: ChangedFable,
+  events: UsageEvent[],
+): Promise<SaveResult> {
   const { title, settings, roof, floors = [] } = changes;
   const database = currentDatabase();
-  const stored = await database
-    .selectFrom("fables")
-    .select("title")
-    .where(isAt(address))
-    .where("revision", "=", stamp.revision)
-    .forUpdate()
-    .executeTakeFirst();
+  const stored = await holdFable(address, stamp.revision);
   if (!stored) {
     return findSave(address, stamp.saveId);
   }
@@ -102,11 +110,33 @@ async function writeChanges(address: Address, { changes, taken, ...stamp }: Chan
   if (roof !== undefined) {
     await makeHouse(address.id, stored.title);
   }
+  events.push(describeEdit(address, partsIn(changes, stored.settings)));
   return updateFable(address, stamp, {
     ...(title !== undefined && { title }),
     ...(settings && { settings: JSON.stringify(settings) }),
     ...(roof !== undefined && { roof: toJson(roof) }),
   });
+}
+
+async function holdFable(address: Address, revision: number): Promise<StoredHead | undefined> {
+  return currentDatabase()
+    .selectFrom("fables")
+    .select(["title", "settings", "roof"])
+    .where(isAt(address))
+    .where("revision", "=", revision)
+    .forNoKeyUpdate()
+    .executeTakeFirst();
+}
+
+function describeNew({ userId, id }: Address, fable: WholeFable, readings: string[]): UsageEvent {
+  const floors = [fable, ...(fable.house?.otherFloors ?? [])];
+  const from = floors.some(({ picture }) => "builtIn" in picture) ? "sample" : "reading";
+  const details = { from, floors: floors.length, readings } as const;
+  return { name: "fable-saved", at: new Date(), userId, fableId: id, details };
+}
+
+function describeEdit({ userId, id }: Address, parts: FablePart[]): UsageEvent {
+  return { name: "fable-edited", at: new Date(), userId, fableId: id, details: { parts } };
 }
 
 async function changeFloor(id: string, position: number, { plan, arrangement }: FloorChanges): Promise<void> {

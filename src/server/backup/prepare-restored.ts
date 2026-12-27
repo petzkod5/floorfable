@@ -4,8 +4,7 @@ import { currentDatabase, transact } from "../current-database.ts";
 import { requireSetting } from "../env.ts";
 import { hasMigrations, migrateDatabase } from "../migrate.ts";
 import { endEverythingUnfinished } from "../readings/interrupted.ts";
-import { printLog } from "../readings/task-log.ts";
-import type { TaskLog } from "../readings/task-log.ts";
+import { newLog, publishLog } from "../readings/task-log.ts";
 import { readStorageSettings } from "../storage-settings.ts";
 import { FileStore } from "./file-store.ts";
 
@@ -17,12 +16,12 @@ export async function prepareRestored(): Promise<UsedPicture[]> {
   }
   await refuseInUse();
   await migrateDatabase(requireSetting("DATABASE_URL"));
-  const log: TaskLog = [];
+  const log = newLog();
   await transact(async () => {
     await endEverythingUnfinished(log);
     await forgetWhatIsNotBackedUp();
   });
-  printLog(log);
+  publishLog(log);
   const missing = await findMissing();
   await markLost(missing);
   return missing;

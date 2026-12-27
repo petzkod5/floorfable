@@ -1,6 +1,7 @@
 import { furnitureSearchSchema } from "../../../lib/store-furniture.ts";
 import { browseFurniture, explainCatalogFailure } from "../../../server/catalog/browse.ts";
 import { fail, requireUser } from "../../../server/requests.ts";
+import { recordUsage } from "../../../server/usage/record-usage.ts";
 
 export const runtime = "nodejs";
 
@@ -15,7 +16,9 @@ export async function GET(request: Request): Promise<Response> {
     return fail(400, error.issues[0]?.message ?? "Those filters weren't understood.");
   }
   try {
-    return Response.json(await browseFurniture(search), { headers: { "cache-control": "private, no-store" } });
+    const page = await browseFurniture(search);
+    recordUsage([{ name: "stores-browsed", at: new Date(), userId: user.id, fableId: null, details: {} }]);
+    return Response.json(page, { headers: { "cache-control": "private, no-store" } });
   } catch (error_) {
     return explainCatalogFailure(error_);
   }

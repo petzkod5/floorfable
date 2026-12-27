@@ -6,7 +6,7 @@ import type { SignedInUser } from "../people.ts";
 import { deleteUnusedUploads } from "../pictures.ts";
 import { changeOwnReadings } from "./change-readings.ts";
 import { noteTasks } from "./task-log.ts";
-import type { TaskLog } from "./task-log.ts";
+import type { TaskLog, WhichTasks } from "./task-log.ts";
 
 type Address = { userId: string; id: string };
 
@@ -19,8 +19,10 @@ export async function cancelReading(user: SignedInUser, id: string): Promise<"ca
 }
 
 export async function endEarly(reading: Address, log: TaskLog): Promise<void> {
+  const isUnfinished = sql<boolean>`task.state IN ('waiting', 'preparing', 'prepared')`;
+  await noteTasks(sql<boolean>`${isTaskOf(reading)} AND ${isUnfinished}`, "cancelled", log);
   if (await endReading(reading)) {
-    await dropTasks(reading, log);
+    await dropTasks(reading);
   }
 }
 
@@ -45,11 +47,12 @@ async function endReading({ userId, id }: Address): Promise<boolean> {
   return rows.length > 0;
 }
 
-async function dropTasks({ userId, id }: Address, log: TaskLog): Promise<void> {
+function isTaskOf({ userId, id }: Address): WhichTasks {
+  return sql<boolean>`task.user_id = ${userId} AND task.reading_id = ${id}`;
+}
+
+async function dropTasks({ userId, id }: Address): Promise<void> {
   const database = currentDatabase();
-  const isUnfinished = sql<boolean>`task.state IN ('waiting', 'preparing', 'prepared')`;
-  const theirs = sql<boolean>`task.user_id = ${userId} AND task.reading_id = ${id}`;
-  await noteTasks(sql<boolean>`${theirs} AND ${isUnfinished}`, "cancelled", log);
   const pages = await database
     .selectFrom("task_pages")
     .select("upload_id")
@@ -57,7 +60,7 @@ async function dropTasks({ userId, id }: Address, log: TaskLog): Promise<void> {
     .where("reading_id", "=", id)
     .execute();
   const { rows } = await sql<{ questionId: string | null }>`
-    DELETE FROM reading_tasks AS task WHERE ${theirs} RETURNING task.question_id AS "questionId"
+    DELETE FROM reading_tasks AS task WHERE ${isTaskOf({ userId, id })} RETURNING task.question_id AS "questionId"
   `.execute(database);
   await cancelUnwanted(rows.flatMap(({ questionId }) => questionId ?? []));
   await deleteUnusedUploads(

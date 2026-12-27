@@ -5,8 +5,9 @@ import { currentDatabase } from "../current-database.ts";
 import { findSessionsLetIn } from "../people.ts";
 import { changeReadingsOf } from "../readings/change-readings.ts";
 import { endQuestion, endTasks, waitingFor } from "../readings/end-question.ts";
+import { fallBackOn } from "../readings/ending.ts";
 import type { TaskLog, WhichTasks } from "../readings/task-log.ts";
-import { fallBackOn, holdQuestion } from "./hold-question.ts";
+import { holdQuestion } from "./hold-question.ts";
 import { findSavedAnswer } from "./judge.ts";
 import type { TakenQuestion } from "./take-question.ts";
 
@@ -28,7 +29,7 @@ async function endUnlessNeeded(question: TakenQuestion, key: string, log: TaskLo
   }
   const answerId = question.look === 1 ? await findSavedAnswer(question.userId, question.kind, key) : null;
   if (answerId !== null) {
-    await endQuestion(question, { state: "done", answerId }, log);
+    await endQuestion(question, { state: "done", answerId, answer: "saved" }, log);
     return false;
   }
   const withoutCall = fallBackOn(held.firstAnswerId, "signed-out");

@@ -4,7 +4,7 @@ import { holdPerson, holdPersonUnlessBusy, writeWhileSignedIn } from "../people.
 import type { SignedInUser } from "../people.ts";
 import { waitForTurn } from "../picture-line.ts";
 import { endInterrupted, findInterruptedPeople } from "./interrupted.ts";
-import { printLog } from "./task-log.ts";
+import { newLog, publishLog } from "./task-log.ts";
 import type { TaskLog } from "./task-log.ts";
 
 type Change<Result> = (log: TaskLog) => Promise<Result> | Result;
@@ -43,12 +43,12 @@ export async function noteInterrupted(isWanted: (userId: string) => boolean = ()
 }
 
 async function changeAfterInterrupted<Result>(userId: string, change: Change<Result>): Promise<Changed<Result>> {
-  const log: TaskLog = [];
+  const log = newLog();
   await endInterrupted(userId, log);
   return { result: await change(log), log };
 }
 
 function printed<Result>({ result, log }: Changed<Result>): Result {
-  printLog(log);
+  publishLog(log);
   return result;
 }

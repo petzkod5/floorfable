@@ -67,6 +67,16 @@ export async function getFable(userId: string, id: string): Promise<Fable | null
   });
 }
 
+export async function listFloors(id: string): Promise<ReturnType<typeof floorOf>[]> {
+  const floors = await currentDatabase()
+    .selectFrom("fable_floors")
+    .select(FLOOR_COLUMNS)
+    .where("fable_id", "=", id)
+    .orderBy("position")
+    .execute();
+  return floors.map((floor) => floorOf(floor));
+}
+
 function floorOf({
   name,
   storey,
@@ -88,7 +98,10 @@ export async function deleteFable(user: SignedInUser, id: string): Promise<boole
       .where(isAt(fable))
       .executeTakeFirstOrThrow();
     const isDeleted = numDeletedRows === 1n;
-    await (isDeleted ? endReadingsFor(fable, log) : null);
+    if (isDeleted) {
+      await endReadingsFor(fable, log);
+      log.events.push({ name: "fable-deleted", at: new Date(), userId: user.id, fableId: null, details: {} });
+    }
     return isDeleted;
   });
 }

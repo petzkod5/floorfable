@@ -41,7 +41,11 @@ export default function PrivacyPage(): ReactNode {
       <ul>
         <li>In Floorfable, only you can open your homes. Admins can&apos;t.</li>
         <li>Claude, an AI made by Anthropic, reads the pictures of your plans.</li>
-        <li>We sell nothing about you. The app has no ads, and nothing in it tracks you.</li>
+        <li>We sell nothing about you. The app has no ads, and nothing in it follows you to other websites.</li>
+        <li>
+          We note which parts of Floorfable you use, so that we know what to improve. We don&apos;t share that with
+          anyone.
+        </li>
       </ul>
       <WhatWeKeep />
       <WhoSeesYourPlans />

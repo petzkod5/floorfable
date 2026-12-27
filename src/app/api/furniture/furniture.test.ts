@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { itemAt } from "../../../lib/item-at.ts";
+import { finishBackground } from "../../../server/background.ts";
 import { catalogProduct, catalogVariant } from "../../../server/catalog/product-for-tests.ts";
+import { currentDatabase } from "../../../server/current-database.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import { GET as getCategories } from "./categories/route.ts";
 import { GET as getProduct } from "./product/route.ts";
@@ -68,6 +70,30 @@ describe("browsing store furniture", () => {
       limit: "24",
       offset: "24",
     });
+  });
+
+  it("is noted once a day, and so is the visit", async () => {
+    const person = await newUser("regular@example.com");
+    const database = currentDatabase();
+    await database.deleteFrom("usage_events").execute();
+    await database
+      .updateTable("users")
+      .set({ last_seen_at: null })
+      .where("email", "=", "regular@example.com")
+      .execute();
+    const nothing = { items: [], total: 0, limit: 24, offset: 0 };
+    answerWith(nothing);
+    const [first] = await searchFor("q=sofa", person);
+    answerWith(nothing);
+    const [second] = await searchFor("q=sofa bed", person);
+    await finishBackground();
+    const events = await database.selectFrom("usage_events").select(["name", "details"]).orderBy("name").execute();
+
+    expect([first, second]).toStrictEqual([200, 200]);
+    expect(events).toStrictEqual([
+      { name: "stores-browsed", details: {} },
+      { name: "visited", details: {} },
+    ]);
   });
 
   it("refuses filters it doesn't know without asking the catalog, and gives an empty page when nothing matches", async () => {

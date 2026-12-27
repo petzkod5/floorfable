@@ -3,18 +3,20 @@ import { sql } from "kysely";
 import type { TakenFloor } from "../../lib/fable.ts";
 import { currentDatabase } from "../current-database.ts";
 
-export async function takeFloors(userId: string, floors: TakenFloor[]): Promise<void> {
+export async function takeFloors(userId: string, floors: TakenFloor[]): Promise<string[]> {
   if (floors.length === 0) {
-    return;
+    return [];
   }
   const readings = floors.map(({ reading }) => reading);
   const positions = floors.map(({ position }) => position);
-  await sql`
+  const { rows } = await sql<{ reading: string }>`
     UPDATE reading_tasks SET in_fable = true
     WHERE user_id = ${userId} AND state = 'done'
       AND (reading_id, position) IN (SELECT * FROM unnest(${readings}::uuid[], ${positions}::integer[]))
+    RETURNING reading_id AS reading
   `.execute(currentDatabase());
   await dropEarlierFailures(userId, floors);
+  return [...new Set(rows.map(({ reading }) => reading))];
 }
 
 async function dropEarlierFailures(userId: string, taken: TakenFloor[]): Promise<void> {

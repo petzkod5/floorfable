@@ -9,6 +9,7 @@ import { currentDatabase } from "../current-database.ts";
 import { hasRoomToRead } from "../fables.ts";
 import type { SignedInUser } from "../people.ts";
 import { findPrepared, findUpload, markUsed, PictureGoneError } from "../pictures.ts";
+import type { UsageEvent } from "../usage/events.ts";
 import { areReadingsPaused } from "./are-readings-paused.ts";
 import { endEarly } from "./cancel-reading.ts";
 import { changeOwnReadings } from "./change-readings.ts";
@@ -48,6 +49,7 @@ async function start(user: SignedInUser, reading: NewReading, log: TaskLog): Pro
     await endOldestWaitingSearch(user.id, log);
   }
   await (reading.kind === "search" ? addSearch(user, reading) : addHome(user, reading));
+  log.events.push(describeStart(user.id, reading));
   return "started";
 }
 
@@ -74,6 +76,18 @@ async function endOldestWaitingSearch(userId: string, log: TaskLog): Promise<voi
     LIMIT 1
   `.execute(currentDatabase());
   await Promise.all(rows.map(async ({ id }) => endEarly({ userId, id }, log)));
+}
+
+function describeStart(userId: string, reading: NewReading): UsageEvent {
+  const { id, kind } = reading;
+  const event = { name: "reading-started" as const, at: new Date(), userId };
+  return kind === "search"
+    ? { ...event, fableId: null, details: { reading: id, kind, pages: reading.pages.length } }
+    : {
+        ...event,
+        fableId: reading.fable,
+        details: { reading: id, kind: reading.again ? "again" : "home", floors: reading.floors.length },
+      };
 }
 
 async function addSearch(user: SignedInUser, { id, kind, pages }: NewSearch): Promise<void> {
