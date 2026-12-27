@@ -123,6 +123,7 @@ export const EVERY_COLUMN: EveryColumn = {
     key: true,
     size: true,
     is_stored: true,
+    is_lost: true,
     type: true,
     width: true,
     height: true,
@@ -218,5 +219,14 @@ export const EVERY_COLUMN: EveryColumn = {
     began_at: true,
     claim: true,
     lease_until: true,
+  },
+  last_backup: {
+    is_only_row: true,
+    taken_at: true,
+  },
+  backed_up_pictures: {
+    id: true,
+    key: true,
+    size: true,
   },
 };

@@ -8,12 +8,12 @@ export type StorageSettings = {
   secretAccessKey: string;
 };
 
-export function readStorageSettings(): StorageSettings {
+export function readStorageSettings(names: "S3" | "BACKUP_S3" = "S3"): StorageSettings {
   return {
-    endpoint: findAddress("S3_ENDPOINT"),
-    region: findSetting("S3_REGION") ?? "us-east-1",
-    bucket: requireSetting("S3_BUCKET"),
-    accessKeyId: requireSetting("S3_ACCESS_KEY_ID"),
-    secretAccessKey: requireSetting("S3_SECRET_ACCESS_KEY"),
+    endpoint: findAddress(`${names}_ENDPOINT`),
+    region: findSetting(`${names}_REGION`) ?? "us-east-1",
+    bucket: requireSetting(`${names}_BUCKET`),
+    accessKeyId: requireSetting(`${names}_ACCESS_KEY_ID`),
+    secretAccessKey: requireSetting(`${names}_SECRET_ACCESS_KEY`),
   };
 }

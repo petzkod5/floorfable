@@ -8,7 +8,7 @@ import { afterAll, beforeAll, vi } from "vitest";
 
 type FakeStorage = {
   files: Map<string, Buffer>;
-  problem: "away" | "full" | "forgets" | null;
+  problem: "away" | "full" | "forgets" | "cuts-off" | null;
   whileStored: ((key: string) => Promise<void>) | null;
   whileOpened: ((key: string) => Promise<unknown>) | null;
 };
@@ -39,7 +39,8 @@ export function fakeStorage(): FakeStorage {
 }
 
 async function answer(storage: FakeStorage, request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const key = new URL(request.url ?? "", "http://storage").pathname.replace(`/${BUCKET}/`, "");
+  const { pathname, searchParams } = new URL(request.url ?? "", "http://storage");
+  const key = decodeURIComponent(pathname).replace(`/${BUCKET}/`, "");
   if (storage.problem === "away") {
     request.socket.destroy();
     return;
@@ -62,17 +63,35 @@ async function answer(storage: FakeStorage, request: IncomingMessage, response: 
     response.writeHead(200).end();
     return;
   }
+  const file = searchParams.has("list-type")
+    ? list(storage, key, searchParams.get("prefix"))
+    : await open(storage, key);
+  response.writeHead(file === undefined ? 404 : 200).end(file);
+}
+
+async function open(storage: FakeStorage, key: string): Promise<Buffer | undefined> {
   await storage.whileOpened?.(key);
-  const file = storage.files.get(key);
-  response.writeHead(file ? 200 : 404).end(file);
+  return storage.files.get(key);
+}
+
+function list({ files }: FakeStorage, folder: string, prefix: string | null): string {
+  const listed = [...files].flatMap(([name, { byteLength }]) => {
+    const isMine = name.startsWith("/") ? name.startsWith(folder + (prefix ?? "")) : folder === "";
+    return isMine ? `<Contents><Key>${name.replace(folder, "")}</Key><Size>${byteLength}</Size></Contents>` : [];
+  });
+  return `<ListBucketResult><IsTruncated>false</IsTruncated>${listed.join("")}</ListBucketResult>`;
 }
 
 async function store(storage: FakeStorage, key: string, request: IncomingMessage): Promise<void> {
   const file = await buffer(request).catch(() => null);
-  if (file && storage.problem === null) {
+  if (file && (storage.problem === null || isCutOff(storage))) {
     await storage.whileStored?.(key);
-    storage.files.set(key, file);
+    storage.files.set(key, isCutOff(storage) ? file.subarray(1) : file);
   }
+}
+
+function isCutOff({ problem }: FakeStorage): boolean {
+  return problem === "cuts-off";
 }
 
 export function portOf(server: Server): number {

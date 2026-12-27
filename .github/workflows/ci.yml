@@ -186,6 +186,23 @@ jobs:
       - name: Keep the key for Claude away from the web app
         run: |
           docker compose exec --no-TTY web /nodejs/bin/node --eval "process.exit('ANTHROPIC_API_KEY' in process.env ? 1 : 0)"
+      - name: Make a backup, lose the database and restore it
+        env:
+          BACKUP_S3_ENDPOINT: http://rustfs:9000
+          BACKUP_S3_BUCKET: floorfable
+          BACKUP_S3_ACCESS_KEY_ID: floorfable
+          BACKUP_S3_SECRET_ACCESS_KEY: floorfable
+        run: |
+          docker compose run --rm --no-TTY --no-deps back-up scripts/make-backup-keys.ts >> .env
+          docker compose run --rm dump
+          docker compose run --rm back-up
+          docker compose down
+          docker volume rm floorfable_postgres
+          docker compose up --detach --wait postgres rustfs
+          docker compose run --rm fetch-backup
+          docker compose run --rm restore-dump
+          docker compose run --rm prepare-restored
+          docker compose up --detach --wait --wait-timeout 120
       - name: Stop the worker
         run: |
           docker compose stop worker

@@ -6,7 +6,7 @@ import { endQuestion, endTasks } from "./end-question.ts";
 import type { Ending } from "./end-question.ts";
 import type { TaskLog } from "./task-log.ts";
 
-type Interrupted = { id: string; kind: QuestionKind; firstAnswerId: string | null };
+type Interrupted = { id: string; userId: string; kind: QuestionKind; firstAnswerId: string | null };
 
 const INTERRUPTED: Ending = { state: "failed", problem: "interrupted" };
 
@@ -17,17 +17,21 @@ export async function endInterrupted(userId: string, log: TaskLog): Promise<void
     log,
   );
   const { rows } = await sql<Interrupted>`
-    SELECT id, kind, first_answer_id AS "firstAnswerId" FROM questions
+    SELECT id, user_id AS "userId", kind, first_answer_id AS "firstAnswerId" FROM questions
     WHERE user_id = ${userId} AND state = 'asking' AND lease_until <= clock_timestamp()
     ORDER BY id FOR UPDATE
   `.execute(currentDatabase());
-  await Array.fromAsync(rows, async ({ id, kind, firstAnswerId }) =>
-    endQuestion(
-      { id, userId, kind },
-      firstAnswerId === null ? INTERRUPTED : { state: "done", answerId: firstAnswerId },
-      log,
-    ),
-  );
+  await endWithFirstAnswers(rows, log);
+}
+
+export async function endEverythingUnfinished(log: TaskLog): Promise<void> {
+  const { rows } = await sql<Interrupted>`
+    SELECT id, user_id AS "userId", kind, first_answer_id AS "firstAnswerId" FROM questions
+    WHERE state IN ('waiting', 'asking')
+    ORDER BY id FOR UPDATE
+  `.execute(currentDatabase());
+  await endWithFirstAnswers(rows, log);
+  await endTasks(sql<boolean>`task.state IN ('waiting', 'preparing', 'prepared')`, INTERRUPTED, log);
 }
 
 export async function findInterruptedPeople(): Promise<string[]> {
@@ -38,4 +42,14 @@ export async function findInterruptedPeople(): Promise<string[]> {
     SELECT user_id FROM questions WHERE claim IS NOT NULL AND state = 'asking' AND lease_until <= clock_timestamp()
   `.execute(currentDatabase());
   return rows.map(({ userId }) => userId);
+}
+
+async function endWithFirstAnswers(questions: Interrupted[], log: TaskLog): Promise<void> {
+  await Array.fromAsync(questions, async ({ id, userId, kind, firstAnswerId }) =>
+    endQuestion(
+      { id, userId, kind },
+      firstAnswerId === null ? INTERRUPTED : { state: "done", answerId: firstAnswerId },
+      log,
+    ),
+  );
 }
