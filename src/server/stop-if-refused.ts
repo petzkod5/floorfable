@@ -1,7 +1,7 @@
 import { exit } from "node:process";
 
-import { currentDatabase } from "./current-database.ts";
-import { assertMigrated } from "./migrate.ts";
+import { requireSetting } from "./env.ts";
+import { assertDatabaseMigrated } from "./migrate.ts";
 
 export async function stopIfRefused(problem: string, check: () => void | Promise<void>): Promise<void> {
   try {
@@ -14,6 +14,6 @@ export async function stopIfRefused(problem: string, check: () => void | Promise
 
 export async function stopUnlessMigrated(): Promise<void> {
   await stopIfRefused("Floorfable can't start with the database in DATABASE_URL:", async () =>
-    assertMigrated(currentDatabase()),
+    assertDatabaseMigrated(requireSetting("DATABASE_URL")),
   );
 }

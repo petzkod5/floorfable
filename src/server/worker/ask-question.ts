@@ -1,20 +1,20 @@
-import { setTimeout as pause } from "node:timers/promises";
+import { randomUUID } from "node:crypto";
 
 import { admitCall } from "./admit-call.ts";
 import { whileClaimed } from "./claims.ts";
 import { failQuestion, handOver } from "./hold-question.ts";
+import { BEFORE_A_CALL, keepTrying } from "./keep-trying.ts";
 import { openSubject } from "./open-subject.ts";
 import type { Subject } from "./open-subject.ts";
 import { problemOf } from "./prepare-task.ts";
-import { reportProblem } from "./report-problem.ts";
 import type { Place } from "./room.ts";
 import { saveOutcome } from "./save-outcome.ts";
 import type { TakenQuestion } from "./take-question.ts";
 
 type Signals = { cancelled: AbortSignal; stop: AbortSignal };
 
-const NEXT_TRY_MS = 2000;
-const LONGEST_KEPT_MS = 5 * 60_000;
+const LEAVE_LASTS_MS = 30_000;
+const TO_SAVE = { problem: "An answer couldn't be saved yet", longestMs: 5 * 60_000 };
 
 export async function askQuestion(question: TakenQuestion, place: Place, stop: AbortSignal): Promise<void> {
   try {
@@ -41,27 +41,22 @@ async function openOrFail(question: TakenQuestion, place: Place, cancelled: Abor
 }
 
 async function look(question: TakenQuestion, subject: Subject, signals: Signals): Promise<void> {
-  const callId = await admitCall(question, subject);
-  if (callId === null) {
+  const call = { id: randomUUID(), key: subject.key };
+  if (!(await keepTrying(async () => hasLeave(question, subject, call.id), BEFORE_A_CALL))) {
     return;
   }
-  const call = { id: callId, key: subject.key };
   const heard = await subject.ask(question.look, signals.cancelled);
-  const next = await keepTrying(async () => saveOutcome(question, call, heard));
+  const next = await keepTrying(async () => saveOutcome(question, call, heard), TO_SAVE);
   if (next === "look-again") {
     await (signals.stop.aborted ? handOver(question) : look({ ...question, look: 2 }, subject, signals));
   }
 }
 
-async function keepTrying<Result>(save: () => Promise<Result>, startedAt = performance.now()): Promise<Result> {
-  try {
-    return await save();
-  } catch (error) {
-    if (performance.now() - startedAt > LONGEST_KEPT_MS) {
-      throw error;
-    }
-    reportProblem("An answer couldn't be saved yet", error);
-    await pause(NEXT_TRY_MS);
-    return keepTrying(save, startedAt);
+async function hasLeave(question: TakenQuestion, subject: Subject, callId: string): Promise<boolean> {
+  const askedAt = performance.now();
+  const isAdmitted = await admitCall(question, subject, callId);
+  if (isAdmitted && performance.now() - askedAt > LEAVE_LASTS_MS) {
+    throw new Error("The leave to ask Claude came too late to be used.");
   }
+  return isAdmitted;
 }

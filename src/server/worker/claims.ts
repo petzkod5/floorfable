@@ -65,6 +65,9 @@ async function renew({ on, claim }: Claim): Promise<void> {
   await sql`
     UPDATE ${sql.table(on)} AS held SET lease_until = ${NEW_LEASE} WHERE ${isHeld("held", claim)}
   `.execute(currentDatabase());
+  if (on === "questions") {
+    await sql`UPDATE claude_calls SET lease_until = ${NEW_LEASE} WHERE claim = ${claim}`.execute(currentDatabase());
+  }
 }
 
 async function isCancelled({ on, claim }: Claim): Promise<boolean> {

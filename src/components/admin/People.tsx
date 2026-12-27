@@ -6,8 +6,9 @@ import { loadPeople } from "./admin-api.ts";
 import { ChangeLine } from "./ChangeLine.tsx";
 import { count } from "./describe-invite.ts";
 import { findPeople, PEOPLE_FILTERS } from "./people-filters.ts";
+import type { PeopleOrder } from "./people-filters.ts";
 import { PeopleFinder } from "./PeopleFinder.tsx";
-import { PeopleTable } from "./PeopleTable.tsx";
+import { PeopleList } from "./PeopleList.tsx";
 import { PersonDetails } from "./PersonDetails.tsx";
 import type { PageProps } from "./sections.ts";
 import { TryAgain } from "./TryAgain.tsx";
@@ -19,10 +20,11 @@ export function People({ me, settings, change }: PageProps): ReactNode {
   const { loaded, loadProblem, isOutdated, reload } = useLoaded(loadPeople, change.finished);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState(PEOPLE_FILTERS[0]);
+  const [order, setOrder] = useState<PeopleOrder>("email");
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [noteBefore, setNoteBefore] = useState(change.note);
   const outcome = useRef<HTMLParagraphElement>(null);
-  const shown = findPeople(loaded?.data ?? [], filter, search);
+  const shown = findPeople(loaded?.data.people ?? [], filter, search);
   const chosen = shown.find(({ id }) => id === chosenId);
   const close = useCallback(() => setChosenId(null), []);
 
@@ -49,7 +51,16 @@ export function People({ me, settings, change }: PageProps): ReactNode {
         {loadProblem !== null && (
           <TryAgain problem={`The list couldn't be loaded. ${loadProblem}`} heir=".desk-done" onTry={reload} />
         )}
-        {loaded && <PeopleTable people={shown} loadedAt={loaded.loadedAt} chosenId={chosenId} onChoose={choose} />}
+        {loaded && (
+          <PeopleList
+            loaded={loaded}
+            shown={shown}
+            order={order}
+            chosenId={chosenId}
+            onOrder={setOrder}
+            onChoose={choose}
+          />
+        )}
       </main>
       {loaded && chosen && (
         <PersonDetails
@@ -57,7 +68,7 @@ export function People({ me, settings, change }: PageProps): ReactNode {
           me={me}
           person={chosen}
           settings={settings}
-          loadedAt={loaded.loadedAt}
+          loaded={loaded}
           isOutdated={isOutdated}
           change={change}
           noteBefore={noteBefore}

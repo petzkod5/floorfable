@@ -9,7 +9,7 @@ import type { Invite, SentInviteReply } from "../../lib/invites.ts";
 import { lastBackupReplySchema } from "../../lib/last-backup.ts";
 import type { LastBackupReply } from "../../lib/last-backup.ts";
 import { historyReplySchema, peopleReplySchema } from "../../lib/people.ts";
-import type { HistoryReply, ListedPerson } from "../../lib/people.ts";
+import type { HistoryReply, PeopleReply } from "../../lib/people.ts";
 import { RefusedError } from "../refused-error.ts";
 import { request } from "../request.ts";
 import { SignedOutError } from "../signed-out-error.ts";
@@ -69,9 +69,8 @@ export async function loadInviteLink(id: string): Promise<string> {
   return link;
 }
 
-export async function loadPeople(): Promise<ListedPerson[]> {
-  const { people } = peopleReplySchema.parse(await ask("/api/admin/people", {}));
-  return people;
+export async function loadPeople(): Promise<PeopleReply> {
+  return peopleReplySchema.parse(await ask("/api/admin/people", {}));
 }
 
 export async function loadHistory(id: string): Promise<HistoryReply> {

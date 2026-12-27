@@ -14,12 +14,11 @@ const SHARED = sql.raw("pg_advisory_xact_lock_shared");
 const LOCK_NOT_AVAILABLE = "55P03";
 
 export async function migrateDatabase(connectionString: string): Promise<string[]> {
-  const database = openDatabase(connectionString, 1);
-  try {
-    return await migrate(database);
-  } finally {
-    await database.destroy();
-  }
+  return withPatientDatabase(connectionString, migrate);
+}
+
+export async function assertDatabaseMigrated(connectionString: string): Promise<void> {
+  await withPatientDatabase(connectionString, assertMigrated);
 }
 
 export async function migrate(database: Database, migrations = MIGRATIONS): Promise<string[]> {
@@ -45,11 +44,31 @@ export async function assertMigrated(database: Database, migrations = MIGRATIONS
     await waitForMigrations(transaction, SHARED);
     return (await hasMigrations(transaction)) ? readApplied(transaction) : [];
   });
+  refuseOtherVersion(applied, migrations);
+}
+
+export async function assertStillMigrated(transaction: Database): Promise<void> {
+  refuseOtherVersion(await readApplied(transaction), MIGRATIONS);
+}
+
+function refuseOtherVersion(applied: string[], migrations: readonly Migration[]): void {
   refuseNewer(applied, migrations);
   if (applied.length < migrations.length) {
     throw new Error(
       `The database is older than this version of Floorfable: it's at ${applied.length} and has to be at ${migrations.length}. Run "npm run migrate" first.`,
     );
+  }
+}
+
+async function withPatientDatabase<Result>(
+  connectionString: string,
+  work: (database: Database) => Promise<Result>,
+): Promise<Result> {
+  const database = openDatabase(connectionString, { connections: 1, longestSilenceMs: 0 });
+  try {
+    return await work(database);
+  } finally {
+    await database.destroy();
   }
 }
 
@@ -73,7 +92,7 @@ export async function hasMigrations(transaction: Database): Promise<boolean> {
   return rows.some(({ table }) => table !== null);
 }
 
-async function readApplied(transaction: Transaction<Tables>): Promise<string[]> {
+async function readApplied(transaction: Database): Promise<string[]> {
   const rows = await transaction.selectFrom("schema_migrations").select("name").orderBy("version").execute();
   return rows.map(({ name }) => name);
 }
