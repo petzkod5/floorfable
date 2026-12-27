@@ -4,55 +4,59 @@
 
 You need:
 
-- a database of Postgres 18
-- private storage for pictures with an S3 interface, such as RustFS
+- [Docker](https://docs.docker.com/get-started/get-docker/) in a current version, and up to 5.5 GB of memory for it
 - an [email service](#sending-email) or [another way to sign in](#signing-in), or nobody can create an account
 - a [key for Claude](https://platform.claude.com/keys/api-keys)
 
-## Settings
-
-Copy `.env.example` to `.env.docker` and fill it in. That file explains every setting. Never commit your copy. For the containers below, use:
-
-| Setting | Value |
-| --- | --- |
-| `ANTHROPIC_API_KEY` | Your key. Without it, only the sample home works |
-| `DATABASE_URL` | `postgres://floorfable:<password>@floorfable-postgres:5432/floorfable` |
-| `S3_ENDPOINT` | `http://floorfable-rustfs:9000` |
-| `S3_BUCKET` | `floorfable` |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | A key you make up |
-| `BETTER_AUTH_URL` | The address people open. It must be https, except `http://localhost:3000` on your own computer |
-| `BETTER_AUTH_SECRET` | At least 32 random characters. Changing it signs everyone out and ends every invite |
-| `ADMIN_EMAILS` | Your own address, or nobody can open **Admin** |
-
-The app checks its settings when it starts. If one is damaged or half filled in, it stops, and its log names the setting.
+<a id="settings"></a>
 
 ## Run it with Docker
 
-Each release has an image for Intel and ARM. **These steps need a version after 0.2.0.** Until it's released, run `docker build --tag floorfable .` and write `floorfable` in place of `ghcr.io/petzkod5/floorfable:latest`.
+One file, `docker-compose.yml`, starts everything: the web app, the worker that reads plans, a database (Postgres) and storage for pictures (RustFS). Only the web app can be reached, and only from the same computer.
 
-```bash
-docker network create floorfable
-docker run --detach --name floorfable-postgres --network floorfable \
-  --env POSTGRES_USER=floorfable --env POSTGRES_PASSWORD=<password> \
-  --volume floorfable-postgres:/var/lib/postgresql postgres:18
-docker run --detach --name floorfable-rustfs --network floorfable \
-  --env RUSTFS_VOLUMES=/data --env RUSTFS_ADDRESS=0.0.0.0:9000 --env RUSTFS_CONSOLE_ENABLE=false \
-  --env RUSTFS_ACCESS_KEY=<key id> --env RUSTFS_SECRET_KEY=<secret key> \
-  --volume floorfable-rustfs:/data rustfs/rustfs:1.1.0
-until docker exec floorfable-postgres pg_isready --host 127.0.0.1 --username floorfable; do sleep 1; done
-docker run --rm --network floorfable --env-file .env.docker \
-  ghcr.io/petzkod5/floorfable:latest scripts/migrate.ts
-docker run --detach --name floorfable --network floorfable --publish 127.0.0.1:3000:3000 \
-  --env-file .env.docker --volume floorfable:/data ghcr.io/petzkod5/floorfable:latest
-```
+**This needs a version after 0.2.0.** Until it's released, clone this repo, run `docker build --tag floorfable .` in it and set `FLOORFABLE_IMAGE=floorfable` below.
 
-`scripts/migrate.ts` prepares the database and makes the bucket. The app doesn't start on a database that is older or newer than itself. `/api/health` says whether it can use the database.
+1. Put `docker-compose.yml` and `.env.example` from the [newest release](https://github.com/petzkod5/floorfable/releases/latest) in a folder of their own.
+2. Copy `.env.example` to `.env` and fill in these settings. The file explains all the others. Never commit your copy.
+
+   | Setting | Value |
+   | --- | --- |
+   | `BETTER_AUTH_URL` | The address people open. It must be https, except `http://localhost:3000` on your own computer |
+   | `BETTER_AUTH_SECRET` | At least 32 random characters. Changing it signs everyone out and ends every invite |
+   | `ADMIN_EMAILS` | Your own address, or nobody can open **Admin** |
+   | `POSTGRES_PASSWORD` | A password you make up, of letters and digits. Once the database exists, changing it here only locks the app out |
+   | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | A name and a password you make up |
+   | `ANTHROPIC_API_KEY` | Your key. Without it, only the sample home works |
+   | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | Your [email service](#sending-email), or the keys of [another way to sign in](#signing-in) |
+
+   Put a value that contains `$` or `#` in single quotes.
+
+3. Start it:
+
+   ```bash
+   docker compose up --detach --wait
+   ```
+
+If a setting is damaged or half filled in, the app doesn't start, and `docker compose logs web worker` names it. `/api/health` says whether the app can use its database.
 
 **To create the first account,** open the app, choose **Forgot password?** and type your address from `ADMIN_EMAILS`. The email has a link to choose a password. Without an email service, use the button of another service, with an account that has this address. Then [invite people](admin.md#inviting-someone).
 
+**After changing a setting,** run the two `up` commands under [Updates](#updates). `docker compose down` stops everything and keeps the data. **With `--volumes` it deletes every account, Fable and picture.**
+
 To check that an image was built by this repo, run `gh attestation verify oci://ghcr.io/petzkod5/floorfable:latest --repo petzkod5/floorfable`.
 
-**Without Docker,** put the same settings in `.env.local`, then run `npm ci`, `npm run build`, `npm run migrate` and `npm start`. The app then only accepts connections from its own computer.
+### Your own database or storage
+
+Any Postgres 18 and any storage with an S3 interface work. The worker and the web app have to reach both.
+
+- **Database:** set `DATABASE_URL` to its address and `BUNDLED_POSTGRES=0`. The user has to own the database.
+- **Storage:** set `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` and a key, and `BUNDLED_RUSTFS=0`. For Amazon S3, the endpoint is `https://s3.<region>.amazonaws.com`. The bucket is made if it's missing, and has to be private.
+
+Nothing is moved from one to the other.
+
+### Without Docker
+
+Put the same settings in `.env.local`, with `DATABASE_URL` and the ones that start with `S3_`. Run `npm ci`, `npm run build` and `npm run migrate`. Then keep both `npm start` and `npm run worker` running. The app only accepts connections from its own computer.
 
 ## Sending email
 
@@ -86,7 +90,7 @@ You can offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org) too. 
 
 **Write your own privacy page.** The one at `/privacy` is about floorfable.app: its companies, its times and its address for questions. Change `src/components/privacy`, `src/app/privacy/page.tsx` and the address in `src/components/support.ts`, and [build your own image](#run-it-with-docker). Anyone can open the page, also while sign-in is off.
 
-**Keep the bucket private.** Only the app needs its key, and it asks who may see a picture.
+**Keep the bucket private.** Only the web app and the worker need its key, and the web app asks who may see a picture.
 
 Search engines are asked to list nothing. A shared link shows the same title and picture for every page, so an invite gives nothing away.
 
@@ -96,25 +100,35 @@ To show furniture from stores, run the [furniture catalog](../services/catalog/R
 
 These have the only copy of people's work:
 
-1. **The database,** with accounts and Fables. Back it up first.
-2. **The bucket,** with the pictures of their plans.
-3. **`.env.docker`,** somewhere safe and apart from the others, because it holds every key.
-
-The `floorfable` volume holds Claude's answers. If it's lost, a plan that is uploaded again is paid for again.
+1. **The database,** with accounts, Fables and Claude's answers. Back it up first: `docker compose exec --no-TTY postgres pg_dump --username floorfable --format custom floorfable > floorfable.dump`
+2. **The bucket,** with the pictures of their plans. It's in the volume `floorfable_rustfs`.
+3. **`.env`,** somewhere safe and apart from the others, because it holds every key.
 
 The worker deletes what nobody needs any more from the database and the bucket, once an hour. Files go a day after the database lets go of them, so finish copying the bucket within a day of copying the database. If no worker runs, nothing is deleted.
 
 ## When something goes wrong
 
-- **Readings:** people only see that plans can't be read. The log says why, such as a refused key or a spent budget, and what to change.
+- **Readings:** people only see that plans can't be read. `docker compose logs worker` says why, such as a refused key or a spent budget, and what to change.
 - **Pictures:** if the storage can't be reached, Fables still open and are saved. Only uploads and plan pictures have to wait.
 - **Crashes:** the crash page shows a code and asks people to write to support@floorfable.app. For an error on the server, the code starts with the `digest` in the log.
 
 ## Updates
 
 1. Back up.
-2. Run `docker rm --force floorfable`. The volumes stay.
-3. Pull the new image, then run the last two commands above again.
+2. Replace `docker-compose.yml` with the one from the new release, and look for new settings in its `.env.example`.
+3. Run these, in this order:
+
+   ```bash
+   docker compose pull
+   docker compose up --detach --wait web
+   docker compose up --detach
+   ```
+
+**The app is away for a few seconds,** or for as long as the database takes to be brought up to date. Open tabs save again by themselves.
+
+**The last command can take up to 16 minutes,** because the old worker first finishes the plans it's reading. People can use the app meanwhile, but new plans wait. Without the command before it, the app would be away all that time too.
+
+If you built the image yourself, build it again instead of `docker compose pull`.
 
 Only the newest version gets [security fixes](../SECURITY.md).
 

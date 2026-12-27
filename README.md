@@ -38,12 +38,12 @@ Open http://localhost:3000 and sign in as `dev` with the password `dev`. The sam
 
 To read your own plans, copy `.env.example` to `.env.local`, add an [Anthropic key](https://platform.claude.com/keys/api-keys) and restart. Never commit that file. Your Anthropic account pays for each reading: [about 1 to 5 cents a floor](docs/evaluation.md).
 
-**Don't put this version on the internet.** There's no limit per person yet, so anyone you let in could spend all your Anthropic credit. [Self-hosting](docs/self-hosting.md) says what else has to be in place.
+**Don't put this version on the internet.** There's no limit per person yet, so anyone you let in could spend all your Anthropic credit. [Self-hosting](docs/self-hosting.md) says what else has to be in place, and how one Compose file starts everything.
 
 ## Read more
 
 - <a id="the-home-menu"></a><a id="the-dock"></a><a id="switching-off-the-single-keys"></a><a id="the-live-plan"></a><a id="changing-the-furniture"></a><a id="adding-furniture"></a><a id="furniture-from-stores"></a><a id="using-the-plan-with-the-keyboard"></a><a id="undo-and-redo"></a><a id="painting"></a><a id="painting-and-turning-with-the-keyboard"></a><a id="homes-with-several-floors"></a><a id="furniture"></a><a id="accounts-and-fables"></a><a id="opening-a-home"></a><a id="walking-through"></a><a id="sunlight"></a><a id="daylight-in-the-rooms"></a><a id="taking-a-photo"></a><a id="graphics-quality"></a><a id="while-the-home-loads"></a><a id="without-3d"></a>[Using the studio](docs/studio.md): walking, painting, furniture, light, photos and all the keys
-- <a id="run-it-with-docker"></a><a id="signing-in"></a><a id="sending-email"></a><a id="before-putting-it-online"></a><a id="shared-links-search-engines-and-missing-pages"></a>[Self-hosting](docs/self-hosting.md): Docker, settings, email, sign-in services, backups and updates
+- <a id="run-it-with-docker"></a><a id="signing-in"></a><a id="sending-email"></a><a id="before-putting-it-online"></a><a id="shared-links-search-engines-and-missing-pages"></a>[Self-hosting](docs/self-hosting.md): Docker Compose, settings, email, sign-in services, backups and updates
 - <a id="who-can-create-an-account"></a><a id="inviting-someone"></a><a id="admins"></a><a id="managing-people"></a><a id="turning-sign-in-off"></a>[Admin](docs/admin.md): invites, roles, people and turning sign-in off
 - <a id="what-a-reading-costs"></a>[Costs and accuracy](docs/evaluation.md) of readings, and how to measure them
 - <a id="check-it"></a><a id="releases"></a>[Contributing](CONTRIBUTING.md): setup, checks and releases

@@ -6,6 +6,9 @@ import { text } from "node:stream/consumers";
 import { afterAll, beforeAll, beforeEach, vi } from "vitest";
 import { z } from "zod";
 
+import { toEventStream } from "./claude-stream.ts";
+import type { StreamedReply } from "./claude-stream.ts";
+
 const contentBlockSchema = z.object({
   type: z.string(),
   text: z.string().optional(),
@@ -23,7 +26,7 @@ const sentRequestSchema = z.object({
 
 type SentRequest = z.infer<typeof sentRequestSchema>;
 export type FakeError = { type: string; message: string; details?: { error_code: string } };
-type FakeReply = { status?: number; error?: FakeError; text?: string; stop?: string; damaged?: string };
+type FakeReply = StreamedReply & { status?: number; error?: FakeError; damaged?: string };
 type FakeClaude = { requests: SentRequest[]; reply: FakeReply; whileAsked: (() => Promise<void> | void) | null };
 
 export function fakeClaude(): FakeClaude {
@@ -80,37 +83,15 @@ async function answer(claude: FakeClaude, request: IncomingMessage, response: Se
   const { status, error } = claude.reply;
   if (status === undefined) {
     response.writeHead(200, { "content-type": "text/event-stream" });
-    response.end(toEventStream(claude.reply));
+    response.end(streamOf(claude.reply));
   } else {
     response.writeHead(status, { "content-type": "application/json" });
     response.end(JSON.stringify({ type: "error", error }));
   }
 }
 
-function toEventStream({ text: reply = "", stop = "end_turn", damaged }: FakeReply): string {
-  if (damaged !== undefined) {
-    return `event: content_block_delta\ndata: ${damaged}\n\n`;
-  }
-  const usage = { input_tokens: 10, output_tokens: 20 };
-  const message = {
-    id: "msg_1",
-    type: "message",
-    role: "assistant",
-    model: "claude-opus-5-6",
-    content: [],
-    stop_reason: null,
-    stop_sequence: null,
-    usage,
-  };
-  const events = [
-    { type: "message_start", message },
-    { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
-    { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: reply } },
-    { type: "content_block_stop", index: 0 },
-    { type: "message_delta", delta: { stop_reason: stop, stop_sequence: null }, usage },
-    { type: "message_stop" },
-  ];
-  return events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join("");
+function streamOf({ damaged, ...reply }: FakeReply): string {
+  return damaged === undefined ? toEventStream(reply) : `event: content_block_delta\ndata: ${damaged}\n\n`;
 }
 
 function portOf(server: Server): number {
