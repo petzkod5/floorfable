@@ -8,11 +8,10 @@ import { eventually } from "../../../../test/eventually.ts";
 import { post, save, titles } from "../../../../test/fables.ts";
 import { offerApple, signInWithApple } from "../../../../test/fake-apple.ts";
 import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
-import { holdReading, holdSave, offerReadings } from "../../../../test/held-requests.ts";
+import { holdBlock, holdReading, holdSave, offerReadings } from "../../../../test/held-requests.ts";
 import { lastEmail, resetToken } from "../../../../test/mailbox.ts";
 import {
   actionsAbout,
-  blockSlowly,
   BOSS,
   idOf,
   isSignedIn,
@@ -23,8 +22,8 @@ import {
   roleNow,
   setAdmin,
   setBlocked,
+  tryEverything,
 } from "../../../../test/people.ts";
-import { tryEverything } from "../../../../test/try-everything.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({
   canSendEmail: () => true,
@@ -182,11 +181,9 @@ describe("managing people", () => {
     const email = "former@example.com";
     const former = await newAdmin(email);
     await newUser("spared@example.com");
-    const { blocking, reading, arrive } = blockSlowly(await idOf("spared@example.com"), former);
-    await reading;
+    const block = await holdBlock(former, await idOf("spared@example.com"));
     await setAdmin(await idOf(email), false);
-    arrive();
-    const { status } = await blocking;
+    const status = await block.finish();
 
     expect(status).toBe(404);
     await expect(actionsAbout("spared@example.com")).resolves.toStrictEqual([]);

@@ -5,8 +5,7 @@ import { currentDatabase } from "../current-database.ts";
 import { countNewcomers } from "./count-newcomers.ts";
 import { countUses } from "./count-uses.ts";
 import { judgeReadings } from "./judge-readings.ts";
-import { findLeftOut, isIn } from "./left-out.ts";
-import type { LeftOut } from "./left-out.ts";
+import { findLeftOut } from "./left-out.ts";
 import { findPeriod } from "./period.ts";
 import { sumSpending } from "./sum-spending.ts";
 
@@ -24,7 +23,7 @@ export async function readUsage({ period: choice, leavesOutAdmins }: UsageQuesti
     uses: await countUses(period, leftOut),
     newcomers: await countNewcomers(period, leftOut),
     readings,
-    storedBytes: await sumStored(leftOut),
+    storedBytes: await sumStored(),
   };
 }
 
@@ -33,12 +32,9 @@ async function findFirstEvent(): Promise<Date | null> {
   return rows[0]?.at ?? null;
 }
 
-async function sumStored(leftOut: LeftOut): Promise<UsageReply["storedBytes"]> {
-  const isLeftOut = isIn(leftOut, sql`user_id`);
-  const { rows } = await sql<UsageReply["storedBytes"]>`
-    SELECT coalesce(sum(size) FILTER (WHERE NOT ${isLeftOut}), 0) AS shown,
-      coalesce(sum(size) FILTER (WHERE ${isLeftOut}), 0) AS "leftOut"
-    FROM pictures WHERE is_stored AND NOT is_lost
+async function sumStored(): Promise<number> {
+  const { rows } = await sql<{ bytes: number }>`
+    SELECT coalesce(sum(size), 0) AS bytes FROM pictures WHERE is_stored AND NOT is_lost
   `.execute(currentDatabase());
-  return rows[0] ?? { shown: 0, leftOut: 0 };
+  return rows[0]?.bytes ?? 0;
 }

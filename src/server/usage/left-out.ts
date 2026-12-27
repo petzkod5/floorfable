@@ -1,7 +1,7 @@
 import { sql } from "kysely";
 import type { RawBuilder } from "kysely";
 
-import { mayOpenPanel, roleOf } from "../../lib/access-rules.ts";
+import { isAlwaysLeftOut, mayOpenPanel, roleOf } from "../../lib/access-rules.ts";
 import { currentDatabase } from "../current-database.ts";
 import { findSuperAdmins } from "../super-admins.ts";
 
@@ -11,10 +11,13 @@ export async function findLeftOut(leavesOutAdmins: boolean): Promise<LeftOut> {
   const superAdmins = findSuperAdmins();
   const people = await currentDatabase()
     .selectFrom("users")
-    .select(["id", "email", "emailVerified as isConfirmed", "is_admin as isAdmin", "is_left_out as isLeftOut"])
+    .select(["id", "email", "emailVerified as isConfirmed", "is_admin as isAdmin", "is_left_out as isMarked"])
     .execute();
   return people
-    .filter((person) => person.isLeftOut || (leavesOutAdmins && mayOpenPanel(roleOf(person, superAdmins))))
+    .filter((person) => {
+      const role = roleOf(person, superAdmins);
+      return isAlwaysLeftOut(person.isMarked, role) || (leavesOutAdmins && mayOpenPanel(role));
+    })
     .map(({ id }) => id);
 }
 

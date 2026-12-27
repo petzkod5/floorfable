@@ -29,7 +29,7 @@ const spendingSchema = z.object({
 
 const costsSchema = z.object({
   shown: spendingSchema,
-  leftOut: spendingSchema,
+  leftOut: spendingSchema.pick({ dollars: true, withoutPrice: true }),
   forPlans: spendingSchema,
   homesRead: countSchema,
   parts: z.array(
@@ -79,7 +79,7 @@ export const usageReplySchema = z.object({
   uses: z.array(useSchema),
   newcomers: newcomersSchema,
   readings: readingsSchema,
-  storedBytes: z.object({ shown: z.number(), leftOut: z.number() }),
+  storedBytes: z.number(),
 });
 
 export type UsagePeriod = z.infer<typeof usagePeriodSchema>;

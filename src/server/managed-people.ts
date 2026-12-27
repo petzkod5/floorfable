@@ -4,6 +4,7 @@ import { sql } from "kysely";
 
 import {
   answerSignIn,
+  isAlwaysLeftOut,
   keepsSessions,
   mayChangeRole,
   mayChooseException,
@@ -59,6 +60,7 @@ export async function listPeople(): Promise<Omit<ListedPerson, "costs">[]> {
       ...person,
       role,
       isBlocked: answerSignIn(settings, standing) === "BLOCKED",
+      isLeftOut: isAlwaysLeftOut(person.isLeftOut, role),
       joinedAt: createdAt.getTime(),
       lastSeenAt: lastSeenAt?.getTime() ?? null,
     };

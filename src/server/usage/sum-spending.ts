@@ -24,9 +24,10 @@ export async function sumSpending(period: Period, leftOut: LeftOut): Promise<Omi
   const shown = rows.filter((row) => !row.isLeftOut);
   const byPart = Map.groupBy(shown, ({ feature, model }) => `${feature} ${model}`);
   const parts = [...byPart.values()].flatMap((ofPart) => describePart(ofPart, period));
+  const { dollars, withoutPrice } = addUp(rows.filter((row) => row.isLeftOut));
   return {
     shown: addUp(shown),
-    leftOut: addUp(rows.filter((row) => row.isLeftOut)),
+    leftOut: { dollars, withoutPrice },
     forPlans: addUp(shown.filter(({ feature, isRecorded }) => isRecorded && feature !== "design")),
     parts: parts.toSorted(compareParts),
   };

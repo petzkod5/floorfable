@@ -1,6 +1,5 @@
 import type { Insertable } from "kysely";
 
-import { PUT as changeLeftOut } from "../app/api/admin/people/left-out/route.ts";
 import { GET as listPeople } from "../app/api/admin/people/route.ts";
 import { GET as readUsage } from "../app/api/admin/usage/route.ts";
 import { peopleReplySchema } from "../lib/people.ts";
@@ -18,10 +17,6 @@ const PEOPLE = "http://localhost/api/admin/people";
 export async function openPeople(): Promise<PeopleReply> {
   const response = await listPeople(new Request(PEOPLE, { headers: boss }));
   return peopleReplySchema.parse(await response.json());
-}
-
-export async function setLeftOut(id: string, isLeftOut: boolean, headers = boss): Promise<Response> {
-  return changeLeftOut(new Request(PEOPLE, { method: "PUT", headers, body: JSON.stringify({ id, isLeftOut }) }));
 }
 
 export async function askUsage(period: UsagePeriod, leavesOutAdmins = false): Promise<string> {

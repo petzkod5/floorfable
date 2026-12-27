@@ -8,12 +8,11 @@ const LEAST = 0.1;
 
 const sizeFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
-export function StoredPictures({ storedBytes: { shown, leftOut } }: Pick<UsageReply, "storedBytes">): ReactNode {
+export function StoredPictures({ storedBytes }: Pick<UsageReply, "storedBytes">): ReactNode {
   return (
     <UsageSection title="Stored pictures">
       <p>
-        Right now, whatever period you choose: <strong>{describeSize(shown)}</strong>
-        {leftOut > 0 && `, and ${describeSize(leftOut)} of accounts that are left out`}
+        Right now, of all accounts and whatever you choose above: <strong>{describeSize(storedBytes)}</strong>
       </p>
     </UsageSection>
   );
