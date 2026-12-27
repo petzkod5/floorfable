@@ -124,7 +124,10 @@ const wholeFableSchema = z.object(
   },
   { error: OLD_PAGE },
 );
-export const newFableSchema = wholeFableSchema.extend({ id: pickedIdSchema });
+export const newFableSchema = wholeFableSchema.extend({
+  id: pickedIdSchema,
+  copyOf: pickedIdSchema.nullable().default(null),
+});
 export const replacedFableSchema = wholeFableSchema.extend({ revision: revisionSchema });
 
 const fableSummarySchema = z.object({ id: z.string(), title: z.string(), updatedAt: z.number() });

@@ -23,6 +23,14 @@ Something wrong, or a question? Write to support@floorfable.app.
 
 The app's **Privacy** page, linked below its sign-in form, says what else is kept, and which companies are involved. The worker deletes what has run out, once an hour.
 
+## Let AI furnish it
+
+**Design with AI**, the star in the dock, asks what you like: styles, colors, materials, who lives there, what each room is for, a budget and what to avoid. You can skip every question. Then Claude furnishes a room or the whole home with products that stores have in stock, within your budget. You see a preview with the total and a reason for each piece, and nothing changes until you keep it. The [studio guide](docs/studio.md#design-with-ai) says more.
+
+Claude gets your answers, the names and shapes of your rooms, and the names of furniture that stays. It doesn't get the picture of the plan for this.
+
+A design may cost at most $0.50, and each person can have 10 in 24 hours. [Both can be changed](docs/self-hosting.md#designs). What a design usually costs hasn't been measured yet.
+
 ## Connect Claude or another app
 
 Claude and other apps that speak [MCP](https://modelcontextprotocol.io) can work on your Fables: look at a home, furnish it, paint it or rename it.
@@ -50,7 +58,7 @@ Open http://localhost:3000 and sign in as `dev` with the password `dev`. The sam
 
 To read your own plans, copy `.env.example` to `.env.local`, add an [Anthropic key](https://platform.claude.com/keys/api-keys) and restart. Never commit that file. Your Anthropic account pays for each reading: [about 3 to 7 cents a floor](docs/evaluation.md).
 
-**Only invite people you trust with your Anthropic credit.** Floorfable reads one home at a time for each person, but nobody has a limit for a day or a month, so one person could use it all up. A [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console is the hard stop. [Self-hosting](docs/self-hosting.md) says what else has to be in place before you put it online, and how one Compose file starts everything.
+**Only invite people you trust with your Anthropic credit.** Floorfable reads one home at a time for each person, but only designs have a limit for a day, so one person could use it all up. A [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console is the hard stop. [Self-hosting](docs/self-hosting.md) says what else has to be in place before you put it online, and how one Compose file starts everything.
 
 ## Read more
 

@@ -3,6 +3,8 @@ import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react
 import type { Change } from "../../../lib/actions/action.ts";
 import type { OpenHome } from "../../../lib/home/home.ts";
 import { useSession } from "../../account/use-session.ts";
+import { AppError } from "../../app-error.ts";
+import { KEEP_OR_DISCARD } from "../design/preview.ts";
 import type { OpenPanel } from "../dock/use-open-panel.ts";
 import { removeFable } from "../saving/remove-fable.ts";
 import { useSaveState } from "../saving/use-save-state.ts";
@@ -104,6 +106,7 @@ function handsOf({ homes, painting, has3d, settings, saving }: AssistantOptions,
   function take(message: string, after: OpenHome, change: Change): void {
     const before = opened();
     if (after.home !== before.home) {
+      stopInPreview(homes);
       homes.takeFrom(message, after.home, change);
     }
     autosave.change({ ...autosave.work, view: after.view });
@@ -121,9 +124,21 @@ function handsOf({ homes, painting, has3d, settings, saving }: AssistantOptions,
     take,
     showView: (mode) => move(() => homes.changeMode(mode)),
     goToRoom: (destination) => move(() => homes.goToRoom(destination, has3d ? "walk" : "plan")),
-    undo: homes.undo,
-    redo: homes.redo,
+    undo: () => {
+      stopInPreview(homes);
+      return homes.undo();
+    },
+    redo: () => {
+      stopInPreview(homes);
+      return homes.redo();
+    },
   };
+}
+
+function stopInPreview({ isPreview = false }: Homes): void {
+  if (isPreview) {
+    throw new AppError(KEEP_OR_DISCARD);
+  }
 }
 
 async function saveFirst(autosave: Saving["autosave"]): Promise<string | null> {

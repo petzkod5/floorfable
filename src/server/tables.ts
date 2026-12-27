@@ -7,6 +7,7 @@ import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
 import type { AppTables } from "./app-tables.ts";
 import type { AssistantTables } from "./assistant-tables.ts";
+import type { DesignTables } from "./design-tables.ts";
 import type { ReadingTables } from "./reading-tables.ts";
 import type { Use } from "./usage/use.ts";
 
@@ -160,7 +161,7 @@ type LastBackupTable = { is_only_row: Generated<boolean>; taken_at: Date };
 
 type BackedUpPicturesView = { id: string; key: string; size: number };
 
-type FeatureTables = AppTables & AssistantTables & ReadingTables;
+type FeatureTables = AppTables & AssistantTables & DesignTables & ReadingTables;
 
 export type Tables = FeatureTables & {
   schema_migrations: MigrationsTable;

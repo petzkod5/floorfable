@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { performAction } from "../../lib/actions/perform.ts";
+import type { ArrangedPiece } from "../../lib/arrangement.ts";
+import type { DesignedPiece } from "../../lib/design/design.ts";
 import { makeHome } from "../../lib/home/home.ts";
 import { surfaceId } from "../../lib/home/paint-surfaces.ts";
 import { asReadFloor, putFloorIn } from "../../lib/home/read-floors.ts";
@@ -14,7 +16,7 @@ import { addingWaiting } from "./add-waiting.ts";
 import { addStepOfMessage, editHome, openHome, redoStep, undoStep } from "./home-history.ts";
 import type { HomeEdit, HomeHistory } from "./home-history.ts";
 import { createSampleHome, joinFloors, keepShown, putContentIn, storeysToRead } from "./home.ts";
-import type { Building, HomeFloor } from "./home.ts";
+import type { Building, Home, HomeFloor } from "./home.ts";
 import { editFor } from "./plan/arrange-on.ts";
 
 function edited(before: HomeHistory, edit: HomeEdit): HomeHistory {
@@ -217,5 +219,56 @@ describe("building the whole home after reading a floor again", () => {
       expect(whole.floors[2]).toBe(home.floors[0]);
       expect(whole.paint).toStrictEqual(home.paint);
     }
+  });
+});
+
+const plant: ArrangedPiece = {
+  id: "my plant",
+  kind: "simple",
+  type: "plant",
+  at: { x: -5, z: 1 },
+  angle: 0,
+  placedBy: "person",
+};
+const newSofa: DesignedPiece = {
+  storey: 0,
+  room: 2,
+  price: 600,
+  reason: "It is green.",
+  piece: {
+    id: "new sofa",
+    kind: "product",
+    productId: "shop:sofa",
+    optionId: "shop:sofa:1",
+    title: "Green sofa",
+    size: { width: 1, depth: 0.8, height: 0.8 },
+    at: { x: -7, z: 2 },
+    angle: 0,
+    placedBy: "designer",
+  },
+};
+
+function keepDesign(startOver: boolean): HomeEdit {
+  return { name: "keep-design", input: { pieces: [newSofa], startOver } };
+}
+
+function furnitureOn({ floors }: Home): string[] {
+  return floors
+    .flatMap(({ arrangement }) => (arrangement ? arrangement.pieces : []))
+    .filter(({ placedBy }) => placedBy !== "rules")
+    .map(({ id }) => id);
+}
+
+describe("keeping a design", () => {
+  it("is one step to undo, and replaces what people placed only when it starts over", () => {
+    const adding = editFor(0, { kind: "add", piece: plant, at: plant.at, angle: plant.angle });
+    const mine = edited(openHome(createSampleHome()), adding);
+    const [planted = ""] = furnitureOn(mine.home);
+    const kept = edited(mine, keepDesign(false));
+
+    expect(furnitureOn(kept.home)).toStrictEqual([planted, "new sofa"]);
+    expect(furnitureOn(edited(mine, keepDesign(true)).home)).toStrictEqual(["new sofa"]);
+    expect(undoStep(kept).home).toStrictEqual(mine.home);
+    expect(redoStep(undoStep(kept)).home).toStrictEqual(kept.home);
   });
 });

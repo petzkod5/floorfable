@@ -4,6 +4,7 @@ import type { HomeDescription } from "../home/describe-home.ts";
 import type { Home, OpenHome } from "../home/home.ts";
 import { refuse } from "./action.ts";
 import type { ActionOutcome, HomeOutcome } from "./action.ts";
+import { DESIGN_ACTIONS } from "./designs.ts";
 import { DETAIL_ACTIONS } from "./details.ts";
 import { FURNITURE_ACTIONS } from "./furniture.ts";
 import { LOOK_ACTIONS } from "./looks.ts";
@@ -13,7 +14,7 @@ import { READING_ACTIONS } from "./readings.ts";
 import { ROOF_ACTIONS } from "./roof.ts";
 
 const HOME_ACTIONS = { ...FURNITURE_ACTIONS, ...PAINT_ACTIONS, ...ROOF_ACTIONS };
-const UNDOABLE_ACTIONS = { ...HOME_ACTIONS, ...READING_ACTIONS };
+const UNDOABLE_ACTIONS = { ...HOME_ACTIONS, ...READING_ACTIONS, ...DESIGN_ACTIONS };
 
 export const ACTIONS = { ...LOOK_ACTIONS, ...HOME_ACTIONS, ...DETAIL_ACTIONS };
 

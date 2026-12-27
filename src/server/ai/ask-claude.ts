@@ -23,7 +23,7 @@ type Heard<Answer> = { endedAt: number } & (
 export type HeardCall<Answer> = Heard<Answer> & { id: string };
 type Reply<Answer, Refusal> = HeardCall<Answer> | { refusal: Refusal };
 
-const MAX_REPLY_TOKENS = 32_000;
+export const MAX_REPLY_TOKENS = 32_000;
 const LONGEST_CALL_MS = 10 * 60_000;
 const WITHOUT_REPEATS_OR_LOG = { maxRetries: 0, logLevel: "off" } as const;
 

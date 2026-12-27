@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 
 import { freeMouse } from "../../held-mouse.ts";
 
-export type PanelName = "home" | "rooms" | "add" | "time" | "assistant" | "settings";
+export type PanelName = "home" | "rooms" | "add" | "design" | "time" | "assistant" | "settings";
 export type OpenPanel = {
   name: PanelName | null;
   open: (name: PanelName) => void;
   toggle: (name: PanelName) => void;
   close: () => void;
+  leave: (name: PanelName) => void;
 };
 
 export function useOpenPanel(): OpenPanel {
@@ -32,7 +33,13 @@ export function useOpenPanel(): OpenPanel {
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [name, close]);
 
-  return { name, open: setName, toggle: (wanted) => setName((now) => (now === wanted ? null : wanted)), close };
+  return {
+    name,
+    open: setName,
+    toggle: (wanted) => setName((now) => (now === wanted ? null : wanted)),
+    close,
+    leave: (left) => setName((now) => (now === left ? null : now)),
+  };
 }
 
 export function panelId(name: PanelName): string {

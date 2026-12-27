@@ -22,7 +22,8 @@
     "worker": "node --env-file-if-exists=.env.local scripts/worker.ts",
     "test": "vitest run",
     "make-sample": "node scripts/make-sample.ts",
-    "eval": "node --env-file-if-exists=.env.local scripts/eval/run.ts"
+    "eval": "node --env-file-if-exists=.env.local scripts/eval/run.ts",
+    "eval:designs": "node --env-file-if-exists=.env.local scripts/eval/designs.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",

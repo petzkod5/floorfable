@@ -21,6 +21,7 @@ const messageSchema = z.object({ content: z.array(contentBlockSchema) });
 
 const sentRequestSchema = z.object({
   model: z.string(),
+  max_tokens: z.number(),
   system: z.array(systemBlockSchema),
   messages: z.array(messageSchema),
   output_config: z.object({ format: z.object({ type: z.string() }).optional() }),

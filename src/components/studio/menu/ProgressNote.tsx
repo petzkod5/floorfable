@@ -6,10 +6,12 @@ import { WaitingReminder } from "./WaitingReminder.tsx";
 
 type ProgressNoteProps = { progress: Progress; reminders: number; onCancel: () => void };
 
+const A_SECOND = 1000;
+
 export function ProgressNote({ progress, reminders, onCancel }: ProgressNoteProps): ReactNode {
-  const [seconds, setSeconds] = useState(0);
+  const [seconds, setSeconds] = useState(() => secondsSince(progress.startedAt));
   useEffect(() => {
-    const timer = setInterval(() => setSeconds((passed) => passed + 1), 1000);
+    const timer = setInterval(() => setSeconds((passed) => passed + 1), A_SECOND);
     return () => clearInterval(timer);
   }, []);
   return (
@@ -27,4 +29,8 @@ export function ProgressNote({ progress, reminders, onCancel }: ProgressNoteProp
       <div className="tape" aria-hidden="true" />
     </div>
   );
+}
+
+function secondsSince(startedAt: number | undefined): number {
+  return startedAt === undefined ? 0 : Math.floor((performance.now() - startedAt) / A_SECOND);
 }

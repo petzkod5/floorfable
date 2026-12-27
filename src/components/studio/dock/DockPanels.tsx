@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Destination } from "../../stage/destination.ts";
 import { SunControls } from "../../sun/SunControls.tsx";
+import { DesignPanel } from "../design/DesignPanel.tsx";
 import type { Home } from "../home.ts";
 import type { ViewSettings } from "../view-settings.ts";
 import { DockPanel } from "./DockPanel.tsx";
@@ -29,6 +30,9 @@ export function DockPanels({ home, settings, open, onGoToRoom }: DockPanelsProps
           <SunControls key={timesRestored} sun={shown} onChange={change} />
         </DockPanel>
       )}
+      <DockPanel name="design" label="Design with AI" open={open}>
+        <DesignPanel />
+      </DockPanel>
       <DockPanel name="settings" label="Settings" open={open}>
         <SettingsPanel settings={settings} />
       </DockPanel>

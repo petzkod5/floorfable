@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from "react";
 
 import { CloseIcon } from "../../Icons.tsx";
+import { DesignNote } from "../design/DesignNote.tsx";
 import type { Saving } from "../saving/use-saving.ts";
 import type { FableOpener } from "../use-fable-opener.ts";
 import type { Homes } from "../use-homes.ts";
@@ -48,6 +49,7 @@ export function HomeStatus(props: HomeStatusProps): ReactNode {
           {!question && !isLoadingNewer && (
             <SaveNote autosave={autosave} titles={titles} onLoadNewer={loadNewer} onSeeFables={offerFables} />
           )}
+          <DesignNote />
           {problem !== null && <ProblemNote problem={problem} onDismiss={clearProblem} />}
           <SampleNote
             homes={homes}

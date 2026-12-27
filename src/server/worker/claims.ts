@@ -5,7 +5,7 @@ import { currentDatabase } from "../current-database.ts";
 import { reportProblem } from "./report-problem.ts";
 import { rest } from "./rest.ts";
 
-export type Claim = { on: "reading_tasks" | "questions" | "assistant_messages"; claim: string };
+export type Claim = { on: "reading_tasks" | "questions" | "assistant_messages" | "designs"; claim: string };
 
 const NEXT_LOOK_MS = 1000;
 const RENEWED_EVERY_MS = 15_000;
@@ -17,6 +17,8 @@ export const CALLS_UNDER_WAY = sql<number>`(
     SELECT claim FROM questions WHERE claim IS NOT NULL AND lease_until > clock_timestamp()
     UNION
     SELECT claim FROM assistant_messages WHERE claim IS NOT NULL AND lease_until > clock_timestamp()
+    UNION
+    SELECT claim FROM designs WHERE claim IS NOT NULL AND lease_until > clock_timestamp()
     UNION
     SELECT claim FROM claude_calls WHERE claim IS NOT NULL AND lease_until > clock_timestamp()
   ) AS claims
@@ -85,7 +87,7 @@ async function isCancelled({ on, claim }: Claim): Promise<boolean> {
     return isStopped(claim);
   }
   const row = await currentDatabase().selectFrom(on).select("state").where("claim", "=", claim).executeTakeFirst();
-  return on === "questions" ? row?.state === "cancelled" : row === undefined;
+  return on === "reading_tasks" ? row === undefined : row?.state === "cancelled";
 }
 
 async function isStopped(claim: string): Promise<boolean> {
@@ -106,9 +108,9 @@ async function letGo({ on, claim }: Claim): Promise<void> {
       .where("state", "=", "stopped")
       .execute();
   }
-  if (on === "questions") {
+  if (on === "questions" || on === "designs") {
     await currentDatabase()
-      .updateTable("questions")
+      .updateTable(on)
       .set({ claim: null, lease_until: null })
       .where("claim", "=", claim)
       .where("state", "=", "cancelled")

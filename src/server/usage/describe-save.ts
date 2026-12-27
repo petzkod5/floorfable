@@ -10,10 +10,10 @@ import type { PartOfAFable, Use } from "./use.ts";
 type FableHead = { title: string; settings: FableSettings; roof: RoofPlan | null };
 export type Edit = { before: FableHead; changes: FableChanges; hasOtherFloors: boolean };
 
-export function describeNew({ picture, house }: WholeFable, readings: string[]): Use {
+export function describeNew({ picture, house }: WholeFable, readings: string[], isCopy: boolean): Use {
   const pictures = [picture, ...(house?.otherFloors ?? []).map((floor) => floor.picture)];
-  const isSample = pictures.some((one) => "builtIn" in one);
-  return { name: "fable-saved", from: isSample ? "sample" : "reading", floors: pictures.length, readings };
+  const source = pictures.some((one) => "builtIn" in one) ? "sample" : "reading";
+  return { name: "fable-saved", from: isCopy ? "duplicate" : source, floors: pictures.length, readings };
 }
 
 export async function describeEdit(fableId: string, edit: Edit): Promise<Use> {

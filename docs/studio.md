@@ -111,6 +111,19 @@ Look at a piece from up to 3 m away. It gets an outline, and its name appears at
 
 **Swap** replaces a piece with a product and keeps its back where it was.
 
+### Design with AI
+
+**Design with AI** in the dock furnishes your home for you. It needs a saved Fable, because your answers are kept with it.
+
+1. **Say what you like.** Six pages ask about styles, colors and materials, who lives there, each room, your budget and anything else. Skip what you want. Answers are saved as you go, so you can stop and come back.
+2. **Choose the whole home or one room,** and press **Make a design**. It can take a few minutes. You can look around meanwhile, and **Cancel** ends it. Reloading the page or opening another home cancels it too.
+3. **Look at the preview.** Walk through it. **See reasons** lists each piece with its price, the total, and what's missing and why.
+4. **Keep design** puts it in your home as one step, which **Undo** takes back. **Discard** leaves everything as it was.
+
+Pieces you placed or moved yourself stay, unless you switch on **Start over**. Kitchen and bath fittings always stay. A room for which nothing was found keeps its furniture.
+
+Changing your answers never changes your home. The panel then says that the design is based on older answers. **Duplicate** copies the answers too, and a Fable without answers can start from those of another one.
+
 ### Furnishing with the keyboard
 
 Tab goes to the stairs, then to you, then from piece to piece, starting in your room. The arrow keys move whatever has the bright ring, and Enter opens a piece's buttons. **To leave the plan,** press Esc and then Tab.
