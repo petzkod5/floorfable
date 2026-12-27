@@ -36,9 +36,9 @@ npm run dev
 
 Open http://localhost:3000 and sign in as `dev` with the password `dev`. The sample house works right away.
 
-To read your own plans, copy `.env.example` to `.env.local`, add an [Anthropic key](https://platform.claude.com/keys/api-keys) and restart. Never commit that file. Your Anthropic account pays for each reading: [about 1 to 5 cents a floor](docs/evaluation.md).
+To read your own plans, copy `.env.example` to `.env.local`, add an [Anthropic key](https://platform.claude.com/keys/api-keys) and restart. Never commit that file. Your Anthropic account pays for each reading: [about 3 to 7 cents a floor](docs/evaluation.md).
 
-**Don't put this version on the internet.** There's no limit per person yet, so anyone you let in could spend all your Anthropic credit. [Self-hosting](docs/self-hosting.md) says what else has to be in place, and how one Compose file starts everything.
+**Only invite people you trust with your Anthropic credit.** Floorfable reads one home at a time for each person, but nobody has a limit for a day or a month, so one person could use it all up. A [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console is the hard stop. [Self-hosting](docs/self-hosting.md) says what else has to be in place before you put it online, and how one Compose file starts everything.
 
 ## Read more
 
