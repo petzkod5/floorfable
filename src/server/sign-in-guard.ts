@@ -42,10 +42,11 @@ export async function sessionWhileLetIn(answer: unknown): Promise<unknown> {
   return answer;
 }
 
-export async function findUserLetIn<Session>(
+export async function findUserLetIn<Session extends { user: { id: string } }>(
   findSession: () => Promise<Session | null>,
 ): Promise<{ session: Session; user: User } | null> {
   const lookup: { user: User | null } = { user: null };
   const session = await lookups.run(lookup, findSession);
-  return session === null || lookup.user === null ? null : { session, user: lookup.user };
+  const { user } = lookup;
+  return session && user?.id === session.user.id ? { session, user } : null;
 }
