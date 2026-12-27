@@ -42,7 +42,6 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Cancel works for an id that isn't there yet,** because it can overtake the request it's meant for.
 - **A fourth unfinished home or search is refused, and the studio asks again until there's room.** Only while no worker runs, a fourth search ends the oldest one that still waits. After a few reloads nobody can see or cancel those, and it would wait behind them for good.
 - **The studio never gives up on a reading that has started** (`follow-reading.ts`), because it's paid for and goes on without the tab. Only **Cancel** ends it, and is sent until the server has it. A start without a reply is sent again with the same id, so it can't start twice.
-- **If one floor fails, the studio waits for the others** before it says so, because they're paid for too.
 - **The web app has no key for Claude, no instructions and no sharp.** So what it imports from `src/server/readings` must never lead to `src/server/worker`.
 - **Nothing asks Claude twice.** The SDK's own repeats are off (`src/server/claude.ts`), and so is its log, which would print what it can't read.
 - **A model that declined can cost something too** (`src/server/claude-cost.ts`), and only `usage.iterations` says so. [Some reasons are free](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing) if nothing was written yet.
@@ -50,6 +49,17 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Room for pictures is given out in the worker** (`room.ts`), because the size of a page is only known once it's prepared. Only one search at a time may ask for more, and nothing new is taken while it waits, so none waits for good.
 - **After the storage failed, a worker takes nothing until it answers again** (`storage-trouble.ts`). An outage of a minute would otherwise turn the whole queue into failures.
 - **The log never quotes** (`report-problem.ts`). The message of a failed `JSON.parse` contains a piece of the text, which can be the name of a room.
+- **If one floor fails, the home is built from the others.** They're paid for. The failed one goes to the card, which is there after a reload too, so there is one message for it and not two.
+- **A reading is meant for one Fable, fixed when it's asked for.** For a new home that's an id no Fable has yet, and its first save takes it. So two tabs that open the same reading make one Fable: the second save is a conflict, not another home.
+- **A save says which floors it takes over** (`takeFloors` in `src/server/readings/take-floors.ts`), and marks them in its own transaction. A refused save leaves the card, and a repeated one finds the marks already made. Marks for readings that aren't the person's are passed over, because a save must not fail for them.
+- **A taken floor takes its earlier failures with it** (`dropEarlierFailures`): the same picture, meant for the same Fable, in a reading asked for before. Otherwise the card would go on saying that a floor in the home couldn't be read, and **Try again** would pay for it once more.
+- **Readings that ended before there were cards count as taken** (`earlier-readings.ts` in `src/server/migrations`). Nothing says which of them are in a Fable, and nobody could come back to them before.
+- **Reading a sample floor again opens in the sample,** if it's still on screen, because the reading holds only that floor. Without the sample around it, it would become a house with one floor.
+- **The card leaves out what this tab already has:** the reading it's following, and floors of the open home that aren't saved yet.
+- **Try again names the number of the failed try** (`src/server/readings/try-again.ts`), and is counted up in the same update. A second click finds another number and changes nothing.
+- **Try again first looks for an answer that came late.** It was paid for, so it's used if a home can be built from it, also for **Read this plan again**. Otherwise Claude is asked anew, from the prepared picture if there is one, else from the upload.
+- **A floor that's tried again belongs to the session that asked for it,** because the first one may have ended. It counts towards the three unfinished homes.
+- **Nothing opens by itself.** Someone may be at work on another home when a reading ends.
 - **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off.
 
 ## Uploads and pictures
@@ -213,6 +223,7 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **A floor is recognised by the id of its picture,** not by its reading (`isDrawnIn` in `home.ts`), because one picture can be read several times.
 - **An answer never takes over from what someone did meanwhile** (`late-answers.ts`). A name is only replaced if it's still the old one. A reading goes to the floor with its picture, or waits in the list if an undo took that floor out.
 - **Of several dropped files none is read,** because a reading costs money and the browser decides which file comes first.
+- **Furniture stays where it was on the picture when a plan is read again** (`carryOnPicture`), because the new reading may have another scale or centre. The built-in plans of the sample are drawn on uncropped pictures, so their first new reading keeps places relative to the middle of the walls.
 - **Changing the roof leaves the floors as they are** (`changeRoofs`), or the walls would rise again as in a new home.
 
 ## Keys, focus and screen readers

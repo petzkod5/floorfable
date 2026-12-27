@@ -10,6 +10,7 @@ import { ProgressNote } from "./ProgressNote.tsx";
 import { SaveNote } from "./SaveNote.tsx";
 import { SignedOutNote } from "./SignedOutNote.tsx";
 import type { HomeMenuControl } from "./use-home-menu.ts";
+import { WaitingHomes } from "./WaitingHomes.tsx";
 
 type HomeStatusProps = {
   homes: Homes;
@@ -26,7 +27,7 @@ export function HomeStatus(props: HomeStatusProps): ReactNode {
   const { progress, problem, reminders, cancel, clearProblem } = homes;
   const { autosave, question } = saving;
   const { offerFloors, offerFables } = menu;
-  const { loadNewer, isLoadingNewer } = opener;
+  const { loadNewer, openWaiting, isLoadingNewer } = opener;
   return (
     <div className="home-status">
       <p className="sr-only" role="status">
@@ -46,6 +47,7 @@ export function HomeStatus(props: HomeStatusProps): ReactNode {
             <SaveNote autosave={autosave} titles={titles} onLoadNewer={loadNewer} onSeeFables={offerFables} />
           )}
           {problem !== null && <ProblemNote problem={problem} onDismiss={clearProblem} />}
+          <WaitingHomes homes={homes} autosave={autosave} onOpen={openWaiting} />
         </>
       )}
       {!menu.isOpen && <FloorsNote homes={homes} onSeeFloors={offerFloors} />}

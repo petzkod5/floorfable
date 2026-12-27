@@ -18,6 +18,7 @@ import "./plan-picture.css";
 import "./plan.css";
 import "./stores.css";
 import "./view-pad.css";
+import "./waiting-homes.css";
 import "./forced-colors.css";
 import "./low-window.css";
 
