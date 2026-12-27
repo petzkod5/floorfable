@@ -13,6 +13,12 @@ export function WhoSeesYourPlans(): ReactNode {
         the plan, such as a name or a street.
       </p>
       <p>
+        If you write to the assistant, Claude also gets your messages, what was said before, and a description of the
+        open home: its name, rooms, sizes, furniture, paint, sunlight with its city, and where in it you are. If it
+        needs to see more, it gets a picture of a floor that your browser draws. If you ask about your other Fables, it
+        gets their names.
+      </p>
+      <p>
         <strong>Apps you connect.</strong> If you connect Claude or another app to your account, it sees all your homes:
         their names, plans, furniture and settings. If you allow it, it can change and delete them too. It doesn&apos;t
         get the pictures you uploaded. Whoever makes the app gets what it reads and handles it by their own rules.
@@ -21,8 +27,9 @@ export function WhoSeesYourPlans(): ReactNode {
       <p>
         <strong>Not the admins.</strong> Admins look after the accounts. They see your email address, when you joined
         and were last here, how you sign in, who invited you, whether you&apos;re an admin or blocked, and how many
-        homes you saved. They also see what your readings cost this month and last month, the invites and the audit log.
-        They can&apos;t see your homes, their names, your plans, your password or your IP address.
+        homes you saved. They also see what your readings and the assistant cost this month and last month, the invites
+        and the audit log. They can&apos;t see your homes, their names, your plans, what you write to the assistant,
+        your password or your IP address.
       </p>
       <p>
         <strong>Whoever runs the server</strong> could technically get at what is stored on it, as with any online

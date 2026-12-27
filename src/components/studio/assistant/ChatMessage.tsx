@@ -5,7 +5,7 @@ import type { Message, Step } from "../../../lib/assistant/conversation.ts";
 import { withKeys } from "../../../lib/with-keys.ts";
 import type { OfferedDeed } from "./bench.ts";
 import { endingOf } from "./chat-state.ts";
-import { StopButton } from "./StopButton.tsx";
+import { PassingButton } from "./PassingButton.tsx";
 import type { Assistant } from "./use-assistant.ts";
 
 type ChatMessageProps = { message: Message; assistant: Assistant };
@@ -34,9 +34,7 @@ export function ChatMessage({ message, assistant }: ChatMessageProps): ReactNode
         </p>
       )}
       {state === "stopped" && (
-        <p className="assistant-note">
-          Stopped. {steps.some((step) => isDone(step)) && "What was done so far stays, and undo takes it back."}
-        </p>
+        <p className="assistant-note">Stopped.{steps.some((step) => isDone(step)) && " What was done so far stays."}</p>
       )}
       <Choices message={message} assistant={assistant} />
     </li>
@@ -68,7 +66,7 @@ function Working({ message, assistant: { chat, state } }: ChatMessageProps): Rea
   return (
     <div className="working">
       <p>{state.running === message.id && state.news !== null ? state.news : words}</p>
-      <StopButton onStop={() => chat.stop()} />
+      <PassingButton label="Stop" onPress={() => chat.stop()} />
     </div>
   );
 }
@@ -81,25 +79,17 @@ function Choices({ message: { id, state, words }, assistant }: ChatMessageProps)
   return (
     <div className="chat-choices">
       {offers.map((offer) => (
-        <button
+        <PassingButton
           key={offer.id}
-          type="button"
-          className={offer.deed.kind === "delete" ? "danger" : "quiet"}
-          disabled={isBusyElsewhere}
-          onClick={() => accept(offer)}
-        >
-          {nameDeed(offer.deed)}
-        </button>
+          label={nameDeed(offer.deed)}
+          isDanger={offer.deed.kind === "delete"}
+          isOff={isBusyElsewhere}
+          onPress={() => accept(offer)}
+        />
       ))}
-      {canAsk && state === "paused" && (
-        <button type="button" className="quiet" onClick={() => chat.goOn(id)}>
-          Go on
-        </button>
-      )}
-      {canAsk && state === "failed" && (
-        <button type="button" className="quiet" onClick={() => chat.send(words)}>
-          Ask again
-        </button>
+      {canAsk && state === "paused" && <PassingButton label="Go on" onPress={() => chat.goOn(id)} />}
+      {canAsk && (state === "failed" || state === "stopped") && (
+        <PassingButton label="Ask again" onPress={() => chat.send(words)} />
       )}
     </div>
   );

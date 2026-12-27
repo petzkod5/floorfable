@@ -31,6 +31,9 @@ const WORDS = new Map<string, Words>([
   ["change-roof", { ...UNKNOWN, refused: "Couldn't change the roof" }],
   ["rename-home", { ...UNKNOWN, refused: "Couldn't rename the home" }],
   ["change-units", { ...UNKNOWN, refused: "Couldn't change the units" }],
+  ["search-store-furniture", { ...UNKNOWN, refused: "Couldn't search the stores" }],
+  ["list-fables", { ...UNKNOWN, refused: "Couldn't look at the list of Fables" }],
+  ["look-at-plan", { ...UNKNOWN, refused: "Couldn't look at the plan" }],
   ["change-sunlight", { ...UNKNOWN, refused: "Couldn't change the sunlight" }],
 ]);
 
@@ -40,7 +43,7 @@ export async function performWanted({ id, name, input }: Wanted, bench: Bench): 
     return { id, ...answer };
   } catch (error) {
     bench.signal.throwIfAborted();
-    return { id, ...refuseWith(UNKNOWN.refused, explain(error)) };
+    return { id, ...refuseWith((WORDS.get(name) ?? UNKNOWN).refused, explain(error)) };
   }
 }
 

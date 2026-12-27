@@ -1,11 +1,13 @@
 import type { AssistantProblem } from "../../../lib/assistant/conversation.ts";
 import { AppError } from "../../app-error.ts";
+import { SignedOutError } from "../../signed-out-error.ts";
 
 export const PAUSED = "The assistant isn't running right now. It will answer by itself once it is.";
 export const OTHER_HOME = "Another home was opened, so the assistant stopped.";
 export const NOT_ANSWERING = "Floorfable isn't answering. Trying again.";
 export const NOT_SAVED =
   "The assistant works on a saved home, and this one couldn't be saved. What you typed is still here.";
+const SIGNED_OUT = "You were signed out, so the assistant stopped. Sign in again, then ask again.";
 
 const WORDS: Record<AssistantProblem, string> = {
   busy: "Claude is busy right now. Ask again in a few minutes.",
@@ -24,6 +26,9 @@ export function describeProblem(problem: AssistantProblem | null): string {
 }
 
 export function explain(error: unknown): string {
+  if (error instanceof SignedOutError) {
+    return SIGNED_OUT;
+  }
   if (error instanceof AppError) {
     return error.message;
   }

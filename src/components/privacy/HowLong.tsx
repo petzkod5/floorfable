@@ -6,9 +6,13 @@ const TIMES = [
     what: "An account whose email address was never confirmed",
     howLong: "30 days after the last sign-up with that address",
   },
+  {
+    what: "Your conversation with the assistant about a Fable",
+    howLong: "Until you press Start over, delete the Fable, or ask us to delete the account",
+  },
   { what: "A plan that was read but not saved", howLong: "30 days" },
   {
-    what: "What Claude answered",
+    what: "What Claude answered about a plan",
     howLong:
       "30 days, or longer while an unsaved plan needs it. This is apart from your Fables, so that the same plan doesn't have to be read twice",
   },
@@ -20,7 +24,7 @@ const TIMES = [
   { what: "Your sign-in on a device, with its IP address", howLong: "Until you sign out, or 30 days" },
   { what: "An app you connected", howLong: "Until you disconnect it, or choose a new password" },
   { what: "The counts of wrong passwords, emails and requests", howLong: "A few hours" },
-  { what: "Invites, the audit log and what readings cost", howLong: "They have no end date" },
+  { what: "Invites, the audit log and what readings and the assistant cost", howLong: "They have no end date" },
   { what: "Brevo's record of the emails we sent you", howLong: "About 30 days" },
   { what: "Backups", howLong: "14 days. We make one every night" },
 ];

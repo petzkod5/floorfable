@@ -37,6 +37,10 @@
   color: var(--ink-soft);
 }
 
+.assistant-note a {
+  color: inherit;
+}
+
 .assistant-problem {
   padding: 8px 10px;
   border-radius: var(--corner);
@@ -45,6 +49,7 @@
 
 .chat {
   display: grid;
+  align-content: start;
   gap: 18px;
   max-height: 44dvh;
   margin: 0;
@@ -121,7 +126,7 @@
   font-weight: 600;
 }
 
-.assistant-panel .danger:disabled {
+.assistant-panel .danger[aria-disabled="true"] {
   opacity: 0.55;
 }
 
@@ -145,7 +150,18 @@
   resize: none;
 }
 
+@media (min-width: 1200px) {
+  .stage:not(:has(> .room-here)) .dock-panel.assistant {
+    justify-self: start;
+    margin-left: 132px;
+  }
+}
+
 @media (pointer: coarse) {
+  .assistant-head .link {
+    min-height: 44px;
+  }
+
   .assistant-form textarea {
     font-size: 16px;
   }

@@ -50,7 +50,7 @@ If someone says their link doesn't work, the page behind it says why. **Send aga
 
 **People** lists everyone with a confirmed account. Search by email, or choose someone to see when they joined and were last here, how they sign in and who invited them. You see how many Fables they have, never the Fables.
 
-**Cost** is what Claude charged for each person's readings this month, second looks and useless answers included. An answer that is used again costs nothing. The line above the list has the total for this month and the last, with accounts that were deleted since. Under **Sort by**, choose a cost to see who spent the most. Months begin at midnight UTC.
+**Cost** is what Claude charged for each person's readings and messages to the assistant this month, second looks and useless answers included. An answer that is used again costs nothing. The line above the list has the total for this month and the last, with accounts that were deleted since. Under **Sort by**, choose a cost to see who spent the most. Months begin at midnight UTC.
 
 "1 call without a price" means that a call has no known price: it was cancelled, or it failed. Claude may have charged for it. A call that is still under way is only counted once it ends.
 
@@ -72,7 +72,7 @@ People can't delete their own account yet. The privacy page tells them to write 
 | Users | yes | no |
 
 - **Nobody can join,** except super admins. Invites aren't used up, and work again if you turn sign-in on within their 24 hours.
-- **No new reading starts.** One that Claude is working on is finished.
+- **No new reading starts, and the assistant answers nothing.** One that Claude is working on is finished.
 - **People who were working** keep their home on screen. Their changes are saved once they sign in again.
 - **To make an exception,** open **People**, choose the person, then **Keep signed in during an emergency**. This works beforehand too.
 

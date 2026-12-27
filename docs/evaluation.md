@@ -8,7 +8,9 @@
 | Each floor of a detailed plan, such as construction drawings | 5 cents |
 | Finding the floors in a document | under half a cent |
 
-The worker prints the price of every reading, and [**People** in Admin](admin.md#managing-people) shows what each person cost. For a hard limit, set a [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. When it's reached, people read that readings are paused and that their Fables are safe. Plans that were read before still open.
+A message to the assistant is one call to Claude Sonnet 5.6, or several if it has to look and change things, and at most 20 before it asks whether to go on. What a usual message costs hasn't been measured yet.
+
+The log prints the price of every reading and every call of the assistant, and [**People** in Admin](admin.md#managing-people) shows what each person cost. For a hard limit, set a [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. When it's reached, people read that readings are paused and that their Fables are safe. Plans that were read before still open.
 
 ## What keeps it low
 

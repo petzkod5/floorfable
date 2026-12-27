@@ -92,9 +92,24 @@ Press **Paint**, choose a color and click a wall. You paint one side of a wall u
 
 You paint the floor you're on. **Remove paint** takes a color off. **Done** or Esc puts the paint away.
 
+## The assistant
+
+Open **Assistant**, or press T, and write what you'd like, such as "Put a desk under the window in the small bedroom and paint that wall green". It works on the open home, and you see each change as it's made. Below your message is a line for each step, then the answer.
+
+- **What it can do:** add, move, turn, swap and remove furniture, search the stores, paint, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan.
+- **What it can't do:** move walls, doors or windows, take photos, start or copy a Fable, upload files, or change your account.
+- **It knows where you are,** so "this room" works in Plan and on a walk.
+- **Some things need your press of a button:** reading a plan again, opening another Fable and deleting one. The assistant can only show you the button.
+- **Undo takes back everything it did for one message at once.** What you changed yourself in between stays. The name, the units and the sunlight aren't in undo.
+- **Stop** ends an answer. So do opening another home, closing or reloading the page and signing out. What was done until then stays.
+- **After 20 rounds for one message** it asks whether to go on, because each costs money.
+- **You can go on working while it answers.** If something no longer fits, it's told so and looks again.
+
+The conversation is kept with its Fable. **Start over** deletes it. The first message about the sample home saves that home as a Fable. Enter sends, and Shift+Enter starts a new line.
+
 ## Undo
 
-**Undo** takes back up to 100 changes to the paint, the furniture, the roof and the floors, new readings included. The list empties when you open another home. The name, the units and the sunlight aren't in it.
+**Undo** takes back up to 100 changes to the paint, the furniture, the roof and the floors, new readings included. All that the assistant did for one message is one of them. The list empties when you open another home. The name, the units and the sunlight aren't in it.
 
 ## Sunlight
 
@@ -145,7 +160,7 @@ On a Mac, use Cmd in place of Ctrl.
 | --- | --- |
 | **1**, **2**, **3** | Plan, Model, Walk |
 | **M** | Back and forth between Plan and Walk |
-| **F**, **R**, **P** | Furniture, Rooms, Take a photo |
+| **F**, **R**, **T**, **P** | Furniture, Rooms, Assistant, Take a photo |
 | **Ctrl+Z**, **Ctrl+Shift+Z** | Undo, redo. Ctrl+Y redoes too |
 | **Page Up**, **Page Down** | A floor up or down |
 | **Esc** | Hides a tip, closes a panel, lets go of a piece, puts the paint away or ends a walk |
@@ -158,4 +173,4 @@ On a Mac, use Cmd in place of Ctrl.
 | **Alt**, held | Lines a piece up with a wall while you drag |
 | **Delete** | Removes the chosen piece |
 
-**If you speak to your computer or press keys by accident,** switch off **Single-key shortcuts** in **Settings**. The numbers, M, F, R, P and E then do nothing, nor do the keys that turn the home from above. Everything else keeps working.
+**If you speak to your computer or press keys by accident,** switch off **Single-key shortcuts** in **Settings**. The numbers, M, F, R, T, P and E then do nothing, nor do the keys that turn the home from above. Everything else keeps working.
