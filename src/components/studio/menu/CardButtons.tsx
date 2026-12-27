@@ -21,20 +21,22 @@ export function CardButtons({ card, isHere, isBusy, onOpen, onTryAgain, onDelete
     );
   }
   return (
-    <>
+    <div className="card-buttons">
       {ready.length > 0 && (
         <button type="button" className="quiet" aria-disabled={isBusy} onClick={isBusy ? undefined : onOpen}>
           {isHere ? "Add to this home" : "Open"}
         </button>
       )}
-      {failed.some(({ canTryAgain }) => canTryAgain) && (
-        <button type="button" className="quiet" onClick={onTryAgain}>
-          Try again
+      <div className="card-buttons">
+        {failed.some(({ canTryAgain }) => canTryAgain) && (
+          <button type="button" className="quiet" onClick={onTryAgain}>
+            Try again
+          </button>
+        )}
+        <button type="button" className="quiet" onClick={onDelete}>
+          Delete
         </button>
-      )}
-      <button type="button" className="quiet" onClick={onDelete}>
-        Delete
-      </button>
-    </>
+      </div>
+    </div>
   );
 }
