@@ -6,8 +6,8 @@ import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import { ARROW_WAYS } from "./arrow-ways.ts";
 import type { Drawing, RoomDraft } from "./drawing.ts";
+import { LARGE_STEP, usePause } from "./step-keys.ts";
 import { STEP } from "./steps.ts";
-import { usePause } from "./use-pause.ts";
 
 type Nudge = Extract<RoomDraft, { kind: "move" }>;
 export type RoomKeys = {
@@ -15,8 +15,6 @@ export type RoomKeys = {
   press: (event: ReactKeyboardEvent, room: number) => void;
   settle: () => void;
 };
-
-const LARGE_STEP = 10;
 
 export function useRoomKeys(drawing: Drawing, units: Units): RoomKeys {
   const [nudge, setNudge] = useState<Nudge | null>(null);

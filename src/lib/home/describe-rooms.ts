@@ -1,3 +1,4 @@
+import { frontDoorOf } from "../house/front-door.ts";
 import type { Level } from "../house/level.ts";
 import { boundsOf, centroidOf } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
@@ -20,6 +21,7 @@ export type OpeningDescription = {
   at: Spot;
   width: number;
   leadsTo: string;
+  isFrontDoor?: true;
 };
 
 export function describeRoomIn({ placed }: Level, index: number): RoomDescription | null {
@@ -41,8 +43,10 @@ export function summarizeRoom({ name, kind, area }: Room, id: string): RoomSumma
   return { id, name: shorten(name), kind, area: round(area) };
 }
 
-export function describeOpenings({ placed }: Level, way: Compass): OpeningDescription[] {
+export function describeOpenings(level: Level, way: Compass): OpeningDescription[] {
+  const { placed } = level;
   const ids = roomIdsOf(placed.rooms);
+  const front = frontDoorOf(level)?.opening;
   return placed.walls.flatMap((wall) =>
     wall.openings.flatMap((opening) =>
       bothSides(sidesOfFrame(wall, opening, placed), placed.rooms).map(({ room, beyond, side }) => {
@@ -54,6 +58,7 @@ export function describeOpenings({ placed }: Level, way: Compass): OpeningDescri
           at: roundSpot(pointOnWall(wall, (opening.from + opening.to) / 2)),
           width: round(opening.to - opening.from),
           leadsTo: beyond ? (ids[placed.rooms.indexOf(beyond)] ?? "outside") : "outside",
+          ...(opening === front && { isFrontDoor: true }),
         };
       }),
     ),

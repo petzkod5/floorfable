@@ -1,4 +1,5 @@
-import type { Sketch } from "../../../lib/draw/sketch.ts";
+import type { OpeningDraft } from "../../../lib/draw/opening-draft.ts";
+import type { DrawnOpening, Sketch } from "../../../lib/draw/sketch.ts";
 import type { WallDraft } from "../../../lib/draw/wall-draft.ts";
 import type { Stretch } from "../../../lib/draw/wall-stretches.ts";
 import type { Level } from "../../../lib/house/level.ts";
@@ -11,7 +12,7 @@ export type RoomDraft = NewRoomDraft | { kind: "move"; room: number; by: Spot };
 export type Draft =
   | RoomDraft
   | { kind: "divide"; room: number; from: Spot; to: Spot }
-  | { kind: "opening"; opening: OpeningKind; at: Spot }
+  | OpeningDraft
   | { kind: "close"; at: Spot }
   | WallDraft;
 export type Built = { level: Level; refusal: null } | { level: null; refusal: string };
@@ -22,6 +23,14 @@ export type WallBoard = {
   onRemove: (wall: Stretch) => void;
   onLeave: () => void;
 };
+export type OpeningBoard = {
+  all: DrawnOpening[];
+  chosen: DrawnOpening | null;
+  front: DrawnOpening | null;
+  onChoose: (opening: DrawnOpening | null) => void;
+  onRemove: (opening: DrawnOpening) => void;
+  onLeave: () => void;
+};
 export type Drawing = {
   sketch: Sketch;
   isEmpty: boolean;
@@ -29,11 +38,16 @@ export type Drawing = {
   tool: DrawTool;
   chosen: number | null;
   walls: WallBoard;
+  openings: OpeningBoard;
   onChoose: (room: number | null) => void;
   onDraw: (draft: Draft) => void;
   onSay: (text: string) => void;
   build: (draft: Draft) => Built;
 };
+
+export function isOpeningDraft(draft: Draft): draft is OpeningDraft {
+  return draft.kind === "opening" || draft.kind === "opening-move" || draft.kind === "opening-end";
+}
 
 export function isWallDraft(draft: Draft): draft is WallDraft {
   return draft.kind === "wall-move" || draft.kind === "wall-end" || draft.kind === "new-wall";

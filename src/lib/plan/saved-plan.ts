@@ -15,8 +15,11 @@ const savedWallSchema = rawPlanSchema.shape.walls.element.extend({
   byHand: z.array(wallChoiceSchema).max(wallChoiceSchema.options.length).exactOptional(),
 });
 
+const savedOpeningSchema = rawPlanSchema.shape.openings.element.extend({ isFront: z.literal(true).exactOptional() });
+
 export const savedPlanSchema = rawPlanSchema.extend({
   walls: z.array(savedWallSchema),
+  openings: z.array(savedOpeningSchema),
   fixed: fixedSchema.exactOptional(),
 });
 

@@ -6,7 +6,7 @@ import type { Units } from "../../../lib/plan/units.ts";
 import type { Drawing } from "./drawing.ts";
 import type { WallKeys } from "./use-wall-keys.ts";
 import { Lengths, WallDraftMark } from "./WallDraftMark.tsx";
-import { WallHandles, WallLines } from "./WallLines.tsx";
+import { LineHandles, WallLines } from "./WallLines.tsx";
 
 type WallLayerProps = {
   drawing: Drawing;
@@ -39,7 +39,7 @@ export function WallLayer(props: WallLayerProps): ReactNode {
       ) : (
         walls.chosen && (
           <>
-            <WallHandles wall={walls.chosen} pixelsPerMeter={pixelsPerMeter} />
+            <LineHandles line={walls.chosen.line} pixelsPerMeter={pixelsPerMeter} />
             <Lengths line={walls.chosen.line} sketch={sketch} units={units} pixelsPerMeter={pixelsPerMeter} />
           </>
         )

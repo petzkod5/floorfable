@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import type { OpeningDraft } from "../../../lib/draw/opening-draft.ts";
 import { shortReason } from "../../../lib/draw/short-reason.ts";
 import type { Sketch } from "../../../lib/draw/sketch.ts";
 import { lengthOf } from "../../../lib/draw/spans.ts";
@@ -14,7 +15,7 @@ import type { Draft } from "./drawing.ts";
 import { NewRoomMark } from "./NewRoomMark.tsx";
 
 type DraftMarkProps = {
-  draft: Exclude<Draft, WallDraft>;
+  draft: Exclude<Draft, WallDraft | OpeningDraft>;
   sketch: Sketch;
   refusal: string | null;
   typed: string;
@@ -52,6 +53,6 @@ function describeLine(line: Segment | null, units: Units): string {
   return line ? formatLength(lengthOf(line), units) : "";
 }
 
-function LineMark({ line: { start, end } }: { line: Segment }): ReactNode {
+export function LineMark({ line: { start, end } }: { line: Segment }): ReactNode {
   return <line x1={start.x} y1={start.z} x2={end.x} y2={end.z} />;
 }

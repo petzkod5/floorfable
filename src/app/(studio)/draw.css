@@ -194,24 +194,24 @@
   paint-order: stroke;
 }
 
-.draw-wall {
+:is(.draw-wall, .draw-opening) {
   stroke: transparent;
   cursor: move;
 }
 
-.draw-wall:hover {
+:is(.draw-wall, .draw-opening):hover {
   stroke: rgb(69 150 255 / 0.3);
 }
 
-.draw-wall.chosen {
+:is(.draw-wall, .draw-opening).chosen {
   stroke: rgb(69 150 255 / 0.6);
 }
 
-.draw-wall:focus {
+:is(.draw-wall, .draw-opening):focus {
   outline: none;
 }
 
-.draw-wall:focus-visible {
+:is(.draw-wall, .draw-opening):focus-visible {
   stroke: var(--you);
 }
 

@@ -10,9 +10,11 @@ export type Standing = "underground" | "on the ground" | "upstairs";
 export function copyFloor(sketch: Sketch, standing: Standing): ReturnType<typeof drawRooms> {
   const indoors = sketch.rooms.filter(({ kind }) => kind !== "outdoor");
   const walls = sketch.walls.filter((wall) => isPartOf(wall, indoors));
-  const openings = sketch.openings.filter(
-    (opening) => isPartOf(opening, indoors) && (!isInOuterWall(opening, sketch) || leadsSomewhere(opening, standing)),
-  );
+  const openings = sketch.openings
+    .filter(
+      (opening) => isPartOf(opening, indoors) && (!isInOuterWall(opening, sketch) || leadsSomewhere(opening, standing)),
+    )
+    .map(({ kind, start, end }) => ({ kind, start, end }));
   return drawRooms(
     { walls, openings, rooms: indoors, stairs: [] },
     indoors.map((room, from) => ({ from, room })),

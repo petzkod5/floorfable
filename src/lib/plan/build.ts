@@ -37,7 +37,7 @@ export function buildPlan(raw: SavedPlan): Plan {
 
   const openings = raw.openings
     .filter((opening) => hasFiniteEnds(opening))
-    .map(({ kind, start, end }) => ({ kind, start: toSpot(start), end: toSpot(end) }));
+    .map((opening) => ({ ...opening, start: toSpot(opening.start), end: toSpot(opening.end) }));
   const traced = drawn.map((wall) => traceWall(wall, metersPerPixel, toSpot));
   const walls = joinWalls(bridgeGaps(traced, openings));
   const unplaced = raw.openings.length - openings.filter((opening) => placeOpening(walls, opening)).length;

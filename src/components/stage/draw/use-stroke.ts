@@ -102,16 +102,20 @@ export function spotAt({ nativeEvent }: ReactPointerEvent, { board, scale }: Str
   return board.current && scale && spotUnder(board.current, scale, nativeEvent);
 }
 
-function finishStroke({ isDrag, grab }: Press, done: Draft | null, { walls, onChoose, onDraw }: Drawing): void {
+function finishStroke({ isDrag, grab }: Press, done: Draft | null, drawing: Drawing): void {
   if (done) {
-    onDraw(done);
+    drawing.onDraw(done);
+  } else if (!isDrag) {
+    chooseGrabbed(grab, drawing);
   }
-  if (isDrag || done || grab?.kind === "end") {
-    return;
-  }
-  if (grab?.kind === "wall") {
+}
+
+function chooseGrabbed(grab: Grab, { walls, openings, onChoose }: Drawing): void {
+  if (grab && "opening" in grab) {
+    openings.onChoose(grab.opening);
+  } else if (grab?.kind === "wall") {
     walls.onChoose(grab.wall);
-  } else {
+  } else if (grab?.kind !== "end") {
     onChoose(grab?.room ?? null);
   }
 }

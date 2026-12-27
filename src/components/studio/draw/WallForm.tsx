@@ -11,8 +11,6 @@ const OPENINGS: { kind: OpeningKind; label: string }[] = [
   { kind: "passage", label: "Passage" },
 ];
 
-const NO_PLACE = "There is not enough free wall in the middle of that side";
-
 export function WallForm({ drawing, index }: { drawing: DrawingControl; index: number }): ReactNode {
   const { floor, sketch, perform } = drawing;
   const walls = useMemo(() => wallsOfRoom(sketch, index), [sketch, index]);
@@ -24,7 +22,7 @@ export function WallForm({ drawing, index }: { drawing: DrawingControl; index: n
   const { at } = wall;
 
   function add(kind: OpeningKind): void {
-    perform({ name: "add-openings", input: { floor, openings: [{ kind, at }] } }, `Added a ${kind}`, NO_PLACE);
+    perform({ name: "add-openings", input: { floor, openings: [{ kind, at }] } }, `Added a ${kind}`);
   }
 
   return (

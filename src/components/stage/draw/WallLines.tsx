@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Sketch } from "../../../lib/draw/sketch.ts";
 import { describeWall } from "../../../lib/draw/wall-names.ts";
 import type { Stretch } from "../../../lib/draw/wall-stretches.ts";
+import type { Segment } from "../../../lib/plan/geometry.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import { withKeys } from "../../../lib/with-keys.ts";
 import type { WallBoard } from "./drawing.ts";
@@ -38,8 +39,8 @@ export function WallLines({ walls, sketch, units, pixelsPerMeter, keys }: WallLi
   });
 }
 
-export function WallHandles({ wall, pixelsPerMeter }: { wall: Stretch; pixelsPerMeter: number }): ReactNode {
-  const { start, end } = wall.line;
+export function LineHandles({ line, pixelsPerMeter }: { line: Segment; pixelsPerMeter: number }): ReactNode {
+  const { start, end } = line;
   return [start, end].map(({ x, z }) => (
     <circle key={`${x},${z}`} className="draw-handle" cx={x} cy={z} r={HANDLE / pixelsPerMeter} />
   ));

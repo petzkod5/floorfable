@@ -74,7 +74,7 @@ Every floor is 2.5 m high, whatever the drawings say. Dormers aren't built, and 
 - **Join two rooms:** choose one, and the other beside **Join with**. The larger one gives its name and kind.
 - **Copy** a room with its doors and windows, but without furniture.
 - **Remove** a room, and its furniture goes with it. Walls that other rooms need stay. The last room can't be removed.
-- **Doors, windows and passages:** pick one and click a wall. **Close wall** takes one out.
+- **Doors, windows and passages:** pick one and click a wall. **Close wall** takes one out. [Move them and change their width](#doors-and-windows) with **Choose**.
 
 The panel names rooms that have no door yet. They're allowed, but nobody can walk into them. A side that's open to another room counts as a way in.
 
@@ -105,6 +105,23 @@ Walls snap to the ends of other walls, then to lines through them, then to right
 **With the keyboard,** Tab goes from room to room and then from wall to wall, and a screen reader hears which rooms a wall is between and how long it is. The arrow keys move a room or a wall by 5 cm or 1 inch, with Shift ten times as far. All presses without a pause are one **Undo**. Delete removes a wall, and Esc goes back to the panel. After you add a room by its size, it has the focus, so you can move it right away.
 
 **For everything else with the keyboard,** use the panel: type the size of a new room or the length of a new wall, pick a room and a wall from the lists, and move, divide, join, copy or remove with the buttons.
+
+### Doors and windows
+
+It makes no difference whether they were on your plan or you added them.
+
+- **Move one:** drag it along its wall or into another wall. To move a wall, take hold of it beside its doors and windows.
+- **Change its width:** click it first, then drag one of its ends. The other end stays. You can also type the width while you drag and press Enter, or type it in the panel.
+- **Make it something else** in the panel, such as a window out of a door, or move it into a wall from the list.
+- **Remove it** in the panel, with Delete or with **Close wall**.
+
+You see the home as it will be, with the distances to both corners. A door or window can't overlap another one, reach past the end of its wall, stand where another wall meets it or be narrower than 0.3 m. If you're close to a free place, it goes there. Otherwise it's red and says why, and nothing changes when you let go.
+
+Furniture in front of a door stays and is marked. If you never arranged the floor yourself, it's laid out again instead.
+
+**The front door** is where a walk from **Model** begins. Floorfable picks one, and the plan shows which. To choose another, click a door to the outside on the ground floor and press **Make this the front door**. It stays the front door when you move it or its wall. If you remove it, make it a window or move it inside, Floorfable picks again.
+
+**With the keyboard,** Tab goes on from the walls to the doors and windows, and a screen reader hears what each is, which rooms it's between and how wide it is. The arrow keys move it along its wall by 5 cm or 1 inch, with Shift ten times as far. Delete removes it. To add one, choose a room and use **Add to wall**.
 
 ### Floors and stairs
 
@@ -285,7 +302,7 @@ On a Mac, use Cmd in place of Ctrl.
 | **Page Up**, **Page Down** | A floor up or down. In a panel that scrolls: scroll it |
 | **Esc** | Hides a tip, closes a panel, lets go of a piece, puts the paint or a new piece in hand away, puts a moved piece back, or ends a walk |
 | **W A S D** | Walk and step aside. Hold Shift to run |
-| **Arrow keys** | On a walk, and in Plan with no piece chosen: walk and turn. In Model: turn the home. With a piece chosen: move it 10 cm. With a wall chosen in **Change rooms**: move it 5 cm or 1 inch, with Shift ten times as far |
+| **Arrow keys** | On a walk, and in Plan with no piece chosen: walk and turn. In Model: turn the home. With a piece chosen: move it 10 cm. With a wall, a door or a window chosen in **Change rooms**: move it 5 cm or 1 inch, with Shift ten times as far |
 | **J L I K** | Look left, right, up and down. In Model: turn the home |
 | **+**, **−** | Zoom, in Model |
 | **E**, held | On a walk: choose an action: Paint, Furniture, Move, Duplicate, Swap, Remove or Put away |
@@ -293,7 +310,7 @@ On a Mac, use Cmd in place of Ctrl.
 | **,** and **.** | Turn the chosen piece by 45 degrees. On a walk, turn the piece in hand by 22.5 degrees |
 | **Enter** | Puts down the piece in hand on a walk |
 | **Alt**, held | Lines a piece up with a wall while you drag. In **Change rooms**: switches snapping off |
-| **Delete** | Removes the chosen piece or wall. On a walk, the one you look at or have in hand |
+| **Delete** | Removes the chosen piece, wall, door or window. On a walk, the one you look at or have in hand |
 | **Mouse wheel**, clicked | On a walk: removes the piece you look at. With Shift, duplicates it |
 
 **If you speak to your computer or press keys by accident,** switch off **Single-key shortcuts** in **Settings**. The numbers, M, F, R, T, P, E and Q then do nothing, nor do the keys that turn the home from above. Everything else keeps working.
