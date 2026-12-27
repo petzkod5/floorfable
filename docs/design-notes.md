@@ -371,6 +371,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **The steps are quiet for screen readers.** Only the finished answer is announced, from a place outside the panel, so it's also heard while the panel is closed.
 - **It starts from one plain room** (`starter-home.ts`), because a home without walls can't be built or saved yet. It replaces that room.
 - **Its homes are checked by code** (`check-home.ts`), not by Claude: someone walks from the front door through every room, without the furniture and with the same steps as on a walk (`reach-rooms.ts`). Sizes are what a room needs to be of use, not building rules.
+- **What an action answers is worded in `src/lib/assistant`** (`run-action.ts`), so that `npm run eval:homes` tells Claude the same as the studio does.
 - **Sonnet 5.6 answers,** because Anthropic keeps what Opus 5.6 gets for at least 30 days.
 
 ## Keys, focus and screen readers

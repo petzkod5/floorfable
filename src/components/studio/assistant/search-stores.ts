@@ -2,13 +2,13 @@ import type { z } from "zod";
 
 import { toItem } from "../../../lib/actions/inputs.ts";
 import type { STUDIO_TOOLS } from "../../../lib/assistant/studio-tools.ts";
+import { answerWith } from "../../../lib/assistant/tool-answer.ts";
+import type { ToolAnswer } from "../../../lib/assistant/tool-answer.ts";
 import { newProductPiece } from "../../../lib/plan/furniture/new-piece.ts";
 import { matchingOptions } from "../../../lib/store-furniture.ts";
 import type { StoreProduct } from "../../../lib/store-furniture.ts";
 import { requestStorePage } from "../../stores/stores-api.ts";
 import type { Bench } from "./bench.ts";
-import { answerWith } from "./tool-answer.ts";
-import type { ToolAnswer } from "./tool-answer.ts";
 
 type Search = z.output<(typeof STUDIO_TOOLS)["search-store-furniture"]["input"]>;
 

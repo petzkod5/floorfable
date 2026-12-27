@@ -8,12 +8,12 @@ import { saveAnswer } from "./save-answer.ts";
 import type { TakenMessage } from "./take-message.ts";
 import { TOOLS } from "./tools.ts";
 
-const SETTINGS: Settings = { model: "claude-sonnet-5-6", effort: "medium" };
+export const ASSISTANT_SETTINGS: Settings = { model: "claude-sonnet-5-6", effort: "medium" };
 
 export async function answerMessage(message: TakenMessage): Promise<void> {
   await whileClaimed({ on: "assistant_messages", claim: message.claim }, async (stopped) => {
     const { id: jobId, userId, claim } = message;
-    const talk = { settings: SETTINGS, system: ASSISTANT_PROMPT, tools: TOOLS, messages: message.exchange };
+    const talk = { settings: ASSISTANT_SETTINGS, system: ASSISTANT_PROMPT, tools: TOOLS, messages: message.exchange };
     const purpose = { feature: "assistant", userId, jobId, claim } as const;
     const heard = await talkToClaude(talk, purpose, async (record) => admitMessage(message, record), stopped);
     if (!("refusal" in heard)) {

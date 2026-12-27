@@ -23,7 +23,8 @@
     "test": "vitest run",
     "make-sample": "node scripts/make-sample.ts",
     "eval": "node --env-file-if-exists=.env.local scripts/eval/run.ts",
-    "eval:designs": "node --env-file-if-exists=.env.local scripts/eval/designs.ts"
+    "eval:designs": "node --env-file-if-exists=.env.local scripts/eval/designs.ts",
+    "eval:homes": "node --env-file-if-exists=.env.local scripts/eval/homes.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",

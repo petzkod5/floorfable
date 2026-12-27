@@ -1,9 +1,9 @@
+import { answerWith, refuseWith } from "../../../lib/assistant/tool-answer.ts";
+import type { ToolAnswer } from "../../../lib/assistant/tool-answer.ts";
 import type { FableSummary } from "../../../lib/fable.ts";
 import { shorten } from "../../../lib/home/tidy.ts";
 import { requestFables } from "../../fables/fables-api.ts";
 import type { Bench } from "./bench.ts";
-import { answerWith, refuseWith } from "./tool-answer.ts";
-import type { ToolAnswer } from "./tool-answer.ts";
 
 const PATIENCE_MS = 30_000;
 

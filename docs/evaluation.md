@@ -63,6 +63,17 @@ npm run eval:designs -- --homes studio --profiles family,calm --trials 2 --max-u
 
 It also needs a running [furniture catalog](../services/catalog/README.md). Three homes are furnished for three sets of answers. For each design it prints the share of pieces that fit on the first try, the share of rooms with new furniture, how much of the budget was used, the number of pieces, the price and the seconds. The designs are saved in `.cache/eval`.
 
+### Homes drawn by the assistant
+
+```bash
+npm run eval:homes          # ten wishes; billed, starts no more calls after $5
+npm run eval:homes -- --wishes studio,wheelchair --max-usd 1
+```
+
+**This hasn't been run with real Claude yet.** Each wish is a conversation with the instructions, tools and model of the running app, but without a browser, stores or a list of Fables. The answers of the person are fixed: "You decide the rest", then "Draw it". Four wishes ask for a change afterwards.
+
+For each home it prints whether it passes `check-home`, whether it has the floors, bedrooms, size and kinds of rooms that were asked for, the messages, calls and refusals, the price and the seconds. After a later change it names the rooms whose outline changed. The plans, the conversations and every refusal are saved in `.cache/eval/homes`. Read the conversations too: whether the assistant explains a wish it couldn't meet is for a person to judge.
+
 ## How far to trust it
 
 - **Real plans are harder.** These are clean drawings, so expect lower scores on scans and photos.

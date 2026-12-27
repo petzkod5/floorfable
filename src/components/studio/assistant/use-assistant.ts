@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 
 import type { Change } from "../../../lib/actions/action.ts";
+import { describePlace } from "../../../lib/assistant/describe-place.ts";
 import type { OpenHome } from "../../../lib/home/home.ts";
 import { isStarter } from "../../../lib/home/starter-home.ts";
 import { useSession } from "../../account/use-session.ts";
@@ -17,7 +18,6 @@ import type { ViewSettings } from "../view-settings.ts";
 import type { Hands, Offer, Workplace } from "./bench.ts";
 import type { ChatState } from "./chat-state.ts";
 import { Chat } from "./chat.ts";
-import { describePlace } from "./describe-place.ts";
 
 export type Assistant = {
   chat: Chat;

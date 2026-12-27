@@ -65,7 +65,7 @@ function answersAll({ wanted }: StoredMessage, results: ActionResult[]): boolean
   return wanted.length === results.length && wanted.every(({ id }, index) => results[index]?.id === id);
 }
 
-function toTurn(exchange: Turn[], results: ActionResult[]): Turn {
+export function toTurn(exchange: Turn[], results: ActionResult[]): Turn {
   const pictures = exchange.flatMap(({ content }) => content).filter((block) => holdsPicture(block)).length;
   return {
     role: "user",
