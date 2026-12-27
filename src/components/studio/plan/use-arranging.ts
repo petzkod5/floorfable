@@ -35,10 +35,13 @@ export type ArrangingControl = { arranging: Arranging | null; picking: PickingCo
 export function useArranging({ homes, panel, painting, settings, photo, say }: ArrangingOptions): ArrangingControl {
   const { home, mode, latest } = homes;
   const onArrange = settings.furnishing.isFurnished && !photo.isOpen ? arrangeOn(homes, say) : null;
-  const { coming, added, carry, remember } = useNewPieces(
-    onArrange && home.shown !== null && mayCarry(mode, painting) ? { floor: home.shown, mode } : null,
+  const { carry, take, remember, ...pieces } = useNewPieces(
+    onArrange && home.shown !== null && mayCarry(mode, painting)
+      ? { floor: home.shown, mode, home, isChoosing: panel.name === "add" }
+      : null,
   );
-  const { swapping, onSwap, onSwapIn, onKeep } = useSwapping({ homes, panel, canArrange: onArrange !== null, say });
+  const canArrange = onArrange !== null;
+  const { swapping, swapped, onSwap, onSwapIn, onKeep } = useSwapping({ homes, panel, canArrange, say });
 
   function hasRoomFor(piece: ArrangedPiece): boolean {
     const now = latest();
@@ -81,8 +84,9 @@ export function useArranging({ homes, panel, painting, settings, photo, say }: A
   const arranging = onArrange && {
     onPickUp: pickUp,
     onAddNearby: addNear,
-    coming,
-    added,
+    onTake: take,
+    ...pieces,
+    swapped,
     onArrange,
     onSwap,
     onPutAway: () => carry(null, null),

@@ -8,11 +8,12 @@ type WalkHandBarProps = {
   name: string;
   whyNot: string | null;
   isHidden: boolean;
-  onChange: () => void;
+  onChange: (() => void) | null;
   onPutAway: () => void;
 };
 type Hint = { keys: string[]; does: string };
 
+const NEXT_IN_USE = `.furniture-in-view button, ${MODE_IN_USE}`;
 const PUT_DOWN: Hint = { keys: ["Click", "Enter"], does: "Put down" };
 const WITH_SINGLE_KEYS: Hint[] = [
   PUT_DOWN,
@@ -22,7 +23,7 @@ const WITH_SINGLE_KEYS: Hint[] = [
 const WITHOUT_SINGLE_KEYS: Hint[] = [PUT_DOWN, { keys: ["Wheel", ",", "."], does: "Turn" }];
 
 export function WalkHandBar({ box, name, whyNot, isHidden, onChange, onPutAway }: WalkHandBarProps): ReactNode {
-  useFocusHeir(box, MODE_IN_USE);
+  useFocusHeir(box, NEXT_IN_USE);
   const hints = useSingleKeys() ? WITH_SINGLE_KEYS : WITHOUT_SINGLE_KEYS;
   return (
     <div
@@ -47,11 +48,13 @@ export function WalkHandBar({ box, name, whyNot, isHidden, onChange, onPutAway }
           </li>
         ))}
       </ul>
-      <button type="button" title="Right click" onClick={onChange}>
-        Change
-      </button>
-      <button type="button" title="Esc" onClick={onPutAway}>
-        Put away
+      {onChange && (
+        <button type="button" title="Right click" onClick={onChange}>
+          Change
+        </button>
+      )}
+      <button type="button" title={onChange ? "Esc" : "Esc or right click"} onClick={onPutAway}>
+        {onChange ? "Put away" : "Put back"}
       </button>
     </div>
   );

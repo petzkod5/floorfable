@@ -2,25 +2,20 @@ import { useEffect, useEffectEvent } from "react";
 import type { RefObject } from "react";
 
 import type { Way } from "../../../lib/plan/furniture/turn-by-room.ts";
-import { isMouseHeld } from "../../held-mouse.ts";
 import { ScrollSteps } from "./scroll-steps.ts";
+import { useClicks } from "./use-clicks.ts";
 
-type HandMouse = { onPutDown: () => void; onStep: (way: Way) => void; onOpen: () => void };
-type Press = { x: number; y: number; wasHeld: boolean };
+type HandMouse = { onPutDown: () => void; onStep: (way: Way) => void; onRightClick: () => void };
 
-const LONGEST_CLICK = 5;
-const RIGHT_BUTTON = 2;
 const MENU_COMES_WITHIN = 500;
 
 export function useHandMouse(view: RefObject<HTMLElement | null>, isActive: boolean, actions: HandMouse): void {
   const onStep = useEffectEvent(actions.onStep);
-  const release = useEffectEvent((event: PointerEvent, press: Press) => {
-    if (asksForWindow(event)) {
-      if (press.wasHeld || isClick(event, press)) {
-        withoutMenu();
-        actions.onOpen();
-      }
-    } else if (event.button === 0 && press.wasHeld && isMouseHeld()) {
+  useClicks(view, isActive, ({ button }) => {
+    if (button === "right") {
+      withoutMenu();
+      actions.onRightClick();
+    } else if (button === "main") {
       actions.onPutDown();
     }
   });
@@ -33,17 +28,6 @@ export function useHandMouse(view: RefObject<HTMLElement | null>, isActive: bool
     const listeners = new AbortController();
     const { signal } = listeners;
     const scrolled = new ScrollSteps();
-    let press: Press | null = null;
-
-    const pressDown = (event: PointerEvent): void => {
-      press = event.pointerType === "mouse" ? { x: event.clientX, y: event.clientY, wasHeld: isMouseHeld() } : null;
-    };
-    const letGo = (event: PointerEvent): void => {
-      if (press) {
-        release(event, press);
-      }
-      press = null;
-    };
     const scroll = (event: WheelEvent): void => {
       if (event.ctrlKey) {
         return;
@@ -55,20 +39,10 @@ export function useHandMouse(view: RefObject<HTMLElement | null>, isActive: bool
       }
     };
 
-    current.addEventListener("pointerdown", pressDown, { signal });
-    current.addEventListener("pointerup", letGo, { signal });
     current.addEventListener("wheel", scroll, { signal, passive: false });
     current.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
     return () => listeners.abort();
   }, [view, isActive]);
-}
-
-function asksForWindow({ button, ctrlKey }: PointerEvent): boolean {
-  return button === RIGHT_BUTTON || (button === 0 && ctrlKey);
-}
-
-function isClick({ clientX, clientY }: PointerEvent, { x, y }: Press): boolean {
-  return Math.hypot(clientX - x, clientY - y) <= LONGEST_CLICK;
 }
 
 function withoutMenu(): void {

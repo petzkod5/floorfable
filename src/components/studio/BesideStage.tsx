@@ -51,7 +51,11 @@ export function BesideStage(props: BesideStageProps): ReactNode {
       {mode === "walk" && has3d && (
         <WalkView house={home.house} poses={poses} settings={settings} onGoToRoom={onGoToRoom} />
       )}
-      {mode === "walk" && isAdding && <FurnitureWindow onClose={close}>{furniture}</FurnitureWindow>}
+      {mode === "walk" && isAdding && (
+        <FurnitureWindow label={nameWindow(adding)} onClose={close}>
+          {furniture}
+        </FurnitureWindow>
+      )}
       {mode === "plan" && (
         <>
           <PlanNotes home={home} arranging={arranging} />
@@ -65,6 +69,10 @@ export function BesideStage(props: BesideStageProps): ReactNode {
       <FloorStack floors={floors} />
     </>
   );
+}
+
+function nameWindow({ swapping }: Adding): string {
+  return swapping ? "Swap furniture" : "Add furniture";
 }
 
 function placeToPaint({ home, mode, poses }: Homes, { daylight }: ViewSettings): PaintPlace {

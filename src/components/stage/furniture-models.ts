@@ -54,10 +54,13 @@ export function furnitureShape(pieces: ShownPiece[], models: FurnitureModels): B
 export function movePiece(
   shape: BufferGeometry,
   { pieces, models }: Furnishing,
-  { index, at, angle }: PieceMove,
+  { index, at, angle, isHidden = false }: PieceMove,
 ): void {
   const before = pieces.slice(0, index).reduce((sum, piece) => sum + cornersIn(piece, models), 0);
   const moved = placedShape({ ...itemAt(pieces, index), at, angle }, models);
+  if (isHidden) {
+    moved.scale(0, 0, 0);
+  }
   for (const name of ["position", "normal"]) {
     copyInto(shape.getAttribute(name), moved.getAttribute(name), before);
   }

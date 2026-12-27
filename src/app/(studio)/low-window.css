@@ -105,11 +105,11 @@
     position: absolute;
   }
 
-  .stage :is(.paint-in-hand, .furniture-in-hand) {
+  .stage :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view) {
     bottom: calc(var(--over-dock) - 14px);
   }
 
-  .stage :is(.paint-in-hand, .furniture-in-hand) > * {
+  .stage :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view) > * {
     min-height: 30px;
   }
 

@@ -17,27 +17,37 @@ export type BrowsingControl = { now: Browsing; change: (changed: Partial<Browsin
 type Window = { isOpen: boolean; swapping: ArrangedPiece | null };
 
 export function useBrowsing({ home, mode, poses }: Homes, { isOpen, swapping }: Window): BrowsingControl {
-  const visit = nameVisit(mode, { isOpen, swapping });
-  const [visited, setVisited] = useState(() => ({ visit, now: startWith(swapping) }));
-  const { now } = visited;
-
-  function change(changed: Partial<Browsing>): void {
-    setVisited((before) => ({ ...before, now: { ...before.now, ...changed } }));
+  const toSwap = useVisit(swapping?.id ?? "", swapping);
+  const toAdd = useVisit(nameVisit(mode, isOpen && !swapping), null);
+  if (swapping) {
+    return toSwap;
   }
-
-  if (visited.visit !== visit) {
-    setVisited({ visit, now: startWith(swapping) });
-  } else if (isOpen && mode === "walk" && isFollowingYou(now)) {
-    change({ shelf: shelfForRoom(roomOnShow(home, poses.get()?.room ?? null)?.kind) });
+  if (isOpen && mode === "walk" && isFollowingYou(toAdd.now)) {
+    toAdd.change({ shelf: shelfWhereYouAre(home, poses) });
   }
-  return { now, change };
+  return toAdd;
 }
 
-function nameVisit(mode: ViewMode, { isOpen, swapping }: Window): string {
+function shelfWhereYouAre(home: Homes["home"], poses: Homes["poses"]): Shelf | null {
+  return shelfForRoom(roomOnShow(home, poses.get()?.room ?? null)?.kind);
+}
+
+function useVisit(visit: string, swapping: ArrangedPiece | null): BrowsingControl {
+  const [visited, setVisited] = useState(() => ({ visit, now: startWith(swapping) }));
+  if (visited.visit !== visit) {
+    setVisited({ visit, now: startWith(swapping) });
+  }
+  return {
+    now: visited.now,
+    change: (changed) => setVisited((before) => ({ ...before, now: { ...before.now, ...changed } })),
+  };
+}
+
+function nameVisit(mode: ViewMode, isOpen: boolean): string {
   if (mode === "walk") {
     return mode;
   }
-  return isOpen ? `open ${swapping?.id ?? ""}` : "closed";
+  return isOpen ? "open" : "closed";
 }
 
 function isFollowingYou({ sorting, shelf }: Browsing): boolean {

@@ -1,3 +1,4 @@
+import { inHandOf } from "../../stage/hand/carrying.ts";
 import type { FurnitureWindowControl } from "../../stage/hand/carrying.ts";
 import { useArranging } from "./use-arranging.ts";
 import type { ArrangingControl, ArrangingOptions, PickingControl } from "./use-arranging.ts";
@@ -20,7 +21,7 @@ export function useAdding(options: ArrangingOptions): AddingControl {
   return {
     arranging,
     adding: { ...picking, browsing },
-    isAdding: isPicking || Boolean(arranging?.coming),
+    isAdding: isPicking || inHandOf(arranging) !== null,
     furnitureWindow,
   };
 }

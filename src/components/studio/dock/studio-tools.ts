@@ -14,6 +14,7 @@ import {
   WalkIcon,
 } from "../../Icons.tsx";
 import type { Graphics } from "../../stage/graphics.ts";
+import { inHandOf } from "../../stage/hand/carrying.ts";
 import type { Photo } from "../../stage/photo/use-photo.ts";
 import type { Arranging } from "../../stage/plan/arranging.ts";
 import type { ViewMode } from "../../stage/view-mode.ts";
@@ -117,7 +118,7 @@ function historyTools({ homes, painting, say }: Parts): Tool[] {
 
 function homeTools({ homes, settings, panel, painting, arranging }: Parts): Tool[] {
   const { daylight, furnishing } = settings;
-  const isHandFull = homes.mode === "walk" && Boolean(arranging?.coming);
+  const isHandFull = homes.mode === "walk" && inHandOf(arranging) !== null;
   const opening = (opens: PanelName): Pick<Tool, "opens" | "use"> => ({
     opens,
     use: () => {

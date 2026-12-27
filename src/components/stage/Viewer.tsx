@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { PieceOutline } from "./hand/PieceOutline.tsx";
 import { SeeThroughPiece } from "./hand/SeeThroughPiece.tsx";
 import { LabelTracker } from "./LabelTracker.tsx";
 import type { LiftRef } from "./lift.ts";
@@ -12,6 +13,7 @@ import { Walker } from "./Walker.tsx";
 type ViewerProps = { scene: SceneProps; rise: RiseRef; lift: LiftRef };
 
 export function Viewer({ scene, rise, lift }: ViewerProps): ReactNode {
+  const { carrying } = scene;
   const { house, shown, size, walking, furniture, held, entry, labels, onReachFloor, onLeaveWalk } = scene;
   if (walking) {
     return (
@@ -19,6 +21,7 @@ export function Viewer({ scene, rise, lift }: ViewerProps): ReactNode {
         {furniture.models && !scene.isInWindow && (
           <SeeThroughPiece house={house} models={furniture.models} coming={scene.pieceMoves.coming} lift={lift} />
         )}
+        <PieceOutline sight={carrying.sight} base={(shown ?? house.ground).base} lift={lift} />
         <Walker
           house={house}
           floor={shown ?? house.ground}
@@ -27,8 +30,8 @@ export function Viewer({ scene, rise, lift }: ViewerProps): ReactNode {
           held={held}
           entry={entry}
           lift={lift}
-          inHand={scene.editing?.editor.paint ?? scene.carrying.piece}
-          hand={scene.carrying.hand}
+          inHand={scene.editing?.editor.paint ?? carrying.piece}
+          carrying={carrying}
           turns={scene.turns}
           mark={scene.mark}
           poses={scene.poses}

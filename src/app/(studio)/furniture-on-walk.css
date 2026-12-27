@@ -60,7 +60,8 @@
   background: var(--fill);
 }
 
-.furniture-in-hand {
+.furniture-in-hand,
+.furniture-in-view {
   position: absolute;
   bottom: 108px;
   left: 50%;
@@ -77,8 +78,26 @@
   translate: -50%;
 }
 
-.furniture-in-hand[hidden] {
+.furniture-in-hand[hidden],
+.furniture-in-view[hidden] {
   display: none;
+}
+
+.furniture-in-view p {
+  overflow: hidden;
+  padding: 5px 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.furniture-in-view:has(button) p {
+  width: 236px;
+}
+
+.furniture-in-view button[aria-disabled="true"] {
+  color: var(--ink-soft);
+  opacity: 0.55;
 }
 
 .hand-name {
@@ -126,7 +145,8 @@
   text-align: center;
 }
 
-.furniture-in-hand button {
+.furniture-in-hand button,
+.furniture-in-view button {
   min-height: 36px;
   padding: 0 12px;
   border: 0;
@@ -135,7 +155,8 @@
   white-space: nowrap;
 }
 
-.furniture-in-hand button:hover {
+.furniture-in-hand button:hover,
+.furniture-in-view button:not([aria-disabled="true"]):hover {
   background: var(--fill);
 }
 
@@ -150,7 +171,8 @@
     width: calc(100% - 2 * var(--margin));
   }
 
-  .furniture-in-hand {
+  .furniture-in-hand,
+  .furniture-in-view {
     bottom: 154px;
   }
 
@@ -164,7 +186,8 @@
     height: calc(100% - 2 * var(--margin));
   }
 
-  .furniture-in-hand {
+  .furniture-in-hand,
+  .furniture-in-view {
     bottom: var(--over-dock);
     left: var(--margin);
     translate: none;
