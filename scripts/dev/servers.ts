@@ -46,7 +46,7 @@ async function createDatabase(name: string): Promise<void> {
 }
 
 async function askPostgres(question: string): Promise<void> {
-  const server = openDatabase(`${POSTGRES}/postgres`, 1);
+  const server = openDatabase(`${POSTGRES}/postgres`, { connections: 1 });
   try {
     await sql.raw(question).execute(server);
   } finally {

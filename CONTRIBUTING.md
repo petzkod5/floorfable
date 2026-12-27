@@ -12,6 +12,8 @@ Start with [Run it](README.md#run-it) in the README. Then:
 
 `npm run dev` starts Postgres and RustFS in Docker, on ports 15432 and 15433 of your own computer. All checkouts share these containers, but each has its own database and bucket. They keep running when you stop the app.
 
+It also starts a worker, which reads the plans, and a new one when you change the code. Ctrl+C lets it finish a plan, because that's already paid for. Press it again to stop at once.
+
 - **To remove them,** run `docker compose --file docker-compose.dev.yml down`. With `--volumes`, that deletes the data of every checkout.
 - **If the database is newer than your branch,** start over by deleting it, with the name from the message: `docker exec floorfable-dev-postgres-1 dropdb --username floorfable --force <name>`.
 

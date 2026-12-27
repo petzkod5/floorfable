@@ -10,7 +10,7 @@ import { BOSS, boss, idOf, offerPeople, remove, setBlocked } from "../../../test
 import { picturesOf } from "../../../test/pictures.ts";
 import { MY_EMAIL, tempReaders } from "../../../test/readers.ts";
 import { planOf, startHome, tasksOf, uploadDrawings } from "../../../test/readings.ts";
-import { askNext, loseWorker, prepareAll, prepareNext, work } from "../../../test/worker.ts";
+import { askNext, loseWorker, prepareAll, prepareNext, takeAtOnce, work } from "../../../test/worker.ts";
 
 const { claude, storage, me } = tempReaders();
 offerPeople();
@@ -180,5 +180,21 @@ describe("an account that is deleted while Claude reads", () => {
 
     expect(left.flat()).toStrictEqual([]);
     await expect(savedCalls()).resolves.toStrictEqual([{ user_id: null, input_tokens: 10, output_tokens: 20 }]);
+  });
+
+  it("leaves its place to nobody until the call has ended", async () => {
+    const email = "leaves-too@example.com";
+    const leaver = await newUser(email);
+    await startHome(leaver, await uploadDrawings(leaver, 310));
+    await startPrepared();
+    const taken: object[] = [];
+    claude.whileAsked = async () => {
+      await remove(await idOf(email), email);
+      taken.push(...(await takeAtOnce(1, 1)));
+    };
+    await askNext();
+
+    expect(taken).toStrictEqual([]);
+    await expect(takeAtOnce(1, 1)).resolves.toHaveLength(1);
   });
 });

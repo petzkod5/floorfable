@@ -103,7 +103,7 @@ describe("trying a floor again", () => {
     const unfinished = [await startHome(me, pictures), await startHome(me, pictures), await startHome(me, pictures)];
 
     await expect(tryAgain(stranger, busy, FIRST)).resolves.toBe(404);
-    await expect(tryAgain(me, busy, FIRST)).resolves.toBe(409);
+    await expect(tryAgain(me, busy, FIRST)).resolves.toBe(429);
 
     await tryAgain(me, damaged, FIRST);
 

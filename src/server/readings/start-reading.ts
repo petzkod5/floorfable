@@ -9,6 +9,7 @@ import { currentDatabase } from "../current-database.ts";
 import { hasRoomToRead } from "../fables.ts";
 import type { SignedInUser } from "../people.ts";
 import { findPrepared, findUpload, markUsed, PictureGoneError } from "../pictures.ts";
+import { areReadingsPaused } from "./are-readings-paused.ts";
 import { endEarly } from "./cancel-reading.ts";
 import { changeOwnReadings } from "./change-readings.ts";
 import type { TaskLog } from "./task-log.ts";
@@ -41,7 +42,7 @@ async function start(user: SignedInUser, reading: NewReading, log: TaskLog): Pro
     return "full";
   }
   if ((await countUnfinished(user.id, reading.kind)) >= MAX_UNFINISHED) {
-    if (reading.kind === "home") {
+    if (reading.kind === "home" || !(await areReadingsPaused())) {
       return "too-many";
     }
     await endOldestWaitingSearch(user.id, log);

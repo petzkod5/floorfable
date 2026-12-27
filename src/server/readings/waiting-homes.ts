@@ -3,8 +3,9 @@ import { sql } from "kysely";
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import type { ReadingProblem, WaitingFloor, WaitingHome } from "../../lib/readings.ts";
 import { currentDatabase } from "../current-database.ts";
+import { areReadingsPaused } from "./are-readings-paused.ts";
 import { noteInterrupted } from "./change-readings.ts";
-import { areReadingsPaused, countHomesAhead, shownState } from "./reading-state.ts";
+import { countHomesAhead, shownState } from "./reading-state.ts";
 
 type Home = Pick<WaitingHome, "id" | "title" | "roof" | "fable">;
 type Floor = Omit<WaitingFloor, "state" | "problem"> & {

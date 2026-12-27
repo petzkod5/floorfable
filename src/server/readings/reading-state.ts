@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import type { ReadingState, TaskState } from "../../lib/readings.ts";
 import { currentDatabase } from "../current-database.ts";
 import type { ReadingTables } from "../reading-tables.ts";
+import { areReadingsPaused } from "./are-readings-paused.ts";
 import { noteInterrupted } from "./change-readings.ts";
 
 type Reading = { userId: string; id: string };
@@ -69,11 +70,4 @@ export async function countHomesAhead({ userId, id }: Reading): Promise<number> 
       )
   `.execute(currentDatabase());
   return rows[0]?.count ?? 0;
-}
-
-export async function areReadingsPaused(): Promise<boolean> {
-  const { rows } = await sql<{ isPaused: boolean }>`
-    SELECT at < clock_timestamp() - interval '1 minute' AS "isPaused" FROM worker_seen
-  `.execute(currentDatabase());
-  return rows[0]?.isPaused ?? true;
 }

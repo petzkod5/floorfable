@@ -20,7 +20,7 @@ import {
   tasksOf,
   uploadDrawings,
 } from "../../../test/readings.ts";
-import { takeAtOnce, work } from "../../../test/worker.ts";
+import { seeWorker, takeAtOnce, work } from "../../../test/worker.ts";
 
 const { claude, me, other: stranger } = tempReaders();
 
@@ -77,8 +77,8 @@ describe("starting a reading", () => {
     const started = readings.filter((_, index) => statuses[index] === 200);
     const { status, error } = await explain(await start(me, homeOf(pictures)));
 
-    expect(statuses.toSorted((first, second) => first - second)).toStrictEqual([200, 200, 200, 409, 409]);
-    expect([status, error]).toStrictEqual([409, expect.stringContaining("already have 3")]);
+    expect(statuses.toSorted((first, second) => first - second)).toStrictEqual([200, 200, 200, 429, 429]);
+    expect([status, error]).toStrictEqual([429, expect.stringContaining("already have 3")]);
     await expect(start(me, itemAt(started, 0))).resolves.toMatchObject({ status: 200 });
     await expect(start(stranger, homeOf(await uploadDrawings(stranger, 400)))).resolves.toMatchObject({ status: 200 });
 
@@ -87,14 +87,18 @@ describe("starting a reading", () => {
     await expect(start(me, homeOf(pictures))).resolves.toMatchObject({ status: 200 });
   });
 
-  it("ends the oldest search that still waits when a fourth one comes, not the one under way", async () => {
+  it("refuses a fourth search too, or ends the oldest that waits if no worker is there", async () => {
     const pages = await uploadDrawings(me, 345);
     const searches = [await startSearch(me, pages), await startSearch(me, pages)];
     const [underWay] = await takeAtOnce(1, 20);
-    searches.push(await startSearch(me, pages), await startSearch(me, pages), await startSearch(me, pages));
+    searches.push(await startSearch(me, pages));
+    await seeWorker(true);
+    const refused = await start(me, { kind: "search", id: crypto.randomUUID(), pages });
+    await seeWorker(false);
+    searches.push(await startSearch(me, pages), await startSearch(me, pages));
     const found = await statusesOf(searches.map(async (id) => look(me, id)));
 
-    expect(underWay?.kind).toBe("search");
+    expect([underWay?.kind, refused.status]).toStrictEqual(["search", 429]);
     expect(found).toStrictEqual([200, 410, 410, 200, 200]);
   });
 

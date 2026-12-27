@@ -7,6 +7,7 @@ import { readingKey } from "../read-plan.ts";
 import { changeReadingsOf } from "../readings/change-readings.ts";
 import { readFile, storeBytes } from "../storage.ts";
 import { whileClaimed } from "./claims.ts";
+import { BEFORE_A_CALL, keepTrying } from "./keep-trying.ts";
 import { reportProblem } from "./report-problem.ts";
 import { savePrepared, saveUnprepared } from "./save-prepared.ts";
 import type { KnownPicture } from "./save-prepared.ts";
@@ -18,7 +19,7 @@ export async function prepareTask(task: TakenTask): Promise<void> {
     try {
       const picture = await openPicture(task, cancelled);
       if (picture) {
-        await savePrepared(task, picture);
+        await keepTrying(async () => savePrepared(task, picture), BEFORE_A_CALL);
       }
     } catch (error) {
       if (!cancelled.aborted) {
@@ -38,7 +39,10 @@ export function problemOf(error: unknown): ReadingProblem {
 }
 
 async function openPicture(task: TakenTask, cancelled: AbortSignal): Promise<KnownPicture | null> {
-  const known = await findPrepared(task.userId, task.pictureId ?? task.uploadId ?? "");
+  const known = await keepTrying(
+    async () => findPrepared(task.userId, task.pictureId ?? task.uploadId ?? ""),
+    BEFORE_A_CALL,
+  );
   return known ? recognize(known, cancelled) : prepareUpload(task, cancelled);
 }
 
@@ -47,7 +51,7 @@ async function recognize({ id, key, ...look }: PreparedPicture, cancelled: Abort
 }
 
 async function prepareUpload(task: TakenTask, cancelled: AbortSignal): Promise<KnownPicture | null> {
-  const upload = await findUpload(task.userId, task.uploadId ?? "");
+  const upload = await keepTrying(async () => findUpload(task.userId, task.uploadId ?? ""), BEFORE_A_CALL);
   if (!upload) {
     throw new PictureGoneError("The picture of a task isn't there.");
   }
@@ -56,9 +60,10 @@ async function prepareUpload(task: TakenTask, cancelled: AbortSignal): Promise<K
     { maxTiles: undefined, signal: cancelled },
   );
   const { data, type, width, height } = image;
-  const thumbnail = await drawThumbnail(image);
-  const row = await changeReadingsOf(task.userId, async () =>
-    addPrepared(task.userId, upload.id, { type, width, height, thumbnail, size: data.byteLength }),
+  const look = { type, width, height, thumbnail: await drawThumbnail(image), size: data.byteLength };
+  const row = await keepTrying(
+    async () => changeReadingsOf(task.userId, async () => addPrepared(task.userId, upload.id, look)),
+    BEFORE_A_CALL,
   );
   if (row === "no-account") {
     return null;
