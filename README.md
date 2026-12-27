@@ -6,7 +6,7 @@ Turn a floor plan into a 3D home you can walk through, paint and furnish.
 
 ## Join the Alpha
 
-Floorfable is an invite-only Alpha. Open the link in your invitation to join. It works once, within 24 hours. Then explore the sample house: walk around, paint a wall or move a sofa. When you're ready, choose **Upload a floor plan** in the menu at the top left. The [studio guide](docs/studio.md) explains the rest.
+Floorfable is an invite-only Alpha. Open the link in your invitation to join. It works once, within 24 hours. Then explore the sample house: walk around, paint a wall or move a sofa. When you're ready, choose **Upload a floor plan** in the menu at the top left. You can close the page while a plan is read, and open the home later. The [studio guide](docs/studio.md) explains the rest.
 
 Something wrong, or a question? Write to support@floorfable.app.
 
@@ -18,7 +18,7 @@ Something wrong, or a question? Write to support@floorfable.app.
 - **Claude, an AI made by Anthropic, reads the pictures.** It sees whatever is printed on them, such as a name or a street.
 - **Floorfable keeps the picture of each floor it read,** without the place and the camera that a phone adds to photos, along with Claude's answer and the home you make.
 - **In the app, only you can open your homes.** Admins see how many you have, not what's in them. Whoever runs the server can reach what's stored on it.
-- **Deleting a Fable, as a saved home is called, removes the home at once.** Its pictures stay for 7 days in case you want them back, and their files for a day more. Claude's answers go 30 days after they were given. Until [finished readings are let go sooner](https://github.com/petzkod5/floorfable/issues/207), the 7 days of a picture that Claude read only start once its reading is 30 days old.
+- **Deleting a Fable, as a saved home is called, removes the home at once.** Its pictures stay for 7 days in case you want them back, and their files for a day more. Claude's answers go 30 days after they were given.
 - <a id="the-privacy-page"></a>**To have your account deleted,** write to support@floorfable.app. An admin removes it with your Fables, readings and answers. The files follow about a day later.
 
 The app's **Privacy** page, linked below its sign-in form, says what else is kept, and which companies are involved. The worker deletes what has run out, once an hour.

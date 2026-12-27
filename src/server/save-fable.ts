@@ -14,6 +14,7 @@ import type { Address } from "./fables.ts";
 import { writeWhileSignedIn } from "./people.ts";
 import type { SignedInUser } from "./people.ts";
 import { markUsed, PictureGoneError } from "./pictures.ts";
+import { takeFloors } from "./readings/take-floors.ts";
 import type { Tables } from "./tables.ts";
 
 export type SaveResult =
@@ -27,7 +28,7 @@ type OwnFable = { owner: SignedInUser; id: string };
 type Stamp = { revision: number; saveId: string };
 type Head = Pick<Insertable<Tables["fables"]>, "title" | "settings" | "roof">;
 
-export async function createFable(owner: SignedInUser, { id, saveId, ...fable }: NewFable): Promise<SaveResult> {
+export async function createFable(owner: SignedInUser, { id, saveId, taken, ...fable }: NewFable): Promise<SaveResult> {
   const { id: userId } = owner;
   return saveWhole(owner, async () => {
     const hasRoom = (await countFables(userId)) < MAX_FABLES;
@@ -36,6 +37,7 @@ export async function createFable(owner: SignedInUser, { id, saveId, ...fable }:
       const known = await findSave({ userId, id }, saveId);
       return known === "gone" ? "full" : known;
     }
+    await takeFloors(userId, taken);
     await addFloors({ userId, id }, fable);
     return { id, revision: 1 };
   });
@@ -43,12 +45,13 @@ export async function createFable(owner: SignedInUser, { id, saveId, ...fable }:
 
 export async function replaceFable(
   { owner, id }: OwnFable,
-  { revision, saveId, ...fable }: ReplacedFable,
+  { revision, saveId, taken, ...fable }: ReplacedFable,
 ): Promise<SaveResult> {
   const address = { userId: owner.id, id };
   return saveWhole(owner, async () => {
     const saved = await updateFable(address, { revision, saveId }, headOf(fable));
     if (typeof saved === "object") {
+      await takeFloors(owner.id, taken);
       await currentDatabase().deleteFrom("fable_floors").where("fable_id", "=", id).execute();
       await addFloors(address, fable);
     }
@@ -71,7 +74,7 @@ async function saveWhole(owner: SignedInUser, save: () => Promise<SaveResult>): 
   }
 }
 
-async function writeChanges(address: Address, { changes, ...stamp }: ChangedFable): Promise<SaveResult> {
+async function writeChanges(address: Address, { changes, taken, ...stamp }: ChangedFable): Promise<SaveResult> {
   const { title, settings, roof, floors = [] } = changes;
   const database = currentDatabase();
   const stored = await database
@@ -95,6 +98,7 @@ async function writeChanges(address: Address, { changes, ...stamp }: ChangedFabl
     return "misfit";
   }
   await Promise.all(changed.map(async ({ position, change }) => changeFloor(address.id, position, change)));
+  await takeFloors(address.userId, taken);
   if (roof !== undefined) {
     await makeHouse(address.id, stored.title);
   }

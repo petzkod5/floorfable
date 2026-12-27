@@ -51,11 +51,15 @@ async function start(user: SignedInUser, reading: NewReading, log: TaskLog): Pro
   return "started";
 }
 
-async function countUnfinished(userId: string, kind: NewReading["kind"]): Promise<number> {
+export async function countUnfinished(
+  userId: string,
+  kind: NewReading["kind"],
+  except: string | null = null,
+): Promise<number> {
   const { rows } = await sql<{ count: number }>`
     SELECT count(DISTINCT reading_id) AS count FROM reading_tasks
     WHERE user_id = ${userId} AND state IN ('waiting', 'preparing', 'prepared')
-      AND (kind = 'search') = ${kind === "search"}
+      AND (kind = 'search') = ${kind === "search"} AND reading_id IS DISTINCT FROM ${except}::uuid
   `.execute(currentDatabase());
   return rows[0]?.count ?? 0;
 }

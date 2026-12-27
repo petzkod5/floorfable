@@ -9,10 +9,10 @@ import { holdClaude } from "./fake-claude.ts";
 import { idOf } from "./people.ts";
 import { keepPicture, picturesOf } from "./pictures.ts";
 import { MY_EMAIL, tempReaders } from "./readers.ts";
-import { cancel, homeOf, look, start, startHome, uploadDrawings } from "./readings.ts";
-import { askNext, prepareAll, takeAtOnce } from "./worker.ts";
+import { cancel, homeOf, look, planOf, start, startHome, uploadDrawings } from "./readings.ts";
+import { askNext, prepareAll, takeAtOnce, work } from "./worker.ts";
 
-const { claude, me } = tempReaders();
+const { claude, storage, me } = tempReaders();
 
 async function countPictures(): Promise<number> {
   const pictures = await picturesOf(MY_EMAIL);
@@ -71,6 +71,27 @@ describe("what is still in use", () => {
     await cleanAfter("1 hour");
 
     await expect(countPictures()).resolves.toBe(1);
+  });
+
+  it("isn't a picture that was read, once its floor was in a Fable that was deleted 7 days ago", async () => {
+    storage.files.clear();
+    const fable = crypto.randomUUID();
+    const reading = await startHome(me, await uploadDrawings(me, 310), { fable });
+    await work();
+    const { picture } = await planOf(me, reading);
+    await save(me, { id: fable, picture: { id: picture.id }, taken: [{ reading, position: 0 }] });
+    await removeFable(me, fable);
+    await cleanAfter("1 hour");
+
+    await expect(countPictures()).resolves.toBe(1);
+
+    await cleanAfter("8 days");
+
+    await expect(countPictures()).resolves.toBe(0);
+
+    await cleanAfter("25 hours");
+
+    expect(storage.files.size).toBe(0);
   });
 
   it("is the place of a cancelled call until it has ended, and only so many ids of ended readings", async () => {

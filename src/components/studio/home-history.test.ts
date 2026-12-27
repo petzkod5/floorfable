@@ -4,9 +4,10 @@ import { itemAt } from "../../lib/item-at.ts";
 import type { Picture } from "../../lib/picture.ts";
 import type { FurnitureEdit } from "../../lib/plan/furniture/arrange.ts";
 import { addCoat } from "../../lib/plan/paint/coats.ts";
+import { addingWaiting } from "./add-waiting.ts";
 import { editHome, openHome, redoStep, undoStep } from "./home-history.ts";
 import type { HomeEdit } from "./home-history.ts";
-import { createSampleHome, joinFloors, storeysToRead, withFloor, withFurniture } from "./home.ts";
+import { createSampleHome, joinFloors, makeHome, storeysToRead, withFloor, withFurniture } from "./home.ts";
 import type { Building, Home, HomeFloor } from "./home.ts";
 import { putReadingIn } from "./late-answers.ts";
 
@@ -60,6 +61,43 @@ describe("undoing a new reading", () => {
   });
 });
 
+describe("a floor that arrives later", () => {
+  it("leaves the furniture and the paint of the others alone", () => {
+    const sample = createSampleHome();
+    const others = sample.floors.slice(1);
+    const late: HomeFloor = { ...itemAt(sample.floors, 0), picture: { id: crypto.randomUUID() } };
+    const start = openHome(makeHome({ ...sample, floors: others }));
+    const changed = editHome(editHome(start, rearrangeUpstairs({ kind: "remove", id: "plant-6" })), paint(1));
+    const joined = editHome(changed, addingWaiting({ again: false }, [late]));
+
+    expect(joined.home.floors).toStrictEqual([late, ...changed.home.floors]);
+    expect(joined.home.paint).toStrictEqual(changed.home.paint);
+    expect(undoStep(joined).home.floors).toStrictEqual(changed.home.floors);
+  });
+
+  it("keeps furniture where it was on the picture when its plan was read again", () => {
+    const sample = createSampleHome();
+    const picture = { id: crypto.randomUUID() };
+    const spot = { x: 1, z: -2 };
+    const piece = { id: "chair", kind: "simple", type: "armchair", at: spot, angle: 0, placedBy: "person" } as const;
+    const upper = itemAt(sample.floors, 2);
+    const old: HomeFloor = { ...upper, picture, arrangement: { version: 1, pieces: [piece] } };
+    const { center, scale } = old.plan;
+    const { metersPerPixel } = scale;
+    const plan = {
+      ...old.plan,
+      center: { x: center.x + 10, y: center.y - 20 },
+      scale: { ...scale, metersPerPixel: metersPerPixel * 2 },
+    };
+    const again = addingWaiting({ again: true }, [{ ...upper, picture, plan }]);
+    const { home } = editHome(openHome(withFloor(sample, old)), again);
+    const moved = home.floors[2]?.arrangement?.pieces[0]?.at;
+
+    expect(moved?.x).toBeCloseTo((spot.x / metersPerPixel - 10) * metersPerPixel * 2);
+    expect(moved?.z).toBeCloseTo((spot.z / metersPerPixel + 20) * metersPerPixel * 2);
+  });
+});
+
 describe("building the whole home after reading a floor again", () => {
   it("keeps what is in the house, also once the new reading was undone", () => {
     const sample = createSampleHome();
@@ -70,7 +108,14 @@ describe("building the whole home after reading a floor again", () => {
       src: "",
       floor: { ...floor, name, storey, picture: { id: crypto.randomUUID() } },
     }));
-    const building: Building = { id: "uploaded", title: "Two versions", note: null, roof: null, floors: choices };
+    const building: Building = {
+      id: "uploaded",
+      fableId: "fable",
+      title: "Two versions",
+      note: null,
+      roof: null,
+      floors: choices,
+    };
     const { floor: upper } = itemAt(choices, 3);
     const reread: HomeFloor = { ...upper, plan: { ...upper.plan } };
 

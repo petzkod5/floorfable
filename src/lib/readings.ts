@@ -35,7 +35,7 @@ const homeSchema = z.object({
   id: idSchema,
   title: fableTitleSchema,
   roof: roofPlanSchema.nullable(),
-  fable: idSchema.nullable(),
+  fable: idSchema,
   again: z.boolean(),
   floors: z
     .array(floorLabelSchema.extend({ picture: idSchema }))
@@ -57,9 +57,38 @@ export const readingStateSchema = z.object({
   isPaused: z.boolean(),
 });
 
+const waitingFloorSchema = taskStateSchema.extend({
+  name: z.string(),
+  storey: z.int(),
+  tryNumber: z.int(),
+  canTryAgain: z.boolean(),
+  isInFable: z.boolean(),
+});
+
+const waitingHomeSchema = readingStateSchema.extend({
+  id: idSchema,
+  title: z.string(),
+  roof: roofPlanSchema.nullable(),
+  fable: idSchema,
+  again: z.boolean(),
+  tasks: z.array(waitingFloorSchema),
+});
+
+export const waitingHomesReplySchema = z.object({ homes: z.array(waitingHomeSchema) });
+
+export const newTriesSchema = z.object({
+  tries: z
+    .array(z.object({ position: z.int().min(0), tryNumber: z.int().min(1) }))
+    .min(1)
+    .max(MAX_FLOORS),
+});
+
 export type ReadingProblem = z.infer<typeof readingProblemSchema>;
 export type NewReading = z.infer<typeof newReadingSchema>;
 export type NewSearch = z.infer<typeof searchSchema>;
 export type NewHome = z.infer<typeof homeSchema>;
 export type TaskState = z.infer<typeof taskStateSchema>;
 export type ReadingState = z.infer<typeof readingStateSchema>;
+export type WaitingFloor = z.infer<typeof waitingFloorSchema>;
+export type WaitingHome = z.infer<typeof waitingHomeSchema>;
+export type FailedTry = z.infer<typeof newTriesSchema>["tries"][number];

@@ -15,6 +15,16 @@ The home fills the window. The button at the top left opens the menu, and the do
 
 Progress shows under the button, with **Cancel**. If many homes are being read, yours waits for its turn. If you leave the page, the reading goes on. Choose the same plan again to get it.
 
+### Coming back to a reading
+
+A plan is read to the end even if you close the page. When you're back, on any device you're signed in on, a card under the button shows how far it is.
+
+- **Open** makes the home, or opens the Fable the floors are for and adds them. It says **Add to this home** if that Fable is the one you're looking at. Furniture and paint of the other floors stay.
+- **Try again** reads the floors that failed once more, without a new upload. Open the floors that worked first: until the others are read, the card only offers **Cancel**. A picture that can't be opened has to be uploaded again.
+- **Cancel** and **Delete** end the reading. You're asked first if a floor that's ready would be lost.
+
+If only some floors could be read, the home is built from those, and the card names the others and why. With 50 Fables, a finished home waits on its card until you delete one.
+
 ## Saving
 
 A saved home is called a **Fable**. There's no save button: a plan is saved once it's read, and the sample home once you change its paint, name, furniture or roof. Later changes follow within seconds. The menu says how it's going.
@@ -24,7 +34,7 @@ A saved home is called a **Fable**. There's no save button: a plan is saved once
 - **If your session ends,** sign in again in another tab.
 - **Duplicate** saves your last changes, makes a second Fable and goes on in that one.
 
-You can keep 50 Fables with 8 floors each, and 1 GB of plan pictures. A picture that nothing uses any more stays for 7 days, and all together may take 2 GB. Until [finished readings are let go sooner](https://github.com/petzkod5/floorfable/issues/207), a reading uses its picture for 30 days, also after its Fable is deleted. Deleting a Fable also ends what is being read for it.
+You can keep 50 Fables with 8 floors each, and 1 GB of plan pictures. A picture that nothing uses any more stays for 7 days, and all together may take 2 GB. A reading uses its picture until all of its floors are in a Fable, or for 30 days. Deleting a Fable also ends what is being read for it.
 
 A Fable opens where you stopped, if you open it in the same browser.
 
