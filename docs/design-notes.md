@@ -68,7 +68,7 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Try again first looks for an answer that came late.** It was paid for, so it's used if a home can be built from it, also for **Read this plan again**. Otherwise Claude is asked anew, from the prepared picture if there is one, else from the upload.
 - **A floor that's tried again belongs to the session that asked for it,** because the first one may have ended. It counts towards the three unfinished homes.
 - **Nothing opens by itself.** Someone may be at work on another home when a reading ends.
-- **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off.
+- **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off. The clean-up also has to know them: without the setting, the daily counts without admins would include super admins for good.
 
 ## Uploads and pictures
 
@@ -100,6 +100,9 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 - **A cancelled question stays until its lease is over.** It still counts as a call to Claude.
 - **An answer also stays while its question does.** One that arrived late belongs to a floor that doesn't point to it yet.
 - **Ids of ended readings are deleted in parts and without the person's row** (`ended-readings.ts`). One person can make a million of them in an hour, and that person's saves waited more than 15 seconds.
+- **Events about use become counts by whole days, oldest first** (`old-uses.ts`). One statement deletes a day's events and saves how many it deleted, so nothing is lost or counted twice, wherever a worker stops. The counts are made once: who is an admin or left out is asked at that moment, and never again.
+- **A day goes 13 months after its beginning, not its end.** Its last events are then a few hours short of 13 months, but none is ever kept longer than that and the hour until the next clean-up. The months are added to the day and not taken from today, because 13 months before March 31 is already February 28.
+- **Counts are added if the day already has some.** That only happens after a clock was wrong. Without it, every later clean-up would fail at that day.
 - **Signing up again starts the 30 days of an unconfirmed account anew** (`createdAt`). `link_until` keeps the account while a link to confirm it may work, because the database doesn't know those links.
 - **The files of a batch that fail are tried again in another order,** so a few that can't be deleted don't stand in front of the rest.
 
@@ -190,13 +193,15 @@ Usage in Admin adds all of this up when someone opens it (`src/server/usage/read
 - **People and Usage add up dollars with the same SQL** (`COST_COLUMNS` in `src/server/reading-costs.ts`), so they can't disagree about a call without a price.
 - **The answer has no id, no address and no number of accounts that are left out.** Whoever is left out is found first (`findLeftOut`), because only the server knows who is a super admin. About them the answer has only what People shows too: the dollars and the calls without a price.
 - **Leaving someone out is a mark on the account, not a list of its own.** It goes when the account goes, and it's set like an emergency exception. It never ends a session, because it doesn't change what the person may do. A super admin's mark is ignored (`isAlwaysLeftOut`), because nobody could take it away.
-- **A home's average is a division of two totals.** No call is matched to a home. Dollars from before the first event don't count for it (`recordedFrom` in `period.ts`), because nobody knows how many homes they gave.
+- **A home's average is a division of two totals.** No call is matched to a home. Dollars from before the events are complete don't count for it (`completeFrom` in `period.ts`), because nobody knows how many homes they gave. The events are complete from the first one, or from the day after the last one that only has counts.
 - **A home is a reading without a Fable.** Someone who picks one floor at a time starts a reading for each, and all but the first are for a Fable that exists. Deleting the Fable empties that column, so its further floors look like homes afterwards.
 - **An edit that only changed `floors` isn't an edit for the steps of new people.** Picking another floor saves the whole Fable again.
-- **Accounts that joined before the first event aren't in the steps of new people,** or they would look as if they had stopped. No period is longer than a year, so nothing that counts is ever deleted for its age.
+- **Accounts that joined before the events are complete aren't in the steps of new people,** or they would look as if they had stopped.
 - **The latest end of a floor counts in all of time, not in the period** (`judge-readings.ts`). A floor that failed in one month and worked in the next belongs to the next.
 - **The steps of new people are grouped, not joined** (`count-newcomers.ts`). Postgres can't guess how many rows a condition on `details` leaves, and compared every Fable with every floor.
-- **How often something was used goes by the name of the event only** (`count-uses.ts`), so counts for each day can be added to it.
+- **How often something was used goes by the name of the event only** (`count-uses.ts`), so the counts in `usage_days` are added to it. They don't say how many people it was, so neither does any number they're part of. Whatever has fewer details than the events starts later on the page, and the page says so.
+- **"From the start" goes by month and not by week,** because the bars of a few years would be too thin on a phone. It's the only period that goes back far enough for `usage_days`.
+- **A day with only accounts that are left out is saved with zeros,** so the page still knows when the recording began.
 - **A call that is over without an outcome counts as failed.** Its worker is gone.
 
 ## The database

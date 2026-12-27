@@ -43,5 +43,5 @@ function describeFound(reply: UsageReply | null, hasFailed: boolean): string {
   if (hasFailed) {
     return "";
   }
-  return reply ? describePeriod(itemAt(reply.weeks, 0).from, itemAt(reply.weeks, -1).to) : "Loading…";
+  return reply ? describePeriod(itemAt(reply.spans, 0).from, itemAt(reply.spans, -1).to) : "Loading…";
 }

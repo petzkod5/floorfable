@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 
 import { itemAt } from "../../../lib/item-at.ts";
-import type { Spending, UsageCosts, Week } from "../../../lib/usage.ts";
-import { describeDate } from "../dates.ts";
+import type { Spending, UsageCosts, Span } from "../../../lib/usage.ts";
+import { describeDate, kindOfSpan } from "../dates.ts";
 import { describeCost } from "../describe-cost.ts";
 import { describeNumber } from "../describe-number.ts";
-import { CostsByWeek } from "./CostsByWeek.tsx";
+import { CostsOverTime } from "./CostsOverTime.tsx";
 import {
   describeCalls,
   describeHomeCost,
@@ -13,20 +13,20 @@ import {
   hasUnknownPrice,
   nameFeature,
 } from "./describe-spending.ts";
+import { TimeBars } from "./TimeBars.tsx";
+import type { TimeBar } from "./TimeBars.tsx";
 import { UsageSection } from "./UsageSection.tsx";
-import { WeekBars } from "./WeekBars.tsx";
-import type { WeekBar } from "./WeekBars.tsx";
 
-type CostsProps = { costs: UsageCosts; weeks: Week[]; recordedSince: number | null };
+type CostsProps = { costs: UsageCosts; spans: Span[]; countedSince: number | null };
 
-export function Costs({ costs, weeks, recordedSince }: CostsProps): ReactNode {
+export function Costs({ costs, spans, countedSince }: CostsProps): ReactNode {
   const { shown, leftOut } = costs;
   return (
     <UsageSection title="What costs the most">
       {shown.calls === 0 ? (
         <p>Claude wasn&apos;t asked anything in this period.</p>
       ) : (
-        <KnownCosts costs={costs} weeks={weeks} recordedSince={recordedSince} />
+        <KnownCosts costs={costs} spans={spans} countedSince={countedSince} />
       )}
       <p>
         Not shown here, because the accounts are left out: <strong>{describeCost(leftOut)}</strong>
@@ -35,7 +35,7 @@ export function Costs({ costs, weeks, recordedSince }: CostsProps): ReactNode {
   );
 }
 
-function KnownCosts({ costs, weeks, recordedSince }: CostsProps): ReactNode {
+function KnownCosts({ costs, spans, countedSince }: CostsProps): ReactNode {
   const { shown, parts, homesRead } = costs;
   return (
     <>
@@ -48,25 +48,26 @@ function KnownCosts({ costs, weeks, recordedSince }: CostsProps): ReactNode {
       {homesRead > 0 && (
         <p className="usage-note">
           That&apos;s all dollars for reading plans
-          {recordedSince !== null && ` since ${describeDate(recordedSince)}`}, divided by{" "}
+          {countedSince !== null && ` since ${describeDate(countedSince)}`}, divided by{" "}
           {homesRead === 1 ? "1 home" : `${describeNumber(homesRead)} homes`} that gave at least one floor, also from a
           saved answer. Searches, second looks, failures, further floors and plans read again are in the dollars, but
           none of them is another home. Only if a Fable was deleted since does each of its further floors count as one.
         </p>
       )}
-      <CostsTable parts={parts} weeks={weeks} />
+      <CostsTable parts={parts} spans={spans} />
       {hasUnknownPrice(shown) && (
         <p className="usage-note">
-          A dashed line under a week means that some of its calls have no known price. They may have cost something.
+          A dashed line under a {kindOfSpan(itemAt(spans, 0))} means that some of its calls have no known price. They
+          may have cost something.
         </p>
       )}
-      <CostsByWeek parts={parts} weeks={weeks} />
+      <CostsOverTime parts={parts} spans={spans} />
     </>
   );
 }
 
-function CostsTable({ parts, weeks }: { parts: UsageCosts["parts"]; weeks: Week[] }): ReactNode {
-  const most = Math.max(...parts.flatMap(({ byWeek }) => byWeek.map(({ dollars }) => dollars)));
+function CostsTable({ parts, spans }: { parts: UsageCosts["parts"]; spans: Span[] }): ReactNode {
+  const most = Math.max(...parts.flatMap(({ bySpan }) => bySpan.map(({ dollars }) => dollars)));
   return (
     <table className="desk-table usage-table">
       <thead>
@@ -75,11 +76,11 @@ function CostsTable({ parts, weeks }: { parts: UsageCosts["parts"]; weeks: Week[
           <th scope="col">Model</th>
           <th scope="col">Calls</th>
           <th scope="col">Cost</th>
-          <th scope="col">Dollars by week</th>
+          <th scope="col">Dollars by {kindOfSpan(itemAt(spans, 0))}</th>
         </tr>
       </thead>
       <tbody>
-        {parts.map(({ feature, model, total, byWeek }) => (
+        {parts.map(({ feature, model, total, bySpan }) => (
           <tr key={`${feature} ${model}`}>
             <th scope="row">{nameFeature(feature)}</th>
             <td data-head="Model" className="usage-model">
@@ -88,7 +89,7 @@ function CostsTable({ parts, weeks }: { parts: UsageCosts["parts"]; weeks: Week[
             <td data-head="Calls">{describeCalls(total)}</td>
             <td data-head="Cost">{describeSpending(total)}</td>
             <td>
-              <WeekBars bars={byWeek.map((spending, index) => toBar(itemAt(weeks, index), spending))} most={most} />
+              <TimeBars bars={bySpan.map((spending, index) => toBar(itemAt(spans, index), spending))} most={most} />
             </td>
           </tr>
         ))}
@@ -97,9 +98,9 @@ function CostsTable({ parts, weeks }: { parts: UsageCosts["parts"]; weeks: Week[
   );
 }
 
-function toBar(week: Week, spending: Spending): WeekBar {
+function toBar(span: Span, spending: Spending): TimeBar {
   return {
-    week,
+    span,
     amount: spending.dollars,
     words: spending.calls === 0 ? "no calls" : describeSpending(spending),
     isUncertain: hasUnknownPrice(spending),

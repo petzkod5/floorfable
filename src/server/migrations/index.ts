@@ -10,7 +10,7 @@ import { noUsableSecrets } from "./no-usable-secrets.ts";
 import { pictures } from "./pictures.ts";
 import { readings } from "./readings.ts";
 import { thumbnails } from "./thumbnails.ts";
-import { usageEvents } from "./usage-events.ts";
+import { usageDays, usageEvents } from "./usage-events.ts";
 
 export const MIGRATIONS: readonly Migration[] = [
   initial,
@@ -25,4 +25,5 @@ export const MIGRATIONS: readonly Migration[] = [
   claudeCalls,
   usageEvents,
   leftOutAccounts,
+  usageDays,
 ];

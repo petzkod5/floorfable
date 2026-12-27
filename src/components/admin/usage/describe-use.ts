@@ -27,6 +27,13 @@ export function describeAmount({ people, times }: Amount): string {
   if (times === 0) {
     return "none";
   }
+  if (people === null) {
+    return times === 1 ? "1 time" : `${describeNumber(times)} times`;
+  }
   const who = people === 1 ? "1 person" : `${describeNumber(people)} people`;
   return `${describeNumber(times)} by ${people === 0 ? "deleted accounts" : who}`;
+}
+
+export function describePeople(people: Amount["people"]): string {
+  return people === null ? "Not kept" : describeNumber(people);
 }

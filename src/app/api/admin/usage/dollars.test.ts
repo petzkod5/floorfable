@@ -21,9 +21,9 @@ function mondayInLastMonth(month: number): number {
   return first.getTime() + (7 + ((8 - first.getUTCDay()) % 7)) * DAY;
 }
 
-function dollarsAround({ weeks, costs }: UsageReply, monday: number): number[][] {
-  const index = weeks.findIndex(({ from }) => from === monday);
-  return costs.parts.map(({ byWeek }) => byWeek.slice(index - 1, index + 1).map(({ dollars }) => dollars));
+function dollarsAround({ spans, costs }: UsageReply, monday: number): number[][] {
+  const index = spans.findIndex(({ from }) => from === monday);
+  return costs.parts.map(({ bySpan }) => bySpan.slice(index - 1, index + 1).map(({ dollars }) => dollars));
 }
 
 async function sumOfUsage(period: UsagePeriod, leavesOutAdmins: boolean) {

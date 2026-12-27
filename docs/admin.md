@@ -66,7 +66,7 @@ People can't delete their own account yet. The privacy page tells them to write 
 
 ## Usage
 
-**Usage** shows what Claude costs, what people use, where new people stop, how well readings work and how much space the pictures take. It only has totals, never what one person did. Weeks begin on Monday at midnight UTC.
+**Usage** shows what Claude costs, what people use, where new people stop, how well readings work and how much space the pictures take. It only has totals, never what one person did. Weeks begin on Monday at midnight UTC. **From the start** goes by month.
 
 | Number | What is counted |
 | --- | --- |
@@ -85,6 +85,8 @@ Everybody counts the same, also admins. There are two ways to leave accounts out
 Under the costs, the page says how many dollars aren't shown because of these two, and how many of those calls have no price. Together with the ones shown, they are the total in **People** for the same month.
 
 Accounts that were deleted still count, but not in the number of people. The page says so if a period begins before Floorfable recorded what people do. Costs go back further.
+
+**After 13 months, only counts for each day are left** of what people did. You see them with **From the start**, under **What people use**. They don't say how many people it was. Whoever was an admin or left out when the counts were made stays that way in them, whatever you change later. New people, readings and the average home only count from where everything is still there, and the page says since when. Costs are kept for good.
 
 ## Turning sign-in off
 

@@ -8,6 +8,7 @@ const PERIODS: { period: UsagePeriod; label: string }[] = [
   { period: "52-weeks", label: "52 weeks" },
   { period: "this-month", label: "This month" },
   { period: "last-month", label: "Last month" },
+  { period: "all", label: "From the start" },
 ];
 
 type UsageChoicesProps = { question: UsageQuestion; found: string; onChoose: (question: UsageQuestion) => void };

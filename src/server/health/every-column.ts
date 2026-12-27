@@ -102,6 +102,12 @@ export const EVERY_COLUMN: EveryColumn = {
     name: true,
     details: true,
   },
+  usage_days: {
+    day: true,
+    name: true,
+    times: true,
+    times_without_admins: true,
+  },
   fables: {
     id: true,
     user_id: true,

@@ -7,18 +7,20 @@ import { findSuperAdmins } from "../super-admins.ts";
 
 export type LeftOut = string[];
 
-export async function findLeftOut(leavesOutAdmins: boolean): Promise<LeftOut> {
+export async function findLeftOut(): Promise<{ marked: LeftOut; markedAndAdmins: LeftOut }> {
   const superAdmins = findSuperAdmins();
   const people = await currentDatabase()
     .selectFrom("users")
     .select(["id", "email", "emailVerified as isConfirmed", "is_admin as isAdmin", "is_left_out as isMarked"])
     .execute();
-  return people
-    .filter((person) => {
-      const role = roleOf(person, superAdmins);
-      return isAlwaysLeftOut(person.isMarked, role) || (leavesOutAdmins && mayOpenPanel(role));
-    })
-    .map(({ id }) => id);
+  const known = people.map((person) => ({ ...person, role: roleOf(person, superAdmins) }));
+  const marked = known.filter(({ isMarked, role }) => isAlwaysLeftOut(isMarked, role));
+  const admins = known.filter(({ role }) => mayOpenPanel(role));
+  return { marked: idsOf(marked), markedAndAdmins: idsOf([...marked, ...admins]) };
+}
+
+function idsOf(people: { id: string }[]): LeftOut {
+  return people.map(({ id }) => id);
 }
 
 export function isIn(leftOut: LeftOut, userId: RawBuilder<string | null>): RawBuilder<boolean> {

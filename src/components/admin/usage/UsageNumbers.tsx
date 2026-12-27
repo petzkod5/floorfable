@@ -11,20 +11,29 @@ import { Uses } from "./Uses.tsx";
 import "./usage.css";
 
 export function UsageNumbers({ reply, isCurrent }: { reply: UsageReply; isCurrent: boolean }): ReactNode {
-  const { costs, weeks, recordedSince, uses, newcomers, readings, storedBytes } = reply;
+  const { costs, spans, recordedSince, completeSince, uses, newcomers, readings, storedBytes } = reply;
   return (
     <div className="usage-numbers" aria-busy={!isCurrent}>
-      {recordedSince !== null && (
-        <p className="usage-since">
-          What people do has only been recorded since {describeDate(recordedSince)}. Everything but the costs starts
-          there.
-        </p>
-      )}
-      <Costs costs={costs} weeks={weeks} recordedSince={recordedSince} />
-      <Uses uses={uses} weeks={weeks} />
+      <HowFarBack recordedSince={recordedSince} completeSince={completeSince} />
+      <Costs costs={costs} spans={spans} countedSince={completeSince ?? recordedSince} />
+      <Uses uses={uses} spans={spans} completeSince={completeSince} />
       <NewPeople newcomers={newcomers} />
       <Readings readings={readings} />
       <StoredPictures storedBytes={storedBytes} />
     </div>
+  );
+}
+
+function HowFarBack({ recordedSince, completeSince }: Pick<UsageReply, "recordedSince" | "completeSince">): ReactNode {
+  if (recordedSince === null && completeSince === null) {
+    return null;
+  }
+  return (
+    <p className="usage-since">
+      {recordedSince !== null && `What people do has only been recorded since ${describeDate(recordedSince)}. `}
+      {completeSince === null
+        ? "Everything but the costs starts there."
+        : `New people, readings and the average home only count from ${describeDate(completeSince)}, because only daily counts are left of the days before.`}
+    </p>
   );
 }
