@@ -1,0 +1,36 @@
+import { freeName } from "../../../lib/draw/free-name.ts";
+import type { Sketch } from "../../../lib/draw/sketch.ts";
+import type { Spot } from "../../../lib/plan/geometry.ts";
+import type { RoomKind } from "../../../lib/plan/schema.ts";
+import type { Draft } from "../../stage/draw/drawing.ts";
+import type { HomeEdit } from "../home-history.ts";
+import { KIND_NAMES } from "./kind-names.ts";
+
+export type Sheet = { floor: number; sketch: Sketch; ids: string[]; isEmpty: boolean; kind: RoomKind };
+
+const FIRST_FLOOR = "Ground floor";
+
+export function editForDraft(sheet: Sheet, draft: Draft): HomeEdit {
+  const { floor, ids } = sheet;
+  if (draft.kind === "room") {
+    return editForRoom(sheet, draft.corners);
+  }
+  if (draft.kind === "opening") {
+    return { name: "add-openings", input: { floor, openings: [{ kind: draft.opening, at: draft.at }] } };
+  }
+  if (draft.kind === "close") {
+    return { name: "remove-openings", input: { floor, at: [draft.at] } };
+  }
+  const room = ids[draft.room] ?? "";
+  return draft.kind === "move"
+    ? { name: "move-room", input: { floor, room, by: draft.by } }
+    : { name: "divide-room", input: { floor, room, from: draft.from, to: draft.to } };
+}
+
+export function editForRoom({ floor, sketch, isEmpty, kind }: Sheet, corners: Spot[]): HomeEdit {
+  const names = sketch.rooms.map(({ name }) => name);
+  const rooms = [{ name: freeName(KIND_NAMES[kind], names), kind, corners }];
+  return isEmpty
+    ? { name: "draw-floor", input: { floor, name: FIRST_FLOOR, rooms }, words: "drew the first room" }
+    : { name: "add-rooms", input: { floor, rooms } };
+}

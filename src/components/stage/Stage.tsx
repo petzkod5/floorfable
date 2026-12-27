@@ -9,6 +9,7 @@ import type { Level } from "../../lib/house/level.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { SunSettings } from "../../lib/sun.ts";
 import type { Destination } from "./destination.ts";
+import type { Drawing } from "./draw/drawing.ts";
 import type { Decorating } from "./edit/editing.ts";
 import { useEditing } from "./edit/use-editing.ts";
 import { useMark } from "./edit/use-mark.ts";
@@ -45,6 +46,7 @@ type StageProps = {
   photo: Photo;
   decorating: Decorating;
   arranging: Arranging | null;
+  drawing: Drawing | null;
   furnitureWindow: FurnitureWindowControl;
   poses: PoseStore;
   turns: ViewTurns;
@@ -58,16 +60,15 @@ type StageProps = {
 const SMALLEST_STAGE = 4;
 
 export function Stage(props: StageProps): ReactNode {
-  const { house, floor, mode, units, graphics, decorating, photo, onChangeFloor, onLeaveWalk } = props;
-  const isInWindow = mode === "plan";
+  const { house, floor, mode, graphics, decorating, photo, onChangeFloor, onLeaveWalk } = props;
   const view = useRef<HTMLDivElement>(null);
   const held = useRef(new Set<WalkAction>());
   const labels = useRef<HTMLDivElement>(null);
   const entry = useRef(onTheGround());
   const furniture = useFurniture(house, props.furnished, props.furnitureLoading);
   const { pieceMoves, carrying } = useCarrying(props, furniture, entry);
-  const isPaused = photo.isOpen;
-  const editing = useEditing(decorating, isPaused);
+  const isInWindow = mode === "plan";
+  const editing = useEditing(decorating, photo.isOpen);
   const shown = levelOn(house, floor);
   const scene: SceneProps = {
     house,
@@ -76,7 +77,7 @@ export function Stage(props: StageProps): ReactNode {
     walking: mode !== "model",
     restarts: props.restarts,
     isInWindow,
-    isPaused,
+    isPaused: photo.isOpen,
     destination: props.destination,
     sun: props.sun,
     furniture,
@@ -91,13 +92,13 @@ export function Stage(props: StageProps): ReactNode {
     poses: props.poses,
     turns: props.turns,
     onReachFloor: (level) => onChangeFloor(house.levels.indexOf(level)),
-    onLeaveWalk: () => stepBack(editing, carrying, isPaused ? stay : onLeaveWalk),
+    onLeaveWalk: () => stepBack(editing, carrying, photo.isOpen ? stay : onLeaveWalk),
   };
 
   return (
     <>
       <div ref={view} className={isInWindow ? "view in-window" : "view"}>
-        <StageCanvas graphics={graphics} live={photo.live} scene={scene} isPaused={isPaused}>
+        <StageCanvas graphics={graphics} live={photo.live} scene={scene} isPaused={photo.isOpen}>
           <Scene scene={scene} />
         </StageCanvas>
         {isInWindow && props.windowTools}
@@ -106,10 +107,11 @@ export function Stage(props: StageProps): ReactNode {
         scene={scene}
         view={view}
         mode={mode}
-        units={units}
+        units={props.units}
         has3d={graphics.trouble === null}
         floor={floor}
         arranging={props.arranging}
+        drawing={props.drawing}
         onChangeFloor={onChangeFloor}
         onSay={props.onSay}
         onGoToRoom={props.onGoToRoom}

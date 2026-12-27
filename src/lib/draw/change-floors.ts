@@ -1,4 +1,4 @@
-import { withContent } from "../home/home.ts";
+import { makeHome, withContent } from "../home/home.ts";
 import type { Home, HomeFloor } from "../home/home.ts";
 import { putFloorIn } from "../home/read-floors.ts";
 import type { Level } from "../house/level.ts";
@@ -14,6 +14,11 @@ export function drawFloorIn(home: Home, { name, storey, sketch }: NewFloor): Hom
   const place = placeOfGround(home);
   const unjoined = withoutStairsTo(home, storey);
   return withContent(home, putFloorIn(unjoined, floorFromSketch(sketch, { name, storey, place })));
+}
+
+export function renameFloor(home: Home, storey: number, name: string): Home {
+  const floors = home.floors.map((floor) => (floor.storey === storey ? { ...floor, name } : floor));
+  return makeHome({ ...home, floors });
 }
 
 export function withoutFloor(home: Home, storey: number): Home {

@@ -2,6 +2,7 @@ import { cutOut, signedArea, triangulate } from "../house/cut.ts";
 import { itemAt } from "../item-at.ts";
 import { distance, edgesOf, polygonArea } from "../plan/geometry.ts";
 import type { Segment, Spot } from "../plan/geometry.ts";
+import { gapToLine } from "./spans.ts";
 
 const SAME_CORNER = 0.02;
 
@@ -25,9 +26,10 @@ export function sharedArea(first: Spot[], second: Spot[]): number {
 }
 
 function doCross(first: Segment, second: Segment): boolean {
-  return areApart(first, second) && areApart(second, first);
+  const isTouching = [first.start, first.end].some((end) => gapToLine(second, end) < SAME_CORNER);
+  return isTouching || (areApart(first, second) && areApart(second, first));
 }
 
 function areApart({ start, end }: Segment, other: Segment): boolean {
-  return signedArea([start, end, other.start]) * signedArea([start, end, other.end]) <= 0;
+  return signedArea([start, end, other.start]) * signedArea([start, end, other.end]) < 0;
 }

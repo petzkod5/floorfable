@@ -32,7 +32,7 @@ export function Studio({ user, fables }: { user: User; fables: FableSummary[] })
     saving,
     fables,
     onRestore: restoreView,
-    onStarted: () => panel.open("assistant"),
+    onStarted: panel.open,
   });
 
   return (

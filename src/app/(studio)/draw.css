@@ -1,0 +1,247 @@
+.stage {
+  --draw-refused: #ff7a6b;
+  --draw-possible: #6fd39a;
+}
+
+.stage > .dock-panel.draw {
+  position: absolute;
+  top: var(--add-top);
+  right: var(--window-right);
+  z-index: 10;
+  width: var(--window-width);
+}
+
+.dock-panel.draw .panel-scroll {
+  max-height: calc(100dvh - var(--add-top) - var(--add-bottom));
+}
+
+.studio:has(.dock-panel.draw:not([hidden])) .plan-board {
+  right: calc(var(--window-right) + var(--window-width) + 28px);
+}
+
+.stage:has(.draw-board.empty) > .in-window {
+  visibility: hidden;
+}
+
+.stage:has(.draw-board.empty) > .dock-panel.draw {
+  top: var(--window-top);
+}
+
+.draw-tools,
+.draw-room-form,
+.ready-homes {
+  display: grid;
+  gap: 10px;
+}
+
+.draw-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.draw-hint,
+.draw-field,
+.draw-buttons > span,
+.draw-buttons > label,
+.ready-homes h3,
+.ready-homes small {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ready-homes h3 {
+  margin: 4px 0 0;
+}
+
+.ready-homes button {
+  display: grid;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--fill);
+  font-weight: 550;
+  text-align: left;
+}
+
+.draw-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  align-items: end;
+  gap: 8px;
+}
+
+.draw-fields > button {
+  grid-column: 1 / -1;
+}
+
+.draw-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+:is(.draw-field, .draw-buttons) :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.draw-field input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--draw-refused);
+}
+
+.draw-tools option {
+  background: var(--sheet);
+}
+
+.draw-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+:is(.draw-buttons, .draw-fields, .draw-top) button {
+  min-height: 32px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--fill);
+  font-size: 13px;
+}
+
+:is(.draw-buttons, .draw-fields, .draw-top, .ready-homes) button:hover {
+  background: var(--fill-strong);
+}
+
+.draw-floor {
+  padding-top: 10px;
+  border-top: 1px solid var(--edge);
+}
+
+.draw-floor > * + * {
+  margin-top: 10px;
+}
+
+.draw-floor summary {
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.draw-board .plan-piece {
+  opacity: 0.35;
+}
+
+.sheet-line {
+  fill: none;
+  stroke: rgb(243 244 245 / 0.14);
+}
+
+.plan-board > .sheet-scale {
+  inset: auto auto 0 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.floor-below line {
+  stroke: var(--plan-line);
+  opacity: 0.45;
+}
+
+.draw-room polygon {
+  fill: transparent;
+}
+
+.draw-room.chosen polygon {
+  fill: rgb(69 150 255 / 0.22);
+  stroke: var(--you);
+}
+
+:is(.draw-room, .draft) text {
+  fill: var(--ink);
+  stroke: rgb(20 22 25 / 0.8);
+  stroke-width: 0.05;
+  font-weight: 600;
+  text-anchor: middle;
+  paint-order: stroke;
+}
+
+.draft polygon {
+  fill: rgb(111 211 154 / 0.3);
+  stroke: var(--draw-possible);
+}
+
+.draft line {
+  stroke: var(--draw-possible);
+  stroke-width: 0.16;
+}
+
+.draft.refused polygon {
+  fill: rgb(255 122 107 / 0.3);
+  stroke: var(--draw-refused);
+}
+
+.draft.refused line {
+  stroke: var(--draw-refused);
+}
+
+@media (pointer: coarse) {
+  .draw-tools :is(button, input, select) {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 620px) and (min-height: 501px) {
+  .stage > .dock-panel.draw,
+  .stage:has(.draw-board.empty) > .dock-panel.draw {
+    top: auto;
+    right: 60px;
+    bottom: 160px;
+    left: var(--margin);
+    width: auto;
+  }
+
+  .dock-panel.draw .panel-scroll {
+    max-height: 38dvh;
+  }
+
+  .stage:has(.draw-board) > .in-window {
+    top: 0;
+    right: 60px;
+    width: 1px;
+    visibility: hidden;
+  }
+
+  .studio:has(.dock-panel.draw:not([hidden])) .plan-board {
+    top: 62px;
+    right: 60px;
+    bottom: calc(170px + 38dvh);
+  }
+}
+
+@media (max-height: 500px) {
+  .stage > .dock-panel.draw {
+    top: var(--window-top);
+  }
+
+  .dock-panel.draw .panel-scroll {
+    max-height: calc(100dvh - var(--window-top) - var(--over-dock));
+  }
+
+  .stage:has(.draw-board) > .in-window {
+    top: 0;
+    right: calc(var(--window-right) + var(--window-width) + 28px);
+    width: 1px;
+    visibility: hidden;
+  }
+}

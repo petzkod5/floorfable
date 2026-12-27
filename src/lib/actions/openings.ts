@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { placeInWall } from "../draw/place-in-wall.ts";
+import { USUAL_WIDTH, placeInWall } from "../draw/place-in-wall.ts";
 import type { WantedOpening } from "../draw/place-in-wall.ts";
 import type { DrawnOpening, Sketch } from "../draw/sketch.ts";
 import { lengthOf } from "../draw/spans.ts";
@@ -20,7 +20,6 @@ const MOST_AT_ONCE = 60;
 const NARROWEST = 0.5;
 const WIDEST = 20;
 const NEAR = 0.6;
-const USUAL_WIDTH: Record<OpeningKind, number> = { door: 0.9, window: 1.4, passage: 1.6 };
 
 const kindInput = z
   .enum(["door", "window", "passage"])

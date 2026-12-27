@@ -6,6 +6,7 @@ import "./design.css";
 import "./dock-panel.css";
 import "./dock.css";
 import "./compass.css";
+import "./draw.css";
 import "./edit.css";
 import "./floor-stack.css";
 import "./furniture-on-walk.css";

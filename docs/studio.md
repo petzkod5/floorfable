@@ -7,6 +7,7 @@ The home fills the window. The button at the top left opens the menu, and the do
 ![The home menu, open beside a home seen from above](home-menu.png)
 
 - **Upload a floor plan** takes a PDF or a picture. You can also drop a file anywhere on the page. One plan is read at a time.
+- **Start from scratch** opens an empty sheet to [draw a home](#drawing-rooms) on. No plan is needed, and nothing is sent to Claude.
 - **Choose floors** shows for a document with several floors. Pick one, or **Build the whole home**.
 - **Your Fables** lists your saved homes, to open or delete. **Open the sample house** is below them.
 - **Plan picture** marks what was found on your plan, and says what's worth checking. **Enlarge** shows it across the window. If something is wrong, **Read this plan again** asks a more careful model. It starts with bare walls, and **Undo** brings the old home back.
@@ -56,9 +57,33 @@ A Fable opens where you stopped, if you open it in the same browser. Another bro
 
 The thin stack at the right changes the floor. In **Model**, its top bar is **Outside**, the whole house with its roof. On a walk, take the stairs.
 
-Add every floor you want before you leave the page, open another Fable or upload another plan. After that, the home can't get more floors. A floor that's already in the house stays as it is, with its furniture and paint.
+Add every floor you want before you leave the page, open another Fable or upload another plan. After that, floors can't be added from the document, but you can [draw more](#floors-and-stairs). A floor that's already in the house stays as it is, with its furniture and paint.
 
 Every floor is 2.5 m high, whatever the drawings say. Dormers aren't built, and the ground is flat. Without outside views in your document, the roof is a guess.
+
+## Drawing rooms
+
+**Change rooms** in the dock opens the tools in **Plan**. They work on a home you started from scratch and on one from a plan.
+
+**On an empty sheet,** drag to draw the first room, or type its size and press **Add this room**. You can also begin with a studio flat, a two-bedroom flat or a small house, and change it. The home is saved once it has a room. Until then, **Model**, **Walk** and photos wait. If you undo the first room, the empty sheet is back.
+
+- **Add room:** drag from corner to corner. Corners snap to other rooms and to round lengths; hold Alt to draw freely. Red means it can't be there, and says why.
+- **Move a room:** choose it and drag it. Its furniture and the doors and windows in its own walls come along. A wall that another room needs stays, with its doors.
+- **Divide a room:** draw a line across it. The line becomes a wall. The larger part keeps the name.
+- **Join two rooms:** choose one, and the other beside **Join with**. The larger one gives its name and kind.
+- **Copy** a room with its doors and windows, but without furniture.
+- **Remove** a room, and its furniture goes with it. Walls that other rooms need stay. The last room can't be removed.
+- **Doors, windows and passages:** pick one and click a wall. **Close wall** takes one out.
+
+Walls that stay keep their paint. Each step is one **Undo**.
+
+**With the keyboard,** everything is in the panel too: type the size of a new room, pick a room and a wall from the lists, and move, divide, join, copy or remove with the buttons.
+
+### Floors and stairs
+
+**Floors and stairs** at the end of the panel names a floor, adds one above or below, and removes the highest or the lowest. A new floor starts with the outside walls or with the same rooms, but without doors and windows. The walls of the floor below show faintly.
+
+Stairs can be straight, L-shaped or U-shaped. They go where they fit on both floors, in the room you chose or else in the first one with a place.
 
 ## Furniture
 

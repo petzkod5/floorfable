@@ -8,6 +8,7 @@ import type { Span } from "./spans.ts";
 export type WantedOpening = { kind: OpeningKind; at: Spot; width: number };
 type Placed = { refusal: string } | { refusal: null; opening: DrawnOpening };
 
+export const USUAL_WIDTH: Record<OpeningKind, number> = { door: 0.9, window: 1.4, passage: 1.6 };
 const FARTHEST = 0.6;
 const FROM_CORNER = 0.08;
 const BETWEEN_OPENINGS = 0.1;
