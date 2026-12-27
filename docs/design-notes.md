@@ -21,6 +21,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 ### Talking to Claude
 
 - **The SDK gets the schema but not the parser** (`src/server/ai/ask-claude.ts`). With the parser, it throws on cut-off JSON before we can see why Claude stopped.
+- **Early versions of Node 26 are left out** (`engines` in `package.json`). From 26.3.1 to 26.5.0, `fetch` sends requests over HTTP/2 one after another once a connection is open, so Claude would get one question at a time.
 - **A spent budget is partly recognised by its words** (`isOutOfMoney` in `src/server/ai/claude-error.ts`). A limit set in the Console and an empty balance look like any other invalid request.
 - **A failed request answers 500 or 503, never 502 or 504.** Cloudflare may replace those two with a page of its own.
 - **Who is signed in is asked again right before we call Claude,** because a plan can wait for a long time. An answer that is already on its way is finished and saved, because it's paid for.
