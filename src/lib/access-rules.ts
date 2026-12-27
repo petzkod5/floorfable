@@ -155,3 +155,7 @@ export function mayChangeRole(admin: Role, person: Role): boolean {
 export function mayChooseException(admin: Role, person: Role): boolean {
   return admin === "super" && mayManage(admin, person);
 }
+
+export function mayLeaveOut(admin: Role, person: Role): boolean {
+  return admin === "super" && mayManage(admin, person);
+}

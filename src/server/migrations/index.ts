@@ -4,6 +4,7 @@ import { cleaning } from "./cleaning.ts";
 import { earlierReadings } from "./earlier-readings.ts";
 import { failedInviteEmails } from "./failed-invite-emails.ts";
 import { initial } from "./initial.ts";
+import { leftOutAccounts } from "./left-out-accounts.ts";
 import type { Migration } from "./migration.ts";
 import { noUsableSecrets } from "./no-usable-secrets.ts";
 import { pictures } from "./pictures.ts";
@@ -23,4 +24,5 @@ export const MIGRATIONS: readonly Migration[] = [
   backups,
   claudeCalls,
   usageEvents,
+  leftOutAccounts,
 ];

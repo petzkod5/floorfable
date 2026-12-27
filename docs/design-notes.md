@@ -183,6 +183,20 @@ The server writes one row in `usage_events` for each thing that somebody did (`s
 - **At most 1,000 events in 24 hours are noted for one account** (`MOST_A_DAY`), and the rest is left out. Deleting an account takes the ids out of all of its events, and with a million of them Postgres would give up on that.
 - **A visit is noted where `last_seen_at` is saved:** at most once an hour, and again after midnight UTC, so that the new day isn't missed.
 
+### The page about use
+
+Usage in Admin adds all of this up when someone opens it (`src/server/usage/read-usage.ts`).
+
+- **People and Usage add up dollars with the same SQL** (`COST_COLUMNS` in `src/server/reading-costs.ts`), so they can't disagree about a call without a price.
+- **The answer has no id, no address and no number of accounts that are left out.** Whoever is left out is found first (`findLeftOut`), because only the server knows who is a super admin.
+- **Leaving someone out is a mark on the account, not a list of its own.** It goes when the account goes, and it's set like an emergency exception. It never ends a session, because it doesn't change what the person may do.
+- **A home's average is a division of two totals.** No call is matched to a home. Dollars from before the first event don't count for it (`recordedFrom` in `period.ts`), because nobody knows how many homes they gave.
+- **Accounts that joined before the first event aren't in the steps of new people,** or they would look as if they had stopped. No period is longer than a year, so nothing that counts is ever deleted for its age.
+- **The latest end of a floor counts in all of time, not in the period** (`judge-readings.ts`). A floor that failed in one month and worked in the next belongs to the next.
+- **The steps of new people are grouped, not joined** (`count-newcomers.ts`). Postgres can't guess how many rows a condition on `details` leaves, and compared every Fable with every floor.
+- **How often something was used goes by the name of the event only** (`count-uses.ts`), so counts for each day can be added to it.
+- **A call that is over without an outcome counts as failed.** Its worker is gone.
+
 ## The database
 
 - **Only add migrations at the end of the list** (`src/server/migrations`). One in a different place makes the database count as newer, which also catches two branches that each added one.

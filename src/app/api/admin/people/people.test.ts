@@ -23,8 +23,8 @@ import {
   roleNow,
   setAdmin,
   setBlocked,
-  tryEverything,
 } from "../../../../test/people.ts";
+import { tryEverything } from "../../../../test/try-everything.ts";
 
 vi.mock(import("../../../../server/email.ts"), () => ({
   canSendEmail: () => true,
@@ -135,7 +135,7 @@ describe("managing people", () => {
     await setUnconfirmed("unconfirmed@example.com");
     const everyone = currentDatabase()
       .selectFrom("users")
-      .select(["email", "is_admin", "is_blocked", "is_exception"])
+      .select(["email", "is_admin", "is_blocked", "is_exception", "is_left_out"])
       .orderBy("email");
     const before = await everyone.execute();
     const refused = {
@@ -155,23 +155,24 @@ describe("managing people", () => {
     };
 
     expect(refused).toStrictEqual({
-      superOnSuper: [200, 403, 403, 403, 403],
-      superOnSelf: [200, 403, 403, 403, 403],
-      superOnUnconfirmed: [410, 410, 410, 410, 410],
-      adminOnSuper: [200, 403, 403, 403, 403],
-      adminOnAdmin: [200, 403, 403, 403, 403],
-      adminOnSelf: [200, 403, 403, 403, 403],
-      userOnUser: [404, 404, 404, 404, 404],
+      superOnSuper: [200, 403, 403, 403, 403, 403],
+      superOnSelf: [200, 403, 403, 403, 403, 403],
+      superOnUnconfirmed: [410, 410, 410, 410, 410, 410],
+      adminOnSuper: [200, 403, 403, 403, 403, 403],
+      adminOnAdmin: [200, 403, 403, 403, 403, 403],
+      adminOnSelf: [200, 403, 403, 403, 403, 403],
+      userOnUser: [404, 404, 404, 404, 404, 404],
     });
     expect(after).toStrictEqual(before);
     expect(allowed).toStrictEqual({
-      adminOnUser: [200, 403, 403, 204, 204],
-      superOnAdmin: [200, 204, 204, 204, 204],
-      superOnUser: [200, 204, 204, 204, 204],
+      adminOnUser: [200, 403, 403, 403, 204, 204],
+      superOnAdmin: [200, 204, 204, 204, 204, 204],
+      superOnUser: [200, 204, 204, 204, 204, 204],
     });
     await expect(actionsAbout("last@example.com")).resolves.toStrictEqual([
       "made-admin",
       "made-exception",
+      "left-out",
       "blocked",
       "deleted",
     ]);

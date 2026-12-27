@@ -15,6 +15,7 @@
 | Make or remove an admin | | yes |
 | Choose who can create an account | sees it | yes |
 | Turn sign-in off, and choose exceptions | sees it | yes |
+| Leave accounts out of Usage | sees it | users and admins |
 
 Nobody can act on a super admin or on themselves. Someone taken out of `ADMIN_EMAILS` gets back the role they had before. When an admin is removed, blocked or deleted, their invites keep working until they expire.
 
@@ -62,6 +63,27 @@ Someone who signs up but never confirms their address isn't in the list. That ac
 People can't delete their own account yet. The privacy page tells them to write to support@floorfable.app from the address of their account.
 
 **A block doesn't hold against `ADMIN_EMAILS`.** Whoever is added there can sign in again.
+
+## Usage
+
+**Usage** shows what Claude costs, what people use, where new people stop, how well readings work and how much space the pictures take. It only has totals, never what one person did. Weeks begin on Monday at midnight UTC.
+
+| Number | What is counted |
+| --- | --- |
+| **A home on average** | All dollars for reading plans in the period, divided by the homes that gave at least one floor. Searches, second looks, failures and plans that were read again are in the dollars, but a plan read again isn't another home. "At least" means that some calls have no known price. |
+| **Fables opened** | Once a day for each person and Fable, also when the app opens the last one by itself |
+| **New Fables saved** | The sample too |
+| **Where new people stop** | Accounts that joined in the period and still exist, and how far they got until today. Each step needs the one before. |
+| **How well readings work** | The last try of each floor. Half of them took up to the first time, and 9 of 10 up to the second. |
+
+Everybody counts the same, also admins. There are two ways to leave accounts out:
+
+- **Leave out admins** is a switch on the page. It's off each time you open Usage.
+- **Leave out of Usage** in the details of a person in **People** leaves out that account for every admin, until a super admin chooses **Count in Usage again**. It changes nothing for the person. Both are in the audit log. Super admins can't be marked, but the switch leaves them out.
+
+Under the costs, the page says how many dollars aren't shown because of these two. Together with the ones shown, they are the total in **People** for the same month.
+
+Accounts that were deleted still count, but not in the number of people. The page says so if a period begins before Floorfable recorded what people do. Costs go back further.
 
 ## Turning sign-in off
 

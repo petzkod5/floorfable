@@ -21,6 +21,7 @@ type UsersTable = {
   is_admin: Generated<boolean>;
   is_blocked: Generated<boolean>;
   is_exception: Generated<boolean>;
+  is_left_out: Generated<boolean>;
   last_seen_at: Date | null;
   link_until: Date | null;
 };
