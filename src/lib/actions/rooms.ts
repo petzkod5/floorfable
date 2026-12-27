@@ -1,18 +1,15 @@
 import { z } from "zod";
 
-import { drawRooms } from "../draw/draw-rooms.ts";
 import { tidyOutline } from "../draw/outlines.ts";
-import type { DrawnRoom, Sketch } from "../draw/sketch.ts";
-import type { NextRoom } from "../draw/walls-around.ts";
+import type { DrawnRoom } from "../draw/sketch.ts";
 import type { Home } from "../home/home.ts";
 import { withoutFurnitureIn } from "../home/without-furniture-in.ts";
-import type { Level } from "../house/level.ts";
 import { itemAt } from "../item-at.ts";
-import { defineHomeChange, refuse } from "./action.ts";
-import type { HomeOutcome, Refused } from "./action.ts";
+import { defineHomeChange } from "./action.ts";
+import type { HomeOutcome } from "./action.ts";
 import { cornersInput, newRoomInput, roomKindInput, roomNameInput } from "./draw-inputs.ts";
-import { findRoom } from "./find.ts";
 import { floorInput, roomInput } from "./inputs.ts";
+import { findAll, keepAll, redrawRooms } from "./redraw-rooms.ts";
 import { listNames, redrawLevel } from "./redraw.ts";
 import type { Redrawn } from "./redraw.ts";
 
@@ -33,7 +30,6 @@ const changedInput = z.strictObject({ floor: floorInput, rooms: z.array(changedR
 const removedInput = z.strictObject({ floor: floorInput, rooms: z.array(roomInput).min(1).max(MOST_AT_ONCE) });
 
 type ChangedRoom = z.infer<typeof changedRoomInput>;
-type Redrawable = { level: Level; sketch: Sketch; next: NextRoom[] };
 
 export const ROOM_ACTIONS = {
   "add-rooms": defineHomeChange(
@@ -100,48 +96,6 @@ function removeRooms(home: Home, { floor, rooms }: z.infer<typeof removedInput>)
     return redrawRooms({ level, sketch, next }, `removed ${listNames(gone.map(({ name }) => name))}`);
   });
   return changed.refusal ? changed : { ...changed, home: withoutFurnitureIn(changed.home, floor, gone) };
-}
-
-function redrawRooms({ level, sketch, next }: Redrawable, words: string): Refused | Redrawn {
-  const drawn = drawRooms(sketch, next);
-  if (drawn.refusal !== null) {
-    return refuse(drawn.refusal);
-  }
-  const follow = (room: number): number | null => {
-    const index = next.findIndex(({ from }) => from === room);
-    return index === -1 ? null : index;
-  };
-  return {
-    refusal: null,
-    redrawing: { level, sketch: drawn.sketch, follow },
-    words: `${words}${describeLost(drawn.lost)}`,
-  };
-}
-
-function describeLost(lost: number): string {
-  if (lost === 0) {
-    return "";
-  }
-  return lost === 1 ? ", and one door or window went" : `, and ${lost} doors and windows went`;
-}
-
-function findAll(level: Level, ids: string[]): Refused | { refusal: null; indexes: number[] } {
-  const indexes: number[] = [];
-  for (const id of ids) {
-    const found = findRoom(level, id);
-    if (found.refusal) {
-      return found;
-    }
-    if (indexes.includes(found.index)) {
-      return refuse(`${id} is given twice.`);
-    }
-    indexes.push(found.index);
-  }
-  return { refusal: null, indexes };
-}
-
-function keepAll({ rooms }: Sketch): NextRoom[] {
-  return rooms.map((room, from) => ({ from, room }));
 }
 
 function reshape(room: DrawnRoom, wanted: ChangedRoom | undefined): DrawnRoom {

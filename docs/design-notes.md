@@ -322,7 +322,18 @@ The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openin
 - **Neighbours change in one call.** Rooms may not overlap, so a wall between two rooms could otherwise never move.
 - **Openings and paint move to the wall that took the place of theirs** (`carry-openings.ts`, `carry-paint.ts`). If there's none, they go.
 - **A drawn floor has a `drawn` id in place of a picture,** so everything that tells floors apart by their picture still can. There's nothing to read again, and no thumbnail.
+- **When a room is divided, both parts come from it,** and when two are joined, one comes from both. That is how paint, doors and windows find their new walls.
+- **A room that moves as a whole takes its openings along,** but a door in a wall that a neighbour needs stays with that wall.
+- **Corners closer than a wall is thick count as one line** when rooms are joined (`join-outlines.ts`), because plans that were read have small gaps between rooms.
 - **Stairs are written on both floors,** as a plan would show them, and refused if they run through walls or don't join.
+
+### Drawing by hand
+
+- **Everything drawn by hand is an action,** the same ones the assistant and connected apps use. So it can be undone, saved and refused in one way.
+- **The empty sheet is the starter home** (`starter-home.ts`), shown without its one room. A home without rooms can't be built, and the first room replaces that one. This is also why nothing is saved before, and why undoing the first room leads back to the sheet.
+- **An added floor has at least one room** for the same reason.
+- **Refusals are cut to their first sentence** (`short-reason.ts`), because the rest is advice for the assistant, in square metres.
+- **The three homes to begin with are lists of actions** (`ready-homes.ts`), so they can't fall behind when the plan format changes.
 
 ## Connected apps
 

@@ -5,10 +5,10 @@ import type { Destination } from "../stage/destination.ts";
 import { useAssistant } from "./assistant/use-assistant.ts";
 import { BesideStage } from "./BesideStage.tsx";
 import { DockArea } from "./dock/DockArea.tsx";
-import { studioTools } from "./dock/studio-tools.ts";
 import { useNotice } from "./dock/use-notice.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
-import { useShortcuts } from "./dock/use-shortcuts.ts";
+import { useStudioTools } from "./dock/use-studio-tools.ts";
+import { useDrawing } from "./draw/use-drawing.ts";
 import type { HomeMenuControl } from "./menu/use-home-menu.ts";
 import { useAdding } from "./plan/use-adding.ts";
 import type { Saving } from "./saving/use-saving.ts";
@@ -19,7 +19,6 @@ import type { Homes } from "./use-homes.ts";
 import { useLook } from "./use-look.ts";
 import { usePainting } from "./use-painting.ts";
 import type { Painting } from "./use-painting.ts";
-import { useViewMoves } from "./view-pad/use-view-moves.ts";
 import type { ViewSettings } from "./view-settings.ts";
 
 export type HomeStageProps = {
@@ -40,11 +39,10 @@ export function HomeStage({ stage, homes: real, panel, menu, settings, ...kept }
   const photo = useHomePhoto(homes, stay);
   const { notice, say } = useNotice();
   const { arranging, adding, isAdding, furnitureWindow } = useAdding({ homes, panel, painting, settings, photo, say });
-  const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, graphics, arranging, say });
-  const isBusy = photo.isOpen || painting.decorating.choice?.step === "wheel";
-  const { turns, moves } = useViewMoves(homes.mode, has3d);
+  const drawing = useDrawing({ homes, isOpen: panel.name === "draw" && !photo.isOpen, say });
+  const toolParts = { homes, settings, panel, painting, photo, graphics, arranging, say };
+  const { tools, floors, turns, moves } = useStudioTools(toolParts, has3d);
   const assistant = useAssistant({ homes, painting, has3d, settings, panel, say, ...kept });
-  useShortcuts(isBusy ? [] : [...tools.flat(), floors.up, floors.down, ...moves]);
 
   const goToRoom = roomGoer({ homes, panel, painting, has3d });
 
@@ -58,6 +56,7 @@ export function HomeStage({ stage, homes: real, panel, menu, settings, ...kept }
         photo={photo}
         decorating={painting.decorating}
         arranging={arranging}
+        drawing={drawing?.board ?? null}
         furnitureWindow={furnitureWindow}
         turns={turns}
         onSay={say}
@@ -71,6 +70,7 @@ export function HomeStage({ stage, homes: real, panel, menu, settings, ...kept }
           panel={panel}
           arranging={arranging}
           adding={adding}
+          drawing={drawing}
           has3d={has3d}
           coloring={{ decorating: painting.decorating, say }}
           moves={moves}

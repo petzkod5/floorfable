@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { drawFloorIn, withoutFloor } from "../draw/change-floors.ts";
+import { drawFloorIn, renameFloor, withoutFloor } from "../draw/change-floors.ts";
 import { drawRooms } from "../draw/draw-rooms.ts";
 import { tidyOutline } from "../draw/outlines.ts";
 import { EMPTY_SKETCH } from "../draw/sketch.ts";
@@ -23,6 +23,7 @@ const drawnFloorInput = z.strictObject({
   name: floorNameInput,
   rooms: z.array(newRoomInput).min(1).max(MOST_ROOMS),
 });
+const renamedInput = z.strictObject({ floor: floorInput, name: floorNameInput });
 const removedInput = z.strictObject({ floor: floorInput });
 
 export const FLOOR_ACTIONS = {
@@ -34,6 +35,17 @@ export const FLOOR_ACTIONS = {
       isDestructive: true,
     },
     drawFloor,
+  ),
+  "rename-floor": defineHomeChange(
+    { description: "Gives a floor another name.", input: renamedInput },
+    (home, { floor: storey, name }) => {
+      const found = findLevel(home, storey);
+      if (found.refusal) {
+        return found;
+      }
+      const words = `renamed ${found.level.name} to ${name}`;
+      return { refusal: null, home: renameFloor(home, storey, name), change: { words, storey, ids: [] } };
+    },
   ),
   "remove-floor": defineHomeChange(
     {

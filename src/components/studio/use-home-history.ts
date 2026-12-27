@@ -17,6 +17,7 @@ export type OpenedHome = {
   saved: { id: string; revision: number; view: View } | null;
   newId?: string;
   isUnkept?: boolean;
+  isPlanFirst?: boolean;
 };
 export type HistoryControl = {
   history: HomeHistory;

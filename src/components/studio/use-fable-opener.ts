@@ -16,18 +16,20 @@ import { useLeaveHome } from "./use-leave-home.ts";
 import { useReadingOpener } from "./use-reading-opener.ts";
 import { useSampleOpener } from "./use-sample-opener.ts";
 import { useStarterOpener } from "./use-starter-opener.ts";
+import type { StartingWith } from "./use-starter-opener.ts";
 
 type FableOpenerOptions = HomesControl & {
   ownerId: string;
   saving: Saving;
   fables: FableSummary[];
   onRestore: (id: string, view: View) => void;
-  onStarted: () => void;
+  onStarted: (how: StartingWith) => void;
 };
 export type FableOpener = {
   open: (id: string) => void;
   openSample: () => void;
   startWithAssistant: () => void;
+  startFromScratch: () => void;
   isArriving: boolean;
   loadNewer: (id: string) => void;
   openWaiting: (home: WaitingHome) => void;
@@ -44,6 +46,7 @@ export function useFableOpener(options: FableOpenerOptions): FableOpener {
   const leaveHome = useLeaveHome(saving, job);
   const [isLoadingNewer, setIsLoadingNewer] = useState(false);
 
+  const start = useStarterOpener(options);
   const openWaiting = useReadingOpener({ ...options, show });
 
   function show(fable: Fable): void {
@@ -87,7 +90,8 @@ export function useFableOpener(options: FableOpenerOptions): FableOpener {
   return {
     open,
     openSample: useSampleOpener(options),
-    startWithAssistant: useStarterOpener(options),
+    startWithAssistant: () => start("assistant"),
+    startFromScratch: () => start("draw"),
     isArriving: useArrival({ ...options, show }),
     loadNewer: (id) => {
       void loadNewer(id);

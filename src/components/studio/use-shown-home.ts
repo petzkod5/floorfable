@@ -68,12 +68,12 @@ export function useShownHome(autosave: Autosave<Work>): ShownHome {
       }
       return refusal;
     },
-    openHome: ({ home: next, saved, ...opened }) => {
+    openHome: ({ home: next, saved, isPlanFirst = false, ...opened }) => {
       keepView();
       const lastView = saved && lastViewOf(saved.id);
       const found = lastView && findView(lastView, next.house);
       open({ ...opened, home: found ? { ...next, shown: found.floor } : next, saved });
-      look(found ?? fromAbove());
+      look(found ?? { ...fromAbove(), ...(isPlanFirst && { mode: "plan" as const }) });
     },
     setBuilding,
     createUrl,

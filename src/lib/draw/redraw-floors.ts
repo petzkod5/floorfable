@@ -24,7 +24,7 @@ export function redrawFloors(home: Home, redrawings: Redrawing[]): Home {
   });
   const redrawn = withContent(home, { ...home, floors });
   let { paint } = home;
-  for (const { level, follow = (room: number) => room } of redrawings) {
+  for (const { level, follow = (room: number) => [room] } of redrawings) {
     paint = carryPaint({ ...home, paint }, redrawn, { storey: level.storey, follow });
   }
   return paint === home.paint ? redrawn : withContent(redrawn, { ...redrawn, paint });

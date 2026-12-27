@@ -8,11 +8,12 @@ import type { Coat, PaintSpot } from "../plan/paint/coats.ts";
 import { outwardFrom } from "../plan/paint/stretches.ts";
 import { findSurfaces } from "../plan/paint/surfaces.ts";
 
-export type Follow = (room: number) => number | null;
+export type Follow = (room: number) => number[];
 type Paintable = { at: PaintSpot; room: number | null; facing: Spot | null };
 type Carrying = { storey: number; follow: Follow };
 
 const SAME_FACING = 0.9;
+const SAME_WALL = 0.3;
 
 export function carryPaint(before: Home, after: Home, { storey, follow }: Carrying): Coat[] {
   const isHere = (coat: Coat): boolean => (coat.storey ?? 0) === storey;
@@ -27,20 +28,24 @@ export function carryPaint(before: Home, after: Home, { storey, follow }: Carryi
       return [coat];
     }
     const was = old.find(({ at }) => isSameSpot(at, coat));
-    const now = was && findSuccessor(was, fresh, follow);
-    return now ? [{ ...coat, x: now.at.x, z: now.at.z }] : [];
+    return was ? findSuccessors(was, fresh, follow).map(({ at: { x, z } }) => ({ ...coat, x, z })) : [];
   });
 }
 
-function findSuccessor(was: Paintable, fresh: Paintable[], follow: Follow): Paintable | undefined {
-  const room = was.room === null ? null : follow(was.room);
-  if (was.room !== null && room === null) {
-    return undefined;
-  }
-  return fresh
-    .filter((one) => one.room === room && one.at.part === was.at.part && facesAlike(one.facing, was.facing))
-    .toSorted((first, second) => distance(first.at, was.at) - distance(second.at, was.at))
-    .at(0);
+function findSuccessors(was: Paintable, fresh: Paintable[], follow: Follow): Paintable[] {
+  const rooms = was.room === null ? [null] : follow(was.room);
+  return rooms.flatMap(
+    (room) =>
+      fresh
+        .filter((one) => one.room === room && one.at.part === was.at.part && facesAlike(one.facing, was.facing))
+        .filter((one) => rooms.length === 1 || isInLine(one.at, was))
+        .toSorted((first, second) => distance(first.at, was.at) - distance(second.at, was.at))
+        .at(0) ?? [],
+  );
+}
+
+function isInLine({ x, z }: Spot, { at, facing }: Paintable): boolean {
+  return facing === null || Math.abs((x - at.x) * facing.x + (z - at.z) * facing.z) < SAME_WALL;
 }
 
 function facesAlike(first: Spot | null, second: Spot | null): boolean {

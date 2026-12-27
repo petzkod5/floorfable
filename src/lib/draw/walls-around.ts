@@ -6,7 +6,7 @@ import type { DrawnRoom, DrawnWall, Sketch } from "./sketch.ts";
 import { besideLine, lengthOf, longerThan, partOfLine, shadowOn, spotAlong, without } from "./spans.ts";
 import type { Span } from "./spans.ts";
 
-export type NextRoom = { from: number | null; room: DrawnRoom };
+export type NextRoom = { from: number | null; alsoFrom?: number; room: DrawnRoom };
 type Edge = Segment & { reach: number };
 
 const ON_WALL = 0.3;
@@ -31,6 +31,10 @@ export function wallsAround({ walls, rooms }: Sketch, next: NextRoom[]): DrawnWa
   const others = all.filter((wall) => !isTouched(wall));
   const sorted = all.filter((wall) => isTouched(wall)).flatMap((wall) => sortOutside(wall, after));
   return [...others, ...joinInLine(sorted)];
+}
+
+export function isFrom({ from, alsoFrom }: NextRoom, room: number): boolean {
+  return from === room || alsoFrom === room;
 }
 
 function edgesAround(rooms: DrawnRoom[]): Edge[] {

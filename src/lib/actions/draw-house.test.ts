@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { gapToLine } from "../draw/spans.ts";
 import { createSampleHome } from "../home/home.ts";
 import type { OpenHome } from "../home/home.ts";
+import { describePaint } from "../home/paint-surfaces.ts";
 import { createStarterHome } from "../home/starter-home.ts";
 import type { House } from "../house/house.ts";
 import type { Room } from "../plan/model.ts";
 import { performAction } from "./perform.ts";
+import { READY_HOMES, buildReadyHome } from "./ready-homes.ts";
 
 type Call = [name: string, input: object];
 
@@ -95,6 +98,31 @@ function roomOn({ home }: OpenHome, floor: number, name: string): Room | undefin
   return home.house.levels.at(floor)?.placed.rooms.find((room) => room.name === name);
 }
 
+function paintAll(house: OpenHome): OpenHome {
+  const surfaces = describePaint(house.home, house.home.house.ground, 0).map(({ id }) => id);
+  return perform(house, [["paint", { floor: 0, surfaces, color: "#9fb08c" }]]);
+}
+
+function unpaintedWalls({ home }: OpenHome): string[] {
+  const surfaces = describePaint(home, home.house.ground, 0);
+  return surfaces.filter(({ id, color }) => id.startsWith("wall") && color === null).map(({ id }) => id);
+}
+
+function isOutside({ home }: OpenHome, at: { x: number; z: number }): boolean {
+  const { walls } = home.house.ground.placed;
+  return walls.some(({ start, end, exterior }) => exterior && gapToLine({ start, end }, at) < 0.3);
+}
+
+function openingsAt({ home }: OpenHome, x: number): number {
+  const walls = home.house.ground.placed.walls.filter(({ start, end }) => Math.hypot(start.x - x, end.x - x) < 0.3);
+  return walls.flatMap(({ openings }) => openings).length;
+}
+
+function lampIn({ home }: OpenHome): { x: number; z: number } | undefined {
+  const pieces = home.floors.find(({ storey }) => storey === 0)?.arrangement?.pieces ?? [];
+  return pieces.find(({ id }) => id === "lamp")?.at;
+}
+
 describe("drawing a house", () => {
   it("builds two floors that people can walk through, and says what is wrong once a door goes", () => {
     const house = buildHouse();
@@ -140,5 +168,64 @@ describe("drawing a house", () => {
 
     expect(roomOn(renamed, 1, "Library")?.kind).toBe("office");
     expect(linesOf(renamed.home.house)).toStrictEqual(linesOf(sample.home.house));
+  });
+
+  it("divides a room and joins it again with its outline, and keeps the paint on the walls that stay", () => {
+    const before = paintAll(buildHouse());
+    const divided = perform(before, [
+      ["divide-room", { floor: 0, room: "living-room", from: spot(-5, 1), to: spot(-1.2, 1) }],
+    ]);
+    const joined = perform(divided, [["join-rooms", { floor: 0, rooms: ["living-room", "living-room-2"] }]]);
+
+    expect(roomOn(divided, 0, "Living room 2")?.corners).toHaveLength(4);
+    expect(unpaintedWalls(before)).toStrictEqual([]);
+    expect(unpaintedWalls(divided)).toStrictEqual(["wall:-3.10:0.94", "wall:-3.10:1.06"]);
+    expect(unpaintedWalls(joined)).toStrictEqual([]);
+    expect(roomOn(joined, 0, "Living room")?.corners).toStrictEqual(roomOn(before, 0, "Living room")?.corners);
+    expect(joined.home.house.ground.placed.walls).toHaveLength(before.home.house.ground.placed.walls.length);
+  });
+
+  it("joins rooms of different depths", () => {
+    const joined = perform(buildHouse(), [["join-rooms", { floor: 0, rooms: ["kitchen", "hall"] }]]);
+
+    expect(roomOn(joined, 0, "Hall")?.corners).toHaveLength(6);
+  });
+
+  it("takes a side room away with its furniture, turns its wall into an outside one and keeps the last room", () => {
+    const lamp = { floor: 0, item: { kind: "simple", type: "plant" }, at: spot(1.7, 3.5), id: "lamp" };
+    const house = perform(buildHouse(), [["add-furniture", lamp]]);
+    const less = perform(house, [["remove-rooms", { floor: 0, rooms: ["kitchen"] }]]);
+    const others = ["living-room", "bathroom", "hall"];
+
+    expect(lampIn(house)).toBeDefined();
+    expect(lampIn(less)).toBeUndefined();
+    expect(isOutside(house, spot(1.2, 2))).toBe(false);
+    expect(isOutside(less, spot(1.2, 2))).toBe(true);
+    expect(performAction(less, "remove-rooms", { floor: 0, rooms: others }).kind).toBe("refused");
+  });
+
+  it("moves a room with its own openings and furniture, and copies it with its doors but without furniture", () => {
+    const lamp = { floor: 0, item: { kind: "simple", type: "plant" }, at: spot(1.7, 3.5), id: "lamp" };
+    const house = perform(buildHouse(), [
+      ["add-openings", { floor: 0, openings: [window(5, 2)] }],
+      ["add-furniture", lamp],
+    ]);
+    const moved = perform(house, [["move-room", { floor: 0, room: "kitchen", by: spot(4.4, 0) }]]);
+    const copied = perform(house, [["copy-room", { floor: 0, room: "kitchen", by: spot(4.4, 0) }]]);
+    const sides = [1.2, 5, 5.6, 9.4];
+
+    expect(lampIn(moved)?.x).toBeCloseTo(6.1);
+    expect(lampIn(copied)).toStrictEqual(spot(1.7, 3.5));
+    expect([house, moved, copied].map((one) => sides.map((x) => openingsAt(one, x)))).toStrictEqual([
+      [2, 1, 0, 0],
+      [2, 0, 0, 1],
+      [2, 1, 1, 1],
+    ]);
+  });
+
+  it("offers homes to begin with in which people can reach every room", () => {
+    const checked = READY_HOMES.map((ready) => check({ home: buildReadyHome(ready), view: VIEW }));
+
+    expect(checked).toMatchObject(READY_HOMES.map(() => ({ passes: true, problems: [] })));
   });
 });
