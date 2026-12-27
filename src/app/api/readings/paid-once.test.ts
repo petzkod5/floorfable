@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { itemAt } from "../../../lib/item-at.ts";
 import { currentDatabase } from "../../../server/current-database.ts";
+import { eventually } from "../../../test/eventually.ts";
 import { holdClaude, willSay } from "../../../test/fake-claude.ts";
 import { doubtfulRoom, noPlan, oneRoom } from "../../../test/one-room.ts";
 import { tempReaders } from "../../../test/readers.ts";
@@ -193,7 +194,7 @@ describe("a call under way", () => {
       currentDatabase(),
     );
     const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 15_000);
-    await vi.waitFor(async () => expect(secondsLeft()).resolves.toBeGreaterThan(50), 3000);
+    await eventually(async () => expect(secondsLeft()).resolves.toBeGreaterThan(50));
     clock.mockRestore();
     goOn();
 
@@ -209,7 +210,7 @@ describe("a call under way", () => {
     vi.mocked(console.error).mockClear();
     whenever(async () => rename("answers", "lost_answers"));
     const asking = askNext();
-    await vi.waitFor(() => expect(console.error).toHaveBeenCalledOnce(), 3000);
+    await eventually(() => expect(console.error).toHaveBeenCalledOnce());
     await rename("lost_answers", "answers");
     await asking;
 

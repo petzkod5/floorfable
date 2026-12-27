@@ -1,9 +1,8 @@
-import { setTimeout as delay } from "node:timers/promises";
-
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { ScanReport } from "../src/adapters/types.ts";
 import type { Lease } from "../src/ingest/types.ts";
+import { itemAt } from "../src/item-at.ts";
 import { normalizeProduct } from "../src/products/normalize.ts";
 import type { ProductRecord, RawProduct } from "../src/types.ts";
 import { makeRaw, makeSource } from "./support/make.ts";
@@ -51,10 +50,16 @@ function record(id: string): ProductRecord {
   return result.product;
 }
 
-async function* readSlowly(): AsyncGenerator<RawProduct, ScanReport> {
+async function leaseEnd(): Promise<number> {
+  const { rows } = await world.pool.query<{ end: Date }>('SELECT lease_expires_at AS "end" FROM sources');
+  return itemAt(rows, 0).end.getTime();
+}
+
+async function* readUntilRenewed(): AsyncGenerator<RawProduct, ScanReport> {
+  const firstEnd = await leaseEnd();
   yield makeRaw("a");
-  const report = await delay(900, { complete: true, stillListed: [] });
-  return report;
+  await vi.waitFor(async () => expect(await leaseEnd()).toBeGreaterThan(firstEnd), { timeout: 20_000 });
+  return { complete: true, stillListed: [] };
 }
 
 it("gives a store to one worker, however many ask", async () => {
@@ -92,7 +97,7 @@ it("stops a worker that lost its store from writing anything", async () => {
 });
 
 it("renews leases while a long reading is under way", async () => {
-  expect(await world.worker({ adapters: { shopify: readSlowly }, leaseMs: 400 }).runNext()).toMatchObject({
+  expect(await world.worker({ adapters: { shopify: readUntilRenewed }, leaseMs: 3000 }).runNext()).toMatchObject({
     status: "success",
   });
 });

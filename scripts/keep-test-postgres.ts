@@ -16,6 +16,7 @@ const CLUSTER = ["--encoding=UTF8", "--locale=C", "--locale-provider=builtin", "
 const SERVER = {
   listen_addresses: "127.0.0.1",
   max_connections: "300",
+  restart_after_crash: "off",
   fsync: "off",
   synchronous_commit: "off",
   full_page_writes: "off",

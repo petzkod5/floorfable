@@ -4,6 +4,7 @@ import { currentDatabase } from "../../../../server/current-database.ts";
 import { sendEmail } from "../../../../server/email.ts";
 import { callAuth, cookieFrom, newUser, setUnconfirmed, signIn, tempAccounts } from "../../../../test/accounts.ts";
 import { tracesOf } from "../../../../test/database.ts";
+import { eventually } from "../../../../test/eventually.ts";
 import { post, save, titles } from "../../../../test/fables.ts";
 import { offerApple, signInWithApple } from "../../../../test/fake-apple.ts";
 import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
@@ -103,7 +104,7 @@ describe("managing people", () => {
     const id = await idOf(email);
     const fable = await save(person);
     await callAuth("/request-password-reset", { email, redirectTo: "/reset-password" });
-    await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
+    await eventually(() => expect(lastEmail()?.text).toContain("/reset-password/"));
     const token = await resetToken();
     await answerTo(email, "a wrong password");
     const saving = await holdSave(person, fable);

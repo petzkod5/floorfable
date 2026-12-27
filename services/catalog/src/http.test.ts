@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { fakeWeb, page, pagesAsked } from "../test/support/fake-web.ts";
 import type { FakeWeb } from "../test/support/fake-web.ts";
@@ -6,10 +6,22 @@ import type { HttpClient } from "./http-types.ts";
 import { createFetcher } from "./http.ts";
 import { itemAt } from "./item-at.ts";
 
-const DELAY_MS = 40;
+const DELAY_MS = 1000;
 
-function withRealWaits({ userAgent, fetch }: FakeWeb): HttpClient {
-  return createFetcher({ userAgent, fetch, delayMs: DELAY_MS });
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+async function letTimePass(ms: number): Promise<void> {
+  await Promise.resolve(vi.setSystemTime(Date.now() + ms));
+}
+
+function withPassingTime({ userAgent, fetch }: FakeWeb): HttpClient {
+  return createFetcher({ userAgent, fetch, sleep: letTimePass, delayMs: DELAY_MS });
 }
 
 function gapBetween({ calls }: FakeWeb, first: string, second: string): number {
@@ -23,21 +35,21 @@ function gapBetween({ calls }: FakeWeb, first: string, second: string): number {
 
 it("waits between requests to the same site but not between sites", async () => {
   const web = fakeWeb({});
-  const http = withRealWaits(web);
+  const http = withPassingTime(web);
   await http.get("https://a.test/1");
   await http.get("https://a.test/2");
   await http.get("https://b.test/1");
-  expect(gapBetween(web, "https://a.test/robots.txt", "https://a.test/1")).toBeGreaterThanOrEqual(DELAY_MS / 2);
-  expect(gapBetween(web, "https://a.test/1", "https://a.test/2")).toBeGreaterThanOrEqual(DELAY_MS / 2);
-  expect(gapBetween(web, "https://a.test/2", "https://b.test/robots.txt")).toBeLessThan(DELAY_MS);
+  expect(gapBetween(web, "https://a.test/robots.txt", "https://a.test/1")).toBe(DELAY_MS);
+  expect(gapBetween(web, "https://a.test/1", "https://a.test/2")).toBe(DELAY_MS);
+  expect(gapBetween(web, "https://a.test/2", "https://b.test/robots.txt")).toBe(0);
 });
 
 it("slows down to the store's crawl delay", async () => {
-  const web = fakeWeb({ "https://a.test/robots.txt": page("User-agent: *\nCrawl-delay: 0.12") });
-  const http = withRealWaits(web);
+  const web = fakeWeb({ "https://a.test/robots.txt": page("User-agent: *\nCrawl-delay: 3") });
+  const http = withPassingTime(web);
   await http.get("https://a.test/1");
   await http.get("https://a.test/2");
-  expect(gapBetween(web, "https://a.test/1", "https://a.test/2")).toBeGreaterThanOrEqual(60);
+  expect(gapBetween(web, "https://a.test/1", "https://a.test/2")).toBe(3000);
 });
 
 it("refuses what robots.txt forbids, without asking the store", async () => {

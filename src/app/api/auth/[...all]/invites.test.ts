@@ -7,6 +7,7 @@ import { currentDatabase } from "../../../../server/current-database.ts";
 import { sendEmail } from "../../../../server/email.ts";
 import { listInvites } from "../../../../server/invites.ts";
 import { callAuth, cookieFrom, newUser, setNewAccounts, signUp, tempAccounts } from "../../../../test/accounts.ts";
+import { eventually } from "../../../../test/eventually.ts";
 import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
 import {
   cancelInvite,
@@ -152,14 +153,14 @@ describe("an invite", () => {
     const owner = await invite("owner@example.com");
     await signUp({ email: "owner@example.com", cookie: stranger });
     await signUp({ email: "owner@example.com", cookie: owner });
-    await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
+    await eventually(() => expect(lastEmail()?.text).toContain("/reset-password/"));
     const token = await resetToken();
     vi.mocked(sendEmail).mockClear();
     await signUp({ email: "owner@example.com", cookie: stranger });
-    await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
+    await eventually(() => expect(lastEmail()?.text).toContain("/reset-password/"));
     const strangers = await signUpWith(stranger, "stranger@example.com");
     await open({ link: strangers.link, cookie: owner });
-    await vi.waitFor(() => expect(lastEmail()?.text).toContain("/reset-password/"));
+    await eventually(() => expect(lastEmail()?.text).toContain("/reset-password/"));
     await open(strangers);
     const chosen = await callAuth("/reset-password", { token, newPassword: "set from the mailbox" });
 
