@@ -13,7 +13,7 @@ export const usageSchema = z.discriminatedUnion("name", [
   z.strictObject({
     name: z.literal("reading-started"),
     reading: idSchema,
-    kind: z.enum(["search", "home"]),
+    kind: z.enum(["search", "home", "again"]),
     pagesOrFloors: countSchema,
   }),
   z.strictObject({

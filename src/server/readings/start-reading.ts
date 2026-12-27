@@ -34,12 +34,12 @@ export async function startReading(user: SignedInUser, reading: NewReading): Pro
 }
 
 function recordStart(userId: string, reading: NewReading): void {
-  const { kind, id } = reading;
-  const started = { name: "reading-started", reading: id, kind } as const;
+  const started = { name: "reading-started", reading: reading.id } as const;
   if (reading.kind === "search") {
-    recordUse({ userId, what: { ...started, pagesOrFloors: reading.pages.length } });
+    recordUse({ userId, what: { ...started, kind: "search", pagesOrFloors: reading.pages.length } });
   } else {
-    recordUse({ userId, fableId: reading.fable, what: { ...started, pagesOrFloors: reading.floors.length } });
+    const kind = reading.again ? "again" : "home";
+    recordUse({ userId, fableId: reading.fable, what: { ...started, kind, pagesOrFloors: reading.floors.length } });
   }
 }
 

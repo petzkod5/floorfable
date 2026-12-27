@@ -19,6 +19,7 @@ type TaskTimes = {
 };
 type MeasuredTask = TaskTimes & {
   userId: string;
+  fableId: string | null;
   readingId: string;
   position: number;
   kind: QuestionKind;
@@ -34,11 +35,12 @@ const A_SECOND = 1000;
 
 export async function noteTasks(which: WhichTasks, end: TaskEnd, log: TaskLog): Promise<void> {
   const { rows } = await sql<MeasuredTask>`
-    SELECT task.user_id AS "userId", task.reading_id AS "readingId", task.position, task.kind,
+    SELECT task.user_id AS "userId", reading.fable_id AS "fableId", task.reading_id AS "readingId", task.position, task.kind,
       task.question_id AS "questionId", coalesce(question.kind = 'floor' AND question.look = 2, false) AS "neededSecondLook",
       task.waiting_since AS "waitingSince", task.preparing_since AS "preparingSince", task.prepared_at AS "preparedAt",
       question.asking_since AS "askingSince", clock_timestamp() AS now, calls.dollars, calls."withoutPrice"
     FROM reading_tasks AS task
+    JOIN readings AS reading ON reading.user_id = task.user_id AND reading.id = task.reading_id
     LEFT JOIN questions AS question ON question.id = task.question_id
     CROSS JOIN LATERAL (
       SELECT sum(dollars) AS dollars, count(*) FILTER (WHERE dollars IS NULL) AS "withoutPrice"
@@ -58,7 +60,9 @@ export function printLog(log: TaskLog): void {
 }
 
 export function recordEnded(log: TaskLog): void {
-  recordUse(...log.map((task) => ({ userId: task.userId, at: task.now, what: describeEnd(task) })));
+  recordUse(
+    ...log.map((task) => ({ userId: task.userId, fableId: task.fableId, at: task.now, what: describeEnd(task) })),
+  );
 }
 
 function describeEnd({ end, readingId, position, kind, neededSecondLook, ...times }: EndedTask): Use {

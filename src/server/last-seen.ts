@@ -13,7 +13,8 @@ export function noteSeen(user: SignedInUser): void {
 }
 
 async function saveSeen(user: SignedInUser, now: number): Promise<void> {
-  const isDue = sql<boolean>`coalesce(last_seen_at, 'epoch') <= ${new Date(now - ONE_HOUR)}`;
+  const endOfYesterday = new Date(now).setUTCHours(0, 0, 0, 0) - 1;
+  const isDue = sql<boolean>`coalesce(last_seen_at, 'epoch') <= ${new Date(Math.max(now - ONE_HOUR, endOfYesterday))}`;
   const due = await currentDatabase()
     .selectFrom("users")
     .select("id")

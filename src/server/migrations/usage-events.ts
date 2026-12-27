@@ -11,11 +11,12 @@ export const usageEvents: Migration = {
       name text NOT NULL,
       details jsonb NOT NULL
     );
-    CREATE INDEX usage_events_by_user ON usage_events(user_id);
+    CREATE INDEX usage_events_by_user ON usage_events(user_id, at);
     CREATE INDEX usage_events_by_fable ON usage_events(fable_id);
     CREATE UNIQUE INDEX usage_events_once_a_day ON usage_events(user_id, name, ((at AT TIME ZONE 'UTC')::date))
       NULLS DISTINCT WHERE name IN ('visited', 'stores-browsed');
-    CREATE UNIQUE INDEX usage_events_edits_of_a_day ON usage_events(user_id, fable_id, ((at AT TIME ZONE 'UTC')::date))
-      NULLS DISTINCT WHERE name = 'fable-edited';
+    CREATE UNIQUE INDEX usage_events_once_a_day_and_fable
+      ON usage_events(user_id, fable_id, name, ((at AT TIME ZONE 'UTC')::date))
+      NULLS DISTINCT WHERE name IN ('fable-opened', 'fable-edited');
   `,
 };

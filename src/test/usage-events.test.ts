@@ -9,7 +9,7 @@ import { put } from "./houses.ts";
 import { idOf, offerPeople, remove as removeAccount } from "./people.ts";
 import type { Visitor } from "./people.ts";
 import { MY_EMAIL, tempReaders } from "./readers.ts";
-import { cancel, homeOf, planOf, start, uploadDrawings } from "./readings.ts";
+import { cancel, homeOf, planOf, start, startHome, uploadDrawings } from "./readings.ts";
 import { forgetUses, savedUses } from "./usage.ts";
 import { work } from "./worker.ts";
 
@@ -46,6 +46,7 @@ describe("what is recorded about use", () => {
     await post(me, first);
     await post(me, first);
     await forgetLastVisit(MY_EMAIL);
+    await open(me, fable);
     await open(me, fable);
     const edit = { revision: 1, saveId: crypto.randomUUID(), changes: { floors: [{ storey: 0, arrangement }] } };
     await patch(me, fable, edit);
@@ -84,6 +85,26 @@ describe("what is recorded about use", () => {
     ]);
     expect(both).toHaveLength(3);
     expect(both[2]?.what).toStrictEqual({ name: "fable-edited", changed: ["name"], saves: 1, products: 0 });
+  });
+
+  it("names the Fable that a reading is for, also when it's cancelled", async () => {
+    const fable = await save(me);
+    await cancel(me, await startHome(me, await uploadDrawings(me, 310), { fable, again: true }));
+    const [, started, ended] = await savedUses();
+
+    expect([started?.what, ended?.what]).toMatchObject([{ kind: "again" }, { kind: "again", result: "cancelled" }]);
+    expect([started?.ids[1], ended?.ids[1]]).toStrictEqual([fable, fable]);
+  });
+
+  it("stops at 1,000 a day for each account, so that deleting one stays quick", async () => {
+    await sql`
+      INSERT INTO usage_events (at, user_id, name, details)
+      SELECT clock_timestamp(), ${await idOf(MY_EMAIL)}, 'fable-deleted', '{}' FROM generate_series(1, 999)
+    `.execute(currentDatabase());
+    await save(me);
+    await save(me);
+
+    await expect(savedUses()).resolves.toHaveLength(1000);
   });
 
   it("stays without anybody's id when Fables and accounts are deleted, though some rows are equal then", async () => {
