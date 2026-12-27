@@ -28,10 +28,13 @@ describe("doing what the assistant wants", () => {
       undo: () => null,
       redo: () => null,
     };
-    const run = startRun({ id: "one", kind: "new", fable: "asked-for" }, async () => ({
-      message: newMessage("one", ""),
-      isPaused: false,
-    }));
+    const run = startRun(
+      { id: "one", kind: "new", fable: "asked-for" },
+      vi.fn<() => Promise<MessageReply>>().mockResolvedValue({
+        message: newMessage("one", ""),
+        isPaused: false,
+      }),
+    );
     const wanted = ["flat", "hip"].map((shape) => ({ id: shape, name: "change-roof", input: { shape } }));
 
     const performing = performAll(

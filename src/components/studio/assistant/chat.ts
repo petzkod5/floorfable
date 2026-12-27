@@ -3,7 +3,7 @@ import { AppError } from "../../app-error.ts";
 import { SignedOutError } from "../../signed-out-error.ts";
 import { deleteConversation, letGoOn, requestConversation, requestMessage, sendMessage } from "./assistant-api.ts";
 import type { Workplace } from "./bench.ts";
-import { EMPTY_CHAT, endingOf, findUnfinished, newMessage, putMessage } from "./chat-state.ts";
+import { EMPTY_CHAT, endingOf, findUnfinished, newMessage, putMessage, resume } from "./chat-state.ts";
 import type { ChatState } from "./chat-state.ts";
 import { explain, NOT_ANSWERING, NOT_SAVED, PAUSED } from "./describe-problem.ts";
 import { performAll } from "./perform-all.ts";
@@ -86,6 +86,7 @@ export class Chat {
 
   goOn(id: string): void {
     if (!this.#run) {
+      this.#change({ messages: resume(this.#state.messages, id) });
       const place = { id, kind: "resumed", fable: this.#state.fableId } as const;
       this.#start(
         startRun(place, async (run) => patiently(async () => letGoOn(id, this.#asker(NEVER)), this.#patience(run))),

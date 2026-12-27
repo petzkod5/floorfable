@@ -38,6 +38,10 @@ export function putMessage(messages: Message[], message: Message): Message[] {
     : [...messages, message];
 }
 
+export function resume(messages: Message[], id: string): Message[] {
+  return messages.map((message) => (message.id === id ? { ...message, state: "waiting" } : message));
+}
+
 export function endingOf({ state, answer, problem }: Message): string | null {
   if (state === "done") {
     return answer;
