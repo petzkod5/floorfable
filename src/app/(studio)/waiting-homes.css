@@ -28,6 +28,12 @@
   font-weight: 600;
 }
 
+@media (max-width: 620px) and (min-height: 501px) {
+  .home-corner.model:not(.open) .waiting-homes {
+    margin-right: 52px;
+  }
+}
+
 @media (max-height: 500px) {
   .home-corner.plan:not(.open) .waiting-homes {
     max-height: max(56px, 100vh - 22.5vw - 104px);

@@ -15,7 +15,7 @@ export function CardButtons({ card, isHere, isBusy, onOpen, onTryAgain, onDelete
   const { ready, failed, underWay } = card;
   if (underWay.length > 0) {
     return (
-      <button type="button" className="quiet" onClick={onDelete}>
+      <button key="cancel" type="button" className="quiet" onClick={onDelete}>
         Cancel
       </button>
     );

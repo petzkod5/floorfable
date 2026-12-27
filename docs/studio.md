@@ -20,7 +20,7 @@ Progress shows under the button, with **Cancel**. If many homes are being read, 
 A plan is read to the end even if you close the page. When you're back, on any device you're signed in on, a card under the button shows how far it is.
 
 - **Open** makes the home, or opens the Fable the floors are for and adds them. It says **Add to this home** if that Fable is the one you're looking at. Furniture and paint of the other floors stay.
-- **Try again** reads the floors that failed once more, without a new upload. The floors that worked can be opened meanwhile. A picture that can't be opened has to be uploaded again.
+- **Try again** reads the floors that failed once more, without a new upload. Open the floors that worked first: until the others are read, the card only offers **Cancel**. A picture that can't be opened has to be uploaded again.
 - **Cancel** and **Delete** end the reading. You're asked first if a floor that's ready would be lost.
 
 If only some floors could be read, the home is built from those, and the card names the others and why. With 50 Fables, a finished home waits on its card until you delete one.

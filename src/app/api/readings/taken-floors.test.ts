@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { change, patch, post, revisionOf, save } from "../../../test/fables.ts";
+import { put } from "../../../test/houses.ts";
+import { oneRoom } from "../../../test/one-room.ts";
 import { tempReaders } from "../../../test/readers.ts";
 import { startHome, uploadDrawings, waitingHomes } from "../../../test/readings.ts";
 import { work } from "../../../test/worker.ts";
 
-const { me, other: stranger } = tempReaders();
+const { claude, me, other: stranger } = tempReaders();
 
 async function readTwoFloors(): Promise<{ id: string; fable: string }> {
   const fable = crypto.randomUUID();
@@ -52,8 +54,11 @@ describe("the floors that wait for a Fable", () => {
     const gonePicture = await post(me, { picture: { id: crypto.randomUUID() }, taken });
     await change(me, fable, { title: "Newer" });
     const outdated = await patch(me, fable, { revision: 1, saveId, taken, changes: { title: "Older" } });
+    const outdatedWhole = await put(me, fable, { revision: 1, taken });
 
-    expect([second.status, gonePicture.status, outdated.status]).toStrictEqual([409, 409, 409]);
+    expect([second, gonePicture, outdated, outdatedWhole].map(({ status }) => status)).toStrictEqual([
+      409, 409, 409, 409,
+    ]);
     await expect(floorsLeft()).resolves.toStrictEqual([0, 1]);
 
     const good = { revision: 2, saveId, taken, changes: { title: "Mine" } };
@@ -62,5 +67,26 @@ describe("the floors that wait for a Fable", () => {
 
     expect([first.status, repeated.status]).toStrictEqual([200, 200]);
     await expect(floorsLeft()).resolves.toStrictEqual([1]);
+
+    await put(me, fable, { taken: [{ reading: id, position: 1 }] });
+
+    await expect(floorsLeft()).resolves.toStrictEqual([]);
+  });
+
+  it("take earlier failures of the same picture for the same Fable with them, and no others", async () => {
+    const fable = crypto.randomUUID();
+    const [picture = "", other = ""] = await uploadDrawings(me, 310, 320);
+    claude.reply = { status: 529, error: { type: "overloaded_error", message: "Overloaded" } };
+    await startHome(me, [picture, other], { fable });
+    const elsewhere = await startHome(me, [picture]);
+    await work();
+    claude.reply = { text: JSON.stringify(oneRoom) };
+    const good = await startHome(me, [picture], { fable });
+    await work();
+    await save(me, { id: fable, taken: [{ reading: good, position: 0 }] });
+
+    await expect(floorsLeft()).resolves.toHaveLength(2);
+    await expect(floorsLeft()).resolves.toStrictEqual(expect.arrayContaining([0, 1]));
+    await expect(waitingHomes(me)).resolves.toContainEqual(expect.objectContaining({ id: elsewhere }));
   });
 });

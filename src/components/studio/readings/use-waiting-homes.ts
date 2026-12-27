@@ -2,21 +2,22 @@ import { useCallback, useRef, useState } from "react";
 
 import type { WaitingFloor, WaitingHome } from "../../../lib/readings.ts";
 import { AppError } from "../../app-error.ts";
-import { NoAnswerError } from "../../no-answer-error.ts";
+import { SignedOutError } from "../../signed-out-error.ts";
+import { NOT_ANSWERING } from "./describe-news.ts";
 import { explainProblem } from "./open-floor.ts";
 import { WORDS } from "./reading-error.ts";
 import { requestWaitingHomes } from "./readings-api.ts";
 import type { Asker } from "./readings-api.ts";
 import type { ExplainedHome } from "./waiting-cards.ts";
 
-type Look = { homes: ExplainedHome[]; isAnswering: boolean; looks: number };
+type Look = { homes: ExplainedHome[]; trouble: string | null; looks: number };
 export type WaitingHomes = Look & {
   refresh: () => Promise<boolean>;
   drop: (id: string | undefined) => void;
 };
 type Reasons = Map<string, string>;
 
-const NOTHING_YET: Look = { homes: [], isAnswering: true, looks: 0 };
+const NOTHING_YET: Look = { homes: [], trouble: null, looks: 0 };
 const NEVER = new AbortController().signal;
 
 export function useWaitingHomes(ownerId: string): WaitingHomes {
@@ -35,7 +36,7 @@ export function useWaitingHomes(ownerId: string): WaitingHomes {
     }
     setLook((now) => ({
       homes: isNews ? homes : now.homes,
-      isAnswering: !(homes instanceof NoAnswerError),
+      trouble: homes instanceof Error ? explainTrouble(homes) : null,
       looks: now.looks + 1,
     }));
     return !(homes instanceof Error);
@@ -51,6 +52,10 @@ export function useWaitingHomes(ownerId: string): WaitingHomes {
       }
     },
   };
+}
+
+function explainTrouble(error: Error): string {
+  return error instanceof SignedOutError ? error.message : NOT_ANSWERING;
 }
 
 async function loadHomes(asker: Asker, reasons: Reasons): Promise<ExplainedHome[] | Error> {

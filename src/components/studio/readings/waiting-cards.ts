@@ -1,6 +1,6 @@
 import type { TakenFloor } from "../../../lib/fable.ts";
 import type { WaitingFloor, WaitingHome } from "../../../lib/readings.ts";
-import { describeNews, NOT_ANSWERING } from "./describe-news.ts";
+import { describeNews } from "./describe-news.ts";
 
 type ExplainedFloor = WaitingFloor & { why: string | null };
 export type ExplainedHome = Omit<WaitingHome, "tasks"> & { tasks: ExplainedFloor[] };
@@ -32,11 +32,11 @@ export function cardsOf(homes: ExplainedHome[], { held, followed }: Known): Card
     .filter(({ ready, failed, underWay }) => ready.length + failed.length + underWay.length > 0);
 }
 
-export function describeCard({ home, ready, failed, underWay }: Card, isAnswering: boolean): string[] {
+export function describeCard({ home, ready, failed, underWay }: Card, trouble: string | null): string[] {
   const { tasks } = home;
   const isAllLost = tasks.length > 1 && failed.length === tasks.length;
   return [
-    ...(underWay.length > 0 ? [describeUnderWay(home, underWay, isAnswering)] : []),
+    ...(underWay.length > 0 ? [trouble ?? describeUnderWay(home, underWay)] : []),
     ...(ready.length > 0 ? [`${nameFloors(ready)} ${ready.length === 1 ? "is" : "are"} ready.`] : []),
     ...(isAllLost ? [`None of the ${tasks.length} floors could be read.`] : []),
     ...[...Map.groupBy(failed, (floor) => explain(floor))].map(
@@ -49,8 +49,8 @@ export function nameFloors(floors: Pick<WaitingFloor, "name">[]): string {
   return listFormat.format(floors.map(({ name }) => name));
 }
 
-function describeUnderWay(home: WaitingHome, underWay: WaitingFloor[], isAnswering: boolean): string {
-  return isAnswering ? (describeNews(home) ?? `Reading ${nameFloors(underWay)}.`) : NOT_ANSWERING;
+function describeUnderWay(home: WaitingHome, underWay: WaitingFloor[]): string {
+  return describeNews(home) ?? `Reading ${nameFloors(underWay)}.`;
 }
 
 function explain({ why, problem, canTryAgain }: ExplainedFloor): string {

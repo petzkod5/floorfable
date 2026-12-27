@@ -61,7 +61,7 @@ describe("saving by itself", () => {
 
   it("repeats a save without a reply exactly as it was, before it sends anything newer", async () => {
     const { autosave, sent, answer } = startSaving();
-    autosave.openNew("read");
+    autosave.openNew("read", "meant for this reading");
     autosave.change("painted");
     await answer({ kind: "unsure" });
 
@@ -71,7 +71,9 @@ describe("saving by itself", () => {
     await answer({ kind: "saved", revision: 1 });
     await answer({ kind: "saved", revision: 2 });
 
-    expect(sent.slice(2)).toMatchObject([{ id: sent[0]?.id, revision: 1, before: "read", work: "painted" }]);
+    expect(sent.slice(2)).toMatchObject([
+      { id: "meant for this reading", revision: 1, before: "read", work: "painted" },
+    ]);
     expect(autosave.isUnsaved).toBe(false);
   });
 

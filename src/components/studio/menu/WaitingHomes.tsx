@@ -19,8 +19,8 @@ export function WaitingHomes({ homes, autosave, onOpen }: WaitingHomesProps): Re
   const cards = cardsOf(waiting.homes, { held, followed: progress?.reading });
   const isUnderWay = cards.some(({ underWay }) => underWay.length > 0);
   useLookingOut(waiting, `${home.id} ${held.length > 0 && isSaved}`, isUnderWay);
-  const { isAnswering, refresh, drop } = waiting;
-  const news = cards.map((card) => `${card.home.title}: ${describeCard(card, isAnswering).join(" ")}`);
+  const { trouble, refresh, drop } = waiting;
+  const news = cards.map((card) => `${card.home.title}: ${describeCard(card, trouble).join(" ")}`);
   return (
     <>
       <p className="sr-only" role="status">
@@ -31,7 +31,7 @@ export function WaitingHomes({ homes, autosave, onOpen }: WaitingHomesProps): Re
           <WaitingCard
             key={card.home.id}
             card={card}
-            lines={describeCard(card, isAnswering)}
+            lines={describeCard(card, trouble)}
             isHere={autosave.fableForReading.id === card.home.fable}
             isBusy={progress !== null}
             onOpen={() => onOpen(card.home)}

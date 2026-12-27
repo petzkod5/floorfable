@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { saveSignIn } from "../../../server/settings.ts";
+import { currentDatabase } from "../../../server/current-database.ts";
 import { cookieFrom, signIn } from "../../../test/accounts.ts";
 import { willSay } from "../../../test/fake-claude.ts";
 import { oneRoom } from "../../../test/one-room.ts";
+import { idOf } from "../../../test/people.ts";
 import { upload } from "../../../test/pictures.ts";
 import { MY_EMAIL, tempReaders } from "../../../test/readers.ts";
 import { planOf, startHome, tasksOf, tryAgain, uploadDrawings, waitingHomes } from "../../../test/readings.ts";
@@ -67,9 +68,11 @@ describe("trying a floor again", () => {
   it("belongs to the session that tried again", async () => {
     const id = await startHome(me, await uploadDrawings(me, 310));
     await prepareAll();
-    await saveSignIn("off");
+    await currentDatabase()
+      .deleteFrom("sessions")
+      .where("userId", "=", await idOf(MY_EMAIL))
+      .execute();
     await work();
-    await saveSignIn("on");
     Object.assign(me, { cookie: cookieFrom(await signIn({ email: MY_EMAIL })) });
 
     await expect(tasksOf(me, id)).resolves.toStrictEqual(["signed-out"]);
@@ -95,7 +98,7 @@ describe("trying a floor again", () => {
     await expect(planOf(me, id)).resolves.toMatchObject({ plan: { problem: null } });
   });
 
-  it("is refused for a picture that can't be opened, for a fourth home, and for somebody else", async () => {
+  it("is refused for a picture that can't be opened, for a fourth home, for somebody else, and from another website", async () => {
     const busy = await startBusy(310);
     const damaged = await startHome(me, [await upload(me, new TextEncoder().encode("hello"))]);
     await work();
@@ -103,6 +106,7 @@ describe("trying a floor again", () => {
     const unfinished = [await startHome(me, pictures), await startHome(me, pictures), await startHome(me, pictures)];
 
     await expect(tryAgain(stranger, busy, FIRST)).resolves.toBe(404);
+    await expect(tryAgain({ ...me, "sec-fetch-site": "cross-site" }, busy, FIRST)).resolves.toBe(403);
     await expect(tryAgain(me, busy, FIRST)).resolves.toBe(429);
 
     await tryAgain(me, damaged, FIRST);

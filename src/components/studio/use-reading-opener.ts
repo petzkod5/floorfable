@@ -6,7 +6,7 @@ import { requestFable, requireRoom } from "../fables/fables-api.ts";
 import { RefusedError } from "../refused-error.ts";
 import { addingWaiting } from "./add-waiting.ts";
 import { joinFloors, rememberTasks } from "./home.ts";
-import type { HomeFloor } from "./home.ts";
+import type { Home, HomeFloor } from "./home.ts";
 import { loadOnceSaved } from "./load-once-saved.ts";
 import { WHILE_OPENING } from "./patience.ts";
 import { openFloor } from "./readings/open-floor.ts";
@@ -64,6 +64,8 @@ export function useReadingOpener(options: ReadingOpenerOptions): (waiting: Waiti
       if (loaded.floors.length > 0) {
         putIn(waiting, loaded.floors);
       }
+    } else if (loaded && waiting.again && isInSample(latest(), loaded.floors)) {
+      putIn(waiting, loaded.floors);
     } else if (loaded) {
       openAsNew(waiting, loaded.floors);
     }
@@ -72,6 +74,12 @@ export function useReadingOpener(options: ReadingOpenerOptions): (waiting: Waiti
   return (waiting) => {
     void job.run(async (signal) => open(waiting, signal));
   };
+}
+
+function isInSample(home: Home, floors: HomeFloor[]): boolean {
+  const isSampleFloor = ({ storey }: HomeFloor): boolean =>
+    home.floors.some((floor) => floor.storey === storey && "builtIn" in floor.picture);
+  return floors.length > 0 && floors.every((floor) => isSampleFloor(floor));
 }
 
 function requireFloors(floors: HomeFloor[]): void {
