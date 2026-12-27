@@ -28,6 +28,10 @@ export function lastViewOf(fableId: string): LastView | null {
   return read(keyOf(fableId));
 }
 
+export function lastSeenAt(fableId: string): number {
+  return read(keyOf(fableId))?.keptAt ?? 0;
+}
+
 export function forgetLastView(fableId: string): void {
   whereAllowed(() => localStorage.removeItem(keyOf(fableId)));
 }

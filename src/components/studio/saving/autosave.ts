@@ -66,6 +66,10 @@ export class Autosave<Work> {
     this.#sitDown(newDesk({ id, now: work, kept: null }));
   }
 
+  openUnkept(work: Work): void {
+    this.#sitDown(newDesk({ now: work, kept: work }));
+  }
+
   openSaved(work: Work, saved: SavedAs): void {
     this.#sitDown(newDesk({ ...saved, now: work, kept: work }));
   }
@@ -163,8 +167,7 @@ export class Autosave<Work> {
   }
 
   letGo(): void {
-    const { now } = this.#desk;
-    this.#sitDown(newDesk({ now, kept: now }));
+    this.openUnkept(this.#desk.now);
   }
 
   #sitDown(desk: Desk<Work>): void {

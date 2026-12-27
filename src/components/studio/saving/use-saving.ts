@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { noteShownFable } from "../../crash/crashed-fables.ts";
 import { createSampleHome } from "../home.ts";
 import { Autosave } from "./autosave.ts";
 import { sendSave } from "./send-save.ts";
@@ -21,6 +22,8 @@ export function useSaving(ownerId: string): Saving {
   const { autosave } = saving;
 
   useEffect(() => saveWhenItMatters(autosave), [autosave]);
+
+  useEffect(() => followShownFable(autosave), [autosave]);
 
   const latest = useRef<AbortController | null>(null);
 
@@ -59,6 +62,12 @@ function startSaving(ownerId: string): Pick<Saving, "autosave" | "question"> {
   const sample = { home: createSampleHome(), view: FIRST_VIEW };
   const autosave = new Autosave<Work>(sample, { send: async (save) => sendSave(ownerId, save), differs });
   return { autosave, question: null };
+}
+
+function followShownFable(autosave: Autosave<Work>): () => void {
+  const note = (): void => noteShownFable(autosave.getState().fableId);
+  note();
+  return autosave.subscribe(note);
 }
 
 function saveWhenItMatters(autosave: Autosave<Work>): () => void {
