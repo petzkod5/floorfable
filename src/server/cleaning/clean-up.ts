@@ -8,6 +8,7 @@ import { deleteOldFiles } from "./old-files.ts";
 import { deleteOldPictures } from "./old-pictures.ts";
 import { deleteOldReadings } from "./old-readings.ts";
 import { deleteExpiredSignIns } from "./old-sign-ins.ts";
+import { countOldUses } from "./old-uses.ts";
 
 type IsMine = () => Promise<boolean>;
 
@@ -23,6 +24,7 @@ export async function cleanUp(stop: AbortSignal): Promise<void> {
   try {
     await attempt(PROBLEM, async () => cleanAccounts(isMine));
     await attempt(PROBLEM, async () => cleanPeople(isMine));
+    await attempt(PROBLEM, async () => countOldUses(isMine));
     await attempt(PROBLEM, async () => deleteOldFiles(isMine));
   } finally {
     await endCleaning(claim);

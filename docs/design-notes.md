@@ -68,7 +68,7 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Try again first looks for an answer that came late.** It was paid for, so it's used if a home can be built from it, also for **Read this plan again**. Otherwise Claude is asked anew, from the prepared picture if there is one, else from the upload.
 - **A floor that's tried again belongs to the session that asked for it,** because the first one may have ended. It counts towards the three unfinished homes.
 - **Nothing opens by itself.** Someone may be at work on another home when a reading ends.
-- **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off.
+- **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off. The clean-up also has to know them: without the setting, the daily counts without admins would include super admins for good.
 
 ## Uploads and pictures
 
@@ -100,6 +100,9 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 - **A cancelled question stays until its lease is over.** It still counts as a call to Claude.
 - **An answer also stays while its question does.** One that arrived late belongs to a floor that doesn't point to it yet.
 - **Ids of ended readings are deleted in parts and without the person's row** (`ended-readings.ts`). One person can make a million of them in an hour, and that person's saves waited more than 15 seconds.
+- **Events about use become counts by whole days, oldest first** (`old-uses.ts`). One statement deletes a day's events and saves how many it deleted, so nothing is lost or counted twice, wherever a worker stops. The counts are made once: who is an admin or left out is asked at that moment, and never again.
+- **A day goes 13 months after its beginning, not its end.** Its last events are then a few hours short of 13 months, but none is ever kept longer than that and the hour until the next clean-up. The months are added to the day and not taken from today, because 13 months before March 31 is already February 28.
+- **Counts are added if the day already has some.** That only happens after a clock was wrong. Without it, every later clean-up would fail at that day.
 - **Signing up again starts the 30 days of an unconfirmed account anew** (`createdAt`). `link_until` keeps the account while a link to confirm it may work, because the database doesn't know those links.
 - **The files of a batch that fail are tried again in another order,** so a few that can't be deleted don't stand in front of the rest.
 
@@ -182,6 +185,24 @@ The server writes one row in `usage_events` for each thing that somebody did (`s
 - **Opening a home is noted once a day** for each person and Fable. The app also opens homes by itself, such as the last one, and the server can't tell that from a click, so the number of loads would say little.
 - **At most 1,000 events in 24 hours are noted for one account** (`MOST_A_DAY`), and the rest is left out. Deleting an account takes the ids out of all of its events, and with a million of them Postgres would give up on that.
 - **A visit is noted where `last_seen_at` is saved:** at most once an hour, and again after midnight UTC, so that the new day isn't missed.
+
+### The page about use
+
+Usage in Admin adds all of this up when someone opens it (`src/server/usage/read-usage.ts`).
+
+- **People and Usage add up dollars with the same SQL** (`COST_COLUMNS` in `src/server/reading-costs.ts`), so they can't disagree about a call without a price.
+- **The answer has no id, no address and no number of accounts that are left out.** Whoever is left out is found first (`findLeftOut`), because only the server knows who is a super admin. About them the answer has only what People shows too: the dollars and the calls without a price.
+- **Leaving someone out is a mark on the account, not a list of its own.** It goes when the account goes, and it's set like an emergency exception. It never ends a session, because it doesn't change what the person may do. A super admin's mark is ignored (`isAlwaysLeftOut`), because nobody could take it away.
+- **A home's average is a division of two totals.** No call is matched to a home. Dollars from before the events are complete don't count for it (`completeFrom` in `period.ts`), because nobody knows how many homes they gave. The events are complete from the first one, or from the day after the last one that only has counts.
+- **A home is a reading without a Fable.** Someone who picks one floor at a time starts a reading for each, and all but the first are for a Fable that exists. Deleting the Fable empties that column, so its further floors look like homes afterwards.
+- **An edit that only changed `floors` isn't an edit for the steps of new people.** Picking another floor saves the whole Fable again.
+- **Accounts that joined before the events are complete aren't in the steps of new people,** or they would look as if they had stopped.
+- **The latest end of a floor counts in all of time, not in the period** (`judge-readings.ts`). A floor that failed in one month and worked in the next belongs to the next.
+- **The steps of new people are grouped, not joined** (`count-newcomers.ts`). Postgres can't guess how many rows a condition on `details` leaves, and compared every Fable with every floor.
+- **How often something was used goes by the name of the event only** (`count-uses.ts`), so the counts in `usage_days` are added to it. They don't say how many people it was, so neither does any number they're part of. Whatever has fewer details than the events starts later on the page, and the page says so.
+- **"From the start" goes by month and not by week,** because the bars of a few years would be too thin on a phone. It's the only period that goes back far enough for `usage_days`.
+- **A day with only accounts that are left out is saved with zeros,** so the page still knows when the recording began.
+- **A call that is over without an outcome counts as failed.** Its worker is gone.
 
 ## The database
 
@@ -268,6 +289,12 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Esc and then Tab leaves the plan,** as in code editors. With 500 pieces, Tab alone would be a trap.
 - **Forward is where the person looks, not up on the plan,** so the same keys do the same after a change to **Walk**.
 - **The nudges of a piece up to a pause of 0.6 seconds are one change to undo** (`nudge.ts`), or twenty taps would take twenty undos.
+- **When the browser takes the mouse back, nobody asks why** (`use-mouse-let-go.ts`). Esc, another window and our own `freeMouse()` all send the same event. If the furniture window or an action is open by then, the piece stays in hand. Otherwise the hand is emptied.
+- **An Esc within 0.3 seconds of that belongs to the same press** (`wasJustEmptied`). Some browsers send the key and the event, in either order, and others only the event. One press must not empty the hand and end the walk too.
+- **After a piece is chosen on a walk, the focus goes to the bar and not back to the button that opened the window,** because the Enter that puts the piece down would press that button again.
+- **With single keys off, the buttons for the piece you look at stay on the page while you look at none** (`PieceInView.tsx`). Otherwise the focus would be lost between two pieces.
+- **The middle button is stopped at `mousedown`** (`use-no-autoscroll.ts`), because that's when a browser starts to scroll by itself.
+- **On a walk, a change between green and red isn't announced,** or a screen reader would talk with every step. The reason is said when someone tries to put the piece down.
 - **A question gives the focus to the answer that changes nothing,** so a second Enter deletes nothing.
 - **The menu for a wall opens when the right button is let go, not on `contextmenu`.** Linux and macOS send that event as the button goes down, and dragging with that button moves the view.
 - **The server leaves out hints that can go away.** It can't know whether they were used, and they'd flash up at each visit.
@@ -321,6 +348,17 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Pieces may overlap by 2 cm** (`footing.ts`), because kitchen rows stand flush and rounding must not turn them red.
 - **A turn that doesn't fit waits 0.9 seconds before it goes back.** Against a wall 45 degrees never fits, but 90 often does.
 - **During a drag React does nothing** (`take-hold.ts`). The 3D view overwrites the corners of that one piece in the shape that holds all furniture.
+- **On a walk, a wall in your line of sight stops the piece** (`place-ahead.ts`), with the 2 cm that lining up leaves in **Plan**. Otherwise a look at a wall would always be red.
+- **"You're standing there" isn't in `arrange`,** because **Plan** allows furniture on the spot where you stand.
+- **A piece in hand on a walk is still in the home** (`WalkHand`). It's only hidden, and left out of what blocks the way. So putting it back is no change, and putting it down is one.
+- **Any other change to the home puts a held piece back** (`use-new-pieces.ts`). After an undo or a new reading, its number and its old place may belong to something else.
+- **A piece may always go back to where it was, even if that place is refused.** A new reading can leave a piece in a wall, and picking it up must not trap it in your hand.
+- **A picked-up piece waits for 0.01 radians or 2 cm of movement** (`glide.ts`), because a click shakes the mouse. Without that, two clicks would move the piece a little.
+- **For the piece you look at, a wall that starts at the floor hides what's behind it at any height** (`piece-ahead.ts`), so nobody moves furniture through a window. Above doors only the lintel does.
+- **Directions on a walk count from the longest wall of the room,** so a piece can stand straight in a slanted room. A step goes to the next of the sixteen, not 22.5 degrees on, and so straightens a piece that Q or R turned a little.
+- **The angle is set when a piece is chosen, not when it appears in hand.** The next copy also appears in hand, but has to keep the angle of the one before.
+- **Scrolling is added up, except for a single jump of 50 pixels or more** (`scroll-steps.ts`). That's a click of a wheel, and some systems send less than 100 pixels for one. A touchpad sends a stream of small steps, which would spin the piece.
+- **What was searched for in the furniture window is kept in `HomeStage`** (`use-browsing.ts`), because a photo takes the whole panel off the page.
 - **A new piece gets a random id,** because a number would come back after an undo.
 
 ### Products
@@ -342,6 +380,10 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Only one thing builds shaders early at a time** (`take-turn.ts`). Two calls of `compileAsync` share their state in three.js, and one fails. On WebGL 2 it never ends if a shader goes away meanwhile.
 - **Materials and shapes carry what they may need from the start,** such as single-dot pictures, fog and `lightSpot`. Adding one later would make every shader again.
 - **The walls are drawn twice, first as distances alone** (`createRisenOutline`), so the card skips the costly colours of what they hide. The same didn't help for floors or furniture.
+- **A piece in hand on a walk is drawn twice, first as distances alone** (`nearestFacesOnly`). Otherwise its back and its insides would show through its see-through front.
+- **An empty hand on a walk still draws a piece, shrunk to nothing** (`SeeThroughPiece.tsx`). That way its shaders are built with the others at the start, and the first real piece doesn't freeze the picture.
+- **The piece in hand is drawn apart from the furniture,** so the light in the rooms is worked out once it's put down and not with every step. A picked-up piece keeps its light until then, but not its shadow or its mirror.
+- **The pictures of simple furniture are drawn by our own small rasterizer** (`scripts/furniture`), because Node has no graphics card. They're files because the panel also has to work when 3D can't start.
 - **All furniture is one shape with one material,** with its colours and finishes on the corners. Add new finishes at the end of `FINISH_NAMES`, or make `models.json` again.
 - **Models, sky data and the denoiser are text,** because the comment check refuses files it can't read.
 - **There is one 3D view in all modes.** In **Plan** its frame only gets small, so nothing is loaded or compiled again.

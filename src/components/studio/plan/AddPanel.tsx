@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { ReactNode } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
@@ -9,7 +8,8 @@ import { StoreFurniture } from "../../stores/StoreFurniture.tsx";
 import { Switch } from "../../Switch.tsx";
 import type { Home } from "../home.ts";
 import { SimplePieces } from "./SimplePieces.tsx";
-import type { Adding } from "./use-arranging.ts";
+import type { Adding } from "./use-adding.ts";
+import type { Source } from "./use-browsing.ts";
 
 type AddPanelProps = {
   home: Home;
@@ -18,7 +18,6 @@ type AddPanelProps = {
   coming: ArrangedPiece | null;
   adding: Adding;
 };
-type Source = "simple" | "stores";
 
 const SOURCES: { value: Source; label: string }[] = [
   { value: "simple", label: "Simple" },
@@ -26,18 +25,8 @@ const SOURCES: { value: Source; label: string }[] = [
 ];
 
 export function AddPanel({ home, poses, units, coming, adding }: AddPanelProps): ReactNode {
-  const { swapping, onPickUp, onAddNearby, onSwapIn, onKeep } = adding;
-  const [source, setSource] = useState<Source>("simple");
-
-  function pick(piece: ArrangedPiece, byPointer: boolean): void {
-    if (swapping) {
-      onSwapIn(piece);
-    } else if (byPointer) {
-      onPickUp(piece);
-    } else {
-      onAddNearby(piece, null);
-    }
-  }
+  const { swapping, browsing, onPick, onKeep } = adding;
+  const { source } = browsing.now;
 
   return (
     <>
@@ -51,13 +40,18 @@ export function AddPanel({ home, poses, units, coming, adding }: AddPanelProps):
       ) : (
         <div className="add-source">
           <h2>Add furniture</h2>
-          <Switch label="Where the furniture comes from" options={SOURCES} value={source} onChange={setSource} />
+          <Switch
+            label="Where the furniture comes from"
+            options={SOURCES}
+            value={source}
+            onChange={(next) => browsing.change({ source: next })}
+          />
         </div>
       )}
       {swapping || source === "stores" ? (
-        <StoreFurniture key={swapping?.id} units={units} swapping={swapping} onPick={pick} />
+        <StoreFurniture key={swapping?.id} units={units} swapping={swapping} browsing={browsing} onPick={onPick} />
       ) : (
-        <SimplePieces home={home} poses={poses} units={units} coming={coming} onPick={pick} />
+        <SimplePieces home={home} poses={poses} units={units} browsing={browsing} coming={coming} onPick={onPick} />
       )}
     </>
   );

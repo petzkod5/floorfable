@@ -1,6 +1,6 @@
 # Self-hosting
 
-**Don't put this version on the internet for people you don't trust.** [Invites](admin.md) decide who gets in, but there's no limit on how many plans each person can have read, so one of them could spend all your Anthropic credit. Set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) before you let anyone in.
+**Only invite people you trust with your Anthropic credit.** Floorfable reads one home at a time for each person and lets two more wait, but nobody has a limit for a day or a month. So one person could use up all your credit. Before you let anyone in, set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. It's the only hard stop, and it holds for everyone together. [Admin](admin.md#managing-people) shows what each person cost, and can block them.
 
 You need:
 
@@ -14,9 +14,7 @@ You need:
 
 One file, `docker-compose.yml`, starts everything: the web app, the worker that reads plans, a database (Postgres) and storage for pictures (RustFS). Only the web app can be reached, and only from the same computer.
 
-**This needs a version after 0.2.0.** Until it's released, clone this repo, run `docker build --tag floorfable .` in it and set `FLOORFABLE_IMAGE=floorfable` below.
-
-1. Put `docker-compose.yml` and `.env.example` from the [newest release](https://github.com/petzkod5/floorfable/releases/latest) in a folder of their own.
+1. Open the [newest release](https://github.com/petzkod5/floorfable/releases/latest), download **Source code (zip)** and unpack it. Copy `docker-compose.yml` and `.env.example` from its top folder to a folder of their own. The second one may be hidden, because its name starts with a dot.
 2. Copy `.env.example` to `.env` and fill in these settings. The file explains all the others. Never commit your copy.
 
    | Setting | Value |
@@ -44,6 +42,10 @@ If a setting is damaged or half filled in, the app doesn't start, and `docker co
 **After changing a setting,** run the two `up` commands under [Updates](#updates). `docker compose down` stops everything and keeps the data. **`docker compose --profile backup down --volumes` deletes every account, Fable and picture,** and also the last backup that was made or opened here.
 
 To check that an image was built by this repo, run `gh attestation verify oci://ghcr.io/petzkod5/floorfable:latest --repo petzkod5/floorfable`.
+
+### Your own image
+
+To change the app itself, change the source code you unpacked. Then run `docker build --tag floorfable .` in its top folder, and set `FLOORFABLE_IMAGE=floorfable` in `.env`.
 
 ### Your own database or storage
 
@@ -88,7 +90,7 @@ You can offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org) too. 
 
 **Switch off whatever adds scripts to pages.** They're blocked. At Cloudflare these are Web Analytics and Rocket Loader.
 
-**Write your own privacy page.** The one at `/privacy` is about floorfable.app: its companies, its times and its address for questions. Change `src/components/privacy`, `src/app/privacy/page.tsx` and the address in `src/components/support.ts`, and [build your own image](#run-it-with-docker). Anyone can open the page, also while sign-in is off.
+**Write your own privacy page.** The one at `/privacy` is about floorfable.app: its companies, its times and its address for questions. Change `src/components/privacy`, `src/app/privacy/page.tsx` and the address in `src/components/support.ts`, and [build your own image](#your-own-image). Anyone can open the page, also while sign-in is off.
 
 **Keep the bucket private.** Only the web app and the worker need its key, and the web app asks who may see a picture.
 
@@ -272,7 +274,7 @@ Whatever restarts containers by itself, such as a liveness probe in Kubernetes o
 ## Updates
 
 1. [Back up](#every-night), and wait until it says that the backup is good. It's the only way [back to this version](#going-back-to-an-older-version).
-2. Replace `docker-compose.yml` with the one from the new release, and look for new settings in its `.env.example`.
+2. Download the [new release](https://github.com/petzkod5/floorfable/releases/latest) as you did [the first time](#run-it-with-docker). Replace your `docker-compose.yml` with the one in it, and look for new settings in its `.env.example`.
 3. Run these, in this order:
 
    ```bash
@@ -285,10 +287,10 @@ Whatever restarts containers by itself, such as a liveness probe in Kubernetes o
 
 **The last command can take up to 16 minutes,** because the old worker first finishes the plans it's reading. People can use the app meanwhile, but new plans wait. Without the command before it, the app would be away all that time too.
 
-If you built the image yourself, build it again instead of `docker compose pull`.
+If you [built the image yourself](#your-own-image), build it again from the new source code instead of `docker compose pull`.
 
 Only the newest version gets [security fixes](../SECURITY.md).
 
-**From 0.1.0 or 0.2.0,** nothing is taken over. Those versions kept accounts and Fables in SQLite, in a `.data` folder or in the volume, and this one doesn't read them.
+**From 0.1.0 or 0.2.0,** nothing is taken over. Those versions kept accounts and Fables in SQLite, in a `.data` folder or in the volume, and newer ones don't read them. Changing only the image isn't enough: stop the old container and start with [Run it with Docker](#run-it-with-docker).
 
-**A database from before pictures moved to RustFS loses its Fables** when it's brought up to date, because their pictures were in the database. Accounts, invites and settings stay.
+**If you ran unreleased code from between 0.2.0 and 0.3.0,** a database from before pictures moved to RustFS loses its Fables when it's brought up to date, because their pictures were in the database. Accounts, invites and settings stay.

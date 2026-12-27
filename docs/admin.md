@@ -15,6 +15,7 @@
 | Make or remove an admin | | yes |
 | Choose who can create an account | sees it | yes |
 | Turn sign-in off, and choose exceptions | sees it | yes |
+| Leave accounts out of Usage | sees it | users and admins |
 
 Nobody can act on a super admin or on themselves. Someone taken out of `ADMIN_EMAILS` gets back the role they had before. When an admin is removed, blocked or deleted, their invites keep working until they expire.
 
@@ -62,6 +63,30 @@ Someone who signs up but never confirms their address isn't in the list. That ac
 People can't delete their own account yet. The privacy page tells them to write to support@floorfable.app from the address of their account.
 
 **A block doesn't hold against `ADMIN_EMAILS`.** Whoever is added there can sign in again.
+
+## Usage
+
+**Usage** shows what Claude costs, what people use, where new people stop, how well readings work and how much space the pictures take. It only has totals, never what one person did. Weeks begin on Monday at midnight UTC. **From the start** goes by month.
+
+| Number | What is counted |
+| --- | --- |
+| **A home on average** | All dollars for reading plans in the period, divided by the homes that gave at least one floor. Searches, second looks, failures, further floors and plans that were read again are in the dollars, but none of them is another home. A further floor is one that was read for a Fable that already existed. If that Fable or its account was deleted since, Floorfable can't tell any more, and the floor counts as a home of its own. "At least" means that some calls have no known price. |
+| **Fables opened** | Once a day for each person and Fable, also when the app opens the last one by itself |
+| **New Fables saved** | The sample too |
+| **Where new people stop** | Accounts that joined in the period and still exist, and how far they got until today. Each step needs the one before. Only adding a floor isn't an edit. Coming back means a visit in a later week than the first edit. |
+| **How well readings work** | The last try of each floor. Half of them took up to the first time, and 9 of 10 up to the second. Floors with a saved answer count too, and those arrive at once. |
+| **Stored pictures** | All pictures of all accounts right now. The period, the switch and the marks don't change it. |
+
+Everybody counts the same, also admins. There are two ways to leave accounts out:
+
+- **Leave out admins** is a switch on the page. It's off each time you open Usage.
+- **Leave out of Usage** in the details of a person in **People** leaves out that account for every admin, until a super admin chooses **Count in Usage again**. It changes nothing for the person. Both are in the audit log. Super admins can't be marked, but the switch leaves them out. If a marked account becomes a super admin, the mark is ignored for as long as they are one.
+
+Under the costs, the page says how many dollars aren't shown because of these two, and how many of those calls have no price. Together with the ones shown, they are the total in **People** for the same month.
+
+Accounts that were deleted still count, but not in the number of people. The page says so if a period begins before Floorfable recorded what people do. Costs go back further.
+
+**After 13 months, only counts for each day are left** of what people did. You see them with **From the start**, under **What people use**. They don't say how many people it was. Whoever was an admin or left out when the counts were made stays that way in them, whatever you change later. New people, readings and the average home only count from where everything is still there, and the page says since when. Costs are kept for good.
 
 ## Turning sign-in off
 

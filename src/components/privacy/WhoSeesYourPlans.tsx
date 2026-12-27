@@ -14,10 +14,11 @@ export function WhoSeesYourPlans(): ReactNode {
       </p>
       <p>
         <strong>Not the admins.</strong> Admins look after the accounts. They see your email address, when you joined
-        and were last here, how you sign in, who invited you, whether you&apos;re an admin or blocked, and how many
-        homes you saved. They also see what your readings cost this month and last month, the invites and the audit log.
-        They can&apos;t see your homes, their names, your plans, your password or your IP address. They see totals of
-        what everyone uses, but not what a single person does.
+        and were last here, how you sign in, who invited you, whether you&apos;re an admin or blocked, whether
+        you&apos;re left out of the totals of what people use, and how many homes you saved. They also see what your
+        readings cost this month and last month, the invites and the audit log. They can&apos;t see your homes, their
+        names, your plans, your password or your IP address. They see totals of what everyone uses, but not what a
+        single person does.
       </p>
       <p>
         <strong>Whoever runs the server</strong> could technically get at what is stored on it, as with any online

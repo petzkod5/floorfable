@@ -2,6 +2,7 @@ import type { ArrangedPiece } from "../../lib/arrangement.ts";
 import type { FurnitureType } from "../../lib/plan/furniture/catalog.ts";
 import { toCentimeters } from "../../lib/plan/units.ts";
 import type { Units } from "../../lib/plan/units.ts";
+import type { StoreProduct } from "../../lib/store-furniture.ts";
 
 export type StoreFilters = {
   query: string;
@@ -13,6 +14,8 @@ export type StoreFilters = {
   maxDepth: string;
   isInStock: boolean;
 };
+
+export type StoreBrowsing = { filters: StoreFilters; isFiltering: boolean; opened: StoreProduct | null };
 
 const NO_FILTERS: StoreFilters = {
   query: "",

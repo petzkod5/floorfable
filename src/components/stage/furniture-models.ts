@@ -11,7 +11,7 @@ import { setPatches } from "./indoor-light/patches.ts";
 import { findLamps } from "./lamps.ts";
 import { layTexture } from "./lay-texture.ts";
 import type { PieceMove } from "./piece-moves.ts";
-import { cornersIn, placeModel, sphereAround } from "./place-model.ts";
+import { cornersIn, placeModel, shrinkToNothing, sphereAround } from "./place-model.ts";
 import { productShape } from "./product-shape.ts";
 import type { FurnitureModels } from "./product-shape.ts";
 
@@ -59,11 +59,15 @@ export function furnitureShape(pieces: ShownPiece[], models: FurnitureModels): B
 export function movePiece(
   shape: BufferGeometry,
   { pieces, models }: Furnishing,
-  { index, at, angle }: PieceMove,
+  { index, at, angle, isHidden = false }: PieceMove,
 ): void {
   const start = pieces.slice(0, index).reduce((sum, piece) => sum + cornersIn(shapeOf(piece, models)), 0);
   const model = shapeOf(itemAt(pieces, index), models);
-  placeModel(shape, { model, at, angle }, start);
+  if (isHidden) {
+    shrinkToNothing(shape, start, cornersIn(model));
+  } else {
+    placeModel(shape, { model, at, angle }, start);
+  }
   for (const name of ["position", "normal"]) {
     sendAgain(shape.getAttribute(name), start, cornersIn(model));
   }

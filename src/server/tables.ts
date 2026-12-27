@@ -21,6 +21,7 @@ type UsersTable = {
   is_admin: Generated<boolean>;
   is_blocked: Generated<boolean>;
   is_exception: Generated<boolean>;
+  is_left_out: Generated<boolean>;
   last_seen_at: Date | null;
   link_until: Date | null;
 };
@@ -100,6 +101,8 @@ type UsageEventsTable = {
   details: JSONColumnType<object>;
 };
 
+type UsageDaysTable = { day: Date; name: Use["name"]; times: number; times_without_admins: number };
+
 type FablesTable = {
   id: string;
   user_id: string;
@@ -167,6 +170,7 @@ export type Tables = ReadingTables & {
   invites: InvitesTable;
   audit_log: AuditLogTable;
   usage_events: UsageEventsTable;
+  usage_days: UsageDaysTable;
   fables: FablesTable;
   fable_floors: FableFloorsTable;
   pictures: PicturesTable;

@@ -9,7 +9,7 @@ import { useNotice } from "./dock/use-notice.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
 import { useShortcuts } from "./dock/use-shortcuts.ts";
 import type { HomeMenuControl } from "./menu/use-home-menu.ts";
-import { useArranging } from "./plan/use-arranging.ts";
+import { useAdding } from "./plan/use-adding.ts";
 import { StudioStage } from "./StudioStage.tsx";
 import { useHomePhoto } from "./use-home-photo.ts";
 import type { Homes } from "./use-homes.ts";
@@ -31,9 +31,8 @@ export function HomeStage({ stage, homes: real, panel, menu, settings }: HomeSta
   const painting = usePainting(homes, panel);
   const photo = useHomePhoto(homes, stay);
   const { notice, say } = useNotice();
-  const { arranging, adding } = useArranging({ homes, panel, settings, isPhotoOpen: photo.isOpen, say });
-  const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, graphics, say });
-  const isPicking = homes.mode === "plan" && panel.name === "add" && adding.swapping === null;
+  const { arranging, adding, isAdding, furnitureWindow } = useAdding({ homes, panel, painting, settings, photo, say });
+  const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, graphics, arranging, say });
   const isBusy = photo.isOpen || painting.decorating.choice?.step === "wheel";
   const { turns, moves } = useViewMoves(homes.mode, has3d);
   useShortcuts(isBusy ? [] : [...tools.flat(), floors.up, floors.down, ...moves]);
@@ -54,6 +53,7 @@ export function HomeStage({ stage, homes: real, panel, menu, settings }: HomeSta
         photo={photo}
         decorating={painting.decorating}
         arranging={arranging}
+        furnitureWindow={furnitureWindow}
         turns={turns}
         onSay={say}
         onGoToRoom={goToRoom}
@@ -63,7 +63,7 @@ export function HomeStage({ stage, homes: real, panel, menu, settings }: HomeSta
           homes={homes}
           settings={settings}
           floors={floors}
-          open={panel.name}
+          panel={panel}
           arranging={arranging}
           adding={adding}
           has3d={has3d}
@@ -80,7 +80,7 @@ export function HomeStage({ stage, homes: real, panel, menu, settings }: HomeSta
         decorating={painting.decorating}
         notice={notice}
         isHidden={photo.isOpen}
-        isAdding={isPicking || Boolean(arranging?.coming)}
+        isAdding={isAdding}
         has3d={has3d}
         onGoToRoom={goToRoom}
       />

@@ -4,12 +4,13 @@ import { cleaning } from "./cleaning.ts";
 import { earlierReadings } from "./earlier-readings.ts";
 import { failedInviteEmails } from "./failed-invite-emails.ts";
 import { initial } from "./initial.ts";
+import { leftOutAccounts } from "./left-out-accounts.ts";
 import type { Migration } from "./migration.ts";
 import { noUsableSecrets } from "./no-usable-secrets.ts";
 import { pictures } from "./pictures.ts";
 import { readings } from "./readings.ts";
 import { thumbnails } from "./thumbnails.ts";
-import { usageEvents } from "./usage-events.ts";
+import { usageDays, usageEvents } from "./usage-events.ts";
 
 export const MIGRATIONS: readonly Migration[] = [
   initial,
@@ -23,4 +24,6 @@ export const MIGRATIONS: readonly Migration[] = [
   backups,
   claudeCalls,
   usageEvents,
+  leftOutAccounts,
+  usageDays,
 ];

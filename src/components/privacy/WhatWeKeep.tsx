@@ -34,7 +34,7 @@ function YourAccount(): ReactNode {
           If you sign in with GitHub or Apple: the name, the email address and the account number they give us. From
           GitHub also the address of your profile picture.
         </li>
-        <li>When you joined, who invited you, and when you last used Floorfable, noted at most once an hour.</li>
+        <li>When you joined, who invited you, and when you last used Floorfable, noted about once an hour.</li>
         <li>For each device you sign in on: its IP address, and the name and version of its browser.</li>
         <li>
           For a short time, how often someone typed a wrong password for an email address, how many emails it was sent,

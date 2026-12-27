@@ -122,14 +122,24 @@
   }
 }
 
+@media (max-width: 860px) {
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:where(:has(button):not([hidden])))
+    ~ .walk-view
+    ~ .view-pad {
+    bottom: 226px;
+  }
+}
+
 @media (max-width: 620px) {
   .view-pad,
   .walk-view ~ .view-pad {
     bottom: 154px;
   }
 
-  .paint-in-hand ~ .view-pad,
-  .paint-in-hand ~ .walk-view ~ .view-pad {
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:where(:has(button):not([hidden]))) ~ .view-pad,
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:where(:has(button):not([hidden])))
+    ~ .walk-view
+    ~ .view-pad {
     bottom: 206px;
   }
 }
@@ -155,8 +165,10 @@
     bottom: var(--over-dock);
   }
 
-  .paint-in-hand ~ .view-pad,
-  .paint-in-hand ~ .walk-view ~ .view-pad {
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:where(:has(button):not([hidden]))) ~ .view-pad,
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:where(:has(button):not([hidden])))
+    ~ .walk-view
+    ~ .view-pad {
     bottom: calc(var(--over-dock) + 52px);
   }
 }

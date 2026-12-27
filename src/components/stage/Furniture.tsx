@@ -46,8 +46,11 @@ function FurnitureView({ pieces, models, relief, rise, floor, moves }: Furniture
           movePiece(shape, { pieces, models }, move);
           invalidate();
         }
+        if (move.floor === floor && move.isHidden !== undefined) {
+          redrawShadows(scene);
+        }
       }),
-    [moves, floor, shape, pieces, models],
+    [moves, floor, shape, pieces, models, scene],
   );
 
   useFrame(() => {

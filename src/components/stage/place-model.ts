@@ -25,6 +25,14 @@ export function placeModel(shape: BufferGeometry, { model, at, angle }: PlacedMo
   }
 }
 
+export function shrinkToNothing(shape: BufferGeometry, start: number, count: number): void {
+  for (const part of [shape.getAttribute("position"), shape.getAttribute("normal")]) {
+    for (let corner = start; corner < start + count; corner++) {
+      part.setXYZ(corner, 0, 0, 0);
+    }
+  }
+}
+
 export function sphereAround(shape: BufferGeometry, start: number, count: number): Sphere {
   const position = shape.getAttribute("position");
   return new Sphere().setFromPoints(

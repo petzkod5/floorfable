@@ -76,7 +76,10 @@ function useMovedPieces(pieces: ShownPiece[], floor?: number, moves?: PieceMoves
     if (moved?.pieces !== pieces) {
       return pieces;
     }
-    const { index, at, angle } = moved.move;
+    const { index, at, angle, isHidden } = moved.move;
+    if (isHidden === true) {
+      return pieces.filter((_, place) => place !== index);
+    }
     return pieces.map((piece, place) => (place === index ? { ...piece, at, angle } : piece));
   }, [pieces, moved]);
 }

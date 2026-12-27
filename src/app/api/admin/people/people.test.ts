@@ -8,11 +8,10 @@ import { eventually } from "../../../../test/eventually.ts";
 import { post, save, titles } from "../../../../test/fables.ts";
 import { offerApple, signInWithApple } from "../../../../test/fake-apple.ts";
 import { offerGitHub, signInWithGitHub } from "../../../../test/fake-github.ts";
-import { holdReading, holdSave, offerReadings } from "../../../../test/held-requests.ts";
+import { holdBlock, holdReading, holdSave, offerReadings } from "../../../../test/held-requests.ts";
 import { lastEmail, resetToken } from "../../../../test/mailbox.ts";
 import {
   actionsAbout,
-  blockSlowly,
   BOSS,
   idOf,
   isSignedIn,
@@ -135,7 +134,7 @@ describe("managing people", () => {
     await setUnconfirmed("unconfirmed@example.com");
     const everyone = currentDatabase()
       .selectFrom("users")
-      .select(["email", "is_admin", "is_blocked", "is_exception"])
+      .select(["email", "is_admin", "is_blocked", "is_exception", "is_left_out"])
       .orderBy("email");
     const before = await everyone.execute();
     const refused = {
@@ -155,23 +154,24 @@ describe("managing people", () => {
     };
 
     expect(refused).toStrictEqual({
-      superOnSuper: [200, 403, 403, 403, 403],
-      superOnSelf: [200, 403, 403, 403, 403],
-      superOnUnconfirmed: [410, 410, 410, 410, 410],
-      adminOnSuper: [200, 403, 403, 403, 403],
-      adminOnAdmin: [200, 403, 403, 403, 403],
-      adminOnSelf: [200, 403, 403, 403, 403],
-      userOnUser: [404, 404, 404, 404, 404],
+      superOnSuper: [200, 403, 403, 403, 403, 403],
+      superOnSelf: [200, 403, 403, 403, 403, 403],
+      superOnUnconfirmed: [410, 410, 410, 410, 410, 410],
+      adminOnSuper: [200, 403, 403, 403, 403, 403],
+      adminOnAdmin: [200, 403, 403, 403, 403, 403],
+      adminOnSelf: [200, 403, 403, 403, 403, 403],
+      userOnUser: [404, 404, 404, 404, 404, 404],
     });
     expect(after).toStrictEqual(before);
     expect(allowed).toStrictEqual({
-      adminOnUser: [200, 403, 403, 204, 204],
-      superOnAdmin: [200, 204, 204, 204, 204],
-      superOnUser: [200, 204, 204, 204, 204],
+      adminOnUser: [200, 403, 403, 403, 204, 204],
+      superOnAdmin: [200, 204, 204, 204, 204, 204],
+      superOnUser: [200, 204, 204, 204, 204, 204],
     });
     await expect(actionsAbout("last@example.com")).resolves.toStrictEqual([
       "made-admin",
       "made-exception",
+      "left-out",
       "blocked",
       "deleted",
     ]);
@@ -181,11 +181,9 @@ describe("managing people", () => {
     const email = "former@example.com";
     const former = await newAdmin(email);
     await newUser("spared@example.com");
-    const { blocking, reading, arrive } = blockSlowly(await idOf("spared@example.com"), former);
-    await reading;
+    const block = await holdBlock(former, await idOf("spared@example.com"));
     await setAdmin(await idOf(email), false);
-    arrive();
-    const { status } = await blocking;
+    const status = await block.finish();
 
     expect(status).toBe(404);
     await expect(actionsAbout("spared@example.com")).resolves.toStrictEqual([]);

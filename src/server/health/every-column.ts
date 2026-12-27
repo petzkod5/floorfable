@@ -19,6 +19,7 @@ export const EVERY_COLUMN: EveryColumn = {
     is_admin: true,
     is_blocked: true,
     is_exception: true,
+    is_left_out: true,
     last_seen_at: true,
     link_until: true,
   },
@@ -100,6 +101,12 @@ export const EVERY_COLUMN: EveryColumn = {
     fable_id: true,
     name: true,
     details: true,
+  },
+  usage_days: {
+    day: true,
+    name: true,
+    times: true,
+    times_without_admins: true,
   },
   fables: {
     id: true,

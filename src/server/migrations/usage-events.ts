@@ -20,3 +20,17 @@ export const usageEvents: Migration = {
       NULLS DISTINCT WHERE name IN ('fable-opened', 'fable-edited');
   `,
 };
+
+export const usageDays: Migration = {
+  name: "usage-days",
+  sql: `
+    CREATE TABLE usage_days (
+      day date NOT NULL,
+      name text NOT NULL,
+      times integer NOT NULL,
+      times_without_admins integer NOT NULL,
+      PRIMARY KEY (day, name)
+    );
+    CREATE INDEX usage_events_by_time ON usage_events(at);
+  `,
+};
