@@ -1,7 +1,7 @@
 import type { SaveStatus } from "./desk.ts";
 
 const WORDS = new Map<SaveStatus, string>([
-  ["unkept", "This is a sample. Change its name, roof, paint or furniture to keep it as a Fable."],
+  ["unkept", "Not saved as a Fable. Change its name, roof, paint or furniture to keep it."],
   ["saving", "Saving"],
   ["saved", "Saved"],
   ["retrying", "Not saved, trying again"],

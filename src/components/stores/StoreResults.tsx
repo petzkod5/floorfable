@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import { itemAt } from "../../lib/item-at.ts";
@@ -6,7 +5,7 @@ import { formatSides } from "../../lib/plan/units.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import { describePrices, matchingOptions } from "../../lib/store-furniture.ts";
 import type { StoreProduct } from "../../lib/store-furniture.ts";
-import { useFocusHeir } from "../use-focus-heir.ts";
+import { ActionButton } from "./ActionButton.tsx";
 import { StorePicture } from "./StorePicture.tsx";
 import type { StoreSearch } from "./use-store-search.ts";
 
@@ -67,16 +66,6 @@ function StoreTile({ product, units, onOpen }: StoreTileProps): ReactNode {
       <span>{describePrices(options)}</span>
       <span>{formatSides(itemAt(options, 0).size, units)}</span>
       <span>{product.store}</span>
-    </button>
-  );
-}
-
-function ActionButton({ label, heir, onUse }: { label: string; heir: string; onUse: () => void }): ReactNode {
-  const button = useRef<HTMLButtonElement>(null);
-  useFocusHeir(button, heir);
-  return (
-    <button ref={button} type="button" className="quiet" onClick={onUse}>
-      {label}
     </button>
   );
 }

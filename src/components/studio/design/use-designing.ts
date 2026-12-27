@@ -68,7 +68,7 @@ export function useDesigning(options: DesigningOptions): DesigningControl {
   useWhenLeaving(home.id, () => letGo(null));
 
   async function run(scope: DesignScope, signal: AbortSignal): Promise<void> {
-    job.report({ task: "Designing your home", patience: WHILE_DESIGNING, pictures: [], startedAt: performance.now() });
+    job.report({ task: "Designing your home", patience: WHILE_DESIGNING, pictures: [], startedAt: Date.now() });
     const result = await makeDesign({ scope, autosave, taste }, { ownerId, ...job.watchFor(signal) });
     changeFurnished(true);
     setMade({ ...result, homeId: home.id });

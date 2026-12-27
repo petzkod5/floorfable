@@ -36,14 +36,12 @@ export function useUploader(options: FloorAdderOptions, onFloorsFound: () => voi
     }
     const { id, title, roof, fableId } = upload;
     const leaving = await leaveHome(signal);
-    const building = { ...upload, floors: [{ ...cut, src: createUrl(cut.picture), floor }] };
-    if (leaving === "stay") {
-      setBuilding(building);
-    } else {
+    if (leaving !== "stay") {
       const home = makeHome({ id, title, floors: [floor], roof, shown: 0, paint: [] });
       openHome({ home, saved: null, newId: fableId });
-      setBuilding(upload.note === null ? null : building);
     }
+    const isKept = leaving === "stay" || upload.note !== null;
+    setBuilding(isKept ? { ...upload, floors: [{ ...cut, src: createUrl(cut.picture), floor }] } : null);
     if (upload.note !== null) {
       onFloorsFound();
     }

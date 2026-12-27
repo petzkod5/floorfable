@@ -56,9 +56,10 @@ export function StoreFurniture({ units, swapping, browsing, onPick }: StoreFurni
         <StoreFiltersForm
           id={filtersId}
           filters={filters}
-          categories={categories.status === "ready" ? categories.data : []}
+          categories={categories}
           units={units}
           onChange={change}
+          onTryAgain={() => found.retry()}
         />
       )}
       <StoreResults
