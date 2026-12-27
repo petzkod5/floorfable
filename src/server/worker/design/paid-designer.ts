@@ -1,20 +1,17 @@
-import { randomUUID } from "node:crypto";
-
 import type { DesignProblem, DesignStep } from "../../../lib/design/design.ts";
 import type { ReadingProblem } from "../../../lib/readings.ts";
 import { affordableTokens, worstCostOf } from "../../claude-cost.ts";
 import { MAX_REPLY_TOKENS } from "../../claude.ts";
 import type { ClaudeQuestion } from "../../claude.ts";
-import { currentDatabase } from "../../current-database.ts";
 import { changeDesignsOf } from "../../designs/change-designs.ts";
 import { findSessionsLetIn } from "../../people.ts";
 import { hearClaude } from "../ask-claude.ts";
-import { keepTrying } from "../ask-question.ts";
+import { keepTrying, TO_SAVE } from "../keep-trying.ts";
 import { completeCall } from "../save-outcome.ts";
 import { DesignStoppedError } from "./design-stopped-error.ts";
 import { DESIGNER } from "./designer.ts";
 import type { Designer } from "./designer.ts";
-import { holdDesign, noteStep, readOrder } from "./hold-design.ts";
+import { addCall, holdDesign, noteStep, readOrder } from "./hold-design.ts";
 import type { TakenDesign } from "./take-design.ts";
 
 export type Bill = { calls: number; dollars: number; withoutPrice: number };
@@ -42,7 +39,7 @@ export function paidDesigner(taken: TakenDesign, bill: Bill, most: number, cance
       dollars: bill.dollars + (cost?.dollars ?? 0),
       withoutPrice: bill.withoutPrice + (cost ? 0 : 1),
     });
-    await keepTrying(async () => completeCall({ id: callId }, cost));
+    await keepTrying(async () => completeCall({ id: callId }, cost), TO_SAVE);
     if ("problem" in heard) {
       throw new DesignStoppedError(nameProblem(heard.problem, mostTokens));
     }
@@ -53,16 +50,14 @@ export function paidDesigner(taken: TakenDesign, bill: Bill, most: number, cance
 }
 
 async function admit(taken: TakenDesign, step: DesignStep, model: string): Promise<string> {
-  const { userId, id, sessionId } = taken;
+  const { userId, sessionId } = taken;
   const admission = await changeDesignsOf(userId, async (): Promise<Admission> => {
     const problem = await problemWith(taken, await findSessionsLetIn(userId, [sessionId]));
     if (problem) {
       return { problem };
     }
     await noteStep(taken, step);
-    const call = { id: randomUUID(), user_id: userId, question_id: id, model };
-    await currentDatabase().insertInto("claude_calls").values(call).execute();
-    return { callId: call.id };
+    return { callId: await addCall(taken, model) };
   });
   if (admission === "no-account" || "problem" in admission) {
     throw new DesignStoppedError(admission === "no-account" ? "interrupted" : admission.problem);

@@ -1,6 +1,6 @@
 import type { DesignState } from "../../lib/design/design.ts";
 import { currentDatabase } from "../current-database.ts";
-import { areReadingsPaused } from "../readings/reading-state.ts";
+import { areReadingsPaused } from "../readings/are-readings-paused.ts";
 import { changeDesignsOf } from "./change-designs.ts";
 
 type Address = { userId: string; id: string };

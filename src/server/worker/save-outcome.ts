@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 
 import { sql } from "kysely";
+import type { Updateable } from "kysely";
 
 import { pickBetter } from "../../lib/plan/judge-reading.ts";
 import { rawPlanSchema } from "../../lib/plan/schema.ts";
 import type { Cost } from "../claude-cost.ts";
 import { currentDatabase } from "../current-database.ts";
+import type { ClaudeCallsTable } from "../reading-tables.ts";
 import { changeReadingsOf } from "../readings/change-readings.ts";
 import { endQuestion } from "../readings/end-question.ts";
 import type { Ending } from "../readings/end-question.ts";
@@ -44,14 +46,15 @@ export async function saveOutcome(question: TakenQuestion, call: Call, heard: He
 }
 
 export async function completeCall({ id }: Pick<Call, "id">, cost: Cost | null): Promise<void> {
-  if (cost) {
-    const { model, inputTokens, cachedTokens, outputTokens, dollars } = cost;
-    await currentDatabase()
-      .updateTable("claude_calls")
-      .set({ model, input_tokens: inputTokens, cached_tokens: cachedTokens, output_tokens: outputTokens, dollars })
-      .where("id", "=", id)
-      .execute();
-  }
+  await currentDatabase()
+    .updateTable("claude_calls")
+    .set({ claim: null, lease_until: null, ...(cost && toColumns(cost)) })
+    .where("id", "=", id)
+    .execute();
+}
+
+function toColumns({ model, inputTokens, cachedTokens, outputTokens, dollars }: Cost): Updateable<ClaudeCallsTable> {
+  return { model, input_tokens: inputTokens, cached_tokens: cachedTokens, output_tokens: outputTokens, dollars };
 }
 
 async function addAnswer({ id, userId }: TakenQuestion, { id: callId, key }: Call, content: Content): Promise<Answer> {

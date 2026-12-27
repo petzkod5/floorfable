@@ -1,8 +1,8 @@
 import type { DesignOrder } from "../../../lib/design/design.ts";
 import { UnusablePlanError } from "../../../lib/plan/build.ts";
 import { readDesignLimits } from "../../designs/design-limits.ts";
-import { keepTrying } from "../ask-question.ts";
 import { whileClaimed } from "../claims.ts";
+import { keepTrying, TO_SAVE } from "../keep-trying.ts";
 import { reportProblem } from "../report-problem.ts";
 import { DesignStoppedError } from "./design-stopped-error.ts";
 import { endDesign, FABLE_GONE, readOrder } from "./hold-design.ts";
@@ -20,7 +20,7 @@ export async function workOnDesign(taken: TakenDesign): Promise<void> {
   await whileClaimed({ on: "designs", claim: taken.claim }, async (cancelled) => {
     const order = await readOrder(taken);
     const ending = order ? await design(taken, order, { bill, cancelled }) : FABLE_GONE;
-    const outcome = await keepTrying(async () => endDesign(taken, ending));
+    const outcome = await keepTrying(async () => endDesign(taken, ending), TO_SAVE);
     const seconds = ((performance.now() - startedAt) / A_SECOND).toFixed(1);
     console.info(`Design ${taken.id} ${outcome}. Took ${seconds} s, ${describeBill(bill)}`);
   });

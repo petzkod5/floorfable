@@ -50,7 +50,8 @@ async function keepTaking(stop: AbortSignal): Promise<void> {
 
   async function takeQuestions(): Promise<void> {
     const mostPages = room.mostPages();
-    const question = room.isOpen() && !stop.aborted ? await takeQuestion({ callsAtOnce, mostPages }) : null;
+    const hasPlace = asking.size < callsAtOnce && room.isOpen();
+    const question = hasPlace && !stop.aborted ? await takeQuestion({ callsAtOnce, mostPages }) : null;
     if (question) {
       const place = room.enter(question.pages);
       void begin(asking, async () => askQuestion(question, place, stop));

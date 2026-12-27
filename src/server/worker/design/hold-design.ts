@@ -1,10 +1,12 @@
+import { randomUUID } from "node:crypto";
+
 import { sql } from "kysely";
 
 import { designOrderSchema } from "../../../lib/design/design.ts";
 import type { Design, DesignOrder, DesignProblem, DesignStep } from "../../../lib/design/design.ts";
 import { currentDatabase } from "../../current-database.ts";
 import { changeDesignsOf } from "../../designs/change-designs.ts";
-import { isHeld } from "../claims.ts";
+import { isHeld, NEW_LEASE } from "../claims.ts";
 import type { TakenDesign } from "./take-design.ts";
 
 export type Ending = { state: "done"; design: Design } | { state: "failed"; problem: DesignProblem };
@@ -32,6 +34,12 @@ export async function noteStep({ claim }: TakenDesign, step: DesignStep): Promis
   await sql`
     UPDATE designs AS design SET step = ${step} WHERE design.state = 'asking' AND ${isHeld("design", claim)}
   `.execute(currentDatabase());
+}
+
+export async function addCall({ claim, id, userId }: TakenDesign, model: string): Promise<string> {
+  const call = { id: randomUUID(), user_id: userId, question_id: id, model, claim, lease_until: NEW_LEASE };
+  await currentDatabase().insertInto("claude_calls").values(call).execute();
+  return call.id;
 }
 
 export async function endDesign(taken: TakenDesign, wanted: Ending): Promise<string> {

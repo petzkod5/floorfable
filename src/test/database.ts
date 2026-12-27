@@ -4,7 +4,7 @@ import { sql } from "kysely";
 import type { RawBuilder } from "kysely";
 import { afterAll, beforeAll } from "vitest";
 
-import { currentDatabase } from "../server/current-database.ts";
+import { closeDatabases, currentDatabase } from "../server/current-database.ts";
 import { openDatabase } from "../server/database.ts";
 import { requireSetting } from "../server/env.ts";
 import { fingerprint } from "../server/fingerprint.ts";
@@ -32,6 +32,12 @@ export async function createDatabase(template: "migrated" | "template0"): Promis
   };
 }
 
+export async function alterDatabase(change: string): Promise<void> {
+  const name = requireSetting("DATABASE_URL").replace(/^.*\//u, "");
+  await askServer(sql`ALTER DATABASE ${sql.id(name)} ${sql.raw(change)}`);
+  await closeDatabases();
+}
+
 export async function tracesOf(id: string, email: string, fable: string): Promise<object | undefined> {
   const { rows } = await sql<object>`
     SELECT (SELECT count(*) FROM users WHERE id = ${id}) + (SELECT count(*) FROM sessions WHERE "userId" = ${id})
@@ -48,7 +54,7 @@ async function doNothing(): Promise<void> {
 }
 
 async function askServer(request: RawBuilder<unknown>): Promise<void> {
-  const server = openDatabase(requireSetting("TEST_POSTGRES_URL"), 1);
+  const server = openDatabase(requireSetting("TEST_POSTGRES_URL"), { connections: 1 });
   try {
     await request.execute(server);
   } finally {

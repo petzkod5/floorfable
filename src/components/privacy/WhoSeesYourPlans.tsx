@@ -16,8 +16,8 @@ export function WhoSeesYourPlans(): ReactNode {
       <p>
         <strong>Not the admins.</strong> Admins look after the accounts. They see your email address, when you joined
         and were last here, how you sign in, who invited you, whether you&apos;re an admin or blocked, and how many
-        homes you saved. They also see the invites and the audit log. They can&apos;t see your homes, their names, your
-        plans, your password or your IP address.
+        homes you saved. They also see what your readings cost this month and last month, the invites and the audit log.
+        They can&apos;t see your homes, their names, your plans, your password or your IP address.
       </p>
       <p>
         <strong>Whoever runs the server</strong> could technically get at what is stored on it, as with any online

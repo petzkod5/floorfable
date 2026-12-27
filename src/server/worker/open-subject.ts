@@ -12,9 +12,11 @@ import { unpackReply } from "../reply.ts";
 import { readFile } from "../storage.ts";
 import { hearClaude } from "./ask-claude.ts";
 import type { Heard } from "./ask-claude.ts";
+import { BEFORE_A_CALL, keepTrying } from "./keep-trying.ts";
 import type { Place } from "./room.ts";
 import type { TakenQuestion } from "./take-question.ts";
 
+type Format = Pick<PreparedImage, "type" | "width" | "height">;
 export type Subject = {
   key: string;
   settingsFor: (look: Look) => Settings;
@@ -26,13 +28,7 @@ export async function openSubject(question: TakenQuestion, place: Place, cancell
 }
 
 async function openFloor({ id }: TakenQuestion, place: Place, cancelled: AbortSignal): Promise<Subject> {
-  const picture = await currentDatabase()
-    .selectFrom("reading_tasks")
-    .innerJoin("pictures", "pictures.id", "reading_tasks.picture_id")
-    .select(["pictures.key", "type", "width", "height"])
-    .where("question_id", "=", id)
-    .$narrowType<{ type: NotNull; width: NotNull; height: NotNull }>()
-    .executeTakeFirst();
+  const picture = await keepTrying(async () => findPicture(id), BEFORE_A_CALL);
   if (!picture) {
     throw new PictureGoneError("Nothing is waiting for this question any more.");
   }
@@ -45,12 +41,34 @@ async function openFloor({ id }: TakenQuestion, place: Place, cancelled: AbortSi
   };
 }
 
+async function findPicture(questionId: string): Promise<(Format & { key: string }) | undefined> {
+  return currentDatabase()
+    .selectFrom("reading_tasks")
+    .innerJoin("pictures", "pictures.id", "reading_tasks.picture_id")
+    .select(["pictures.key", "type", "width", "height"])
+    .where("question_id", "=", questionId)
+    .$narrowType<{ type: NotNull; width: NotNull; height: NotNull }>()
+    .executeTakeFirst();
+}
+
 function settingsForPlan(look: Look): Settings {
   return look === 1 ? FIRST_LOOK : SECOND_LOOK;
 }
 
 async function openPages({ id }: TakenQuestion, place: Place, cancelled: AbortSignal): Promise<Subject> {
-  const uploads = await currentDatabase()
+  const uploads = await keepTrying(async () => findPages(id), BEFORE_A_CALL);
+  const pages = await Array.fromAsync(uploads, async ({ key }) =>
+    place.load(async () => preparePage(key, cancelled), cancelled),
+  );
+  return {
+    key: floorsKey(pages),
+    settingsFor: () => FINDER,
+    ask: async (_, signal) => hearClaude(aboutPages(pages), (found) => toFoundHome(found, pages), signal),
+  };
+}
+
+async function findPages(questionId: string): Promise<{ key: string }[]> {
+  return currentDatabase()
     .selectFrom("reading_tasks")
     .innerJoin("task_pages", (join) =>
       join
@@ -60,17 +78,9 @@ async function openPages({ id }: TakenQuestion, place: Place, cancelled: AbortSi
     )
     .innerJoin("pictures", "pictures.id", "task_pages.upload_id")
     .select("pictures.key")
-    .where("question_id", "=", id)
+    .where("question_id", "=", questionId)
     .orderBy("page")
     .execute();
-  const pages = await Array.fromAsync(uploads, async ({ key }) =>
-    place.load(async () => preparePage(key, cancelled), cancelled),
-  );
-  return {
-    key: floorsKey(pages),
-    settingsFor: () => FINDER,
-    ask: async (_, signal) => hearClaude(aboutPages(pages), (found) => toFoundHome(found, pages), signal),
-  };
 }
 
 async function preparePage(key: string, cancelled: AbortSignal): Promise<PreparedImage> {

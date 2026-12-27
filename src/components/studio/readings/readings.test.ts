@@ -16,7 +16,8 @@ type Task = { state: string; problem: ReadingProblem | null };
 
 const started: string[] = [];
 const cancelled: string[] = [];
-let lostReplies = 0;
+let starts: (() => Response)[] = [];
+let lostCancels = 0;
 let task: Task = { state: "waiting", problem: null };
 
 const startSchema = z.object({ id: z.string() });
@@ -28,7 +29,7 @@ async function answer(address: string, init: RequestInit): Promise<Response> {
   }
   if (init.method === "DELETE") {
     cancelled.push(address.replace("/api/readings/", ""));
-    return new Response(null, { status: 204 });
+    return cancelled.length <= lostCancels ? loseReply() : new Response(null, { status: 204 });
   }
   return Response.json({ tasks: [{ position: 0, ...task }], homesAhead: 0, isPaused: false });
 }
@@ -36,10 +37,16 @@ async function answer(address: string, init: RequestInit): Promise<Response> {
 async function takeStart({ body = null }: RequestInit): Promise<Response> {
   const { id } = startSchema.parse(await new Response(body).json());
   started.push(id);
-  if (started.length <= lostReplies) {
-    throw new TypeError("Failed to fetch");
-  }
-  return Response.json({});
+  const reply = starts.shift();
+  return reply ? reply() : Response.json({});
+}
+
+function loseReply(): never {
+  throw new TypeError("Failed to fetch");
+}
+
+function sayTooMany(): Response {
+  return Response.json({ error: "You already have 3 plans being read." }, { status: 429 });
 }
 
 async function search(signal = new AbortController().signal) {
@@ -60,7 +67,8 @@ describe("a search that the browser follows", () => {
     vi.stubGlobal("document", { hidden: false });
     started.length = 0;
     cancelled.length = 0;
-    lostReplies = 0;
+    starts = [];
+    lostCancels = 0;
     task = { state: "waiting", problem: null };
   });
 
@@ -79,8 +87,8 @@ describe("a search that the browser follows", () => {
     expect(outcomes).toStrictEqual(["fulfilled", "fulfilled", "fulfilled", "rejected", "rejected", "rejected"]);
   });
 
-  it("is started again under the same id while nothing answers", async () => {
-    lostReplies = 2;
+  it("is started again under the same id while nothing answers or others are read first", async () => {
+    starts = [loseReply, sayTooMany];
     task = { state: "failed", problem: "declined" };
     await search();
 
@@ -88,14 +96,25 @@ describe("a search that the browser follows", () => {
     expect(new Set(started).size).toBe(1);
   });
 
-  it("is cancelled on the server too, also if nobody knows yet whether it has started", async () => {
+  it("is cancelled on the server too, however long that takes and also if nobody knows whether it started", async () => {
     const controller = new AbortController();
-    lostReplies = 1;
+    starts = [loseReply];
+    lostCancels = 10;
     const searching = search(controller.signal);
     await vi.waitFor(() => expect(started).toHaveLength(1), { interval: 1 });
     controller.abort();
 
     await expect(searching).resolves.toBe("rejected");
-    expect(cancelled).toStrictEqual(started);
+
+    await vi.waitFor(
+      () => {
+        vi.advanceTimersByTime(1000);
+
+        expect(cancelled).toHaveLength(11);
+      },
+      { interval: 1 },
+    );
+
+    expect(new Set(cancelled)).toStrictEqual(new Set(started));
   });
 });
