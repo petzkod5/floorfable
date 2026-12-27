@@ -1,13 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { sql } from "kysely";
+import { describe, expect, it, vi } from "vitest";
 
 import { itemAt } from "../../../lib/item-at.ts";
+import { currentDatabase } from "../../../server/current-database.ts";
 import { holdClaude, willSay } from "../../../test/fake-claude.ts";
 import { doubtfulRoom, noPlan, oneRoom } from "../../../test/one-room.ts";
 import { tempReaders } from "../../../test/readers.ts";
 import { cancel, floorsOf, planOf, startHome, startSearch, tasksOf, uploadDrawings } from "../../../test/readings.ts";
 import { askNext, prepareAll, work } from "../../../test/worker.ts";
 
-const { claude, me, other } = tempReaders();
+const { claude, storage, me, other } = tempReaders();
 
 const roof = { shape: "gable", small_gable_rise: 0, rise: 8, seen_from_front: "shingles" };
 const foundFloor = { name: "Main level", storey: 0, page: 1, box: [8, 8, 308, 200] };
@@ -20,6 +22,18 @@ async function readDrawing(width: number, again = false): Promise<string> {
   const id = await startHome(me, await uploadDrawings(me, width), { again });
   await work();
   return id;
+}
+
+async function secondsLeft(): Promise<number> {
+  const { rows } = await sql<{ seconds: number }>`
+    SELECT extract(epoch FROM least(question.lease_until, call.lease_until) - clock_timestamp())::float8 AS seconds
+    FROM questions AS question JOIN claude_calls AS call ON call.question_id = question.id
+  `.execute(currentDatabase());
+  return itemAt(rows, 0).seconds;
+}
+
+async function rename(table: string, name: string): Promise<void> {
+  await sql`ALTER TABLE ${sql.table(table)} RENAME TO ${sql.table(name)}`.execute(currentDatabase());
 }
 
 describe("the same picture", () => {
@@ -142,5 +156,42 @@ describe("an answer that is used again", () => {
     expect(found.map(({ floors }) => floors.length)).toStrictEqual([0, 1, 1]);
     expect(found[2]).toStrictEqual(found[1]);
     expect(claude.requests).toHaveLength(2);
+  });
+});
+
+describe("a call under way", () => {
+  it("has its lease renewed for as long as Claude takes", async () => {
+    await startHome(me, await uploadDrawings(me, 310));
+    await prepareAll();
+    const { isAsked, goOn } = holdClaude(claude);
+    const asking = askNext();
+    await isAsked;
+    await sql`UPDATE questions SET lease_until = clock_timestamp() + interval '5 seconds'`.execute(currentDatabase());
+    await sql`UPDATE claude_calls SET lease_until = clock_timestamp() + interval '5 seconds'`.execute(
+      currentDatabase(),
+    );
+    const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 15_000);
+    await vi.waitFor(async () => expect(secondsLeft()).resolves.toBeGreaterThan(50), 3000);
+    clock.mockRestore();
+    goOn();
+
+    await expect(asking).resolves.toBe(true);
+  });
+
+  it.each([
+    ["before it", (lose: () => Promise<void>) => Object.assign(storage, { whileOpened: lose })],
+    ["when its answer is there", (lose: () => Promise<void>) => Object.assign(claude, { whileAsked: lose })],
+  ])("is made and paid for once if the database is away for a moment %s", async (_, whenever) => {
+    const id = await startHome(me, await uploadDrawings(me, 310));
+    await prepareAll();
+    vi.mocked(console.error).mockClear();
+    whenever(async () => rename("answers", "lost_answers"));
+    const asking = askNext();
+    await vi.waitFor(() => expect(console.error).toHaveBeenCalledOnce(), 3000);
+    await rename("lost_answers", "answers");
+    await asking;
+
+    await expect(planOf(me, id)).resolves.toMatchObject({ plan: { problem: null } });
+    expect(claude.requests).toHaveLength(1);
   });
 });

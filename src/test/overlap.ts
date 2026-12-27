@@ -17,7 +17,7 @@ export async function overlap<First, Second>(
   first: Act<First>,
   second: Act<Second>,
 ): Promise<[First, Second]> {
-  const other = openDatabase(requireSetting("DATABASE_URL"), 1);
+  const other = openDatabase(requireSetting("DATABASE_URL"), { connections: 1 });
   const holder = await other.startTransaction().execute();
   let started: [Promise<First>, Promise<Second>];
   try {
@@ -35,7 +35,7 @@ export async function overlap<First, Second>(
 }
 
 export async function pileUp<Answer>(heldUp: RawBuilder<unknown>, acts: Act<Answer>[]): Promise<Answer[]> {
-  const other = openDatabase(requireSetting("DATABASE_URL"), 1);
+  const other = openDatabase(requireSetting("DATABASE_URL"), { connections: 1 });
   const holder = await other.startTransaction().execute();
   await heldUp.execute(holder);
   const started = acts.map(async (act) => act());

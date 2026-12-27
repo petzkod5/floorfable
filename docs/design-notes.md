@@ -10,9 +10,10 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **That search may only take so many looks** (`MAX_LOOKS`). A small file full of single dots would otherwise hold up everyone's requests for seconds. After that, `trim` does the work away from the main thread.
 - **A picture is never unpacked whole by our code.** 48 megapixels take 140 MB, several times over. The order of sharp's calls decides this: `extract` after `autoOrient` unpacks everything, though the result looks the same.
 - **sharp may open only four formats, and its cache is off** (`src/server/open-picture.ts`). It works through a file before it knows the format, and a few tiny SVGs once took every thread. The cache kept unpacked photos in memory whatever its limit said.
-- **Pictures are prepared one at a time for everybody, with a line for each person before that** (`src/server/picture-line.ts`). Without the second line, 60 requests from one person made someone else wait 20 seconds.
-- **Only answers that a home can be built from are kept** (`src/lib/plan/judge-reading.ts`). A refusal can be a mistake, and if it were kept, that picture could never be read. The rule is checked again when a kept answer is used.
-- **Of two equally good readings, the newer wins,** because someone asked for it when something was wrong.
+- **A worker prepares one picture at a time** (`src/server/picture-line.ts`), or their memory would add up. A person has only one in preparation, whatever they send (`take-task.ts`). Without that, 60 pictures of one person made someone else wait 20 seconds.
+- **Only good answers are used again** (`src/server/worker/judge.ts`). A refusal can be a mistake, and if it were used again, that picture could never be read. The rule is checked again whenever a saved answer is used.
+- **Of several good answers, the one asked for last counts,** because someone asked for it when something was wrong.
+- **A picture is only read as a whole if the search failed because of the picture** (`isAboutThePicture` in `src/components/studio/readings/reading-error.ts`). A busy Claude would otherwise lead straight to the next paid request.
 - **Construction sets repeat every floor** as framing and foundation plans, with the right outline but no doors, so the finder is told to skip them. A drawing three times smaller than another of its floor is a thumbnail and doesn't count.
 - **The finder is asked what the front view shows, not which way the ridge runs** (`seen_from_front`), because it often got the direction wrong. It's asked for the slope of small gables too, though nothing uses it: otherwise that slope ended up on the main roof.
 - **At most 20 pages are searched.** With more pictures in one request, Claude accepts only smaller ones.
@@ -21,42 +22,34 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 - **The SDK gets the schema but not the parser** (`src/server/claude.ts`). With the parser, it throws on cut-off JSON before we can see why Claude stopped.
 - **A spent budget is partly recognised by its words** (`isOutOfMoney` in `src/server/claude-error.ts`). A limit set in the Console and an empty balance look like any other invalid request.
-- **A failed reading answers 500 or 503, never 502 or 504.** Cloudflare may replace those two with a page of its own.
-- **Who is signed in is asked again right before we call Claude,** because an upload can take minutes. An answer that is already on its way is finished and saved, because it's paid for.
+- **A failed request answers 500 or 503, never 502 or 504.** Cloudflare may replace those two with a page of its own.
+- **Who is signed in is asked again right before we call Claude,** because a plan can wait for a long time. An answer that is already on its way is finished and saved, because it's paid for.
 
 ## The queue for readings
 
-`src/server/readings` is what the web app does with a reading: start it, say how it stands, hand out its answer, cancel it. `src/server/worker` does the work: it prepares pictures and asks Claude. The queue is in Postgres. `src/components/studio/readings` starts readings in the browser and follows them.
+A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`src/server/readings`) only starts a reading, says how it stands and cancels it. A reading is a search or a home, and its tasks are the search itself or the floors. A question is what Claude is asked and paid for, and several tasks can wait for one. The studio (`src/components/studio/readings`) starts readings and follows them.
 
-| Word | Meaning |
-| --- | --- |
-| Reading | What a person asked for: a search for the floors in a file, or a home of up to 8 floors |
-| Task | The part that is worked on as one: a whole search, or one floor |
-| Question | What Claude is asked and paid for, with its second look. Several tasks can wait for one |
-| Claim, lease | Who is working on a task or a question, and until when that counts |
-
-- **A lease says that somebody is working, whatever the state says.** It lasts a minute and is renewed every 15 seconds. A cancelled question keeps its lease until its call has ended, and places for Claude are counted by leases, so the limit also holds while calls are being ended.
-- **Every later change names the claim and needs a lease that still runs** (`isHeld` in `src/server/worker/claims.ts`). A worker that was cut off finds that nothing is its own any more. Only an answer that was paid for is still saved, with its price, and is used the next time that picture is read.
-- **Time is `clock_timestamp()`, never `now()`.** `now()` is when the transaction began. After waiting for a lock it would still see a lease that has run out.
-- **Whatever decides something about a person's readings holds that person's row first** (`changeOwnReadings`, `changeReadingsOf`). So a task can't join a question that is just ending, and a block comes either before a call or after it. What doesn't hold that row, such as taking work or renewing a lease, changes one row and waits for nothing after it. So neither can end up in a deadlock.
-- **Such changes also wait in line within a worker,** one line for each person. Eight floors waiting for the same row would otherwise use nearly every connection of the worker, and hold up everyone else.
-- **Work is taken one at a time, behind a lock of its own** (`holdTaking`). Two workers could otherwise both count 19 calls under way and both begin the last one.
-- **Whoever looks writes down what was interrupted** (`noteInterrupted`): a worker every second, the page that asks how a reading stands, and every change to that person's readings before it does anything else. Everything after that can trust the states. If the person's row is held at that moment, it's left for the next look.
-- **A question only notes a first answer that a home can be built from** (`first_answer_id`). Then the database alone can decide what an interrupted second look leaves behind, even if no worker is there.
-- **A question belongs to its first home.** A person's homes are read one after another, and the same picture can be in two of them. The unique index allows one open question for each picture and person. **Read this plan again** isn't part of it.
-- **The id of a reading only counts together with its person.** The browser picks it. Somebody else's id would otherwise have to be refused, which tells that it exists.
-- **Cancel works for an id that isn't there yet.** It can overtake the request it's meant for. That request then finds that the reading has ended.
-- **A fourth unfinished search ends the oldest one that still waits,** and a fourth home is refused. Nobody can see or cancel a search after a reload, so refusing it would leave people without a way out while no worker runs. With up to three tabs nothing is lost.
+- **A lease says that somebody is working, whatever the state says.** A cancelled question keeps its lease until its call has ended, so the limit on calls holds meanwhile too.
+- **Time is `clock_timestamp()`, never `now()`,** which is when the transaction began. After waiting for a lock, that would still see a lease that has run out.
+- **Whatever decides about a person's readings holds that person's row first,** and waits in a line for it. So a task can't join a question that is just ending, and eight floors waiting for one row don't use up every connection.
+- **Work is taken behind a lock of its own** (`holdTaking`). Two workers could otherwise both count 19 calls under way and both begin the last one.
+- **The row for the price of a call has a lease of its own** (`claude_calls`), because it's all that's left if the account is deleted during the call.
+- **A worker also counts its own calls** (`run-worker.ts`), because leases run out when Postgres is away for a minute. If only one of several workers loses Postgres, the others fill its places meanwhile, and together they can pass `CLAUDE_CALLS_AT_ONCE`.
+- **Leave to ask Claude is good for 30 seconds, by the worker's own clock** (`ask-question.ts`). If the database replies later, the lease may be over or the person blocked, so the worker asks for leave again.
+- **Whoever looks writes down what was interrupted** (`noteInterrupted`). Everything else can then trust the states, even if no worker is left.
+- **A question only notes a first answer that a home can be built from** (`first_answer_id`), so the database alone can decide what an interrupted second look leaves behind.
+- **The id of a reading only counts together with its person,** because the browser picks it. Refusing somebody else's id would tell that it exists.
+- **Cancel works for an id that isn't there yet,** because it can overtake the request it's meant for.
+- **A fourth unfinished home or search is refused, and the studio asks again until there's room.** Only while no worker runs, a fourth search ends the oldest one that still waits. After a few reloads nobody can see or cancel those, and it would wait behind them for good.
+- **The studio never gives up on a reading that has started** (`follow-reading.ts`), because it's paid for and goes on without the tab. Only **Cancel** ends it, and is sent until the server has it. A start without a reply is sent again with the same id, so it can't start twice.
+- **If one floor fails, the studio waits for the others** before it says so, because they're paid for too.
+- **The web app has no key for Claude, no instructions and no sharp.** So what it imports from `src/server/readings` must never lead to `src/server/worker`.
 - **Nothing asks Claude twice.** The SDK's own repeats are off (`src/server/claude.ts`), and so is its log, which would print what it can't read.
+- **A model that declined can cost something too** (`src/server/claude-cost.ts`), and only `usage.iterations` says so. [Some reasons are free](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing) if nothing was written yet.
 - **A connection that breaks in the middle of an answer counts as unreachable,** not as a bad answer. After a bad answer the studio reads the whole picture instead, which would be the next paid request.
-- **Room for pictures is given out in the worker** (`src/server/worker/room.ts`), because the size of a page is only known once it's prepared. Whoever takes a question has room for one picture of 4 MB, and gives back what it doesn't need. A search with more pages asks for more page by page. Only one search at a time may do that, and nothing new is taken while it waits, so two can't wait for each other and none waits for good.
-- **After the storage failed, a worker takes nothing until it answers again** (`src/server/worker/storage-trouble.ts`). Everything it does needs a picture, so an outage of a minute would otherwise turn the whole queue into failures.
-- **The log never quotes** (`src/server/worker/report-problem.ts`). The message of a failed `JSON.parse` contains a piece of the text, which can be the name of a room.
-- **The studio never gives up on a reading that has started** (`follow-reading.ts`). It's paid for, and goes on without the tab. If nothing answers, or the person was signed out, it says so and keeps asking. Only **Cancel** ends it, on the server too.
-- **A start without a reply is sent again with the same id,** so it can't start twice.
-- **Nothing is asked while the tab is hidden.** When it's seen again, it asks at once.
-- **If one floor fails, the studio waits for the others** before it says so. They're paid for, and stay in the list.
-- **The web app doesn't hold the key for Claude, the instructions or sharp.** What it imports from `src/server/readings` must not lead to `src/server/worker`.
+- **Room for pictures is given out in the worker** (`room.ts`), because the size of a page is only known once it's prepared. Only one search at a time may ask for more, and nothing new is taken while it waits, so none waits for good.
+- **After the storage failed, a worker takes nothing until it answers again** (`storage-trouble.ts`). An outage of a minute would otherwise turn the whole queue into failures.
+- **The log never quotes** (`report-problem.ts`). The message of a failed `JSON.parse` contains a piece of the text, which can be the name of a room.
 - **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off.
 
 ## Uploads and pictures
@@ -71,7 +64,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Saving changes the picture's row even if nothing about it is new** (`markUsed`). Whoever deletes unused pictures at that moment then has to look again; a lock alone wouldn't make them.
 - **Storage limits are checked when an upload starts, never when something is saved,** so nobody loses work over them.
 - **A prepared picture remembers its upload** (`made_from`). If the answer got lost, the browser asks again with the id of an upload that is gone by then.
-- **The small pictures in Your Fables have a line of their own** (`src/server/thumbnails.ts`), so they don't hold up plans that are being read. They're kept in memory, but the database is asked every time whether the Fable is the person's own.
+- **The worker draws the small pictures in Your Fables** and keeps them in the row of the picture (`thumbnail`), at about 2 kB each. So the web app opens no picture, and there's no second file to delete or back up. Pictures from before that have none.
 - **The names of the sample's pictures stay for good** (`src/lib/picture.ts`), because saved Fables refer to them.
 
 ## Signing in
@@ -114,6 +107,8 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **The panel shows a setting only once the server has confirmed it** (`saved-settings.ts`), because answers can arrive out of order.
 - **Admin ignores clicks for half a second after its buttons change** (`double-click.ts`). The second click of a double click would land on the opposite action.
 - **A person's details are a dialog only where they cover the list** (`DetailsFrame.tsx`), because Tab would go to rows behind them. What a change did is said inside too, because the line above the list can't be heard then.
+- **People has the cost of this month and of the last,** because on the first of a month this one says nothing yet. Both go by UTC, so every admin sees the same sums.
+- **A call without a price is named, not counted as zero** (`describe-cost.ts`). Claude may have charged for a call that was cancelled or lost.
 - **The audit log is read from a position, not a page number** (`src/server/audit-log.ts`), so an entry written meanwhile neither repeats nor hides one.
 
 ## The database
@@ -130,10 +125,24 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 - **Pages and API routes each have their own copy of the server's modules** in a production build, with their own pools. What must exist once is kept on `globalThis`.
 - **The app stops itself if the database doesn't fit** (`src/instrumentation.ts`). After an error there, Next.js would go on and answer everything with 500.
 - **A connection in use has its own error listener.** `pg` only listens to idle ones, so Postgres ending one transaction would stop the whole app.
+- **A connection that is silent for 35 seconds is ended** (`src/server/database.ts`), because no statement may take that long. `query_timeout` of `pg` would put it back into the pool, where the next query hangs too. Migrations have no such limit.
 - **Plans and furniture are `json`, not `jsonb`,** which refuses the character U+0000 that text from a PDF can contain.
 - **The times in our tables are exact to the millisecond,** as in JavaScript. Finer ones would be rounded on the way, and the audit log would skip entries.
 - **The Postgres for tests belongs to a process of its own** (`scripts/keep-test-postgres.ts`), because Vitest doesn't clean up after Ctrl+C.
 - **Whoever starts the development containers holds port 15431.** Two checkouts that create them at once make each other fail, and a port is free again as soon as its process is gone.
+
+### Whether the app can be used
+
+`/api/health` (`src/server/health`) says whether people can sign in, open and save. `/api/alive` only says that the process answers.
+
+- **The image asks `/api/health`,** because Docker never restarts a container for being unhealthy. Whatever does restart them should ask `/api/alive`: the app refuses to start without its database, so restarting would make an outage longer.
+- **Overwriting a row works on a full disk,** and so do other small writes that fit into space the tables already have. So the check also makes Postgres put a megabyte into a temporary file (`src/server/disk-space.ts`).
+- **A worker that takes a question asks for that megabyte too.** On a full disk the row for a call was saved and the call paid for, but its answer couldn't be saved.
+- **The write is committed,** because one that is undone doesn't wait for the disk as a save does. Its row in `settings` is its own, so it waits for nobody.
+- **One query names every column and reads the first page of every table** (`every-column.ts`), so damage further inside isn't found. A view has no `ctid`. The name then means the empty one around it, and only the view's columns are checked.
+- **Everyone who asks within 10 seconds gets the same answer,** also while it's still being found, because strangers may ask.
+- **After 3 seconds the check hangs up** (`brief-transaction.ts`). A frozen Postgres can't keep to its own limits, and checks that wait for it would use up every connection. It never takes the last free one from people either.
+- **The log quotes Postgres except about logins and connections.** Those messages hold names and addresses, so only their code is printed.
 
 ## What a page may load
 
@@ -343,6 +352,8 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 
 - **`scripts/collect-licences.ts` lists more packages than are shipped,** because nothing in the build's output says reliably what ended up in it. A notice too many does no harm.
 - **`NEXT_OUTPUT=standalone` is only set in the Dockerfile,** because `npm start` doesn't work with that output.
+- **The image has whole packages for the worker** (`scripts/copy-worker-packages.ts`), because Next.js only copies the files that the web app needs.
+- **`npm run dev` doesn't use Node's watch mode for the worker** (`scripts/dev/workers.ts`). That crashes when Ctrl+C reaches it twice, once from the terminal and once from us.
 - **One image has three commands:** `server.js`, `scripts/worker.ts` and `scripts/migrate.ts`. So the web app, the worker and the database always fit together.
 - **An update replaces the web app first and the worker after it** (`docs/self-hosting.md`). A plain `docker compose up` stops every old container before it starts a new one, and the app would be away for as long as the old worker still reads, up to 16 minutes.
 - **So the old worker goes on after the migration.** A migration must not break what the version before writes to `reading_tasks`, `questions`, `answers`, `claude_calls` and `pictures`. Such a change takes two releases.
