@@ -41,7 +41,7 @@ If a setting is damaged or half filled in, the app doesn't start, and `docker co
 
 **To create the first account,** open the app, choose **Forgot password?** and type your address from `ADMIN_EMAILS`. The email has a link to choose a password. Without an email service, use the button of another service, with an account that has this address. Then [invite people](admin.md#inviting-someone).
 
-**After changing a setting,** run the two `up` commands under [Updates](#updates). `docker compose down` stops everything and keeps the data. **With `--volumes` it deletes every account, Fable and picture.**
+**After changing a setting,** run the two `up` commands under [Updates](#updates). `docker compose down` stops everything and keeps the data. **`docker compose --profile backup down --volumes` deletes every account, Fable and picture,** and also the last backup that was made or opened here.
 
 To check that an image was built by this repo, run `gh attestation verify oci://ghcr.io/petzkod5/floorfable:latest --repo petzkod5/floorfable`.
 
@@ -159,7 +159,7 @@ This needs an **empty** database and an empty bucket, such as on a new server.
    docker compose up --detach --wait
    ```
 
-**If `restore-dump` says that something already exists,** the database isn't empty, for example because everything was started before. If it has nothing you want to keep, `docker compose down --volumes` **deletes the database and the pictures of this server**. Then start again with step 2.
+**If `restore-dump` says that something already exists,** the database isn't empty, for example because everything was started before. If it has nothing you want to keep, `docker compose --profile backup down --volumes` **deletes the database, the pictures and the opened backup on this server**. Then start again with step 2.
 
 With your own database or storage, leave its name out of the first command, or the whole command if both are yours.
 
@@ -187,7 +187,7 @@ An older version doesn't start with the database of a newer one. **Going back me
    ```
 
    Go on only if it says that it fetched the backup, with all of its pictures.
-3. Run `docker compose down --volumes`. **This deletes the database and the pictures.**
+3. Run `docker compose --profile backup down --volumes`. **This deletes the database, the pictures and the opened backup.** Without `--profile backup`, a copy of the whole database would stay behind.
 4. Put back the `docker-compose.yml` and `FLOORFABLE_IMAGE` from before the update, and [restore](#restore) that backup by its time.
 
 ## Growing
