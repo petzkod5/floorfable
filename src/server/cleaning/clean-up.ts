@@ -1,4 +1,4 @@
-import { currentDatabase, transact, transactUnlessBusy } from "../current-database.ts";
+import { currentDatabase, transactUnlessBusy } from "../current-database.ts";
 import { changeReadingsUnlessBusy } from "../readings/change-readings.ts";
 import { attempt } from "../worker/repeat.ts";
 import { beginCleaning, endCleaning, isStillCleaning } from "./cleaning-turn.ts";
@@ -30,7 +30,7 @@ export async function cleanUp(stop: AbortSignal): Promise<void> {
 }
 
 async function cleanAccounts(isMine: IsMine): Promise<void> {
-  await attempt(PROBLEM, async () => transact(async () => onlyIf(isMine, deleteExpiredSignIns)));
+  await attempt(PROBLEM, async () => deleteExpiredSignIns(isMine));
   await forEach(await findNeverConfirmed(), async (account) =>
     transactUnlessBusy(async () => onlyIf(isMine, async () => deleteIfNeverConfirmed(account))),
   );

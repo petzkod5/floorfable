@@ -72,6 +72,8 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 Once an hour, one worker deletes what has run out (`src/server/cleaning`). The table in [#201](https://github.com/petzkod5/floorfable/issues/201) says what goes when.
 
 - **Every step first renews the turn in its own transaction** (`isStillCleaning`). That holds the row until the step is saved, so a worker that was frozen and one that took over never delete at the same time.
+- **A turn that began in the future doesn't count** (`beginCleaning`). After a clock that ran ahead, nothing would be deleted until that date.
+- **Expired sign-ins are deleted in parts,** because a million at once held up the emergency switch for 13 seconds.
 - **Whether something is used is always asked again behind the person's row.** Whoever starts using a picture or an answer holds that row too, so it can't happen in between. The foreign keys would refuse the rest.
 - **Someone who is busy is left for later** (`cleanUnlessBusy`): tried three times, then an hour later. A save never waits behind a clean-up that waits for something else.
 - **The mark on an unused picture only starts its 7 days.** What refers to the picture decides whether it goes.
