@@ -137,7 +137,7 @@ describe("a backup", () => {
     storage.files.set(other, fileOf(storage, good));
     const [list = ""] = backedUp(storage, "/pictures.json");
     const size = fileOf(storage, swapped.key).byteLength;
-    const claimed = fileOf(storage, list).toString().replace(String(size), String(original.byteLength));
+    const claimed = fileOf(storage, list).toString().replace(`"size":${size}`, `"size":${original.byteLength}`);
     storage.files.set(list, Buffer.from(claimed));
     storage.files.set(copy, fileOf(storage, copy).subarray(1));
     storage.files.delete(key);
