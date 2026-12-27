@@ -1,4 +1,4 @@
-import type { Week } from "../../lib/usage.ts";
+import type { Span } from "../../lib/usage.ts";
 
 const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 const momentFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -10,7 +10,7 @@ export function describeDay(at: number): string {
   return dayFormat.format(at);
 }
 
-export function describeWeek({ from, to }: Week): string {
+export function describeSpan({ from, to }: Span): string {
   return weekFormat.formatRange(from, to - 1);
 }
 

@@ -75,12 +75,12 @@
   font-weight: 400;
 }
 
-.desk .usage-table tbody td:has(> .week-bars, > .share-bar) {
+.desk .usage-table tbody td:has(> .time-bars, > .share-bar) {
   width: 36%;
   padding-right: 10px;
 }
 
-.usage-weeks > summary {
+.usage-over-time > summary {
   width: fit-content;
   padding: 6px 0;
   color: var(--ink-soft);
@@ -88,16 +88,16 @@
   cursor: pointer;
 }
 
-.usage-weeks > summary:hover {
+.usage-over-time > summary:hover {
   color: var(--ink);
 }
 
-.week-bars {
+.time-bars {
   display: flex;
   height: 34px;
 }
 
-.week-bars > span {
+.time-bars > span {
   display: flex;
   flex: 1;
   align-items: end;
@@ -108,22 +108,22 @@
   border-bottom: 1px solid var(--edge);
 }
 
-.week-bars > span[data-uncertain] {
+.time-bars > span[data-uncertain] {
   border-bottom: 2px dashed var(--ink-soft);
 }
 
-.week-bars > span:hover {
+.time-bars > span:hover {
   background: var(--fill);
 }
 
-.week-bars > span > span {
+.time-bars > span > span {
   flex: 1;
   max-width: 24px;
   border-radius: 3px 3px 0 0;
   background: var(--accent);
 }
 
-.week-bars > span[data-some] > span {
+.time-bars > span[data-some] > span {
   min-height: 2px;
 }
 
@@ -169,14 +169,14 @@
   }
 
   .desk .usage-table tbody :is(td, th),
-  .desk .usage-table tbody td:has(> .week-bars, > .share-bar) {
+  .desk .usage-table tbody td:has(> .time-bars, > .share-bar) {
     width: auto;
     height: auto;
     padding: 0;
     border: 0;
   }
 
-  .desk .usage-table tbody td:has(> .week-bars, > .share-bar) {
+  .desk .usage-table tbody td:has(> .time-bars, > .share-bar) {
     padding-top: 6px;
   }
 
@@ -195,13 +195,13 @@
 }
 
 @media (pointer: coarse) {
-  .usage-weeks > summary {
+  .usage-over-time > summary {
     padding: 12px 0;
   }
 }
 
 @media (forced-colors: active) {
-  .week-bars > span > span,
+  .time-bars > span > span,
   .share-bar > span {
     background: CanvasText;
     forced-color-adjust: none;

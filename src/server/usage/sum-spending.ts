@@ -5,7 +5,7 @@ import { currentDatabase } from "../current-database.ts";
 import { COST_COLUMNS, HAS_NO_PRICE } from "../reading-costs.ts";
 import { isIn } from "./left-out.ts";
 import type { LeftOut } from "./left-out.ts";
-import { isWithin, weekOf } from "./period.ts";
+import { isWithin, spanOf } from "./period.ts";
 import type { Period } from "./period.ts";
 
 type SpendingRow = Spending & {
@@ -13,14 +13,14 @@ type SpendingRow = Spending & {
   isRecorded: boolean;
   feature: Feature | null;
   model: string;
-  week: number;
+  span: number;
 };
 type Part = UsageCosts["parts"][number];
 
 const ASKED_AT = sql<Date>`asked_at`;
 
 export async function sumSpending(period: Period, leftOut: LeftOut): Promise<Omit<UsageCosts, "homesRead">> {
-  const rows = await sumByWeek(period, leftOut);
+  const rows = await sumBySpan(period, leftOut);
   const shown = rows.filter((row) => !row.isLeftOut);
   const byPart = Map.groupBy(shown, ({ feature, model }) => `${feature} ${model}`);
   const parts = [...byPart.values()].flatMap((ofPart) => describePart(ofPart, period));
@@ -33,10 +33,10 @@ export async function sumSpending(period: Period, leftOut: LeftOut): Promise<Omi
   };
 }
 
-async function sumByWeek(period: Period, leftOut: LeftOut): Promise<SpendingRow[]> {
+async function sumBySpan(period: Period, leftOut: LeftOut): Promise<SpendingRow[]> {
   const { rows } = await sql<SpendingRow>`
     SELECT ${isIn(leftOut, sql`user_id`)} AS "isLeftOut", feature, coalesce(answered_by, model) AS model,
-      ${weekOf(ASKED_AT, period)} AS week, asked_at >= ${period.recordedFrom} AS "isRecorded", ${COST_COLUMNS}, count(*) AS calls,
+      ${spanOf(ASKED_AT, period)} AS span, asked_at >= ${period.recordedFrom} AS "isRecorded", ${COST_COLUMNS}, count(*) AS calls,
       count(*) FILTER (WHERE outcome = 'cancelled') AS cancelled,
       count(*) FILTER (WHERE outcome NOT IN ('answered', 'cancelled') OR (outcome IS NULL AND ${HAS_NO_PRICE})) AS failed,
       count(*) FILTER (WHERE dollars IS NULL AND NOT ${HAS_NO_PRICE}) AS "underWay"
@@ -45,13 +45,13 @@ async function sumByWeek(period: Period, leftOut: LeftOut): Promise<SpendingRow[
   return rows;
 }
 
-function describePart(rows: SpendingRow[], { weeks }: Period): Part[] {
-  const byWeek = Map.groupBy(rows, ({ week }) => week);
+function describePart(rows: SpendingRow[], { spans }: Period): Part[] {
+  const bySpan = Map.groupBy(rows, ({ span }) => span);
   return rows.slice(0, 1).map(({ feature, model }) => ({
     feature,
     model,
     total: addUp(rows),
-    byWeek: weeks.map((_, index) => addUp(byWeek.get(index) ?? [])),
+    bySpan: spans.map((_, index) => addUp(bySpan.get(index) ?? [])),
   }));
 }
 

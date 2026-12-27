@@ -16,7 +16,7 @@ export const useNameSchema = z.enum([
 ]);
 
 const countSchema = z.int().min(0);
-const weekSchema = z.object({ from: z.number(), to: z.number() });
+const spanSchema = z.object({ from: z.number(), to: z.number() });
 
 const spendingSchema = z.object({
   dollars: z.number(),
@@ -37,13 +37,13 @@ const costsSchema = z.object({
       feature: featureSchema.nullable(),
       model: z.string(),
       total: spendingSchema,
-      byWeek: z.array(spendingSchema),
+      bySpan: z.array(spendingSchema),
     }),
   ),
 });
 
 const amountSchema = z.object({ people: countSchema, times: countSchema });
-const useSchema = z.object({ name: useNameSchema, total: amountSchema, byWeek: z.array(amountSchema) });
+const useSchema = z.object({ name: useNameSchema, total: amountSchema, bySpan: z.array(amountSchema) });
 
 const newcomersSchema = z.object({
   joined: countSchema,
@@ -73,7 +73,7 @@ const readingsSchema = z.object({
 export const usageReplySchema = z.object({
   period: usagePeriodSchema,
   leavesOutAdmins: z.boolean(),
-  weeks: z.array(weekSchema).min(1),
+  spans: z.array(spanSchema).min(1),
   recordedSince: z.number().nullable(),
   costs: costsSchema,
   uses: z.array(useSchema),
@@ -85,7 +85,7 @@ export const usageReplySchema = z.object({
 export type UsagePeriod = z.infer<typeof usagePeriodSchema>;
 export type Feature = z.infer<typeof featureSchema>;
 export type UseName = z.infer<typeof useNameSchema>;
-export type Week = z.infer<typeof weekSchema>;
+export type Span = z.infer<typeof spanSchema>;
 export type Spending = z.infer<typeof spendingSchema>;
 export type UsageCosts = z.infer<typeof costsSchema>;
 export type Amount = z.infer<typeof amountSchema>;

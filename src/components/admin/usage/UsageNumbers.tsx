@@ -11,7 +11,7 @@ import { Uses } from "./Uses.tsx";
 import "./usage.css";
 
 export function UsageNumbers({ reply, isCurrent }: { reply: UsageReply; isCurrent: boolean }): ReactNode {
-  const { costs, weeks, recordedSince, uses, newcomers, readings, storedBytes } = reply;
+  const { costs, spans, recordedSince, uses, newcomers, readings, storedBytes } = reply;
   return (
     <div className="usage-numbers" aria-busy={!isCurrent}>
       {recordedSince !== null && (
@@ -20,8 +20,8 @@ export function UsageNumbers({ reply, isCurrent }: { reply: UsageReply; isCurren
           there.
         </p>
       )}
-      <Costs costs={costs} weeks={weeks} recordedSince={recordedSince} />
-      <Uses uses={uses} weeks={weeks} />
+      <Costs costs={costs} spans={spans} recordedSince={recordedSince} />
+      <Uses uses={uses} spans={spans} />
       <NewPeople newcomers={newcomers} />
       <Readings readings={readings} />
       <StoredPictures storedBytes={storedBytes} />

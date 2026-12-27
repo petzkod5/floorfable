@@ -17,7 +17,7 @@ export async function readUsage({ period: choice, leavesOutAdmins }: UsageQuesti
   return {
     period: choice,
     leavesOutAdmins,
-    weeks: period.weeks,
+    spans: period.spans,
     recordedSince: firstEvent && firstEvent > period.from ? firstEvent.setUTCHours(0, 0, 0, 0) : null,
     costs: { ...(await sumSpending(period, leftOut)), homesRead },
     uses: await countUses(period, leftOut),
