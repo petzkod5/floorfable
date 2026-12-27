@@ -10,16 +10,10 @@ import { doubtfulRoom, oneRoom } from "./one-room.ts";
 import { picturesOf } from "./pictures.ts";
 import { MY_EMAIL, tempReaders } from "./readers.ts";
 import { startHome, startSearch, tasksOf, uploadDrawings } from "./readings.ts";
-import { askNext, prepareAll, prepareNext, work } from "./worker.ts";
+import { askNext, prepareAll, prepareNext, stopWhileAsking, work } from "./worker.ts";
 
 const { claude, storage, me } = tempReaders();
 const temp = tempBackups(storage);
-
-async function askWithoutSecondLook(): Promise<void> {
-  const stop = new AbortController();
-  stop.abort();
-  await askNext(stop.signal);
-}
 
 describe("a restored database", () => {
   beforeEach(async () => {
@@ -32,7 +26,7 @@ describe("a restored database", () => {
     const home = await startHome(me, await uploadDrawings(me, 310, 320, 330));
     await prepareAll();
     await askNext();
-    await askWithoutSecondLook();
+    await stopWhileAsking(claude);
     const search = await startSearch(me, await uploadDrawings(me, 340));
     const prepared = await startHome(me, await uploadDrawings(me, 350));
     await prepareNext();
