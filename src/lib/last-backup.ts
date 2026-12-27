@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-const lastBackupSchema = z.object({ takenAt: z.number(), isTooOld: z.boolean() });
+const lastBackupSchema = z.object({
+  takenAt: z.number(),
+  problem: z.enum(["too-old", "in-the-future"]).nullable(),
+});
 
 export const lastBackupReplySchema = z.object({ last: lastBackupSchema.nullable() });
 

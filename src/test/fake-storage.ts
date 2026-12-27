@@ -8,7 +8,7 @@ import { afterAll, beforeAll, vi } from "vitest";
 
 type FakeStorage = {
   files: Map<string, Buffer>;
-  problem: "away" | "full" | "forgets" | null;
+  problem: "away" | "full" | "forgets" | "cuts-off" | null;
   whileStored: ((key: string) => Promise<void>) | null;
   whileOpened: ((key: string) => Promise<unknown>) | null;
 };
@@ -84,10 +84,14 @@ function list({ files }: FakeStorage, folder: string, prefix: string | null): st
 
 async function store(storage: FakeStorage, key: string, request: IncomingMessage): Promise<void> {
   const file = await buffer(request).catch(() => null);
-  if (file && storage.problem === null) {
+  if (file && (storage.problem === null || isCutOff(storage))) {
     await storage.whileStored?.(key);
-    storage.files.set(key, file);
+    storage.files.set(key, isCutOff(storage) ? file.subarray(1) : file);
   }
+}
+
+function isCutOff({ problem }: FakeStorage): boolean {
+  return problem === "cuts-off";
 }
 
 export function portOf(server: Server): number {

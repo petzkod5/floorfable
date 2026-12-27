@@ -80,7 +80,7 @@ People can't delete their own account yet. The privacy page tells them to write 
 
 ## Backups
 
-**Last good backup** says when the newest [backup](self-hosting.md#backups) that has everything was made. It's marked once it's older than 36 hours, because a night was missed. **None** means that there's no good backup yet.
+**Last good backup** says when the newest [backup](self-hosting.md#backups) that has everything was made. It's marked once it's older than 36 hours, because a night was missed, or if it's in the future, because a clock was wrong. **None** means that there's no good backup yet.
 
 Nothing sends an alert. After a restore, it shows the backup before the one that was restored, until the next one is made.
 

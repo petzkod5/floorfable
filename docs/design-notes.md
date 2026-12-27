@@ -95,9 +95,12 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 - **The view `backed_up_pictures` says which pictures are kept.** A new table that refers to pictures has to be added there, or its pictures are missing after a restore. Uploads and the pages of a reading aren't kept.
 - **Unfinished readings end during a restore,** as if the worker was gone. Going on with them would pay Claude again for work that the old server may have finished.
 - **`prepare-restored` refuses a database with a session.** Sessions are never in a dump, so one means that people are using this database.
-- **A damaged picture doesn't stop a restore.** It's named, and the home opens without it.
+- **It also refuses a database without an account.** Otherwise a failed restore would look like a good one, and 14 days later backups of an empty database would have replaced the real ones.
+- **A damaged picture doesn't stop a restore.** It's named, the home opens without it, and `is_lost` keeps it out of later backups, which would never be good otherwise. `is_stored` can't say this, because such a home couldn't be saved any more.
+- **The name of a picture is encrypted with it** (`sealed-picture.ts`). Someone who can write to the bucket could otherwise swap two pictures, and one person would see another's plan. Opened with the `age` program, a picture has its name in the first 36 bytes.
+- **The newest three backups stay, whatever their age.** A clock that runs ahead for one night would otherwise delete all the others.
 - **The dump lies unencrypted on the server until `back-up` ran.** It's in a volume of its own, for the one user that both images share. `back-up` removes it, also after an error.
-- **Only one backup runs at a time,** held by a lock in the database, because two would delete each other's files.
+- **Only one backup runs at a time,** held by a lock in the database, because two would delete each other's files. `dump` takes the same lock, or it could write over a dump that is being taken.
 
 ## Signing in
 

@@ -143,6 +143,9 @@ services:
       - --no-psqlrc
       - --quiet
       - --set=ON_ERROR_STOP=1
+      - >-
+        --command=DO 'BEGIN IF NOT pg_try_advisory_lock(211000001)
+        THEN RAISE ''Another backup is still being made.''; END IF; END'
       - --command=\copy (SELECT WHERE false) TO '/tmp/pictures.json'
       - --command=BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY
       - --command=SET LOCAL idle_in_transaction_session_timeout = 0

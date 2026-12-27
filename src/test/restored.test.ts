@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { prepareRestored } from "../server/backup/prepare-restored.ts";
 import { currentDatabase } from "../server/current-database.ts";
 import { cookieFrom, signIn } from "./accounts.ts";
-import { saveHome } from "./backups.ts";
+import { backUpNow, saveHome, tempBackups } from "./backups.ts";
+import { change } from "./fables.ts";
 import { willSay } from "./fake-claude.ts";
 import { doubtfulRoom, oneRoom } from "./one-room.ts";
 import { picturesOf } from "./pictures.ts";
@@ -12,6 +13,7 @@ import { startHome, startSearch, tasksOf, uploadDrawings } from "./readings.ts";
 import { askNext, prepareAll, prepareNext, work } from "./worker.ts";
 
 const { claude, storage, me } = tempReaders();
+const temp = tempBackups(storage);
 
 async function askWithoutSecondLook(): Promise<void> {
   const stop = new AbortController();
@@ -56,5 +58,13 @@ describe("a restored database", () => {
       ["interrupted"],
     ]);
     expect(pictures.map(({ kind }) => kind)).toStrictEqual(Array.from({ length: 5 }, () => "prepared"));
+    await expect(backUpNow(temp.folder)).resolves.toBeUndefined();
+    await expect(change(me, fable, { title: "Without its picture" })).resolves.toMatchObject({ status: 200 });
+  });
+
+  it("is refused without any account, because then no dump was restored", async () => {
+    await currentDatabase().deleteFrom("users").execute();
+
+    await expect(prepareRestored()).rejects.toThrow("no account");
   });
 });

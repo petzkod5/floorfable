@@ -4,19 +4,21 @@ import { Readable } from "node:stream";
 import { readStorageSettings } from "../storage-settings.ts";
 import type { BackupList, ListedPicture } from "./backup-list.ts";
 import { deleteOldBackups } from "./delete-old-backups.ts";
-import { encrypt, encryptedSize, encryptStream, readPublicKey } from "./encryption.ts";
+import { encryptedSize, encryptStream, readPublicKey } from "./encryption.ts";
 import { FileStore } from "./file-store.ts";
 import type { FileSizes } from "./file-store.ts";
 import { inParallel } from "./in-parallel.ts";
 import { noteGoodBackup } from "./last-backup.ts";
 import { oneAtATime } from "./one-at-a-time.ts";
 import { backupFolder, dumpPath, keyFolderOf, listPath, pictureFolder } from "./places.ts";
+import { sealedSize, sealPicture } from "./sealed-picture.ts";
 import { withDump } from "./take-dump.ts";
 import type { TakenDump } from "./take-dump.ts";
 
 type Places = { pictures: FileStore; backups: FileStore; publicKey: string; keyFolder: string };
+type GoodBackup = { list: BackupList; problemWithOld: Error | null };
 
-export async function backUp(folder: string): Promise<BackupList> {
+export async function backUp(folder: string): Promise<GoodBackup> {
   const publicKey = readPublicKey();
   const pictures = new FileStore(readStorageSettings());
   const backups = new FileStore(readStorageSettings("BACKUP_S3"));
@@ -29,7 +31,7 @@ export async function backUp(folder: string): Promise<BackupList> {
   }
 }
 
-async function keep(dump: TakenDump, places: Places): Promise<BackupList> {
+async function keep(dump: TakenDump, places: Places): Promise<GoodBackup> {
   const { list } = dump;
   const { backups, keyFolder } = places;
   const missing = findMissing(list, await listPictures(places), places);
@@ -41,8 +43,16 @@ async function keep(dump: TakenDump, places: Places): Promise<BackupList> {
     size: dump.listContent.byteLength,
   });
   await noteGoodBackup(list.takenAt);
-  await deleteOldBackups(backups);
-  return list;
+  return { list, problemWithOld: await tryToDeleteOld(backups) };
+}
+
+async function tryToDeleteOld(backups: FileStore): Promise<Error | null> {
+  try {
+    await deleteOldBackups(backups);
+    return null;
+  } catch (error) {
+    return new Error("Not every old backup could be deleted.", { cause: error });
+  }
 }
 
 async function listPictures({ backups, keyFolder }: Places): Promise<FileSizes> {
@@ -50,13 +60,13 @@ async function listPictures({ backups, keyFolder }: Places): Promise<FileSizes> 
 }
 
 function findMissing({ pictures }: BackupList, there: FileSizes, { keyFolder }: Places): ListedPicture[] {
-  return pictures.filter(({ key, size }) => there.get(pictureFolder(keyFolder) + key) !== encryptedSize(size));
+  return pictures.filter(({ key, size }) => there.get(pictureFolder(keyFolder) + key) !== sealedSize(size));
 }
 
 async function copyPicture({ key, size }: ListedPicture, places: Places): Promise<void> {
   const picture = await places.pictures.readIfThere(key);
   if (picture?.byteLength === size) {
-    const content = await encrypt(picture, places.publicKey);
+    const content = await sealPicture(key, picture, places.publicKey);
     await places.backups.write(pictureFolder(places.keyFolder) + key, { content, size: content.byteLength });
   }
 }

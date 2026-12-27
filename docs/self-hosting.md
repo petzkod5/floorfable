@@ -126,9 +126,15 @@ docker compose run --rm dump && docker compose run --rm back-up
 - **`dump`** copies the database and lists every picture that a Fable or a reading uses, both as they were at the same moment. Sessions, links from emails and password tries are left out.
 - **`back-up`** copies the pictures that aren't in the bucket yet and checks that all of them are there with the right size. Only then does it keep the dump and call the backup good. It has to be done within a day of the dump, because the worker deletes files a day after nothing needs them.
 
-If something is missing, `back-up` says what, ends with an error, and keeps the older backups.
+If something is missing, `back-up` says what, ends with an error, and keeps the older backups. Only one backup runs at a time, so one you start during the nightly one is refused.
 
-**Backups are kept for 14 days,** and a picture for as long as one of them needs it. So what people delete is gone from the backups about 14 days later. Old ones are only deleted after a new good one.
+**If a picture is lost for good,** no backup is good until you say so, because the app's storage may only be broken for a while. Bring the file back into the bucket if you can. Otherwise, put the name that `back-up` printed in this command. The home still opens, without that picture:
+
+```bash
+docker compose exec postgres psql --username floorfable --command "UPDATE pictures SET is_lost = true WHERE key = '<name>'"
+```
+
+**Backups are kept for 14 days,** and a picture for as long as one of them needs it. So what people delete is gone from the backups about 14 days later. Old ones are only deleted after a new good one, and the newest three always stay.
 
 **[Admin](admin.md#backups) shows when the last good backup was made.** Nothing sends an alert, so look there now and then. After a change to your settings, try a restore on another computer.
 
@@ -140,37 +146,49 @@ This needs an **empty** database and an empty bucket, such as on a new server.
 2. Start only the database and the storage, and bring everything back:
 
    ```bash
-   docker compose up --detach --wait postgres rustfs
-   docker compose run --rm fetch-backup
-   docker compose run --rm restore-dump
+   docker compose up --detach --wait postgres rustfs &&
+   docker compose run --rm fetch-backup &&
+   docker compose run --rm restore-dump &&
    docker compose run --rm prepare-restored
    ```
 
-   `fetch-backup` lists the backups and takes the newest. For another one, add its time: `docker compose run --rm fetch-backup scripts/fetch-backup.ts 2026-01-31T03:00:00.000Z`
+   `fetch-backup` lists the backups and takes the newest, but none from the future, which a wrong clock can make. For another one, add its time: `docker compose run --rm fetch-backup scripts/fetch-backup.ts 2026-01-31T03:00:00.000Z`
 3. Take `BACKUP_PRIVATE_KEY` out of `.env` again, and start the rest:
 
    ```bash
    docker compose up --detach --wait
    ```
 
+**If `restore-dump` says that something already exists,** the database isn't empty, for example because everything was started before. If it has nothing you want to keep, `docker compose down --volumes` **deletes the database and the pictures of this server**. Then start again with step 2.
+
 With your own database or storage, leave its name out of the first command, or the whole command if both are yours.
 
-`prepare-restored` names every picture that is missing or damaged, and then ends with an error. The homes still open, without that picture, so you can go on. It also ends what was being read when the backup was made, so nothing is paid for twice: people can try those floors again.
+`prepare-restored` names every picture that is missing or damaged, and then ends with an error. The homes still open, without that picture, so you can go on, and later backups leave it out. It also ends what was being read when the backup was made, so nothing is paid for twice: people can try those floors again.
 
 **After a restore:**
 
 - What people did since the backup is lost.
-- Everyone has to sign in again.
+- Everyone has to sign in again, with the password they had when the backup was made. One that was changed since works again in its old form.
 - **Accounts that were deleted since the backup are back. Delete them again.** The same goes for blocks, roles and settings that were changed since.
 - An invite that was used since works again until it expires.
+- Set up the [nightly job](#every-night) again on a new server.
+
+**To only try a restore,** look at the `.env` you copied first. With `DATABASE_URL` or `S3_ENDPOINT` in it, it points at the database and storage that people are using. Take out `DATABASE_URL`, `BUNDLED_POSTGRES`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` and `BUNDLED_RUSTFS`, and don't run `back-up` there.
 
 ### Going back to an older version
 
 An older version doesn't start with the database of a newer one. **Going back means restoring the backup from before the update,** so what people did since the update is lost.
 
 1. Look in the bucket for the backup from before the update. Each one is a folder named after its time (UTC), under `backups`, and it's complete if `pictures.json` is in it.
-2. Run `docker compose down --volumes`. **This deletes the database and the pictures.**
-3. Put back the `docker-compose.yml` and `FLOORFABLE_IMAGE` from before the update, and [restore](#restore) that backup by its time.
+2. Check that this backup can be opened, before anything is deleted. Add `BACKUP_PRIVATE_KEY` to `.env` and run this with its time:
+
+   ```bash
+   docker compose run --rm fetch-backup scripts/fetch-backup.ts 2026-01-31T03:00:00.000Z
+   ```
+
+   Go on only if it says that it fetched the backup, with all of its pictures.
+3. Run `docker compose down --volumes`. **This deletes the database and the pictures.**
+4. Put back the `docker-compose.yml` and `FLOORFABLE_IMAGE` from before the update, and [restore](#restore) that backup by its time.
 
 ## When something goes wrong
 

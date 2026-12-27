@@ -15,18 +15,24 @@ export async function prepareRestored(): Promise<UsedPicture[]> {
   if (!(await hasMigrations(currentDatabase()))) {
     throw new Error("The database is empty. Restore the dump into it first.");
   }
+  await refuseInUse();
   await migrateDatabase(requireSetting("DATABASE_URL"));
   const log: TaskLog = [];
   await transact(async () => {
-    await refuseInUse();
     await endEverythingUnfinished(log);
     await forgetWhatIsNotBackedUp();
   });
   printLog(log);
-  return findMissing();
+  const missing = await findMissing();
+  await markLost(missing);
+  return missing;
 }
 
 async function refuseInUse(): Promise<void> {
+  const person = await currentDatabase().selectFrom("users").select("id").limit(1).executeTakeFirst();
+  if (!person) {
+    throw new Error("The database has no account, so no dump was restored into it. Nothing was changed.");
+  }
   const session = await currentDatabase().selectFrom("sessions").select("id").limit(1).executeTakeFirst();
   if (session) {
     throw new Error("Somebody is signed in, so this database is in use and wasn't just restored. Nothing was changed.");
@@ -37,6 +43,7 @@ async function forgetWhatIsNotBackedUp(): Promise<void> {
   const database = currentDatabase();
   await database.deleteFrom("task_pages").execute();
   await database.updateTable("reading_tasks").set({ upload_id: null }).where("upload_id", "is not", null).execute();
+  await database.updateTable("pictures").set({ is_lost: false }).where("is_lost", "=", true).execute();
   await sql`
     DELETE FROM pictures WHERE NOT EXISTS (SELECT FROM backed_up_pictures AS kept WHERE kept.id = pictures.id)
   `.execute(database);
@@ -49,6 +56,13 @@ async function findMissing(): Promise<UsedPicture[]> {
     return used.filter(({ key, size }) => there.get(key) !== size);
   } finally {
     store.close();
+  }
+}
+
+async function markLost(missing: UsedPicture[]): Promise<void> {
+  const keys = missing.map(({ key }) => key);
+  if (keys.length > 0) {
+    await currentDatabase().updateTable("pictures").set({ is_lost: true }).where("key", "in", keys).execute();
   }
 }
 

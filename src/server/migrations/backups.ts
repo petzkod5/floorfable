@@ -8,9 +8,10 @@ export const backups: Migration = {
       taken_at timestamptz(3) NOT NULL
     );
 
+    ALTER TABLE pictures ADD COLUMN is_lost boolean NOT NULL DEFAULT false;
     CREATE VIEW backed_up_pictures AS
       SELECT id, key, size FROM pictures
-      WHERE kind = 'prepared' AND (
+      WHERE kind = 'prepared' AND NOT is_lost AND (
         EXISTS (SELECT FROM fable_floors AS floor WHERE floor.picture_id = pictures.id)
         OR EXISTS (SELECT FROM reading_tasks AS task WHERE task.picture_id = pictures.id)
       );

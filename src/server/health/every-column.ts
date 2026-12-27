@@ -123,6 +123,7 @@ export const EVERY_COLUMN: EveryColumn = {
     key: true,
     size: true,
     is_stored: true,
+    is_lost: true,
     type: true,
     width: true,
     height: true,

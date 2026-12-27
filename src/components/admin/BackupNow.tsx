@@ -5,7 +5,7 @@ import type { LastBackupState } from "./use-last-backup.ts";
 import { explainBackup } from "./words.ts";
 
 export function BackupNow({ backup: { reply, loadProblem } }: { backup: LastBackupState }): ReactNode {
-  const hasProblem = reply !== null && reply.last?.isTooOld !== false;
+  const hasProblem = reply !== null && reply.last?.problem !== null;
   return (
     <div className="desk-backup" data-problem={hasProblem || undefined}>
       <h2>Last good backup</h2>

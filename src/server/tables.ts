@@ -122,6 +122,7 @@ export type PicturesTable = {
   key: string;
   size: number;
   is_stored: Generated<boolean>;
+  is_lost: Generated<boolean>;
   type: "image/png" | "image/jpeg" | null;
   width: number | null;
   height: number | null;
