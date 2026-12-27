@@ -54,6 +54,7 @@ export type Building = {
 };
 
 const SAMPLE_ID = "sample";
+export const SAMPLE_TITLE = "Sample house";
 
 export function isSample({ id }: Home): boolean {
   return id === SAMPLE_ID;
@@ -61,7 +62,7 @@ export function isSample({ id }: Home): boolean {
 
 export function createSampleHome(): Home {
   const floors = SAMPLE_FLOORS.map((floor) => ({ ...floor, plan: buildPlan(floor.raw), arrangement: null }));
-  return makeHome({ id: SAMPLE_ID, title: "Sample house", floors, roof: SAMPLE_ROOF, shown: 1, paint: [] });
+  return makeHome({ id: SAMPLE_ID, title: SAMPLE_TITLE, floors, roof: SAMPLE_ROOF, shown: 1, paint: [] });
 }
 
 export function makeHome(parts: HomeParts): Home {

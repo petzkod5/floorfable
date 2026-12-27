@@ -2,11 +2,10 @@ import { FLOOR_LIMIT, MAX_FLOORS } from "../../lib/fable.ts";
 import type { Fable } from "../../lib/fable.ts";
 import type { WaitingHome } from "../../lib/readings.ts";
 import { AppError } from "../app-error.ts";
-import { requestFable, requireRoom } from "../fables/fables-api.ts";
-import { RefusedError } from "../refused-error.ts";
+import { requestFable, requestFables, requireRoom } from "../fables/fables-api.ts";
 import { addingWaiting } from "./add-waiting.ts";
-import { joinFloors, rememberTasks } from "./home.ts";
-import type { Home, HomeFloor } from "./home.ts";
+import { createSampleHome, joinFloors, rememberTasks, SAMPLE_TITLE } from "./home.ts";
+import type { HomeFloor } from "./home.ts";
 import { loadOnceSaved } from "./load-once-saved.ts";
 import { WHILE_OPENING } from "./patience.ts";
 import { openFloor } from "./readings/open-floor.ts";
@@ -45,6 +44,13 @@ export function useReadingOpener(options: ReadingOpenerOptions): (waiting: Waiti
     setBuilding(known && rememberTasks(known, floors));
   }
 
+  function openInSample(waiting: WaitingHome, floors: HomeFloor[]): void {
+    requireFloors(floors);
+    openHome({ home: createSampleHome(), saved: null, newId: waiting.fable, isUnkept: true });
+    setBuilding(null);
+    putIn(waiting, floors);
+  }
+
   async function open(waiting: WaitingHome, signal: AbortSignal): Promise<void> {
     const asker = { ownerId, signal };
     const load = async (): Promise<Loaded> => {
@@ -64,8 +70,8 @@ export function useReadingOpener(options: ReadingOpenerOptions): (waiting: Waiti
       if (loaded.floors.length > 0) {
         putIn(waiting, loaded.floors);
       }
-    } else if (loaded && waiting.again && isInSample(latest(), loaded.floors)) {
-      putIn(waiting, loaded.floors);
+    } else if (loaded && isFromSample(waiting)) {
+      openInSample(waiting, loaded.floors);
     } else if (loaded) {
       openAsNew(waiting, loaded.floors);
     }
@@ -76,10 +82,8 @@ export function useReadingOpener(options: ReadingOpenerOptions): (waiting: Waiti
   };
 }
 
-function isInSample(home: Home, floors: HomeFloor[]): boolean {
-  const isSampleFloor = ({ storey }: HomeFloor): boolean =>
-    home.floors.some((floor) => floor.storey === storey && "builtIn" in floor.picture);
-  return floors.length > 0 && floors.every((floor) => isSampleFloor(floor));
+function isFromSample({ again, title }: WaitingHome): boolean {
+  return again && title === SAMPLE_TITLE;
 }
 
 function requireFloors(floors: HomeFloor[]): void {
@@ -97,13 +101,10 @@ async function openReady(id: string, asker: Asker): Promise<HomeFloor[]> {
 }
 
 async function findFable(id: string, { ownerId, signal }: Asker): Promise<Fable | null> {
-  try {
-    return await requestFable({ id, ownerId }, signal);
-  } catch (error) {
-    if (error instanceof RefusedError && error.reason === "gone") {
-      await requireRoom(ownerId, signal);
-      return null;
-    }
-    throw error;
+  const fables = await requestFables(ownerId, signal);
+  if (fables.some((fable) => fable.id === id)) {
+    return requestFable({ id, ownerId }, signal);
   }
+  await requireRoom(ownerId, signal);
+  return null;
 }

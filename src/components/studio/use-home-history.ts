@@ -60,7 +60,7 @@ export function useHomeHistory(autosave: Autosave<Work>): HistoryControl {
     if (saved) {
       autosave.openSaved({ home, view: saved.view }, { id: saved.id, revision: saved.revision });
     } else if (isUnkept) {
-      autosave.openUnkept({ home, view: autosave.work.view });
+      autosave.openUnkept({ home, view: autosave.work.view }, newId);
     } else {
       autosave.openNew({ home, view: autosave.work.view }, newId);
     }

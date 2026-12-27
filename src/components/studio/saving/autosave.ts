@@ -66,8 +66,8 @@ export class Autosave<Work> {
     this.#sitDown(newDesk({ id, now: work, kept: null }));
   }
 
-  openUnkept(work: Work): void {
-    this.#sitDown(newDesk({ now: work, kept: work }));
+  openUnkept(work: Work, id: string = crypto.randomUUID()): void {
+    this.#sitDown(newDesk({ id, now: work, kept: work }));
   }
 
   openSaved(work: Work, saved: SavedAs): void {
