@@ -347,6 +347,7 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 ### Products
 
 - **Browsing goes through our own routes,** so the catalog's token never reaches a browser.
+- **A product's details show the small pictures of the results,** which stay sharp enough up to 2x. Only denser screens load the full size (`StorePicture.tsx`), because 400 pixels look soft there.
 - **Products with a model of their own are found by store and name, not id** (`src/components/stage/products`). One store lists every fabric as a product, so an id would find one of 90 beds.
 - **Some sizes don't mean what they say.** The Kova armchair's height leaves out its back cushion (`statedHeight`), and the listed size of a chair sold with its ottoman isn't the chair's.
 - **A product becomes a plain block of its true size** when no model is like it or one would be stretched out of shape.
