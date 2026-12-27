@@ -81,6 +81,9 @@ function useCursor(canvas: HTMLCanvasElement, editing: Editing | null, aimed: Pa
   const isShown = aimed !== null;
   useEffect(() => {
     canvas.style.cursor = isShown ? cursor : "";
+    return () => {
+      canvas.style.cursor = "";
+    };
   }, [canvas, isShown, cursor]);
 }
 
