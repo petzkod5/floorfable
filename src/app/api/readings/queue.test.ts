@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { currentDatabase } from "../../../server/current-database.ts";
 import { runWorker } from "../../../server/worker/run-worker.ts";
 import { takeTask } from "../../../server/worker/take-task.ts";
+import { alterDatabase } from "../../../test/database.ts";
 import { holdClaude } from "../../../test/fake-claude.ts";
 import { idOf } from "../../../test/people.ts";
 import { MY_EMAIL, tempReaders } from "../../../test/readers.ts";
@@ -132,6 +133,21 @@ describe("the queue", () => {
 
     expect(states.flat().filter((state) => state === "waiting").length).toBeGreaterThan(2);
     expect(claude.requests).toHaveLength(0);
+  });
+
+  it("asks nothing while the database has no space for an answer, and goes on when it has", async () => {
+    const id = await start(me, 301);
+    await prepareAll();
+    await alterDatabase("SET temp_file_limit = 0");
+
+    await expect(askNext()).rejects.toThrow("temp_file_limit");
+
+    const meanwhile = [await tasksOf(me, id), claude.requests.length];
+    await alterDatabase("RESET temp_file_limit");
+    await work();
+
+    expect(meanwhile).toStrictEqual([["waiting"], 0]);
+    await expect(tasksOf(me, id)).resolves.toStrictEqual(["done"]);
   });
 });
 

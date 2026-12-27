@@ -18,6 +18,7 @@ const LIMITS = {
   statement_timeout: 30_000,
 };
 
+const pools = new WeakMap<Database, Pool>();
 const columnTypes = new TypeOverrides();
 columnTypes.setTypeParser(types.builtins.INT8, Number);
 
@@ -34,7 +35,17 @@ export function openDatabase(
   pool.on("release", (_, client) => {
     client.off("error", noteLostConnection);
   });
-  return new Kysely<Tables>({ dialect: new PostgresDialect({ pool }) });
+  const database = new Kysely<Tables>({ dialect: new PostgresDialect({ pool }) });
+  pools.set(database, pool);
+  return database;
+}
+
+export function poolOf(database: Database): Pool {
+  const pool = pools.get(database);
+  if (!pool) {
+    throw new Error("Only a database from openDatabase has a pool.");
+  }
+  return pool;
 }
 
 function endOnceSilentFor(milliseconds: number, { connection: { stream } }: PoolClient): void {
