@@ -63,9 +63,7 @@ async function loadHomes(asker: Asker, reasons: Reasons): Promise<ExplainedHome[
     const homes = await requestWaitingHomes(asker);
     return await Promise.all(homes.map(async (home) => explainHome(home, asker, reasons)));
   } catch (error) {
-    if (!(error instanceof AppError)) {
-      console.error(error);
-    }
+    logUnlessExpected(error);
     return error instanceof Error ? error : new Error("The waiting homes couldn't be loaded.", { cause: error });
   }
 }
@@ -79,18 +77,21 @@ async function explainHome(home: WaitingHome, asker: Asker, reasons: Reasons): P
       return null;
     }
     const key = [id, position, tryNumber].join(" ");
-    const why = reasons.get(key) ?? (await explainOr(problem, { reading: id, position }, from));
-    reasons.set(key, why);
-    return why;
+    try {
+      const why = reasons.get(key) ?? (await explainProblem(problem, { reading: id, position }, from));
+      reasons.set(key, why);
+      return why;
+    } catch (error) {
+      logUnlessExpected(error);
+      return WORDS[problem];
+    }
   }
 
   return { ...home, tasks: await Promise.all(explained) };
 }
 
-async function explainOr(...[problem, task, asker]: Parameters<typeof explainProblem>): Promise<string> {
-  try {
-    return await explainProblem(problem, task, asker);
-  } catch {
-    return WORDS[problem];
+function logUnlessExpected(error: unknown): void {
+  if (!(error instanceof AppError)) {
+    console.error(error);
   }
 }

@@ -212,7 +212,7 @@ On a Mac, use Cmd in place of Ctrl.
 | **M** | Back and forth between Plan and Walk |
 | **F**, **R**, **T**, **P** | Furniture, Rooms, Assistant, Take a photo. With a piece in hand on a walk, R turns it |
 | **Ctrl+Z**, **Ctrl+Shift+Z** | Undo, redo. Ctrl+Y redoes too |
-| **Page Up**, **Page Down** | A floor up or down |
+| **Page Up**, **Page Down** | A floor up or down. In a panel that scrolls: scroll it |
 | **Esc** | Hides a tip, closes a panel, lets go of a piece, puts the paint or a new piece in hand away, puts a moved piece back, or ends a walk |
 | **W A S D** | Walk and step aside. Hold Shift to run |
 | **Arrow keys** | On a walk, and in Plan with no piece chosen: walk and turn. In Model: turn the home. With a piece chosen: move it 10 cm |

@@ -5,13 +5,15 @@ import type { Progress } from "../use-latest-job.ts";
 import { WaitingReminder } from "./WaitingReminder.tsx";
 
 type ProgressNoteProps = { progress: Progress; reminders: number; onCancel: () => void };
+type Clock = { startedAt: number; now: number };
 
 const A_SECOND = 1000;
 
 export function ProgressNote({ progress, reminders, onCancel }: ProgressNoteProps): ReactNode {
-  const [seconds, setSeconds] = useState(() => secondsSince(progress.startedAt));
+  const [clock, setClock] = useState(() => readClock(progress.startedAt));
+  const seconds = Math.floor((clock.now - clock.startedAt) / A_SECOND);
   useEffect(() => {
-    const timer = setInterval(() => setSeconds((passed) => passed + 1), A_SECOND);
+    const timer = setInterval(() => setClock(({ startedAt }) => readClock(startedAt)), A_SECOND);
     return () => clearInterval(timer);
   }, []);
   return (
@@ -31,6 +33,7 @@ export function ProgressNote({ progress, reminders, onCancel }: ProgressNoteProp
   );
 }
 
-function secondsSince(startedAt: number | undefined): number {
-  return startedAt === undefined ? 0 : Math.floor((performance.now() - startedAt) / A_SECOND);
+function readClock(startedAt?: number): Clock {
+  const now = Date.now();
+  return { startedAt: startedAt ?? now, now };
 }

@@ -41,23 +41,20 @@ export function Invites({ settings, change }: PageProps): ReactNode {
     }
   }
 
-  function goToNotes(): void {
-    if (!(document.activeElement instanceof HTMLInputElement)) {
-      notes.current?.focus();
-    }
-  }
-
   const events: InviteEvents = {
     onProblem: showProblem,
-    onCancelled: (email) => showNews({ cancelled: email }),
+    onCancelled: (email) => {
+      showNews({ cancelled: email });
+      focusUnlessTyping(notes.current);
+    },
     onSentAgain: (sent) => {
       showNews({ sent });
-      goToNotes();
+      focusUnlessTyping(notes.current);
     },
     onRefused: (problem) => {
       setLatestNews({ news: null, since: 0 });
       showProblem(problem);
-      goToNotes();
+      focusUnlessTyping(notes.current);
     },
   };
 
@@ -82,4 +79,10 @@ export function Invites({ settings, change }: PageProps): ReactNode {
       {loaded && <InvitesTable invites={loaded.data} loadedAt={loaded.loadedAt} events={events} />}
     </main>
   );
+}
+
+function focusUnlessTyping(box: HTMLElement | null): void {
+  if (!(document.activeElement instanceof HTMLInputElement)) {
+    box?.focus();
+  }
 }
