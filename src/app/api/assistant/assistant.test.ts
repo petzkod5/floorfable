@@ -167,9 +167,9 @@ describe("what a browser reports", () => {
     claude.reply = DESK;
     await answerNext();
     const { status } = await post(me, fable);
-    const [home] = claude.requests[0]?.messages[0]?.content ?? [];
+    const sent = JSON.stringify(claude.requests);
 
-    expect(home?.text?.match(/<\/home>/gu)).toHaveLength(1);
+    expect(sent.match(/<\/home>/gu)).toHaveLength(1);
     expect(status).toBe(409);
   });
 });

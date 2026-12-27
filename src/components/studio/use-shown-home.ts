@@ -17,7 +17,7 @@ import { fromAbove, useViewMode } from "./use-view-mode.ts";
 import type { ViewModeControl } from "./use-view-mode.ts";
 
 type InView = Omit<ViewModeControl, "look" | "stopHeading">;
-export type ShownHome = Pick<HistoryControl, "latest" | "edit" | "undo" | "redo"> &
+export type ShownHome = Pick<HistoryControl, "latest" | "edit" | "takeFrom" | "undo" | "redo"> &
   InView & {
     home: Home;
     canUndo: boolean;
@@ -34,7 +34,7 @@ export type ShownHome = Pick<HistoryControl, "latest" | "edit" | "undo" | "redo"
   };
 
 export function useShownHome(autosave: Autosave<Work>): ShownHome {
-  const { history, latest, edit, adjust, open, undo, redo } = useHomeHistory(autosave);
+  const { history, latest, edit, takeFrom, adjust, open, undo, redo } = useHomeHistory(autosave);
   const { home } = history;
   const [building, setBuilding] = useState<Building | null>(null);
   const { look, stopHeading, ...inView } = useViewMode(home, (shown) => adjust(() => ({ shown })));
@@ -51,6 +51,7 @@ export function useShownHome(autosave: Autosave<Work>): ShownHome {
     latest,
     idForReading: () => autosave.idForReading,
     edit,
+    takeFrom,
     undo,
     redo,
     changeFloor: (shown) => adjust(() => ({ shown })),

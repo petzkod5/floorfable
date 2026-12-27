@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 
-import type { Refusal } from "../../lib/actions/action.ts";
-import { describeStep, editHome, openHome, redoStep, undoStep } from "./home-history.ts";
+import type { Change, Refusal } from "../../lib/actions/action.ts";
+import type { Home as SavedHome } from "../../lib/home/home.ts";
+import { addStepOfMessage, describeStep, editHome, openHome, redoStep, undoStep } from "./home-history.ts";
 import type { HomeEdit, HomeHistory } from "./home-history.ts";
+import { keepShown } from "./home.ts";
 import type { Home } from "./home.ts";
 import { replaceUnlessChanged } from "./late-answers.ts";
 import type { Autosave } from "./saving/autosave.ts";
@@ -14,6 +17,7 @@ export type HistoryControl = {
   history: HomeHistory;
   latest: () => Home;
   edit: (edit: HomeEdit) => Refusal | null;
+  takeFrom: (message: string, after: SavedHome, change: Pick<Change, "words" | "storey">) => void;
   adjust: (change: (now: Home) => HomeDetails) => void;
   open: (opened: OpenedHome) => void;
   undo: () => string | null;
@@ -43,6 +47,7 @@ export function useHomeHistory(autosave: Autosave<Work>): HistoryControl {
     },
     [show],
   );
+  const takeFrom = useTakingFrom(latest, show);
   const adjust = useCallback(
     (change: (now: Home) => HomeDetails) => {
       const { home } = latest.current;
@@ -83,5 +88,15 @@ export function useHomeHistory(autosave: Autosave<Work>): HistoryControl {
     return step ? `Redone: ${describeStep(step, home)}` : null;
   }
 
-  return { history, latest: () => latest.current.home, edit, adjust, open, undo, redo };
+  return { history, latest: () => latest.current.home, edit, takeFrom, adjust, open, undo, redo };
+}
+
+function useTakingFrom(latest: RefObject<HomeHistory>, show: (next: HomeHistory) => void): HistoryControl["takeFrom"] {
+  return useCallback(
+    (message, after, { words, storey }) => {
+      const next = { ...keepShown(latest.current.home, after), title: after.title };
+      show(addStepOfMessage(latest.current, next, { words, storey, message }));
+    },
+    [latest, show],
+  );
 }
