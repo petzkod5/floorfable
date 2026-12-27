@@ -1,6 +1,6 @@
 export type OptionName = { tokens: string[]; piece: string };
 
-const NAMED = String.raw`\b(?:cal(?:ifornia)?\.? king|super king|king|queen|full|double|twin xl|twin|single)\b`;
+const NAMED = String.raw`\b(?:cal(?:ifornia)?\.? king|super king|king|queen|full(?!.grain)|double|twin xl|twin|single)\b`;
 const MEASURED = String.raw`\d+(?:\.\d+)?\s*(?:"|”|″|'|′|’|in\b|inch(?:es)?\b|cm\b|ft\b)`;
 const SIZE = new RegExp(`${NAMED}|${MEASURED}`, "giu");
 const SLICE_CHARS = 400;

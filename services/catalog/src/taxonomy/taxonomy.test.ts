@@ -55,6 +55,8 @@ it("falls back on the store's product type, then its category trail", () => {
   expect(slug("Shelving & Storage unit X", "Shelving & Storage")).toBe("bookcase");
   expect(slug("The Aria", undefined, ["Home", "Sofas", "The Aria"])).toBe("sofa");
   expect(slug("The Aria", "", ["Home", "Furniture", "Dressers"])).toBe("dresser");
+  expect(slug("The Aria", "", ["Home & Garden", "Sofas"])).toBe("sofa");
+  expect(slug("The Aria", "", ["Garden", "Sofas"])).toBe("outdoor-sofa");
 });
 
 it("throws out what isn't furniture", () => {

@@ -29,10 +29,10 @@ export async function scrapeSource(source: Source, lease: Lease, deps: ScrapeDep
   return { status, error, ...counts };
 }
 
-async function readListing(source: Source, intake: Intake, { adapters, http, log }: ScrapeDeps): Promise<Scan> {
+async function readListing(source: Source, intake: Intake, { adapters, http, log, signal }: ScrapeDeps): Promise<Scan> {
   const adapter = adapters?.[source.type] ?? ADAPTERS[source.type];
   const scan = new Scan();
-  for await (const raw of scan.follow(adapter({ source, http, log }))) {
+  for await (const raw of scan.follow(adapter({ source, http, log, signal }))) {
     await intake.take(raw);
   }
   await intake.flush();

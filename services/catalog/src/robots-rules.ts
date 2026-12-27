@@ -13,10 +13,13 @@ type RobotsRulesOptions = {
   signal: AbortSignal | undefined;
 };
 
+type Known = { rules: Promise<Robots>; until: number };
+
+const REMEMBERED_MS = 60 * 60_000;
 const MAX_ROBOTS_BYTES = 512 * 1024;
 
 export class RobotsRules {
-  private readonly known = new Map<string, Promise<Robots>>();
+  private readonly known = new Map<string, Known>();
   private readonly options: RobotsRulesOptions;
 
   constructor(options: RobotsRulesOptions) {
@@ -32,13 +35,13 @@ export class RobotsRules {
 
   private async rulesFor(url: URL): Promise<Robots> {
     const known = this.known.get(url.origin);
-    if (known) {
-      return known;
+    if (known && Date.now() < known.until) {
+      return known.rules;
     }
-    const reading = this.readRules(url);
-    this.known.set(url.origin, reading);
+    const rules = this.readRules(url);
+    this.known.set(url.origin, { rules, until: Date.now() + REMEMBERED_MS });
     try {
-      return await reading;
+      return await rules;
     } catch (error) {
       this.known.delete(url.origin);
       throw error;

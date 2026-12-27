@@ -40,15 +40,22 @@ export async function collectProductUrls(context: AdapterContext): Promise<Produ
 async function* readFiles(context: AdapterContext, queue: readonly string[]): AsyncGenerator<Reading> {
   const visited = new Set<string>();
   for (const url of queue) {
-    if (!visited.has(url) && sameSite(url, context.source.baseUrl)) {
+    if (!visited.has(url)) {
       if (visited.size >= MAX_FILES) {
         yield unread(`it has more than ${MAX_FILES} sitemap files`);
         return;
       }
-      yield visited.size === 0 ? readFirstFile(context, url) : readLaterFile(context, url);
+      yield openFile(context, url, visited.size === 0);
       visited.add(url);
     }
   }
+}
+
+async function openFile(context: AdapterContext, url: string, isFirst: boolean): Promise<Reading> {
+  if (!sameSite(url, context.source.baseUrl)) {
+    return unread(`sitemap ${url} is on another site`);
+  }
+  return isFirst ? readFirstFile(context, url) : readLaterFile(context, url);
 }
 
 async function readFirstFile(context: AdapterContext, url: string): Promise<Reading> {
