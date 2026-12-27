@@ -4,7 +4,7 @@ import { holdPerson, holdPersonUnlessBusy, writeWhileSignedIn } from "../people.
 import type { SignedInUser } from "../people.ts";
 import { waitForTurn } from "../picture-line.ts";
 import { endInterrupted, findInterruptedPeople } from "./interrupted.ts";
-import { printLog } from "./task-log.ts";
+import { printLog, recordEnded } from "./task-log.ts";
 import type { TaskLog } from "./task-log.ts";
 
 type Change<Result> = (log: TaskLog) => Promise<Result> | Result;
@@ -50,5 +50,6 @@ async function changeAfterInterrupted<Result>(userId: string, change: Change<Res
 
 function printed<Result>({ result, log }: Changed<Result>): Result {
   printLog(log);
+  recordEnded(log);
   return result;
 }

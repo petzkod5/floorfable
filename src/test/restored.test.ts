@@ -9,7 +9,7 @@ import { willSay } from "./fake-claude.ts";
 import { doubtfulRoom, oneRoom } from "./one-room.ts";
 import { picturesOf } from "./pictures.ts";
 import { MY_EMAIL, tempReaders } from "./readers.ts";
-import { startHome, startSearch, tasksOf, uploadDrawings } from "./readings.ts";
+import { endsOf, startHome, startSearch, tasksOf, uploadDrawings } from "./readings.ts";
 import { askNext, prepareAll, prepareNext, stopWhileAsking, work } from "./worker.ts";
 
 const { claude, storage, me } = tempReaders();
@@ -43,6 +43,7 @@ describe("a restored database", () => {
     Object.assign(me, { cookie: cookieFrom(await signIn({ email: MY_EMAIL })) });
     await work();
     const pictures = await picturesOf(MY_EMAIL);
+    const ends = await endsOf(home, search, prepared, waiting);
 
     expect(claude.requests).toHaveLength(asked);
     await expect(tasksOf(me, home)).resolves.toStrictEqual(["done", "done", "interrupted"]);
@@ -50,6 +51,11 @@ describe("a restored database", () => {
       ["interrupted"],
       ["interrupted"],
       ["interrupted"],
+    ]);
+    expect(ends.toSorted()).toStrictEqual([
+      "done, first, interrupted, second look",
+      "done, new",
+      ...Array.from({ length: 4 }, () => "failed, interrupted"),
     ]);
     expect(pictures.map(({ kind }) => kind)).toStrictEqual(Array.from({ length: 5 }, () => "prepared"));
     await expect(backUpNow(temp.folder)).resolves.toBeUndefined();

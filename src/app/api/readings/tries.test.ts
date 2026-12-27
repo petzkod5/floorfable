@@ -7,7 +7,7 @@ import { oneRoom } from "../../../test/one-room.ts";
 import { idOf } from "../../../test/people.ts";
 import { upload } from "../../../test/pictures.ts";
 import { MY_EMAIL, tempReaders } from "../../../test/readers.ts";
-import { planOf, startHome, tasksOf, tryAgain, uploadDrawings, waitingHomes } from "../../../test/readings.ts";
+import { endsOf, planOf, startHome, tasksOf, tryAgain, uploadDrawings, waitingHomes } from "../../../test/readings.ts";
 import { askNext, loseWorker, prepareAll, prepareNext, work } from "../../../test/worker.ts";
 
 const { claude, storage, me, other: stranger } = tempReaders();
@@ -84,9 +84,9 @@ describe("trying a floor again", () => {
   });
 
   it.each([
-    ["is free if a useful answer arrived late", oneRoom, 0],
-    ["asks anew if no home can be built from the late answer", unusable, 1],
-  ])("%s, also for a plan that is read again", async (_, answer, calls) => {
+    ["is free if a useful answer arrived late", oneRoom, 0, "done, late"],
+    ["asks anew if no home can be built from the late answer", unusable, 1, "done, new"],
+  ])("%s, also for a plan that is read again", async (_, answer, calls, end) => {
     const id = await loseWhileAsking(answer, true);
 
     await expect(tasksOf(me, id)).resolves.toStrictEqual(["interrupted"]);
@@ -95,6 +95,7 @@ describe("trying a floor again", () => {
     await work();
 
     expect(claude.requests).toHaveLength(calls);
+    await expect(endsOf(id)).resolves.toStrictEqual(["failed, interrupted", end]);
     await expect(planOf(me, id)).resolves.toMatchObject({ plan: { problem: null } });
   });
 

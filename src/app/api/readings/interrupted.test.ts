@@ -9,7 +9,7 @@ import { doubtfulRoom, oneRoom } from "../../../test/one-room.ts";
 import { BOSS, boss, idOf, offerPeople, remove, setBlocked } from "../../../test/people.ts";
 import { picturesOf } from "../../../test/pictures.ts";
 import { MY_EMAIL, tempReaders } from "../../../test/readers.ts";
-import { planOf, startHome, tasksOf, uploadDrawings } from "../../../test/readings.ts";
+import { endsOf, planOf, startHome, tasksOf, uploadDrawings } from "../../../test/readings.ts";
 import { askNext, loseWorker, prepareAll, prepareNext, takeAtOnce, work } from "../../../test/worker.ts";
 
 const { claude, storage, me } = tempReaders();
@@ -54,6 +54,7 @@ describe("a second look that comes to nothing", () => {
     const { plan } = await planOf(me, id);
 
     await expect(tasksOf(me, id)).resolves.toStrictEqual(["done"]);
+    await expect(endsOf(id)).resolves.toStrictEqual(["done, first, busy, second look"]);
     expect(plan.openings[0]?.start).toStrictEqual({ x: 100, y: 150 });
     expect(claude.requests).toHaveLength(2);
   });
@@ -64,6 +65,7 @@ describe("a second look that comes to nothing", () => {
     await work();
 
     await expect(tasksOf(me, id)).resolves.toStrictEqual(["unusable-plan"]);
+    await expect(endsOf(id)).resolves.toStrictEqual(["failed, unusable-plan, second look"]);
     expect(claude.requests).toHaveLength(2);
   });
 
@@ -74,6 +76,7 @@ describe("a second look that comes to nothing", () => {
     const { plan } = await planOf(me, id);
 
     expect(plan.walls).toHaveLength(4);
+    await expect(endsOf(id)).resolves.toStrictEqual(["done, first, unusable-plan, second look"]);
   });
 });
 
@@ -97,6 +100,10 @@ describe("somebody who may not be signed in any more", () => {
     await expect(Promise.all(homes.map(async (id) => tasksOf(me, id)))).resolves.toStrictEqual([
       ["done"],
       ["signed-out"],
+    ]);
+    await expect(endsOf(...homes)).resolves.toStrictEqual([
+      "done, first, signed-out, second look",
+      "failed, signed-out",
     ]);
     expect(claude.requests).toHaveLength(1);
   });
@@ -129,6 +136,7 @@ describe("a worker that disappears", () => {
 
     await expect(tasksOf(me, preparing)).resolves.toStrictEqual(["interrupted"]);
     await expect(tasksOf(me, asking)).resolves.toStrictEqual(["interrupted"]);
+    await expect(endsOf(preparing, asking)).resolves.toStrictEqual(["failed, interrupted", "failed, interrupted"]);
     await expect(askNext()).resolves.toBe(false);
     await expect(picturesOf(MY_EMAIL)).resolves.toMatchObject([{ kind: "upload" }, { kind: "prepared" }]);
   });
@@ -139,6 +147,7 @@ describe("a worker that disappears", () => {
     await work();
 
     await expect(tasksOf(me, id)).resolves.toStrictEqual(["done"]);
+    await expect(endsOf(id)).resolves.toStrictEqual(["done, first, interrupted, second look"]);
     await expect(savedCalls()).resolves.toHaveLength(2);
   });
 

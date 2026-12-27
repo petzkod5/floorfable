@@ -49,7 +49,7 @@ async function dropTasks({ userId, id }: Address, log: TaskLog): Promise<void> {
   const database = currentDatabase();
   const isUnfinished = sql<boolean>`task.state IN ('waiting', 'preparing', 'prepared')`;
   const theirs = sql<boolean>`task.user_id = ${userId} AND task.reading_id = ${id}`;
-  await noteTasks(sql<boolean>`${theirs} AND ${isUnfinished}`, "cancelled", log);
+  await noteTasks(sql<boolean>`${theirs} AND ${isUnfinished}`, { state: "cancelled" }, log);
   const pages = await database
     .selectFrom("task_pages")
     .select("upload_id")

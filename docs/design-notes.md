@@ -164,6 +164,22 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 - **A call without a price is named, not counted as zero** (`describe-cost.ts`). Claude may have charged for a call that was cancelled or lost.
 - **The audit log is read from a position, not a page number** (`src/server/audit-log.ts`), so an entry written meanwhile neither repeats nor hides one.
 
+## What people use
+
+The server writes one row in `usage_events` for each thing that somebody did (`src/server/usage`). The browser sends nothing for it.
+
+- **An event is written after the change is saved, in the background** (`recordUse`). If that fails, it's in the log, and the person notices nothing. An event can be lost that way, but none tells of something that was undone.
+- **Events wait in a line,** so they never use more than one connection. If too many wait, some are lost, because saving a home matters more.
+- **A save holds its Fable `FOR NO KEY UPDATE`** (`holdFable` in `src/server/save-fable.ts`). With `FOR UPDATE` it would wait for an event about the same Fable that is just being written.
+- **`use.ts` is the only list of events.** Its schemas allow numbers, ids of readings, yes or no, and words from fixed lists, so nothing that somebody typed can get in. The privacy page says what is noted, so a new event may need a new sentence there.
+- **After a deletion the rows stay without the ids** of the account and the Fable. A day has only one row for a visit, for the stores and for the edits of a Fable, but the database only insists on that while the ids are there (`NULLS DISTINCT`). Otherwise two rows that lose their ids would be equal, and the deletion would fail.
+- **Deleting a Fable is noted without its id,** because there's no Fable left to point to. The same goes for the start of a reading for a new home.
+- **A day is a day in UTC,** as in Admin.
+- **Every way a floor or a search can end goes through `noteTasks`,** so `reading-ended` is collected there. A floor that's tried again ends more than once, and the latest event for a reading and position counts. Its time is that of the change, not of the writing.
+- **An answer that came late has no seconds,** because the floor had already ended, and the time since then says nothing about the reading.
+- **A home that is saved as a whole counts as changed floors,** because what was sent doesn't say which floors are new.
+- **Every load of a home counts as opening it,** also one that the app does by itself, such as a newer version of an open home. The server can't tell them apart.
+
 ## The database
 
 - **Only add migrations at the end of the list** (`src/server/migrations`). One in a different place makes the database count as newer, which also catches two branches that each added one.

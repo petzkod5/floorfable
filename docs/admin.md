@@ -55,7 +55,7 @@ If someone says their link doesn't work, the page behind it says why. **Send aga
 "1 call without a price" means that a call has no known price: it was cancelled, or it failed. Claude may have charged for it. A call that is still under way is only counted once it ends.
 
 - **Block** signs someone out everywhere and keeps them out until you choose **Unblock**. Their Fables are kept.
-- **Delete account** removes the account and its Fables for good, and asks you to type the address first. Their pictures and Claude's answers go with it, and the files about a day later. What the readings cost is kept without a name. The invite and the audit log keep the address. They can join again with a new account.
+- **Delete account** removes the account and its Fables for good, and asks you to type the address first. Their pictures and Claude's answers go with it, and the files about a day later. What the readings cost and what was used are kept without a name. The invite and the audit log keep the address. They can join again with a new account.
 
 Someone who signs up but never confirms their address isn't in the list. That account is deleted 30 days after the last sign-up with the address.
 

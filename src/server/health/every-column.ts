@@ -93,6 +93,14 @@ export const EVERY_COLUMN: EveryColumn = {
     value_after: true,
     signed_out: true,
   },
+  usage_events: {
+    id: true,
+    at: true,
+    user_id: true,
+    fable_id: true,
+    name: true,
+    details: true,
+  },
   fables: {
     id: true,
     user_id: true,

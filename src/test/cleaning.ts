@@ -32,7 +32,7 @@ export async function letTimePass(time: string): Promise<void> {
   const database = currentDatabase();
   const { rows } = await sql<Column>`
     SELECT table_name AS "table", column_name AS "column" FROM information_schema.columns
-    WHERE table_schema = 'public' AND data_type = 'timestamp with time zone'
+    WHERE table_schema = 'public' AND data_type = 'timestamp with time zone' AND table_name <> 'usage_events'
   `.execute(database);
   await Array.fromAsync(rows, async (column) => moveBack(column, time).execute(database));
 }

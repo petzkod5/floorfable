@@ -4,6 +4,7 @@ import { runInBackground } from "./background.ts";
 import { currentDatabase } from "./current-database.ts";
 import { writeWhileSignedIn } from "./people.ts";
 import type { SignedInUser } from "./people.ts";
+import { recordUse } from "./usage/record-use.ts";
 
 const ONE_HOUR = 60 * 60_000;
 
@@ -20,7 +21,7 @@ async function saveSeen(user: SignedInUser, now: number): Promise<void> {
     .where(isDue)
     .executeTakeFirst();
   if (due) {
-    await writeWhileSignedIn(user, async () =>
+    const seen = await writeWhileSignedIn(user, async () =>
       currentDatabase()
         .updateTable("users")
         .set({ last_seen_at: new Date(now) })
@@ -28,5 +29,8 @@ async function saveSeen(user: SignedInUser, now: number): Promise<void> {
         .where(isDue)
         .execute(),
     );
+    if (typeof seen !== "string") {
+      recordUse({ userId: user.id, what: { name: "visited" } });
+    }
   }
 }

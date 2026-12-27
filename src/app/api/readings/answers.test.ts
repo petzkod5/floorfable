@@ -8,6 +8,7 @@ import { picturesOf } from "../../../test/pictures.ts";
 import { MY_EMAIL, tempReaders } from "../../../test/readers.ts";
 import {
   cancel,
+  endsOf,
   forgetReadings,
   planOf,
   startHome,
@@ -115,6 +116,11 @@ describe("what Claude says", () => {
     expect(lines).toContain(`Task ${search}/0 failed: bad-answer`);
     expect(lines).toContain(`Task ${cancelled}/0 cancelled`);
     expect(lines).toContain("SyntaxError");
+    await expect(endsOf(id, search, cancelled)).resolves.toStrictEqual([
+      "done, new",
+      "failed, bad-answer",
+      "cancelled",
+    ]);
     expect(lines).not.toMatch(/Sauna|Villa|Floor 0|example\.com/u);
   });
 });

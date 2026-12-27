@@ -9,6 +9,7 @@ import type { SignedInUser } from "./people.ts";
 import { endReadingsFor } from "./readings/cancel-reading.ts";
 import { changeOwnReadings } from "./readings/change-readings.ts";
 import type { Tables } from "./tables.ts";
+import { recordUse } from "./usage/record-use.ts";
 
 export type Address = { userId: string; id: string };
 type FloorRow = Pick<Selectable<Tables["fable_floors"]>, (typeof FLOOR_COLUMNS)[number]>;
@@ -82,7 +83,7 @@ function floorOf({
 
 export async function deleteFable(user: SignedInUser, id: string): Promise<boolean | "signed-out" | typeof BUSY> {
   const fable = { userId: user.id, id };
-  return changeOwnReadings(user, async (log) => {
+  const outcome = await changeOwnReadings(user, async (log) => {
     const { numDeletedRows } = await currentDatabase()
       .deleteFrom("fables")
       .where(isAt(fable))
@@ -91,6 +92,10 @@ export async function deleteFable(user: SignedInUser, id: string): Promise<boole
     await (isDeleted ? endReadingsFor(fable, log) : null);
     return isDeleted;
   });
+  if (outcome === true) {
+    recordUse({ userId: user.id, what: { name: "fable-deleted" } });
+  }
+  return outcome;
 }
 
 export async function hasRoomToRead(userId: string, fableId: string | null): Promise<boolean> {

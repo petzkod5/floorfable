@@ -6,6 +6,7 @@ import type { FableSettings } from "../lib/fable.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
 import type { ReadingTables } from "./reading-tables.ts";
+import type { Use } from "./usage/use.ts";
 
 type MigrationsTable = { version: number; name: string; applied_at: Generated<Date> };
 
@@ -90,6 +91,15 @@ type AuditLogTable = {
   signed_out: number | null;
 };
 
+type UsageEventsTable = {
+  id: GeneratedAlways<number>;
+  at: Date;
+  user_id: string | null;
+  fable_id: string | null;
+  name: Use["name"];
+  details: JSONColumnType<object>;
+};
+
 type FablesTable = {
   id: string;
   user_id: string;
@@ -156,6 +166,7 @@ export type Tables = ReadingTables & {
   settings: SettingsTable;
   invites: InvitesTable;
   audit_log: AuditLogTable;
+  usage_events: UsageEventsTable;
   fables: FablesTable;
   fable_floors: FableFloorsTable;
   pictures: PicturesTable;

@@ -28,7 +28,7 @@ async function endUnlessNeeded(question: TakenQuestion, key: string, log: TaskLo
   }
   const answerId = question.look === 1 ? await findSavedAnswer(question.userId, question.kind, key) : null;
   if (answerId !== null) {
-    await endQuestion(question, { state: "done", answerId }, log);
+    await endQuestion(question, { state: "done", answerId, whichAnswer: "saved" }, log);
     return false;
   }
   const withoutCall = fallBackOn(held.firstAnswerId, "signed-out");

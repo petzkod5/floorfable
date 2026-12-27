@@ -1,3 +1,4 @@
+import { finishBackground } from "../src/server/background.ts";
 import { prepareRestored } from "../src/server/backup/prepare-restored.ts";
 import { closeDatabases } from "../src/server/current-database.ts";
 import { stopIfRefused } from "../src/server/stop-if-refused.ts";
@@ -13,4 +14,5 @@ await stopIfRefused("The database couldn't be prepared:", async () => {
     process.exitCode = 1;
   }
 });
+await finishBackground();
 await closeDatabases();
