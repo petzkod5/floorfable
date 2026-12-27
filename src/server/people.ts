@@ -7,7 +7,7 @@ import type { BUSY } from "../lib/auth-messages.ts";
 import { hasNull } from "../lib/has-null.ts";
 import type { User } from "../lib/user.ts";
 import { currentDatabase, transact } from "./current-database.ts";
-import { readSettings } from "./settings.ts";
+import { ALL_SETTINGS, toSettings } from "./settings.ts";
 import { findSuperAdmins } from "./super-admins.ts";
 import type { Tables } from "./tables.ts";
 import { takeTurn } from "./turns.ts";
@@ -26,11 +26,7 @@ export async function findPerson(userId: string): Promise<Person | null> {
   if (hasNull(userId)) {
     return null;
   }
-  const person = await currentDatabase()
-    .selectFrom("users")
-    .select(PERSON_COLUMNS)
-    .where("id", "=", userId)
-    .executeTakeFirst();
+  const person = await personWithId(userId).executeTakeFirst();
   return person ?? null;
 }
 
@@ -78,12 +74,14 @@ export async function hasConfirmedAccount(email: string): Promise<boolean> {
 }
 
 export async function letIn(id: string): Promise<User | SignInRefusal | "NO_ACCOUNT"> {
-  const account = await findAccount(id);
-  if (!account) {
+  const found = hasNull(id) ? undefined : await personWithId(id).select(ALL_SETTINGS.as("settings")).executeTakeFirst();
+  if (!found) {
     return "NO_ACCOUNT";
   }
+  const { settings, ...person } = found;
+  const account = toAccount(id, person);
   const { email, role } = account;
-  const answer = answerSignIn(await readSettings(), account);
+  const answer = answerSignIn(toSettings(settings), account);
   return answer === "yes" ? { id, email, role } : answer;
 }
 
@@ -125,6 +123,10 @@ export async function writeWhileSignedIn<Result>(
   return takeTurn(user.id, async () =>
     transact(async () => ((await findStillSignedIn(user)) ? write() : "signed-out")),
   );
+}
+
+function personWithId(id: string): SelectQueryBuilder<Tables, "users", Person> {
+  return currentDatabase().selectFrom("users").select(PERSON_COLUMNS).where("id", "=", id);
 }
 
 function personToHold(id: string): SelectQueryBuilder<Tables, "users", { id: string }> {

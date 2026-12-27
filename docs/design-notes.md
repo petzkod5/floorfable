@@ -143,7 +143,7 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 ## Admin and invites
 
 - **The database never says that someone is a super admin** (`roleOf` in `src/lib/access-rules.ts`). The role is worked out on every request, so the list on the server is the only way to become one.
-- **Whether someone may be signed in is asked on every request,** not only when a session starts (`letIn` in `src/server/people.ts`). A sign-in under way during a block can still save its session a moment later.
+- **Whether someone may be signed in is asked on every request,** not only when a session starts (`letIn` in `src/server/people.ts`). A sign-in under way during a block can still save its session a moment later. `currentSession` takes the answer from Better Auth's hook instead of asking again, and without one it lets nobody in.
 - **Turning sign-in off deletes sessions, though every request is checked anyway** (`src/server/emergency.ts`). Admins may sign in again, so a request couldn't tell their old session from a new one. Turning it on deletes those of everyone it kept out, or a late one would come alive.
 - **An admin change checks the admin again inside its transaction** (`src/server/admin-change.ts`), because a slow request can outlive the session and the role.
 - **A missing address and `/admin` are the same page** (`src/app/[...elsewhere]/page.tsx`). A page of its own would give itself away, because Next.js names the route in its answer. The panel's code is loaded late, or every missing page would list it.

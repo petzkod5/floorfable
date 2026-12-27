@@ -1,7 +1,10 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import type { BetterAuthOptions } from "better-auth";
 import { z } from "zod";
 
 import { BLOCKED, PAUSED } from "../lib/auth-messages.ts";
+import type { User } from "../lib/user.ts";
 import { authRefusal, backToSignIn } from "./auth-refusal.ts";
 import { letIn } from "./people.ts";
 
@@ -11,6 +14,8 @@ type BeforeCreatingSession = NonNullable<NonNullable<SessionHooks["create"]>["be
 const MAX_BROWSER_NAME = 300;
 const CONFIRM_EMAIL = "/verify-email";
 const sessionSchema = z.object({ user: z.object({ id: z.string() }) });
+
+const lookups = new AsyncLocalStorage<{ user: User | null }>();
 
 export const admitToSignIn: BeforeCreatingSession = async ({ userId, userAgent }, call) => {
   const user = await letIn(userId);
@@ -23,6 +28,24 @@ export const admitToSignIn: BeforeCreatingSession = async ({ userId, userAgent }
 
 export async function sessionWhileLetIn(answer: unknown): Promise<unknown> {
   const session = sessionSchema.safeParse(answer).data;
-  const isOver = session !== undefined && typeof (await letIn(session.user.id)) === "string";
-  return isOver ? null : answer;
+  if (!session) {
+    return answer;
+  }
+  const user = await letIn(session.user.id);
+  if (typeof user === "string") {
+    return null;
+  }
+  const lookup = lookups.getStore();
+  if (lookup) {
+    lookup.user = user;
+  }
+  return answer;
+}
+
+export async function findUserLetIn<Session>(
+  findSession: () => Promise<Session | null>,
+): Promise<{ session: Session; user: User } | null> {
+  const lookup: { user: User | null } = { user: null };
+  const session = await lookups.run(lookup, findSession);
+  return session === null || lookup.user === null ? null : { session, user: lookup.user };
 }

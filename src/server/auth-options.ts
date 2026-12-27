@@ -64,6 +64,7 @@ export const emailVerification = {
 export function advanced(): NonNullable<BetterAuthOptions["advanced"]> {
   return {
     disableOriginCheck: false,
+    database: { joins: true },
     ipAddress: findVisitorAddress(),
     backgroundTasks: {
       handler: (task) => {
