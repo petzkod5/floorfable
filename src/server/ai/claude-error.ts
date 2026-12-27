@@ -68,6 +68,11 @@ export function mayQuoteAnAnswer(error: Error): boolean {
   return error instanceof AnthropicError && !isFromTheApi(error);
 }
 
+export function isOurMistake({ problem, cause }: ClaudeError): boolean {
+  const isClaudes = cause === undefined || cause instanceof AnthropicError || cause instanceof SyntaxError;
+  return problem === "bad-answer" && !isClaudes;
+}
+
 function explain(error: AnthropicError): Explanation {
   if (error instanceof CredentialsError) {
     return NO_KEY;

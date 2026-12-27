@@ -19,7 +19,7 @@ const TIMES = [
   },
   { what: "Your sign-in on a device, with its IP address", howLong: "Until you sign out, or 30 days" },
   { what: "The counts of wrong passwords, emails and requests", howLong: "A few hours" },
-  { what: "Invites, the audit log and what readings cost", howLong: "They have no end date" },
+  { what: "Invites, the audit log and what we note about each question to Claude", howLong: "They have no end date" },
   { what: "Brevo's record of the emails we sent you", howLong: "About 30 days" },
   { what: "Backups", howLong: "14 days. We make one every night" },
 ];

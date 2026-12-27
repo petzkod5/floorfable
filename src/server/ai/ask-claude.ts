@@ -9,7 +9,7 @@ import { getLeave } from "./calls.ts";
 import type { Admit, Purpose } from "./calls.ts";
 import { costOf } from "./claude-cost.ts";
 import type { Cost } from "./claude-cost.ts";
-import { ClaudeError, toClaudeError } from "./claude-error.ts";
+import { ClaudeError, isOurMistake, toClaudeError } from "./claude-error.ts";
 import type { ClaudeProblem } from "./claude-error.ts";
 import { MAX_REPLY_TOKENS, readAnswer } from "./claude.ts";
 import type { ClaudeQuestion } from "./claude.ts";
@@ -86,6 +86,9 @@ function nameProblem(error: unknown): ClaudeProblem {
   }
   if (error.advice !== null) {
     reportProblem("Claude can't read plans", error);
+  }
+  if (isOurMistake(error)) {
+    reportProblem("An answer couldn't be unpacked", error);
   }
   return error.problem;
 }

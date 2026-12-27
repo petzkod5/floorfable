@@ -31,8 +31,8 @@ export function readAnswer<Answer>({ format }: ClaudeQuestion<Answer>, message: 
   const text = readText(message);
   try {
     return format.parse(text);
-  } catch {
-    throw new ClaudeError({ problem: "bad-answer", advice: null });
+  } catch (error) {
+    throw new ClaudeError({ problem: "bad-answer", advice: null }, { cause: error });
   }
 }
 
