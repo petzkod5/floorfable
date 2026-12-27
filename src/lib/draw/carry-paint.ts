@@ -10,12 +10,12 @@ import { findSurfaces } from "../plan/paint/surfaces.ts";
 
 export type Follow = (room: number) => number[];
 type Paintable = { at: PaintSpot; room: number | null; facing: Spot | null };
-type Carrying = { storey: number; follow: Follow };
+type Carrying = { storey: number; follow: Follow; isInPlace: boolean };
 
 const SAME_FACING = 0.9;
 const SAME_WALL = 0.3;
 
-export function carryPaint(before: Home, after: Home, { storey, follow }: Carrying): Coat[] {
+export function carryPaint(before: Home, after: Home, { storey, follow, isInPlace }: Carrying): Coat[] {
   const isHere = (coat: Coat): boolean => (coat.storey ?? 0) === storey;
   if (!before.paint.some((coat) => isHere(coat))) {
     return before.paint;
@@ -28,18 +28,26 @@ export function carryPaint(before: Home, after: Home, { storey, follow }: Carryi
       return [coat];
     }
     const was = old.find(({ at }) => isSameSpot(at, coat));
-    return was ? findSuccessors(was, fresh, follow).map(({ at: { x, z } }) => ({ ...coat, x, z })) : [];
+    return was ? findSuccessors(was, fresh, { follow, isInPlace }).map(({ at: { x, z } }) => ({ ...coat, x, z })) : [];
   });
 }
 
-function findSuccessors(was: Paintable, fresh: Paintable[], follow: Follow): Paintable[] {
+function findSuccessors(
+  was: Paintable,
+  fresh: Paintable[],
+  { follow, isInPlace }: Omit<Carrying, "storey">,
+): Paintable[] {
   const rooms = was.room === null ? [null] : follow(was.room);
   return rooms.flatMap(
     (room) =>
       fresh
         .filter((one) => one.room === room && one.at.part === was.at.part && facesAlike(one.facing, was.facing))
-        .filter((one) => rooms.length === 1 || isInLine(one.at, was))
-        .toSorted((first, second) => distance(first.at, was.at) - distance(second.at, was.at))
+        .filter((one) => (rooms.length === 1 && !isInPlace) || isInLine(one.at, was))
+        .toSorted(
+          (first, second) =>
+            Number(isInLine(second.at, was)) - Number(isInLine(first.at, was)) ||
+            distance(first.at, was.at) - distance(second.at, was.at),
+        )
         .at(0) ?? [],
   );
 }

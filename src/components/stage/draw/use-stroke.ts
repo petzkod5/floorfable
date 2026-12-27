@@ -6,58 +6,70 @@ import type { Units } from "../../../lib/plan/units.ts";
 import { spotUnder } from "../plan/plan-scale.ts";
 import type { PlanScale } from "../plan/plan-scale.ts";
 import { isPlainPress } from "../plan/use-pointer-over.ts";
-import { draftFrom, roomUnder } from "./draft-from.ts";
-import type { Draft, Drawing } from "./drawing.ts";
+import { draftFrom } from "./draft-from.ts";
+import type { Draft, Drawing, DrawTool } from "./drawing.ts";
+import { grabAt } from "./grab.ts";
+import type { Grab } from "./grab.ts";
+import { useTypedLength } from "./use-typed-length.ts";
 
 type StrokeOptions = { board: RefObject<HTMLElement | null>; scale: PlanScale | null; drawing: Drawing; units: Units };
 type Handler = (event: ReactPointerEvent) => void;
 type StrokeControl = Record<"handleDown" | "handleMove" | "handleUp" | "handleLeave" | "handleCancel", Handler> & {
   draft: Draft | null;
+  typed: string;
 };
-type Press = { start: Spot; x: number; y: number; isDrag: boolean };
+type Press = { start: Spot; grab: Grab; x: number; y: number; isDrag: boolean };
 
 const LONGEST_TAP = 5;
+const NEAR_ENOUGH = 10;
+const AT_ONCE = new Set<DrawTool>(["door", "window", "passage", "close"]);
 
-export function useStroke({ board, scale, drawing, units }: StrokeOptions): StrokeControl {
+export function useStroke(options: StrokeOptions): StrokeControl {
+  const { scale, drawing, units } = options;
   const press = useRef<Press | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const { tool, sketch } = drawing;
-  const isAtOnce = tool !== "choose" && tool !== "room" && tool !== "divide";
-
-  function spotAt({ nativeEvent }: ReactPointerEvent): Spot | null {
-    return board.current && scale && spotUnder(board.current, scale, nativeEvent);
-  }
+  const [drawn, setDrawn] = useState<Draft | null>(null);
+  const { draft, typed, forget } = useTypedLength(drawn, units, (done) => {
+    drop();
+    drawing.onDraw(done);
+  });
+  const isAtOnce = AT_ONCE.has(drawing.tool);
+  const reach = NEAR_ENOUGH / (scale?.pixelsPerMeter ?? 1);
 
   function draftAt(event: ReactPointerEvent): Draft | null {
-    const now = spotAt(event);
-    const start = press.current?.start ?? now;
-    return now && start && draftFrom(drawing, { start, now, isFree: event.altKey, units });
+    const now = spotAt(event, options);
+    const { start = now, grab = null } = press.current ?? {};
+    return now && start && draftFrom(drawing, { start, now, isFree: event.altKey, units, reach, grab });
   }
 
   function drop(): void {
     press.current = null;
-    setDraft(null);
+    setDrawn(null);
+    forget();
+  }
+
+  function begin(event: ReactPointerEvent): void {
+    const start = spotAt(event, options);
+    if (start && isPlainPress(event.nativeEvent)) {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      const grab = grabAt(drawing, start, reach);
+      press.current = { start, grab, x: event.clientX, y: event.clientY, isDrag: false };
+    }
   }
 
   function move(event: ReactPointerEvent): void {
     const { current } = press;
-    if (current && Math.hypot(event.clientX - current.x, event.clientY - current.y) > LONGEST_TAP) {
-      current.isDrag = true;
+    if (current) {
+      current.isDrag ||= Math.hypot(event.clientX - current.x, event.clientY - current.y) > LONGEST_TAP;
     }
-    setDraft(isAtOnce || current?.isDrag === true ? draftAt(event) : null);
+    setDrawn(isAtOnce || current?.isDrag === true ? draftAt(event) : null);
   }
 
   function letGo(event: ReactPointerEvent): void {
     const { current } = press;
-    if (!current) {
-      return;
-    }
-    const drawn = isAtOnce || current.isDrag ? draftAt(event) : null;
+    const done = typed !== "" && draft ? draft : draftAt(event);
     drop();
-    if (drawn) {
-      drawing.onDraw(drawn);
-    } else if (!current.isDrag) {
-      drawing.onChoose(roomUnder(sketch, current.start));
+    if (current) {
+      finishStroke(current, isAtOnce || current.isDrag ? done : null, drawing);
     }
   }
 
@@ -65,22 +77,35 @@ export function useStroke({ board, scale, drawing, units }: StrokeOptions): Stro
 
   return {
     draft,
-    handleDown: (event) => {
-      const start = spotAt(event);
-      if (start && isPlainPress(event.nativeEvent)) {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        press.current = { start, x: event.clientX, y: event.clientY, isDrag: false };
-      }
-    },
+    typed,
+    handleDown: begin,
     handleMove: move,
     handleUp: letGo,
     handleLeave: () => {
       if (!press.current) {
-        setDraft(null);
+        setDrawn(null);
       }
     },
     handleCancel: drop,
   };
+}
+
+function spotAt({ nativeEvent }: ReactPointerEvent, { board, scale }: StrokeOptions): Spot | null {
+  return board.current && scale && spotUnder(board.current, scale, nativeEvent);
+}
+
+function finishStroke({ isDrag, grab }: Press, done: Draft | null, { walls, onChoose, onDraw }: Drawing): void {
+  if (done) {
+    onDraw(done);
+  }
+  if (isDrag || done || grab?.kind === "end") {
+    return;
+  }
+  if (grab?.kind === "wall") {
+    walls.onChoose(grab.wall);
+  } else {
+    onChoose(grab?.room ?? null);
+  }
 }
 
 function useEscape(isDrawing: boolean, drop: () => void): void {

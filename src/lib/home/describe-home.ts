@@ -9,6 +9,8 @@ import { describeOpenings, describeRoomIn, summarizeRoom } from "./describe-room
 import type { OpeningDescription, RoomDescription, RoomSummary } from "./describe-rooms.ts";
 import { describeStairs } from "./describe-stairs.ts";
 import type { StairsDescription } from "./describe-stairs.ts";
+import { describeWalls } from "./describe-walls.ts";
+import type { WallDescription } from "./describe-walls.ts";
 import type { Home, OpenHome, View } from "./home.ts";
 import { keepSome } from "./keep-some.ts";
 import { describePaint } from "./paint-surfaces.ts";
@@ -25,6 +27,7 @@ type FloorWithRooms = FloorSummary & {
   warnings: string[];
 };
 type Parts = {
+  walls: WallDescription[];
   openings: OpeningDescription[];
   furniture: PieceDescription[];
   surfaces: SurfaceDescription[];
@@ -52,6 +55,7 @@ type Wanted = { level: Level; room: number | null; skip: number };
 
 const MOST_ROOMS = 60;
 const MOST_ROOMS_IN_SUMMARY = 40;
+const MOST_WALLS = 200;
 const MOST_OPENINGS = 200;
 const MOST_PIECES = 100;
 const MOST_SURFACES = 200;
@@ -70,7 +74,7 @@ export function describeWholeHome({ home, view }: OpenHome): HomeSummary {
     floors: floors.map(({ summary }) => summary),
     warnings: home.house.warnings.map((warning) => shorten(warning)),
     leftOut: [
-      "Where the furniture stands, the doors and windows, and the paint. Ask for a floor or a room to get them.",
+      "Where the furniture stands, the walls, the doors and windows, and the paint. Ask for a floor or a room to get them.",
       ...floors.flatMap(({ leftOut }) => leftOut),
     ],
   };
@@ -111,6 +115,10 @@ function describeParts({ home, view }: OpenHome, { level, room, skip }: Wanted):
     describeOpenings(level, way).filter((one) => isHere(one)),
     { most: MOST_OPENINGS, name: "doors and windows" },
   );
+  const walls = keepSome(
+    describeWalls(level).filter(({ between }) => wanted === null || between.includes(wanted)),
+    { most: MOST_WALLS, name: "walls" },
+  );
   const furniture = keepSome(all, { most: MOST_PIECES, name: "pieces of furniture", skip });
   const surfaces = keepSome(
     paint.filter(({ color }) => room !== null || color !== null),
@@ -118,11 +126,12 @@ function describeParts({ home, view }: OpenHome, { level, room, skip }: Wanted):
   );
   const warnings = keepSome(warningsOn(level, all), { most: MOST_WARNINGS, name: "warnings" });
   return {
+    walls: walls.kept,
     openings: openings.kept,
     furniture: furniture.kept,
     surfaces: surfaces.kept,
     warnings: warnings.kept,
-    leftOut: [openings, furniture, surfaces, warnings].flatMap(({ leftOut }) => leftOut),
+    leftOut: [walls, openings, furniture, surfaces, warnings].flatMap(({ leftOut }) => leftOut),
   };
 }
 

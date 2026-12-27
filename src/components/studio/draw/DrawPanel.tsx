@@ -6,8 +6,11 @@ import type { DrawTool } from "../../stage/draw/drawing.ts";
 import { Switch } from "../../Switch.tsx";
 import { FloorForm } from "./FloorForm.tsx";
 import { NewRoomForm } from "./NewRoomForm.tsx";
+import { NewWallForm } from "./NewWallForm.tsx";
 import { RoomForm } from "./RoomForm.tsx";
 import type { DrawingControl } from "./use-drawing.ts";
+import { WallChoice } from "./WallChoice.tsx";
+import { WallPanel } from "./WallPanel.tsx";
 
 type DrawPanelProps = { drawing: DrawingControl; units: Units; onDone: () => void };
 
@@ -15,6 +18,7 @@ const TOOLS: { value: DrawTool; label: string }[] = [
   { value: "choose", label: "Choose" },
   { value: "room", label: "Add room" },
   { value: "divide", label: "Divide" },
+  { value: "wall", label: "Add wall" },
   { value: "door", label: "Door" },
   { value: "window", label: "Window" },
   { value: "passage", label: "Passage" },
@@ -22,9 +26,10 @@ const TOOLS: { value: DrawTool; label: string }[] = [
 ];
 const FIRST_HINT = "Drag across the sheet to draw the first room, or type its size.";
 const HINTS: Record<DrawTool, string> = {
-  choose: "Click a room to change it, or drag it to move it.",
+  choose: "Click a room or a wall to change it, or drag it to move it. Drag an end of a chosen wall to move that end.",
   room: "Drag from corner to corner. Hold Alt to draw without snapping.",
   divide: "Draw a line across a room. It becomes a wall.",
+  wall: "Drag from one end of the wall to the other. Type a length while you drag to set it.",
   door: "Click a wall to put a door in it.",
   window: "Click an outside wall to put a window in it.",
   passage: "Click a wall between two rooms to open it.",
@@ -44,6 +49,7 @@ export function DrawPanel({ drawing, units, onDone }: DrawPanelProps): ReactNode
       {!isEmpty && <Switch label="Tool" options={TOOLS} value={tool} onChange={changeTool} />}
       <p className="draw-hint">{isEmpty ? FIRST_HINT : HINTS[tool]}</p>
       {tool === "room" && <NewRoomForm drawing={drawing} units={units} />}
+      {tool === "wall" && <NewWallForm drawing={drawing} units={units} />}
       {isEmpty ? <OtherStart drawing={drawing} /> : <RoomsAndFloor drawing={drawing} units={units} />}
     </div>
   );
@@ -63,12 +69,15 @@ function OtherStart({ drawing }: { drawing: DrawingControl }): ReactNode {
 }
 
 function RoomsAndFloor({ drawing, units }: Pick<DrawPanelProps, "drawing" | "units">): ReactNode {
-  const { sketch, chosen } = drawing;
+  const { sketch, chosen, board } = drawing;
+  const wall = board.walls.chosen;
   const room = sketch.rooms[chosen ?? -1];
   return (
     <>
       <RoomChoice drawing={drawing} />
       {room && chosen !== null && <RoomForm drawing={drawing} room={room} index={chosen} units={units} />}
+      <WallChoice drawing={drawing} units={units} />
+      {wall && <WallPanel drawing={drawing} wall={wall} units={units} />}
       <FloorForm drawing={drawing} />
     </>
   );

@@ -10,7 +10,7 @@ The home fills the window. The button at the top left opens the menu, and the do
 - **Start from scratch** opens an empty sheet to [draw a home](#drawing-rooms) on. No plan is needed, and nothing is sent to Claude.
 - **Choose floors** shows for a document with several floors. Pick one, or **Build the whole home**.
 - **Your Fables** lists your saved homes, to open or delete. **Open the sample house** is below them.
-- **Plan picture** marks what was found on your plan, and says what's worth checking. **Enlarge** shows it across the window. If something is wrong, **Read this plan again** asks a more careful model. It starts with bare walls, and **Undo** brings the old home back.
+- **Plan picture** marks what was found on your plan, and says what's worth checking. **Enlarge** shows it across the window. If something is wrong, **Read this plan again** asks a more careful model. If you changed rooms or walls on that floor, it says that the new reading replaces them. It starts with bare walls, and **Undo** brings the old home back.
 - **Roof** changes the shape, the ridge and the pitch, and shows the house from outside meanwhile.
 - **Who sees your plans** opens the privacy page.
 
@@ -77,7 +77,23 @@ Every floor is 2.5 m high, whatever the drawings say. Dormers aren't built, and 
 
 Walls that stay keep their paint. Each step is one **Undo**.
 
-**With the keyboard,** everything is in the panel too: type the size of a new room, pick a room and a wall from the lists, and move, divide, join, copy or remove with the buttons.
+### Walls
+
+- **Move a wall:** drag it sideways. The rooms on both sides change their size, walls that meet it get longer or shorter, and its doors, windows and paint go along. Nothing else moves. Furniture that no longer fits stays and is marked.
+- **Move an end:** click the wall first, then drag one of its ends. The walls that end there come along, so a wall can also slant.
+- **Add wall:** drag from one end to the other, for half a wall or a wall that sticks out. It divides no room and stays where it is when rooms change.
+- **Remove a wall** in the panel or with Delete. Its doors, windows and paint go too. The rooms stay two rooms, open to each other, also when you change them later.
+- **An outside or an inside wall,** and how thick it is, is up to you in the panel. Walls you don't set follow the rooms beside them.
+
+You see the home as it will be while you drag, with the lengths of the wall and the walls that meet it. Red means it can't be built, and says why. Then nothing changes when you let go.
+
+**To set a length,** type it while you drag and press Enter, or type it in the panel and choose the end that moves. `3.5 m` and `11' 6"` both work, whatever units you use. A number alone counts in the units you see.
+
+Walls snap to the ends of other walls, then to lines through them, then to right angles, and else to steps of 5 cm or 1 inch. Hold Alt to go without.
+
+**With the keyboard,** Tab goes from wall to wall, and a screen reader hears which rooms a wall is between and how long it is. The arrow keys move it by 5 cm or 1 inch, with Shift ten times as far. All presses without a pause are one **Undo**. Delete removes the wall, and Esc goes back to the panel.
+
+**For everything else with the keyboard,** use the panel: type the size of a new room or the length of a new wall, pick a room and a wall from the lists, and move, divide, join, copy or remove with the buttons.
 
 ### Floors and stairs
 
@@ -179,7 +195,7 @@ You paint the floor you're on. **Remove paint** takes a color off. **Done** or E
 
 Open **Assistant**, or press T, and write what you'd like, such as "Put a desk under the window in the small bedroom and paint that wall green". It works on the open home, and you see each change as it's made. Below your message is a line for each step, then the answer.
 
-- **What it can do:** draw, change and remove rooms, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, search the stores, paint, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
+- **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, search the stores, paint, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
 - **What it can't do:** take photos, start or copy a Fable, upload files, or change your account.
 - **It knows where you are,** so "this room" works in Plan and on a walk.
 - **Some things need your press of a button:** reading a plan again, opening another Fable and deleting one. The assistant can only show you the button.
@@ -198,7 +214,7 @@ What it draws is a sketch, not a plan to build from. It doesn't check building r
 
 - **You start with one empty room,** which the assistant replaces. If you stop halfway, what was drawn until then stays and opens again.
 - **Changing a room keeps the others,** with their furniture and paint. Doors and windows move along with their wall. One that no longer has a wall goes, and the step says so.
-- **A plan you uploaded can be changed too.** **Read this plan again** then takes back the changes to its rooms, doors and stairs.
+- **A plan you uploaded can be changed too.** **Read this plan again** then replaces the rooms you changed, with their walls, doors and stairs.
 
 ## Undo
 
@@ -258,15 +274,15 @@ On a Mac, use Cmd in place of Ctrl.
 | **Page Up**, **Page Down** | A floor up or down. In a panel that scrolls: scroll it |
 | **Esc** | Hides a tip, closes a panel, lets go of a piece, puts the paint or a new piece in hand away, puts a moved piece back, or ends a walk |
 | **W A S D** | Walk and step aside. Hold Shift to run |
-| **Arrow keys** | On a walk, and in Plan with no piece chosen: walk and turn. In Model: turn the home. With a piece chosen: move it 10 cm |
+| **Arrow keys** | On a walk, and in Plan with no piece chosen: walk and turn. In Model: turn the home. With a piece chosen: move it 10 cm. With a wall chosen in **Change rooms**: move it 5 cm or 1 inch, with Shift ten times as far |
 | **J L I K** | Look left, right, up and down. In Model: turn the home |
 | **+**, **−** | Zoom, in Model |
 | **E**, held | On a walk: choose an action: Paint, Furniture, Move, Duplicate, Swap, Remove or Put away |
 | **Q**, **R** | Turn the piece in hand on a walk by 1 degree, or smoothly while held: Q to the left, R to the right |
 | **,** and **.** | Turn the chosen piece by 45 degrees. On a walk, turn the piece in hand by 22.5 degrees |
 | **Enter** | Puts down the piece in hand on a walk |
-| **Alt**, held | Lines a piece up with a wall while you drag |
-| **Delete** | Removes the chosen piece. On a walk, the one you look at or have in hand |
+| **Alt**, held | Lines a piece up with a wall while you drag. In **Change rooms**: switches snapping off |
+| **Delete** | Removes the chosen piece or wall. On a walk, the one you look at or have in hand |
 | **Mouse wheel**, clicked | On a walk: removes the piece you look at. With Shift, duplicates it |
 
 **If you speak to your computer or press keys by accident,** switch off **Single-key shortcuts** in **Settings**. The numbers, M, F, R, T, P, E and Q then do nothing, nor do the keys that turn the home from above. Everything else keeps working.

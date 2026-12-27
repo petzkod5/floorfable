@@ -95,9 +95,10 @@ function Choices({ message: { id, state, words }, assistant }: ChatMessageProps)
   );
 }
 
-function nameDeed({ kind, name }: OfferedDeed): string {
+function nameDeed(deed: OfferedDeed): string {
+  const { kind, name } = deed;
   if (kind === "read-again") {
-    return `Read the plan of ${name} again`;
+    return `Read the plan of ${name} again${deed.isRedrawn ? " and replace the rooms you changed" : ""}`;
   }
   return kind === "open" ? `Open ${name}` : `Delete ${name} for good`;
 }

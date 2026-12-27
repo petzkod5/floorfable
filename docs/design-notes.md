@@ -327,8 +327,22 @@ The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openin
 - **Corners closer than a wall is thick count as one line** when rooms are joined (`join-outlines.ts`), because plans that were read have small gaps between rooms.
 - **Stairs are written on both floors,** as a plan would show them, and refused if they run through walls or don't join.
 
+### Walls by hand
+
+- **A wall is chosen by the stretch between two corners** (`wall-stretches.ts`), not as it's saved, because one saved wall often runs along several rooms. Actions name a stretch by the spot in its middle, so there's no id to keep.
+- **Moving a wall moves the edges of the rooms beside it** (`move-wall.ts`, `move-outline.ts`), and the rest is the same as for any changed room. Each new edge knows the old ones it came from (`was`), so a wall keeps its thickness, a side that was open stays open, and doors find their wall.
+- **What somebody chose is saved with the wall** (`byHand` in `saved-plan.ts`): `line` for a wall that follows no room, `side` for outside or inside, and `thickness`. Later changes to rooms leave those alone. The rule for the others is in `sortOne`. Like `fixed`, it isn't in the schema that Claude answers with, and older plans don't have it.
+- **A removed wall needs no mark.** The rooms still have the edge, and an edge without a wall is a side that was open before.
+- **A free wall that comes to lie on the edge of a room becomes the wall of that room** (`settleBeside`). Otherwise there would be two walls in one place.
+- **An outside wall between two rooms stays one** if it was one before, such as the wall to a garage. Only a wall that comes to stand between rooms turns into an inside one.
+- **A porch gives way.** It's cut where a wall is pushed through it, because it has no walls to refuse with.
+- **The limits are checked before a home is built** (`find-limit.ts`, `whenUsable`), so that a change is refused and not lost when it's saved.
+- **Paint of a removed wall goes,** even if another wall of the room faces the same way (`isInPlace` in `carry-paint.ts`).
+
 ### Drawing by hand
 
+- **The preview of a wall is the action itself,** done on the home and thrown away (`build` in `use-drawing.ts`). It takes a few milliseconds, and what you see can't differ from what you get. A new tool adds its kind of `Draft` and the action for it in `edit-for-draft.ts`.
+- **Arrow keys gather steps until a pause** (`use-wall-keys.ts`), so that moving a wall is one step to undo. A step that would be refused isn't taken.
 - **Everything drawn by hand is an action,** the same ones the assistant and connected apps use. So it can be undone, saved and refused in one way.
 - **The empty sheet is the starter home** (`starter-home.ts`), shown without its one room. A home without rooms can't be built, and the first room replaces that one. This is also why nothing is saved before, and why undoing the first room leads back to the sheet.
 - **A new floor that starts empty isn't in the home yet** (`use-new-floor.ts`), for the same reason. The studio shows an empty sheet over the next floor, and the first room draws the floor. Another floor, view or home, or closing the panel, drops it.

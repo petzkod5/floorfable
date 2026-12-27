@@ -10,7 +10,16 @@ const fixedSchema = z.object({
   isRedrawn: z.boolean(),
 });
 
-export const savedPlanSchema = rawPlanSchema.extend({ fixed: fixedSchema.exactOptional() });
+const wallChoiceSchema = z.enum(["line", "side", "thickness"]);
+const savedWallSchema = rawPlanSchema.shape.walls.element.extend({
+  byHand: z.array(wallChoiceSchema).max(wallChoiceSchema.options.length).exactOptional(),
+});
+
+export const savedPlanSchema = rawPlanSchema.extend({
+  walls: z.array(savedWallSchema),
+  fixed: fixedSchema.exactOptional(),
+});
 
 export type Fixed = z.infer<typeof fixedSchema>;
+export type WallChoice = z.infer<typeof wallChoiceSchema>;
 export type SavedPlan = z.infer<typeof savedPlanSchema>;

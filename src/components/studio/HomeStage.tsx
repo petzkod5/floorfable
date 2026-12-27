@@ -39,7 +39,7 @@ export function HomeStage({ stage, homes: real, panel, menu, settings, ...kept }
   const photo = useHomePhoto(homes, stay);
   const { notice, say } = useNotice();
   const { arranging, adding, isAdding, furnitureWindow } = useAdding({ homes, panel, painting, settings, photo, say });
-  const drawing = useDrawing({ homes, isOpen: panel.name === "draw" && !photo.isOpen, say });
+  const drawing = useDrawing({ homes, isOpen: panel.name === "draw" && !photo.isOpen, units: settings.units, say });
   const toolParts = { homes, settings, panel, painting, photo, graphics, arranging, say };
   const { tools, floors, turns, moves } = useStudioTools(toolParts, has3d);
   const assistant = useAssistant({ homes, painting, has3d, settings, panel, say, ...kept });

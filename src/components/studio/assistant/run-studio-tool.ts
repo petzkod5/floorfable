@@ -92,11 +92,11 @@ function offerReading({ floor }: Input<"offer-to-read-plan-again">, bench: Bench
   if (found.refusal) {
     return refuseWith("Couldn't find that floor", found.refusal.message);
   }
-  const { picture, name } = itemAt(home.floors, home.house.levels.indexOf(found.level));
+  const { picture, name, raw } = itemAt(home.floors, home.house.levels.indexOf(found.level));
   if (isDrawnHere(picture)) {
     return refuseWith("There's no plan to read for that floor", `${name} was drawn here, so it has no plan to read.`);
   }
-  bench.offer({ kind: "read-again", picture, name });
+  bench.offer({ kind: "read-again", picture, name, isRedrawn: raw.fixed?.isRedrawn === true });
   return answerWith("done", `Offered to read the plan of ${name} again`, {
     shown: "A button. Nothing has been read. The person decides.",
   });

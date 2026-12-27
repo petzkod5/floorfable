@@ -15,6 +15,13 @@ export function formatLength(meters: number, units: Units): string {
   return rest > 0 ? `${Math.floor(inches / 12)} ft ${rest} in` : `${inches / 12} ft`;
 }
 
+export function formatExactLength(meters: number, units: Units): string {
+  if (units === "m") {
+    return `${meters.toFixed(2)} m`;
+  }
+  return meters * FEET_PER_METER < 1 ? formatStep(meters, units) : formatLength(meters, units);
+}
+
 export function formatStep(meters: number, units: Units): string {
   const small = units === "m" ? Math.round(meters * 100) : Math.round(meters * FEET_PER_METER * 12);
   if (small >= (units === "m" ? 100 : 12)) {
@@ -58,13 +65,18 @@ export function formatArea(squareMeters: number, units: Units): string {
 const PER_METER: Record<string, number> = { m: 1, cm: 100, ft: FEET_PER_METER };
 
 export function parseLength(text: string, units: Units): number | null {
-  const typed = text.trim().toLowerCase().replaceAll(",", ".");
+  const typed = text.trim().toLowerCase().replaceAll(",", ".").replaceAll(/[’′]/gu, "'").replaceAll(/[”″]/gu, '"');
   const metric = METRIC.exec(typed)?.groups;
   if (metric) {
     return Number(metric["value"]) / (PER_METER[metric["unit"] ?? units] ?? 1);
   }
   const imperial = IMPERIAL.exec(typed)?.groups;
   return imperial ? parseImperial(imperial) : null;
+}
+
+export function parseSmallLength(text: string, units: Units): number | null {
+  const isBare = /^\s*\d+(?:[.,]\d+)?\s*$/u.test(text);
+  return parseLength(isBare ? `${text} ${units === "m" ? "cm" : "in"}` : text, units);
 }
 
 function parseImperial({ feet, inches }: Record<string, string | undefined>): number | null {

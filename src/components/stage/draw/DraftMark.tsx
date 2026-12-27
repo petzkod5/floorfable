@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Sketch } from "../../../lib/draw/sketch.ts";
 import { lengthOf } from "../../../lib/draw/spans.ts";
+import type { WallDraft } from "../../../lib/draw/wall-draft.ts";
 import { boundsOf, polygonArea } from "../../../lib/plan/geometry.ts";
 import type { Segment, Spot } from "../../../lib/plan/geometry.ts";
 import { formatArea, formatLength } from "../../../lib/plan/units.ts";
@@ -10,7 +11,7 @@ import { pointsOf } from "../plan/shapes.ts";
 import { shapeOf } from "./draft-from.ts";
 import type { Draft } from "./drawing.ts";
 
-type DraftMarkProps = { draft: Draft; sketch: Sketch; units: Units; pixelsPerMeter: number };
+type DraftMarkProps = { draft: Exclude<Draft, WallDraft>; sketch: Sketch; units: Units; pixelsPerMeter: number };
 
 const WORDS_SIZE = 14;
 const ABOVE = 0.15;

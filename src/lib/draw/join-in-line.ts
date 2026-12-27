@@ -1,5 +1,6 @@
 import { distance } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
+import { haveSameChoices } from "./by-hand.ts";
 import type { DrawnWall } from "./sketch.ts";
 import { alongLine, areParallel, besideLine, lengthOf, spotAlong } from "./spans.ts";
 
@@ -21,7 +22,10 @@ function takeInto(wall: DrawnWall, joined: DrawnWall[]): DrawnWall {
 }
 
 function carriesOn(first: DrawnWall, second: DrawnWall): boolean {
-  const isAlike = first.exterior === second.exterior && Math.abs(first.thickness - second.thickness) < SAME_THICKNESS;
+  const isAlike =
+    first.exterior === second.exterior &&
+    Math.abs(first.thickness - second.thickness) < SAME_THICKNESS &&
+    haveSameChoices(first, second);
   return (
     isAlike &&
     areParallel(first, second) &&

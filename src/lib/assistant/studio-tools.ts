@@ -49,7 +49,7 @@ export const STUDIO_TOOLS = {
   },
   "offer-to-read-plan-again": {
     description:
-      "Shows the person a button that has the plan of a floor read again from its picture. That costs money and removes the paint of the floor. Nothing happens until the person presses it.",
+      "Shows the person a button that has the plan of a floor read again from its picture. That costs money, replaces the rooms that were changed and removes the paint of the floor. Nothing happens until the person presses it.",
     input: z.strictObject({ floor: floorInput }),
   },
   "offer-to-open-fable": {

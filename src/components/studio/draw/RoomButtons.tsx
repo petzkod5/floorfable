@@ -5,18 +5,13 @@ import { boundsOf } from "../../../lib/plan/geometry.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import { formatStep } from "../../../lib/plan/units.ts";
 import type { Units } from "../../../lib/plan/units.ts";
+import { DIRECTIONS } from "./directions.ts";
+import type { Direction } from "./directions.ts";
 import type { DrawingControl } from "./use-drawing.ts";
 
 type ButtonsProps = { drawing: DrawingControl; room: DrawnRoom; id: string };
-type Direction = { label: string; sign: string; way: Spot };
 
 const STEP: Record<Units, number> = { m: 0.1, ft: 0.1016 };
-const DIRECTIONS: Direction[] = [
-  { label: "left", sign: "←", way: { x: -1, z: 0 } },
-  { label: "up", sign: "↑", way: { x: 0, z: -1 } },
-  { label: "down", sign: "↓", way: { x: 0, z: 1 } },
-  { label: "right", sign: "→", way: { x: 1, z: 0 } },
-];
 
 export function MoveButtons({
   drawing: { floor, perform },
