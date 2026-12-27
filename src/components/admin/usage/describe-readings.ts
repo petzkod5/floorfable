@@ -1,6 +1,6 @@
 import type { ReadingProblem } from "../../../lib/readings.ts";
 import type { EndedReadings } from "../../../lib/usage.ts";
-import { describeNumber } from "./describe-number.ts";
+import { describeNumber } from "../describe-number.ts";
 
 const MINUTE = 60;
 

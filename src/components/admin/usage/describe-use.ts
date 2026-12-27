@@ -1,5 +1,5 @@
 import type { Amount, Newcomers, UseName } from "../../../lib/usage.ts";
-import { describeNumber } from "./describe-number.ts";
+import { describeNumber } from "../describe-number.ts";
 
 type UseWords = { name: string; counts: string };
 
@@ -20,9 +20,13 @@ export const STEPS: { step: keyof Newcomers; name: string }[] = [
   { step: "gotFloor", name: "Got at least one floor" },
   { step: "saved", name: "Saved a Fable from it" },
   { step: "edited", name: "Edited that Fable" },
-  { step: "cameBack", name: "Came back in a later week" },
+  { step: "cameBack", name: "Came back in a later week than that" },
 ];
 
 export function describeAmount({ people, times }: Amount): string {
-  return `${describeNumber(times)} by ${people === 1 ? "1 person" : `${describeNumber(people)} people`}`;
+  if (times === 0) {
+    return "none";
+  }
+  const who = people === 1 ? "1 person" : `${describeNumber(people)} people`;
+  return `${describeNumber(times)} by ${people === 0 ? "deleted accounts" : who}`;
 }

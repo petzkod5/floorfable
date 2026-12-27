@@ -1,6 +1,7 @@
 import { stateOfInvite } from "../../lib/access-rules.ts";
 import type { InviteState } from "../../lib/access-rules.ts";
 import type { Invite } from "../../lib/invites.ts";
+import { describeNumber } from "./describe-number.ts";
 
 export const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -38,5 +39,5 @@ function describeLength(length: number): string {
 }
 
 export function count(amount: number, thing: string): string {
-  return `${amount} ${thing}${amount === 1 ? "" : "s"}`;
+  return `${describeNumber(amount)} ${thing}${amount === 1 ? "" : "s"}`;
 }

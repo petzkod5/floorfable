@@ -4,12 +4,15 @@ import { explainProblem } from "./explain-problem.ts";
 import { useReturn } from "./use-return.ts";
 
 export type Loaded<Data> = { data: Data; loadedAt: number; version: number };
-type State<Data> = { loaded: Loaded<Data> | null; loadProblem: string | null };
-type Loading<Data> = State<Data> & { isOutdated: boolean; reload: () => Promise<void> };
+type Load<Data> = () => Promise<Data>;
+type Found<Data> = { loaded: Loaded<Data> | null; loadProblem: string | null };
+type State<Data> = Found<Data> & { foundBy: Load<Data> | null };
+type Loading<Data> = Found<Data> & { isOutdated: boolean; reload: () => Promise<void> };
 
-export function useLoaded<Data>(load: () => Promise<Data>, version = 0): Loading<Data> {
-  const [state, setState] = useState<State<Data>>({ loaded: null, loadProblem: null });
-  const { loaded } = state;
+export function useLoaded<Data>(load: Load<Data>, version = 0): Loading<Data> {
+  const [state, setState] = useState<State<Data>>({ loaded: null, loadProblem: null, foundBy: null });
+  const { loaded, foundBy } = state;
+  const loadProblem = foundBy === load ? state.loadProblem : null;
   const newest = useRef(0);
 
   const reload = useCallback(async () => {
@@ -17,7 +20,7 @@ export function useLoaded<Data>(load: () => Promise<Data>, version = 0): Loading
     const turn = newest.current;
     const latest = await loadNow(load, version);
     if (turn === newest.current) {
-      setState(latest);
+      setState({ ...latest, foundBy: load });
     }
   }, [load, version]);
 
@@ -26,10 +29,10 @@ export function useLoaded<Data>(load: () => Promise<Data>, version = 0): Loading
   }, [reload]);
   useReturn(reload);
 
-  return { ...state, isOutdated: loaded !== null && loaded.version !== version, reload };
+  return { loaded, loadProblem, isOutdated: loaded !== null && loaded.version !== version, reload };
 }
 
-async function loadNow<Data>(load: () => Promise<Data>, version: number): Promise<State<Data>> {
+async function loadNow<Data>(load: Load<Data>, version: number): Promise<Found<Data>> {
   try {
     const data = await load();
     return { loaded: { data, loadedAt: Date.now(), version }, loadProblem: null };

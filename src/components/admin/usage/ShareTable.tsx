@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { describeNumber } from "./describe-number.ts";
+import { describeNumber } from "../describe-number.ts";
 
 type ShareTableProps = {
   heads: [name: string, amount: string];

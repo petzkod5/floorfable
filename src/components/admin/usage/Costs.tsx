@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { itemAt } from "../../../lib/item-at.ts";
 import type { Spending, UsageCosts, Week } from "../../../lib/usage.ts";
 import { describeDate } from "../dates.ts";
+import { describeCost } from "../describe-cost.ts";
+import { describeNumber } from "../describe-number.ts";
 import { CostsByWeek } from "./CostsByWeek.tsx";
-import { describeNumber } from "./describe-number.ts";
 import {
   describeCalls,
   describeHomeCost,
@@ -28,8 +29,7 @@ export function Costs({ costs, weeks, recordedSince }: CostsProps): ReactNode {
         <KnownCosts costs={costs} weeks={weeks} recordedSince={recordedSince} />
       )}
       <p>
-        Not shown here, because the accounts are left out:{" "}
-        <strong>{leftOut.calls === 0 ? "nothing" : describeSpending(leftOut)}</strong>
+        Not shown here, because the accounts are left out: <strong>{describeCost(leftOut)}</strong>
       </p>
     </UsageSection>
   );
@@ -45,13 +45,15 @@ function KnownCosts({ costs, weeks, recordedSince }: CostsProps): ReactNode {
       <p>
         A home on average: <strong>{describeHomeCost(costs)}</strong>
       </p>
-      <p className="usage-note">
-        That&apos;s all dollars for reading plans
-        {recordedSince !== null && ` since ${describeDate(recordedSince)}`}, divided by{" "}
-        {homesRead === 1 ? "1 home" : `${describeNumber(homesRead)} homes`} that gave at least one floor, also from a
-        saved answer. Searches, second looks, failures and plans read again are in the dollars, but a plan read again
-        isn&apos;t another home.
-      </p>
+      {homesRead > 0 && (
+        <p className="usage-note">
+          That&apos;s all dollars for reading plans
+          {recordedSince !== null && ` since ${describeDate(recordedSince)}`}, divided by{" "}
+          {homesRead === 1 ? "1 home" : `${describeNumber(homesRead)} homes`} that gave at least one floor, also from a
+          saved answer. Searches, second looks, failures, further floors and plans read again are in the dollars, but
+          none of them is another home.
+        </p>
+      )}
       <CostsTable parts={parts} weeks={weeks} />
       {hasUnknownPrice(shown) && (
         <p className="usage-note">

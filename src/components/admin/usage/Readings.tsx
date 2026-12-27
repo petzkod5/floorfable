@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { EndedReadings, ReadingQuality } from "../../../lib/usage.ts";
-import { describeNumber } from "./describe-number.ts";
+import { describeNumber } from "../describe-number.ts";
 import {
   describeSavedAnswers,
   describeSecondLooks,
@@ -32,7 +32,8 @@ function KnownReadings({ ended, problems }: ReadingQuality): ReactNode {
       <EndedTable ended={ended} />
       <p className="usage-note">
         If a floor was tried again, only its last try counts. The times are from the start of that try to its end, also
-        if it failed, but not if it was cancelled, was interrupted or ended before its answer came.
+        if it failed, but not if it was cancelled, was interrupted or ended before its answer came. Floors with a saved
+        answer count too, and those arrive at once.
       </p>
       {floors && (
         <p>

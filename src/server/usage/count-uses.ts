@@ -1,7 +1,7 @@
 import { sql } from "kysely";
 
 import { useNameSchema } from "../../lib/usage.ts";
-import type { Amount, UseCount } from "../../lib/usage.ts";
+import type { Amount, UseCount, UseName } from "../../lib/usage.ts";
 import { currentDatabase } from "../current-database.ts";
 import { isIn } from "./left-out.ts";
 import type { LeftOut } from "./left-out.ts";
@@ -23,11 +23,16 @@ export async function countUses(period: Period, leftOut: LeftOut): Promise<UseCo
     SELECT name, week, count(DISTINCT user_id) AS people, count(*) AS times
     FROM events GROUP BY GROUPING SETS ((name), (name, week))
   `.execute(currentDatabase());
+  const byName = Map.groupBy(rows, nameOnPage);
   return useNameSchema.options.map((name) => {
-    const ofName = rows.filter((row) => row.name === name);
+    const ofName = byName.get(name) ?? [];
     const amountIn = (week: number | null): Amount => toAmount(ofName.find((row) => row.week === week));
     return { name, total: amountIn(null), byWeek: period.weeks.map((_, index) => amountIn(index)) };
   });
+}
+
+function nameOnPage({ name }: CountRow): UseName {
+  return name;
 }
 
 function toAmount({ people, times }: Amount = NEVER): Amount {

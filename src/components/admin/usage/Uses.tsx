@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { itemAt } from "../../../lib/item-at.ts";
 import type { UseCount, Week } from "../../../lib/usage.ts";
-import { describeNumber } from "./describe-number.ts";
+import { describeNumber } from "../describe-number.ts";
 import { describeAmount, USE_WORDS } from "./describe-use.ts";
 import { UsageSection } from "./UsageSection.tsx";
 import { UsesByWeek } from "./UsesByWeek.tsx";

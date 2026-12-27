@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { itemAt } from "../../../lib/item-at.ts";
 import type { UseCount, Week } from "../../../lib/usage.ts";
 import { describeWeek } from "../dates.ts";
-import { describeNumber } from "./describe-number.ts";
+import { describeNumber } from "../describe-number.ts";
 import { USE_WORDS } from "./describe-use.ts";
 
 export function UsesByWeek({ uses, weeks }: { uses: UseCount[]; weeks: Week[] }): ReactNode {

@@ -4,7 +4,7 @@ import { count } from "./describe-invite.ts";
 type Cost = CostOfMonth & { underWay?: number };
 export type MonthNames = Record<keyof Costs, string>;
 
-const ONE_CENT = 0.01;
+export const ONE_CENT = 0.01;
 
 const monthFormat = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
 const dollarFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
