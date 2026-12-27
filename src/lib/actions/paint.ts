@@ -43,7 +43,7 @@ export const PAINT_ACTIONS = {
     putOn,
   ),
   "remove-paint": defineHomeChange(
-    { description: "Takes the paint off walls, ceilings, frames or doors.", input: surfacesInput },
+    { description: "Takes the paint off walls, ceilings, frames or doors.", input: surfacesInput, isDestructive: true },
     (home, input) => putOn(home, { ...input, color: null }),
   ),
 };

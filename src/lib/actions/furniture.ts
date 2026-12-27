@@ -74,7 +74,7 @@ export const FURNITURE_ACTIONS = {
       onPiece(home, { storey, id }, () => ({ kind: "swap", id, piece: toPiece(item, id) })),
   ),
   "remove-furniture": defineHomeChange(
-    { description: "Takes a piece of furniture out of the home.", input: pieceInput },
+    { description: "Takes a piece of furniture out of the home.", input: pieceInput, isDestructive: true },
     (home, { floor: storey, id }) => onPiece(home, { storey, id }, () => ({ kind: "remove", id })),
   ),
   "put-back-furniture": defineHomeChange(
@@ -82,6 +82,7 @@ export const FURNITURE_ACTIONS = {
       description:
         "Brings back the automatic layout of all furniture on one floor. What people added, moved or removed there is lost.",
       input: z.strictObject({ floor: floorInput }),
+      isDestructive: true,
     },
     (home, { floor: storey }) => onFloor(home, storey, () => ({ kind: "put-back" })),
   ),

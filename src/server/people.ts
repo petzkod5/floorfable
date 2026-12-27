@@ -6,6 +6,7 @@ import type { Account, Person, SignInRefusal } from "../lib/access-rules.ts";
 import type { BUSY } from "../lib/auth-messages.ts";
 import { hasNull } from "../lib/has-null.ts";
 import type { User } from "../lib/user.ts";
+import { holdConnections } from "./apps/connections.ts";
 import { currentDatabase, transact } from "./current-database.ts";
 import { readSettings } from "./settings.ts";
 import { findSuperAdmins } from "./super-admins.ts";
@@ -100,6 +101,20 @@ export async function findSessionHolders(workingAfter: Date): Promise<Account[]>
   return people.map(({ id, ...person }) => toAccount(id, person));
 }
 
+export async function findPeopleWithAccess(): Promise<Account[]> {
+  const people = await currentDatabase()
+    .selectFrom("users")
+    .select(["id", ...PERSON_COLUMNS])
+    .where((eb) =>
+      eb.or([
+        eb("id", "in", eb.selectFrom("sessions").select("userId")),
+        eb("id", "in", eb.selectFrom("oauth_consents").select("userId")),
+      ]),
+    )
+    .execute();
+  return people.map(({ id, ...person }) => toAccount(id, person));
+}
+
 export async function writeWhileSignedIn<Result>(
   user: SignedInUser,
   write: () => Promise<Result>,
@@ -123,7 +138,7 @@ async function holdSessions(userId: string, ids: string[]): Promise<string[]> {
     .orderBy("id")
     .forKeyShare()
     .execute();
-  return sessions.map(({ id }) => id);
+  return [...sessions.map(({ id }) => id), ...(await holdConnections(userId, ids))];
 }
 
 async function findAccount(id: string): Promise<Account | null> {
