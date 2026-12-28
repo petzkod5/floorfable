@@ -42,6 +42,16 @@ docker compose down --volumes
 
 `docker stats` shows the memory. The pictures are made once and kept in `.cache/load`.
 
+**After a change to how furniture is drawn or loaded,** measure a home with many store products. Take a production build with a [furniture catalog](services/catalog/README.md) and the settings for an imitated sign-in: `POCKET_ID_URL=http://localhost:4010`, any `POCKET_ID_CLIENT_ID` and `POCKET_ID_CLIENT_SECRET`, and `VISITOR_ADDRESS_HEADER=x-visitor`. Use a database of its own, because it makes accounts and homes:
+
+```bash
+npm run build && npm start   # with the settings in .env.local
+node --env-file=.env.local scripts/measure-home/run.ts --products ids.json --chrome <Chrome's program> --out <folder>
+# --runs 5 --settle 45 --seconds 14 --block '*/some/path/*'
+```
+
+`ids.json` is a list of product ids. It draws at 1920 by 1080 as fast as the card can, standing in the home and from above, on **Low** and **High**, and counts every byte of a first visit. `--block` leaves out matching addresses, for the same home without them. Close whatever else uses the graphics card.
+
 After changing how plans are read, [measure it](docs/evaluation.md#measuring-it), which costs a few cents.
 
 ## Making files again
