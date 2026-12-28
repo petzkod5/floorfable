@@ -609,6 +609,10 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **A job for a 3D model belongs to a product and its first picture** (`src/models`). When the store changes that picture, the old job is never handed out, and asking again makes a new one.
 - **Jobs are lined up without checking the rights,** which count when a job is handed out and when results come in. So products that people placed are ready to go once a store agrees, and nothing is kept from one that withdraws.
 - **Each try keeps its drafts in a folder of its own,** so a worker that lost its job can't overwrite the files of the next one.
+- **The worker for 3D models draws each result from the photo's side** (`src/modeller/photo`) and compares the two. That shows where the front is, how to correct the colours, and whether the outline fits. Pixal3D models a product as the camera saw it and TRELLIS.2 facing forward, so each generator says which it does.
+- **ComfyUI remeshes at 384 rather than its usual 768.** At 768 a woven seat becomes thousands of tiny holes, and reducing that to 20,000 triangles tore the whole chair apart.
+- **A job is given back when the worker stops or ComfyUI is off,** and only a crash uses up a try. Otherwise three restarts would end a job that nothing is wrong with.
+- **A crash is handed in only once the job has another result.** Handing it in earlier would mark that generator as done, and the next try would skip it.
 - **`rustfs-permissions` runs first,** because RustFS is user 10001, which can't write to a new volume until it owns it.
 
 ## Building and releasing
