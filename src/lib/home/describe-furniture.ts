@@ -23,6 +23,7 @@ export type PieceDescription = {
   width: number;
   depth: number;
   height: number;
+  bottom: number;
   isInBadPlace: boolean;
 };
 
@@ -47,6 +48,7 @@ export function describeFurniture({ house }: Home, level: Level, way: Compass, u
       width: round(shown.width),
       depth: round(shown.depth),
       height: round(shown.height),
+      bottom: round(shown.bottom),
       isInBadPlace: misplaced.has(piece.id),
     };
   });

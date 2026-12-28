@@ -3,7 +3,7 @@ import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
-import { CABINET_TYPES, CABINETS, FIRST_CABINET, sizeFor } from "../../../lib/plan/furniture/cabinets.ts";
+import { CABINET_TYPES, CABINETS, FIRST_CABINET, refit, sizeFor } from "../../../lib/plan/furniture/cabinets.ts";
 import type { Cabinet, CabinetType } from "../../../lib/plan/furniture/cabinets.ts";
 import { newCabinetPiece } from "../../../lib/plan/furniture/new-piece.ts";
 import { PICTURE_SIZE, pictureOfCabinet } from "../../../lib/plan/furniture/picture-of.ts";
@@ -25,7 +25,7 @@ export function CabinetPieces({ units, coming, adding }: CabinetPiecesProps): Re
   const cabinet = swapping ? chosen : { ...chosen, style: cabinetStyle.last };
 
   function dragOut(type: CabinetType): void {
-    const next = { ...cabinet, type, size: sizeFor(type, cabinet.size) };
+    const next = refit(cabinet, type, sizeFor(type, cabinet.size));
     browsing.change({ cabinet: next });
     if (!swapping) {
       onPick(newCabinetPiece(next), true);
@@ -51,13 +51,13 @@ export function CabinetPieces({ units, coming, adding }: CabinetPiecesProps): Re
             <CabinetTile
               type={type}
               isChosen={type === cabinet.type}
-              onChoose={() => change({ type, size: sizeFor(type, cabinet.size) })}
+              onChoose={() => change(refit(cabinet, type, sizeFor(type, cabinet.size)))}
               onDrag={() => dragOut(type)}
             />
           </li>
         ))}
       </ul>
-      <CabinetSizes cabinet={cabinet} units={units} onChange={(size) => change({ size })} />
+      <CabinetSizes cabinet={cabinet} units={units} onChange={change} />
       <CabinetLooks
         cabinet={cabinet}
         onChange={({ hinge, style }) => change({ hinge: hinge ?? cabinet.hinge, style: style ?? cabinet.style })}

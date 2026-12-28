@@ -5,6 +5,7 @@ import type { ArrangedPiece } from "../../../lib/arrangement.ts";
 import { asShown, refusalAt } from "../../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange, Place } from "../../../lib/plan/furniture/arrange.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
+import { isHanging } from "../../../lib/plan/furniture/hanging.ts";
 import { snapToWall } from "../../../lib/plan/furniture/snap-to-wall.ts";
 import type { ComingPieces } from "../coming-piece.ts";
 import type { Arranging } from "./arranging.ts";
@@ -76,5 +77,5 @@ export function useCarry({ board, floor, index, scale, coming, arranging }: Carr
 function placeUnder(board: HTMLElement, hand: Hand, piece: ArrangedPiece, { floor, scale }: Ground): Place | null {
   const { over, angle, isSnapping } = hand;
   const wanted = over && { at: spotUnder(board, scale, over), angle };
-  return wanted && isSnapping ? snapToWall(floor, piece, wanted) : wanted;
+  return wanted && (isSnapping || isHanging(piece)) ? snapToWall(floor, piece, wanted) : wanted;
 }

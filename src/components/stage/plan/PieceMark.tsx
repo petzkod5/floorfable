@@ -2,7 +2,7 @@ import { memo } from "react";
 import type { ReactNode } from "react";
 
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
-import { transformOf } from "./shapes.ts";
+import { classOf, transformOf } from "./shapes.ts";
 
 type PieceMarkProps = { id: string; label: string; piece: ShownPiece; isMisplaced: boolean };
 type Drawn = { width: number; depth: number };
@@ -29,7 +29,7 @@ function DrawnPiece({ id, label, piece, isMisplaced }: PieceMarkProps): ReactNod
   const { type, width, depth } = piece;
   return (
     <g
-      className={isMisplaced ? "plan-piece misplaced" : "plan-piece"}
+      className={isMisplaced ? `${classOf(piece)} misplaced` : classOf(piece)}
       data-piece={id}
       role="button"
       tabIndex={-1}
@@ -48,6 +48,7 @@ function isSameDrawing({ piece, ...before }: PieceMarkProps, { piece: next, ...a
     before.isMisplaced === after.isMisplaced &&
     piece.width === next.width &&
     piece.depth === next.depth &&
+    classOf(piece) === classOf(next) &&
     transformOf(piece) === transformOf(next)
   );
 }

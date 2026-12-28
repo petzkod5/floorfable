@@ -35,6 +35,7 @@ export const cabinet: ArrangedPiece = {
   kind: "cabinet",
   type: "drawer-base",
   size: { width: 0.6096, depth: 0.6096, height: 0.8763 },
+  bottom: 0,
   hinge: "right",
   style: { door: "raised", color: "#2c3b54", handle: "knob", countertop: { material: "stone", color: "#dddddd" } },
   at: { x: 2.1, z: -3.3 },

@@ -1,6 +1,7 @@
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
 import { checkerFor, isSamePlace, placeOf } from "../../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange, FurnitureEdit, Place, Refusal } from "../../../lib/plan/furniture/arrange.ts";
+import { isHanging } from "../../../lib/plan/furniture/hanging.ts";
 import { snapToWall } from "../../../lib/plan/furniture/snap-to-wall.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { Arranging } from "./arranging.ts";
@@ -10,6 +11,7 @@ export type Verdict = "good" | "refused";
 export type Hold = {
   readonly grip: Grip;
   wanted: () => Place;
+  now: () => Place;
   isGood: () => boolean;
   show: (change: Partial<Place>, isSnapping?: boolean) => void;
   step: (by: Spot) => Refusal | null;
@@ -25,17 +27,20 @@ type Holding = Pick<Arranging, "onArrange"> & {
   onRest: (place: Place) => void;
 };
 
+const AWAY_FROM_THE_WALL: Refusal = { because: "no-wall" };
+
 export function takeHold({ piece, floor, grip, onHold, onStand, onRest, onArrange }: Holding): Hold {
   const { id } = piece;
   const refusalAt = checkerFor(floor, piece);
   const start = placeOf(piece, floor);
+  const staysOnWall = isHanging(piece) && (grip === "body" || grip === "steps");
   let wanted = start;
   let now = start;
   let refusal: Refusal | null = null;
 
   function show(change: Partial<Place>, isSnapping = false): void {
     wanted = { ...wanted, ...change };
-    now = isSnapping && grip === "body" ? snapToWall(floor, piece, wanted) : wanted;
+    now = staysOnWall || (isSnapping && grip === "body") ? snapToWall(floor, piece, wanted) : wanted;
     refusal = refusalAt(now);
     onHold(now, refusal ? "refused" : "good");
     if (!refusal) {
@@ -44,11 +49,11 @@ export function takeHold({ piece, floor, grip, onHold, onStand, onRest, onArrang
   }
 
   function step(by: Spot): Refusal | null {
-    const before = wanted;
-    const wasGood = refusalAt(before) === null;
+    const [before, stood] = [wanted, now];
+    const wasGood = refusal === null;
     show({ at: { x: before.at.x + by.x, z: before.at.z + by.z } });
     if (!refusal || !wasGood) {
-      return null;
+      return staysOnWall && isSamePlace(now, stood) ? AWAY_FROM_THE_WALL : null;
     }
     const why = refusal;
     show(before);
@@ -70,7 +75,7 @@ export function takeHold({ piece, floor, grip, onHold, onStand, onRest, onArrang
     }
   }
 
-  return { grip, wanted: () => wanted, isGood: () => refusal === null, show, step, drop, putBack };
+  return { grip, wanted: () => wanted, now: () => now, isGood: () => refusal === null, show, step, drop, putBack };
 }
 
 export function editTo(now: Place, id: string, start: Place): FurnitureEdit | null {

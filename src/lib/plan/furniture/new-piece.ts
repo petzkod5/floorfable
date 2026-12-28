@@ -22,12 +22,13 @@ export function newProductPiece({ id, title, category }: StoreProduct, option: S
   };
 }
 
-export function newCabinetPiece({ type, size, hinge, style }: Cabinet): ArrangedPiece {
+export function newCabinetPiece({ type, size, bottom, hinge, style }: Cabinet): ArrangedPiece {
   return {
     id: crypto.randomUUID(),
     kind: "cabinet",
     type,
     size,
+    bottom,
     hinge,
     style,
     at: { x: 0, z: 0 },

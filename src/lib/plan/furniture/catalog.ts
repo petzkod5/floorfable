@@ -1,4 +1,5 @@
 import type { Spot } from "../geometry.ts";
+import { HEAD_HEIGHT } from "../walk.ts";
 import type { CabinetStyle, CabinetType, Hinge } from "./cabinets.ts";
 
 export type Size = { width: number; depth: number; height: number };
@@ -34,7 +35,7 @@ export const FURNITURE = {
 } as const satisfies Record<string, Size>;
 
 export type FurnitureType = keyof typeof FURNITURE;
-export type Standing = Size & { at: Spot; angle: number };
+export type Standing = Size & { at: Spot; angle: number; bottom: number };
 export type Piece = Standing & { type: FurnitureType };
 export type ProductLook = { category: string; color: string | null };
 export type ShownProduct = Standing & { type: "product"; productId: string; title: string; look?: ProductLook };
@@ -45,6 +46,10 @@ const RUG = "rug";
 
 export function isRug({ look }: Standing & { look?: ProductLook }): boolean {
   return look?.category === RUG;
+}
+
+export function blocksTheWay(piece: Standing & { look?: ProductLook }): boolean {
+  return !isRug(piece) && piece.bottom < HEAD_HEIGHT;
 }
 
 export const FURNITURE_TYPES = Object.keys(FURNITURE).filter((name) => isFurnitureType(name));

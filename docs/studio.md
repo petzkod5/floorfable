@@ -161,9 +161,13 @@ You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-wit
 
 ![Cabinets beside the plan, and the panel of a chosen cabinet](plan-cabinets.webp)
 
-**Cabinets** in the same panel or window has base cabinets, drawer bases and tall cabinets in the sizes shops sell. Choose the kind, then its size, doors, handles and color, and press **Place it**, or drag the kind onto the plan. The next cabinet starts with the style you chose last. Countertops aren't drawn yet.
+**Cabinets** in the same panel or window has base cabinets, drawer bases, wall cabinets and tall cabinets in the sizes shops sell. Choose the kind, then its size, doors, handles and color, and press **Place it**, or drag the kind onto the plan. The next cabinet starts with the style you chose last. Countertops aren't drawn yet.
 
 In **Plan**, a chosen cabinet has a panel of its own for its size and style, and for the side of its hinges if it has one door. **Use for all cabinets in this room** gives the others the same style, as one step to undo.
+
+**A wall cabinet hangs on a wall.** In **Plan** it moves to the nearest wall by itself, from up to 1 m away, and it's drawn with a dashed line. It needs wall behind its whole back, so it can't hang in front of a window, but it can hang above a door. It starts 54 inches above the floor, or higher if it's short, so that its top is at 84 inches. Change that with **Above the floor**.
+
+**Where cabinets lie over each other,** the first click in **Plan** takes the top one, and another click in the same place takes the next one down. Dragging moves the one you chose. With the keyboard, Tab reaches them all.
 
 **Swap** on a cabinet opens **Cabinets** with its size and style already chosen. On a walk, that's how you change one.
 
@@ -175,7 +179,7 @@ In **Plan**, a chosen cabinet has a panel of its own for its size and style, and
 
 Press **Add furniture**, or hold E, push the mouse toward **Furniture** and let go. A window opens with furniture for the room you're in. Later in the same walk it opens where you left it. Click a piece to take it in hand.
 
-- **Place it:** look where it should stand, up to 6 m away. If you look at a wall, it goes right against it. Green means it can stand there. Red, with a cross on the floor, means it can't, and the bar at the bottom says why.
+- **Place it:** look where it should stand, up to 6 m away. If you look at a wall, it goes right against it. A wall cabinet hangs there at its own height, and it can't go anywhere but on a wall. Green means it can stand there. Red, with a cross on the floor, means it can't, and the bar at the bottom says why.
 - **Put it down:** click. Another one of the same is then in hand, for the next place.
 - **Turn it:** a click of the mouse wheel turns it by 22.5 degrees, counted from the walls of the room. Q and R turn it by 1 degree, or smoothly while you hold them.
 - **Choose another one:** right-click, or press **Change** in the bar. Click the room or press Esc to go back to the piece you had.

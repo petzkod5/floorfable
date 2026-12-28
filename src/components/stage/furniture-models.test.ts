@@ -93,6 +93,7 @@ describe("furniture models", () => {
       title: "Piece",
       at: { x: 1, z: 2 },
       angle: Math.PI / 2,
+      bottom: 0,
       ...size,
     };
     const wanted = { left: 0.75, right: 1.25, top: 0.8, bottom: 3.2, lowest: 0, highest: 1.9 };
@@ -112,7 +113,7 @@ describe("furniture models", () => {
     ];
     const drawn = products.map((product) => {
       const shape = furnitureShape(
-        [{ type: "product", productId: "store:1", title: "Piece", at, angle: 0, ...product }],
+        [{ type: "product", productId: "store:1", title: "Piece", at, angle: 0, bottom: 0, ...product }],
         models,
       );
       const [right, bottom] = [product.width / 2, product.depth / 2];
@@ -149,7 +150,7 @@ describe("furniture models", () => {
     ];
     const drawn = products.map(([category, title, [width, depth, height]]) => {
       const look = { category, color: "#ff0000" };
-      const place = { at: { x: 0, z: 0 }, angle: 0 };
+      const place = { at: { x: 0, z: 0 }, angle: 0, bottom: 0 };
       const shape = furnitureShape(
         [{ type: "product", productId: "store:1", title, width, depth, height, look, ...place }],
         models,
@@ -172,7 +173,7 @@ describe("furniture models", () => {
   });
 
   it("draws the products we modelled ourselves at their own size", () => {
-    const place = { type: "product" as const, at: { x: 0, z: 0 }, angle: 0 };
+    const place = { type: "product" as const, at: { x: 0, z: 0 }, angle: 0, bottom: 0 };
     const chair = {
       ...place,
       productId: "medley:1",
@@ -190,7 +191,15 @@ describe("furniture models", () => {
   });
 
   it("keeps our own models from products with a similar name", () => {
-    const place = { type: "product" as const, at: { x: 0, z: 0 }, angle: 0, width: 0.7, depth: 1, height: 0.85 };
+    const place = {
+      type: "product" as const,
+      at: { x: 0, z: 0 },
+      angle: 0,
+      bottom: 0,
+      width: 0.7,
+      depth: 1,
+      height: 0.85,
+    };
     const modelled = [
       ["burrow", "Airmail Chair"],
       ["burrow", "Airmail Chair with Ottoman"],

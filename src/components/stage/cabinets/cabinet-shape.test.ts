@@ -15,7 +15,7 @@ const HEAVIEST: CabinetStyle[] = [
 ];
 
 function shapeOf(cabinet: CabinetType, size: Size, style: CabinetStyle) {
-  const place = { at: { x: 0, z: 0 }, angle: 0, hinge: "left" as const };
+  const place = { at: { x: 0, z: 0 }, angle: 0, bottom: 0, hinge: "left" as const };
   const position = cabinetShape({ type: "cabinet", cabinet, style, ...place, ...size }).getAttribute("position");
   return new BufferAttribute(position.array, 3);
 }

@@ -1,18 +1,22 @@
-import { hasOneDoor, inches } from "../../../lib/plan/furniture/cabinets.ts";
-import type { Cabinet, Hinge } from "../../../lib/plan/furniture/cabinets.ts";
+import { hangs, hasOneDoor, inches } from "../../../lib/plan/furniture/cabinets.ts";
+import type { Cabinet, CabinetType, Hinge } from "../../../lib/plan/furniture/cabinets.ts";
 
 type Opening = { kind: "drawer" } | { kind: "door"; hinge: Hinge; handleAt: "top" | "bottom" };
 export type Front = { x: number; bottom: number; width: number; height: number; opening: Opening };
 type Row = { from: number; to: number };
 
-export const TOE_KICK = { height: inches(4.5), depth: inches(3) };
+const TOE_KICK = { height: inches(4.5), depth: inches(3) };
 const TOP_DRAWER = inches(6);
 const UPPER_DOORS_FROM = inches(54);
 const GAP = 0.003;
 
-export function frontsOf({ type, size, hinge }: Omit<Cabinet, "style">): Front[] {
+export function toeKickOf(type: CabinetType): { height: number; depth: number } {
+  return hangs(type) ? { height: 0, depth: 0 } : TOE_KICK;
+}
+
+export function frontsOf({ type, size, hinge }: Pick<Cabinet, "type" | "size" | "hinge">): Front[] {
   const { width, height } = size;
-  const bottom = TOE_KICK.height;
+  const bottom = toeKickOf(type).height;
   const underDrawer = height - TOP_DRAWER;
   if (type === "drawer-base") {
     const middle = (bottom + underDrawer) / 2;
@@ -21,6 +25,9 @@ export function frontsOf({ type, size, hinge }: Omit<Cabinet, "style">): Front[]
       drawer(width, { from: middle, to: underDrawer }),
       drawer(width, { from: bottom, to: middle }),
     ];
+  }
+  if (type === "wall") {
+    return doors(width, { from: 0, to: height }, { hinge, handleAt: "bottom" });
   }
   if (type === "tall") {
     return [

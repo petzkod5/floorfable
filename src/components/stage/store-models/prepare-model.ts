@@ -25,6 +25,6 @@ export async function prepareModel(model: StoreModel, { hasFloorMirror, ...stage
 
 function samplePiece(model: StoreModel): StorePiece {
   const { x: width, y: height, z: depth } = model.size;
-  const place = { at: { x: 0, z: 0 }, angle: 0 };
+  const place = { at: { x: 0, z: 0 }, angle: 0, bottom: 0 };
   return new StorePiece(model, { type: "product", productId: "", title: "", width, height, depth, ...place }, null);
 }

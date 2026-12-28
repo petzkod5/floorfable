@@ -500,6 +500,12 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **A new style isn't checked for room.** It changes no size, and a cabinet in a bad place must not keep the others from changing.
 - **The style chosen last is only kept in memory** (`use-cabinet-style.ts`). After a reload the last cabinet of the floor gives the style.
 - **A design by AI leaves cabinets where they are,** like the other kitchen fittings.
+- **Pieces only collide where their heights overlap too,** by more than 2 cm (`isLevelWith`). Everything but a wall cabinet has its bottom at 0, so for the other furniture nothing changes.
+- **A wall cabinet needs wall behind its whole back, over its whole height** (`hanging.ts`). A window leaves a gap there and the wall above a door doesn't, so neither needs a rule of its own.
+- **A wall cabinet only blocks the way if its bottom is below 1.8 m.** Higher ones, such as one above a door, can be walked under.
+- **A saved cabinet without a `bottom` stands on the floor.** Homes from before wall cabinets have only such ones. A server from before then can't read a floor with a wall cabinet on it.
+- **On a walk, the mark of a wall cabinet that can't stay is drawn on the floor.** At its own height it would be out of sight when you look down.
+- **The arrow keys keep a wall cabinet on its wall.** A step away from it would only be refused.
 
 ### Products
 

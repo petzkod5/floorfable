@@ -6,8 +6,16 @@ import type { Standing } from "./catalog.ts";
 import { edgeAround } from "./edge-around.ts";
 
 type Patch = { corners: Spot[]; bounds: Bounds };
+type Heights = { bottom: number; top: number };
+export type WallPart = Heights & { box: Box; isSolid: boolean };
 export type Ground = { floors: Patch[]; fringes: Patch[]; holes: Patch[]; voids: Patch[] };
-export type Footing = Ground & { walls: Box[]; stairs: Box[]; stairOpenings: Box[]; doorways: Box[] };
+export type Footing = Ground & {
+  walls: Box[];
+  wallParts: WallPart[];
+  stairs: Box[];
+  stairOpenings: Box[];
+  doorways: Box[];
+};
 export type BadFooting = "wall" | "stairs" | "stair-opening" | "no-floor";
 
 const MAY_OVERLAP_BY = 0.02;
@@ -21,9 +29,19 @@ export function spaceTakenBy(piece: Standing): Box {
   return { ...box, width: withoutEdges(box.width), depth: withoutEdges(box.depth) };
 }
 
+export function heightsTakenBy({ bottom, height }: Pick<Standing, "bottom" | "height">): Heights {
+  const middle = bottom + height / 2;
+  const reach = withoutEdges(height) / 2;
+  return { bottom: middle - reach, top: middle + reach };
+}
+
+export function isLevelWith(first: Heights, second: Heights): boolean {
+  return first.bottom < second.top && second.bottom < first.top;
+}
+
 export function badFootingOf(
   space: Box,
-  { walls, stairs, stairOpenings, ...ground }: Omit<Footing, "doorways">,
+  { walls, stairs, stairOpenings, ...ground }: Omit<Footing, "doorways" | "wallParts">,
 ): BadFooting | null {
   const isOver = (box: Box): boolean => overlaps(space, box);
   if (walls.some((box) => isOver(box))) {

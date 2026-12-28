@@ -25,7 +25,7 @@ const ROOM = "#f1ede4";
 const STAIRS = "#d5dbe2";
 const ROOM_NAME = "#5b5346";
 const WORDS_FOR_PICTURE =
-  "Rooms are cream with their ids, walls are dark, painted walls have a line in their color, windows are blue, doors are green, stairs are grey, and furniture is white with a dark edge where its front is. The top of the picture is the top of the plan.";
+  "Rooms are cream with their ids, walls are dark, painted walls have a line in their color, windows are blue, doors are green, stairs are grey, and furniture is white with a dark edge where its front is. Wall cabinets have a dashed edge and no fill. The top of the picture is the top of the plan.";
 
 export async function drawPlanPicture({ home, level, units }: Subject): Promise<PlanPicture> {
   await document.fonts.ready;
@@ -53,8 +53,9 @@ function drawFloor(pen: Pen, { home, level, units }: Subject): void {
   fillPath(pen, pathAround(treads), { fill: STAIRS, edge: ROOM_NAME });
   drawWalls(pen, level, home.paint);
   const floor = floorToArrange(home.house, level);
-  for (const piece of floor.onShow.pieces) {
-    drawPiece(pen, { piece, shown: asShown(piece, floor), units });
+  const pieces = floor.onShow.pieces.map((piece) => ({ piece, shown: asShown(piece, floor), units }));
+  for (const named of pieces.toSorted((one, other) => one.shown.bottom - other.shown.bottom)) {
+    drawPiece(pen, named);
   }
   const ids = roomIdsOf(rooms);
   for (const [index, { corners }] of rooms.entries()) {
