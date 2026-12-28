@@ -8,6 +8,7 @@ type WalkHandBarProps = {
   name: string;
   whyNot: string | null;
   isHidden: boolean;
+  canTurn: boolean;
   onChange: (() => void) | null;
   onPutAway: () => void;
 };
@@ -22,9 +23,11 @@ const WITH_SINGLE_KEYS: Hint[] = [
 ];
 const WITHOUT_SINGLE_KEYS: Hint[] = [PUT_DOWN, { keys: ["Wheel", ",", "."], does: "Turn" }];
 
-export function WalkHandBar({ box, name, whyNot, isHidden, onChange, onPutAway }: WalkHandBarProps): ReactNode {
+export function WalkHandBar(props: WalkHandBarProps): ReactNode {
+  const { box, name, whyNot, isHidden, canTurn, onChange, onPutAway } = props;
   useFocusHeir(box, NEXT_IN_USE);
-  const hints = useSingleKeys() ? WITH_SINGLE_KEYS : WITHOUT_SINGLE_KEYS;
+  const hintsToTurn = useSingleKeys() ? WITH_SINGLE_KEYS : WITHOUT_SINGLE_KEYS;
+  const hints = canTurn ? hintsToTurn : [PUT_DOWN];
   return (
     <div
       ref={box}

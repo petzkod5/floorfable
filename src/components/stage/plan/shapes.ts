@@ -11,6 +11,21 @@ export function partUnder({ target }: Event): DOMStringMap {
   return part?.dataset ?? {};
 }
 
+export function piecesUnder({ clientX, clientY }: PointerEvent): string[] {
+  const ids = document
+    .elementsFromPoint(clientX, clientY)
+    .map((element) => element.closest<SVGElement>("[data-piece]")?.dataset["piece"]);
+  return [...new Set(ids)].filter((id) => id !== undefined);
+}
+
+export function nextBelow(under: string[], id: string): string | null {
+  return under[under.indexOf(id) + 1] ?? under[0] ?? null;
+}
+
+export function classOf({ bottom }: ShownPiece): string {
+  return bottom > 0 ? "plan-piece hanging" : "plan-piece";
+}
+
 export function pointsOf(spots: Spot[]): string {
   return spots.map(({ x, z }) => `${x},${z}`).join(" ");
 }
@@ -32,6 +47,10 @@ export function cornersOfSlab({ x, z, width, depth }: Slab): Spot[] {
   ];
 }
 
-export function rugsFirst(pieces: ShownPiece[]): ShownPiece[] {
-  return pieces.toSorted((first, second) => Number(isRug(second)) - Number(isRug(first)));
+export function lowestFirst(pieces: ShownPiece[]): ShownPiece[] {
+  return pieces.toSorted((first, second) => layerOf(first) - layerOf(second));
+}
+
+function layerOf(piece: ShownPiece): number {
+  return isRug(piece) ? -1 : piece.bottom;
 }

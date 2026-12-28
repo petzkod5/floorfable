@@ -20,7 +20,7 @@ type Models = { models: FurnitureModels; own: StoreModels };
 type SeeThroughPieceProps = Models & { house: House; coming: ComingPieces; lift: LiftRef };
 
 const UNTURNED = { at: { x: 0, z: 0 }, angle: 0 };
-const TO_BUILD_SHADERS_EARLY: ShownPiece = { type: "plant", ...FURNITURE.plant, ...UNTURNED };
+const TO_BUILD_SHADERS_EARLY: ShownPiece = { type: "plant", bottom: 0, ...FURNITURE.plant, ...UNTURNED };
 const DEPTH_FIRST = 1;
 const THEN_COLOR = 2;
 
@@ -61,10 +61,18 @@ export function SeeThroughPiece({ house, models, own, coming, lift }: SeeThrough
       <group ref={group}>
         <mesh geometry={shape} material={depth} renderOrder={DEPTH_FIRST} />
         <mesh geometry={shape} material={color} renderOrder={THEN_COLOR} receiveShadow />
-        {piece && verdict && <FloorMark width={piece.width} depth={piece.depth} verdict={verdict} />}
+        {piece && verdict && (
+          <group position={[0, markHeight(piece, verdict), 0]}>
+            <FloorMark width={piece.width} depth={piece.depth} verdict={verdict} />
+          </group>
+        )}
       </group>
     </Lifted>
   );
+}
+
+function markHeight({ bottom }: ShownPiece, verdict: Verdict): number {
+  return verdict === "refused" ? 0 : bottom;
 }
 
 function onWalk(coming: ComingPieces): (ComingPiece & { verdict: Verdict }) | null {

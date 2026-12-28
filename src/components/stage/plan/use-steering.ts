@@ -15,7 +15,7 @@ import type { PoseStore } from "../pose-store.ts";
 import type { PieceDrag } from "./drag-piece.ts";
 import { spotUnder } from "./plan-scale.ts";
 import type { PlanScale } from "./plan-scale.ts";
-import { partUnder } from "./shapes.ts";
+import { partUnder, piecesUnder } from "./shapes.ts";
 import type { Grasp, Hand } from "./use-hand.ts";
 import { canArrange, isPlainPress } from "./use-pointer-over.ts";
 
@@ -129,9 +129,13 @@ function grab(steering: Steering, spot: Spot, event: PointerEvent): Omit<Held, "
 function reachForFurniture(steering: Steering, spot: Spot, event: PointerEvent): Reach | null {
   const { piece, reachFor } = steering.hand;
   const part = partUnder(event);
-  const grasp = canArrange(event) ? reachFor(part) : null;
+  const grasp = canArrange(event) ? reachFor({ part, under: piecesUnder(event) }) : null;
   if (grasp) {
-    return { startDrag: ({ hand }) => carry(hand.drag(grasp, spot), grasp) };
+    const { below } = grasp;
+    return {
+      onTap: ({ hand }) => (below === null ? undefined : hand.choose(below)),
+      startDrag: ({ hand }) => carry(hand.drag(grasp, spot), grasp),
+    };
   }
   const isFloor = part["grab"] === undefined && part["climb"] === undefined;
   return piece && isFloor

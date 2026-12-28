@@ -15,6 +15,8 @@ const REASONS: Record<Exclude<Refusal["because"], "piece">, string> = {
   stairs: "That overlaps the stairs",
   "stair-opening": "That covers the opening for the stairs",
   "no-floor": "There's no floor there",
+  ceiling: "That doesn't fit under the ceiling",
+  "no-wall": "That needs a wall behind it",
   "too-many": `A floor can hold ${MAX_PIECES} pieces of furniture`,
 };
 const NO_MOVE = 0.005;

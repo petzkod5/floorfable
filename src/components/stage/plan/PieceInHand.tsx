@@ -11,6 +11,7 @@ import { TO_TURN_HANDLE } from "./mark-held.ts";
 import { PieceShape } from "./PieceMark.tsx";
 import { viewBoxOf } from "./plan-scale.ts";
 import type { PlanScale } from "./plan-scale.ts";
+import { classOf } from "./shapes.ts";
 import { EIGHTH_TURN } from "./use-hand-keys.ts";
 import type { Hand } from "./use-hand.ts";
 import type { NewPiece } from "./use-new-piece.ts";
@@ -89,10 +90,11 @@ function crossOver({ width, depth }: ShownPiece): string {
   return `M${-x} ${-z}L${x} ${z}M${x} ${-z}L${-x} ${z}`;
 }
 
-function HeldShape({ piece: { type, width, depth } }: { piece: ShownPiece }): ReactNode {
+function HeldShape({ piece }: { piece: ShownPiece }): ReactNode {
+  const { type, width, depth } = piece;
   return (
     <>
-      <g className="plan-piece">
+      <g className={classOf(piece)}>
         <PieceShape type={type} width={width} depth={depth} />
       </g>
       <rect x={-width / 2} y={-depth / 2} width={width} height={depth} />

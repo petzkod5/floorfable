@@ -4,7 +4,7 @@ import type { Box } from "../plan/box.ts";
 import type { FloorToArrange } from "../plan/furniture/arrange.ts";
 import type { Piece } from "../plan/furniture/catalog.ts";
 import { patchOf } from "../plan/furniture/footing.ts";
-import type { Footing } from "../plan/furniture/footing.ts";
+import type { Footing, WallPart } from "../plan/furniture/footing.ts";
 import type { Spot } from "../plan/geometry.ts";
 import type { Plan, Wall } from "../plan/model.ts";
 import { away } from "../plan/path.ts";
@@ -51,12 +51,10 @@ function footingOn({ stairs }: House, level: Level): Footing {
   const leadingUp = stairs.filter(({ bottom }) => bottom === base);
   const leadingDown = stairs.filter(({ top }) => top === base);
   const closed = leadingDown.filter(({ isOpen }) => !isOpen);
+  const wallParts = placed.walls.flatMap((wall) => partsOf(wall));
   return {
-    walls: placed.walls.flatMap((wall) =>
-      wallPieces(wall)
-        .filter(({ bottom }) => bottom === 0)
-        .map((piece) => wallBox(wall, piece)),
-    ),
+    walls: wallParts.filter(({ bottom }) => bottom === 0).map(({ box }) => box),
+    wallParts,
     stairs: [...leadingUp, ...closed].flatMap(({ ramps }) => ramps.map(({ box }) => box)),
     stairOpenings: leadingDown.filter(({ isOpen }) => isOpen).flatMap((stair) => stairOpening(stair)),
     floors: floorsOn(level).map((corners) => patchOf(corners)),
@@ -65,6 +63,15 @@ function footingOn({ stairs }: House, level: Level): Footing {
     doorways: placed.walls.flatMap((wall) => doorwaysIn(wall)),
     voids: placed.rooms.filter((room) => isOpenBelow(room)).map(({ corners }) => patchOf(corners)),
   };
+}
+
+function partsOf(wall: Wall): WallPart[] {
+  return wallPieces(wall).map((piece) => ({
+    box: wallBox(wall, piece),
+    bottom: piece.bottom,
+    top: piece.top,
+    isSolid: piece.material === "wall",
+  }));
 }
 
 function doorwaysIn(wall: Wall): Box[] {

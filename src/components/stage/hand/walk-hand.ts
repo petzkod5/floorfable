@@ -5,7 +5,8 @@ import { asShown, checkerFor, isSamePlace, placeOf } from "../../../lib/plan/fur
 import type { FloorToArrange, FurnitureEdit, Place } from "../../../lib/plan/furniture/arrange.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { describeRefusal } from "../../../lib/plan/furniture/describe-arranging.ts";
-import { isStandingIn, placeAhead } from "../../../lib/plan/furniture/place-ahead.ts";
+import { isHanging } from "../../../lib/plan/furniture/hanging.ts";
+import { hangAhead, isStandingIn, placeAhead } from "../../../lib/plan/furniture/place-ahead.ts";
 import type { Gaze } from "../../../lib/plan/furniture/place-ahead.ts";
 import { nextStep } from "../../../lib/plan/furniture/turn-by-room.ts";
 import type { Way } from "../../../lib/plan/furniture/turn-by-room.ts";
@@ -73,7 +74,7 @@ export class WalkHand {
       ...next,
       start,
       shown: same?.shown ?? asShown(next.piece, next.floor),
-      glide: same?.glide ?? (start && new Glide(start)),
+      glide: same?.glide ?? (start && new Glide(start, isHanging(next.piece))),
       describeProblem: problemsOf(next),
     };
     this.tell(null);
@@ -107,8 +108,10 @@ export class WalkHand {
     }
   }
 
-  private placeToward(gaze: Gaze, { shown, floor, glide }: Held): Place {
-    const ahead = placeAhead(gaze, floor.footing.walls, { ...shown, angle: this.angle });
+  private placeToward(gaze: Gaze, { piece, shown, floor, glide }: Held): Place {
+    const { walls, wallParts } = floor.footing;
+    const turned = { ...shown, angle: this.angle };
+    const ahead = isHanging(piece) ? hangAhead(gaze, wallParts, turned) : placeAhead(gaze, walls, turned);
     const place = glide?.toward(ahead, gaze) ?? ahead;
     if (glide?.isUnderway() === true) {
       invalidate();

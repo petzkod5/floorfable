@@ -23,7 +23,8 @@ export function sightsOn(floor: FloorToArrange, { walls }: Plan): Sights {
   return {
     pieces: floor.onShow.pieces.map((piece) => {
       const shown = asShown(piece, floor);
-      return { piece, box: footprint(shown), bottom: 0, top: shown.height };
+      const { bottom, height } = shown;
+      return { piece, box: footprint(shown), bottom, top: bottom + height };
     }),
     walls: walls.flatMap((wall) =>
       wallPieces(wall).map((part) => ({

@@ -5,7 +5,8 @@ import { footprint, isBoxInside, outlineOf, overlaps } from "../plan/box.ts";
 import type { Box } from "../plan/box.ts";
 import { asShown, checkerFor } from "../plan/furniture/arrange.ts";
 import type { FloorToArrange, Place } from "../plan/furniture/arrange.ts";
-import { isRug } from "../plan/furniture/catalog.ts";
+import { blocksTheWay, isRug } from "../plan/furniture/catalog.ts";
+import { isHanging } from "../plan/furniture/hanging.ts";
 import { doorClearance } from "../plan/furniture/room-to-furnish.ts";
 import { snapToWall } from "../plan/furniture/snap-to-wall.ts";
 import { alongLongestSide } from "../plan/furniture/turn-by-room.ts";
@@ -30,7 +31,7 @@ export function findFreePlaces(search: Search): FreePlace[] {
     withoutRepeats(places.map((place) => tidy(place))).flatMap((place) => isFree(place) ?? []);
   const spots = spotsIn(room.corners);
   const turns = quarterTurns(alongLongestSide(room.corners)).slice(0, 2);
-  const inTheOpen = free(spots.flatMap((at) => turns.map((angle) => ({ at, angle }))));
+  const inTheOpen = isHanging(piece) ? [] : free(spots.flatMap((at) => turns.map((angle) => ({ at, angle }))));
   if (isRug(asShown(piece, floor))) {
     return spreadOut(inTheOpen, most);
   }
@@ -52,7 +53,7 @@ function checkerOf({ level, floor, room, piece }: Search): (place: Place) => Fre
   const outline = outlineOf(room.corners);
   const clearance = doorClearance(room) * 2;
   const ways = waysThrough(level.placed).map((way) => ({ ...way, depth: way.depth + clearance }));
-  const isClearOfDoors = (box: Box): boolean => isRug(size) || !ways.some((way) => overlaps(way, box));
+  const isClearOfDoors = (box: Box): boolean => !blocksTheWay(size) || !ways.some((way) => overlaps(way, box));
   function check({ at, angle }: Place): FreePlace | null {
     const box = footprint({ ...size, at, angle: (angle * Math.PI) / 180 });
     const inner = { ...box, width: withoutEdge(box.width), depth: withoutEdge(box.depth) };

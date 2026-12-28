@@ -7,10 +7,12 @@ import { distance } from "../geometry.ts";
 import type { Spot } from "../geometry.ts";
 import { away } from "../path.ts";
 import type { CabinetLook } from "./cabinets.ts";
-import { isRug } from "./catalog.ts";
+import { blocksTheWay, isRug } from "./catalog.ts";
 import type { ShownPiece } from "./catalog.ts";
-import { badFootingOf, isInDoorway, spaceTakenBy } from "./footing.ts";
+import { badFootingOf, heightsTakenBy, isInDoorway, isLevelWith, spaceTakenBy } from "./footing.ts";
 import type { BadFooting, Footing } from "./footing.ts";
+import { badHangingOf, isHanging } from "./hanging.ts";
+import type { BadHanging } from "./hanging.ts";
 import { toShownPiece } from "./pieces-in-home.ts";
 
 export type Place = { at: Spot; angle: number };
@@ -23,10 +25,10 @@ export type FurnitureEdit =
   | { kind: "restyle"; ids: string[]; look: CabinetLook }
   | { kind: "put-back" };
 type Change = Exclude<FurnitureEdit, { kind: "add" | "put-back" | "restyle" }>;
-export type Refusal = { because: BadFooting | "too-many" } | { because: "piece"; piece: ArrangedPiece };
+export type Refusal = { because: BadFooting | BadHanging | "too-many" } | { because: "piece"; piece: ArrangedPiece };
 type Arranged = { refusal: null; arrangement: Arrangement | null } | { refusal: Refusal };
 export type FloorToArrange = { footing: Footing; shift: Spot; saved: Arrangement | null; onShow: Arrangement };
-type Other = { piece: ArrangedPiece; box: Box; isRug: boolean };
+type Other = { piece: ArrangedPiece; box: Box; bottom: number; top: number; isRug: boolean };
 
 const SAME_PLACE = 1e-6;
 
@@ -83,7 +85,7 @@ export function misplacedOn(floor: FloorToArrange): Set<string> {
 
 function isBeforeDoor(piece: ArrangedPiece, floor: FloorToArrange): boolean {
   const shown = asShown(piece, floor);
-  return !isRug(shown) && isInDoorway(spaceTakenBy(shown), floor.footing);
+  return blocksTheWay(shown) && isInDoorway(spaceTakenBy(shown), floor.footing);
 }
 
 export function pieceOn({ onShow }: FloorToArrange, id: string | undefined): ArrangedPiece | null {
@@ -135,7 +137,8 @@ function placesInstead(floor: FloorToArrange, old: ArrangedPiece, next: Arranged
 function othersOn(floor: FloorToArrange): Other[] {
   return floor.onShow.pieces.map((piece) => {
     const shown = asShown(piece, floor);
-    return { piece, box: footprint(shown), isRug: isRug(shown) };
+    const { bottom, height } = shown;
+    return { piece, box: footprint(shown), bottom, top: bottom + height, isRug: isRug(shown) };
   });
 }
 
@@ -143,11 +146,13 @@ function findRefusal(piece: ArrangedPiece, others: Other[], floor: FloorToArrang
   const shown = asShown(piece, floor);
   const space = spaceTakenBy(shown);
   const rivals = others.filter((other) => other.piece.id !== piece.id && other.isRug === isRug(shown));
-  const inTheWay = rivals.find(({ box }) => overlaps(space, box));
+  const heights = heightsTakenBy(shown);
+  const inTheWay = rivals.find((other) => isLevelWith(heights, other) && overlaps(space, other.box));
   if (inTheWay) {
     return { because: "piece", piece: inTheWay.piece };
   }
-  const because = badFootingOf(space, floor.footing);
+  const { wallParts } = floor.footing;
+  const because = badFootingOf(space, floor.footing) ?? (isHanging(piece) ? badHangingOf(shown, wallParts) : null);
   return because && { because };
 }
 

@@ -108,7 +108,7 @@ function cornersIn(piece: ShownPiece, models: FurnitureModels): number {
 }
 
 function placedShape(piece: ShownPiece, models: FurnitureModels): BufferGeometry {
-  return shapeOf(piece, models).clone().rotateY(piece.angle).translate(piece.at.x, 0, piece.at.z);
+  return shapeOf(piece, models).clone().rotateY(piece.angle).translate(piece.at.x, piece.bottom, piece.at.z);
 }
 
 function shapeOf(piece: ShownPiece, models: FurnitureModels): BufferGeometry {

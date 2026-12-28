@@ -15,7 +15,7 @@ import type { Units } from "../../../lib/plan/units.ts";
 import { withKeys } from "../../../lib/with-keys.ts";
 import { describePieces } from "./describe-plan.ts";
 import { PieceMark } from "./PieceMark.tsx";
-import { cornersOfSlab, pathAround, pointsOf, rugsFirst } from "./shapes.ts";
+import { cornersOfSlab, lowestFirst, pathAround, pointsOf } from "./shapes.ts";
 import { StairMarks } from "./StairMarks.tsx";
 import { WallMarks } from "./WallMarks.tsx";
 
@@ -47,7 +47,7 @@ function DrawnPlan({ level, climbs, pieces, floor, coats, units }: PlanDrawingPr
         />
       ))}
       <StairMarks climbs={climbs} />
-      {rugsFirst(pieces).map((piece) => {
+      {lowestFirst(pieces).map((piece) => {
         const index = pieces.indexOf(piece);
         const { id } = itemAt(floor.onShow.pieces, index);
         return (

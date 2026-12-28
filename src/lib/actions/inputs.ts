@@ -10,7 +10,7 @@ import {
 } from "../arrangement.ts";
 import type { ArrangedPiece } from "../arrangement.ts";
 import { storeySchema } from "../floors.ts";
-import { describeCabinetsOnSale, FIRST_STYLE } from "../plan/furniture/cabinets.ts";
+import { describeCabinetsOnSale, FIRST_STYLE, hangs, usualBottom } from "../plan/furniture/cabinets.ts";
 
 const OWN_PLACE = { id: true, at: true, angle: true, placedBy: true } as const;
 const HALF_TURN = 180;
@@ -43,11 +43,17 @@ const productItemInput = z
 const cabinetItemInput = z
   .strictObject({
     ...cabinetPieceSchema.omit(OWN_PLACE).shape,
+    bottom: cabinetPieceSchema.shape.bottom
+      .unwrap()
+      .optional()
+      .describe(
+        "How high the bottom of a wall cabinet hangs above the floor, in metres. Leave it out for the usual height. The other cabinets always stand on the floor.",
+      ),
     hinge: hingeSchema.default("left").describe("The side a single door is hinged on, seen from the front."),
     style: cabinetStyleSchema.default(FIRST_STYLE).describe("Use the same style for a whole kitchen."),
   })
   .describe(
-    `A kitchen cabinet that stands on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. Countertops aren't drawn yet, so leave the countertop null.`,
+    `A kitchen cabinet. A wall cabinet hangs with its whole back on a wall, not in front of a window. The others stand on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. Countertops aren't drawn yet, so leave the countertop null.`,
   );
 
 export const itemInput = z.discriminatedUnion("kind", [simpleItemInput, productItemInput, cabinetItemInput]);
@@ -61,7 +67,13 @@ export const itemOrPieceInput = z.discriminatedUnion("kind", [
 export type Item = z.infer<typeof itemInput>;
 
 export function toPiece(item: Item, id: string): ArrangedPiece {
-  return { ...item, id, at: { x: 0, z: 0 }, angle: 0, placedBy: "person" };
+  const placement = { id, at: { x: 0, z: 0 }, angle: 0, placedBy: "person" } as const;
+  if (item.kind !== "cabinet") {
+    return { ...item, ...placement };
+  }
+  const { type, size, bottom } = item;
+  const usual = usualBottom(type, size);
+  return { ...item, bottom: hangs(type) ? (bottom ?? usual) : usual, ...placement };
 }
 
 export function toItem(piece: ArrangedPiece): Item {
@@ -69,8 +81,8 @@ export function toItem(piece: ArrangedPiece): Item {
     return { kind: piece.kind, type: piece.type };
   }
   if (piece.kind === "cabinet") {
-    const { kind, type, size, hinge, style } = piece;
-    return { kind, type, size, hinge, style };
+    const { kind, type, size, bottom, hinge, style } = piece;
+    return { kind, type, size, bottom, hinge, style };
   }
   const { kind, productId, optionId, title, size, look } = piece;
   return { kind, productId, optionId, title, size, ...(look && { look }) };

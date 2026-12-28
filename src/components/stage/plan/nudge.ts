@@ -45,7 +45,7 @@ export function createNudge(): Nudge {
     const why = refusal && describeRefusal(refusal, piece, on.units);
     if (why !== null && (!isRepeat || why !== now.told)) {
       arranging?.onSay([wordsSince(now, on), why].filter((words) => words !== null).join(". "));
-      now.saidAt = now.held.wanted();
+      now.saidAt = now.held.now();
     }
     now.told = why;
   }
@@ -56,7 +56,7 @@ export function createNudge(): Nudge {
     if (!now) {
       return;
     }
-    const isMoved = now.held.isGood() && !isSamePlace(now.held.wanted(), now.start);
+    const isMoved = now.held.isGood() && !isSamePlace(now.held.now(), now.start);
     outdated = isMoved ? now.piece : outdated;
     on.control.drop();
     const words = isMoved ? wordsSince(now, on) : null;
@@ -78,13 +78,13 @@ function begin(control: Nudging["control"], piece: ArrangedPiece): Move {
   const turned = control.hold.current?.wanted().angle ?? piece.angle;
   control.putBack();
   const held = control.take(piece, "steps");
-  const start = held.wanted();
+  const start = held.now();
   held.show({ angle: turned });
   return { piece, held, start, saidAt: start, told: null };
 }
 
 function wordsSince({ piece, held, saidAt }: Move, { level, units }: Nudging): string | null {
-  const { at } = held.wanted();
+  const { at } = held.now();
   if (distance(at, saidAt.at) < STEP / 2) {
     return null;
   }

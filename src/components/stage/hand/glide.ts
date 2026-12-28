@@ -9,17 +9,19 @@ const STEADY_FEET = 0.02;
 
 export class Glide {
   private readonly start: Place;
+  private readonly isHanging: boolean;
   private takenWith: Gaze | null = null;
   private leftAt: number | null = null;
 
-  constructor(start: Place) {
+  constructor(start: Place, isHanging: boolean) {
     this.start = start;
+    this.isHanging = isHanging;
   }
 
   toward({ at, angle }: Place, gaze: Gaze): Place {
     this.takenWith ??= gaze;
     if (this.leftAt === null && isStill(this.takenWith, gaze)) {
-      return { at: this.start.at, angle };
+      return { at: this.start.at, angle: this.isHanging ? this.start.angle : angle };
     }
     this.leftAt ??= performance.now();
     const left = 1 - this.shareDone();

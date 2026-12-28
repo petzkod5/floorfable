@@ -4,8 +4,7 @@ import type { CabinetPiece } from "../../lib/arrangement.ts";
 import type { Level } from "../../lib/house/level.ts";
 import { placeOf } from "../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange } from "../../lib/plan/furniture/arrange.ts";
-import type { CabinetLook } from "../../lib/plan/furniture/cabinets.ts";
-import type { Size } from "../../lib/plan/furniture/catalog.ts";
+import type { Cabinet, CabinetLook } from "../../lib/plan/furniture/cabinets.ts";
 import { asSentence, nameOf } from "../../lib/plan/furniture/describe-arranging.ts";
 import type { Arranging } from "../stage/plan/arranging.ts";
 import { pixelAt } from "../stage/plan/plan-scale.ts";
@@ -24,8 +23,8 @@ export function CabinetNote({ piece, on, arranging }: CabinetNoteProps): ReactNo
   const isOnRight = pixelAt(scale, placeOf(piece, floor).at).x < scale.width / 2;
   const name = nameOf(piece, units);
 
-  function changeSize(size: Size): void {
-    onArrange({ kind: "swap", id, piece: { ...piece, size } });
+  function changeSize({ size, bottom }: Cabinet): void {
+    onArrange({ kind: "swap", id, piece: { ...piece, size, bottom } });
   }
 
   function changeLook(look: CabinetLook): void {

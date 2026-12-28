@@ -1,6 +1,6 @@
 import { distanceToBox, footprint } from "../plan/box.ts";
 import type { Box } from "../plan/box.ts";
-import { isRug } from "../plan/furniture/catalog.ts";
+import { blocksTheWay } from "../plan/furniture/catalog.ts";
 import type { ShownPiece } from "../plan/furniture/catalog.ts";
 import { distance } from "../plan/geometry.ts";
 import type { Bounds, Spot } from "../plan/geometry.ts";
@@ -34,9 +34,7 @@ const SWITCH_AT = 0.57;
 export function groundsOf(house: House, piecesByLevel: ShownPiece[][]): Grounds {
   const walls = house.levels.flatMap(({ placed, base }) => placed.walls.flatMap((wall) => wallBarriers(wall, base)));
   const furniture = house.levels.flatMap(({ base }, index) =>
-    (piecesByLevel[index] ?? [])
-      .filter((piece) => !isRug(piece))
-      .map((piece) => boxBarrier(footprint(piece), base, base + REACH_OF_FURNITURE)),
+    (piecesByLevel[index] ?? []).filter((piece) => blocksTheWay(piece)).map((piece) => furnitureBarrier(piece, base)),
   );
   const closedStairs = house.stairs
     .filter(({ isOpen }) => !isOpen)
@@ -119,6 +117,12 @@ function wallBarriers(wall: Wall, base: number): TallBarrier[] {
     bottom: base + bottom,
     top: base + top,
   }));
+}
+
+function furnitureBarrier(piece: ShownPiece, base: number): TallBarrier {
+  const { bottom, height } = piece;
+  const top = bottom === 0 ? REACH_OF_FURNITURE : bottom + height;
+  return boxBarrier(footprint(piece), base + bottom, base + top);
 }
 
 function boxBarrier(box: Box, bottom: number, top: number): TallBarrier {

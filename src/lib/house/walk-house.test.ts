@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { homeWithBasementDoors, waysOut } from "../../test/basement-doors.ts";
 import { inFeet, levelsOf, sampleHouse } from "../../test/sample-house.ts";
 import { itemAt } from "../item-at.ts";
+import { FIRST_STYLE } from "../plan/furniture/cabinets.ts";
 import { spanOf } from "../plan/path.ts";
 import type { Point } from "../plan/path.ts";
 import { furnishHouse } from "./furnish-house.ts";
@@ -129,12 +130,25 @@ describe("walking through a house", () => {
         look,
         at: inFeet(20, 20),
         angle: 0,
+        bottom: 0,
       } as const;
       return walk(from, { x: 0, z: inFeet(0, 20).z - from.z }, groundsOf(house, [[], [piece], []]), main).z;
     });
 
     expect(reached[0]).toBeCloseTo(inFeet(0, 20).z);
     expect(reached[1]).toBeGreaterThan(inFeet(0, 20).z + 0.5);
+  });
+
+  it("walks below a high wall cabinet, but not through one at head height", () => {
+    const from = { ...inFeet(20, 24), y: 0 };
+    const reached = [1.85, 1.37].map((bottom) => {
+      const place = { at: inFeet(20, 20), angle: 0, bottom, width: 0.6, depth: 0.3, height: 0.3 };
+      const upper = { ...place, type: "cabinet", cabinet: "wall", hinge: "left", style: FIRST_STYLE } as const;
+      return walk(from, { x: 0, z: inFeet(0, 18).z - from.z }, groundsOf(house, [[], [upper], []]), main).z;
+    });
+
+    expect(reached[0]).toBeCloseTo(inFeet(0, 18).z);
+    expect(reached[1]).toBeGreaterThan(inFeet(0, 20).z);
   });
 
   it("can't walk through the side of a flight of stairs", () => {

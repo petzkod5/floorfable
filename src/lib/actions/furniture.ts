@@ -18,7 +18,9 @@ const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = 
   wall: "a wall",
   stairs: "the stairs",
   "stair-opening": "the opening for the stairs",
+  ceiling: "the ceiling",
   "no-floor": null,
+  "no-wall": null,
   "too-many": null,
 };
 
@@ -39,7 +41,7 @@ export const FURNITURE_ACTIONS = {
   "add-furniture": defineHomeChange(
     {
       description:
-        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture. find-free-places gives places where a piece fits.",
+        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture, or if a wall cabinet has no wall behind it. find-free-places gives places where a piece fits.",
       input: z.strictObject({
         floor: floorInput,
         item: itemInput,

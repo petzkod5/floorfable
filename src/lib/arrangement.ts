@@ -56,6 +56,7 @@ export const cabinetPieceSchema = placementSchema.extend({
   kind: z.literal("cabinet"),
   type: z.enum(CABINET_TYPES),
   size: sizeSchema,
+  bottom: z.number().min(0).max(LONGEST_SIDE).default(0),
   hinge: hingeSchema,
   style: cabinetStyleSchema,
 });
