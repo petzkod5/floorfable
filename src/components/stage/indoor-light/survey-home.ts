@@ -8,12 +8,12 @@ import { SurfaceMaterial } from "../surface-material.ts";
 import { ATLAS_SIZE, dot, unit } from "./chart.ts";
 import type { Chart, PlacedLamp, Surface, Triple } from "./chart.ts";
 import { MeasuredMaterial } from "./measured-material.ts";
-import type { HomeOrder } from "./messages.ts";
+import type { HomeShape } from "./messages.ts";
 import { cornersOf, LIGHT_SPOT, patchesOf } from "./patches.ts";
 import type { Patch } from "./patches.ts";
 
 type PlacedPatch = { mesh: Mesh; patch: Patch; corners: Triple[]; surface: Surface };
-export type Survey = { patches: PlacedPatch[]; order: Omit<HomeOrder, "part" | "parts">; charts: (Chart | null)[] };
+export type Survey = { patches: PlacedPatch[]; shape: HomeShape; charts: (Chart | null)[] };
 
 const EVEN_SCALE = new Vector3(1, 1, 1);
 
@@ -34,7 +34,12 @@ export function surveyHome(root: Object3D): Survey {
   const corners = new Float32Array(patches.flatMap(({ corners: own }) => own.flat()));
   const surfaceOf = new Uint16Array(patches.flatMap(({ patch }, index) => patch.triangles.map(() => index)));
   const surfaces = patches.map(({ surface }) => surface);
-  return { patches, order: { kind: "home", corners, surfaceOf, surfaces, lamps }, charts: [] };
+  const shape = { corners, surfaceOf, surfaces, lamps: lamps.toSorted(byPlace) };
+  return { patches, shape, charts: [] };
+}
+
+function byPlace(one: PlacedLamp, other: PlacedLamp): number {
+  return one.at[0] - other.at[0] || one.at[1] - other.at[1] || one.at[2] - other.at[2] || one.radius - other.radius;
 }
 
 function isPartOfHome(thing: Object3D): thing is Mesh {

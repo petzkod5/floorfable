@@ -1,10 +1,11 @@
 import { z } from "zod";
 
+import { textSchema } from "../contract.ts";
 import type { CatalogReader } from "../read/types.ts";
 import { ApiError } from "./api-error.ts";
 import { respond } from "./respond.ts";
 
-const bodySchema = z.object({ source: z.string().optional() }).strict();
+const bodySchema = z.object({ source: textSchema.optional() }).strict();
 
 export async function requestRefresh(request: Request, store: CatalogReader): Promise<Response> {
   const { data } = bodySchema.safeParse(readJson(await request.text()));

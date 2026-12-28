@@ -4,10 +4,10 @@ import type { Point } from "./find-points.ts";
 import type { HomeTracer } from "./home-tracer.ts";
 import type { LampReach } from "./lamp-reach.ts";
 
-type Place = Pick<Point, "at" | "chart">;
+export type Place = Pick<Point, "at" | "chart">;
 type Ray = { toward: Triple; distance: number };
 
-const FAINTEST = 0.01;
+export const FAINTEST = 0.01;
 const NEAREST = 0.85;
 const UP: Triple = [0, 1, 0];
 const SPOTS_ON_SHADE = [
@@ -18,6 +18,8 @@ const SPOTS_ON_SHADE = [
   [0.35, 0.55],
   [0.6, -0.2],
 ] as const;
+const FARTHEST_ASIDE = Math.max(...SPOTS_ON_SHADE.map(([sideways, upwards]) => Math.hypot(sideways, upwards)));
+export const RAYS_END_WITHIN = 1 + FARTHEST_ASIDE;
 
 export function lampsReaching(places: Place[], lamps: LampReach[], tracer: HomeTracer): LampReach[] {
   return lamps.filter((lamp) => places.some((place) => isReached(place, lamp, tracer)));
@@ -44,18 +46,22 @@ function isReached(place: Place, lamp: LampReach, tracer: HomeTracer): boolean {
   );
 }
 
-function unblocked({ at, chart }: Place, reach: LampReach): number {
+export function unblocked({ at, chart }: Place, reach: LampReach): number {
   const { at: middle, radius, strength } = reach.lamp;
   const away: Triple = [middle[0] - at[0], middle[1] - at[1], middle[2] - at[2]];
   const distance = Math.hypot(...away);
   if (distance <= radius) {
     return 0;
   }
-  const light = (strength * dot(chart.facing, unit(away))) / (distance ** 2 + NEAREST ** 2);
+  const light = strength * dot(chart.facing, unit(away)) * fadedBy(distance);
   return light >= FAINTEST && reach.mayReach(at) ? light : 0;
 }
 
-function raysToward({ at }: Place, { lamp: { at: middle, radius } }: LampReach): Ray[] {
+export function fadedBy(distance: number): number {
+  return 1 / (distance ** 2 + NEAREST ** 2);
+}
+
+export function raysToward({ at }: Place, { lamp: { at: middle, radius } }: LampReach): Ray[] {
   const away: Triple = [middle[0] - at[0], middle[1] - at[1], middle[2] - at[2]];
   const distance = Math.hypot(...away) - radius;
   const toward = unit(away);

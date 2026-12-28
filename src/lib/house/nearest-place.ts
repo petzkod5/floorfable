@@ -67,7 +67,7 @@ function boundsBeside({ x, z }: Spot): Bounds {
   };
 }
 
-function quarterTurns(angle: number): number[] {
+export function quarterTurns(angle: number): number[] {
   return [0, 1, 3, 2].map((quarters) => angle + (quarters * Math.PI) / 2);
 }
 

@@ -74,7 +74,8 @@ function longerSide(faces: Face[]): Axis {
 function boxAround(faces: Face[]): { sides: Axis[]; size: Vector3; area: number } {
   const size = new Box3().setFromPoints(faces.flatMap(({ corners }) => corners)).getSize(new Vector3());
   const facing = mostFaced(itemAt(faces, 0).normal);
-  return { sides: AXES.filter((axis) => axis !== facing), size, area: (size.x * size.y * size.z) / size[facing] };
+  const sides = AXES.filter((axis) => axis !== facing);
+  return { sides, size, area: sides.reduce((area, side) => area * size[side], 1) };
 }
 
 function mostFaced(normal: Vector3): Axis {

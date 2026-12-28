@@ -1,5 +1,6 @@
 import type { DefaultUnit } from "../dimensions/measure.ts";
 import { readQuantity } from "../dimensions/quantity.ts";
+import { orient } from "../dimensions/shape.ts";
 import type { Shape } from "../dimensions/shape.ts";
 import type { JsonNode } from "../json-ld.ts";
 import { hasAnyDimension } from "../size.ts";
@@ -11,14 +12,11 @@ export type Reading = { unit: DefaultUnit; shape: Shape };
 export function dimensionsOf(node: JsonNode, { unit, shape }: Reading): Dimensions | null {
   const sideNamed = (label: string, min?: number): number | null =>
     firstSize([node[label], ...propertiesNamed(node, label)], unit, min);
-  const width = sideNamed("width");
-  const depth = sideNamed("depth", shape.minDepthCm);
-  const heightCm = sideNamed("height", shape.minHeightCm);
-  const length = sideNamed("length");
-  const size =
-    shape.lengthwise === true
-      ? { widthCm: width, depthCm: length ?? depth, heightCm }
-      : { widthCm: width ?? length, depthCm: depth ?? (width === null ? null : length), heightCm };
+  const { width, depth } = orient(
+    { width: sideNamed("width"), depth: sideNamed("depth", shape.minDepthCm), length: sideNamed("length") },
+    shape,
+  );
+  const size = { widthCm: width, depthCm: depth, heightCm: sideNamed("height", shape.minHeightCm) };
   return hasAnyDimension(size) ? size : null;
 }
 

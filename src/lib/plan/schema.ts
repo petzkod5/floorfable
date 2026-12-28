@@ -15,7 +15,7 @@ const ROOM_KINDS = [
   "other",
 ] as const;
 
-const pixelSchema = z.object({ x: z.number(), y: z.number() });
+export const pixelSchema = z.object({ x: z.number(), y: z.number() });
 export const roomKindSchema = z.enum(ROOM_KINDS);
 const openingKindSchema = z.enum(["door", "window", "passage"]);
 

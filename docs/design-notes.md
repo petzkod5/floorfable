@@ -70,6 +70,22 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Nothing opens by itself.** Someone may be at work on another home when a reading ends.
 - **A worker needs `ADMIN_EMAILS` too,** because super admins may still read plans while sign-in is off. The clean-up also has to know them: without the setting, the daily counts without admins would include super admins for good.
 
+## Designs by AI
+
+`src/lib/design` has the answers and the rules for placing, `src/server/designs` what the web app does, and `src/server/worker/design` the work. A design follows the same rules as a reading: claims, leases, the person's row first, and no question asked twice.
+
+- **Claude never decides whether something fits, exists or can be paid for.** It picks from a numbered list of offers and rooms, so it can't make one up. Code then checks every place and adds up the prices in cents.
+- **A repair is a new question with the reasons,** and only for what was turned down. There are at most two. If one fails, the pieces that already fit are kept.
+- **A piece that nearly fits is moved by up to 30 cm** before it's turned down. A question costs more than a few tries.
+- **Pieces are placed under stricter rules than people have:** doors, passages and windows stay free, and every room within reach. Rugs are exempt, because one walks over them.
+- **A room is only cleared if something new goes into it,** so a design that runs out of budget leaves no empty rooms.
+- **The limit counts the worst case before each question.** A byte counts as a token, the length of the answer is cut to what's left, and an answer without a known price counts as the most it could have cost. Falling back to another model is off, because its price would differ.
+- **A design works on a copy of the home and the answers** (`design_papers`). What people change meanwhile can't mix with it. The copy goes with the Fable, but the row in `designs` stays, so deleting a Fable doesn't give back a design for the day.
+- **Only designs that asked Claude something count for the day.** If the catalog is down, nobody loses one.
+- **A design is lost with its tab, unlike a reading.** A reading is kept with its home, but an unseen design would block the next one.
+- **The preview is worked out in the browser from the real home** (`withDesign`), and keeping it does the same once more as one step. So nothing has to be put back after **Discard**, and changes to the roof or name made meanwhile survive.
+- **What a room is for is kept with its floor, place in the list and name.** After a new reading, an answer about a room that is no longer there is left out.
+
 ## Uploads and pictures
 
 - **A refusal is sent at once, but part of the rest is still read and thrown away** (`src/server/capped-body.ts`). Closing at once cost clients such as `cloudflared` 4 to 9 answers in 100.
@@ -173,7 +189,7 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 The server writes one row in `usage_events` for each thing that somebody did (`src/server/usage`). The browser sends nothing for it.
 
 - **An event is written after the change is saved, in the background** (`recordUse`). If that fails, it's in the log, and the person notices nothing. An event can be lost that way, but none tells of something that was undone.
-- **Events wait in a line,** so they never use more than one connection. If too many wait, some are lost, because saving a home matters more.
+- **Events wait in a line,** so they never use more than one connection. If too many wait, some are lost, because saving a home matters more. The log only gets their number, once a minute (`lost-events.ts`), or one busy person could fill the disk with it.
 - **A save holds its Fable `FOR NO KEY UPDATE`** (`holdFable` in `src/server/save-fable.ts`). With `FOR UPDATE` it would wait for an event about the same Fable that is just being written.
 - **`use.ts` is the only list of events.** Its schemas allow numbers, ids of readings, yes or no, and words from fixed lists, so nothing that somebody typed can get in. The privacy page says what is noted, so a new event may need a new sentence there.
 - **After a deletion the rows stay without the ids** of the account and the Fable. A day has only one row for a visit, for the stores, and for opening and for editing a Fable, but the database only insists on that while the ids are there (`NULLS DISTINCT`). Otherwise two rows that lose their ids would be equal, and the deletion would fail.
@@ -181,6 +197,7 @@ The server writes one row in `usage_events` for each thing that somebody did (`s
 - **A day is a day in UTC,** as in Admin.
 - **Every way a floor or a search can end goes through `noteTasks`,** so `reading-ended` is collected there. A floor that's tried again ends more than once, and the latest event for a reading and position counts. Its time is that of the change, not of the writing.
 - **An answer that came late has no seconds,** because the floor had already ended, and the time since then says nothing about the reading. Neither has one that was interrupted: it ends when somebody notices, which can be days later after a backup was restored.
+- **Every way a design can end goes through `endDesigns`,** which also collects `design-ended`. Its seconds start when a worker takes it, so one cancelled before that has none, and neither has an interrupted one.
 - **A home that is saved as a whole counts as changed floors,** because what was sent doesn't say which floors are new. Furniture or a plan that changed in the same save isn't noted.
 - **Opening a home is noted once a day** for each person and Fable. The app also opens homes by itself, such as the last one, and the server can't tell that from a click, so the number of loads would say little.
 - **At most 1,000 events in 24 hours are noted for one account** (`MOST_A_DAY`), and the rest is left out. Deleting an account takes the ids out of all of its events, and with a million of them Postgres would give up on that.
@@ -273,11 +290,121 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 ## Undo and late answers
 
 - **A step keeps the floors, the roof and the paint from before and after it** (`src/components/studio/home-history.ts`), not how to reverse the change. A reading replaces all three at once.
-- **A floor is recognised by the id of its picture,** not by its reading (`isDrawnIn` in `home.ts`), because one picture can be read several times.
+- **A floor is recognised by the id of its picture,** not by its reading (`isDrawnIn` in `src/lib/home/home.ts`), because one picture can be read several times.
 - **An answer never takes over from what someone did meanwhile** (`late-answers.ts`). A name is only replaced if it's still the old one. A reading goes to the floor with its picture, or waits in the list if an undo took that floor out.
 - **Of several dropped files none is read,** because a reading costs money and the browser decides which file comes first.
 - **Furniture stays where it was on the picture when a plan is read again** (`carryOnPicture`), because the new reading may have another scale or centre. The built-in plans of the sample are drawn on uncropped pictures, so their first new reading keeps places relative to the middle of the walls.
 - **Changing the roof leaves the floors as they are** (`changeRoofs`), or the walls would rise again as in a new home.
+
+## Actions
+
+Everything that can be done to a home is a named action in `src/lib/actions`. The studio's buttons use the list, and so can anything else, in a browser or on the server: `performAction` in `perform.ts` takes a home, a name and an input it doesn't trust.
+
+- **A change is a name and an input, not a function** (`HomeEdit`), so it can be sent, checked and repeated. Undo takes only names from the list, so a change that isn't in it doesn't compile.
+- **A refusal is an answer, not an error.** It says why and names what is in the way, so that whoever asked can try another place. A wrong input is refused the same way and changes nothing.
+- **Actions that only look at a home have the kind `look`,** the others `change`. What needs an open studio, such as the view, the camera, undo and redo, isn't in the list, because the server has none of it.
+- **The name, the units and the sunlight are in the list but not in undo** (`isUndoable`). The studio's own fields still set them directly: half a name isn't a valid one, and the sun moves with every frame while the day plays.
+- **Floors from a reading go through the list but aren't offered** (`readings.ts`). `ACTIONS` leaves them out, because anyone who could send a reading could make one up.
+- **Ids hold as long as the plan.** Furniture keeps its own. A room is called after its name, with a number if the name is taken. A surface goes by its kind and place, like its paint. All of them belong to one floor, so an action names the floor too, by its height and not its place in a list.
+- **Places are metres from the middle of the ground floor, on every floor.** Angles are in degrees, because people and models get radians wrong. Only the ids of surfaces hold places on their own floor, so read them as names.
+- **A description never leaves something out without a word** (`leftOut`). A floor can hold 500 pieces, so an answer gives 100 at a time.
+- **`find-free-places` rounds a place before it checks it,** so what it answers is accepted as it stands. It also keeps doors clear, which adding by hand doesn't ask for.
+- **The studio may bring its own words for undo** (`words`), such as "built the whole home", where it knows more than the action.
+- **To add the edits of rooms or whole floors,** give each a file of actions made with `defineHomeChange` and add it to `HOME_ACTIONS` in `perform.ts`. Undo, the checks and everyone who uses the list then know it. Once rooms can be drawn, they need saved ids: one made from a name changes with the name.
+
+## Drawing rooms and floors
+
+The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openings, outlines of rooms and stairs. It comes from the built floor and is written back as a plan of the kind Claude reads, so everything else works as before.
+
+- **The first change pins all floors** (`fixed` in `saved-plan.ts`): their middle, scale and place in the house. Otherwise a new outer wall would move the middle, and with it the furniture and paint, and floors would be laid over each other anew.
+- **`fixed` isn't in the schema that Claude answers with,** because that is part of the key under which readings are kept.
+- **Walls follow the outlines of rooms** (`walls-around.ts`). Only walls beside a changed room are touched. A wall goes when no room uses it any more, and comes where a new edge has none. A side that was open before stays open.
+- **Neighbours change in one call.** Rooms may not overlap, so a wall between two rooms could otherwise never move.
+- **Openings and paint move to the wall that took the place of theirs** (`carry-openings.ts`, `carry-paint.ts`). If there's none, they go.
+- **A drawn floor has a `drawn` id in place of a picture,** so everything that tells floors apart by their picture still can. There's nothing to read again, and no thumbnail.
+- **When a room is divided, both parts come from it,** and when two are joined, one comes from both. That is how paint, doors and windows find their new walls.
+- **A room that moves as a whole takes its openings along,** but a door in a wall that a neighbour needs stays with that wall.
+- **Corners closer than a wall is thick count as one line** when rooms are joined (`join-outlines.ts`), because plans that were read have small gaps between rooms.
+- **A room called after its kind gets the name of its new kind** (`kind-names.ts`). Whether somebody typed the name isn't saved: a room named Bedroom 2 of the kind bedroom counts as not named. The id changes with the name, as with any new name, but furniture and paint go by place and stay.
+- **When a terrace becomes a room, it gets walls all around** (`follow-outline.ts`). It had none, but not because somebody opened its sides.
+- **Edges that moved leave their old wall behind, however small the step** (`reachOf`). Otherwise a room that is nudged by 5 cm would lose its walls bit by bit. A wall that a neighbour has a nearer one for goes too, or a room that moves away and back would end up with two.
+- **A room without a door is a warning and no refusal** (`ways-in.ts`), because a room is always drawn before its door. An open side or stairs count as a way in. The assistant finds such rooms with `check-home`.
+- **Stairs are written on both floors,** as a plan would show them, and refused if they run through walls or don't join.
+
+### Walls by hand
+
+- **A wall is chosen by the stretch between two corners** (`wall-stretches.ts`), not as it's saved, because one saved wall often runs along several rooms. Actions name a stretch by the spot in its middle, so there's no id to keep.
+- **Moving a wall moves the edges of the rooms beside it** (`move-wall.ts`, `move-outline.ts`), and the rest is the same as for any changed room. Each new edge knows the old ones it came from (`was`), so a wall keeps its thickness, a side that was open stays open, and doors find their wall.
+- **What somebody chose is saved with the wall** (`byHand` in `saved-plan.ts`): `line` for a wall that follows no room, `side` for outside or inside, and `thickness`. Later changes to rooms leave those alone. The rule for the others is in `sortOne`. Like `fixed`, it isn't in the schema that Claude answers with, and older plans don't have it.
+- **A removed wall needs no mark.** The rooms still have the edge, and an edge without a wall is a side that was open before.
+- **A free wall that comes to lie on the edge of a room becomes the wall of that room** (`settleBeside`). Otherwise there would be two walls in one place.
+- **An outside wall between two rooms stays one** if it was one before, such as the wall to a garage. Only a wall that comes to stand between rooms turns into an inside one.
+- **A porch gives way.** It's cut where a wall is pushed through it, because it has no walls to refuse with.
+- **The limits are checked before a home is built** (`find-limit.ts`, `whenUsable`), so that a change is refused and not lost when it's saved.
+- **Paint of a removed wall goes,** even if another wall of the room faces the same way (`isInPlace` in `carry-paint.ts`).
+
+### Doors and windows by hand
+
+- **Each reason for a refusal has a sentence of its own** (`opening-blockers.ts`): another opening, the end of the wall, or a wall that meets this one. What an opening already covers doesn't count, so one that Claude read too close to a corner can still be changed.
+- **A new place gives way by up to 60 cm, a dragged end doesn't** (`staysPut`). If it did, the other end would move too.
+- **The narrowest opening is `MIN_OPENING`,** because `buildPlan` drops narrower ones without a word.
+- **An opening holds on to its wall** (`HOLD` in `place-in-wall.ts`). Where two walls meet, both are equally near, and it would jump into the other one.
+- **The chosen front door is a mark on the opening** (`isFront` in `saved-plan.ts`), so it goes wherever the door goes and is gone when the door is. Like `byHand`, it isn't in the schema that Claude answers with.
+- **The mark only counts while the door leads outside.** `findFrontDoors` puts it first among the doors that do. Moving the door inside takes the mark off. A room drawn in front of it leaves the mark, so the choice is back when that room goes.
+- **A chosen door needs no room for the flight.** If the camera can't fly in there, the walk still begins behind that door. If something blocks the way in, it begins at the next door.
+- **Copies of a door aren't front doors.**
+- **Furniture in front of a door is marked but not refused** (`isInDoorway`). People may put a chair there, but should see it when a new door comes.
+
+### Drawing by hand
+
+- **The preview of a wall is the action itself,** done on the home and thrown away (`build` in `use-drawing.ts`). It takes a few milliseconds, and what you see can't differ from what you get. A new tool adds its kind of `Draft` and the action for it in `edit-for-draft.ts`.
+- **The same goes for a room,** except while its shape is still open (`trace-outline.ts`). Then only the sides drawn so far are checked, because the line that would close the shape often runs through a room that the finished one goes around.
+- **A room added by its size goes where no door or window is lost,** if there's such a place. With the keyboard it's put down first and moved then, and what was lost wouldn't come back.
+- **Arrow keys gather steps until a pause** (`step-keys.ts`), so that moving a wall, a room or a door is one step to undo. A step that would be refused isn't taken.
+- **Everything drawn by hand is an action,** the same ones the assistant and connected apps use. So it can be undone, saved and refused in one way.
+- **The empty sheet is the starter home** (`starter-home.ts`), shown without its one room. A home without rooms can't be built, and the first room replaces that one. This is also why nothing is saved before, and why undoing the first room leads back to the sheet.
+- **A new floor that starts empty isn't in the home yet** (`use-new-floor.ts`), for the same reason. The studio shows an empty sheet over the next floor, and the first room draws the floor. Another floor, view or home, or closing the panel, drops it.
+- **A floor taken out from between two others leaves its number free.** Saving, merging and paint tell floors apart by their number, so counting anew would mix them up. The house is stacked by order, so no gap shows, and a new floor can take the number.
+- **A copied floor keeps the walls of the first one** (`copy-floor.ts`) and isn't drawn anew from its rooms, so open sides stay open. A front door upstairs or a window underground would lead nowhere, so they're left out.
+- **Refusals are cut to their first sentence** (`short-reason.ts`), because the rest is advice for the assistant, in square metres.
+- **The three homes to begin with are lists of actions** (`ready-homes.ts`), so they can't fall behind when the plan format changes.
+
+## Connected apps
+
+Other apps reach the Fables at `/api/mcp`. The tools are in `src/server/mcp`, signing in is in `src/server/apps`.
+
+- **The tools are made from `ACTIONS`** (`action-tools.ts`), so a new action is a new tool. An action that takes something away needs `isDestructive`, so that the app asks first.
+- **A connection is the row that holds the person's consent** (`oauth_consents`). Each request looks for it, and a token without one is worth nothing. Disconnect, a block, a new password, deleting the account and turning sign-in off delete the row. A save and the worker lock it as they lock a session, so neither goes on after it's gone.
+- **Tokens are random text and stored as hashes.** Better Auth's own MCP plugin makes signed ones, which stay valid until they expire and need a key in the database.
+- **A refresh token works once, and using it again ends all of them.** Better Auth can keep the last answer for a repeat, but then the database would hold working tokens. An app that loses an answer has to be connected again.
+- **An app is told to ask for every right** (`admit-app.ts`), because most ask only for what the refusal names. The person takes rights away on the consent page.
+- **Nothing an app registers is ever opened by the server.** Fields with addresses of keys or notices are refused, or a stranger could make the server call any address.
+- **An app picks its own name,** so the consent page says so and shows where the answer goes.
+- **What an app asked for waits in a cookie while the person signs in** (`asking-cookie.ts`). It's too long for `next`, and its signature could run out meanwhile.
+- **The route never looks at cookies.** Another website could otherwise act through a visitor's browser.
+- **The whole answer is read before a request's turn ends.** Older clients get a stream, which would start before the work is done and get around the limit of three at once.
+- **The picture of a floor is drawn from the walls, not from the upload** (`draw-plan.ts`). The app may not open pictures, only the worker may, and an upload could hold a name or a street. The drawing also shows today's furniture, and its numbers stand for the ids in the text beside it.
+- **Searching the stores gives an `item` that `add-furniture` takes as it is,** so a model copies it and doesn't put one together.
+
+## The assistant
+
+A message waits in Postgres (`assistant_messages`). A worker makes one call to Claude for it. If Claude wants actions, the message says so, the browser does them on the open home and sends back what came of it, and the message waits for the next call. No request stays open for minutes, and the web app never asks Claude.
+
+- **The browser does the actions,** not the worker, because the open home is newer than the saved one and may never be saved as it is. So only the tab that sent a message acts for it. Other tabs only follow it.
+- **A message belongs to a person, a Fable and a round.** Results for another round, for other wanted actions or from someone else are refused. The browser checks before every action that the Fable is still the open one (`perform-all.ts`), and the assistant ends with the stage of its home.
+- **A call is written down before it's made and never repeated.** If a worker disappears, the message has failed. A tab that doesn't report within 3 minutes ends it too (`end-forgotten.ts`).
+- **The 20 calls are counted on the server.** Then the message is paused, and only **Go on** gives it 20 more.
+- **An offer isn't a deed.** The tools for reading again, opening and deleting put a button into the panel (`bench.ts` has no way to do the deed itself). It runs only when the button is pressed, and is gone after a reload.
+- **Names and notes are data.** The home is sent as JSON inside a tag that its text can't close. That and the instructions make obeying them unlikely. That nothing bad can follow comes from the tools: they reach only the open home, which undo restores, and buttons.
+- **The studio's own tools are apart from `ACTIONS`** (`src/lib/assistant/studio-tools.ts`), because they need an open studio.
+- **One message is one step in undo, even if the person changed things in between** (`addStepOfMessage`, `merge-homes.ts`). Their changes become steps of their own below it, worked out as if the assistant had done nothing. Undoing the message then takes only its part back. If both changed the same thing, the person's change stays. A piece the assistant added goes, even if the person moved it. Two pieces can overlap afterwards, if the person used a place that the assistant had cleared.
+- **Stop counts at once in the browser and is told to the server after it,** together with the steps that weren't reported yet. The worker looks for it every second and ends the call. A message that never reached the server goes back into the field.
+- **A picture of the plan is drawn for Claude** (`plan-picture.ts`), with ids on the rooms and light colors, instead of taken from the screen. It works in every view and without 3D. At most 5 go into one message, because each is sent again with every call.
+- **The steps are quiet for screen readers.** Only the finished answer is announced, from a place outside the panel, so it's also heard while the panel is closed.
+- **It starts from one plain room** (`starter-home.ts`), because a home without walls can't be built or saved yet. It replaces that room.
+- **Its homes are checked by code** (`check-home.ts`), not by Claude: someone walks from the front door through every room, without the furniture and with the same steps as on a walk (`reach-rooms.ts`). Sizes are what a room needs to be of use, not building rules.
+- **What an action answers is worded in `src/lib/assistant`** (`run-action.ts`), so that `npm run eval:homes` tells Claude the same as the studio does.
+- **Sonnet 5.6 answers,** because Anthropic keeps what Opus 5.6 gets for at least 30 days.
 
 ## Keys, focus and screen readers
 
@@ -321,7 +448,7 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **An unseen roof keeps the sun out of the rooms** (`findRoof`). It stops short of the walls' outer faces, because an overhang would shade them like eaves the home may not have.
 - **A roof remembers an unusual pitch once another is chosen** (`unusualPitch`). A document may say 7.5 in 12, and the list only offers whole numbers.
 - **After a change of the roof, the house is only shown from outside, not moved there** (`use-look.ts`), so every way out of the page leads back to your place.
-- **Plans don't say which door is the front one** (`src/lib/plan/front-doors.ts`). Of two doors alike, the narrower wins, because the wide one is often a patio door.
+- **Plans don't say which door is the front one** (`src/lib/plan/front-doors.ts`), so it's a guess until somebody chooses. Of two doors alike, the narrower wins, because the wide one is often a patio door.
 - **The front door blocks nobody.** It isn't in the lists of what stands in the way, so it can't shut anyone in.
 - **Paint is saved by its place and kind, not by the number of its wall** (`coats.ts`). If a later version builds the plan differently, paint whose wall has moved is left out instead of landing on another.
 
@@ -392,6 +519,7 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 
 ### Keeping it quick
 
+- **The whole house stays in the scene, unseen, while one floor is shown** (`KeptWhenHidden.tsx`), because making its shaders again held everything up. It takes in changes only when it is shown again. It is not taken out of the scene, because a change of quality has to reach its materials.
 - **While you move, a second, softer picture is drawn** (`Picture.tsx`), with buffers of its own. Changing the size of one set held everything up for up to 1.4 seconds.
 - **On a slow machine, the next step down is worked out from how late frames are** (`src/lib/pace.ts`). One that doesn't make frames quicker is undone, because the screen may simply run at 50 Hz.
 - **Frames must be slow twice in a row before anything changes,** because nothing is given back until the page is reloaded.
@@ -415,8 +543,13 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 
 - **Light is stored on surfaces, not at points in the air** (`src/components/stage/indoor-light`). With three.js's `LightProbeGrid`, a sealed room got half the light of the sunny one next to it.
 - **Each point remembers which points it sees, not how bright they were** (`gather.ts`). After a new sun or paint, the light is only added up again, in about 30 ms.
+- **What a ray sees may depend only on the home, never on how the search is built** (`home-tracer.ts`). Where two surfaces lie in one place, the one that faces the ray is seen, and then the one with the smaller corners. But a place counts as inside a wall if any of them says so (`mayBeInside`), or thin edges beside doors turn dark. With any rule that depends on the search, one more chair could change what a ray sees at the other end of the house.
+- **After an edit, only rays that touch what came or went are followed again** (`changes.ts`, `home-rays.ts`). All others must see what they saw before, so the light is exactly what tracing the whole home gives, however many edits came before. For the same reason the turn of a point's rays comes from its place on its own surface, not in the atlas.
+- **The box that rules out a lamp holds the points where they really are** (`earlier-lamps.ts`), and the ends of their rays beside the lamp. A point may be moved 24 cm each way to stand in the open (`openPlace`), which is far past a narrow wall end. A box around the surface alone once missed a small thing standing there.
+- **An edit is compared with the last lit home under the same roofs** (`known-homes.ts`). Moving furniture keeps `house.roofs`, but a change to the plan makes new ones, and then all is traced. If that home has far more or fewer triangles, all is traced too. If too much of the light turns out to have changed, the one worker asks for the others (`needsHelp`).
 - **Points stay 3 cm from edges, and what isn't measured gets half the even light.** Otherwise the foot of a wall glows, and slivers along edges show white.
 - **Only a change of the home's shape may make its surfaces again,** because a new surface has no light until all of it is worked out. So parts of a floor look at what they need and not at the whole floor.
+- **What the points of the last three homes see is remembered while the page is open** (`known-homes.ts`), because finding it takes many seconds and people go back and forth between model and walk. It's used again only if every corner, surface and lamp is the same. The workers still stop with the walk: one that rests keeps hundreds of megabytes that it only needed while tracing.
 - **Indoors the exposure is five times as long by day, and the same in every room.** In 27 rooms we tried, that made white walls about as bright as on Low. What isn't measured, such as the sky, is divided by it.
 - **Doors and frames get light but don't block any** (`blocksLight`). A point between a frame and the corner of the room was nearly dark and showed as a smudge.
 - **A piece's surfaces are grouped once for each model, before it's turned** (`furniture-patches.ts`). In the finished shape, rounding would group a few of them differently each time a piece moves.
@@ -465,6 +598,8 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **The publication gate runs in the transaction that made the change, with the products locked.** Otherwise two workers could publish different halves of an update. Products are always locked before their pictures.
 - **`published` is never cleared,** so a home still opens after the store drops a product.
 - **Taking a picture moves its next attempt into the future.** That keeps other workers off it, and frees it if the worker dies.
+- **A picture that `robots.txt` refuses is tried again,** as after any other failure, because a host may refuse everything for a while. The migration that gives earlier refusals another chance waits ten minutes: a worker of the old version may still be running, and would refuse them for good again.
+- **Switching a store off takes its lease away** (`src/ingest/sync-sources.ts`). Otherwise a reading under way would publish its products again.
 - **`OFFSET 0` keeps a narrow search narrow** (`src/read/search-sql.ts`). It makes Postgres check the options of each product in the category, instead of every option in the catalog.
 - **Without a token, requests from browsers are refused,** because any website can make a visitor's browser call their own computer.
 - **`rustfs-permissions` runs first,** because RustFS is user 10001, which can't write to a new volume until it owns it.

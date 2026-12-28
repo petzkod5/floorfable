@@ -6,9 +6,11 @@ import type { BUSY } from "../lib/auth-messages.ts";
 import { MAX_FABLES } from "../lib/fable.ts";
 import type { ChangedFable, FloorChanges, NewFable, ReplacedFable, WholeFable } from "../lib/fable.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
+import { isDrawnHere } from "../lib/picture.ts";
 import type { Picture } from "../lib/picture.ts";
 import { matchFloors } from "./change-floors.ts";
 import { currentDatabase } from "./current-database.ts";
+import { copyTaste } from "./designs/taste-profiles.ts";
 import { countFables, isAt } from "./fables.ts";
 import type { Address } from "./fables.ts";
 import { writeWhileSignedIn } from "./people.ts";
@@ -33,7 +35,10 @@ type OwnFable = { owner: SignedInUser; id: string };
 type Stamp = { revision: number; saveId: string };
 type Head = Pick<Insertable<Tables["fables"]>, "title" | "settings" | "roof">;
 
-export async function createFable(owner: SignedInUser, { id, saveId, taken, ...fable }: NewFable): Promise<SaveResult> {
+export async function createFable(
+  owner: SignedInUser,
+  { id, saveId, taken, copyOf, ...fable }: NewFable,
+): Promise<SaveResult> {
   const { id: userId } = owner;
   return saveWhole(owner, async () => {
     const hasRoom = (await countFables(userId)) < MAX_FABLES;
@@ -44,7 +49,11 @@ export async function createFable(owner: SignedInUser, { id, saveId, taken, ...f
     }
     const readings = await takeFloors(userId, taken);
     await addFloors({ userId, id }, fable);
-    return { saved: { id, revision: 1 }, event: { userId, fableId: id, what: describeNew(fable, readings) } };
+    const isCopy = copyOf !== null;
+    if (isCopy) {
+      await copyTaste({ userId, id: copyOf }, id);
+    }
+    return { saved: { id, revision: 1 }, event: { userId, fableId: id, what: describeNew(fable, readings, isCopy) } };
   });
 }
 
@@ -213,7 +222,12 @@ async function addFloors({ userId, id }: Address, { house, ...main }: WholeFable
     .execute();
 }
 
-function namePicture(picture: Picture): Pick<Insertable<Tables["fable_floors"]>, "picture_id" | "built_in_picture"> {
+function namePicture(
+  picture: Picture,
+): Pick<Insertable<Tables["fable_floors"]>, "picture_id" | "built_in_picture" | "drawn_id"> {
+  if (isDrawnHere(picture)) {
+    return { drawn_id: picture.drawn };
+  }
   return "id" in picture ? { picture_id: picture.id } : { built_in_picture: picture.builtIn };
 }
 

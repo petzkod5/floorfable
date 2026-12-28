@@ -22,12 +22,16 @@
     "worker": "node --env-file-if-exists=.env.local scripts/worker.ts",
     "test": "vitest run",
     "make-sample": "node scripts/make-sample.ts",
-    "eval": "node --env-file-if-exists=.env.local scripts/eval/run.ts"
+    "eval": "node --env-file-if-exists=.env.local scripts/eval/run.ts",
+    "eval:designs": "node --env-file-if-exists=.env.local scripts/eval/designs.ts",
+    "eval:homes": "node --env-file-if-exists=.env.local scripts/eval/homes.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",
     "@aws-sdk/client-s3": "~3.1184.0",
+    "@better-auth/oauth-provider": "^1.7.31",
     "@fontsource-variable/geist": "^5.3.1",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@takram/three-atmosphere": "^0.19.1",

@@ -24,7 +24,7 @@
   font-size: 12px;
 }
 
-.store-filters .toggle {
+.store-filters :is(.toggle, .store-status) {
   grid-column: 1 / -1;
 }
 

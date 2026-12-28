@@ -7,7 +7,7 @@ import { roofPlanSchema } from "./house/roof-plan.ts";
 import { idSchema } from "./id.ts";
 import { pictureSchema } from "./picture.ts";
 import { coatsSchema } from "./plan/paint/coats.ts";
-import { rawPlanSchema } from "./plan/schema.ts";
+import { savedPlanSchema } from "./plan/saved-plan.ts";
 import { UNITS } from "./plan/units.ts";
 
 export const OWNER_HEADER = "x-fable-owner";
@@ -17,6 +17,8 @@ export const MAX_TITLE = 80;
 export const MAX_FABLES = 50;
 
 export const MAX_FLOORS = 8;
+
+export const MAX_PLAN_LENGTH = 300_000;
 
 export const MAX_FLOOR_NAME = 200;
 
@@ -28,7 +30,7 @@ const UNREADABLE_NAME = "A name has a character in it that can't be saved. Type 
 
 const OLD_PAGE = "This page is from an older version of Floorfable. Reload it to go on.";
 
-const sunSettingsSchema = z.object({
+export const sunSettingsSchema = z.object({
   place: z.object({
     name: z.string().max(100),
     latitude: z.number().min(-90).max(90),
@@ -59,7 +61,7 @@ export const fableTitleSchema = z
 const pickedIdSchema = z.uuid({ error: OLD_PAGE }).toLowerCase();
 const revisionSchema = z.int({ error: OLD_PAGE }).min(1);
 
-const takenFloorSchema = z.object({
+export const takenFloorSchema = z.object({
   reading: idSchema,
   position: z
     .int()
@@ -70,7 +72,7 @@ const takenFloorsSchema = z.array(takenFloorSchema).max(MAX_FLOORS).default([]);
 
 const floorChangesSchema = z.object({
   storey: z.int(),
-  plan: rawPlanSchema.optional(),
+  plan: savedPlanSchema.optional(),
   arrangement: arrangementSchema.nullable().optional(),
 });
 
@@ -100,8 +102,8 @@ export const floorLabelSchema = z.object({
 });
 
 const sideSchema = z.int().min(1).max(100_000);
-const drawnFloorSchema = z.object({
-  plan: rawPlanSchema,
+export const drawnFloorSchema = z.object({
+  plan: savedPlanSchema,
   arrangement: arrangementSchema.nullable(),
   picture: pictureSchema,
   width: sideSchema,
@@ -124,7 +126,10 @@ const wholeFableSchema = z.object(
   },
   { error: OLD_PAGE },
 );
-export const newFableSchema = wholeFableSchema.extend({ id: pickedIdSchema });
+export const newFableSchema = wholeFableSchema.extend({
+  id: pickedIdSchema,
+  copyOf: pickedIdSchema.nullable().default(null),
+});
 export const replacedFableSchema = wholeFableSchema.extend({ revision: revisionSchema });
 
 const fableSummarySchema = z.object({ id: z.string(), title: z.string(), updatedAt: z.number() });

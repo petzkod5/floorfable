@@ -1,5 +1,5 @@
 import type { FableSettings } from "../../lib/fable.ts";
-import { defaultSun } from "../../lib/sun.ts";
+import { defaultSun, inPlace } from "../../lib/sun.ts";
 import type { Place, SunSettings } from "../../lib/sun.ts";
 
 export type SavedSun = FableSettings["sun"];
@@ -20,7 +20,7 @@ export function switchSun(state: SunState, guess: () => Place | null): SunState 
 }
 
 export function chooseCity(state: SunState, place: Place): SunState {
-  return { ...state, sun: state.sun ? { ...state.sun, place } : defaultSun(place) };
+  return { ...state, sun: inPlace(state.sun, place) };
 }
 
 export function restoreSun(state: SunState, { on, settings }: SavedSun): SunState {

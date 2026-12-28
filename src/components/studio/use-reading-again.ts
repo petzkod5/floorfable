@@ -1,8 +1,8 @@
+import { asReadFloor } from "../../lib/home/read-floors.ts";
 import type { Picture } from "../../lib/picture.ts";
 import { AppError } from "../app-error.ts";
 import { isDrawnIn, rememberFloors, shownFloor } from "./home.ts";
 import type { HomeFloor } from "./home.ts";
-import { putReadingIn } from "./late-answers.ts";
 import { WHILE_READING } from "./patience.ts";
 import { readFloors } from "./readings/read-floors.ts";
 import { useFloorAdder } from "./use-floor-adder.ts";
@@ -21,12 +21,14 @@ export function useReadingAgain(options: FloorAdderOptions): (picture: Picture) 
         `${floor.name} isn't in the home any more, so its new reading wasn't put in. You can still add it.`,
       );
     }
-    const { storey } = floor;
-    edit({ words: "read the plan again", storey, apply: (now) => putReadingIn(now, picture, floor) });
+    const refusal = edit({ name: "replace-reading", input: { picture, reading: asReadFloor(floor) } });
+    if (refusal) {
+      throw new AppError(refusal.message);
+    }
   }
 
   return (picture) => {
-    const { name, storey } = shownFloor(home);
+    const { name, storey } = home.floors.find((floor) => isDrawnIn(floor, picture)) ?? shownFloor(home);
     const id = crypto.randomUUID();
     void job.run(async (signal) => {
       job.report({ task: `Reading ${name}`, patience: WHILE_READING, pictures: [], reading: id });

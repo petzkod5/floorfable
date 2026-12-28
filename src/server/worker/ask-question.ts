@@ -3,7 +3,7 @@ import { askClaude } from "../ai/ask-claude.ts";
 import { admitCall } from "./admit-call.ts";
 import { whileClaimed } from "./claims.ts";
 import { failQuestion, handOver } from "./hold-question.ts";
-import { keepTrying } from "./keep-trying.ts";
+import { keepTrying, TO_SAVE } from "./keep-trying.ts";
 import { openSubject } from "./open-subject.ts";
 import type { Subject } from "./open-subject.ts";
 import { problemOf } from "./prepare-task.ts";
@@ -12,8 +12,6 @@ import { saveOutcome } from "./save-outcome.ts";
 import type { TakenQuestion } from "./take-question.ts";
 
 type Signals = { cancelled: AbortSignal; stop: AbortSignal };
-
-const TO_SAVE = { problem: "An answer couldn't be saved yet", longestMs: 5 * 60_000 };
 
 export async function askQuestion(question: TakenQuestion, place: Place, stop: AbortSignal): Promise<void> {
   try {

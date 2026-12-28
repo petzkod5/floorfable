@@ -1,13 +1,15 @@
+import { asReadFloor } from "../../lib/home/read-floors.ts";
 import { AppError } from "../app-error.ts";
 import { requireRoom } from "../fables/fables-api.ts";
-import type { Building, Home } from "./home.ts";
+import { findFloorDrawnIn, joinFloors } from "./home.ts";
+import type { Building, HomeFloor } from "./home.ts";
 import type { FloorReader } from "./readings/read-floors.ts";
 import type { WaitingHomes } from "./readings/use-waiting-homes.ts";
 import type { LatestJob } from "./use-latest-job.ts";
 import type { LeaveHome } from "./use-leave-home.ts";
 import type { ShownHome } from "./use-shown-home.ts";
 
-type Addition = { words: string; source: Building; join: (now: Home) => Home };
+type Addition = { floors: HomeFloor[]; source: Building; isWhole: boolean };
 export type FloorAdderOptions = {
   ownerId: string;
   shownHome: ShownHome;
@@ -22,7 +24,7 @@ type FloorAdder = {
 };
 
 export function useFloorAdder({ ownerId, shownHome, job, leaveHome, waiting }: FloorAdderOptions): FloorAdder {
-  const { latest, fableForReading, editFromAbove, openHome } = shownHome;
+  const { latest, fableForReading, addFloors, openHome } = shownHome;
 
   return {
     findReader: async (building, signal) => {
@@ -33,11 +35,19 @@ export function useFloorAdder({ ownerId, shownHome, job, leaveHome, waiting }: F
       }
       return { ownerId, fableId: fable.id, ...job.watchFor(signal) };
     },
-    add: async ({ words, source, join }, signal) => {
+    add: async ({ floors, source, isWhole }, signal) => {
       if (latest().id === source.id) {
-        editFromAbove({ words, storey: null, apply: join });
+        const input = { floors: floors.map((floor) => asReadFloor(floor)) };
+        const refusal = addFloors(
+          { name: "add-read-floors", input, ...(isWhole && { words: "built the whole home" }) },
+          (now) => (isWhole ? null : findFloorDrawnIn(now, floors.at(-1)?.picture)),
+        );
+        if (refusal) {
+          throw new AppError(refusal.message);
+        }
       } else if ((await leaveHome(signal)) !== "stay") {
-        openHome({ home: join(latest()), saved: null, newId: source.fableId });
+        const home = joinFloors(latest(), source, floors);
+        openHome({ home: isWhole ? { ...home, shown: null } : home, saved: null, newId: source.fableId });
       }
     },
     tellMissing: async (missing) => {

@@ -7,6 +7,11 @@ export async function syncSources(pool: Pool, sources: readonly Source[], mirror
   await transaction(pool, async (client) => {
     await inTurn(sources, async (source) => saveSource(client, source, mirrorUnconfirmed));
     await client.query("UPDATE sources SET enabled = false WHERE NOT id = ANY($1)", [sources.map(({ id }) => id)]);
+    await client.query("UPDATE sources SET lease_owner = NULL, lease_expires_at = NULL WHERE NOT enabled");
+    await client.query(
+      `UPDATE scrape_runs SET status = 'failed', finished_at = now(), error = 'The store was switched off.'
+       WHERE status = 'running' AND source_id IN (SELECT id FROM sources WHERE NOT enabled)`,
+    );
     await client.query(
       `UPDATE products SET state = 'archived', staging_reasons = '{source-removed}', updated_at = now()
        WHERE state <> 'archived' AND source_id IN (SELECT id FROM sources WHERE NOT enabled)`,

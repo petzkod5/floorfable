@@ -1,6 +1,6 @@
 # Self-hosting
 
-**Only invite people you trust with your Anthropic credit.** Floorfable reads one home at a time for each person and lets two more wait, but nobody has a limit for a day or a month. So one person could use up all your credit. Before you let anyone in, set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. It's the only hard stop, and it holds for everyone together. [Admin](admin.md#managing-people) shows what each person cost, and can block them.
+**Only invite people you trust with your Anthropic credit.** Floorfable reads one home at a time for each person and lets two more wait, but only [designs](#designs) have a limit for a day. So one person could use up all your credit. Before you let anyone in, set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. It's the only hard stop, and it holds for everyone together. [Admin](admin.md#managing-people) shows what each person cost, and can block them.
 
 You need:
 
@@ -81,6 +81,12 @@ You can offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org) too. 
 - One address gets at most five emails an hour about signing up or a password.
 - A sign-in lasts 30 days.
 
+## Connected apps
+
+Claude and other apps connect at `<address>/api/mcp`. This needs no settings, but hosted ones such as claude.ai have to reach your server from the internet: `/api/mcp`, `/api/auth` and `/.well-known`. If your proxy asks for a sign-in of its own, let these paths through.
+
+One address can register at most 20 apps an hour. Everyone who connects through a hosted app shares its addresses.
+
 ## Before putting it online
 
 **Only your proxy may reach the app.** Sign-in is limited for each visitor's address, which the app learns from a header. Anyone who gets around the proxy can fake it, so use a Cloudflare Tunnel or a firewall. Then set one of these, or everyone may share one limit and one person can lock out the rest:
@@ -97,6 +103,17 @@ You can offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org) too. 
 Search engines are asked to list nothing. A shared link shows the same title and picture for every page, so an invite gives nothing away.
 
 To show furniture from stores, run the [furniture catalog](../services/catalog/README.md) and set `CATALOG_API_URL`, `CATALOG_API_TOKEN` and `CATALOG_PICTURES_URL`. Without the last one, the pictures stay empty.
+
+### Designs
+
+**Design with AI** needs the furniture catalog. The worker calls it, so it needs `CATALOG_API_URL` and `CATALOG_API_TOKEN` as well as the web app. Two settings limit what designs may cost:
+
+| Setting | What it does | If left empty |
+| --- | --- | --- |
+| `DESIGN_MAX_USD` | The most one design may cost, all its questions together | 0.50 |
+| `DESIGNS_PER_DAY` | How many designs each person can have in 24 hours | 10 |
+
+Each person can only have one design made at a time. The worker's log prints the price of each.
 
 ## Backups
 
@@ -292,5 +309,3 @@ If you [built the image yourself](#your-own-image), build it again from the new 
 Only the newest version gets [security fixes](../SECURITY.md).
 
 **From 0.1.0 or 0.2.0,** nothing is taken over. Those versions kept accounts and Fables in SQLite, in a `.data` folder or in the volume, and newer ones don't read them. Changing only the image isn't enough: stop the old container and start with [Run it with Docker](#run-it-with-docker).
-
-**If you ran unreleased code from between 0.2.0 and 0.3.0,** a database from before pictures moved to RustFS loses its Fables when it's brought up to date, because their pictures were in the database. Accounts, invites and settings stay.

@@ -1,13 +1,13 @@
-import type { ArrangedPiece } from "../../../lib/arrangement.ts";
-import { floorToArrange } from "../../../lib/house/floor-to-arrange.ts";
-import { arrange, pieceOn } from "../../../lib/plan/furniture/arrange.ts";
-import type { FloorToArrange, FurnitureEdit } from "../../../lib/plan/furniture/arrange.ts";
-import { describeEdit, describeRefusal } from "../../../lib/plan/furniture/describe-arranging.ts";
+import { toDegrees, toItem } from "../../../lib/actions/inputs.ts";
+import type { FurnitureEdit } from "../../../lib/plan/furniture/arrange.ts";
 import type { Arranging } from "../../stage/plan/arranging.ts";
-import { withFurniture } from "../home.ts";
+import type { HomeEdit } from "../home-history.ts";
 import type { Homes } from "../use-homes.ts";
 
-export function arrangeOn({ home, edit }: Homes, say: (text: string) => void): Arranging["onArrange"] | null {
+export function arrangeOn(
+  { home, edit, isPreview = false }: Homes,
+  say: (text: string) => void,
+): Arranging["onArrange"] | null {
   const { house, shown } = home;
   const level = shown === null ? undefined : house.levels[shown];
   if (!level) {
@@ -15,17 +15,15 @@ export function arrangeOn({ home, edit }: Homes, say: (text: string) => void): A
   }
   const { storey } = level;
   return (change) => {
-    const floor = floorToArrange(house, level);
-    const { refusal } = arrange(floor, change);
-    if (refusal) {
-      say(describeRefusal(refusal, pieceIn(change, floor)));
+    if (isPreview) {
+      say("Keep or discard the design before you change the furniture");
       return false;
     }
-    edit({
-      words: describeEdit(change, floor),
-      storey,
-      apply: (now) => withFurniture(now, storey, change),
-    });
+    const refusal = edit(editFor(storey, change));
+    if (refusal) {
+      say(refusal.message);
+      return false;
+    }
     if (change.kind === "put-back") {
       say("All furniture is back in the automatic layout");
     }
@@ -33,9 +31,32 @@ export function arrangeOn({ home, edit }: Homes, say: (text: string) => void): A
   };
 }
 
-function pieceIn(change: FurnitureEdit, floor: FloorToArrange): ArrangedPiece | null {
+export function editFor(floor: number, change: FurnitureEdit): HomeEdit {
   if (change.kind === "put-back") {
-    return null;
+    return { name: "put-back-furniture", input: { floor } };
   }
-  return change.kind === "add" || change.kind === "swap" ? change.piece : pieceOn(floor, change.id);
+  if (change.kind === "add") {
+    const { piece, at, angle } = change;
+    return {
+      name: "add-furniture",
+      input: { floor, id: piece.id, item: toItem(piece), at, angle: toDegrees(angle) },
+    };
+  }
+  return editOf({ floor, id: change.id }, change);
+}
+
+function editOf(
+  which: { floor: number; id: string },
+  change: Exclude<FurnitureEdit, { kind: "add" | "put-back" }>,
+): HomeEdit {
+  if (change.kind === "remove") {
+    return { name: "remove-furniture", input: which };
+  }
+  if (change.kind === "swap") {
+    return { name: "swap-furniture", input: { ...which, item: toItem(change.piece) } };
+  }
+  const angle = toDegrees(change.angle);
+  return change.kind === "turn"
+    ? { name: "turn-furniture", input: { ...which, angle } }
+    : { name: "move-furniture", input: { ...which, at: change.at, angle } };
 }

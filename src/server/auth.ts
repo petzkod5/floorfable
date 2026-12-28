@@ -1,11 +1,11 @@
 import { betterAuth } from "better-auth";
 import type { Auth, BetterAuthOptions } from "better-auth";
-import { genericOAuth } from "better-auth/plugins";
 
 import type { User } from "../lib/user.ts";
 import { findAuthAddress } from "./auth-address.ts";
 import { afterAuth, beforeAuth } from "./auth-guards.ts";
 import { advanced, emailAndPassword, emailVerification, tables } from "./auth-options.ts";
+import { authPlugins } from "./auth-plugins.ts";
 import { authPool, rememberOpenings } from "./auth-transactions.ts";
 import type { Database } from "./database.ts";
 import { letIn } from "./people.ts";
@@ -76,7 +76,7 @@ async function createAuth(database: Database): Promise<Auth> {
     hooks: { before: beforeAuth, after: afterAuth },
     advanced: advanced(),
     onAPIError: { errorURL: "/login" },
-    plugins: [genericOAuth({ config: providers.flatMap(({ oidc }) => oidc ?? []) })],
+    plugins: authPlugins(providers),
   });
   await made.$context;
   return { ...made, handler: rememberOpenings(made.handler) };

@@ -27,7 +27,7 @@ export type HomeMenuProps = {
 export function HomeMenu(props: HomeMenuProps & { opener: FableOpener }): ReactNode {
   const { user, homes, units, saving, menu, shelf, opener } = props;
   const { page, close, goBack } = menu;
-  const { home, building, progress, pick, readAll, readAgain, changeRoof } = homes;
+  const { home, building, progress, pick, readAll, readAgain } = homes;
 
   function thenClose<Input>(job: (input: Input) => void): (input: Input) => void {
     return (input) => {
@@ -68,17 +68,26 @@ export function HomeMenu(props: HomeMenuProps & { opener: FableOpener }): ReactN
     );
   }
   if (page === "roof") {
-    return (
-      <MenuView title="Roof" onBack={goBack}>
-        <RoofView
-          roof={home.roof}
-          onChange={(roof) => {
-            changeRoof(roof);
-            menu.showOutside(true);
-          }}
-        />
-      </MenuView>
-    );
+    return <RoofPage homes={homes} menu={menu} />;
   }
-  return <MenuStart user={user} homes={homes} units={units} saving={saving} menu={menu} shelf={shelf} />;
+  return (
+    <MenuStart user={user} homes={homes} units={units} saving={saving} menu={menu} shelf={shelf} opener={opener} />
+  );
+}
+
+function RoofPage({
+  homes: { home, changeRoof },
+  menu: { goBack, showOutside },
+}: Pick<HomeMenuProps, "homes" | "menu">): ReactNode {
+  return (
+    <MenuView title="Roof" onBack={goBack}>
+      <RoofView
+        roof={home.roof}
+        onChange={(roof) => {
+          changeRoof(roof);
+          showOutside(true);
+        }}
+      />
+    </MenuView>
+  );
 }

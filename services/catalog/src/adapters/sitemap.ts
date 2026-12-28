@@ -40,7 +40,7 @@ export function externalIdOf(url: string): string {
   return pathname.replaceAll(/^\/+|\/+$/gu, "") + query;
 }
 
-function keepGoingOrThrow(opened: OpenedPage, patience: Patience, { source, log }: AdapterContext): void {
+function keepGoingOrThrow(opened: OpenedPage, patience: Patience, { source, log, signal }: AdapterContext): void {
   if ("response" in opened) {
     patience.noteAnswer(opened.response);
     if (patience.isOver) {
@@ -50,7 +50,7 @@ function keepGoingOrThrow(opened: OpenedPage, patience: Patience, { source, log 
     }
   } else if (!isForbiddenByRobots(opened.problem)) {
     patience.noteFailure(opened.problem);
-    if (patience.isOver) {
+    if (patience.isOver || signal?.aborted === true) {
       throw opened.problem;
     }
     log.warn(`${source.id}: couldn't read ${opened.url}: ${message(opened.problem)}`);

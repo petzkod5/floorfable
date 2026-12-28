@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { AddIcon, CloseIcon, LessIcon } from "../../Icons.tsx";
 import type { HomeFloor } from "../home.ts";
+import { planFrameOf } from "./plan-frame.ts";
 import { PlanOverlay } from "./PlanOverlay.tsx";
 import { useZoom } from "./use-zoom.ts";
 
@@ -19,7 +20,8 @@ const STEPS_BY_KEY = new Map([
 
 export function LargePlan({ floor, onMissing, onClose }: LargePlanProps): ReactNode {
   const id = useId();
-  const aspect = floor.width / floor.height;
+  const { width, height } = planFrameOf(floor);
+  const aspect = width / height;
   const { frame, zoom, isSmallest, isLargest, zoomOut, zoomIn } = useZoom(aspect);
   const sizes: Sizes = { "--zoom": zoom, "--aspect": aspect };
 

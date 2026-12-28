@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
+import type { Refusal } from "../../lib/actions/action.ts";
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import { lastViewOf } from "../fables/last-views.ts";
-import { describeRoofChange } from "./describe-roof-change.ts";
 import type { HomeEdit } from "./home-history.ts";
-import { withRoof } from "./home.ts";
 import type { Building, Home } from "./home.ts";
 import { findView } from "./last-view.ts";
 import type { Autosave } from "./saving/autosave.ts";
@@ -18,7 +17,7 @@ import { fromAbove, useViewMode } from "./use-view-mode.ts";
 import type { ViewModeControl } from "./use-view-mode.ts";
 
 type InView = Omit<ViewModeControl, "look" | "stopHeading">;
-export type ShownHome = Pick<HistoryControl, "latest" | "edit" | "undo" | "redo"> &
+export type ShownHome = Pick<HistoryControl, "latest" | "edit" | "takeFrom" | "undo" | "redo"> &
   InView & {
     home: Home;
     canUndo: boolean;
@@ -28,14 +27,14 @@ export type ShownHome = Pick<HistoryControl, "latest" | "edit" | "undo" | "redo"
     changeFloor: (floor: number | null) => void;
     changeRoof: (roof: RoofPlan) => void;
     rename: (title: string) => void;
-    editFromAbove: (edit: HomeEdit) => void;
+    addFloors: (edit: HomeEdit, findShown: (now: Home) => number | null) => Refusal | null;
     openHome: (opened: OpenedHome) => void;
     setBuilding: Dispatch<SetStateAction<Building | null>>;
     createUrl: (picture: Blob) => string;
   };
 
 export function useShownHome(autosave: Autosave<Work>): ShownHome {
-  const { history, latest, edit, adjust, open, undo, redo } = useHomeHistory(autosave);
+  const { history, latest, edit, takeFrom, adjust, open, undo, redo } = useHomeHistory(autosave);
   const { home } = history;
   const [building, setBuilding] = useState<Building | null>(null);
   const { look, stopHeading, ...inView } = useViewMode(home, (shown) => adjust(() => ({ shown })));
@@ -52,24 +51,29 @@ export function useShownHome(autosave: Autosave<Work>): ShownHome {
     latest,
     fableForReading: () => autosave.fableForReading,
     edit,
+    takeFrom,
     undo,
     redo,
     changeFloor: (shown) => adjust(() => ({ shown })),
-    changeRoof: (roof) => {
-      edit({ words: describeRoofChange(home.roof, roof), storey: null, apply: (now) => withRoof(now, roof) });
+    changeRoof: ({ shape, pitch, ridge }) => {
+      edit({ name: "change-roof", input: { shape, pitch, ridge } });
       stopHeading();
     },
     rename: (title) => adjust(() => ({ title })),
-    editFromAbove: (next) => {
-      edit(next);
-      look(fromAbove());
+    addFloors: (next, findShown) => {
+      const refusal = edit(next);
+      if (!refusal) {
+        adjust((now) => ({ shown: findShown(now) }));
+        look(fromAbove());
+      }
+      return refusal;
     },
-    openHome: ({ home: next, saved, ...opened }) => {
+    openHome: ({ home: next, saved, isPlanFirst = false, ...opened }) => {
       keepView();
       const lastView = saved && lastViewOf(saved.id);
       const found = lastView && findView(lastView, next.house);
       open({ ...opened, home: found ? { ...next, shown: found.floor } : next, saved });
-      look(found ?? fromAbove());
+      look(found ?? { ...fromAbove(), ...(isPlanFirst && { mode: "plan" as const }) });
     },
     setBuilding,
     createUrl,

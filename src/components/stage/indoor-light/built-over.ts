@@ -1,7 +1,7 @@
 import { FIRST_SKY } from "./chart.ts";
 import type { Chart } from "./chart.ts";
 import type { Point } from "./find-points.ts";
-import { RAYS } from "./gather.ts";
+import { RAYS } from "./spread-rays.ts";
 
 type Outlook = { points: number; sky: number };
 

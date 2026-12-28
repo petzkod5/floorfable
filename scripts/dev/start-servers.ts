@@ -44,9 +44,16 @@ async function takeTurn(): Promise<Server | null> {
   try {
     await once(turn.listen(TURN_PORT, "127.0.0.1"), "listening");
     return turn;
-  } catch {
-    return null;
+  } catch (error) {
+    if (isPortTaken(error)) {
+      return null;
+    }
+    throw error;
   }
+}
+
+function isPortTaken(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === "EADDRINUSE";
 }
 
 async function waitForAnswers(deadline: number): Promise<void> {

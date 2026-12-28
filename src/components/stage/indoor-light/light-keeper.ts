@@ -5,6 +5,8 @@ import { totalFromAbove } from "../photo/photo-light.ts";
 import type { SceneProps } from "../scene-props.ts";
 import type { Chart, Triple } from "./chart.ts";
 import { daylightNow, skyColors } from "./daylight-now.ts";
+import { recallHome, recallOtherFurniture, rememberHome } from "./known-homes.ts";
+import type { Roofs } from "./known-homes.ts";
 import { LightWorkers } from "./light-workers.ts";
 import type { Light } from "./messages.ts";
 import type { Patch } from "./patches.ts";
@@ -40,7 +42,7 @@ export class LightKeeper {
 
   follow(root: Object3D, scene: Scene, shown: Shown): void {
     if (!this.seen || !hasSameShape(this.seen, shown)) {
-      this.measure(root);
+      this.measure(root, shown.house.roofs);
     } else if (this.measured && this.seen.coats !== shown.coats) {
       this.measured.colors = colorsOf(this.measured.survey);
       this.day = "";
@@ -68,10 +70,12 @@ export class LightKeeper {
     this.frames.stop();
   }
 
-  private measure(root: Object3D): void {
+  private measure(root: Object3D, roofs: Roofs): void {
     this.measured?.workers.stop();
     const survey = surveyHome(root);
-    const workers = new LightWorkers(survey.order, (light) => this.receive(survey, light));
+    const traced = recallHome(survey.shape);
+    const known = { traced, before: traced ? null : recallOtherFurniture(survey.shape, roofs) };
+    const workers = new LightWorkers(survey.shape, known, (light) => this.receive(survey, roofs, light));
     this.measured = { survey, workers, colors: colorsOf(survey) };
     this.isWaiting = false;
     this.day = "";
@@ -94,9 +98,10 @@ export class LightKeeper {
     workers.ask({ kind: "day", sky: skyColors(ambient), sun, lamps, colors, glows });
   }
 
-  private receive(survey: Survey, { light, home }: Light): void {
+  private receive(survey: Survey, roofs: Roofs, { light, home }: Light): void {
     this.isWaiting = false;
     if (home) {
+      rememberHome({ shape: survey.shape, traced: home, roofs });
       survey.charts = home.charts;
       showLampSheet(home.lampSheet);
       this.settleIn(survey);

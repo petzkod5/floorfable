@@ -6,6 +6,8 @@ import { DockPanel } from "./dock/DockPanel.tsx";
 import type { FloorTools } from "./dock/floor-tools.ts";
 import { FloorStack } from "./dock/FloorStack.tsx";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
+import { DrawPanel } from "./draw/DrawPanel.tsx";
+import type { DrawingControl } from "./draw/use-drawing.ts";
 import type { Coloring } from "./paint/coloring.ts";
 import { SurfacePanel } from "./paint/SurfacePanel.tsx";
 import type { PaintPlace } from "./paint/SurfacePanel.tsx";
@@ -27,14 +29,17 @@ type BesideStageProps = {
   panel: OpenPanel;
   arranging: Arranging | null;
   adding: Adding;
+  drawing: DrawingControl | null;
   has3d: boolean;
   coloring: Coloring;
   moves: ViewMove[];
   onGoToRoom: (destination: Destination) => void;
 };
 
+type PlanPanelsProps = Pick<BesideStageProps, "homes" | "settings" | "panel" | "arranging" | "drawing">;
+
 export function BesideStage(props: BesideStageProps): ReactNode {
-  const { homes, settings, floors, panel, arranging, adding, has3d, coloring, moves, onGoToRoom } = props;
+  const { homes, settings, floors, panel, arranging, adding, drawing, has3d, coloring, moves, onGoToRoom } = props;
   const { home, mode, poses } = homes;
   const { furnishing } = settings;
   const { name: open, close } = panel;
@@ -57,16 +62,34 @@ export function BesideStage(props: BesideStageProps): ReactNode {
         </FurnitureWindow>
       )}
       {mode === "plan" && (
-        <>
-          <PlanNotes home={home} arranging={arranging} />
-          <DockPanel name="add" label="Add furniture" open={open}>
-            {furniture}
-          </DockPanel>
-        </>
+        <PlanPanels
+          homes={homes}
+          settings={settings}
+          panel={panel}
+          arranging={arranging}
+          drawing={drawing}
+          furniture={furniture}
+        />
       )}
       <SurfacePanel place={placeToPaint(homes, settings)} coloring={coloring} />
       <ViewPad moves={moves} />
       <FloorStack floors={floors} />
+    </>
+  );
+}
+
+function PlanPanels(props: PlanPanelsProps & { furniture: ReactNode }): ReactNode {
+  const { homes, settings, panel, arranging, drawing, furniture } = props;
+  const { name: open, close } = panel;
+  return (
+    <>
+      {!drawing && <PlanNotes home={homes.home} arranging={arranging} />}
+      <DockPanel name="add" label="Add furniture" open={open}>
+        {furniture}
+      </DockPanel>
+      <DockPanel name="draw" label="Change rooms" open={open}>
+        {drawing && <DrawPanel drawing={drawing} units={settings.units} onDone={close} />}
+      </DockPanel>
     </>
   );
 }

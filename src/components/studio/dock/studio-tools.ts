@@ -1,3 +1,4 @@
+import { isStarter } from "../../../lib/home/starter-home.ts";
 import {
   AddIcon,
   AlbumIcon,
@@ -19,6 +20,9 @@ import type { Photo } from "../../stage/photo/use-photo.ts";
 import type { Arranging } from "../../stage/plan/arranging.ts";
 import type { ViewMode } from "../../stage/view-mode.ts";
 import { formatClock } from "../../sun/day-format.ts";
+import { AssistantIcon } from "../assistant/AssistantIcon.tsx";
+import { DesignIcon } from "../design/DesignIcon.tsx";
+import { DrawIcon } from "../draw/DrawIcon.tsx";
 import type { Homes } from "../use-homes.ts";
 import type { Painting } from "../use-painting.ts";
 import type { ViewSettings } from "../view-settings.ts";
@@ -49,7 +53,10 @@ export function studioTools(parts: Parts): { tools: Tool[][]; floors: FloorTools
   };
 }
 
-function asPossible(tool: Tool, { graphics, settings }: Parts): Tool {
+function asPossible(tool: Tool, { graphics, settings, homes, panel }: Parts): Tool {
+  if (tool.needs3d === true && panel.name === "draw" && isStarter(homes.home)) {
+    return { ...tool, isOff: true, whyOff: "once a room is drawn" };
+  }
   const withKeys = settings.hasSingleKeys ? tool : { ...withoutSingleKeys(tool), heldKey: null };
   return graphics.trouble === null ? withKeys : without3d(withKeys);
 }
@@ -147,6 +154,8 @@ function homeTools({ homes, settings, panel, painting, arranging }: Parts): Tool
       use: () => furnishing.changeFurnished(!furnishing.isFurnished),
     },
     addTool(homes.mode, opening("add")),
+    drawTool(homes, panel, opening("draw")),
+    { label: "Design with AI", shortcut: null, Icon: DesignIcon, ...opening("design") },
     {
       label: "Paint",
       shortcut: null,
@@ -159,6 +168,7 @@ function homeTools({ homes, settings, panel, painting, arranging }: Parts): Tool
     },
     { label: "Rooms", shortcut: isHandFull ? null : "R", Icon: RoomsIcon, ...opening("rooms") },
     ...time,
+    { label: "Assistant", shortcut: "T", Icon: AssistantIcon, ...opening("assistant") },
     { label: "Settings", shortcut: null, Icon: SettingsIcon, ...opening("settings") },
   ];
 }
@@ -166,6 +176,20 @@ function homeTools({ homes, settings, panel, painting, arranging }: Parts): Tool
 function addTool(mode: ViewMode, { opens, use }: Pick<Tool, "opens" | "use">): Tool {
   const tool = { label: "Add furniture", shortcut: null, Icon: AddIcon, needsMouse: true, use };
   return mode === "model" ? { ...tool, isOff: true, whyOff: "in Plan or Walk" } : { ...tool, ...(opens && { opens }) };
+}
+
+function drawTool({ mode, changeMode }: Homes, panel: OpenPanel, { opens, use }: Pick<Tool, "opens" | "use">): Tool {
+  const tool = { label: "Change rooms", shortcut: null, Icon: DrawIcon };
+  if (mode === "plan") {
+    return { ...tool, use, ...(opens && { opens }) };
+  }
+  return {
+    ...tool,
+    use: () => {
+      changeMode("plan");
+      panel.open("draw");
+    },
+  };
 }
 
 function photoTools({ panel, painting, photo, graphics }: Parts): Tool[] {

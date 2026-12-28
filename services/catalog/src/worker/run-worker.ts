@@ -24,19 +24,19 @@ type Job = {
   signal: AbortSignal;
 };
 
-const UNKNOWN_SOURCE_EXIT_CODE = 2;
+const BAD_ARGUMENTS_EXIT_CODE = 2;
 
 export async function runWorker(): Promise<void> {
   const { once: isOnce = false, source: only } = parseArgs({
     options: { once: { type: "boolean" }, source: { type: "string" } },
   }).values;
   const config = loadWorkerConfig();
-  const sources = await loadSources(config.sourcesPath);
+  const sources = await loadSources(new URL("../../sources.json", import.meta.url));
   const chosen = sources.filter(({ enabled, id }) => enabled && (only ?? id) === id);
-  if (only !== undefined && chosen.length === 0) {
-    const known = sources.map(({ id }) => id).join(", ");
-    log.error(`No source called "${only}" is switched on. The list has: ${known}.`);
-    process.exitCode = UNKNOWN_SOURCE_EXIT_CODE;
+  const problem = only === undefined ? null : problemWith(only, { isOnce, sources, chosen });
+  if (problem !== null) {
+    log.error(problem);
+    process.exitCode = BAD_ARGUMENTS_EXIT_CODE;
     return;
   }
   const signal = stopSignal(log);
@@ -44,6 +44,17 @@ export async function runWorker(): Promise<void> {
   await work({ config, sources, chosen, isOnce, services, signal });
   services.storage.close();
   await services.pool.end();
+}
+
+function problemWith(
+  only: string,
+  { isOnce, sources, chosen }: Pick<Job, "isOnce" | "sources" | "chosen">,
+): string | null {
+  if (chosen.length === 0) {
+    const known = sources.map(({ id }) => id).join(", ");
+    return `No source called "${only}" is switched on. The list has: ${known}.`;
+  }
+  return isOnce ? null : "--source only works together with --once. Without it, a worker reads every store.";
 }
 
 async function work({ config, sources, chosen, isOnce, services, signal }: Job): Promise<void> {

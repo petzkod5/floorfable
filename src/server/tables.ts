@@ -4,7 +4,10 @@ import type { inviteOutcomeSchema } from "../lib/access-rules.ts";
 import type { Arrangement } from "../lib/arrangement.ts";
 import type { FableSettings } from "../lib/fable.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
-import type { RawPlan } from "../lib/plan/schema.ts";
+import type { SavedPlan } from "../lib/plan/saved-plan.ts";
+import type { AppTables } from "./app-tables.ts";
+import type { AssistantTables } from "./assistant-tables.ts";
+import type { DesignTables } from "./design-tables.ts";
 import type { ReadingTables } from "./reading-tables.ts";
 import type { Use } from "./usage/use.ts";
 
@@ -120,12 +123,13 @@ type FableFloorsTable = {
   position: number;
   name: string | null;
   storey: number;
-  plan: JSONColumnType<RawPlan>;
+  plan: JSONColumnType<SavedPlan>;
   arrangement: JSONColumnType<Arrangement | null, string | null, string | null>;
   width: number;
   height: number;
   picture_id: string | null;
   built_in_picture: string | null;
+  drawn_id: string | null;
 };
 
 export type PicturesTable = {
@@ -158,7 +162,9 @@ type LastBackupTable = { is_only_row: Generated<boolean>; taken_at: Date };
 
 type BackedUpPicturesView = { id: string; key: string; size: number };
 
-export type Tables = ReadingTables & {
+type FeatureTables = AppTables & AssistantTables & DesignTables & ReadingTables;
+
+export type Tables = FeatureTables & {
   schema_migrations: MigrationsTable;
   users: UsersTable;
   sessions: SessionsTable;

@@ -9,22 +9,27 @@ import { OPENING } from "./patience.ts";
 import type { Saving } from "./saving/use-saving.ts";
 import { differs } from "./saving/work.ts";
 import type { View } from "./saving/work.ts";
-import { homeFromFable, viewFromFable } from "./stored-home.ts";
+import { workFromFable } from "./stored-home.ts";
 import { useArrival } from "./use-arrival.ts";
 import type { HomesControl } from "./use-homes.ts";
 import { useLeaveHome } from "./use-leave-home.ts";
 import { useReadingOpener } from "./use-reading-opener.ts";
 import { useSampleOpener } from "./use-sample-opener.ts";
+import { useStarterOpener } from "./use-starter-opener.ts";
+import type { StartingWith } from "./use-starter-opener.ts";
 
 type FableOpenerOptions = HomesControl & {
   ownerId: string;
   saving: Saving;
   fables: FableSummary[];
   onRestore: (id: string, view: View) => void;
+  onStarted: (how: StartingWith) => void;
 };
 export type FableOpener = {
   open: (id: string) => void;
   openSample: () => void;
+  startWithAssistant: () => void;
+  startFromScratch: () => void;
   isArriving: boolean;
   loadNewer: (id: string) => void;
   openWaiting: (home: WaitingHome) => void;
@@ -41,12 +46,12 @@ export function useFableOpener(options: FableOpenerOptions): FableOpener {
   const leaveHome = useLeaveHome(saving, job);
   const [isLoadingNewer, setIsLoadingNewer] = useState(false);
 
+  const start = useStarterOpener(options);
   const openWaiting = useReadingOpener({ ...options, show });
 
   function show(fable: Fable): void {
     const { id, revision } = fable;
-    const home = homeFromFable(fable);
-    const view = viewFromFable(fable);
+    const { home, view } = workFromFable(fable);
     onRestore(id, view);
     openHome({ home, saved: { id, revision, view } });
     setBuilding(null);
@@ -85,6 +90,8 @@ export function useFableOpener(options: FableOpenerOptions): FableOpener {
   return {
     open,
     openSample: useSampleOpener(options),
+    startWithAssistant: () => start("assistant"),
+    startFromScratch: () => start("draw"),
     isArriving: useArrival({ ...options, show }),
     loadNewer: (id) => {
       void loadNewer(id);

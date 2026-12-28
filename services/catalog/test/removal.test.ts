@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
 
+import type { ScanReport } from "../src/adapters/types.ts";
 import type { RunResult } from "../src/scrape/types.ts";
 import type { RawProduct } from "../src/types.ts";
 import { fakeHttp, httpFailure } from "./support/fake-http.ts";
@@ -113,6 +114,17 @@ it("drops furniture when its store is taken off the list, and brings it back wit
   await world.store.syncSources([makeSource({ imageRightsConfirmed: true })], false);
   await world.scrape([makeRaw("a")]);
   expect(await world.ids()).toEqual(["shop:a"]);
+});
+
+it("stops a reading under way when its store is taken off the list", async () => {
+  await world.publish(makeRaw("a"));
+  async function* shopify(): AsyncGenerator<RawProduct, ScanReport> {
+    await world.store.syncSources([], false);
+    yield makeRaw("a");
+    return { complete: true, stillListed: [] };
+  }
+  await expect(world.readShop({ adapters: { shopify } })).rejects.toMatchObject({ name: "LeaseLostError" });
+  expect(await world.ids()).toEqual([]);
 });
 
 it("doesn't believe at once that half the shop vanished, but does in the end", async () => {

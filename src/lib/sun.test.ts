@@ -60,6 +60,7 @@ describe("a day when the clocks change", () => {
     ["New York", "2026-03-08", clock(1, 0), { altitude: -52.23, azimuth: 21.96 }],
     ["New York", "2026-03-08", clock(8, 0), { altitude: 6.87, azimuth: 102.37 }],
     ["Phoenix", "2026-03-08", clock(1, 0), { altitude: -60.98, azimuth: 10.81 }],
+    ["Sydney", "2026-04-05", clock(9, 0), { altitude: 32.07, azimuth: 55.34 }],
   ])("has the sun where NASA's Horizons puts it: %s, %s, minute %i", (name, date, minutes, expected) => {
     const { altitude, azimuth } = sunAt({ place: city(name), date, minutes, facing: 0 });
 

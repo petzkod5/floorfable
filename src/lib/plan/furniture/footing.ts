@@ -7,7 +7,7 @@ import { edgeAround } from "./edge-around.ts";
 
 type Patch = { corners: Spot[]; bounds: Bounds };
 export type Ground = { floors: Patch[]; fringes: Patch[]; holes: Patch[]; voids: Patch[] };
-export type Footing = Ground & { walls: Box[]; stairs: Box[]; stairOpenings: Box[] };
+export type Footing = Ground & { walls: Box[]; stairs: Box[]; stairOpenings: Box[]; doorways: Box[] };
 export type BadFooting = "wall" | "stairs" | "stair-opening" | "no-floor";
 
 const MAY_OVERLAP_BY = 0.02;
@@ -21,7 +21,10 @@ export function spaceTakenBy(piece: Standing): Box {
   return { ...box, width: withoutEdges(box.width), depth: withoutEdges(box.depth) };
 }
 
-export function badFootingOf(space: Box, { walls, stairs, stairOpenings, ...ground }: Footing): BadFooting | null {
+export function badFootingOf(
+  space: Box,
+  { walls, stairs, stairOpenings, ...ground }: Omit<Footing, "doorways">,
+): BadFooting | null {
   const isOver = (box: Box): boolean => overlaps(space, box);
   if (walls.some((box) => isOver(box))) {
     return "wall";
@@ -33,6 +36,10 @@ export function badFootingOf(space: Box, { walls, stairs, stairOpenings, ...grou
     return "stair-opening";
   }
   return isOnGround(space, ground) ? null : "no-floor";
+}
+
+export function isInDoorway(space: Box, { doorways }: Pick<Footing, "doorways">): boolean {
+  return doorways.some((box) => overlaps(space, box));
 }
 
 function withoutEdges(side: number): number {

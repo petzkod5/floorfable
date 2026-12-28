@@ -43,8 +43,9 @@ export function homeWithBasementDoors(): House {
     opening("door", [3, 30], [9, 30]),
   ];
   const below = { ...shell, openings, rooms, stairs: [stair("up", [18, 17], [18, 28])] };
-  const porch = room("Front porch", "outdoor", ...box(6, 30, 20, 36));
-  const above = { ...shell, openings: [], rooms: [...rooms, porch], stairs: [] };
+  const greatRoom = room("Great room", "living", [0, 0], [30, 0], [30, 14], [14, 14], [14, 30], [0, 30]);
+  const porch = room("Front porch", "outdoor", ...box(7, 30, 20, 36));
+  const above = { ...shell, openings: [], rooms: [greatRoom, porch], stairs: [] };
   return buildHouse([
     { name: "Basement", storey: -1, plan: buildPlan(below) },
     { name: "Main floor", storey: 0, plan: buildPlan(above) },

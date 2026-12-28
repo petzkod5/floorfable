@@ -1,8 +1,15 @@
 import type { Tables } from "../tables.ts";
+import { APP_COLUMNS } from "./app-columns.ts";
+import { ASSISTANT_COLUMNS } from "./assistant-columns.ts";
+import type { ColumnsOf } from "./columns-of.ts";
+import { DESIGN_COLUMNS } from "./design-columns.ts";
+import { USAGE_COLUMNS } from "./usage-columns.ts";
 
-type EveryColumn = { [Table in keyof Tables]: { [Column in keyof Tables[Table]]: true } };
-
-export const EVERY_COLUMN: EveryColumn = {
+export const EVERY_COLUMN: ColumnsOf<Tables> = {
+  ...ASSISTANT_COLUMNS,
+  ...USAGE_COLUMNS,
+  ...DESIGN_COLUMNS,
+  ...APP_COLUMNS,
   schema_migrations: {
     version: true,
     name: true,
@@ -94,20 +101,6 @@ export const EVERY_COLUMN: EveryColumn = {
     value_after: true,
     signed_out: true,
   },
-  usage_events: {
-    id: true,
-    at: true,
-    user_id: true,
-    fable_id: true,
-    name: true,
-    details: true,
-  },
-  usage_days: {
-    day: true,
-    name: true,
-    times: true,
-    times_without_admins: true,
-  },
   fables: {
     id: true,
     user_id: true,
@@ -130,6 +123,7 @@ export const EVERY_COLUMN: EveryColumn = {
     height: true,
     picture_id: true,
     built_in_picture: true,
+    drawn_id: true,
   },
   pictures: {
     id: true,

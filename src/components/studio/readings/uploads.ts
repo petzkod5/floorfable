@@ -1,6 +1,6 @@
 import { uploadReplySchema } from "../../../lib/api-replies.ts";
 import { OWNER_HEADER } from "../../../lib/fable.ts";
-import { addressOf } from "../../../lib/picture.ts";
+import { addressOf, isDrawnHere } from "../../../lib/picture.ts";
 import type { Picture } from "../../../lib/picture.ts";
 import { AppError } from "../../app-error.ts";
 import { request } from "../../request.ts";
@@ -58,7 +58,13 @@ async function sendPicture(picture: Blob, { ownerId, signal }: Sender): Promise<
 }
 
 async function openPicture(picture: Blob | Picture, signal: AbortSignal): Promise<Blob | KeptPicture> {
-  return picture instanceof Blob || "id" in picture ? picture : openBuiltIn(addressOf(picture), signal);
+  if (picture instanceof Blob || "id" in picture) {
+    return picture;
+  }
+  if (isDrawnHere(picture)) {
+    throw new AppError("This floor was drawn here, so there's no plan to read.");
+  }
+  return openBuiltIn(addressOf(picture), signal);
 }
 
 async function openBuiltIn(address: string, signal: AbortSignal): Promise<Blob> {

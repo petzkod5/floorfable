@@ -1,5 +1,6 @@
 import { checkAppleKey } from "./apple-keys.ts";
 import { checkAuthAddress } from "./auth-address.ts";
+import { readDesignLimits } from "./designs/design-limits.ts";
 import { findAddress, findSetting } from "./env.ts";
 import { findAppleKeys } from "./providers.ts";
 import { checkSmtpSettings } from "./smtp-settings.ts";
@@ -21,6 +22,7 @@ export function checkSettings(): void {
   checkSuperAdmins();
   findVisitorAddress();
   readStorageSettings();
+  readDesignLimits();
   for (const names of SIGN_IN_SERVICES) {
     refusePartial(names);
   }

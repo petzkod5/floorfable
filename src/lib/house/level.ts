@@ -25,7 +25,7 @@ export const GROUND_HEIGHT = -0.03;
 const OPEN_BELOW = /\bopen (?:to )?below\b|\bvoid\b/iu;
 const COVERED = /\b(?:porch|portico|veranda|lanai|carport|covered)\b/iu;
 
-export function isOpenBelow({ name }: Room): boolean {
+export function isOpenBelow({ name }: Pick<Room, "name">): boolean {
   return OPEN_BELOW.test(name);
 }
 
