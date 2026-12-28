@@ -1,28 +1,11 @@
-import { useSyncExternalStore } from "react";
+import { SavedMark, useSavedMark } from "../saved-mark.ts";
 
-import { SavedChoice } from "../quality/saved-choice.ts";
-
-const hiding = new SavedChoice("floorfable.furniture", ["hidden"]);
-const listeners = new Set<() => void>();
+const hidden = new SavedMark("floorfable.furniture", "hidden");
 
 export function useIsFurnished(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => hiding.get() === null,
-    () => true,
-  );
+  return !useSavedMark(hidden);
 }
 
 export function changeFurnished(isFurnished: boolean): void {
-  hiding.set(isFurnished ? null : "hidden");
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  hidden.set(!isFurnished);
 }

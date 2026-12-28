@@ -23,7 +23,6 @@
   border: 0;
   border-radius: var(--corner);
   background: none;
-  color: var(--ink);
   touch-action: manipulation;
   user-select: none;
 }

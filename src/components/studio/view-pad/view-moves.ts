@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 
-import { AddIcon, TurnLeftIcon, TurnRightIcon } from "../../Icons.tsx";
+import { AddIcon, LessIcon, TurnLeftIcon, TurnRightIcon } from "../../Icons.tsx";
 import type { ViewMode } from "../../stage/view-mode.ts";
 import { NO_TURN } from "../../stage/view-turns.ts";
 import type { Turn, ViewTurns } from "../../stage/view-turns.ts";
 import type { Command } from "../dock/tool.ts";
-import { MinusIcon, TiltDownIcon, TiltUpIcon } from "./PadIcons.tsx";
+import { TiltDownIcon, TiltUpIcon } from "./PadIcons.tsx";
 
 export type MoveName = "left" | "right" | "up" | "down" | "closer" | "farther";
 export type ViewMove = Command & { name: MoveName; label: string; Icon: () => ReactNode };
@@ -57,7 +57,7 @@ const MOVES: MoveKind[] = [
     fromAbove: "Farther away",
     onWalk: null,
     shortcut: "-",
-    Icon: MinusIcon,
+    Icon: LessIcon,
     by: { closer: -1 },
   },
   {

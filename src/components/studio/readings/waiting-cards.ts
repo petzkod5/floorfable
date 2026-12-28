@@ -1,5 +1,6 @@
 import type { TakenFloor } from "../../../lib/fable.ts";
 import type { WaitingFloor, WaitingHome } from "../../../lib/readings.ts";
+import { isSameTask } from "../home.ts";
 import { describeNews } from "./describe-news.ts";
 
 type ExplainedFloor = WaitingFloor & { why: string | null };
@@ -15,12 +16,12 @@ type Known = { held: TakenFloor[]; followed: string | undefined };
 const listFormat = new Intl.ListFormat("en");
 
 export function cardsOf(homes: ExplainedHome[], { held, followed }: Known): Card[] {
-  const taken = new Set(held.map((task) => nameTask(task)));
   return homes
     .filter(({ id }) => id !== followed)
     .map((home) => {
       const left = home.tasks.filter(
-        ({ position, isInFable }) => !isInFable && !taken.has(nameTask({ reading: home.id, position })),
+        ({ position, isInFable }) =>
+          !isInFable && !held.some((task) => isSameTask(task, { reading: home.id, position })),
       );
       return {
         home,
@@ -57,8 +58,4 @@ function explain({ why, problem, canTryAgain }: ExplainedFloor): string {
   return canTryAgain || problem === "unreadable-picture"
     ? (why ?? "")
     : "Its picture isn't kept any more. Upload the file again and pick that floor.";
-}
-
-function nameTask({ reading, position }: TakenFloor): string {
-  return `${reading} ${position}`;
 }

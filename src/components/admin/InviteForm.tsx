@@ -2,8 +2,8 @@ import { useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { SentInviteReply } from "../../lib/invites.ts";
+import { explainProblem } from "../explain-problem.ts";
 import { sendInvite } from "./admin-api.ts";
-import { explainProblem } from "./explain-problem.ts";
 
 type InviteFormProps = {
   hindrance: string | null;

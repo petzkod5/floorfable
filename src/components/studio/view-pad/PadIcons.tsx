@@ -17,11 +17,3 @@ export function TiltDownIcon(): ReactNode {
     </Icon>
   );
 }
-
-export function MinusIcon(): ReactNode {
-  return (
-    <Icon>
-      <path d="M5 12h14" />
-    </Icon>
-  );
-}

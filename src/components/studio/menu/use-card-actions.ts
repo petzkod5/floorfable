@@ -1,8 +1,7 @@
 import { useRef, useState } from "react";
 
 import { useSession } from "../../account/use-session.ts";
-import { SignedOutError } from "../../signed-out-error.ts";
-import { explainToUser } from "../explain-to-user.ts";
+import { problemOf } from "../../fables/use-saved-fables.ts";
 import { cancelReading, tryAgain } from "../readings/readings-api.ts";
 import type { Card } from "../readings/waiting-cards.ts";
 import type { WaitingCardProps } from "./WaitingCard.tsx";
@@ -25,14 +24,10 @@ export function useCardActions(
     }
     isWorking.current = true;
     setProblem(null);
-    try {
-      await work();
+    const found = await problemOf(work, noteSignedOut);
+    setProblem(found);
+    if (found === null) {
       onDone?.();
-    } catch (error) {
-      setProblem(explainToUser(error));
-      if (error instanceof SignedOutError) {
-        noteSignedOut();
-      }
     }
     await onChanged();
     isWorking.current = false;

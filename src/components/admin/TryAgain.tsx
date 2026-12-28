@@ -25,7 +25,7 @@ export function TryAgain({ problem, heir, onTry }: TryAgainProps): ReactNode {
       <button
         ref={button}
         type="button"
-        className="desk-action"
+        className="quiet desk-action"
         aria-disabled={isTrying}
         onClick={() => {
           void tryAgain();

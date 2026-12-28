@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 
+import { explainProblem, wasRefused } from "../explain-problem.ts";
 import { noteButtonsChanged } from "./double-click.ts";
-import { explainProblem, wasRefused } from "./explain-problem.ts";
 import type { PersonAction } from "./person-actions.ts";
 
 export type ChangeNote = { text: string; isProblem: boolean };

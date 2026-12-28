@@ -26,8 +26,6 @@
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: 8px;
   margin: 12px 0;
-  padding: 0;
-  list-style: none;
 }
 
 .floors button {
@@ -143,8 +141,6 @@
 .fable-list {
   display: grid;
   gap: 6px;
-  padding: 0;
-  list-style: none;
 }
 
 .fable-list:empty {

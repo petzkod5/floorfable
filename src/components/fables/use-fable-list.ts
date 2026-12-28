@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import type { FableSummary } from "../../lib/fable.ts";
 import { AppError } from "../app-error.ts";
 import { SignedOutError } from "../signed-out-error.ts";
+import { whenSeenAgain } from "../when-seen-again.ts";
 import { requestFables } from "./fables-api.ts";
 
 type LoadedFables = { status: "ready"; fables: FableSummary[] } | { status: "failed" | "signed-out"; fables: [] };
@@ -44,14 +45,8 @@ export function useFableList(options: FableListOptions): FableList {
         accept(loaded, reloadKey);
       }
     }
-    const loadIfSeen = (): void => {
-      if (!document.hidden) {
-        void load();
-      }
-    };
     void load();
-    document.addEventListener("visibilitychange", loadIfSeen, { signal });
-    globalThis.addEventListener("focus", loadIfSeen, { signal });
+    const loadIfSeen = whenSeenAgain(load, signal);
     const timer = wasSignedOut ? setInterval(loadIfSeen, RETURN_CHECK_MS) : undefined;
     return () => {
       controller.abort();

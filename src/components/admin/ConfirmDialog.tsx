@@ -45,7 +45,7 @@ export function ConfirmDialog({ question, action, onClose }: ConfirmDialogProps)
   return (
     <dialog
       ref={dialog}
-      className="confirm-dialog"
+      className="panel confirm-dialog"
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-text`}
       onCancel={onCancel}
@@ -82,10 +82,10 @@ type AnswersProps = { label: string; isTyped: boolean; isWorking: boolean; onCan
 function Answers({ label, isTyped, isWorking, onCancel }: AnswersProps): ReactNode {
   return (
     <footer>
-      <button type="button" disabled={isWorking} onClick={onCancel}>
+      <button type="button" className="quiet" disabled={isWorking} onClick={onCancel}>
         Cancel
       </button>
-      <button type="submit" disabled={!isTyped} aria-disabled={isWorking}>
+      <button type="submit" className="quiet" disabled={!isTyped} aria-disabled={isWorking}>
         {isWorking ? "One moment…" : label}
       </button>
     </footer>
