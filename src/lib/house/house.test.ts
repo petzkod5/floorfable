@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { homeWithBasementDoors, waysOut } from "../../test/basement-doors.ts";
 import { inFeet, levelsOf, sampleHouse } from "../../test/sample-house.ts";
 import { itemAt } from "../item-at.ts";
 import { boundsOf, centroidOf } from "../plan/geometry.ts";
@@ -69,6 +70,13 @@ describe("buildHouse", () => {
   it("leaves a gap where a room is open to the one below", () => {
     expect(isFloorAt(levelsOf(openedUp).upstairs, inFeet(7, 21))).toBe(false);
     expect(isFloorAt(upstairs, inFeet(7, 21))).toBe(true);
+  });
+
+  it("opens the ground in front of every basement door, also in the notch of an L-shaped room", () => {
+    const { levels, ground } = homeWithBasementDoors();
+    const inFront = waysOut(itemAt(levels, 0)).map(({ from, way }) => ({ x: from.x + way.x, z: from.z + way.z }));
+
+    expect(inFront.filter((spot) => isFloorAt(ground, spot))).toStrictEqual([]);
   });
 
   it("lets no wall or porch beam reach the surface of the floor above", () => {
