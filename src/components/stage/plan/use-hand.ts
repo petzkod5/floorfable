@@ -77,7 +77,7 @@ export function useHand({ board, level, units, ...options }: HandOptions): Hand 
   const changes = useChanges({ control, piece, arranging, letGo });
   useNudge({ control, piece, level, units, arranging });
   useHandKeys(piece !== null, {
-    snap: control.snap,
+    holdAlt: control.holdAlt,
     turn: (by) => changes.turn(by, false),
     remove: () => changes.remove(false),
     escape: () => (control.hold.current ? control.putBack() : letGo()),

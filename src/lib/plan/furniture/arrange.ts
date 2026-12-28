@@ -6,6 +6,7 @@ import type { Box } from "../box.ts";
 import { distance } from "../geometry.ts";
 import type { Spot } from "../geometry.ts";
 import { away } from "../path.ts";
+import { isCorner } from "./cabinets.ts";
 import type { CabinetLook } from "./cabinets.ts";
 import { blocksTheWay, isRug } from "./catalog.ts";
 import type { ShownPiece } from "./catalog.ts";
@@ -130,8 +131,13 @@ function restyle({ saved, onShow }: FloorToArrange, ids: string[], { hinge, styl
 
 function placesInstead(floor: FloorToArrange, old: ArrangedPiece, next: ArrangedPiece): Place[] {
   const middle = placeOf(old, floor);
-  const deeperBy = asShown(next, floor).depth - asShown(old, floor).depth;
-  return [{ ...middle, at: away(middle.at, facing(old.angle), deeperBy / 2) }, middle];
+  const [before, after] = [asShown(old, floor), asShown(next, floor)];
+  const backKept = { ...middle, at: away(middle.at, facing(old.angle), (after.depth - before.depth) / 2) };
+  if (next.kind !== "cabinet" || !isCorner(next.type)) {
+    return [backKept, middle];
+  }
+  const { along } = footprint(before);
+  return [{ ...backKept, at: away(backKept.at, along, (after.width - before.width) / 2) }, backKept, middle];
 }
 
 function othersOn(floor: FloorToArrange): Other[] {

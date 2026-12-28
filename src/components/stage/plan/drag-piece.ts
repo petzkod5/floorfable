@@ -4,7 +4,7 @@ import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { Grip } from "./take-hold.ts";
 import type { HoldControl } from "./use-hold.ts";
 
-export type PieceDrag = { onMove: (goal: Spot, isSnapping: boolean) => void; onEnd: (isDropped: boolean) => void };
+export type PieceDrag = { onMove: (goal: Spot, isAltHeld: boolean) => void; onEnd: (isDropped: boolean) => void };
 
 export function dragPiece(control: HoldControl, piece: ArrangedPiece, grip: Grip, from: Spot): PieceDrag {
   const { hold, take, drop, putBack } = control;
@@ -13,10 +13,10 @@ export function dragPiece(control: HoldControl, piece: ArrangedPiece, grip: Grip
   held.show({ angle: turned });
   let before = from;
   return {
-    onMove: (goal, isSnapping) => {
+    onMove: (goal, isAltHeld) => {
       if (hold.current === held) {
         const wanted = held.wanted();
-        held.show(grip === "body" ? moved(wanted, before, goal) : turnedBy(wanted, before, goal), isSnapping);
+        held.show(grip === "body" ? moved(wanted, before, goal) : turnedBy(wanted, before, goal), isAltHeld);
         before = goal;
       }
     },

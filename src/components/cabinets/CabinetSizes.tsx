@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { bottomsFor, CABINETS, hangs, inches, refit } from "../../lib/plan/furniture/cabinets.ts";
+import { bottomsFor, hangs, refit, resize, soldBeside } from "../../lib/plan/furniture/cabinets.ts";
 import type { Cabinet } from "../../lib/plan/furniture/cabinets.ts";
 import type { Size } from "../../lib/plan/furniture/catalog.ts";
 import { formatWidth } from "../../lib/plan/units.ts";
@@ -19,7 +19,8 @@ const SAME_SIZE = 0.001;
 
 export function CabinetSizes({ cabinet, units, onChange }: CabinetSizesProps): ReactNode {
   const { type, size, bottom } = cabinet;
-  const changeSize = (changed: Partial<Size>): void => onChange(refit(cabinet, type, { ...size, ...changed }));
+  const changeSize = (changed: Partial<Size>): void => onChange(refit(cabinet, type, resize(type, size, changed)));
+  const sold = soldBeside(type, size);
   return (
     <div className="cabinet-sizes">
       {SIDES.map(({ side, label }) => (
@@ -27,7 +28,7 @@ export function CabinetSizes({ cabinet, units, onChange }: CabinetSizesProps): R
           key={side}
           label={label}
           meters={size[side]}
-          sold={CABINETS[type].inches[side].map((amount) => inches(amount))}
+          sold={sold[side]}
           units={units}
           onChange={(meters) => changeSize({ [side]: meters })}
         />

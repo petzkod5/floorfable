@@ -478,7 +478,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Pieces may overlap by 2 cm** (`footing.ts`), because kitchen rows stand flush and rounding must not turn them red.
 - **A turn that doesn't fit waits 0.9 seconds before it goes back.** Against a wall 45 degrees never fits, but 90 often does.
 - **During a drag React does nothing** (`take-hold.ts`). The 3D view overwrites the corners of that one piece in the shape that holds all furniture.
-- **On a walk, a wall in your line of sight stops the piece** (`place-ahead.ts`), with the 2 cm that lining up leaves in **Plan**. Otherwise a look at a wall would always be red.
+- **On a walk, a wall in your line of sight stops the piece** (`place-ahead.ts`), with the 2 cm that lining up leaves in **Plan**, or none for a cabinet. Otherwise a look at a wall would always be red.
 - **"You're standing there" isn't in `arrange`,** because **Plan** allows furniture on the spot where you stand.
 - **A piece in hand on a walk is still in the home** (`WalkHand`). It's only hidden, and left out of what blocks the way. So putting it back is no change, and putting it down is one.
 - **Any other change to the home puts a held piece back** (`use-new-pieces.ts`). After an undo or a new reading, its number and its old place may belong to something else.
@@ -506,6 +506,13 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **A saved cabinet without a `bottom` stands on the floor.** Homes from before wall cabinets have only such ones. A server from before then can't read a floor with a wall cabinet on it.
 - **On a walk, the mark of a wall cabinet that can't stay is drawn on the floor.** At its own height it would be out of sight when you look down.
 - **The arrow keys keep a wall cabinet on its wall.** A step away from it would only be refused.
+- **The arrow keys don't line cabinets up.** A step is 10 cm and lining up reaches 15, so a cabinet could never leave its row.
+- **Cabinets leave no gap to the wall** (`gapToWall`), because it would show behind a countertop. Nothing flickers: there's no skirting, and the back and the wall behind it face each other, so neither is drawn where they touch.
+- **A cabinet goes to the wall that moves it least, not to the nearest one** (`snap-to-wall.ts`). A narrow one in a corner is nearer to the wall at its side. The wall it already faces away from gets a head start of 15 cm, so a row doesn't turn at its end.
+- **Every cabinet has a left and a right end, and a left one only meets a right one** (`cabinet-joints.ts`). The left end of a corner cabinet is at the front of its square, turned by 90 degrees. So a row around a corner needs no rule of its own.
+- **On a wall, the wall decides how far out a cabinet stands, not its neighbor.** The simple fridge and stove stand 2 cm out, and a row would carry that on.
+- **A wall cabinet that fits nowhere stays on its wall, in red,** instead of following the pointer. Away from the wall it could only be refused, and for the wrong reason.
+- **A cabinet leaves the wall 30 cm out,** and other furniture lined up with Alt 50. Lining up is always on for cabinets, so they need an easier way out of a row.
 
 ### Products
 

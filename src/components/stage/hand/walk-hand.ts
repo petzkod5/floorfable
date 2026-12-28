@@ -6,7 +6,7 @@ import type { FloorToArrange, FurnitureEdit, Place } from "../../../lib/plan/fur
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { describeRefusal } from "../../../lib/plan/furniture/describe-arranging.ts";
 import { isHanging } from "../../../lib/plan/furniture/hanging.ts";
-import { hangAhead, isStandingIn, placeAhead } from "../../../lib/plan/furniture/place-ahead.ts";
+import { isStandingIn } from "../../../lib/plan/furniture/place-ahead.ts";
 import type { Gaze } from "../../../lib/plan/furniture/place-ahead.ts";
 import { nextStep } from "../../../lib/plan/furniture/turn-by-room.ts";
 import type { Way } from "../../../lib/plan/furniture/turn-by-room.ts";
@@ -15,6 +15,8 @@ import type { PieceMove, PieceMoves } from "../piece-moves.ts";
 import { editTo } from "../plan/take-hold.ts";
 import type { Lifted } from "./carrying.ts";
 import { Glide } from "./glide.ts";
+import { placingAhead } from "./place-toward.ts";
+import type { PlaceToward } from "./place-toward.ts";
 import { DEGREE, Spin } from "./spin.ts";
 
 export type InHand = {
@@ -28,6 +30,7 @@ type Held = InHand & {
   start: Place | null;
   shown: ShownPiece;
   glide: Glide | null;
+  placeToward: PlaceToward;
   describeProblem: (place: Place) => string | null;
 };
 type Aimed = { place: Place; whyNot: string | null };
@@ -42,6 +45,7 @@ export class WalkHand {
   private held: Held | null = null;
   private lifted: PieceMove | null = null;
   private angle = 0;
+  private isTurned = false;
   private aimed: Aimed | null = null;
   private emptiedAt = -Infinity;
 
@@ -67,6 +71,7 @@ export class WalkHand {
     const start = placeInRoom(next);
     if (!same) {
       this.angle = next.piece.angle;
+      this.isTurned = false;
       this.returnLifted();
       this.lift(next, start);
     }
@@ -75,6 +80,7 @@ export class WalkHand {
       start,
       shown: same?.shown ?? asShown(next.piece, next.floor),
       glide: same?.glide ?? (start && new Glide(start, isHanging(next.piece))),
+      placeToward: placingAhead(next.floor, next.piece),
       describeProblem: problemsOf(next),
     };
     this.tell(null);
@@ -97,7 +103,7 @@ export class WalkHand {
     }
     this.angle += this.spinning.turnedSince(performance.now());
     const { shown, index } = this.held;
-    const place = this.placeToward(gaze, this.held);
+    const place = this.placeFor(gaze, this.held);
     if (this.spinning.isOn()) {
       invalidate();
     }
@@ -108,11 +114,9 @@ export class WalkHand {
     }
   }
 
-  private placeToward(gaze: Gaze, { piece, shown, floor, glide }: Held): Place {
-    const { walls, wallParts } = floor.footing;
-    const turned = { ...shown, angle: this.angle };
-    const ahead = isHanging(piece) ? hangAhead(gaze, wallParts, turned) : placeAhead(gaze, walls, turned);
-    const place = glide?.toward(ahead, gaze) ?? ahead;
+  private placeFor(gaze: Gaze, { placeToward, glide }: Held): Place {
+    const ahead = placeToward(gaze, this.angle, this.isTurned);
+    const place = glide?.toward(ahead, gaze, this.angle) ?? ahead;
     if (glide?.isUnderway() === true) {
       invalidate();
     }
@@ -120,16 +124,23 @@ export class WalkHand {
   }
 
   step(way: Way, alongRoom: number): void {
+    this.turnByHand();
     this.angle = nextStep(this.angle, way, alongRoom);
     invalidate();
   }
 
   spin(way: Way | null): void {
     if (way) {
+      this.turnByHand();
       this.angle += way === "left" ? DEGREE : -DEGREE;
     }
     this.spinning.toward(way);
     invalidate();
+  }
+
+  private turnByHand(): void {
+    this.angle = this.aimed?.place.angle ?? this.angle;
+    this.isTurned = true;
   }
 
   editFor(place: Place): FurnitureEdit | null {

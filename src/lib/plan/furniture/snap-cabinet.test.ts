@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+
+import { around, rect } from "../../../test/homes.ts";
+import { drawHome, spotIn } from "../../../test/turned-homes.ts";
+import type { ArrangedPiece } from "../../arrangement.ts";
+import { floorToArrange } from "../../house/floor-to-arrange.ts";
+import { buildHouse } from "../../house/house.ts";
+import { itemAt } from "../../item-at.ts";
+import { cornersOf, footprint } from "../box.ts";
+import { distance } from "../geometry.ts";
+import type { Spot } from "../geometry.ts";
+import { arrange, asShown, misplacedOn } from "./arrange.ts";
+import type { FloorToArrange, Place } from "./arrange.ts";
+import { FIRST_CABINET, inches, refit, sizeFor } from "./cabinets.ts";
+import type { CabinetType } from "./cabinets.ts";
+import { liningUp } from "./line-up.ts";
+import { newCabinetPiece, newPiece } from "./new-piece.ts";
+
+const ROOM: [number, number] = [6, 5];
+const FACE = 0.06;
+const MILLIMETER = 0.001;
+const SLANT = 30;
+
+function kitchen(degrees = 0): FloorToArrange {
+  const plan = drawHome(
+    {
+      walls: around(rect(0, 0, ...ROOM)),
+      windows: [[2.6, 0, 3.4, 0]],
+      rooms: [["Kitchen", "kitchen", ...rect(0, 0, ...ROOM)]],
+    },
+    degrees,
+  );
+  const home = buildHouse([{ name: "Main floor", storey: 0, plan, arrangement: { version: 1, pieces: [] } }]);
+  return floorToArrange(home, home.ground);
+}
+
+function cabinet(type: CabinetType, width: number): ArrangedPiece {
+  const size = sizeFor(type, { ...FIRST_CABINET.size, width: inches(width) });
+  return newCabinetPiece(refit(FIRST_CABINET, type, size));
+}
+
+function put(floor: FloorToArrange, piece: ArrangedPiece, place: Place): FloorToArrange {
+  const arranged = arrange(floor, { kind: "add", piece, ...place });
+  if (arranged.refusal || !arranged.arrangement) {
+    throw new Error(`Refused because of ${arranged.refusal?.because ?? "nothing"}`);
+  }
+  return { ...floor, onShow: arranged.arrangement };
+}
+
+function drop(floor: FloorToArrange, piece: ArrangedPiece, at: Spot): FloorToArrange {
+  return put(floor, piece, liningUp(floor, piece)({ at, angle: 0 }, false));
+}
+
+function cornersOn(floor: FloorToArrange): Spot[][] {
+  return floor.onShow.pieces.map((piece) => cornersOf(footprint(asShown(piece, floor))));
+}
+
+function gapBetween(first: Spot[], second: Spot[]): number {
+  return Math.min(...first.flatMap((spot) => second.map((other) => distance(spot, other))));
+}
+
+describe("lining cabinets up", () => {
+  it("closes a row of six widths, against the wall and after a fridge", () => {
+    const inRoom = spotIn(ROOM, 0);
+    const misses = [0.1, -0.1, 0.1, -0.1, 0.1, -0.1];
+    let floor = kitchen();
+    let end = FACE;
+    for (const [index, width] of [9, 12, 15, 18, 24, 30].entries()) {
+      const middle = end + inches(width) / 2 + itemAt(misses, index);
+      floor = drop(floor, cabinet("base", width), inRoom(middle, 0.4));
+      end += inches(width);
+    }
+    const fridge = newPiece("fridge");
+    const { width: fridgeWidth } = asShown(fridge, floor);
+    floor = put(floor, fridge, { at: inRoom(end + fridgeWidth / 2, 0.405), angle: 0 });
+    const afterFridge = end + fridgeWidth;
+    floor = drop(floor, cabinet("base", 24), inRoom(afterFridge + 0.4, 0.5));
+    const corners = cornersOn(floor);
+    const row = corners.slice(0, 6);
+
+    expect(distance(itemAt(itemAt(row, 0), 0), inRoom(FACE, FACE))).toBeLessThan(MILLIMETER);
+    expect(distance(itemAt(itemAt(row, 5), 1), inRoom(end, FACE))).toBeLessThan(MILLIMETER);
+    expect(Math.max(...row.slice(1).map((next, index) => gapBetween(itemAt(row, index), next)))).toBeLessThan(
+      MILLIMETER,
+    );
+    expect(distance(itemAt(itemAt(corners, 7), 0), inRoom(afterFridge, FACE))).toBeLessThan(MILLIMETER);
+  });
+
+  it.each([
+    { corner: "corner-base", next: "base", width: 36 },
+    { corner: "corner-wall", next: "wall", width: 24 },
+  ] as const)(
+    "turns a $corner into every corner of a slanted room and goes on beside it",
+    ({ corner, next, width }) => {
+      const inRoom = spotIn(ROOM, SLANT);
+      const [wide, deep] = ROOM;
+      const past = FACE + inches(width) + inches(24) / 2 + 0.1;
+      const corners: [number, number][] = [
+        [0, 0],
+        [wide, 0],
+        [wide, deep],
+        [0, deep],
+      ];
+      const results = corners.map(([left, top]) => {
+        const at = (x: number, z: number): Spot => inRoom(Math.abs(left - x), Math.abs(top - z));
+        let floor = drop(kitchen(SLANT), cabinet(corner, width), at(0.7, 0.6));
+        floor = drop(floor, cabinet(next, 24), at(past, 0.3));
+        floor = drop(floor, cabinet(next, 24), at(0.3, past));
+        const [square = [], ...sides] = cornersOn(floor);
+        const gaps = [gapBetween(square, [at(FACE, FACE)]), ...sides.map((side) => gapBetween(square, side))];
+        return { isFlush: Math.max(...gaps) < MILLIMETER, misplaced: misplacedOn(floor).size };
+      });
+
+      expect(results).toStrictEqual(corners.map(() => ({ isFlush: true, misplaced: 0 })));
+    },
+  );
+
+  it("follows the pointer where the place beside another cabinet is refused, and with Alt", () => {
+    const inRoom = spotIn(ROOM, 0);
+    const blocked = put(drop(kitchen(), cabinet("base", 24), inRoom(2, 0.4)), newPiece("plant"), {
+      at: inRoom(2.9, 0.3),
+      angle: 0,
+    });
+    const base = cabinet("base", 24);
+    const wanted = { at: inRoom(2.7, 0.8), angle: 0 };
+
+    expect(liningUp(blocked, base)(wanted, false).at).toStrictEqual(wanted.at);
+    expect(liningUp(kitchen(), base)(wanted, true)).toStrictEqual(wanted);
+    expect(liningUp(kitchen(), newPiece("sofa"))(wanted, false)).toStrictEqual(wanted);
+  });
+});

@@ -1,24 +1,18 @@
 import type { BufferGeometry } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { isWoodColor } from "../../../lib/plan/furniture/cabinets.ts";
-import type { Cabinet as PlacedCabinet } from "../../../lib/plan/furniture/cabinets.ts";
+import { isCorner } from "../../../lib/plan/furniture/cabinets.ts";
 import type { ShownCabinet } from "../../../lib/plan/furniture/catalog.ts";
 import { layTexture } from "../lay-texture.ts";
 import { paint } from "../products/fit-to.ts";
-import { shade } from "../products/general-colors.ts";
 import { box } from "../products/part-shapes.ts";
 import type { Layer } from "../products/product-model.ts";
+import { cornerLayers } from "./corner-shape.ts";
 import { DOOR, frontPanels } from "./front-panels.ts";
 import { frontsOf, toeKickOf } from "./fronts.ts";
 import { handleOn } from "./handles.ts";
-
-type Cabinet = Omit<PlacedCabinet, "bottom">;
-
-const REVEAL = { depth: 0.004, inset: 0.002 };
-const SHADOW = "#1c1a18";
-const STEEL = "#a9abad";
-const TOE_KICK_SHADE = 0.35;
+import { REVEAL, SHADOW, STEEL, surface, toeKickSurface } from "./surfaces.ts";
+import type { Cabinet } from "./surfaces.ts";
 
 const made = new Map<string, BufferGeometry>();
 
@@ -32,8 +26,9 @@ export function cabinetShape({ cabinet: type, width, depth, height, hinge, style
 }
 
 function build(cabinet: Cabinet): BufferGeometry {
-  const layers = [...boxLayers(cabinet), ...frontLayers(cabinet)].filter(({ parts }) => parts.length > 0);
-  return mergeGeometries(layers.map((layer) => layTexture(paint(layer), layer.grain)));
+  const layers = isCorner(cabinet.type) ? cornerLayers(cabinet) : [...boxLayers(cabinet), ...frontLayers(cabinet)];
+  const filled = layers.filter(({ parts }) => parts.length > 0);
+  return mergeGeometries(filled.map((layer) => layTexture(paint(layer), layer.grain)));
 }
 
 function boxLayers({ type, size: { width, height, depth }, style: { color } }: Cabinet): Layer[] {
@@ -45,7 +40,7 @@ function boxLayers({ type, size: { width, height, depth }, style: { color } }: C
   return [
     { ...surface(color), parts: [box([width, tall, deep], [0, toeKick.height, (deep - depth) / 2])] },
     {
-      ...surface(shade(color, TOE_KICK_SHADE)),
+      ...toeKickSurface(color),
       parts: toeKick.height > 0 ? [box([width, toeKick.height, kick], [0, 0, (kick - depth) / 2])] : [],
     },
     {
@@ -66,8 +61,4 @@ function frontLayers(cabinet: Cabinet): Layer[] {
     { ...surface(color), grain: "x", parts: panels.flatMap(({ level }) => level) },
     { color: STEEL, finish: "metal", parts: fronts.flatMap((front) => handleOn(front, handle, face)) },
   ];
-}
-
-function surface(color: string): Pick<Layer, "color" | "finish" | "grain"> {
-  return { color, finish: isWoodColor(color) ? "wood" : "painted", grain: "y" };
 }

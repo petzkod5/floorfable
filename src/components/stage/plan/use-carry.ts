@@ -2,11 +2,11 @@ import { useEffectEvent, useLayoutEffect, useMemo, useRef } from "react";
 import type { RefObject } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
-import { asShown, refusalAt } from "../../../lib/plan/furniture/arrange.ts";
-import type { FloorToArrange, Place } from "../../../lib/plan/furniture/arrange.ts";
+import { asShown, checkerFor } from "../../../lib/plan/furniture/arrange.ts";
+import type { FloorToArrange, Place, Refusal } from "../../../lib/plan/furniture/arrange.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
-import { isHanging } from "../../../lib/plan/furniture/hanging.ts";
-import { snapToWall } from "../../../lib/plan/furniture/snap-to-wall.ts";
+import { liningUp } from "../../../lib/plan/furniture/line-up.ts";
+import type { LineUp } from "../../../lib/plan/furniture/line-up.ts";
 import type { ComingPieces } from "../coming-piece.ts";
 import type { Arranging } from "./arranging.ts";
 import { markNew } from "./mark-held.ts";
@@ -21,8 +21,8 @@ export type CarryOptions = {
   coming: ComingPieces;
   arranging: Arranging | null;
 };
-type Ground = Pick<CarryOptions, "floor" | "scale">;
-type Hand = { over: PointerEvent | null; angle: number; isSnapping: boolean; at: Place | null };
+type Ground = Pick<CarryOptions, "scale"> & { lineUp: LineUp; refusalAt: (place: Place) => Refusal | null };
+type Hand = { over: PointerEvent | null; angle: number; isAltHeld: boolean; at: Place | null };
 export type Carry = {
   piece: ArrangedPiece | null;
   shown: ShownPiece | null;
@@ -35,17 +35,17 @@ export type Carry = {
 export function useCarry({ board, floor, index, scale, coming, arranging }: CarryOptions): Carry {
   const piece = arranging?.coming ?? null;
   const shown = useMemo(() => piece && asShown(piece, { shift: floor.shift }), [piece, floor.shift]);
-  const ground = useMemo<Ground>(() => ({ floor, scale }), [floor, scale]);
+  const ground = useMemo(() => piece && groundFor(floor, piece, scale), [floor, piece, scale]);
   const outline = useRef<SVGGElement>(null);
-  const hand = useRef<Hand>({ over: null, angle: 0, isSnapping: false, at: null });
+  const hand = useRef<Hand>({ over: null, angle: 0, isAltHeld: false, at: null });
 
   function show(change: Partial<Hand>, on = ground): void {
     const now = Object.assign(hand.current, change);
-    if (!piece || !shown || !board.current) {
+    if (!on || !shown || !board.current) {
       return;
     }
-    const place = placeUnder(board.current, now, piece, on);
-    const isGood = place !== null && refusalAt(on.floor, piece, place) === null;
+    const place = placeUnder(board.current, now, on);
+    const isGood = place !== null && on.refusalAt(place) === null;
     hand.current.at = place;
     markNew(outline.current, place, isGood ? "good" : "refused");
     if (isGood) {
@@ -60,11 +60,11 @@ export function useCarry({ board, floor, index, scale, coming, arranging }: Carr
     }
     coming.place();
     hand.current.over = null;
-    return { ...piece, angle };
+    return { ...piece, angle: piece.kind === "cabinet" ? at.angle : angle };
   }
 
   const pickUp = useEffectEvent((next: ArrangedPiece | null) => show({ angle: next?.angle ?? 0 }));
-  const follow = useEffectEvent((on: Ground) => show({}, on));
+  const follow = useEffectEvent((on: Ground | null) => show({}, on));
   useLayoutEffect(() => {
     pickUp(piece);
     return () => coming.putAway();
@@ -74,8 +74,10 @@ export function useCarry({ board, floor, index, scale, coming, arranging }: Carr
   return { piece, shown, outline, show, turn: (by) => show({ angle: hand.current.angle + by }), putDown };
 }
 
-function placeUnder(board: HTMLElement, hand: Hand, piece: ArrangedPiece, { floor, scale }: Ground): Place | null {
-  const { over, angle, isSnapping } = hand;
-  const wanted = over && { at: spotUnder(board, scale, over), angle };
-  return wanted && (isSnapping || isHanging(piece)) ? snapToWall(floor, piece, wanted) : wanted;
+function groundFor(floor: FloorToArrange, piece: ArrangedPiece, scale: PlanScale): Ground {
+  return { scale, lineUp: liningUp(floor, piece), refusalAt: checkerFor(floor, piece) };
+}
+
+function placeUnder(board: HTMLElement, { over, angle, isAltHeld }: Hand, { scale, lineUp }: Ground): Place | null {
+  return over && lineUp({ at: spotUnder(board, scale, over), angle }, isAltHeld);
 }

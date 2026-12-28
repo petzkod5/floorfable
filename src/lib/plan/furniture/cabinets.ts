@@ -1,7 +1,8 @@
+import type { Spot } from "../geometry.ts";
 import { WALL_HEIGHT } from "../walls.ts";
 import type { Size } from "./catalog.ts";
 
-export const CABINET_TYPES = ["base", "drawer-base", "wall", "tall"] as const;
+export const CABINET_TYPES = ["base", "drawer-base", "corner-base", "wall", "corner-wall", "tall"] as const;
 export const HINGES = ["left", "right"] as const;
 export const DOOR_STYLES = ["flat", "shaker", "raised"] as const;
 export const HANDLE_STYLES = ["bar", "knob", "none"] as const;
@@ -15,8 +16,11 @@ export type Countertop = { material: (typeof COUNTERTOP_MATERIALS)[number]; colo
 export type CabinetStyle = { door: DoorStyle; color: string; handle: HandleStyle; countertop: Countertop | null };
 export type Cabinet = { type: CabinetType; size: Size; bottom: number; hinge: Hinge; style: CabinetStyle };
 export type CabinetLook = { hinge?: Hinge | undefined; style?: CabinetStyle | undefined };
-type Side = keyof Size;
-export type InchesOnSale = Record<Side, readonly number[]>;
+type InchesOnSale = {
+  width: readonly number[];
+  height: readonly number[];
+  depth: readonly number[] | "same-as-width";
+};
 type CabinetColor = { name: string; color: string; isWood: boolean };
 
 const WIDEST_WITH_ONE_DOOR = 21;
@@ -39,10 +43,20 @@ export const CABINETS: Record<CabinetType, { name: string; inches: InchesOnSale;
     inches: { width: everyThree(12, 36), height: [34.5], depth: [24] },
     usual: sizeInInches(24, 34.5, 24),
   },
+  "corner-base": {
+    name: "corner base",
+    inches: { width: [33, 36], height: [34.5], depth: "same-as-width" },
+    usual: sizeInInches(36, 34.5, 36),
+  },
   wall: {
     name: "wall cabinet",
     inches: { width: everyThree(9, 36), height: [12, 18, 30, 36, 42], depth: [12] },
     usual: sizeInInches(24, 30, 12),
+  },
+  "corner-wall": {
+    name: "corner wall cabinet",
+    inches: { width: [24], height: [30, 36, 42], depth: "same-as-width" },
+    usual: sizeInInches(24, 30, 24),
   },
   tall: {
     name: "tall cabinet",
@@ -76,23 +90,53 @@ export function inches(amount: number): number {
 }
 
 export function sizesOf(type: CabinetType): Size[] {
-  const { width: widths, height: heights, depth: depths } = CABINETS[type].inches;
-  return widths.flatMap((width) =>
-    heights.flatMap((height) => depths.map((depth) => sizeInInches(width, height, depth))),
+  const { width: widths, height: heights } = CABINETS[type].inches;
+  return inMeters(widths).flatMap((width) =>
+    inMeters(heights).flatMap((height) => depthsFor(type, width).map((depth) => ({ width, depth, height }))),
   );
 }
 
+export function soldBeside(type: CabinetType, { width }: Size): Record<keyof Size, number[]> {
+  const sold = CABINETS[type].inches;
+  return { width: inMeters(sold.width), height: inMeters(sold.height), depth: depthsFor(type, width) };
+}
+
+export function resize(type: CabinetType, size: Size, changed: Partial<Size>): Size {
+  const next = { ...size, ...changed };
+  return isCorner(type) ? { ...next, depth: next.width } : next;
+}
+
 export function sizeFor(type: CabinetType, wanted: Size): Size {
-  const { width, height, depth } = CABINETS[type].inches;
+  const sold = CABINETS[type].inches;
+  const width = nearest(inMeters(sold.width), wanted.width);
   return {
-    width: nearest(width, wanted.width),
-    height: nearest(height, wanted.height),
-    depth: nearest(depth, wanted.depth),
+    width,
+    height: nearest(inMeters(sold.height), wanted.height),
+    depth: nearest(depthsFor(type, width), wanted.depth),
   };
 }
 
+export function isCorner(type: CabinetType): boolean {
+  return type === "corner-base" || type === "corner-wall";
+}
+
+export function depthOfNeighbors(type: CabinetType): number {
+  return CABINETS[hangs(type) ? "wall" : "base"].usual.depth;
+}
+
+export function cornerFront(type: CabinetType, width: number): Spot[] {
+  const end = width / 2;
+  const face = depthOfNeighbors(type) - end;
+  const [right, inner, left] = [
+    { x: end, z: face },
+    { x: face, z: face },
+    { x: face, z: end },
+  ];
+  return hangs(type) ? [right, left] : [right, inner, left];
+}
+
 export function hangs(type: CabinetType): boolean {
-  return type === "wall";
+  return type === "wall" || type === "corner-wall";
 }
 
 export function usualBottom(type: CabinetType, { height }: Pick<Size, "height">): number {
@@ -123,7 +167,7 @@ export function hasOneDoor({ width }: Pick<Size, "width">): boolean {
 }
 
 export function canChooseHinge({ type, size }: Pick<Cabinet, "type" | "size">): boolean {
-  return type !== "drawer-base" && hasOneDoor(size);
+  return isCorner(type) || (type !== "drawer-base" && hasOneDoor(size));
 }
 
 export function isWoodColor(color: string): boolean {
@@ -133,14 +177,25 @@ export function isWoodColor(color: string): boolean {
 export function describeCabinetsOnSale(): string {
   return CABINET_TYPES.map((type) => {
     const { name, inches: sold } = CABINETS[type];
-    return `${type} (${name}): width ${sold.width.join(", ")}, height ${sold.height.join(", ")}, depth ${sold.depth.join(", ")}`;
+    return `${type} (${name}): width ${sold.width.join(", ")}, height ${sold.height.join(", ")}, depth ${describeDepth(sold.depth)}`;
   }).join("; ");
 }
 
-function nearest(sold: readonly number[], meters: number): number {
-  const [best = meters] = sold
-    .map((amount) => inches(amount))
-    .toSorted((one, other) => Math.abs(one - meters) - Math.abs(other - meters));
+function describeDepth(depth: InchesOnSale["depth"]): string {
+  return depth === "same-as-width" ? "the same as the width" : depth.join(", ");
+}
+
+function inMeters(sold: readonly number[]): number[] {
+  return sold.map((amount) => inches(amount));
+}
+
+function depthsFor(type: CabinetType, width: number): number[] {
+  const { depth } = CABINETS[type].inches;
+  return depth === "same-as-width" ? [width] : inMeters(depth);
+}
+
+function nearest(sold: number[], meters: number): number {
+  const [best = meters] = sold.toSorted((one, other) => Math.abs(one - meters) - Math.abs(other - meters));
   return best;
 }
 

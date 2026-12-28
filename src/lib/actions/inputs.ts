@@ -10,7 +10,7 @@ import {
 } from "../arrangement.ts";
 import type { ArrangedPiece } from "../arrangement.ts";
 import { storeySchema } from "../floors.ts";
-import { describeCabinetsOnSale, FIRST_STYLE, hangs, usualBottom } from "../plan/furniture/cabinets.ts";
+import { describeCabinetsOnSale, FIRST_STYLE, hangs, resize, usualBottom } from "../plan/furniture/cabinets.ts";
 
 const OWN_PLACE = { id: true, at: true, angle: true, placedBy: true } as const;
 const HALF_TURN = 180;
@@ -53,7 +53,7 @@ const cabinetItemInput = z
     style: cabinetStyleSchema.default(FIRST_STYLE).describe("Use the same style for a whole kitchen."),
   })
   .describe(
-    `A kitchen cabinet. A wall cabinet hangs with its whole back on a wall, not in front of a window. The others stand on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. Countertops aren't drawn yet, so leave the countertop null.`,
+    `A kitchen cabinet. A wall cabinet hangs with its whole back on a wall, not in front of a window. The others stand on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. A corner base or corner wall cabinet takes up its whole square. Its back and its left side, seen from the front, belong against the two walls of a corner. Countertops aren't drawn yet, so leave the countertop null.`,
   );
 
 export const itemInput = z.discriminatedUnion("kind", [simpleItemInput, productItemInput, cabinetItemInput]);
@@ -71,9 +71,10 @@ export function toPiece(item: Item, id: string): ArrangedPiece {
   if (item.kind !== "cabinet") {
     return { ...item, ...placement };
   }
-  const { type, size, bottom } = item;
+  const { type, bottom } = item;
+  const size = resize(type, item.size, {});
   const usual = usualBottom(type, size);
-  return { ...item, bottom: hangs(type) ? (bottom ?? usual) : usual, ...placement };
+  return { ...item, size, bottom: hangs(type) ? (bottom ?? usual) : usual, ...placement };
 }
 
 export function toItem(piece: ArrangedPiece): Item {
