@@ -1,4 +1,3 @@
-import type { ListedProduct, Product, ProductVariant } from "../../../services/catalog/src/contract.ts";
 import { PAGE_OF_PRODUCTS, storeProductSchema } from "../../lib/store-furniture.ts";
 import type {
   FurnitureSearch,
@@ -8,6 +7,7 @@ import type {
   StoreProduct,
 } from "../../lib/store-furniture.ts";
 import { fail } from "../requests.ts";
+import type { ListedProduct, Product, ProductVariant } from "./answers.ts";
 import { CatalogError } from "./catalog-error.ts";
 import { findFurniture, listFurnitureCategories, searchFurniture } from "./client.ts";
 

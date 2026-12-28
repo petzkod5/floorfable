@@ -492,6 +492,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 ### Products
 
 - **Browsing goes through our own routes,** so the catalog's token never reaches a browser.
+- **The app only requires what it reads from the catalog** (`src/server/catalog/answers.ts`). The two are updated separately, and the app refuses a whole answer if a required key is missing. So the catalog can only stop sending a key once no app in use requires it.
 - **Products with a model of their own are found by store and name, not id** (`src/components/stage/products`). One store lists every fabric as a product, so an id would find one of 90 beds.
 - **Some sizes don't mean what they say.** The Kova armchair's height leaves out its back cushion (`statedHeight`), and the listed size of a chair sold with its ottoman isn't the chair's.
 

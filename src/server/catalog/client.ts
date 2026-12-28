@@ -1,14 +1,11 @@
 import type { z } from "zod";
 
-import {
-  categoriesSchema,
-  errorSchema,
-  productListSchema,
-  productResponseSchema,
-} from "../../../services/catalog/src/contract.ts";
-import type { Categories, Mounting, Product, ProductList } from "../../../services/catalog/src/contract.ts";
+import { errorSchema } from "../../../services/catalog/src/contract.ts";
+import type { Mounting } from "../../../services/catalog/src/contract.ts";
 import { hasText } from "../../lib/has-text.ts";
 import { findSetting } from "../env.ts";
+import { categoriesAnswerSchema, productAnswerSchema, productListAnswerSchema } from "./answers.ts";
+import type { Categories, Product, ProductList } from "./answers.ts";
 import { CatalogError } from "./catalog-error.ts";
 
 type FurnitureSearch = {
@@ -40,12 +37,12 @@ export async function searchFurniture(search: FurnitureSearch = {}): Promise<Pro
       query.set(name, String(value));
     }
   }
-  return ask(`/v1/products?${query.toString()}`, productListSchema);
+  return ask(`/v1/products?${query.toString()}`, productListAnswerSchema);
 }
 
 export async function findFurniture(id: string): Promise<Product | null> {
   try {
-    const { product } = await ask(`/v1/products/${encodeURIComponent(id)}`, productResponseSchema);
+    const { product } = await ask(`/v1/products/${encodeURIComponent(id)}`, productAnswerSchema);
     return product;
   } catch (error) {
     if (error instanceof CatalogError && error.status === 404) {
@@ -56,7 +53,7 @@ export async function findFurniture(id: string): Promise<Product | null> {
 }
 
 export async function listFurnitureCategories(): Promise<Categories> {
-  return ask("/v1/categories", categoriesSchema);
+  return ask("/v1/categories", categoriesAnswerSchema);
 }
 
 async function ask<Answer>(path: string, schema: z.ZodType<Answer>): Promise<Answer> {
