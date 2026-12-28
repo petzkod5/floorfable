@@ -9,6 +9,8 @@ type Summary = {
   slowFrameMs: number;
   downloadedBytes: number;
   modelBytes: number;
+  modelFiles: number;
+  modelsDoneAfter: number;
   isNoisy: boolean;
 };
 
@@ -19,6 +21,7 @@ const A_MEGABYTE = 1_000_000;
 const MODEL_FILES = "/api/furniture/models/file";
 
 export function summarize(runs: readonly Seen[]): Summary {
+  const models = runs.map(({ downloads }) => downloads.filter(({ path }) => path === MODEL_FILES));
   const rates = runs.map(({ gaps }) => rateOf(gaps)).toSorted((first, second) => first - second);
   const framesPerSecond = middleOf(rates);
   const lowest = itemAt(rates, 0);
@@ -29,9 +32,9 @@ export function summarize(runs: readonly Seen[]): Summary {
     highest,
     slowFrameMs: middleOf(runs.map(({ gaps }) => slowestOf(gaps))),
     downloadedBytes: middleOf(runs.map(({ downloads }) => bytesOf(downloads))),
-    modelBytes: middleOf(
-      runs.map(({ downloads }) => bytesOf(downloads.filter((download) => download.path === MODEL_FILES))),
-    ),
+    modelBytes: middleOf(models.map((files) => bytesOf(files))),
+    modelFiles: middleOf(models.map((files) => files.length)),
+    modelsDoneAfter: Math.max(0, ...models.flat().map(({ doneAfter }) => doneAfter)),
     isNoisy: (highest - lowest) / framesPerSecond > MOST_SPREAD,
   };
 }
@@ -55,11 +58,22 @@ function middleOf(values: readonly number[]): number {
 }
 
 export function describe(summary: Summary): string {
-  const { framesPerSecond, lowest, highest, slowFrameMs, downloadedBytes, modelBytes, isNoisy } = summary;
+  const { framesPerSecond, lowest, highest, slowFrameMs, downloadedBytes, isNoisy } = summary;
   return [
     `${framesPerSecond.toFixed(1)} frames a second (${lowest.toFixed(1)} to ${highest.toFixed(1)})`,
     `1 in 100 frames took ${slowFrameMs.toFixed(1)} ms or longer`,
-    `${(downloadedBytes / A_MEGABYTE).toFixed(2)} MB downloaded, ${(modelBytes / A_MEGABYTE).toFixed(2)} MB of it 3D models of products`,
+    `${inMegabytes(downloadedBytes)} downloaded`,
+    describeModels(summary),
     ...(isNoisy ? ["noisy: the runs differ by more than 10%"] : []),
   ].join(", ");
+}
+
+function describeModels({ modelBytes, modelFiles, modelsDoneAfter }: Summary): string {
+  return modelFiles === 0
+    ? "no 3D models of products"
+    : `${inMegabytes(modelBytes)} of it in ${modelFiles} files of 3D models, the last one after ${modelsDoneAfter.toFixed(1)} s at most`;
+}
+
+function inMegabytes(bytes: number): string {
+  return `${(bytes / A_MEGABYTE).toFixed(2)} MB`;
 }
