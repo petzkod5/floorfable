@@ -9,7 +9,8 @@ export function useReviewKeys(onPress: (pressed: PressedKey) => void): void {
   const isOn = useSingleKeys();
 
   const follow = useEffectEvent((event: KeyboardEvent) => {
-    if (!event.repeat && !hasModifier(event) && !isInFormControl(event)) {
+    const isAnsweringQuestion = document.querySelector("dialog:modal") !== null;
+    if (!event.repeat && !isAnsweringQuestion && !hasModifier(event) && !isInFormControl(event)) {
       onPress({ letter: event.key.toUpperCase(), hasShift: event.shiftKey });
     }
   });
