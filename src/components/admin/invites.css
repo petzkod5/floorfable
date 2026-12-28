@@ -84,30 +84,15 @@
 }
 
 .desk-action {
-  flex: none;
-  min-height: var(--button-height);
   padding: 0 10px;
-  border: 0;
-  border-radius: var(--corner);
-  background: var(--fill-strong);
   color: var(--ink);
   font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
 }
 
 .desk-action[aria-disabled="true"] {
+  color: var(--ink);
   cursor: progress;
   opacity: 0.7;
-}
-
-.desk-action:hover {
-  background: var(--ink);
-  color: var(--ink-dark);
-}
-
-.desk-action:active {
-  background: var(--ink-soft);
 }
 
 .desk .desk-invites td {

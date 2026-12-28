@@ -1,6 +1,6 @@
 import { storeCategoriesSchema, storePageSchema, storeProductReplySchema } from "../../lib/store-furniture.ts";
 import type { StoreCategory, StorePage, StoreProduct } from "../../lib/store-furniture.ts";
-import { AppError } from "../app-error.ts";
+import { explainProblem } from "../explain-problem.ts";
 import { RefusedError } from "../refused-error.ts";
 import { request } from "../request.ts";
 
@@ -30,11 +30,7 @@ export async function requestStoreProduct(id: string, signal: AbortSignal): Prom
 }
 
 export function explainStoreProblem(error: unknown): string {
-  if (error instanceof AppError) {
-    return error.message;
-  }
-  console.error(error);
-  return "The stores gave an answer the app doesn't understand. Try again later.";
+  return explainProblem(error, "The stores gave an answer the app doesn't understand. Try again later.");
 }
 
 async function ask(url: string, signal: AbortSignal): Promise<unknown> {

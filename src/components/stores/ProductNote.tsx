@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { ArrangedPiece } from "../../lib/arrangement.ts";
 import { formatSize } from "../../lib/plan/units.ts";
 import type { Units } from "../../lib/plan/units.ts";
-import { formatPrice, isStillSold } from "../../lib/store-furniture.ts";
+import { formatPrice } from "../../lib/store-furniture.ts";
 import type { StoreProduct } from "../../lib/store-furniture.ts";
 import { StoreLink } from "./StoreLink.tsx";
 import { StorePicture } from "./StorePicture.tsx";
@@ -41,7 +41,7 @@ function describeSale(reply: FromStores<StoreProduct | null>, optionId: string):
     return reply.status === "loading" ? "Asking the store…" : "The store can't be reached right now";
   }
   const option = reply.data?.options.find(({ id }) => id === optionId);
-  if (!reply.data || !option || !isStillSold(reply.data, optionId)) {
+  if (reply.data?.isSold !== true || option?.isSold !== true) {
     return "No longer sold";
   }
   return `${formatPrice(option)} · ${option.isInStock ? "In stock" : "Out of stock"}`;

@@ -1,7 +1,9 @@
 import { useId, useState } from "react";
 
-import { explain, failureOf } from "./auth-client.ts";
-import type { AuthCall, AuthFailure } from "./auth-client.ts";
+import { explainAuthFailure } from "../../lib/auth-messages.ts";
+import type { AuthFailure } from "../../lib/auth-messages.ts";
+import { failureOf } from "./auth-client.ts";
+import type { AuthCall } from "./auth-client.ts";
 import { fieldsAtFault } from "./fields-at-fault.ts";
 import type { FieldName } from "./fields-at-fault.ts";
 
@@ -27,7 +29,7 @@ export function useAuthAttempt(firstProblem: string | null = null): AuthAttempt 
     setAtFault([]);
     const failure = await failureOf(call);
     setWorking(false);
-    setProblem(failure && explain(failure));
+    setProblem(failure && explainAuthFailure(failure));
     setAtFault(fieldsAtFault(failure?.code));
     return failure;
   }

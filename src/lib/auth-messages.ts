@@ -13,7 +13,7 @@ export const PASSWORD_NEEDED = "PASSWORD_NEEDED";
 export const EMAIL_UNCONFIRMED_THERE = "EMAIL_UNCONFIRMED_THERE";
 export const EMAIL_UNUSABLE = "EMAIL_UNUSABLE";
 
-type AuthFailure = { code?: string | undefined; status?: number | undefined };
+export type AuthFailure = { code?: string | undefined; status?: number | undefined };
 
 const EXPIRED_LINK = "That link has expired or was already used. Ask for a new one.";
 

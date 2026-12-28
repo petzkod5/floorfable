@@ -1,13 +1,13 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as readBackup } from "../app/api/admin/backup/route.ts";
 import { backUp } from "../server/backup/back-up.ts";
-import { fetchBackup } from "../server/backup/fetch-backup.ts";
+import { checkBackup, fetchBackup } from "../server/backup/fetch-backup.ts";
 import { cookieFrom, signIn } from "./accounts.ts";
-import { backedUp, backUpNow, DUMP, fileOf, saveHome, tempBackups, useNewKeys } from "./backups.ts";
+import { backedUp, backUpNow, DUMP, dumpNow, fileOf, saveHome, tempBackups, useNewKeys } from "./backups.ts";
 import { letTimePass } from "./cleaning.ts";
 import { remove } from "./fables.ts";
 import { BOSS, boss, offerPeople } from "./people.ts";
@@ -71,21 +71,11 @@ describe("a backup", () => {
     await expect(shownInAdmin()).resolves.toStrictEqual(before);
   });
 
-  it("is refused while another one is made, because they'd delete each other's files", async () => {
-    await saveHome(me, 310);
-    const { promise: isUnderWay, resolve: begin } = Promise.withResolvers<null>();
-    const { promise: mayGoOn, resolve: goOn } = Promise.withResolvers<null>();
-    storage.whileStored = async () => {
-      begin(null);
-      await mayGoOn;
-    };
-    const first = backUpNow(temp.folder);
-    await isUnderWay;
+  it("leaves no dump on the server when a setting is missing", async () => {
+    vi.stubEnv("BACKUP_PUBLIC_KEY", "");
 
-    await expect(backUpNow(temp.folder)).rejects.toThrow("Another backup");
-
-    goOn(null);
-    await first;
+    await expect(backUpNow(temp.folder)).rejects.toThrow("BACKUP_PUBLIC_KEY isn't set");
+    await expect(readdir(temp.folder)).resolves.toStrictEqual([]);
   });
 
   it("goes after 14 days, and a picture once no kept list has it", async () => {
@@ -121,6 +111,27 @@ describe("a backup", () => {
     await expect(shownInAdmin()).resolves.toMatchObject({ last: { problem: null } });
   });
 
+  it("can be checked on a server in use, without bringing back what people deleted", async () => {
+    const { key } = await saveHome(me, 310);
+    await backUpNow(temp.folder);
+    storage.files.delete(key);
+    const before = [...storage.files];
+
+    await expect(checkBackup(null)).resolves.toMatchObject({ pictures: [{ key }] });
+    expect([...storage.files]).toStrictEqual(before);
+    await expect(readdir(temp.folder)).resolves.toStrictEqual([]);
+
+    const [dump = ""] = backedUp(storage, "/floorfable.dump");
+    storage.files.set(dump, fileOf(storage, dump).subarray(0, -1));
+
+    await expect(checkBackup(null)).rejects.toThrow("invalid tag");
+
+    const [copy = ""] = backedUp(storage, key);
+    storage.files.delete(copy);
+
+    await expect(checkBackup(null)).rejects.toThrow("missing or damaged");
+  });
+
   it("brings back the dump and every picture that isn't damaged, and can't be read without the key", async () => {
     const { key } = await saveHome(me, 310);
     const damaged = await saveHome(me, 320);
@@ -143,8 +154,10 @@ describe("a backup", () => {
     storage.files.delete(key);
     storage.files.delete(damaged.key);
     storage.files.delete(swapped.key);
+    await dumpNow(temp.folder);
 
     await expect(fetchBackup(temp.folder, null)).resolves.toMatchObject({ listed: 3, fetched: 1 });
+    await expect(backUp(temp.folder)).rejects.toThrow("no new dump");
 
     const dump = await readFile(path.join(temp.folder, "floorfable.dump"));
 

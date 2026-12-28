@@ -184,23 +184,11 @@
   flex: 1;
   min-width: 0;
   min-height: 36px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--corner);
-  background: var(--fill);
-  color: var(--ink);
-  font: inherit;
-}
-
-.surface-room option {
-  background: var(--sheet);
 }
 
 .surface-list {
   min-height: 0;
-  padding: 0;
   overflow-y: auto;
-  list-style: none;
 }
 
 .surface-list button {

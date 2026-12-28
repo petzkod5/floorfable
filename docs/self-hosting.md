@@ -202,11 +202,11 @@ An older version doesn't start with the database of a newer one. **Going back me
 2. Check that this backup can be opened, before anything is deleted. Add `BACKUP_PRIVATE_KEY` to `.env` and run this with its time:
 
    ```bash
-   docker compose run --rm fetch-backup scripts/fetch-backup.ts 2026-01-31T03:00:00.000Z
+   docker compose run --rm fetch-backup scripts/check-backup.ts 2026-01-31T03:00:00.000Z
    ```
 
-   Go on only if it says that it fetched the backup, with all of its pictures.
-3. Run `docker compose --profile backup down --volumes`. **This deletes the database, the pictures and the opened backup.** Without `--profile backup`, a copy of the whole database would stay behind.
+   It only looks, and changes nothing. Go on only if it says that the backup can be opened, with all of its pictures. Don't run `fetch-backup.ts` here: it would bring back pictures that people have deleted, and they'd stay for good.
+3. Run `docker compose --profile backup down --volumes`. **This deletes the database and the pictures.** Without `--profile backup`, a copy of the whole database could stay behind.
 4. Put back the `docker-compose.yml` and `FLOORFABLE_IMAGE` from before the update, and [restore](#restore) that backup by its time.
 
 ## Growing

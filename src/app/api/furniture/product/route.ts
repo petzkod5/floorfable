@@ -1,14 +1,10 @@
 import { catalogIdSchema } from "../../../../lib/arrangement.ts";
 import { explainCatalogFailure, findStoreProduct } from "../../../../server/catalog/browse.ts";
-import { fail, requireUser } from "../../../../server/requests.ts";
+import { fail, userRoute } from "../../../../server/requests.ts";
 
 export const runtime = "nodejs";
 
-export async function GET(request: Request): Promise<Response> {
-  const user = await requireUser(request);
-  if (user instanceof Response) {
-    return user;
-  }
+export const GET = userRoute(async (_user, request) => {
   const { data: id } = catalogIdSchema.safeParse(new URL(request.url).searchParams.get("id"));
   if (id === undefined) {
     return fail(400, "Say which product to look up.");
@@ -21,4 +17,4 @@ export async function GET(request: Request): Promise<Response> {
   } catch (error) {
     return explainCatalogFailure(error);
   }
-}
+});

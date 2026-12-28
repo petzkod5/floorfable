@@ -145,7 +145,6 @@
   border: 0;
   border-radius: var(--corner);
   background: none;
-  color: var(--ink);
   transition: background-color 0.15s;
 }
 

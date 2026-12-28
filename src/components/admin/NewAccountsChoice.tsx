@@ -1,10 +1,10 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
 
-import { NEW_ACCOUNTS_NAMES } from "../../lib/access-rules.ts";
+import { NEW_ACCOUNTS_NAMES, newAccountsSchema } from "../../lib/access-rules.ts";
 import type { NewAccounts } from "../../lib/access-rules.ts";
 import type { SavedSettings } from "./saved-settings.ts";
-import { NEW_ACCOUNTS_CHOICES, NEW_ACCOUNTS_MEANINGS } from "./words.ts";
+import { NEW_ACCOUNTS_MEANINGS } from "./words.ts";
 
 type NewAccountsChoiceProps = {
   newAccounts: NewAccounts;
@@ -19,7 +19,7 @@ export function NewAccountsChoice({ newAccounts, wanted, problem, onChange }: Ne
     <>
       <h2 id={titleId}>New accounts</h2>
       <div className="desk-choice" role="group" aria-labelledby={titleId} aria-busy={wanted !== null}>
-        {NEW_ACCOUNTS_CHOICES.map((choice) => (
+        {newAccountsSchema.options.map((choice) => (
           <button
             key={choice}
             type="button"

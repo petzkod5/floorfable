@@ -29,16 +29,6 @@
     forced-color-adjust: none;
   }
 
-  .toggle::after {
-    border: 1px solid ButtonText;
-    background: radial-gradient(circle at 10px 10px, ButtonText 6.5px, transparent 7px), ButtonFace;
-    forced-color-adjust: none;
-  }
-
-  .toggle[aria-checked="true"]::after {
-    background: radial-gradient(circle at 26px 10px, HighlightText 6.5px, transparent 7px), Highlight;
-  }
-
   .floor::before {
     background: ButtonText;
     forced-color-adjust: none;

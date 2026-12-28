@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 
 import { answerCancel, answerSendAgain, hasLinkToCopy } from "../../lib/access-rules.ts";
 import type { Invite, SentInviteReply } from "../../lib/invites.ts";
+import { explainProblem } from "../explain-problem.ts";
 import { cancelInvite, sendInviteAgain } from "./admin-api.ts";
 import { CopyLink } from "./CopyLink.tsx";
 import { isDoubleClick, noteButtonsChanged } from "./double-click.ts";
-import { explainProblem } from "./explain-problem.ts";
 
 export type InviteEvents = {
   onProblem: (problem: string | null) => void;
@@ -50,7 +50,7 @@ export function InviteActions({ invite, events }: InviteActionsProps): ReactNode
       {answerSendAgain(invite) === "yes" && (
         <button
           type="button"
-          className="desk-action"
+          className="quiet desk-action"
           aria-disabled={working !== null}
           onClick={() => {
             void run("again", sendAgain);
@@ -63,7 +63,7 @@ export function InviteActions({ invite, events }: InviteActionsProps): ReactNode
       {answerCancel(invite) === "yes" && (
         <button
           type="button"
-          className="desk-action"
+          className="quiet desk-action"
           aria-disabled={working !== null}
           onClick={() => {
             void run("cancel", cancel);

@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { adminRoute } from "../../../../server/admin.ts";
 import { currentDatabase } from "../../../../server/current-database.ts";
+import { requireSetting } from "../../../../server/env.ts";
 import { readSettings } from "../../../../server/settings.ts";
 import { callAuth, newUser, setUnconfirmed, signUp, tempAccounts } from "../../../../test/accounts.ts";
 import { overlap } from "../../../../test/overlap.ts";
@@ -53,6 +54,17 @@ describe("changing who can create an account", () => {
     await expect(answersOf(await import("../people/route.ts"))).resolves.toStrictEqual(missing);
     await expect(answersOf(await import("../usage/route.ts"))).resolves.toStrictEqual(missing);
     await expect(readSettings()).resolves.toMatchObject({ newAccounts: "open" });
+  });
+
+  it("doesn't look like a missing path to an admin while the database is away", async () => {
+    const headers = await newUser("boss@example.com");
+    const address = requireSetting("DATABASE_URL");
+    vi.stubEnv("DATABASE_URL", "postgres://127.0.0.1:1/away");
+    const lookedUp = answerOf(await import("../settings/route.ts"), { method: "GET", headers });
+
+    await expect(lookedUp).rejects.toThrow("ECONNREFUSED");
+
+    vi.stubEnv("DATABASE_URL", address);
   });
 
   it("is refused for an admin who isn't a super admin", async () => {
