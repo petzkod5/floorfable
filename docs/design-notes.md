@@ -497,6 +497,14 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Products with a model of their own are found by store and name, not id** (`src/components/stage/products`). One store lists every fabric as a product, so an id would find one of 90 beds.
 - **Some sizes don't mean what they say.** The Kova armchair's height leaves out its back cushion (`statedHeight`), and the listed size of a chair sold with its ottoman isn't the chair's.
 
+### Their own 3D models
+
+- **Products are lined up for a model when furniture is saved** (`lineUpPlaced`), after the answer is sent, so a catalog that is down can't hold up a save. The open home asks again for products that have never been lined up, which covers older homes and a catalog that was down. One product isn't asked for twice within an hour.
+- **The files come through our own address** (`openModelFile`), because a page may only connect to us. A request names a product and a file, never an address. The address comes from the catalog's answer and has to lie among its published models, so nobody can make the server fetch anything else.
+- **The names of the files come from their content,** so browsers keep them for good. A new model has a new name.
+- **The page asks less and less often** (`model-library.ts`), only while something is missing and the page is seen, and stops after a few hours. A damaged file isn't loaded twice.
+- **Walking, placing and the light count with the product's size, never its shape.** Otherwise a home would change when a model arrives.
+
 ## Drawing the home
 
 - **Frames are only drawn when something changes.** Whatever starts a movement calls `invalidate()`. The first frame after a pause counts as an ordinary one, or its long gap would make you jump.
@@ -514,6 +522,9 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **The piece in hand is drawn apart from the furniture,** so the light in the rooms is worked out once it's put down and not with every step. A picked-up piece keeps its light until then, but not its shadow or its mirror.
 - **The pictures of simple furniture are drawn by our own small rasterizer** (`scripts/furniture`), because Node has no graphics card. They're files because the panel also has to work when 3D can't start.
 - **All furniture is one shape with one material,** with its colours and finishes on the corners. Add new finishes at the end of `FINISH_NAMES`, or make `models.json` again.
+- **A store product with its own model is a mesh apart from that one shape** (`store-models`), because it has a picture of its own. Its usual shape stays in the whole, shrunk to nothing where it's drawn and in full where the light is worked out.
+- **What differs between two models is set for each mesh** (`piece-uniforms.ts`) and not in the material, so all of them share one shader. That shader and the picture are on the card before a model is shown, or the picture would freeze.
+- **A model in hand has its colours on its corners** (`shape-in-hand.ts`), like all other furniture, so it needs no shader of its own.
 - **Models, sky data and the denoiser are text,** because the comment check refuses files it can't read.
 - **There is one 3D view in all modes.** In **Plan** its frame only gets small, so nothing is loaded or compiled again.
 - **Only the drawing of the walls rises.** The plan always has full-height walls, so walking and sunlight need no special case. The clock starts with the first frame drawn, and a stall counts for a tenth of a second at most.
@@ -554,6 +565,8 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **What the points of the last three homes see is remembered while the page is open** (`known-homes.ts`), because finding it takes many seconds and people go back and forth between model and walk. It's used again only if every corner, surface and lamp is the same. The workers still stop with the walk: one that rests keeps hundreds of megabytes that it only needed while tracing.
 - **Indoors the exposure is five times as long by day, and the same in every room.** In 27 rooms we tried, that made white walls about as bright as on Low. What isn't measured, such as the sky, is divided by it.
 - **Doors and frames get light but don't block any** (`blocksLight`). A point between a frame and the corner of the room was nearly dark and showed as a smudge.
+- **A store product's own model takes its light from a box of its size** (`light-boxes.ts`), blended by which way each spot faces. Its thousands of triangles would need far too many points. The boxes block no light and exist before a model does, so its arrival doesn't start the light again.
+- **A lamp's own model glows from where the shade of its usual shape begins** (`glowFrom`), because a scanned shape doesn't say which part is the shade.
 - **Lamps have a finer sheet of light than daylight** (`lamp-sheet.ts`), because a lamp's shadows are sharper. Close to a lamp the light levels off, or the wall would be as bright as the shade.
 - **Ceiling lamps belong to the house and not to the furniture** (`src/lib/house/ceiling-lamps.ts`), so nothing is saved for them, and homes with changed furniture have them too.
 - **On Low, lamplight is a colour added in the shader,** not a light in the scene, because photos read those and trace the lamps by themselves.

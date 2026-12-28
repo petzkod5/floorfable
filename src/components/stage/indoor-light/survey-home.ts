@@ -25,10 +25,9 @@ export function surveyHome(root: Object3D): Survey {
   root.traverse((thing) => {
     if (isPartOfHome(thing)) {
       const placed = placeInRoot(thing, toRoot);
-      lamps.push(...placedLamps(thing, placed));
-      patches.push(
-        ...patchesOf(thing.geometry).map((patch) => ({ mesh: thing, patch, ...placedSurface(patch, thing, placed) })),
-      );
+      const own = patchesOf(thing.geometry);
+      lamps.push(...(own.length > 0 ? placedLamps(thing, placed) : []));
+      patches.push(...own.map((patch) => ({ mesh: thing, patch, ...placedSurface(patch, thing, placed) })));
     }
   });
   const corners = new Float32Array(patches.flatMap(({ corners: own }) => own.flat()));

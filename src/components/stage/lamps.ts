@@ -34,7 +34,21 @@ export function findLamps(shape: BufferGeometry, pieces: { corners: number }[]):
   setLamps(shape, lamps);
 }
 
+export function bottomOfShade(shape: BufferGeometry): number | null {
+  const shade = shadeIn(shape, 0, shape.getAttribute("position").count);
+  return shade.isEmpty() ? null : shade.min.y;
+}
+
 function lampIn(shape: BufferGeometry, first: number, end: number): Lamp[] {
+  const shade = shadeIn(shape, first, end);
+  if (shade.isEmpty()) {
+    return [];
+  }
+  const size = shade.getSize(new Vector3());
+  return [{ at: shade.getCenter(new Vector3()), radius: size.length() / 2, strength: size.y * STRENGTH_PER_METER }];
+}
+
+function shadeIn(shape: BufferGeometry, first: number, end: number): Box3 {
   const position = shape.getAttribute("position");
   const finish = shape.getAttribute("finish");
   const shade = new Box3();
@@ -43,9 +57,5 @@ function lampIn(shape: BufferGeometry, first: number, end: number): Lamp[] {
       shade.expandByPoint(new Vector3().fromBufferAttribute(position, corner));
     }
   }
-  if (shade.isEmpty()) {
-    return [];
-  }
-  const size = shade.getSize(new Vector3());
-  return [{ at: shade.getCenter(new Vector3()), radius: size.length() / 2, strength: size.y * STRENGTH_PER_METER }];
+  return shade;
 }

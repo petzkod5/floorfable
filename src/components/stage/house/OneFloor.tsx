@@ -38,7 +38,7 @@ export const OneFloor = memo<OneFloorProps>(OneFloorView);
 function OneFloorView(props: OneFloorProps): ReactNode {
   const { house, level, surfaces, furniture, relief, rise, coats, editing } = props;
   const { plan, shift } = level;
-  const { models, pieces } = furniture;
+  const { models, own, pieces } = furniture;
   const shownPieces = pieces[house.levels.indexOf(level)] ?? UNFURNISHED;
   const aiming = useAiming(editing, false);
   const rooms = plan.rooms.filter((room) => !isOpenBelow(room));
@@ -60,7 +60,7 @@ function OneFloorView(props: OneFloorProps): ReactNode {
         <FloorStairs house={house} level={level} surfaces={surfaces} rise={rise} />
         {models && (
           <>
-            <Furniture pieces={shownPieces} models={models} relief={relief} rise={rise} />
+            <Furniture pieces={shownPieces} models={models} own={own} relief={relief} rise={rise} />
             <Mirrors plan={level.placed} pieces={shownPieces} rise={rise} />
           </>
         )}
