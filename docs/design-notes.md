@@ -658,6 +658,19 @@ The memory was read once a second and includes about 1,400 MiB that was in use b
 - **7 of the trial's 20 products couldn't be made,** because the catalog has no complete size for them and publishes nothing without one.
 - **Glass and thin lamp parts are untested.** None of the catalog's five stores sells a lamp or a glass table. Issue #382 is about that.
 
+Later that day the worker made 14 more, in 32 minutes, so that a home can be furnished with 30 usable ones:
+
+|                                          | TRELLIS.2  | Pixal3D    |
+| ---------------------------------------- | ---------- | ---------- |
+| Handed in                                | 14 of 14   | 14 of 14   |
+| Without a warning                        | 9 of 14    | 7 of 14    |
+| Time for one, median                     | 78 s       | 40 s       |
+| Time for one, longest                    | 151 s      | 135 s      |
+| Memory in use on the whole card, at most | 14,919 MiB | 14,568 MiB |
+
+- **These 14 say nothing about how many models are usable.** They were chosen because their first photo shows only the product and their stated size fits it. Count the usable share from the first 36 alone.
+- **A square table can come out turned by an eighth.** Its photo was taken towards a corner, and both generators took that corner for the front. The page in Admin only turns by quarters.
+
 ### What a furnished home costs without 3D models
 
 `scripts/measure-home` measured this on 28 December 2026, before there were any models, as the number to compare with later. The home is one room of 60 by 36 feet with 30 different products. It ran in Chrome 159 without a window, 1920 by 1080 at a pixel ratio of 1, on Windows 10 with an RTX 5070 Ti, a Ryzen 9 9950X3D and 64 GB of memory. The frame rate had no limit, so it says how much work a frame is and not what someone sees. Each line is the median of 5 runs of 14 seconds, with the lowest and highest:
