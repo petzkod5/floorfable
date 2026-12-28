@@ -19,7 +19,13 @@ export function Viewer({ scene, rise, lift }: ViewerProps): ReactNode {
     return (
       <>
         {furniture.models && !scene.isInWindow && (
-          <SeeThroughPiece house={house} models={furniture.models} coming={scene.pieceMoves.coming} lift={lift} />
+          <SeeThroughPiece
+            house={house}
+            models={furniture.models}
+            own={furniture.own}
+            coming={scene.pieceMoves.coming}
+            lift={lift}
+          />
         )}
         <PieceOutline sight={carrying.sight} base={(shown ?? house.ground).base} lift={lift} />
         <Walker
