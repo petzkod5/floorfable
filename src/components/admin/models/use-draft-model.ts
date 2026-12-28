@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 
 import { explainProblem } from "../../explain-problem.ts";
+import { UndrawableError } from "../../model-files/undrawable-error.ts";
 import { loadDraftFile } from "../admin-api.ts";
 import { readDraftModel } from "./draft-model.ts";
 import type { DraftModel } from "./draft-model.ts";
 import type { ModelDrawer } from "./model-drawer.ts";
-import { UndrawableError } from "./undrawable-error.ts";
 
 type Problem = { text: string; mayPass: boolean };
 type LoadingModel = { model: DraftModel | null; problem: Problem | null };

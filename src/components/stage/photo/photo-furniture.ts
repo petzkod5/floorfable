@@ -1,19 +1,22 @@
-import { MeshStandardMaterial, PointLight } from "three";
+import { MeshStandardMaterial, PointLight, Triangle } from "three";
 import type { BufferGeometry, Mesh } from "three";
 
 import { FINISH_NAMES, FINISHES } from "../../../lib/finishes.ts";
 import type { FinishName } from "../../../lib/finishes.ts";
 import { RELIEF_NAMES } from "../../../lib/reliefs.ts";
+import { allTriangles, cornersOf } from "../indoor-light/patches.ts";
 import { LAMP_COLOR, lampLight, lampsOf, SHADE_COLOR } from "../lamps.ts";
 import type { FurnitureRelief } from "../relief/furniture-relief.ts";
 
-type Part = { geometry: BufferGeometry; material: MeshStandardMaterial; hidesLight: boolean };
+export type Part = { geometry: BufferGeometry; material: MeshStandardMaterial; hidesLight: boolean };
 
 type Look = { relief: FurnitureRelief | null; exposure: number };
 
 export function splitByFinish(furniture: BufferGeometry, look: Look): Part[] {
   const finish = furniture.getAttribute("finish");
-  const corners = Array.from({ length: finish.count }, (_, corner) => corner);
+  const corners = allTriangles(furniture)
+    .filter((triangle) => hasSize(furniture, triangle))
+    .flatMap((triangle) => cornersOf(furniture, triangle));
   return FINISH_NAMES.map((name, index) => ({
     name,
     kept: corners.filter((corner) => finish.getX(corner) === index),
@@ -24,6 +27,13 @@ export function splitByFinish(furniture: BufferGeometry, look: Look): Part[] {
       material: photoMaterial(name, look),
       hidesLight: name !== "lampshade",
     }));
+}
+
+function hasSize(furniture: BufferGeometry, triangle: number): boolean {
+  const [first = 0, second = 0, third = 0] = cornersOf(furniture, triangle);
+  return (
+    new Triangle().setFromAttributeAndIndices(furniture.getAttribute("position"), first, second, third).getArea() > 0
+  );
 }
 
 export function photoLamps({ geometry, matrixWorld }: Mesh): PointLight[] {

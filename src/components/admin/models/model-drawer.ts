@@ -10,9 +10,9 @@ import {
   WebGLRenderer,
 } from "three";
 
+import { UndrawableError } from "../../model-files/undrawable-error.ts";
 import { boxAround, turnModel } from "./draft-model.ts";
 import type { DraftModel } from "./draft-model.ts";
-import { UndrawableError } from "./undrawable-error.ts";
 
 export type Angles = { around: number; above: number };
 export type ModelView = { quarterTurns: number; angles: Angles };

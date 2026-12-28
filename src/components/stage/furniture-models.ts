@@ -8,7 +8,7 @@ import { FURNITURE_TYPES } from "../../lib/plan/furniture/catalog.ts";
 import type { FurnitureType, ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { furniturePatches } from "./indoor-light/furniture-patches.ts";
 import { setPatches } from "./indoor-light/patches.ts";
-import { findLamps } from "./lamps.ts";
+import { findLamps, lampsOf, setLamps } from "./lamps.ts";
 import { layTexture } from "./lay-texture.ts";
 import type { PieceMove } from "./piece-moves.ts";
 import { productShape } from "./product-shape.ts";
@@ -69,6 +69,28 @@ export function movePiece(
     shape.boundingSphere?.union(moved.boundingSphere);
   }
   moved.dispose();
+}
+
+export function withoutPieces(
+  shape: BufferGeometry,
+  { pieces, models }: Furnishing,
+  isLeftOut: (piece: ShownPiece) => boolean,
+): BufferGeometry {
+  const position = shape.getAttribute("position").clone();
+  let start = 0;
+  for (const piece of pieces) {
+    const end = start + cornersIn(piece, models);
+    for (let corner = start; corner < end && isLeftOut(piece); corner++) {
+      position.setXYZ(corner, 0, 0, 0);
+    }
+    start = end;
+  }
+  const left = new BufferGeometry();
+  for (const [name, attribute] of Object.entries(shape.attributes)) {
+    left.setAttribute(name, name === "position" ? position : attribute);
+  }
+  setLamps(left, lampsOf(shape));
+  return left;
 }
 
 function copyInto(whole: ShapePart, part: ShapePart, before: number): void {
