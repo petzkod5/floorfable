@@ -709,7 +709,7 @@ It ran in Chrome 159 without a window, 1920 by 1080 at a pixel ratio of 1, on Wi
 | From above, turning | Low     | 2,072 (1,978 to 2,077)      | 2,449 (2,421 to 2,472)  |
 | From above, turning | High    | 821 (818 to 837)            | 888 (883 to 926)        |
 
-- **The models cost at most 15% of the frame rate,** from above on **Low**. Standing on **High**, the difference is smaller than that between two runs.
+- **The models cost up to about 15% of the frame rate,** from above on **Low**. Standing on **High**, the difference is smaller than that between two runs.
 - **The slowest frames didn't get slower on High.** 1 in 100 took at least 6.4 ms standing and 2.0 ms from above, against 7.2 and 2.0 ms without models. On **Low** that rose by 0.1 ms, to 1.0 and 0.7 ms.
 - **The page downloads 18.1 MB instead of 1.3 MB.** Of that, 16.8 MB are the 60 files of the 30 models.
 - **All models were on screen after 2.3 to 2.8 seconds,** in 3 tries at each quality from above. App, storage and browser were on the same computer, so over the internet it takes longer.
