@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.4.0](https://github.com/petzkod5/floorfable/compare/v0.3.0...v0.4.0) (2026-12-28)
+
+
+### Features
+
+* add furniture on a walk ([#336](https://github.com/petzkod5/floorfable/issues/336)) ([a7a6cc1](https://github.com/petzkod5/floorfable/commit/a7a6cc1742459cc9ac3facee39ed824f53d5218c))
+* **assistant:** draw and change whole homes from a conversation ([#348](https://github.com/petzkod5/floorfable/issues/348)) ([ee7e546](https://github.com/petzkod5/floorfable/commit/ee7e546754911fdfba1b4a0f4891d2843d276451))
+* copy whole floors, start them empty and remove any of them ([#350](https://github.com/petzkod5/floorfable/issues/350)) ([1f36cb7](https://github.com/petzkod5/floorfable/commit/1f36cb79070939c35bfe12a3b8ce6d78669c35a4))
+* draw rooms of any shape and move them with the keyboard ([#354](https://github.com/petzkod5/floorfable/issues/354)) ([55f268c](https://github.com/petzkod5/floorfable/commit/55f268c1600330cc5fa53c51ff8a3a03f4f9a9d5))
+* furnish a home with an AI designer ([#299](https://github.com/petzkod5/floorfable/issues/299)) ([b1f2bc9](https://github.com/petzkod5/floorfable/commit/b1f2bc990c59b0c462c78a81fd20efceefada40e))
+* give everything you can do to a home a named action ([#306](https://github.com/petzkod5/floorfable/issues/306)) ([99ccf7d](https://github.com/petzkod5/floorfable/commit/99ccf7d6441e1580a94b5872e4cfd9833836240b))
+* keep only daily counts of old use ([#326](https://github.com/petzkod5/floorfable/issues/326)) ([df61f78](https://github.com/petzkod5/floorfable/commit/df61f784c213696c651d7607c02a557224403c2b))
+* move, add and remove walls in Plan ([#352](https://github.com/petzkod5/floorfable/issues/352)) ([baacf98](https://github.com/petzkod5/floorfable/commit/baacf9850796af89898a6bf75735232dd907605f))
+* move, resize and choose doors and windows in Plan ([#353](https://github.com/petzkod5/floorfable/issues/353)) ([045164e](https://github.com/petzkod5/floorfable/commit/045164ec679713cd225f234e54fe61885a9fd426))
+* move, turn and remove furniture on a walk ([#337](https://github.com/petzkod5/floorfable/issues/337)) ([6f640ff](https://github.com/petzkod5/floorfable/commit/6f640ffee33addcd9da1817b78d8cc7232ec630e))
+* show costs and use in Admin ([#324](https://github.com/petzkod5/floorfable/issues/324)) ([0782576](https://github.com/petzkod5/floorfable/commit/078257630f8197a7c54aea45215825ea25ceeb12))
+* start a home from scratch and change its rooms by hand ([#349](https://github.com/petzkod5/floorfable/issues/349)) ([ddefda0](https://github.com/petzkod5/floorfable/commit/ddefda07ae347e7f36b34387f75fd8fd39831876))
+
+
+### Bug Fixes
+
+* **backup:** keep long backups from failing, and deleted pictures deleted ([#355](https://github.com/petzkod5/floorfable/issues/355)) ([c5ceb80](https://github.com/petzkod5/floorfable/commit/c5ceb802a01568c6f9816afa737565b6f48bb65d))
+* **catalog:** keep a store's sizes and import going after a refusal or an odd character ([#356](https://github.com/petzkod5/floorfable/issues/356)) ([1247a55](https://github.com/petzkod5/floorfable/commit/1247a55dfdbeeb508198d957a461bcabad38a4b0))
+* **catalog:** keep reading stores and copying pictures after one bad answer ([#347](https://github.com/petzkod5/floorfable/issues/347)) ([6b422a0](https://github.com/petzkod5/floorfable/commit/6b422a0e5cc87c7fcf8bb0a012901f1015b2a6a3))
+* open the ground in front of basement doors in the notch of a house ([#346](https://github.com/petzkod5/floorfable/issues/346)) ([d30224e](https://github.com/petzkod5/floorfable/commit/d30224e58cc9ed3019451eea204a9631c31e3702))
+* say exactly why a plan failed, and mend six slips in the studio and Admin ([#345](https://github.com/petzkod5/floorfable/issues/345)) ([e9c801f](https://github.com/petzkod5/floorfable/commit/e9c801faa3d56c203dfc56161f92d133286c5661))
+* **stage:** keep a turn that only fits after moving the piece ([#344](https://github.com/petzkod5/floorfable/issues/344)) ([cb90ccd](https://github.com/petzkod5/floorfable/commit/cb90ccd52aea8e1112ce130fff2b82c81c884737))
+* **usage:** log lost events once a minute ([#341](https://github.com/petzkod5/floorfable/issues/341)) ([b0b327c](https://github.com/petzkod5/floorfable/commit/b0b327c92a9609ba88ca4c09916a52b7c9452aef))
+
+
+### Performance Improvements
+
+* bring the light indoors about three times sooner ([#328](https://github.com/petzkod5/floorfable/issues/328)) ([0b6795d](https://github.com/petzkod5/floorfable/commit/0b6795d671f43f74be060f69b7251748df0bad76))
+* go back to the whole house without a pause ([#338](https://github.com/petzkod5/floorfable/issues/338)) ([16ef26f](https://github.com/petzkod5/floorfable/commit/16ef26f38a174bc23abe3f8aa5caddea77f265a1))
+* light the rooms at once when you walk through a home again ([#330](https://github.com/petzkod5/floorfable/issues/330)) ([eb38e2a](https://github.com/petzkod5/floorfable/commit/eb38e2a278f0e0430691dcbe8e6ce2203c2fdf05))
+* light the rooms sooner after moving furniture ([#340](https://github.com/petzkod5/floorfable/issues/340)) ([e9043ba](https://github.com/petzkod5/floorfable/commit/e9043bae6899baa4bb6a42b8cc89736152393713))
+
 ## [0.3.0](https://github.com/petzkod5/floorfable/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 
