@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { idSchema } from "./id.ts";
+import { publicUrl } from "./public-url.ts";
 
 const keptPictureSchema = z.object({ id: idSchema });
 export const builtInPictureSchema = z.object({
@@ -25,7 +26,7 @@ export function keyOf(picture: Picture): string {
 }
 
 export function addressOf(picture: PlanImage): string {
-  return "id" in picture ? `/api/pictures/${picture.id}` : `/${picture.builtIn}.png`;
+  return "id" in picture ? `/api/pictures/${picture.id}` : publicUrl(`/${picture.builtIn}.png`);
 }
 
 export function isSamePicture(first: Picture, second: Picture): boolean {

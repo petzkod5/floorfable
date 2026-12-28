@@ -3,13 +3,14 @@ import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { furnishHouse } from "../../lib/house/furnish-house.ts";
 import type { House } from "../../lib/house/house.ts";
 import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
+import { publicUrl } from "../../lib/public-url.ts";
 import { readModels } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
 
 export type FurnitureLoading = { attempt: number; onAnswer: (hasLoaded: boolean) => void };
 export type FurnitureState = { pieces: ShownPiece[][]; models: FurnitureModels | null };
 
-const MODELS_URL = "/furniture/models.json";
+const MODELS_URL = publicUrl("/furniture/models.json");
 let loading: Promise<FurnitureModels> | null = null;
 
 export function useFurniture(
