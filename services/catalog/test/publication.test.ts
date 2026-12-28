@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 
 import { sourcesSchema } from "../src/contract.ts";
-import { inTurn } from "../src/in-turn.ts";
+import { syncSources } from "../src/ingest/sync-sources.ts";
 import { itemAt } from "../src/item-at.ts";
 import { assertMigrated, migrate } from "../src/migrate.ts";
 import { makeRaw, makeSource } from "./support/make.ts";
@@ -14,10 +14,6 @@ let world: World;
 
 beforeEach(async () => {
   world = await createWorld();
-});
-
-afterEach(async () => {
-  await world.drop();
 });
 
 async function publishMixture(): Promise<void> {
@@ -56,7 +52,7 @@ it("holds back anything incomplete and says why", async () => {
 it("never returns what it holds back, but counts it", async () => {
   await publishMixture();
   const ask = world.api();
-  const answers = await inTurn(INCOMPLETE, async (id) => ask(`/v1/products/shop:${id}`));
+  const answers = await Array.fromAsync(INCOMPLETE, async (id) => ask(`/v1/products/shop:${id}`));
   expect(answers.map(({ status }) => status)).toEqual(INCOMPLETE.map(() => 404));
 
   const { body } = await ask("/v1/sources");
@@ -75,7 +71,7 @@ it("waits for the picture to be stored, not just found", async () => {
 });
 
 it("doesn't mirror pictures from a store whose terms nobody has confirmed", async () => {
-  await world.store.syncSources([makeSource()], false);
+  await syncSources(world.pool, [makeSource()], false);
   await world.publish(makeRaw("a"));
   expect(world.storage.objects.size).toBe(0);
   expect(await world.ids()).toEqual([]);

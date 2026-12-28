@@ -25,7 +25,7 @@ export function createFetcher(options: FetcherOptions): HttpClient {
   return {
     get: async (rawUrl, { accept } = {}) => {
       const start = parseUrl(rawUrl);
-      const { status, bytes, url } = await followRedirects(requester, start, {
+      const { status, bytes } = await followRedirects(requester, start, {
         accept,
         maxBytes,
         check: async (step) => {
@@ -33,11 +33,11 @@ export function createFetcher(options: FetcherOptions): HttpClient {
           await obeyRobots(step);
         },
       });
-      return { status, ok: isOk(status), text: bytes.toString("utf8"), url };
+      return { status, ok: isOk(status), text: bytes.toString("utf8") };
     },
     download: async (rawUrl, ask) => {
-      const { status, bytes, url } = await followRedirects(requester, parseUrl(rawUrl), { ...ask, check: obeyRobots });
-      return { status, ok: isOk(status), bytes, url };
+      const { status, bytes } = await followRedirects(requester, parseUrl(rawUrl), { ...ask, check: obeyRobots });
+      return { status, ok: isOk(status), bytes };
     },
     close: async () => {
       await agent?.close();

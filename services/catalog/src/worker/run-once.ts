@@ -1,5 +1,4 @@
 import type { Logger } from "../log.ts";
-import type { RunResult } from "../scrape/types.ts";
 import type { Source } from "../sources.ts";
 import type { Worker } from "./worker.ts";
 
@@ -11,35 +10,23 @@ export type Once = {
   signal: AbortSignal;
 };
 
-type Reading = { source: Source; run: RunResult | null };
-
 export async function runOnce({ worker, sources, mirrorImages, log, signal }: Once): Promise<boolean> {
-  let allWell = true;
-  for await (const { source, run } of readEach(worker, sources, signal)) {
-    if (!run) {
-      log.warn(`${source.id}: another worker is reading it, so it was left alone.`);
+  const results = await Array.fromAsync(sources, async ({ id }) => {
+    if (signal.aborted) {
+      return false;
     }
-    allWell &&= run?.status === "success";
-  }
+    const run = await worker.runNext({ sourceId: id, evenIfNotDue: true });
+    if (!run) {
+      log.warn(`${id}: another worker is reading it, so it was left alone.`);
+    }
+    return run?.status === "success";
+  });
   for await (const { claimed } of batches(mirrorImages, signal)) {
     if (claimed === 0) {
       break;
     }
   }
-  return allWell && !signal.aborted;
-}
-
-async function* readEach(worker: Worker, sources: readonly Source[], signal: AbortSignal): AsyncGenerator<Reading> {
-  for (const source of sources) {
-    if (signal.aborted) {
-      return;
-    }
-    yield readOne(worker, source);
-  }
-}
-
-async function readOne(worker: Worker, source: Source): Promise<Reading> {
-  return { source, run: await worker.runNext({ sourceId: source.id, evenIfNotDue: true }) };
+  return results.every(Boolean) && !signal.aborted;
 }
 
 async function* batches(mirrorImages: Once["mirrorImages"], signal: AbortSignal): AsyncGenerator<{ claimed: number }> {

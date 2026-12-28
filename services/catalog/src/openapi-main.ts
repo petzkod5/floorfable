@@ -1,3 +1,5 @@
-import { writeOpenApi } from "./write-openapi.ts";
+import { writeFile } from "node:fs/promises";
 
-void writeOpenApi();
+import { buildOpenApi } from "./openapi.ts";
+
+void writeFile(new URL("../openapi.json", import.meta.url), `${JSON.stringify(buildOpenApi(), null, 2)}\n`);

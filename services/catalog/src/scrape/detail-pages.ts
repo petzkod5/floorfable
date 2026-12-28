@@ -2,6 +2,7 @@ import { openPage } from "../adapters/open-page.ts";
 import type { OpenedPage } from "../adapters/open-page.ts";
 import { isForbiddenByRobots, isRefusal, Patience } from "../adapters/patience.ts";
 import type { HttpClient, HttpResponse } from "../http-types.ts";
+import { productsNeedingDetail, saveDetail } from "../ingest/details.ts";
 import type { Lease, ProductForSizing } from "../ingest/types.ts";
 import { message } from "../message.ts";
 import { isComplete } from "../size.ts";
@@ -15,8 +16,11 @@ const PAGE_RETRY_DAYS = 14;
 const MAX_FAILURES_IN_A_ROW = 10;
 
 export async function readDetailPages(source: Source, lease: Lease, deps: ScrapeDeps): Promise<number> {
-  const { store, log } = deps;
-  const products = await store.productsNeedingDetail(source.id, PAGE_RETRY_DAYS, source.maxDetailPages);
+  const { pool, log } = deps;
+  const products = await productsNeedingDetail(pool, source.id, {
+    retryDays: PAGE_RETRY_DAYS,
+    limit: source.maxDetailPages,
+  });
   const patience = new Patience(MAX_FAILURES_IN_A_ROW);
   let sized = 0;
   for await (const { product, opened } of visitInTurn(products, deps)) {
@@ -38,7 +42,7 @@ export async function readDetailPages(source: Source, lease: Lease, deps: Scrape
       throw problem;
     }
     if (isForbiddenByRobots(problem)) {
-      await store.saveDetail(lease, product.id, null);
+      await saveDetail(pool, lease, product.id, null);
     } else {
       patience.noteFailure(problem);
       log.warn(`${source.id}: couldn't read ${product.url}: ${message(problem)}`);
@@ -50,7 +54,7 @@ export async function readDetailPages(source: Source, lease: Lease, deps: Scrape
       return false;
     }
     const detail = ok ? sizesFromPage(product, text, source, deps.rugHeightCm) : null;
-    await store.saveDetail(lease, product.id, detail);
+    await saveDetail(pool, lease, product.id, detail);
     return detail?.sizes.some(({ dimensions }) => isComplete(dimensions)) ?? false;
   }
 }

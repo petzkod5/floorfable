@@ -39,11 +39,6 @@ export function parseQuery({ searchParams }: URL): ProductQuery {
   };
 }
 
-export function cacheKey(query: ProductQuery): string {
-  const given = Object.entries(query).filter(([, value]) => value !== undefined);
-  return JSON.stringify(given.toSorted(([one], [other]) => (one < other ? -1 : 1)));
-}
-
 function describeIssue(issue: z.core.$ZodIssue): string {
   return issue.code === "unrecognized_keys"
     ? `Unknown option: ${issue.keys.join(", ")}`

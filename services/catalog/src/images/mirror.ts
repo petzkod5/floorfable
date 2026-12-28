@@ -20,7 +20,7 @@ export type ImageDeps = {
   signal?: AbortSignal;
 };
 
-export type Mirrored = { claimed: number; stored: number };
+export type Mirrored = { claimed: number };
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_ATTEMPTS = 5;
@@ -28,17 +28,15 @@ const BATCH = 8;
 
 export async function mirrorPending(deps: ImageDeps, limit = BATCH): Promise<Mirrored> {
   const images = await claimImages(deps.pool, limit);
-  const results = await Promise.all(images.map(async (image) => tryToMirror(image, deps)));
-  return { claimed: images.length, stored: results.filter(Boolean).length };
+  await Promise.all(images.map(async (image) => tryToMirror(image, deps)));
+  return { claimed: images.length };
 }
 
-async function tryToMirror(image: WaitingImage, deps: ImageDeps): Promise<boolean> {
+async function tryToMirror(image: WaitingImage, deps: ImageDeps): Promise<void> {
   try {
     await mirror(image, deps);
-    return true;
   } catch (error) {
     await (deps.signal?.aborted === true ? giveBack(deps.pool, image) : recordFailure(image, error, deps));
-    return false;
   }
 }
 

@@ -1,4 +1,4 @@
-import type { Dimensions, DimensionSource } from "../size.ts";
+import type { Dimensions } from "../size.ts";
 
 export type FinishedStatus = "success" | "partial" | "failed";
 
@@ -26,7 +26,6 @@ export type ProductForSizing = {
 export type VariantSize = {
   id: string;
   dimensions: Dimensions;
-  source: DimensionSource | null;
   heightNominal: boolean;
 };
 

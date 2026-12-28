@@ -1,5 +1,5 @@
 import type { Dimensions } from "../size.ts";
-import { isAboutAPart, labelNamed, NOT_CSS, NUMBER, textBefore, UNIT } from "./grammar.ts";
+import { isAboutAPart, labelNamed, NOT_CSS, NUMBER, PART, textBefore, UNIT } from "./grammar.ts";
 import type { Label } from "./grammar.ts";
 import { readMeasured, toCm, unitNamed } from "./measure.ts";
 import type { Unit } from "./measure.ts";
@@ -29,29 +29,7 @@ const CHOICE_AFTER = /^\s*(?:or|to|\/|,|–|-)\s*\d/iu;
 const LOOK_AHEAD = 20;
 
 const PART_WORDS = new Set([
-  "seat",
-  "arm",
-  "armrest",
-  "leg",
-  "legs",
-  "cushion",
-  "pillow",
-  "box",
-  "package",
-  "packaging",
-  "carton",
-  "shipping",
-  "mattress",
-  "interior",
-  "inside",
-  "inner",
-  "clearance",
-  "opening",
-  "drawer",
-  "shelf",
-  "door",
-  "between",
-  "weight",
+  ...PART.split("|"),
   "floor",
   "to",
   "from",

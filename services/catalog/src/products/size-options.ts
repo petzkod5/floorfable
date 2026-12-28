@@ -2,8 +2,8 @@ import { loneMeasure } from "../dimensions/lone-measure.ts";
 import type { DefaultUnit } from "../dimensions/measure.ts";
 import { parseDimensions } from "../dimensions/parse.ts";
 import type { Shape } from "../dimensions/shape.ts";
-import { hasAnyDimension, isComplete, mergeDimensions, noDimensions } from "../size.ts";
-import type { Dimensions, DimensionSource } from "../size.ts";
+import { hasAnyDimension, mergeDimensions, noDimensions } from "../size.ts";
+import type { Dimensions } from "../size.ts";
 import { readOptionName, textAboutEachSize } from "./option-name.ts";
 import type { OptionName } from "./option-name.ts";
 
@@ -11,18 +11,15 @@ type SizedOption = { title: string | null; stated?: Dimensions | null | undefine
 
 type SizeContext = {
   text: string;
-  textSource: "description" | "page";
   productSize?: Dimensions | null | undefined;
   unit: DefaultUnit;
   shape: Shape;
 };
 
-export type OptionSized = { dimensions: Dimensions; source: DimensionSource | null };
-
 type Comparison = { several: boolean; differentPieces: boolean; about: ReadonlyMap<string, string>; whole: Dimensions };
 type Sighting = { stated: Dimensions | null; inName: Dimensions | null; loneWidth: Dimensions | null };
 
-export function sizeOptions(options: readonly SizedOption[], context: SizeContext): OptionSized[] {
+export function sizeOptions(options: readonly SizedOption[], context: SizeContext): Dimensions[] {
   const named = options.map((option) => ({ option, name: readOptionName(option.title) }));
   const comparison = compare(
     named.map(({ name }) => name),
@@ -30,11 +27,9 @@ export function sizeOptions(options: readonly SizedOption[], context: SizeContex
   );
   return named.map(({ option, name }) => {
     const sighting = look(option, context);
-    const dimensions = comparison.several
+    return comparison.several
       ? sizeAmongSeveral(sighting, name, { comparison, context })
       : mergeDimensions(sighting.stated, sighting.inName, comparison.whole, sighting.loneWidth);
-    const source = hasAnyDimension(dimensions) ? sourceOf(sighting, comparison, context) : null;
-    return { dimensions, source };
   });
 }
 
@@ -79,18 +74,4 @@ function sharedByAll({ differentPieces, whole }: Comparison, { lengthwise = fals
   return differentPieces
     ? null
     : { widthCm: null, depthCm: lengthwise ? null : whole.depthCm, heightCm: whole.heightCm };
-}
-
-function sourceOf(
-  { stated, inName }: Sighting,
-  { several }: Comparison,
-  { productSize, textSource }: SizeContext,
-): DimensionSource {
-  if (stated && isComplete(stated)) {
-    return "structured";
-  }
-  if (inName && isComplete(inName)) {
-    return "option";
-  }
-  return !several && productSize && isComplete(productSize) ? "structured" : textSource;
 }

@@ -3,7 +3,7 @@ import type { Pool } from "../database.ts";
 import { itemAt } from "../item-at.ts";
 import type { PublishedProduct } from "../types.ts";
 import { searchSql } from "./search-sql.ts";
-import type { CatalogReader, FoundProducts, ProductQuery, SourceStatus, StoredProduct } from "./types.ts";
+import type { FoundProducts, ProductQuery, SourceStatus, StoredProduct } from "./types.ts";
 
 type ProductRow = {
   id: string;
@@ -15,7 +15,7 @@ type ProductRow = {
   updated_at: Date;
 };
 
-export class ReadStore implements CatalogReader {
+export class ReadStore {
   private readonly pool: Pool;
 
   constructor(pool: Pool) {

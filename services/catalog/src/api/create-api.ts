@@ -1,19 +1,19 @@
 import type { MemoryCache } from "../cache.ts";
 import type { Logger } from "../log.ts";
 import { message } from "../message.ts";
-import type { CatalogReader } from "../read/types.ts";
+import type { ReadStore } from "../read/read-store.ts";
 import { Answers } from "./answers.ts";
 import { ApiError } from "./api-error.ts";
 import { authorize } from "./authorize.ts";
 import { checkHealth } from "./health.ts";
 import { describeCategories, describeSources } from "./overview.ts";
-import { cacheKey, parseQuery } from "./parse-query.ts";
+import { parseQuery } from "./parse-query.ts";
 import { findProduct, listProducts, readProductId } from "./products.ts";
 import { requestRefresh } from "./refresh.ts";
 import { respond } from "./respond.ts";
 
 export type ApiOptions = {
-  store: CatalogReader;
+  store: ReadStore;
   cache: MemoryCache;
   cacheTtlMs: number;
   staleAfterMs: number;
@@ -71,7 +71,7 @@ async function read(request: Request, path: string, { answers, options }: Reader
     case "/v1/products": {
       allow(request, "GET");
       const query = parseQuery(new URL(request.url));
-      return answers.respond(request, `products:${cacheKey(query)}`, async () => listProducts(query, options));
+      return answers.respond(request, `products:${JSON.stringify(query)}`, async () => listProducts(query, options));
     }
     case "/v1/categories": {
       allow(request, "GET");

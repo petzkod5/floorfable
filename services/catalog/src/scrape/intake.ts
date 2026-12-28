@@ -1,4 +1,5 @@
-import type { IngestStore } from "../ingest/ingest-store.ts";
+import type { Pool } from "../database.ts";
+import { saveProducts } from "../ingest/save-products.ts";
 import type { Lease } from "../ingest/types.ts";
 import type { Logger } from "../log.ts";
 import { message } from "../message.ts";
@@ -7,7 +8,7 @@ import type { Source } from "../sources.ts";
 import type { ProductRecord, RawProduct } from "../types.ts";
 
 type IntakeOptions = {
-  store: IngestStore;
+  pool: Pool;
   lease: Lease;
   source: Source;
   rugHeightCm: number | null;
@@ -47,7 +48,7 @@ export class Intake {
     const products = this.batch;
     this.batch = [];
     this.saved += products.length;
-    await this.options.store.saveProducts(this.options.lease, products);
+    await saveProducts(this.options.pool, this.options.lease, products);
   }
 
   private normalize(raw: RawProduct): ProductRecord | null {
