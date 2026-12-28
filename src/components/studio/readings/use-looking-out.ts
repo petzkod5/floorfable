@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 
+import { whenSeenAgain } from "../../when-seen-again.ts";
 import { untilNextLook } from "./next-look.ts";
 import type { WaitingHomes } from "./use-waiting-homes.ts";
 
@@ -20,14 +21,7 @@ export function useLookingOut({ refresh, looks }: WaitingHomes, situation: strin
 
   useEffect(() => {
     const listeners = new AbortController();
-    const { signal } = listeners;
-    const lookIfSeen = (): void => {
-      if (!document.hidden) {
-        void refresh();
-      }
-    };
-    document.addEventListener("visibilitychange", lookIfSeen, { signal });
-    globalThis.addEventListener("focus", lookIfSeen, { signal });
+    whenSeenAgain(refresh, listeners.signal);
     return () => listeners.abort();
   }, [refresh]);
 

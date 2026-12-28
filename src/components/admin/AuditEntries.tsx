@@ -54,7 +54,7 @@ function MoreButton({ label, onMore }: { label: string; onMore: () => void }): R
   const button = useRef<HTMLButtonElement>(null);
   useFocusHeir(button, ".audit-more [role=status]");
   return (
-    <button ref={button} type="button" className="desk-action" onClick={onMore}>
+    <button ref={button} type="button" className="quiet desk-action" onClick={onMore}>
       {label}
     </button>
   );

@@ -161,10 +161,6 @@
   stroke-width: 0.03;
 }
 
-.plan-piece line {
-  fill: none;
-}
-
 .plan-stairs path {
   fill: #6d6257;
   stroke: rgb(20 22 25 / 0.55);

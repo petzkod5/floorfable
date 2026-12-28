@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import type { FableSummary } from "../../lib/fable.ts";
-import { AppError } from "../app-error.ts";
+import { explainProblem } from "../explain-problem.ts";
 import { SignedOutError } from "../signed-out-error.ts";
 import { useFableList } from "./use-fable-list.ts";
 import type { FableList, FableListOptions } from "./use-fable-list.ts";
@@ -48,7 +48,7 @@ export function useSavedFables({ onDelete, reloadKey, isListOpen, ...options }: 
   };
 }
 
-async function problemOf(job: () => Promise<void>, onSignedOut: () => void): Promise<string | null> {
+export async function problemOf(job: () => Promise<void>, onSignedOut: () => void): Promise<string | null> {
   try {
     await job();
     return null;
@@ -56,10 +56,6 @@ async function problemOf(job: () => Promise<void>, onSignedOut: () => void): Pro
     if (error instanceof SignedOutError) {
       onSignedOut();
     }
-    if (error instanceof AppError) {
-      return error.message;
-    }
-    console.error(error);
-    return "Something went wrong. Try again.";
+    return explainProblem(error);
   }
 }

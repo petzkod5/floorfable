@@ -40,16 +40,6 @@
 
 .desk-costs select {
   height: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--corner);
-  background: var(--fill);
-  color: var(--ink);
-  font: inherit;
-}
-
-.desk-costs option {
-  background: var(--sheet);
 }
 
 .desk .desk-people td {

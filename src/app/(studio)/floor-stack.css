@@ -96,7 +96,6 @@
 .floor[aria-current="true"]::before {
   width: 22px;
   height: 5px;
-  border-radius: var(--round);
   box-shadow: 0 0 12px rgb(255 255 255 / 0.55);
 }
 

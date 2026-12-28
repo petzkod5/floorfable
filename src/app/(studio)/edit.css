@@ -154,7 +154,6 @@
 .wheel-center {
   fill: #1a1c1f;
   stroke: rgb(255 255 255 / 0.16);
-  stroke-width: 1;
 }
 
 .wheel-needle {
@@ -210,7 +209,6 @@
   padding: 5px 12px 5px 6px;
   border-radius: var(--corner);
   background: var(--glass);
-  color: var(--ink);
   font-size: 14px;
   translate: -50%;
   white-space: nowrap;

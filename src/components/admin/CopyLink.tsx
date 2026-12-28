@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 import type { Invite } from "../../lib/invites.ts";
+import { explainProblem } from "../explain-problem.ts";
 import { copyInviteLink } from "./copy-invite-link.ts";
-import { explainProblem } from "./explain-problem.ts";
 import { useCopied } from "./use-copied.ts";
 
 type CopyLinkProps = { invite: Invite; onProblem: (problem: string | null) => void };
@@ -24,7 +24,7 @@ export function CopyLink({ invite, onProblem }: CopyLinkProps): ReactNode {
   return (
     <button
       type="button"
-      className="desk-action"
+      className="quiet desk-action"
       onClick={() => {
         void copy();
       }}

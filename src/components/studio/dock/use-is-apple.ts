@@ -1,13 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { useIsAwake } from "../../use-is-awake.ts";
 
 export function useIsApple(): boolean {
-  return useSyncExternalStore(neverChanges, isApple, () => false);
-}
-
-function neverChanges(): () => boolean {
-  return () => true;
-}
-
-function isApple(): boolean {
-  return /Mac|iPhone|iPad/u.test(navigator.userAgent);
+  return useIsAwake() && /Mac|iPhone|iPad/u.test(navigator.userAgent);
 }

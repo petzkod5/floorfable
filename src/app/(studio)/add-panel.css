@@ -64,13 +64,6 @@
 }
 
 .shelf-list,
-.piece-tiles {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.shelf-list,
 .shelf {
   padding-bottom: 10px;
   overflow-y: auto;
