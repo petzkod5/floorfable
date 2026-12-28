@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { around, buildHome, rect } from "../../../test/homes.ts";
+import { buildHome, rect } from "../../../test/homes.ts";
 import { itemAt } from "../../item-at.ts";
 import { samplePlan } from "../../sample.ts";
 import { buildPlan } from "../build.ts";
@@ -23,7 +23,7 @@ function surfaceSeenAt(plan: Plan, [x, z]: [number, number], [facingX, facingZ]:
 }
 
 const rooms = buildHome({
-  outer: around(rect(0, 0, 10, 6)),
+  outer: rect(0, 0, 10, 6),
   inner: [
     [0, 3, 10, 3],
     [4, 0, 4, 3],
@@ -60,7 +60,7 @@ describe("planPaintwork", () => {
 
   it("treats a wall traced in two pieces as one, unless a wall stands between them", () => {
     const pieces = buildHome({
-      outer: around(rect(0, 0, 10, 6)),
+      outer: rect(0, 0, 10, 6),
       inner: [
         [0, 3, 4, 3],
         [4, 3, 10, 3],
@@ -80,7 +80,7 @@ describe("planPaintwork", () => {
 
   it("paints the end of a wall that shows at a corner with the side it lies in", () => {
     const closet = buildHome({
-      outer: around(rect(0, 0, 10, 6)),
+      outer: rect(0, 0, 10, 6),
       inner: [
         [3, 0, 3, 2],
         [3, 2, 0, 2],

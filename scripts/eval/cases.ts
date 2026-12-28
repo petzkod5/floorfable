@@ -27,7 +27,7 @@ const HOUSE_FURNITURE_IN_FEET: Box[] = [
   [35, 21, 5, 2.2],
 ];
 
-export const SAMPLE_DRAWING: Drawing = {
+const SAMPLE_DRAWING: Drawing = {
   plan: samplePlan,
   ...SAMPLE_IMAGE,
   units: { name: "ft", pixelsPerUnit: 30 },
@@ -87,7 +87,7 @@ function drawHouse(pixelsPerUnit: number, margin: number): Omit<Drawing, "walls"
   };
 }
 
-function place(layout: Layout, placement: Placement): PlacedDrawing {
+export function place(layout: Layout, placement: Placement): PlacedDrawing {
   const { pixelsPerUnit, margin, metersPerUnit, outerThickness, innerThickness } = placement;
   const toPixel = (x: number, y: number): Pixel => ({ x: margin + x * pixelsPerUnit, y: margin + y * pixelsPerUnit });
   const toWalls = (lines: Line[], thickness: number, exterior: boolean): RawPlan["walls"] =>

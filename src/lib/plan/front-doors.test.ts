@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { around, buildHome, rect, threeRooms } from "../../test/homes.ts";
+import { buildHome, rect, threeRooms } from "../../test/homes.ts";
 import type { Line } from "../../test/homes.ts";
 import { itemAt } from "../item-at.ts";
 import { findFrontDoors } from "./front-doors.ts";
@@ -17,7 +17,7 @@ const roomsBehind = (plan: Plan) => findFrontDoors(plan).map(({ into }) => into?
 
 const withPatio = (doors: Line[]) =>
   buildHome({
-    outer: around(rect(0, 0, 10, 6)),
+    outer: rect(0, 0, 10, 6),
     inner: [[6, 0, 6, 6]],
     doors,
     rooms: [
