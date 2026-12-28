@@ -542,6 +542,8 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 
 - **Light is stored on surfaces, not at points in the air** (`src/components/stage/indoor-light`). With three.js's `LightProbeGrid`, a sealed room got half the light of the sunny one next to it.
 - **Each point remembers which points it sees, not how bright they were** (`gather.ts`). After a new sun or paint, the light is only added up again, in about 30 ms.
+- **Rays are followed by our own search, and the library decides what is unclear** (`quick-search.ts`). The search is faster because it allocates little and its tree cuts the home better. Along edges the answer depends on the library's tree, so those rays are asked there again (`isDoubtful`).
+- **Where two surfaces lie in one place, the library's order picks the one that is seen** (`tie-breaker.ts`). That's one look in fifteen, and any other rule changes the light.
 - **Points stay 3 cm from edges, and what isn't measured gets half the even light.** Otherwise the foot of a wall glows, and slivers along edges show white.
 - **Only a change of the home's shape may make its surfaces again,** because a new surface has no light until all of it is worked out. So parts of a floor look at what they need and not at the whole floor.
 - **Indoors the exposure is five times as long by day, and the same in every room.** In 27 rooms we tried, that made white walls about as bright as on Low. What isn't measured, such as the sky, is divided by it.

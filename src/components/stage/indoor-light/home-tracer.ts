@@ -1,56 +1,81 @@
-import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from "three";
-import { MeshBVH } from "three-mesh-bvh";
+import { BufferAttribute, BufferGeometry, DoubleSide } from "three";
+import type { Vector3 } from "three";
+import { CENTER, MeshBVH, SAH } from "three-mesh-bvh";
+import type { SplitStrategy } from "three-mesh-bvh";
 
 import { itemAt } from "../../../lib/item-at.ts";
 import { clamp } from "../../../lib/plan/geometry.ts";
 import { dot, FIRST_SKY, SKY_AROUND, SKY_UPWARD, spotIn } from "./chart.ts";
 import type { Chart, Surface, Triple } from "./chart.ts";
+import { CLOSEST, QuickSearch } from "./quick-search.ts";
+import type { Hit } from "./quick-search.ts";
+import { TieBreaker } from "./tie-breaker.ts";
 
 export type Shapes = {
   corners: Float32Array<ArrayBuffer>;
   surfaceOf: Uint16Array<ArrayBuffer>;
   surfaces: Surface[];
 };
-type Hit = { surface: number; place: Vector3; isInside: boolean };
+type Sight = { surface: number; place: Vector3; isInside: boolean };
 
-const CLOSEST = 1e-4;
+const TRIANGLES_IN_LEAF = 4;
 
 export class HomeTracer {
   private readonly surfaces: Surface[];
   private readonly surfaceOf: Uint16Array;
-  private readonly triangles: ArrayLike<number>;
   private readonly tree: MeshBVH;
-  private readonly ray = new Ray(new Vector3(), new Vector3());
+  private readonly triangles: Uint32Array;
+  private readonly ties: TieBreaker;
+  private readonly quick: QuickSearch;
 
   constructor({ corners, surfaceOf, surfaces }: Shapes) {
-    const shape = new BufferGeometry().setAttribute("position", new BufferAttribute(corners, 3));
-    shape.setIndex(cornersInTheWay(surfaceOf, surfaces));
-    this.tree = new MeshBVH(shape, { targetLeafSize: 4 });
-    this.triangles = shape.index?.array ?? [];
+    const index = cornersInTheWay(surfaceOf, surfaces);
+    this.tree = treeOf(corners, index, CENTER);
+    this.triangles = trianglesIn(this.tree);
+    this.ties = new TieBreaker(this.tree, this.triangles);
+    const quickTree = treeOf(corners, index, SAH);
+    this.quick = new QuickSearch(corners, trianglesIn(quickTree), quickTree);
     this.surfaceOf = surfaceOf;
     this.surfaces = surfaces;
   }
 
-  look(from: Triple, toward: Triple): Hit | null {
-    const hit = this.cast(from, toward, Infinity);
+  look(from: Triple, toward: Triple): Sight | null {
+    const hit = this.nearest(from, toward);
     if (!hit) {
       return null;
     }
-    const triangle = (this.triangles[(hit.faceIndex ?? 0) * 3] ?? 0) / 3;
-    const surface = this.surfaceOf[triangle] ?? 0;
+    const surface = this.surfaceOf[hit.triangle] ?? 0;
     const { facing, isSolid } = itemAt(this.surfaces, surface);
-    return { surface, place: hit.point, isInside: isSolid && dot(facing, toward) > 0 };
+    return { surface, place: hit.place, isInside: isSolid && dot(facing, toward) > 0 };
   }
 
   isClear(from: Triple, toward: Triple, distance = Infinity): boolean {
-    return this.cast(from, toward, distance) === null;
+    const hits = this.quick.findAny(from, toward, distance);
+    return hits.some((hit) => this.quick.isDoubtful(hit)) ? this.cast(distance) === null : hits.length === 0;
   }
 
-  private cast(from: Triple, toward: Triple, distance: number): ReturnType<MeshBVH["raycastFirst"]> {
-    this.ray.origin.set(...from);
-    this.ray.direction.set(...toward);
-    return this.tree.raycastFirst(this.ray, DoubleSide, CLOSEST, distance);
+  private nearest(from: Triple, toward: Triple): Pick<Hit, "triangle" | "place"> | null {
+    const hits = this.quick.findNearest(from, toward);
+    if (hits.some((hit) => this.quick.isDoubtful(hit))) {
+      const hit = this.cast(Infinity);
+      return hit && { triangle: this.triangles[hit.faceIndex ?? 0] ?? 0, place: hit.point };
+    }
+    return hits.length > 1 ? this.ties.winner(hits, this.quick.ray.direction) : (hits[0] ?? null);
   }
+
+  private cast(distance: number): ReturnType<MeshBVH["raycastFirst"]> {
+    return this.tree.raycastFirst(this.quick.ray, DoubleSide, CLOSEST, distance);
+  }
+}
+
+function treeOf(corners: Float32Array, index: number[], strategy: SplitStrategy): MeshBVH {
+  const shape = new BufferGeometry().setAttribute("position", new BufferAttribute(corners, 3)).setIndex(index);
+  return new MeshBVH(shape, { targetLeafSize: TRIANGLES_IN_LEAF, strategy });
+}
+
+function trianglesIn({ geometry }: MeshBVH): Uint32Array {
+  const index = geometry.index?.array ?? [];
+  return Uint32Array.from({ length: index.length / 3 }, (_, place) => (index[place * 3] ?? 0) / 3);
 }
 
 function cornersInTheWay(surfaceOf: Uint16Array, surfaces: Surface[]): number[] {
