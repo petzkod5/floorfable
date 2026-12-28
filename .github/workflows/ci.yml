@@ -21,6 +21,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26
@@ -38,6 +39,10 @@ jobs:
       - name: Formatting
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint:format
+      - name: Migrations keep the version before working
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && github.event_name == 'pull_request' }}
+        run: |
+          node scripts/check-migrations.ts ${{ github.event.pull_request.base.sha }}
 
   typecheck:
     name: Typecheck

@@ -97,9 +97,9 @@ describe("asking whether people can use the app", () => {
       why: '"fables"',
     },
     {
-      problem: "the database is newer",
-      cause: async () => change("INSERT INTO schema_migrations VALUES (99, 'later')"),
-      mend: async () => change("DELETE FROM schema_migrations WHERE version = 99"),
+      problem: "a migration has another name",
+      cause: async () => change("UPDATE schema_migrations SET name = 'later' WHERE version = 1"),
+      mend: async () => change("UPDATE schema_migrations SET name = 'initial' WHERE version = 1"),
       why: "newer",
     },
     {
