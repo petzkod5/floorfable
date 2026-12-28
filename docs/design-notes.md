@@ -674,7 +674,7 @@ One person then judged them in Admin, with one choice for each product:
 | Neither          | 7                  |
 | Try again        | 2                  |
 
-- **27 of 36 got a usable model.** The 2 sent back were made again, but nobody has judged the new ones yet.
+- **27 of 36 got a usable model.** The 2 sent back were made again, but none of their new models was usable.
 - **The choices don't show that TRELLIS.2 is better.** Admin always shows Pixal3D as A and TRELLIS.2 as B, with their names, so the person could tell them apart from the start. Of two usable models only one can be picked, too. Keep making both until someone has compared them without knowing which is which.
 - **Judging took about 10.5 minutes for 50 products,** these 36 and the 14 below, from the first choice to the last. The first product's own time isn't in that.
 - **The two trials can't be compared for quality.** The worker takes the store's first photo, and the trial did that for only 3 of its 20 products. All 10 pieces of Burrow furniture in the second run have a room as their first photo, and came out with parts of that room: a desk became the bookcase beside it. Issue #384 is about that.
@@ -693,7 +693,7 @@ Later that day the worker made 14 more, in 32 minutes, so that a home can be fur
 | Time for one, longest                    | 151 s      | 135 s      |
 | Memory in use on the whole card, at most | 14,919 MiB | 14,568 MiB |
 
-- **13 of these 14 were picked, and 1 was sent back.** TRELLIS.2 was picked 12 times and Pixal3D once. Don't add them to the usable share of the first 36: they were chosen because their first photo shows only the product and their stated size fits it.
+- **13 of these 14 were picked, and 1 was sent back.** Its new models weren't usable either. TRELLIS.2 was picked 12 times and Pixal3D once. Don't add them to the usable share of the first 36: they were chosen because their first photo shows only the product and their stated size fits it.
 - **A square table can come out turned by an eighth.** Its photo was taken towards a corner, and both generators took that corner for the front. The page in Admin only turns by quarters. Issue #387 is about that.
 
 ### What 3D models cost in a furnished home
