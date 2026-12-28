@@ -2,7 +2,7 @@ import { BUSY } from "../../../../../lib/auth-messages.ts";
 import { tasteProfileSchema } from "../../../../../lib/design/taste.ts";
 import { readTaste, saveTaste } from "../../../../../server/designs/taste-profiles.ts";
 import { failBusy, failGone } from "../../../../../server/fable-replies.ts";
-import { failSignedOut, readJson, requireUser, requireUserOnThisSite } from "../../../../../server/requests.ts";
+import { failSignedOut, readJson, userRoute } from "../../../../../server/requests.ts";
 
 export const runtime = "nodejs";
 
@@ -10,21 +10,13 @@ type Context = { params: Promise<{ id: string }> };
 
 const MOST_BYTES = 200_000;
 
-export async function GET(request: Request, { params }: Context): Promise<Response> {
-  const user = await requireUser(request);
-  if (user instanceof Response) {
-    return user;
-  }
+export const GET = userRoute(async (user, _request, { params }: Context) => {
   const { id } = await params;
   const taste = await readTaste({ userId: user.id, id });
   return taste ? Response.json(taste, { headers: { "cache-control": "private, no-store" } }) : failGone();
-}
+});
 
-export async function PUT(request: Request, { params }: Context): Promise<Response> {
-  const user = await requireUserOnThisSite(request);
-  if (user instanceof Response) {
-    return user;
-  }
+export const PUT = userRoute(async (user, request, { params }: Context) => {
   const profile = await readJson(request, tasteProfileSchema, MOST_BYTES);
   if (profile instanceof Response) {
     return profile;
@@ -38,4 +30,4 @@ export async function PUT(request: Request, { params }: Context): Promise<Respon
     return failBusy();
   }
   return outcome === "gone" ? failGone() : failSignedOut();
-}
+});
