@@ -8,6 +8,11 @@ export class MemoryStorage implements ImageStorage, PrivateStorage {
     await Promise.resolve(this.objects.set(key, { body, contentType }));
   }
 
+  async getPrivate(key: string): Promise<Buffer | null> {
+    await Promise.resolve();
+    return this.drafts.get(key) ?? null;
+  }
+
   async putPrivate(key: string, body: Buffer): Promise<void> {
     await Promise.resolve(this.drafts.set(key, body));
   }

@@ -10,6 +10,7 @@ import {
 import { describeModels, MODEL_SCHEMAS } from "./openapi-models.ts";
 import { answer, FAILURES, toSchema } from "./openapi-parts.ts";
 import type { Json } from "./openapi-parts.ts";
+import { describeReviews, REVIEW_SCHEMAS } from "./openapi-reviews.ts";
 
 const NOTHING_CHANGED = { description: "Nothing changed since the ETag you sent." };
 
@@ -39,6 +40,7 @@ export function buildOpenApi(): Json {
       },
       "/v1/refresh": { post: describeRefresh() },
       ...describeModels(),
+      ...describeReviews(),
     },
     components: {
       securitySchemes: {
@@ -52,6 +54,7 @@ export function buildOpenApi(): Json {
         Sources: toSchema(sourcesSchema),
         Refresh: toSchema(refreshSchema),
         ...MODEL_SCHEMAS,
+        ...REVIEW_SCHEMAS,
         Error: toSchema(errorSchema),
       },
     },

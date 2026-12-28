@@ -4,6 +4,8 @@ import { syncSources } from "../src/ingest/sync-sources.ts";
 import { itemAt } from "../src/item-at.ts";
 import { claimedSchema } from "../src/model-contract.ts";
 import type { Claimed } from "../src/model-contract.ts";
+import { reviewsSchema } from "../src/review-contract.ts";
+import type { Reviews } from "../src/review-contract.ts";
 import type { Answer, Ask } from "./support/ask.ts";
 import { makeRaw, makeSource } from "./support/make.ts";
 import { makeGlb, makeTexture } from "./support/model-files.ts";
@@ -49,6 +51,24 @@ async function handIn({ id, token }: Job, shape: Buffer): Promise<number> {
   form.set("texture", new Blob([new Uint8Array(await makeTexture())]), "texture.webp");
   const { status } = await post(`jobs/${id}/drafts`, form);
   return status;
+}
+
+async function readyForReview(product: string): Promise<Reviews["waiting"]["items"][number]> {
+  await post("queue", { products: [product] }, "app");
+  const job = itemAt(await claim(), 0);
+  await handIn(job, makeGlb());
+  await post(`jobs/${job.id}/finish`, { token: job.token });
+  const { waiting } = await listReviews();
+  return itemAt(waiting.items, 0);
+}
+
+async function listReviews(): Promise<Reviews> {
+  const { body } = await get("reviews");
+  return reviewsSchema.parse(body);
+}
+
+async function get(path: string, token = "app"): Promise<Answer> {
+  return ask(`/v1/models/${path}`, { headers: { authorization: `Bearer ${token}` } });
 }
 
 async function letTimePass(): Promise<void> {
@@ -122,4 +142,62 @@ it("keeps the app's token and the worker's token apart", async () => {
   expect(await post("jobs/claim", {}, "app")).toMatchObject({ status: 401 });
   expect(await post("queue", { source: "shop" }, "worker")).toMatchObject({ status: 401 });
   expect(await ask("/v1/products", { headers: { authorization: "Bearer worker" } })).toMatchObject({ status: 401 });
+});
+
+it("lets one of two admins who choose at once win, and tells the other", async () => {
+  const { job, drafts } = await readyForReview("shop:a");
+  const draft = itemAt(drafts, 0).id;
+  const picked = { choice: "picked", draft, quarterTurns: 3, reviewer: "ann" };
+  const answers = await Promise.all([
+    post(`reviews/${job}`, picked, "app"),
+    post(`reviews/${job}`, { choice: "neither", reviewer: "bob" }, "app"),
+  ]);
+  expect(answers.map(({ status }) => status).toSorted((one, other) => one - other)).toEqual([200, 409]);
+  const { rows } = await world.pool.query("SELECT reviewer_id, draft_id, quarter_turns FROM model_reviews");
+  const annWon = answers[0].status === 200;
+  expect(rows).toEqual([
+    annWon
+      ? { reviewer_id: "ann", draft_id: draft, quarter_turns: 3 }
+      : { reviewer_id: "bob", draft_id: null, quarter_turns: 0 },
+  ]);
+  expect(await post(`reviews/${job}`, picked, "app")).toMatchObject({ status: annWon ? 200 : 409 });
+  expect(await listReviews()).toMatchObject({ waiting: { total: 0 } });
+});
+
+it("makes new results on Try again, and only lists the product once they are in", async () => {
+  const { job } = await readyForReview("shop:a");
+  const again = { choice: "again", reviewer: "ann" };
+  await Promise.all([1, 2].map(async () => post(`reviews/${job}`, again, "app")));
+  expect(await listReviews()).toMatchObject({ waiting: { total: 0 } });
+  expect(await post("queue", { products: ["shop:a"] }, "app")).toMatchObject({ body: { queued: 0 } });
+  const claimed = await claim(5);
+  expect(claimed).toMatchObject([{ product: { id: "shop:a" }, handedIn: [], triedSeeds: [7] }]);
+  const next = itemAt(claimed, 0);
+  await world.pool.query("UPDATE model_jobs SET attempts = 3 WHERE id = $1", [next.id]);
+  await post(`jobs/${next.id}/fail`, { token: next.token, reason: "Out of memory" });
+  expect(await listReviews()).toMatchObject({ failed: { items: [{ job: next.id, reason: "Out of memory" }] } });
+  expect(await post(`reviews/${next.id}`, { choice: "neither", reviewer: "ann" }, "app")).toMatchObject({
+    status: 409,
+  });
+  expect(await post(`reviews/${next.id}`, again, "app")).toMatchObject({ status: 200 });
+  expect(await claim(5)).toHaveLength(1);
+});
+
+it("shows drafts to the app only, and nothing of a product that changed or a store that withdrew", async () => {
+  const { job, drafts } = await readyForReview("shop:a");
+  const { id } = itemAt(drafts, 0);
+  const paths = ["reviews", `drafts/${id}/shape`, `drafts/${id}/texture`];
+  const asWorker = await Promise.all(paths.map(async (path) => get(path, "worker")));
+  const asApp = await Promise.all(paths.map(async (path) => get(path)));
+  expect(asWorker.map(({ status }) => status)).toEqual([401, 401, 401]);
+  expect(asApp.map(({ status }) => status)).toEqual([200, 200, 200]);
+  await world.pool.query(
+    "UPDATE products SET published = jsonb_set(published, '{images,0,key}', '\"images/new.webp\"')",
+  );
+  expect(await listReviews()).toMatchObject({ waiting: { total: 0 } });
+  const late = { choice: "picked", draft: id, quarterTurns: 0, reviewer: "ann" };
+  expect(await post(`reviews/${job}`, late, "worker")).toMatchObject({ status: 401 });
+  expect(await post(`reviews/${job}`, late, "app")).toMatchObject({ status: 409 });
+  await allowModels(false);
+  expect(await get(`drafts/${id}/shape`)).toMatchObject({ status: 404 });
 });

@@ -609,6 +609,12 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **A job for a 3D model belongs to a product and its first picture** (`src/models`). When the store changes that picture, the old job is never handed out, and asking again makes a new one.
 - **Jobs are lined up without checking the rights,** which count when a job is handed out and when results come in. So products that people placed are ready to go once a store agrees, and nothing is kept from one that withdraws.
 - **Each try keeps its drafts in a folder of its own,** so a worker that lost its job can't overwrite the files of the next one.
+- **A choice is a row whose key is the job** (`src/models/save-review.ts`). Of two admins who choose at once, only one can add it, without a lock. The same choice sent again by the same admin counts as saved, because the first answer may have been lost.
+- **Try again makes a new job instead of emptying the old one.** The worker then finds no results under `handedIn`, and the seeds of the earlier rounds are still there to be avoided.
+- **A model turned by one or three quarters is stretched to keep its width and depth** (`turnModel` in `src/components/admin/models/draft-model.ts`). The worker fitted it to the true size while it faced sideways, so its sides have to swap. Whatever publishes a pick has to do the same, or it won't look like what was picked.
+- **A model that wasn't drawn can't be picked,** or someone could approve what they never saw.
+- **The page in Admin draws every picture with one renderer** and copies it to plain canvases. Browsers allow only a few WebGL contexts, and ten views would need ten.
+- **The product on the page never changes by itself,** even if the list was loaded again and someone else has chosen. A key pressed just then would count for the wrong product.
 - **`rustfs-permissions` runs first,** because RustFS is user 10001, which can't write to a new volume until it owns it.
 
 ## Building and releasing

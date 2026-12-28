@@ -48,6 +48,8 @@ it.skipIf(endpoint === "")("serves mirrored pictures to other sites from a real 
   await storage.prepareBucket();
   await storage.prepareBucket();
   await storage.putPrivate("drafts/1/shape.glb", Buffer.from("glTF"), "model/gltf-binary");
+  expect(await storage.getPrivate("drafts/1/shape.glb")).toEqual(Buffer.from("glTF"));
+  expect(await storage.getPrivate("drafts/2/shape.glb")).toBeNull();
   const { images } = await publishFrom(storage, `${endpoint}/${bucket}`);
   storage.close();
   expect(images).toHaveLength(1);

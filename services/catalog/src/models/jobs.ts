@@ -13,7 +13,13 @@ export type ClaimedJob = HeldJob & {
   pictureKey: string;
   published: PublishedProduct;
   handedIn: string[];
+  triedSeeds: number[];
 };
+
+export const JOBS_OF_STORES =
+  "model_jobs j JOIN products p ON p.id = j.product_id JOIN sources s ON s.id = p.source_id";
+export const IS_WANTED =
+  "s.enabled AND s.make_models AND p.state = 'published' AND p.published->'images'->0->>'key' = j.picture_key";
 
 const LEASE_MINUTES = 15;
 const MAX_ATTEMPTS = 3;
@@ -23,17 +29,18 @@ export async function claimJobs(pool: Pool, limit: number): Promise<ClaimedJob[]
   await giveUpOnAbandoned(pool);
   const { rows } = await pool.query<ClaimedJob>(
     `WITH next AS (
-       SELECT j.id FROM model_jobs j JOIN products p ON p.id = j.product_id JOIN sources s ON s.id = p.source_id
+       SELECT j.id FROM ${JOBS_OF_STORES}
        WHERE j.status = 'waiting' AND j.attempts < $3 AND j.next_attempt_at <= now()
-         AND (j.lease_expires_at IS NULL OR j.lease_expires_at <= now()) AND s.enabled AND s.make_models
-         AND p.state = 'published' AND p.published->'images'->0->>'key' = j.picture_key
+         AND (j.lease_expires_at IS NULL OR j.lease_expires_at <= now()) AND ${IS_WANTED}
        ORDER BY j.placed DESC, j.id LIMIT $1 FOR UPDATE OF j SKIP LOCKED
      ), claimed AS (
        UPDATE model_jobs j SET attempts = attempts + 1, lease_token = lease_token + 1, lease_expires_at = now() + $2 * interval '1 minute'
        FROM next WHERE j.id = next.id RETURNING j.*
      )
      SELECT c.id, c.lease_token AS token, c.lease_expires_at AS "expiresAt", c.product_id AS "productId", c.picture_key AS "pictureKey",
-       p.mounting, p.published, ARRAY(SELECT generator FROM model_drafts d WHERE d.job_id = c.id ORDER BY generator) AS "handedIn"
+       p.mounting, p.published, ARRAY(SELECT generator FROM model_drafts d WHERE d.job_id = c.id ORDER BY generator) AS "handedIn",
+       ARRAY(SELECT d.seed::float8 FROM model_drafts d JOIN model_jobs o ON o.id = d.job_id
+         WHERE o.product_id = c.product_id AND o.picture_key = c.picture_key AND o.round < c.round ORDER BY d.id) AS "triedSeeds"
      FROM claimed c JOIN products p ON p.id = c.product_id ORDER BY c.placed DESC, c.id`,
     [limit, LEASE_MINUTES, MAX_ATTEMPTS],
   );
@@ -42,7 +49,7 @@ export async function claimJobs(pool: Pool, limit: number): Promise<ClaimedJob[]
 
 export async function assertHeld(client: Client, { id, token }: HeldJob): Promise<void> {
   const { rowCount } = await client.query(
-    `SELECT 1 FROM model_jobs j JOIN products p ON p.id = j.product_id JOIN sources s ON s.id = p.source_id
+    `SELECT 1 FROM ${JOBS_OF_STORES}
      WHERE j.id = $1 AND j.lease_token = $2 AND j.status = 'waiting' AND j.lease_expires_at > now() AND s.enabled AND s.make_models
      FOR UPDATE OF j`,
     [id, token],

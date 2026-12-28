@@ -1,6 +1,8 @@
 import {
   CreateBucketCommand,
+  GetObjectCommand,
   HeadBucketCommand,
+  NoSuchKey,
   PutBucketCorsCommand,
   PutBucketPolicyCommand,
   PutObjectCommand,
@@ -16,6 +18,7 @@ export type ImageStorage = {
 
 export type PrivateStorage = {
   putPrivate: (key: string, body: Buffer, contentType: string) => Promise<void>;
+  getPrivate: (key: string) => Promise<Buffer | null>;
 };
 
 type StoredFile = { Key: string; Body: Buffer; ContentType: string; CacheControl: string };
@@ -49,6 +52,18 @@ export class S3Storage implements ImageStorage, PrivateStorage {
 
   async putPrivate(key: string, body: Buffer, contentType: string): Promise<void> {
     await this.send({ Key: key, Body: body, ContentType: contentType, CacheControl: "private, no-store" });
+  }
+
+  async getPrivate(key: string): Promise<Buffer | null> {
+    try {
+      const { Body: body } = await this.client.send(new GetObjectCommand({ Bucket: this.config.bucket, Key: key }));
+      return body ? Buffer.from(await body.transformToByteArray()) : null;
+    } catch (error) {
+      if (error instanceof NoSuchKey) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   close(): void {
