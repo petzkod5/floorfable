@@ -7,6 +7,7 @@ import { alongLongestSide } from "../plan/furniture/turn-by-room.ts";
 import { boundsOf, distance } from "../plan/geometry.ts";
 import type { Bounds, Spot } from "../plan/geometry.ts";
 import { BODY_RADIUS, forward } from "../plan/walk.ts";
+import { widen } from "./extent.ts";
 import type { Level } from "./level.ts";
 import { roomAt } from "./room-at.ts";
 
@@ -27,7 +28,7 @@ export function nearestPlace({ level, floor, piece, person, angle }: Search): Pl
   const isClearOfPerson = (place: Place): boolean =>
     isRug(size) || distanceToBox(person, footprint({ ...size, ...place })) > BODY_RADIUS + ELBOW_ROOM;
   const isFree = (place: Place): boolean => isClearOfPerson(place) && refusalAt(place) === null;
-  for (const at of spotsAround(person, corners ? boundsOf(corners) : boundsBeside(person))) {
+  for (const at of spotsAround(person, corners ? boundsOf(corners) : widen(boundsOf([person]), REACH_WITHOUT_ROOM))) {
     const turns = roomAt(level, at, null) === person.room ? quarterTurns(firstAngle) : [];
     const angles =
       angle === null
@@ -56,15 +57,6 @@ function spotsAround(person: Person, { left, right, top, bottom }: Bounds): Spot
     }
   }
   return spots.toSorted((first, second) => first.cost - second.cost).map(({ spot }) => spot);
-}
-
-function boundsBeside({ x, z }: Spot): Bounds {
-  return {
-    left: x - REACH_WITHOUT_ROOM,
-    right: x + REACH_WITHOUT_ROOM,
-    top: z - REACH_WITHOUT_ROOM,
-    bottom: z + REACH_WITHOUT_ROOM,
-  };
 }
 
 export function quarterTurns(angle: number): number[] {

@@ -19,14 +19,14 @@ export const SURFACE_PIXELS = 1024;
 export type SurfacePictures = { pixels: number; color: Pixels; normal: Pixels; average: Paint; roughness: Roughness };
 type Painted = { color: Pixels; heights: Float32Array; roughness: Roughness };
 
-const PATTERNS = new Map<SurfaceName, (pixels: number) => Pattern>([
-  ["oak", createOak],
-  ["tile", createTile],
-  ["concrete", createConcrete],
-  ["paving", createPaving],
-  ["plaster", createPlaster],
-  ["shingles", createShingles],
-]);
+const PATTERNS: Record<SurfaceName, (pixels: number) => Pattern> = {
+  oak: createOak,
+  tile: createTile,
+  concrete: createConcrete,
+  paving: createPaving,
+  plaster: createPlaster,
+  shingles: createShingles,
+};
 
 export function paintSurface(name: SurfaceName, pixels: number): SurfacePictures {
   const { color, heights, roughness } = paintPattern(patternOf(name, pixels), pixels);
@@ -39,11 +39,7 @@ function patternOf(name: SurfaceName, pixels: number): Pattern {
   if (pixels % 2 !== 0) {
     throw new RangeError(`A picture ${pixels} pixels wide can't be painted, because half of that isn't whole.`);
   }
-  const createPattern = PATTERNS.get(name);
-  if (typeof createPattern !== "function") {
-    throw new TypeError(`There is no pattern for ${name}.`);
-  }
-  return createPattern(pixels);
+  return PATTERNS[name](pixels);
 }
 
 function paintPattern(paintRow: Pattern, pixels: number): Painted {

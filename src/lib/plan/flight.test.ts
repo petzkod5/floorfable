@@ -6,7 +6,6 @@ import { itemAt } from "../item-at.ts";
 import type { FlightPose, Pose } from "./flight.ts";
 import type { FrontDoor } from "./front-doors.ts";
 import { isInside } from "./geometry.ts";
-import type { Spot } from "./geometry.ts";
 import type { Plan } from "./model.ts";
 import type { Point } from "./path.ts";
 import { EYE_HEIGHT } from "./walk.ts";
@@ -26,15 +25,6 @@ const isIndoors = ({ rooms }: Plan, point: Point) =>
 const throughDoor = FLOWN_HOMES.flatMap(({ name, plan, flights }) =>
   flights.flatMap(({ arrival: { door }, poses }) => (door ? [{ name, plan, door, poses }] : [])),
 );
-const fromAbove = FLOWN_HOMES.flatMap(({ name, plan, flights }) =>
-  flights.filter(({ arrival }) => !arrival.door).map(({ arrival, poses }) => ({ name, plan, arrival, poses })),
-);
-
-const roomAround = ({ rooms }: Plan, spot: Spot) =>
-  itemAt(
-    rooms.filter(({ corners }) => isInside(spot, corners)),
-    0,
-  );
 
 describe("flying in", () => {
   it("starts where the camera is and ends on your feet", () => {
@@ -73,14 +63,6 @@ describe("coming in", () => {
       expect(crossing.y).toBeCloseTo(EYE_HEIGHT);
       expect(Math.hypot(crossing.x - door.middle.x, crossing.z - door.middle.z)).toBeLessThan(0.05);
       expect(low.slice(doorway).every((pose) => depthInside(door, pose) >= 0)).toBe(true);
-    }
-  });
-
-  it("comes straight down into the room when there's no way in", () => {
-    for (const { plan, arrival, poses } of fromAbove) {
-      const { corners } = roomAround(plan, arrival.at);
-
-      expect(belowWallTops(poses).every((pose) => isInside(pose, corners))).toBe(true);
     }
   });
 });

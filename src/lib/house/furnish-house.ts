@@ -27,6 +27,6 @@ export function furnishByRules({ stairs }: Unfurnished, { placed, base }: Level)
 }
 
 function furnishLevel(house: Unfurnished, level: Level): ShownPiece[] {
-  const { plan, shift, arrangement } = level;
-  return arrangement ? movePieces(piecesInHome(plan, arrangement), shift) : furnishByRules(house, level);
+  const { shift, arrangement } = level;
+  return arrangement ? movePieces(piecesInHome(arrangement), shift) : furnishByRules(house, level);
 }

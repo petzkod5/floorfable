@@ -7,7 +7,7 @@ import type { Bounds, Spot } from "../plan/geometry.ts";
 import type { Wall } from "../plan/model.ts";
 import { spanOf } from "../plan/path.ts";
 import type { Point } from "../plan/path.ts";
-import { step } from "../plan/walk.ts";
+import { barrierOf, step } from "../plan/walk.ts";
 import type { Barrier } from "../plan/walk.ts";
 import { pointOnWall, wallPieces } from "../plan/walls.ts";
 import { extentOf } from "./extent.ts";
@@ -122,13 +122,5 @@ function wallBarriers(wall: Wall, base: number): TallBarrier[] {
 }
 
 function boxBarrier(box: Box, bottom: number, top: number): TallBarrier {
-  const reach = box.width / 2;
-  return {
-    start: { x: box.at.x - box.along.x * reach, z: box.at.z - box.along.z * reach },
-    end: { x: box.at.x + box.along.x * reach, z: box.at.z + box.along.z * reach },
-    length: box.width,
-    halfThickness: box.depth / 2,
-    bottom,
-    top,
-  };
+  return { ...barrierOf(box), bottom, top };
 }
