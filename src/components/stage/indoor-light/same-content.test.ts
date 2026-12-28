@@ -5,7 +5,6 @@ import { hasSameContent } from "./same-content.ts";
 
 function home(): HomeShape {
   return {
-    kind: "home",
     corners: new Float32Array([0, 0, 0, 3, 0, 0, 3, 2.5, 0]),
     surfaceOf: new Uint16Array([0]),
     surfaces: [

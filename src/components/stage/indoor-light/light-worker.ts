@@ -23,7 +23,10 @@ function take(order: Order): void {
     solver?.take(order.part, order);
   } else {
     solver = new LightSolver(order);
-    const traced = solver.isComplete ? null : solver.trace(order.part);
+    if (order.before && order.parts > 1) {
+      askForHelp(solver);
+    }
+    const traced = solver.trace(order.part);
     if (traced && order.part > 0) {
       send(
         { kind: "seen", part: order.part, ...traced },
@@ -32,6 +35,14 @@ function take(order: Order): void {
         traced.lampSheet.buffer,
       );
     }
+  }
+}
+
+function askForHelp(one: LightSolver): void {
+  if (one.needsHelp) {
+    send({ kind: "help" });
+  } else {
+    one.workAlone();
   }
 }
 

@@ -1,16 +1,18 @@
-import { Ray, Vector3 } from "three";
-import type { MeshBVH } from "three-mesh-bvh";
+import { BufferAttribute, BufferGeometry, Ray, Vector3 } from "three";
+import { MeshBVH, SAH } from "three-mesh-bvh";
 
-import { BoxTree, LEAF, LEEWAY } from "./box-tree.ts";
+import { BoxTree, LEAF } from "./box-tree.ts";
 import type { Triple } from "./chart.ts";
 
 export type Hit = { triangle: number; distance: number; place: Vector3 };
 
-export const CLOSEST = 1e-4;
-const ALMOST_LEVEL = 1e-6;
+const TRIANGLES_IN_LEAF = 4;
+const CLOSEST = 1e-4;
+const SAME_PLACE = 1e-7;
+const OFF_THE_TRIANGLE = 5e-5;
 
 export class QuickSearch {
-  readonly ray = new Ray();
+  private readonly ray = new Ray();
   private readonly tree: BoxTree;
   private readonly triangles: Uint32Array;
   private readonly corners: Float32Array;
@@ -18,44 +20,36 @@ export class QuickSearch {
   private readonly spot = new Vector3();
   private hits: Hit[] = [];
   private farthest = Infinity;
-  private limit = Infinity;
   private isAnyEnough = false;
 
-  constructor(corners: Float32Array, triangles: Uint32Array, tree: MeshBVH) {
+  constructor(corners: Float32Array, triangles: number[]) {
+    const tree = treeOver(corners, triangles);
     this.tree = new BoxTree(tree);
-    this.triangles = triangles;
+    this.triangles = trianglesIn(tree);
     this.corners = corners;
   }
 
   findNearest(from: Triple, toward: Triple): Hit[] {
     this.isAnyEnough = false;
-    return this.start(from, toward, Infinity);
+    this.start(from, toward, Infinity);
+    return this.hits.length > 1
+      ? this.hits.filter(({ distance }) => distance <= this.farthest + SAME_PLACE)
+      : this.hits;
   }
 
-  findAny(from: Triple, toward: Triple, distance: number): Hit[] {
+  isClear(from: Triple, toward: Triple, distance: number): boolean {
     this.isAnyEnough = true;
-    return this.start(from, toward, distance);
+    this.start(from, toward, distance);
+    return this.hits.length === 0;
   }
 
-  isDoubtful({ triangle, distance, place }: Hit): boolean {
-    return (
-      distance < CLOSEST + LEEWAY ||
-      distance > this.limit - LEEWAY ||
-      this.isOnEdge(triangle * 9, place.x, this.ray.direction.x) ||
-      this.isOnEdge(triangle * 9 + 1, place.y, this.ray.direction.y) ||
-      this.isOnEdge(triangle * 9 + 2, place.z, this.ray.direction.z)
-    );
-  }
-
-  private start(from: Triple, toward: Triple, distance: number): Hit[] {
+  private start(from: Triple, toward: Triple, distance: number): void {
     this.ray.origin.set(from[0], from[1], from[2]);
     this.ray.direction.set(toward[0], toward[1], toward[2]);
     this.tree.aim(this.ray);
-    this.limit = distance;
     this.farthest = distance;
     this.hits = [];
     this.search(0);
-    return this.hits;
   }
 
   private search(node: number): boolean {
@@ -82,7 +76,7 @@ export class QuickSearch {
   }
 
   private tryTriangle(triangle: number): void {
-    const { ray, shape, spot, corners, limit } = this;
+    const { ray, shape, spot, corners } = this;
     shape[0].fromArray(corners, triangle * 9);
     shape[1].fromArray(corners, triangle * 9 + 3);
     shape[2].fromArray(corners, triangle * 9 + 6);
@@ -90,23 +84,35 @@ export class QuickSearch {
       return;
     }
     const distance = ray.origin.distanceTo(spot);
-    if (distance >= CLOSEST && distance <= limit && distance <= this.farthest + LEEWAY) {
-      if (distance < this.farthest - LEEWAY) {
-        this.hits = [];
-      }
+    const farthest = this.isAnyEnough ? this.farthest : this.farthest + SAME_PLACE;
+    if (distance >= CLOSEST && distance <= farthest && this.isOnTriangle()) {
       this.hits.push({ triangle, distance, place: spot.clone() });
-      this.farthest = Math.min(this.farthest, distance);
+      this.farthest = this.isAnyEnough ? this.farthest : Math.min(this.farthest, distance);
     }
   }
 
-  private isOnEdge(corner: number, place: number, along: number): boolean {
-    const one = this.corners[corner] ?? 0;
-    const two = this.corners[corner + 3] ?? 0;
-    const three = this.corners[corner + 6] ?? 0;
-    const low = Math.min(one, two, three);
-    const high = Math.max(one, two, three);
-    return high - low < LEEWAY
-      ? Math.abs(place - low) > LEEWAY || Math.abs(along) < ALMOST_LEVEL
-      : place - low < LEEWAY || high - place < LEEWAY;
+  private isOnTriangle(): boolean {
+    const [one, two, three] = this.shape;
+    const { spot } = this;
+    return (
+      isBetween(spot.x, one.x, two.x, three.x) &&
+      isBetween(spot.y, one.y, two.y, three.y) &&
+      isBetween(spot.z, one.z, two.z, three.z)
+    );
   }
+}
+
+function treeOver(corners: Float32Array, triangles: number[]): MeshBVH {
+  const index = triangles.flatMap((triangle) => [triangle * 3, triangle * 3 + 1, triangle * 3 + 2]);
+  const shape = new BufferGeometry().setAttribute("position", new BufferAttribute(corners, 3)).setIndex(index);
+  return new MeshBVH(shape, { targetLeafSize: TRIANGLES_IN_LEAF, strategy: SAH });
+}
+
+function trianglesIn({ geometry }: MeshBVH): Uint32Array {
+  const index = geometry.index?.array ?? [];
+  return Uint32Array.from({ length: index.length / 3 }, (_, place) => (index[place * 3] ?? 0) / 3);
+}
+
+function isBetween(place: number, one: number, two: number, three: number): boolean {
+  return place >= Math.min(one, two, three) - OFF_THE_TRIANGLE && place <= Math.max(one, two, three) + OFF_THE_TRIANGLE;
 }

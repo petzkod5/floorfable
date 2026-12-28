@@ -1,37 +1,40 @@
 import { clamp } from "../../../lib/plan/geometry.ts";
-import { along, ATLAS_SIZE, dot, SPOTS, spotIn, unit } from "./chart.ts";
+import { along, ATLAS_SIZE, dot, isSamePlace, SPOTS, spotIn, unit } from "./chart.ts";
 import type { Chart, Triple } from "./chart.ts";
+import type { EarlierHome } from "./earlier-home.ts";
 import type { HomeTracer } from "./home-tracer.ts";
 
-export type Point = { spot: number; at: Triple; chart: Chart; surface: number };
+export type Spot = { spot: number; chart: Chart; surface: number };
+export type Point = Spot & { at: Triple };
 export type Points = { list: Point[]; links: Links };
 export type Links = { right: Uint8Array<ArrayBuffer>; below: Uint8Array<ArrayBuffer> };
+type Sight = { tracer: HomeTracer; earlier: EarlierHome | null };
 
 const OFF_THE_SURFACE = 0.01;
 const OFF_THE_EDGE = 0.03;
 const STEPS_ASIDE = [0, 0.06, 0.12, 0.18, 0.24];
 
-export function findPoints(charts: (Chart | null)[], tracer: HomeTracer): Points {
+export function findPoints(charts: (Chart | null)[], sight: Sight): Points {
   const found: (Point | undefined)[] = [];
   for (const [surface, chart] of charts.entries()) {
     for (const [column, row] of chart ? placesIn(chart) : []) {
-      const at = chart && openPlace(chart, column, row, tracer);
+      const spot = chart && { spot: spotIn(chart, column, row), chart, surface };
+      const at = spot && openPlace(spot, [column, row], sight);
       if (at) {
-        const spot = spotIn(chart, column, row);
-        found[spot] = { spot, at, chart, surface };
+        found[spot.spot] = { ...spot, at };
       }
     }
   }
   const list = found.filter((point) => point !== undefined);
-  return { list, links: linkNeighbours(list, found, tracer) };
+  return { list, links: linkNeighbours(list, found, sight.tracer) };
 }
 
 function placesIn({ columns, rows }: Chart): [number, number][] {
   return Array.from({ length: columns * rows }, (_, index) => [index % columns, Math.floor(index / columns)]);
 }
 
-function openPlace(chart: Chart, column: number, row: number, tracer: HomeTracer): Triple | null {
-  const { start, across, up, facing, columns, rows, stepAcross, stepUp } = chart;
+function openPlace(spot: Spot, [column, row]: [number, number], sight: Sight): Triple | null {
+  const { start, across, up, facing, columns, rows, stepAcross, stepUp } = spot.chart;
   const inward = { across: Math.sign((columns - 1) / 2 - column), up: Math.sign((rows - 1) / 2 - row) };
   const edge = along(along(start, across, offTheEdge(column, columns, stepAcross)), up, offTheEdge(row, rows, stepUp));
   for (const aside of STEPS_ASIDE) {
@@ -42,7 +45,7 @@ function openPlace(chart: Chart, column: number, row: number, tracer: HomeTracer
     ] as const) {
       const moved = along(along(edge, across, sideways * inward.across), up, upwards * inward.up);
       const at = along(moved, facing, OFF_THE_SURFACE);
-      if (isOpen(at, chart, tracer)) {
+      if (isOpen(at, spot, sight)) {
         return at;
       }
     }
@@ -64,9 +67,14 @@ export function offTheEdge(index: number, count: number, step: number): number {
   return count > 1 ? clamp(index * step, OFF_THE_EDGE, (count - 1) * step - OFF_THE_EDGE) : 0;
 }
 
-function isOpen(at: Triple, { across, up, facing }: Chart, tracer: HomeTracer): boolean {
-  const looks = [facing, along(along(facing, across, 0.7), up, 0.2), along(along(facing, across, -0.6), up, -0.4)];
-  return looks.every((toward) => tracer.look(at, unit(toward))?.isInside !== true);
+function isOpen(at: Triple, spot: Spot, { tracer, earlier }: Sight): boolean {
+  const { across, up, facing } = spot.chart;
+  const aslant = along(along(facing, across, 0.7), up, 0.2);
+  const looks = [unit(facing), unit(aslant), unit(along(along(facing, across, -0.6), up, -0.4))];
+  const before = earlier?.placeBefore(spot);
+  const wasOpen = Boolean(before && isSamePlace(before, at));
+  const isUntouched = wasOpen && looks.every((toward) => earlier?.changes.isClear(at, toward) === true);
+  return isUntouched || !looks.some((toward) => tracer.mayBeInside(at, toward));
 }
 
 function linkNeighbours(list: Point[], found: (Point | undefined)[], tracer: HomeTracer): Links {

@@ -1,31 +1,21 @@
 import { withoutBuiltOver } from "./built-over.ts";
 import { dot, FIRST_SKY, SPOTS } from "./chart.ts";
-import type { Chart, PlacedLamp, Triple } from "./chart.ts";
-import { besidePoint, findPoints } from "./find-points.ts";
+import type { Chart, Triple } from "./chart.ts";
+import { besidePoint } from "./find-points.ts";
 import type { Point, Points } from "./find-points.ts";
-import { gatherSeen, RAYS } from "./gather.ts";
+import { firstPointOf, HomeRays } from "./home-rays.ts";
+import type { Share, Traced } from "./home-rays.ts";
 import { HomeTracer } from "./home-tracer.ts";
-import type { Shapes } from "./home-tracer.ts";
-import { LampReach } from "./lamp-reach.ts";
-import { addLampSheet, traceLampSheet } from "./lamp-sheet.ts";
-import type { LampSheet } from "./lamp-sheet.ts";
-import { lampsOnPoint } from "./lamps-on-points.ts";
-import { layOutCharts } from "./lay-out-charts.ts";
-import type { Outline } from "./lay-out-charts.ts";
-import { litOutlines } from "./lit-outlines.ts";
+import { addLampSheet } from "./lamp-sheet.ts";
+import type { HomeShape, KnownHome } from "./messages.ts";
 import { fillGaps, smoothLight, spotsOf } from "./smooth.ts";
-import { packPoints, unpackPoints } from "./traced-home.ts";
+import { RAYS } from "./spread-rays.ts";
+import { unpackPoints } from "./traced-home.ts";
 import type { TracedHome } from "./traced-home.ts";
 
 export type Sun = { toward: Triple; color: Triple };
 type Daylit = { sky: Float32Array; sun: Sun; lamps: Triple; colors: Float32Array; glows: Float32Array };
-type Home = Shapes & { parts: number; lamps: PlacedLamp[]; traced?: TracedHome | null };
-type Places = { charts: (Chart | null)[]; points: Points };
-type Traced = {
-  seen: Uint16Array<ArrayBuffer>;
-  lamplit: Float32Array<ArrayBuffer>;
-  lampSheet: LampSheet;
-};
+type Home = HomeShape & { parts: number; traced?: TracedHome | null; before?: KnownHome | null };
 
 const BOUNCES = 6;
 const NO_LAMPS: Triple = [0, 0, 0];
@@ -38,72 +28,69 @@ const SUN_SPOTS = [
 ] as const;
 
 export class LightSolver {
-  readonly charts: (Chart | null)[];
-  lampSheet: LampSheet;
+  readonly traced: TracedHome;
   private readonly tracer: HomeTracer;
   private readonly points: Points;
-  private readonly seen: Uint16Array<ArrayBuffer>;
-  private readonly lamps: LampReach[];
-  private readonly lamplit: Float32Array<ArrayBuffer>;
+  private rays: HomeRays | null = null;
+  private waitingFor = new Set<number>();
+  private parts: number;
   private inView: Point[] | null = null;
-  private readonly waitingFor: Set<number>;
-  private readonly parts: number;
   private sunlit = { toward: "", shares: new Float32Array(0) };
 
-  constructor({ parts, lamps, traced, ...shapes }: Home) {
-    this.tracer = new HomeTracer(shapes);
-    const { charts, points } = traced ? knownPlaces(traced) : findPlaces(shapes, this.tracer);
-    this.charts = charts;
-    this.points = points;
-    this.seen = traced?.seen ?? new Uint16Array(points.list.length * RAYS);
-    this.lamps = traced ? [] : lamps.map((lamp) => new LampReach(lamp, this.tracer));
-    this.lamplit = traced?.lamplit ?? new Float32Array(points.list.length);
-    this.lampSheet = traced?.lampSheet ?? new Uint16Array(0);
+  constructor({ parts, traced, before = null, ...home }: Home) {
+    this.tracer = new HomeTracer(home);
     this.parts = parts;
-    this.waitingFor = new Set(traced ? [] : Array.from({ length: parts }, (_, part) => part));
-  }
-
-  get traced(): TracedHome {
-    const { charts, points, seen, lamplit, lampSheet } = this;
-    return { charts, ...packPoints(points), seen, lamplit, lampSheet };
+    if (traced) {
+      this.traced = traced;
+    } else {
+      this.rays = new HomeRays(home, this.tracer, before);
+      this.traced = this.rays.untraced;
+      this.waitingFor = new Set(Array.from({ length: parts }, (_, part) => part));
+    }
+    this.points = unpackPoints(this.traced);
   }
 
   get isComplete(): boolean {
     return this.waitingFor.size === 0;
   }
 
-  trace(part: number): Traced {
-    const points = this.points.list.slice(this.firstOf(part), this.firstOf(part + 1));
-    const traced = {
-      seen: gatherSeen(points, this.charts, this.tracer),
-      lamplit: Float32Array.from(points, (point) => lampsOnPoint(point, this.lamps, this.tracer)),
-      lampSheet: traceLampSheet(this.charts, this.lamps, this.tracer, { part, parts: this.parts }),
-    };
-    this.take(part, traced);
+  get needsHelp(): boolean {
+    return this.rays?.isMostlyNew === true;
+  }
+
+  workAlone(): void {
+    this.parts = 1;
+    this.waitingFor = new Set([0]);
+  }
+
+  trace(part: number): Traced | null {
+    const traced = this.rays?.trace(this.shareOf(part)) ?? null;
+    this.rays = null;
+    if (traced) {
+      this.take(part, traced);
+    }
     return traced;
   }
 
   take(part: number, { seen, lamplit, lampSheet }: Traced): void {
-    this.seen.set(seen, this.firstOf(part) * RAYS);
-    this.lamplit.set(lamplit, this.firstOf(part));
-    this.addToSheet(lampSheet);
+    const first = firstPointOf(this.shareOf(part), this.points.list.length);
+    this.traced.seen.set(seen, first * RAYS);
+    this.traced.lamplit.set(lamplit, first);
+    if (this.traced.lampSheet.length === 0) {
+      this.traced.lampSheet = new Uint16Array(lampSheet);
+    } else {
+      addLampSheet(this.traced.lampSheet, lampSheet);
+    }
     this.waitingFor.delete(part);
   }
 
-  private addToSheet(part: LampSheet): void {
-    if (this.lampSheet.length === 0) {
-      this.lampSheet = new Uint16Array(part);
-    } else {
-      addLampSheet(this.lampSheet, part);
-    }
-  }
-
-  private firstOf(part: number): number {
-    return Math.round((this.points.list.length * part) / this.parts);
+  private shareOf(part: number): Share {
+    return { part, parts: this.parts };
   }
 
   light(day: Daylit): Float32Array<ArrayBuffer> {
-    const { points, charts } = this;
+    const { points } = this;
+    const { charts, seen } = this.traced;
     const arriving = new Float32Array(SPOTS * 4);
     const leaving = new Float32Array(SPOTS * 3);
     leaving.set(day.sky, FIRST_SKY * 3);
@@ -113,7 +100,7 @@ export class LightSolver {
       this.collect(leaving, arriving, bounce < BOUNCES - 1 ? day.lamps : NO_LAMPS);
     }
     const smoothed = smoothLight(arriving, points);
-    this.inView ??= withoutBuiltOver(points.list, this.seen);
+    this.inView ??= withoutBuiltOver(points.list, seen);
     fillGaps(
       smoothed,
       charts.filter((chart) => chart !== null),
@@ -123,7 +110,8 @@ export class LightSolver {
   }
 
   private collect(leaving: Float32Array, arriving: Float32Array, lamps: Triple): void {
-    const { points, seen, lamplit } = this;
+    const { points } = this;
+    const { seen, lamplit } = this.traced;
     for (const [index, { spot }] of points.list.entries()) {
       let [red, green, blue] = [0, 0, 0];
       for (let ray = index * RAYS; ray < (index + 1) * RAYS; ray++) {
@@ -158,29 +146,6 @@ export class LightSolver {
     );
     return (facing * clear.length) / SUN_SPOTS.length;
   }
-}
-
-function knownPlaces(traced: TracedHome): Places {
-  return { charts: traced.charts, points: unpackPoints(traced) };
-}
-
-function findPlaces(shapes: Shapes, tracer: HomeTracer): Places {
-  const charts = chartsInRooms(shapes, tracer);
-  const points = findPoints(charts, tracer);
-  const isMeasured = new Set(points.list.map(({ surface }) => surface));
-  return { charts: charts.map((chart, surface) => (isMeasured.has(surface) ? chart : null)), points };
-}
-
-function chartsInRooms({ corners, surfaceOf, surfaces }: Shapes, tracer: HomeTracer): (Chart | null)[] {
-  const outlines = surfaces.map((surface): Outline => ({ surface, corners: [] }));
-  for (const [triangle, surface] of surfaceOf.entries()) {
-    for (let first = triangle * 9; first < triangle * 9 + 9; first += 3) {
-      outlines[surface]?.corners.push([corners[first] ?? 0, corners[first + 1] ?? 0, corners[first + 2] ?? 0]);
-    }
-  }
-  const lit = litOutlines(outlines, tracer);
-  const charts = layOutCharts(lit.filter((outline) => outline !== null)).values();
-  return lit.map((outline) => outline && (charts.next().value ?? null));
 }
 
 type Sources = { points: Point[]; sunlit: Float32Array; day: Daylit };

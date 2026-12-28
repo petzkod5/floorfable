@@ -27,6 +27,19 @@ function room(left: number): Sheet[] {
   ];
 }
 
+function box([x, y, z]: Triple, [width, height, depth]: Triple): Sheet[] {
+  const wide: Triple = [width, 0, 0];
+  const high: Triple = [0, height, 0];
+  const deep: Triple = [0, 0, depth];
+  return [
+    { from: [x, y + height, z], across: wide, up: deep, facing: [0, 1, 0] },
+    { from: [x, y, z], across: wide, up: high, facing: [0, 0, -1] },
+    { from: [x, y, z + depth], across: wide, up: high, facing: [0, 0, 1] },
+    { from: [x, y, z], across: deep, up: high, facing: [-1, 0, 0] },
+    { from: [x + width, y, z], across: deep, up: high, facing: [1, 0, 0] },
+  ];
+}
+
 function cornersOf({ from, across, up }: Sheet): number[] {
   const corner = (sideways: number, upwards: number): number[] =>
     from.map((start, axis) => start + (across[axis] ?? 0) * sideways + (up[axis] ?? 0) * upwards);
@@ -80,9 +93,9 @@ describe("LightSolver", () => {
     solver.trace(0);
     const light = solver.light(dayOn(sheets));
 
-    const brightest = solver.charts
+    const brightest = solver.traced.charts
       .filter((chart) => chart !== null)
-      .map((chart) => brightestIn(chart, light, solver.lampSheet));
+      .map((chart) => brightestIn(chart, light, solver.traced.lampSheet));
 
     expect(brightest).toHaveLength(sheets.length);
     expect(Math.min(...brightest.slice(0, bright.length))).toBeGreaterThan(0.1);
@@ -97,5 +110,25 @@ describe("LightSolver", () => {
 
     expect(again.light(dayOn(sheets))).toStrictEqual(solver.light(dayOn(sheets)));
     expect(again.traced).toStrictEqual(solver.traced);
+  });
+
+  it("lights a home after an edit exactly as if it was traced from nothing", () => {
+    const lamp = { at: [5.8, 2, 2.8] satisfies Triple, radius: 0.2, strength: 1 };
+    const lampBeforeWallEnd = { ...lamp, at: [4.8, 1.3, 0.4] satisfies Triple };
+    const wallEnd = [...box([4.1, 0, 2.5], [0.12, 2.5, 0.5]), ...box([4.05, 0.3, 2.4], [0.22, 0.5, 0.1])];
+    const smallPiece = box([3.96, 0.35, 2.36], [0.08, 0.16, 0.11]);
+    const { parts, ...home } = homeOf([...box([0.1, 0, 1], [1, 2.9, 1]), ...sheets, ...wallEnd]);
+    const shape = { ...home, lamps: [...home.lamps, lampBeforeWallEnd, lamp] };
+    const before = new LightSolver({ ...shape, parts });
+    before.trace(0);
+    const lamps = [...shape.lamps, lamp];
+    const edited = { ...homeOf([...sheets, ...wallEnd, ...box([1, 0, 1], [1, 0.7, 1]), ...smallPiece]), lamps };
+
+    const again = new LightSolver({ ...edited, before: structuredClone({ shape, traced: before.traced }) });
+    again.trace(0);
+    const fromNothing = new LightSolver(edited);
+    fromNothing.trace(0);
+
+    expect(again.traced).toStrictEqual(fromNothing.traced);
   });
 });
