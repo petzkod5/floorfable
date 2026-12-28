@@ -14,9 +14,15 @@ export type ImageStorage = {
   put: (key: string, body: Buffer, contentType: string) => Promise<void>;
 };
 
+export type PrivateStorage = {
+  putPrivate: (key: string, body: Buffer, contentType: string) => Promise<void>;
+};
+
+type StoredFile = { Key: string; Body: Buffer; ContentType: string; CacheControl: string };
+
 const CORS_MAX_AGE_SECONDS = 86_400;
 
-export class S3Storage implements ImageStorage {
+export class S3Storage implements ImageStorage, PrivateStorage {
   private readonly client: S3Client;
   private readonly config: StorageConfig;
 
@@ -37,19 +43,20 @@ export class S3Storage implements ImageStorage {
   }
 
   async put(key: string, body: Buffer, contentType: string): Promise<void> {
-    await this.client.send(
-      new PutObjectCommand({
-        Bucket: this.config.bucket,
-        Key: key,
-        Body: body,
-        ContentType: contentType,
-        CacheControl: "public, max-age=31536000, immutable",
-      }),
-    );
+    const CacheControl = "public, max-age=31536000, immutable";
+    await this.send({ Key: key, Body: body, ContentType: contentType, CacheControl });
+  }
+
+  async putPrivate(key: string, body: Buffer, contentType: string): Promise<void> {
+    await this.send({ Key: key, Body: body, ContentType: contentType, CacheControl: "private, no-store" });
   }
 
   close(): void {
     this.client.destroy();
+  }
+
+  private async send(file: StoredFile): Promise<void> {
+    await this.client.send(new PutObjectCommand({ Bucket: this.config.bucket, ...file }));
   }
 
   private async createBucketIfMissing(): Promise<void> {

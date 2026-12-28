@@ -12,7 +12,10 @@ type ApiConfig = {
   imageBaseUrl: string;
   cacheTtlMs: number;
   staleAfterMs: number;
+  models: ModelConfig | null;
 };
+
+type ModelConfig = { token: string; storage: StorageConfig };
 
 export type StorageConfig = {
   endpoint: string | null;
@@ -34,6 +37,7 @@ export type WorkerConfig = {
   requestDelayMs: number;
   imageDelayMs: number;
   mirrorUnconfirmed: boolean;
+  modelUnconfirmed: boolean;
   rugHeightCm: number | null;
   userAgent: string;
 };
@@ -67,7 +71,13 @@ export function loadApiConfig(env: Env = processEnv): ApiConfig {
     imageBaseUrl: requireSetting(env, "S3_PUBLIC_URL").replace(/\/+$/u, ""),
     cacheTtlMs: readNumber(env, "CATALOG_CACHE_SECONDS", { fallback: 120, min: 0, max: 300 }) * SECOND_MS,
     staleAfterMs: readNumber(env, "CATALOG_STALE_HOURS", { fallback: 24, min: 1 }) * HOUR_MS,
+    models: loadModelConfig(env),
   };
+}
+
+function loadModelConfig(env: Env): ModelConfig | null {
+  const token = findSetting(env, "CATALOG_MODEL_TOKEN");
+  return token === null ? null : { token, storage: loadStorageConfig(env) };
 }
 
 export function loadWorkerConfig(env: Env = processEnv): WorkerConfig {
@@ -82,6 +92,7 @@ export function loadWorkerConfig(env: Env = processEnv): WorkerConfig {
     requestDelayMs: readNumber(env, "CATALOG_REQUEST_DELAY_MS", { fallback: 1000, min: 0 }),
     imageDelayMs: readNumber(env, "CATALOG_IMAGE_DELAY_MS", { fallback: 250, min: 0 }),
     mirrorUnconfirmed: findSetting(env, "CATALOG_MIRROR_UNCONFIRMED") === "true",
+    modelUnconfirmed: findSetting(env, "CATALOG_MODEL_UNCONFIRMED") === "true",
     rugHeightCm: rugHeight > 0 ? rugHeight : null,
     userAgent: userAgentFor(findSetting(env, "CATALOG_CONTACT")?.trim()),
   };

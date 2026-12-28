@@ -21,6 +21,7 @@ export function askApi(store: ReadStore, overrides: Partial<ApiOptions> = {}): A
     imageBaseUrl: IMAGE_BASE,
     token: null,
     loopbackOnly: false,
+    models: null,
     log: recordingLog(),
     ...overrides,
   });
