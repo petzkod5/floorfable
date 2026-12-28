@@ -663,15 +663,27 @@ On 28 December 2026 the real worker made models of 36 products from 4 stores, in
 | Time for one, longest                     | 180 s      | 156 s      |
 | Memory in use on the whole card, at most  | 15,387 MiB | 14,861 MiB |
 
-The memory was read once a second and includes about 1,400 MiB that was in use before. Nobody has judged these models yet, so handed in doesn't mean usable.
+The memory was read once a second and includes about 1,400 MiB that was in use before.
 
-- **The two tables can't be compared for quality.** The worker takes the store's first photo, and the trial did that for only 3 of its 20 products. All 10 pieces of Burrow furniture in the second run have a room as their first photo, and came out with parts of that room: a desk became the bookcase beside it.
-- **Two beds came out flat,** because their store lists the height of the base and of the headboard, and the catalog reads the first as the height of the bed. The model is then squeezed to it.
-- **The one rug lost its pattern** with both generators.
+One person then judged them in Admin, with one choice for each product:
+
+| Choice           | Of the 36 products |
+| ---------------- | ------------------ |
+| TRELLIS.2 picked | 26                 |
+| Pixal3D picked   | 1                  |
+| Neither          | 7                  |
+| Try again        | 2                  |
+
+- **27 of 36 got a usable model.** The 2 sent back were made again, but nobody has judged the new ones yet.
+- **The choices don't show that TRELLIS.2 is better.** Admin always shows Pixal3D as A and TRELLIS.2 as B, with their names, so the person could tell them apart from the start. Of two usable models only one can be picked, too. Keep making both until someone has compared them without knowing which is which.
+- **Judging took about 10.5 minutes for 50 products,** these 36 and the 14 below, from the first choice to the last. The first product's own time isn't in that.
+- **The two trials can't be compared for quality.** The worker takes the store's first photo, and the trial did that for only 3 of its 20 products. All 10 pieces of Burrow furniture in the second run have a room as their first photo, and came out with parts of that room: a desk became the bookcase beside it. Issue #384 is about that.
+- **Two beds came out flat,** because their store lists the height of the base and of the headboard, and the catalog reads the first as the height of the bed. The model is then squeezed to it. Issue #385 is about that.
+- **The one rug lost its pattern** with both generators. TRELLIS.2's was picked. Issue #386 is about rugs.
 - **7 of the trial's 20 products couldn't be made,** because the catalog has no complete size for them and publishes nothing without one.
 - **Glass and thin lamp parts are untested.** None of the catalog's five stores sells a lamp or a glass table. Issue #382 is about that.
 
-Later that day the worker made 14 more, in 32 minutes, so that a home can be furnished with 30 usable ones:
+Later that day the worker made 14 more, in 32 minutes, so that a home can be furnished with 30 published ones:
 
 |                                          | TRELLIS.2  | Pixal3D    |
 | ---------------------------------------- | ---------- | ---------- |
@@ -681,21 +693,27 @@ Later that day the worker made 14 more, in 32 minutes, so that a home can be fur
 | Time for one, longest                    | 151 s      | 135 s      |
 | Memory in use on the whole card, at most | 14,919 MiB | 14,568 MiB |
 
-- **These 14 say nothing about how many models are usable.** They were chosen because their first photo shows only the product and their stated size fits it. Count the usable share from the first 36 alone.
-- **A square table can come out turned by an eighth.** Its photo was taken towards a corner, and both generators took that corner for the front. The page in Admin only turns by quarters.
+- **13 of these 14 were picked, and 1 was sent back.** TRELLIS.2 was picked 12 times and Pixal3D once. Don't add them to the usable share of the first 36: they were chosen because their first photo shows only the product and their stated size fits it.
+- **A square table can come out turned by an eighth.** Its photo was taken towards a corner, and both generators took that corner for the front. The page in Admin only turns by quarters. Issue #387 is about that.
 
-### What a furnished home costs without 3D models
+### What 3D models cost in a furnished home
 
-`scripts/measure-home` measured this on 28 December 2026, before there were any models, as the number to compare with later. The home is one room of 60 by 36 feet with 30 different products. It ran in Chrome 159 without a window, 1920 by 1080 at a pixel ratio of 1, on Windows 10 with an RTX 5070 Ti, a Ryzen 9 9950X3D and 64 GB of memory. The frame rate had no limit, so it says how much work a frame is and not what someone sees. Each line is the median of 5 runs of 14 seconds, with the lowest and highest:
+`scripts/measure-home` measured this on 28 December 2026 with the code of #383. The home is one room of 60 by 36 feet with 30 different products, and all 30 have a published model. The same build ran twice, the second time with `--block '*/api/furniture/models/*'`, so that every product kept its usual shape.
 
-| Viewpoint          | Quality | Frames a second         | 1 in 100 frames took at least | Downloaded |
-| ------------------ | ------- | ----------------------- | ----------------------------- | ---------- |
-| Standing, turning  | Low     | 1,488 (1,464 to 1,496)  | 1.0 ms                        | 1.25 MB    |
-| Standing, turning  | High    | 768 (740 to 790)        | 7.5 ms                        | 1.28 MB    |
-| From above, turning | Low    | 2,299 (2,115 to 2,397)  | 0.8 ms                        | 1.25 MB    |
-| From above, turning | High   | 881 (850 to 914)        | 2.4 ms                        | 1.25 MB    |
+It ran in Chrome 159 without a window, 1920 by 1080 at a pixel ratio of 1, on Windows 10 with an RTX 5070 Ti, a Ryzen 9 9950X3D and 64 GB of memory. The frame rate had no limit, so it says how much work a frame is and not what someone sees. Each number is the median of 5 runs of 14 seconds, with the lowest and highest:
 
-From above on **Low** is noisy: its runs differ by 12%.
+| Viewpoint           | Quality | Frames a second with models | Frames a second without |
+| ------------------- | ------- | --------------------------- | ----------------------- |
+| Standing, turning   | Low     | 1,418 (1,399 to 1,454)      | 1,510 (1,492 to 1,524)  |
+| Standing, turning   | High    | 787 (765 to 801)            | 788 (749 to 811)        |
+| From above, turning | Low     | 2,072 (1,978 to 2,077)      | 2,449 (2,421 to 2,472)  |
+| From above, turning | High    | 821 (818 to 837)            | 888 (883 to 926)        |
+
+- **The models cost at most 15% of the frame rate,** from above on **Low**. Standing on **High**, the difference is smaller than that between two runs.
+- **The slowest frames didn't get slower on High.** 1 in 100 took at least 6.4 ms standing and 2.0 ms from above, against 7.2 and 2.0 ms without models. On **Low** that rose by 0.1 ms, to 1.0 and 0.7 ms.
+- **The page downloads 18.1 MB instead of 1.3 MB.** Of that, 16.8 MB are the 60 files of the 30 models.
+- **All models were on screen after 2.3 to 2.8 seconds,** in 3 tries at each quality from above. App, storage and browser were on the same computer, so over the internet it takes longer.
+- **Nothing here says how a weak computer copes.** Only this one was measured.
 
 ## Building and releasing
 
