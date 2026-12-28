@@ -6,23 +6,23 @@ import type { Triple } from "./chart.ts";
 import { cornersOf, facingOf, patchOver } from "./patches.ts";
 import type { Patch } from "./patches.ts";
 
-export type PieceInShape = { angle: number; corners: number; blocksLight?: boolean };
+export type PieceInShape = {
+  angle: number;
+  corners: number;
+  blocksLight?: boolean;
+  countertopRow?: number | undefined;
+};
+type FurniturePatch = { patch: Patch; row: number | undefined };
 
 const BETWEEN_POINTS = 0.6;
 const BETWEEN_LAYERS = 0.1;
 const ON_THE_FLOOR = 0.01;
-const SIDES: Triple[] = [
-  [1, 0, 0],
-  [-1, 0, 0],
-  [0, 1, 0],
-  [0, -1, 0],
-  [0, 0, 1],
-  [0, 0, -1],
-];
+const UP: Triple = [0, 1, 0];
+const SIDES: Triple[] = [[1, 0, 0], [-1, 0, 0], UP, [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
 export function furniturePatches(shape: BufferGeometry, pieces: PieceInShape[]): Patch[] {
   let start = 0;
-  return pieces.flatMap(({ angle, corners, blocksLight = true }) => {
+  const patches = pieces.flatMap(({ angle, corners, blocksLight = true, countertopRow }): FurniturePatch[] => {
     const first = start;
     start += corners / 3;
     const triangles = Array.from({ length: corners / 3 }, (_, index) => first + index).filter(
@@ -31,14 +31,21 @@ export function furniturePatches(shape: BufferGeometry, pieces: PieceInShape[]):
     const bySide = Map.groupBy(triangles, (triangle) => sideFacing(turned(facingOf(shape, triangle), -angle)));
     return [...bySide].flatMap(([side, group]) => {
       const facing = turned(side, angle);
-      return byDepth(shape, facing, group).map((layer) => ({
-        ...patchOver(facing, layer),
-        spacing: BETWEEN_POINTS,
-        isSolid: false,
-        blocksLight,
+      return byDepth(shape, facing, group).map((layer, index, { length }) => ({
+        patch: { ...patchOver(facing, layer), spacing: BETWEEN_POINTS, isSolid: false, blocksLight },
+        row: side === UP && index === length - 1 ? countertopRow : undefined,
       }));
     });
   });
+  return joinRows(patches);
+}
+
+function joinRows(patches: FurniturePatch[]): Patch[] {
+  const byRow = Map.groupBy(patches, ({ patch, row }) => row ?? patch);
+  return [...byRow.values()].map((group) => ({
+    ...itemAt(group, 0).patch,
+    triangles: group.flatMap(({ patch }) => patch.triangles),
+  }));
 }
 
 function liesOnFloor(shape: BufferGeometry, triangle: number): boolean {

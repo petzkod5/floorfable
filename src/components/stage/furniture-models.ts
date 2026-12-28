@@ -6,6 +6,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { itemAt } from "../../lib/item-at.ts";
 import { FURNITURE_TYPES } from "../../lib/plan/furniture/catalog.ts";
 import type { FurnitureType, ShownPiece } from "../../lib/plan/furniture/catalog.ts";
+import { countertopRows } from "../../lib/plan/furniture/countertop-rows.ts";
 import { cabinetShape } from "./cabinets/cabinet-shape.ts";
 import { furniturePatches } from "./indoor-light/furniture-patches.ts";
 import { setPatches } from "./indoor-light/patches.ts";
@@ -47,7 +48,12 @@ export function furnitureShape(pieces: ShownPiece[], models: FurnitureModels): B
   for (const shape of placed) {
     shape.dispose();
   }
-  const placings = pieces.map((piece) => ({ angle: piece.angle, corners: cornersIn(piece, models) }));
+  const rows = countertopRows(pieces);
+  const placings = pieces.map((piece) => ({
+    angle: piece.angle,
+    corners: cornersIn(piece, models),
+    countertopRow: rows.get(piece),
+  }));
   findLamps(merged, placings);
   return setPatches(merged, furniturePatches(merged, placings));
 }

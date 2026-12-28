@@ -5,6 +5,7 @@ import type { Level } from "../../lib/house/level.ts";
 import { placeOf } from "../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange } from "../../lib/plan/furniture/arrange.ts";
 import type { Cabinet, CabinetLook } from "../../lib/plan/furniture/cabinets.ts";
+import { canHaveCountertop } from "../../lib/plan/furniture/countertops.ts";
 import { asSentence, nameOf } from "../../lib/plan/furniture/describe-arranging.ts";
 import type { Arranging } from "../stage/plan/arranging.ts";
 import { pixelAt } from "../stage/plan/plan-scale.ts";
@@ -18,7 +19,7 @@ type OnPlan = { level: Level; floor: FloorToArrange; scale: PlanScale };
 
 export function CabinetNote({ piece, on, arranging }: CabinetNoteProps): ReactNode {
   const { units, onArrange, onSay } = arranging;
-  const { id, style } = piece;
+  const { id, type, style } = piece;
   const { level, floor, scale } = on;
   const isOnRight = pixelAt(scale, placeOf(piece, floor).at).x < scale.width / 2;
   const name = nameOf(piece, units);
@@ -32,12 +33,14 @@ export function CabinetNote({ piece, on, arranging }: CabinetNoteProps): ReactNo
   }
 
   function useForAll(): void {
+    const { countertop, ...fronts } = style;
+    const shared = canHaveCountertop(type) ? { ...fronts, countertop } : fronts;
     const others = cabinetsInRoomOf(piece, level, floor).filter(
-      (other) => JSON.stringify(other.style) !== JSON.stringify(style),
+      (other) => JSON.stringify(other.style) !== JSON.stringify({ ...other.style, ...shared }),
     );
     if (others.length === 0) {
       onSay("All cabinets in this room have this style already");
-    } else if (onArrange({ kind: "restyle", ids: others.map((other) => other.id), look: { style } })) {
+    } else if (onArrange({ kind: "restyle", ids: others.map((other) => other.id), look: { style: shared } })) {
       onSay(`Changed ${others.length === 1 ? "1 cabinet" : `${others.length} cabinets`} in this room`);
     }
   }

@@ -26,12 +26,24 @@ const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = 
 
 type Where = { storey: number; units: Units };
 
+const { door, color, handle, countertop } = cabinetStyleSchema.shape;
+const styleChangeInput = z.strictObject({
+  door: door.exactOptional(),
+  color: color.exactOptional(),
+  handle: handle.exactOptional(),
+  countertop: countertop.exactOptional(),
+});
+
 const restyleInput = z
   .strictObject({
     floor: floorInput,
     ids: z.array(pieceIdInput).min(1).max(MAX_PIECES).describe("The cabinets to change."),
     hinge: hingeSchema.optional().describe("The side a single door is hinged on, seen from the front."),
-    style: cabinetStyleSchema.optional().describe("The new style. It replaces the old one as a whole."),
+    style: styleChangeInput
+      .optional()
+      .describe(
+        "What to change about the style. Whatever you leave out stays. A countertop is replaced as a whole, with its edge, and null takes it away.",
+      ),
   })
   .refine(({ hinge, style }) => hinge !== undefined || style !== undefined, "Say what to change.");
 
@@ -91,7 +103,7 @@ export const FURNITURE_ACTIONS = {
   "restyle-cabinets": defineHomeChange(
     {
       description:
-        "Changes the doors, color and handles, or the hinge side, of one or more kitchen cabinets on a floor. To change a size, use swap-furniture.",
+        "Changes the doors, color, handles and countertop, or the hinge side, of one or more kitchen cabinets on a floor. To change a size, use swap-furniture.",
       input: restyleInput,
     },
     (home, { floor: storey, ids, hinge, style }, units) =>

@@ -495,7 +495,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 
 - **The sizes on sale are written once** (`cabinets.ts`), and the models, the panels and the assistant read them there. A saved cabinet is only checked for a sane size, so a size that is no longer sold doesn't make a home unreadable.
 - **A cabinet is built at its size and never stretched** (`src/components/stage/cabinets`). With `fitTo`, frames and gaps would grow with the width, and the handles would count as depth.
-- **Only the handles stick out of the size.** Placing, walking and the light count with the size, so a row of cabinets stands flush.
+- **Only the handles and the front of the countertop stick out of the size.** Placing, walking and the light count with the size, so a row of cabinets stands flush.
 - **Doors say which way their grain runs** (`grain` of a `Layer`), because `layTexture` would turn it sideways on a door wider than it's high.
 - **A new style isn't checked for room.** It changes no size, and a cabinet in a bad place must not keep the others from changing.
 - **The style chosen last is only kept in memory** (`use-cabinet-style.ts`). After a reload the last cabinet of the floor gives the style.
@@ -512,6 +512,13 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Every cabinet has a left and a right end, and a left one only meets a right one** (`cabinet-joints.ts`). The left end of a corner cabinet is at the front of its square, turned by 90 degrees. So a row around a corner needs no rule of its own.
 - **On a wall, the wall decides how far out a cabinet stands, not its neighbor.** The simple fridge and stove stand 2 cm out, and a row would carry that on.
 - **A wall cabinet that fits nowhere stays on its wall, in red,** instead of following the pointer. Away from the wall it could only be refused, and for the wrong reason.
+- **Each base cabinet draws its own part of the countertop** (`countertop-shape.ts`), so one that's dragged away takes it along and nothing has to be rebuilt during a drag. It ends flush at the sides, or neighbors would overlap.
+- **The countertop counts in the height of a cabinet, but isn't saved in its size.** `toShownPiece` adds it, so whatever hangs above has to start at 36 inches.
+- **Flush countertops share one patch of measured light** (`countertop-rows.ts`). With one each, the light jumped a little from cabinet to cabinet. Patches are only made when furniture is put down.
+- **Only the free sides of a countertop get a rounded or chamfered edge** (`countertop-sides.ts`), or there would be a groove between flush tops. The sides are worked out when furniture is put down, so a cabinet keeps its shape while it's dragged.
+- **The grain of a countertop runs along the row,** also on a cabinet that's deeper than it's wide. On a corner base it turns with the row.
+- **"Use for all" from a wall or tall cabinet leaves countertops alone,** because its panel doesn't show one.
+- **Cabinets only stand back to back away from a wall** (`cabinet-joints.ts`). Otherwise one would line up with a cabinet on the other side of a thin wall.
 - **A cabinet leaves the wall 30 cm out,** and other furniture lined up with Alt 50. Lining up is always on for cabinets, so they need an easier way out of a row.
 
 ### Products

@@ -13,14 +13,17 @@ export function useCabinetStyle(home: Home): CabinetStyleControl {
   return { last: chosen ?? styleOnFloor(home) ?? FIRST_STYLE, remember: setChosen };
 }
 
-export function rememberingStyle(arranging: Arranging | null, { remember }: CabinetStyleControl): Arranging | null {
+export function rememberingStyle(
+  arranging: Arranging | null,
+  { last, remember }: CabinetStyleControl,
+): Arranging | null {
   return (
     arranging && {
       ...arranging,
       onArrange: (edit) => {
         const isDone = arranging.onArrange(edit);
         if (isDone && edit.kind === "restyle" && edit.look.style) {
-          remember(edit.look.style);
+          remember({ ...last, ...edit.look.style });
         }
         return isDone;
       },

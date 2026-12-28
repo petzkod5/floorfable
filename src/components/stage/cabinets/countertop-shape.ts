@@ -1,0 +1,55 @@
+import type { BufferGeometry } from "three";
+
+import { depthOfNeighbors, isCorner } from "../../../lib/plan/furniture/cabinets.ts";
+import type { Countertop } from "../../../lib/plan/furniture/cabinets.ts";
+import type { CountertopSide } from "../../../lib/plan/furniture/catalog.ts";
+import { COUNTERTOP } from "../../../lib/plan/furniture/countertops.ts";
+import type { Spot } from "../../../lib/plan/geometry.ts";
+import type { Layer } from "../products/product-model.ts";
+import { slabShape } from "./slab-shape.ts";
+import type { SlabEdge, SlabPart } from "./slab-shape.ts";
+import type { Cabinet } from "./surfaces.ts";
+
+type Outline = { edges: SlabEdge[]; alongRow: SlabPart; aroundCorner: SlabPart | null };
+
+export function countertopLayers(cabinet: Cabinet, { material, color, edge }: Countertop): Layer[] {
+  const { edges, alongRow, aroundCorner } = isCorner(cabinet.type) ? cornerOutline(cabinet) : straightOutline(cabinet);
+  const partOf = (part: SlabPart): BufferGeometry => slabShape({ edges, bottom: cabinet.size.height, edge }, part);
+  return [
+    { color, finish: material, grain: "x", parts: [partOf(alongRow)] },
+    { color, finish: material, grain: "z", parts: aroundCorner ? [partOf(aroundCorner)] : [] },
+  ];
+}
+
+function straightOutline({ size: { width, depth }, coveredSides }: Cabinet): Outline {
+  const [side, back, front] = [width / 2, -depth / 2, depth / 2 + COUNTERTOP.overhang];
+  const corners: [Spot, CountertopSide][] = [
+    [{ x: -side, z: back }, "back"],
+    [{ x: side, z: back }, "right"],
+    [{ x: side, z: front }, "front"],
+    [{ x: -side, z: front }, "left"],
+  ];
+  return {
+    edges: corners.map(([start, name]) => ({ start, isFree: !coveredSides.includes(name) })),
+    alongRow: { edges: [0, 1, 2, 3], face: [0, 1, 2, 3] },
+    aroundCorner: null,
+  };
+}
+
+function cornerOutline({ type, size: { width }, coveredSides }: Cabinet): Outline {
+  const end = width / 2;
+  const inner = depthOfNeighbors(type) + COUNTERTOP.overhang - end;
+  const corners: [Spot, CountertopSide | null][] = [
+    [{ x: -end, z: -end }, "back"],
+    [{ x: end, z: -end }, "right"],
+    [{ x: end, z: inner }, null],
+    [{ x: inner, z: inner }, null],
+    [{ x: inner, z: end }, "front"],
+    [{ x: -end, z: end }, "left"],
+  ];
+  return {
+    edges: corners.map(([start, name]) => ({ start, isFree: name === null || !coveredSides.includes(name) })),
+    alongRow: { edges: [0, 1, 2], face: [0, 1, 2, 3, "across"] },
+    aroundCorner: { edges: [3, 4, 5], face: ["across", 3, 4, 5] },
+  };
+}

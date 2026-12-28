@@ -1,29 +1,38 @@
 import { Box3, BufferAttribute } from "three";
 import { describe, expect, it } from "vitest";
 
-import { CABINET_TYPES, FIRST_STYLE, sizesOf } from "../../../lib/plan/furniture/cabinets.ts";
+import { CABINET_TYPES, FIRST_CABINET, FIRST_STYLE, sizesOf } from "../../../lib/plan/furniture/cabinets.ts";
 import type { CabinetStyle, CabinetType } from "../../../lib/plan/furniture/cabinets.ts";
 import type { Size } from "../../../lib/plan/furniture/catalog.ts";
+import { canHaveCountertop, COUNTERTOP } from "../../../lib/plan/furniture/countertops.ts";
+import { newCabinetPiece } from "../../../lib/plan/furniture/new-piece.ts";
+import { toShownPiece } from "../../../lib/plan/furniture/pieces-in-home.ts";
 import { cabinetShape } from "./cabinet-shape.ts";
 
 const MOST_TRIANGLES = 1000;
 const MILLIMETER = 0.001;
 const PLAIN: CabinetStyle = { ...FIRST_STYLE, handle: "none" };
+const ROUNDED = { material: "stone", color: "#e9e6df", edge: "rounded" } as const;
 const HEAVIEST: CabinetStyle[] = [
-  { ...FIRST_STYLE, door: "raised", handle: "knob" },
-  { ...FIRST_STYLE, door: "raised", handle: "bar" },
+  { ...FIRST_STYLE, door: "raised", handle: "knob", countertop: ROUNDED },
+  { ...FIRST_STYLE, door: "raised", handle: "bar", countertop: ROUNDED },
 ];
 
 function shapeOf(cabinet: CabinetType, size: Size, style: CabinetStyle) {
-  const place = { at: { x: 0, z: 0 }, angle: 0, bottom: 0, hinge: "left" as const };
-  const position = cabinetShape({ type: "cabinet", cabinet, style, ...place, ...size }).getAttribute("position");
+  const shown = toShownPiece(newCabinetPiece({ ...FIRST_CABINET, type: cabinet, size, style }));
+  if (shown.type !== "cabinet") {
+    throw new Error("That isn't a cabinet.");
+  }
+  const position = cabinetShape(shown).getAttribute("position");
   return new BufferAttribute(position.array, 3);
 }
 
 function isTrueSize(cabinet: CabinetType, size: Size): boolean {
   const { min, max } = new Box3().setFromBufferAttribute(shapeOf(cabinet, size, PLAIN));
   const { width, height, depth } = size;
-  const wanted = [-width / 2, 0, -depth / 2, width / 2, height, depth / 2];
+  const { thickness, overhang } = canHaveCountertop(cabinet) ? COUNTERTOP : { thickness: 0, overhang: 0 };
+  const front = cabinet === "corner-base" ? depth / 2 : depth / 2 + overhang;
+  const wanted = [-width / 2, 0, -depth / 2, width / 2, height + thickness, front];
   return [...min.toArray(), ...max.toArray()].every(
     (edge, index) => Math.abs(edge - (wanted[index] ?? Number.NaN)) < MILLIMETER,
   );

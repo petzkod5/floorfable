@@ -60,7 +60,9 @@ export function CabinetPieces({ units, coming, adding }: CabinetPiecesProps): Re
       <CabinetSizes cabinet={cabinet} units={units} onChange={change} />
       <CabinetLooks
         cabinet={cabinet}
-        onChange={({ hinge, style }) => change({ hinge: hinge ?? cabinet.hinge, style: style ?? cabinet.style })}
+        onChange={({ hinge, style }) =>
+          change({ hinge: hinge ?? cabinet.hinge, style: style ? { ...cabinet.style, ...style } : cabinet.style })
+        }
       />
       <button
         type="button"

@@ -51,6 +51,11 @@ function drop(floor: FloorToArrange, piece: ArrangedPiece, at: Spot): FloorToArr
   return put(floor, piece, liningUp(floor, piece)({ at, angle: 0 }, false));
 }
 
+function straightIn(inRoom: (x: number, z: number) => Spot): number {
+  const [from, to] = [inRoom(0, 0), inRoom(0, 1)];
+  return Math.atan2(to.x - from.x, to.z - from.z);
+}
+
 function cornersOn(floor: FloorToArrange): Spot[][] {
   return floor.onShow.pieces.map((piece) => cornersOf(footprint(asShown(piece, floor))));
 }
@@ -114,6 +119,24 @@ describe("lining cabinets up", () => {
       expect(results).toStrictEqual(corners.map(() => ({ isFlush: true, misplaced: 0 })));
     },
   );
+
+  it("builds an island free in the room, with a second row back to back", () => {
+    const inRoom = spotIn(ROOM, SLANT);
+    const place = (floor: FloorToArrange, piece: ArrangedPiece, at: Spot): FloorToArrange =>
+      put(floor, piece, liningUp(floor, piece)({ at, angle: straightIn(inRoom) }, false));
+    let floor = place(kitchen(SLANT), cabinet("drawer-base", 36), inRoom(3, 2.6));
+    floor = place(floor, cabinet("base", 24), inRoom(3 + inches(30) + 0.1, 2.7));
+    floor = place(floor, cabinet("base", 24), inRoom(3 - inches(6) + 0.1, 2.6 - inches(24) - 0.08));
+    floor = place(floor, cabinet("drawer-base", 36), inRoom(3 + inches(24) - 0.1, 2.6 - inches(24) + 0.05));
+    const ends = [3 - inches(18), 3 + inches(42)] as const;
+    const [near, far] = [2.6 + inches(12), 2.6 - inches(36)];
+    const outline = [inRoom(ends[0], near), inRoom(ends[1], near), inRoom(ends[0], far), inRoom(ends[1], far)];
+
+    expect(outline.map((corner) => gapBetween([corner], cornersOn(floor).flat()) < MILLIMETER)).toStrictEqual(
+      outline.map(() => true),
+    );
+    expect(misplacedOn(floor).size).toBe(0);
+  });
 
   it("follows the pointer where the place beside another cabinet is refused, and with Alt", () => {
     const inRoom = spotIn(ROOM, 0);

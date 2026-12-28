@@ -1,4 +1,5 @@
 import type { Piece, ShownPiece } from "../plan/furniture/catalog.ts";
+import { withCoveredSides } from "../plan/furniture/countertop-sides.ts";
 import { furnish } from "../plan/furniture/furnish.ts";
 import { piecesInHome } from "../plan/furniture/pieces-in-home.ts";
 import type { Plan } from "../plan/model.ts";
@@ -27,6 +28,8 @@ export function furnishByRules({ stairs }: Unfurnished, { placed, base }: Level)
 }
 
 function furnishLevel(house: Unfurnished, level: Level): ShownPiece[] {
-  const { shift, arrangement } = level;
-  return arrangement ? movePieces(piecesInHome(arrangement), shift) : furnishByRules(house, level);
+  const { shift, arrangement, placed } = level;
+  return arrangement
+    ? withCoveredSides(movePieces(piecesInHome(arrangement), shift), placed.walls)
+    : furnishByRules(house, level);
 }

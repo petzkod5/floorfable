@@ -31,15 +31,15 @@ export function snappingCabinet(floor: FloorToArrange, piece: CabinetPiece): Sna
   const size = asShown(piece, floor);
   const refusalAt = checkerFor(floor, piece);
   const joints = jointsFor(floor, piece);
-  const besides = joints.filter(({ isFlush }) => isFlush);
-  const above = joints.filter(({ isFlush }) => !isFlush);
+  const flush = joints.filter(({ kind }) => kind !== "above");
+  const above = joints.filter(({ kind }) => kind === "above");
   const room = { size, walls: wallsBeside(floor, piece), turnsIntoCorners: isCorner(piece.type) };
 
   return (wanted, keepsAngle = false) => {
     const mayTurnTo = ({ angle }: Place): boolean => !keepsAngle || isSameWay(angle, wanted.angle);
     const start = startFrom(wanted, snapToWall(floor, piece, wanted), mayTurnTo);
     const places = [
-      ...nearestFirst(start, [...placesAt(besides, start, TO_NEIGHBOR), ...cornersNear(start, room)]),
+      ...nearestFirst(start, [...placesAt(flush, start, TO_NEIGHBOR), ...cornersNear(start, room)]),
       ...nearestFirst(start, placesAt(above, start, TO_EDGE_BELOW)),
       start,
     ];
@@ -62,7 +62,7 @@ function wallsBeside({ footing }: FloorToArrange, piece: CabinetPiece): Box[] {
 }
 
 function placesAt(joints: Joint[], start: Start, reach: number): Place[] {
-  return joints.flatMap(({ place, rowAngle, turn }) => {
+  return joints.flatMap(({ place, rowAngle, turn, kind }) => {
     const off = { x: place.at.x - start.at.x, z: place.at.z - start.at.z };
     const along = alongAt(rowAngle);
     const sideways = dot(off, along);
@@ -72,7 +72,9 @@ function placesAt(joints: Joint[], start: Start, reach: number): Place[] {
     if (!start.isOnWall) {
       return [place];
     }
-    return isSameWay(rowAngle, start.angle) ? [{ at: away(start.at, along, sideways), angle: start.angle - turn }] : [];
+    return kind !== "behind" && isSameWay(rowAngle, start.angle)
+      ? [{ at: away(start.at, along, sideways), angle: start.angle - turn }]
+      : [];
   });
 }
 
