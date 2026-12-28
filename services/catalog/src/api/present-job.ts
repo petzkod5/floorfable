@@ -1,6 +1,6 @@
 import type { Claimed } from "../model-contract.ts";
 import type { ClaimedJob } from "../models/jobs.ts";
-import { toSceneSize } from "./present.ts";
+import { toSceneSize } from "../scene-size.ts";
 
 type Work = Pick<ClaimedJob, "productId" | "mounting" | "pictureKey" | "published">;
 

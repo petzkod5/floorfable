@@ -9,12 +9,24 @@ type Review = { choice: string; draft: string | null; quarterTurns: number; revi
 export async function saveReview(pool: Pool, jobId: string, request: ReviewRequest): Promise<void> {
   const review: Review = { draft: null, quarterTurns: 0, ...request };
   await transaction(pool, async (client) => {
-    if (!(await insertReview(client, jobId, review))) {
+    if (review.choice === "again" && (await replaceRefusedPick(client, jobId, review.reviewer))) {
+      await queueNextRound(client, jobId);
+    } else if (!(await insertReview(client, jobId, review))) {
       await assertSavedBefore(client, jobId, review);
     } else if (review.choice === "again") {
       await queueNextRound(client, jobId);
     }
   });
+}
+
+async function replaceRefusedPick(client: Client, jobId: string, reviewer: string): Promise<boolean> {
+  const { rowCount } = await client.query(
+    `UPDATE model_reviews r SET choice = 'again', draft_id = NULL, quarter_turns = 0, reviewer_id = $2, reviewed_at = now()
+     FROM ${JOBS_OF_STORES}
+     WHERE r.job_id = $1 AND j.id = r.job_id AND r.choice = 'picked' AND r.refusal IS NOT NULL AND ${IS_WANTED}`,
+    [jobId, reviewer],
+  );
+  return rowCount === 1;
 }
 
 async function insertReview(client: Client, jobId: string, review: Review): Promise<boolean> {

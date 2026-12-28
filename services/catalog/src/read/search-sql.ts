@@ -1,3 +1,4 @@
+import { MODEL_OF_PRODUCT } from "../models/standing.ts";
 import type { ProductQuery, SortOrder } from "./types.ts";
 
 type SearchSql = { count: string; countValues: unknown[]; page: string; pageValues: unknown[] };
@@ -33,7 +34,7 @@ export function searchSql(query: ProductQuery): SearchSql {
   return {
     count: `SELECT count(*)::int AS total FROM ${candidates}`,
     countValues,
-    page: `SELECT p.id, p.source_id, p.state, p.mounting, p.published, p.first_seen_at, p.updated_at,
+    page: `SELECT p.id, p.source_id, p.state, p.mounting, p.published, p.first_seen_at, p.updated_at, ${MODEL_OF_PRODUCT} AS model,
         (SELECT array_agg(v.id ORDER BY v.position) FROM product_variants v WHERE ${option}) AS ids
       FROM (SELECT p.id, ${sortValue} AS sort_value FROM ${candidates} ORDER BY ${order} ${paging}) page
       JOIN products p ON p.id = page.id ORDER BY ${order}`,

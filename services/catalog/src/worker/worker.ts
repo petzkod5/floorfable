@@ -9,6 +9,8 @@ import { scrapeSource } from "../scrape/scrape-source.ts";
 import type { RunResult, ScrapeDeps } from "../scrape/types.ts";
 import type { Source } from "../sources.ts";
 
+type Work = () => Promise<boolean>;
+
 export type WorkerOptions = {
   pool: Pool;
   sources: readonly Source[];
@@ -22,10 +24,9 @@ export type WorkerOptions = {
   signal: AbortSignal;
   idleMs?: number;
   mirrorImages?: () => Promise<{ claimed: number }>;
+  publishModels?: Work;
   adapters?: ScrapeDeps["adapters"];
 };
-
-type Work = () => Promise<boolean>;
 
 const RENEWALS_PER_LEASE = 3;
 
@@ -39,11 +40,14 @@ export class Worker {
   }
 
   async run(): Promise<void> {
-    const { concurrency, mirrorImages } = this.options;
+    const { concurrency, mirrorImages, publishModels } = this.options;
     const readStore: Work = async () => (await this.runNext()) !== null;
     const loops = Array.from({ length: concurrency }, async () => this.repeat(readStore));
     if (mirrorImages) {
       loops.push(this.repeat(async () => hasClaimed(await mirrorImages())));
+    }
+    if (publishModels) {
+      loops.push(this.repeat(publishModels));
     }
     await Promise.all(loops);
   }

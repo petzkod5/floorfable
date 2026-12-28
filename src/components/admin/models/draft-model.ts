@@ -39,7 +39,7 @@ export async function readDraftModel({ shape, texture }: DraftFiles): Promise<Dr
 export function turnModel({ root, turned }: DraftModel, quarterTurns: number): void {
   root.scale.set(1, 1, 1);
   turned.rotation.y = 0;
-  const { x: width, z: depth } = boxAround(root).getSize(new Vector3());
+  const { x: width, z: depth } = new Box3().setFromObject(root, true).getSize(new Vector3());
   turned.rotation.y = quarterTurns * QUARTER;
   if (quarterTurns % 2 === 1 && width > 0 && depth > 0) {
     root.scale.set(width / depth, 1, depth / width);

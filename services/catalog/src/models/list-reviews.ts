@@ -36,12 +36,13 @@ export async function listReviews(pool: Pool): Promise<{ waiting: Part; failed: 
 async function listEnded(pool: Pool, status: "drafted" | "failed"): Promise<Part> {
   const { rows } = await pool.query<EndedJob & { total: number }>(
     `SELECT j.id, j.product_id AS "productId", p.mounting, j.picture_key AS "pictureKey", p.published, j.placed, j.attempts,
-       j.error, j.finished_at AS "endedAt", count(*) OVER ()::integer AS total,
+       coalesce(r.refusal, j.error) AS error, coalesce(r.reviewed_at, j.finished_at) AS "endedAt", count(*) OVER ()::integer AS total,
        ARRAY(SELECT json_build_object('id', d.id::text, 'generator', d.generator, 'version', d.generator_version, 'seed', d.seed,
            'problems', d.problems, 'hasFiles', d.shape_key IS NOT NULL)
          FROM model_drafts d WHERE d.job_id = j.id ORDER BY d.generator) AS drafts
-     FROM ${JOBS_OF_STORES}
-     WHERE j.status = $1 AND ${IS_WANTED} AND NOT EXISTS (SELECT 1 FROM model_reviews r WHERE r.job_id = j.id)
+     FROM ${JOBS_OF_STORES} LEFT JOIN model_reviews r ON r.job_id = j.id
+     WHERE j.status <> 'waiting' AND ${IS_WANTED}
+       AND CASE WHEN r.job_id IS NULL THEN j.status WHEN r.choice = 'picked' AND r.refusal IS NOT NULL THEN 'failed' END = $1
      ORDER BY j.placed DESC, j.id LIMIT $2`,
     [status, PAGE],
   );

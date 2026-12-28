@@ -104,7 +104,7 @@ export function loadWorkerConfig(env: Env = processEnv): WorkerConfig {
   };
 }
 
-function loadStorageConfig(env: Env): StorageConfig {
+export function loadStorageConfig(env: Env = processEnv): StorageConfig {
   const origins = findSetting(env, "S3_CORS_ORIGINS") ?? "*";
   return {
     endpoint: findSetting(env, "S3_ENDPOINT"),

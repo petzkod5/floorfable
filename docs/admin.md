@@ -95,7 +95,7 @@ Accounts that were deleted still count, but not in the number of people. The pag
 
 | Choice | Key | What happens |
 | --- | --- | --- |
-| **Pick A**, **Pick B** | A, B | That model is the one to use |
+| **Pick A**, **Pick B** | A, B | That model is checked once more and published, usually within a minute |
 | **Turn it** | Shift+A, Shift+B | Turns a model by a quarter, until **Front** shows its front. The turn is saved with the pick. |
 | **Neither** | N | The app keeps the shape it draws today |
 | **Try again** | T | New models are made. The product comes back once they are done. |
@@ -103,7 +103,7 @@ Accounts that were deleted still count, but not in the number of people. The pag
 
 A choice can't be changed. If someone else was faster, the page says so and keeps theirs. A model that can't be drawn can't be picked.
 
-**Failed** lists the products whose models couldn't be made, with the reason. **Try again** lines one up again.
+**Failed** lists the products whose models couldn't be made, and picks that failed the last check, with the reason. **Try again** lines one up again.
 
 The page needs the [furniture catalog](../services/catalog/README.md#3d-models) with 3D models switched on. The catalog keeps who chose, as the id of the account, and when.
 
