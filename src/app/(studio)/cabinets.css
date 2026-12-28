@@ -74,6 +74,10 @@
   padding: 4px;
 }
 
+.paint-colors.countertop-colors {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
 .cabinet-colors .paint-color {
   height: 26px;
 }

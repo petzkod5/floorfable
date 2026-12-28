@@ -161,7 +161,7 @@ You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-wit
 
 ![Cabinets beside the plan, and the panel of a chosen cabinet](plan-cabinets.webp)
 
-**Cabinets** in the same panel or window has base cabinets, drawer bases, wall cabinets, tall cabinets, and corner cabinets for both rows in the sizes shops sell. Choose the kind, then its size, doors, handles and color, and press **Place it**, or drag the kind onto the plan. The next cabinet starts with the style you chose last. Countertops aren't drawn yet.
+**Cabinets** in the same panel or window has base cabinets, drawer bases, wall cabinets, tall cabinets, and corner cabinets for both rows in the sizes shops sell. Choose the kind, then its size, doors, handles, color and countertop, and press **Place it**, or drag the kind onto the plan. The next cabinet starts with the style you chose last.
 
 In **Plan**, a chosen cabinet has a panel of its own for its size and style, and for the side of its hinges if it has one door or stands in a corner. **Use for all cabinets in this room** gives the others the same style, as one step to undo.
 
@@ -169,6 +169,7 @@ In **Plan**, a chosen cabinet has a panel of its own for its size and style, and
 
 - **Against the wall:** near a wall, a cabinet turns its back to it and stands right against it.
 - **Side by side:** within 15 cm of another cabinet, a fridge, a stove, a sink, a washer or a dryer, it moves flush against it. The end of a row also moves into the corner of a room.
+- **Back to back:** away from a wall, a cabinet behind another one turns around and stands flush against its back. That's how you build an [island](#an-island).
 - **Around a corner:** a corner cabinet turns into the corner by itself, and a row can go on from both of its sides. It takes up its whole square, also the free part in front of its doors.
 - **Above each other:** wall cabinets line up with each other, and within 5 cm with the edges of what stands below.
 
@@ -179,6 +180,22 @@ Where a cabinet doesn't fit, it follows the pointer instead. In **Plan**, hold A
 **Where cabinets lie over each other,** the first click in **Plan** takes the top one, and another click in the same place takes the next one down. Dragging moves the one you chose. With the keyboard, Tab reaches them all.
 
 **Swap** on a cabinet opens **Cabinets** with its size and style already chosen. On a walk, that's how you change one.
+
+**Base cabinets, drawer bases and corner bases have a countertop,** of stone or wood. Each draws its own part, and flush cabinets look like one top. The first swatch under **Countertop** leaves it out. Wall and tall cabinets have none, so **Use for all cabinets in this room** from one of those leaves the countertops as they are.
+
+#### An island
+
+![An island of four cabinets in Plan, with its countertop in the small view](plan-island.webp)
+
+1. In **Plan**, put a base cabinet or drawer base in the middle of the room.
+2. Put more beside it. They move flush by themselves.
+3. For a second side, move a cabinet behind the first row. It turns its front outward and meets the row at one of its ends. Go on from there.
+
+The countertop comes with the cabinets and covers both rows.
+
+![A kitchen with an island and a wooden countertop by day](kitchen-island-day.webp)
+
+![The same kitchen in white with a stone countertop at night](kitchen-island-night.webp)
 
 ![Shaker, raised and flat doors by day](cabinets-day.webp)
 

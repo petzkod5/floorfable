@@ -11,6 +11,7 @@ import {
 import type { ArrangedPiece } from "../arrangement.ts";
 import { storeySchema } from "../floors.ts";
 import { describeCabinetsOnSale, FIRST_STYLE, hangs, resize, usualBottom } from "../plan/furniture/cabinets.ts";
+import { describeCountertops } from "../plan/furniture/countertops.ts";
 
 const OWN_PLACE = { id: true, at: true, angle: true, placedBy: true } as const;
 const HALF_TURN = 180;
@@ -53,7 +54,7 @@ const cabinetItemInput = z
     style: cabinetStyleSchema.default(FIRST_STYLE).describe("Use the same style for a whole kitchen."),
   })
   .describe(
-    `A kitchen cabinet. A wall cabinet hangs with its whole back on a wall, not in front of a window. The others stand on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. A corner base or corner wall cabinet takes up its whole square. Its back and its left side, seen from the front, belong against the two walls of a corner. Countertops aren't drawn yet, so leave the countertop null.`,
+    `A kitchen cabinet. A wall cabinet hangs with its whole back on a wall, not in front of a window. The others stand on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. A corner base or corner wall cabinet takes up its whole square. Its back and its left side, seen from the front, belong against the two walls of a corner. Base, drawer-base and corner-base cabinets draw their part of the countertop, 1.5 inches thick, so flush ones look like one top. These are the countertops to choose from: ${describeCountertops()}. Null leaves it out. For an island, stand base and drawer-base cabinets free in the room, side by side, and a second row back to back with the first if there's space to walk around.`,
   );
 
 export const itemInput = z.discriminatedUnion("kind", [simpleItemInput, productItemInput, cabinetItemInput]);

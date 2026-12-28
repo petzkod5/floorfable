@@ -15,7 +15,7 @@ export type HandleStyle = (typeof HANDLE_STYLES)[number];
 export type Countertop = { material: (typeof COUNTERTOP_MATERIALS)[number]; color: string };
 export type CabinetStyle = { door: DoorStyle; color: string; handle: HandleStyle; countertop: Countertop | null };
 export type Cabinet = { type: CabinetType; size: Size; bottom: number; hinge: Hinge; style: CabinetStyle };
-export type CabinetLook = { hinge?: Hinge | undefined; style?: CabinetStyle | undefined };
+export type CabinetLook = { hinge?: Hinge | undefined; style?: Partial<CabinetStyle> | undefined };
 type InchesOnSale = {
   width: readonly number[];
   height: readonly number[];
@@ -76,7 +76,12 @@ export const CABINET_COLORS: CabinetColor[] = [
   { name: "Walnut", color: "#664632", isWood: true },
 ];
 
-export const FIRST_STYLE: CabinetStyle = { door: "shaker", color: "#eeece6", handle: "bar", countertop: null };
+export const FIRST_STYLE: CabinetStyle = {
+  door: "shaker",
+  color: "#eeece6",
+  handle: "bar",
+  countertop: { material: "stone", color: "#e9e6df" },
+};
 export const FIRST_CABINET: Cabinet = {
   type: "base",
   size: CABINETS.base.usual,

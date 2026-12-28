@@ -122,7 +122,7 @@ function restyle({ saved, onShow }: FloorToArrange, ids: string[], { hinge, styl
     if (piece.kind !== "cabinet" || !chosen.has(piece.id)) {
       return piece;
     }
-    const next = { ...piece, hinge: hinge ?? piece.hinge, style: style ?? piece.style };
+    const next = { ...piece, hinge: hinge ?? piece.hinge, style: { ...piece.style, ...style } };
     return JSON.stringify(next) === JSON.stringify(piece) ? piece : next;
   });
   const isChanged = pieces.some((piece, index) => piece !== onShow.pieces[index]);

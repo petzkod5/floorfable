@@ -3,11 +3,13 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { isCorner } from "../../../lib/plan/furniture/cabinets.ts";
 import type { ShownCabinet } from "../../../lib/plan/furniture/catalog.ts";
+import { COUNTERTOP, countertopOn } from "../../../lib/plan/furniture/countertops.ts";
 import { layTexture } from "../lay-texture.ts";
 import { paint } from "../products/fit-to.ts";
 import { box } from "../products/part-shapes.ts";
 import type { Layer } from "../products/product-model.ts";
 import { cornerLayers } from "./corner-shape.ts";
+import { countertopLayers } from "./countertop-shape.ts";
 import { DOOR, frontPanels } from "./front-panels.ts";
 import { frontsOf, toeKickOf } from "./fronts.ts";
 import { handleOn } from "./handles.ts";
@@ -17,9 +19,10 @@ import type { Cabinet } from "./surfaces.ts";
 const made = new Map<string, BufferGeometry>();
 
 export function cabinetShape({ cabinet: type, width, depth, height, hinge, style }: ShownCabinet): BufferGeometry {
-  const size = { width, depth, height };
+  const countertop = countertopOn({ type, style });
+  const size = { width, depth, height: countertop ? height - COUNTERTOP.thickness : height };
   const { door, color, handle } = style;
-  const key = JSON.stringify([type, width, depth, height, hinge, door, color, handle]);
+  const key = JSON.stringify([type, width, depth, height, hinge, door, color, handle, countertop]);
   const shape = made.get(key) ?? build({ type, size, hinge, style });
   made.set(key, shape);
   return shape;
@@ -27,7 +30,10 @@ export function cabinetShape({ cabinet: type, width, depth, height, hinge, style
 
 function build(cabinet: Cabinet): BufferGeometry {
   const layers = isCorner(cabinet.type) ? cornerLayers(cabinet) : [...boxLayers(cabinet), ...frontLayers(cabinet)];
-  const filled = layers.filter(({ parts }) => parts.length > 0);
+  const countertop = countertopOn(cabinet);
+  const filled = [...layers, ...(countertop ? countertopLayers(cabinet, countertop) : [])].filter(
+    ({ parts }) => parts.length > 0,
+  );
   return mergeGeometries(filled.map((layer) => layTexture(paint(layer), layer.grain)));
 }
 
