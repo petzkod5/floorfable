@@ -1,4 +1,5 @@
 import { itemAt } from "../../src/lib/item-at.ts";
+import type { Download } from "./downloads.ts";
 import type { Seen } from "./watch-home.ts";
 
 type Summary = {
@@ -7,6 +8,7 @@ type Summary = {
   highest: number;
   slowFrameMs: number;
   downloadedBytes: number;
+  modelBytes: number;
   isNoisy: boolean;
 };
 
@@ -14,6 +16,7 @@ const SLOWEST_SHARE = 0.99;
 const MOST_SPREAD = 0.1;
 const A_SECOND = 1000;
 const A_MEGABYTE = 1_000_000;
+const MODEL_FILES = "/api/furniture/models/file";
 
 export function summarize(runs: readonly Seen[]): Summary {
   const rates = runs.map(({ gaps }) => rateOf(gaps)).toSorted((first, second) => first - second);
@@ -25,13 +28,20 @@ export function summarize(runs: readonly Seen[]): Summary {
     lowest,
     highest,
     slowFrameMs: middleOf(runs.map(({ gaps }) => slowestOf(gaps))),
-    downloadedBytes: middleOf(runs.map(({ downloads }) => downloads.reduce((sum, { bytes }) => sum + bytes, 0))),
+    downloadedBytes: middleOf(runs.map(({ downloads }) => bytesOf(downloads))),
+    modelBytes: middleOf(
+      runs.map(({ downloads }) => bytesOf(downloads.filter((download) => download.path === MODEL_FILES))),
+    ),
     isNoisy: (highest - lowest) / framesPerSecond > MOST_SPREAD,
   };
 }
 
 export function rateOf(gaps: readonly number[]): number {
   return (gaps.length * A_SECOND) / gaps.reduce((sum, gap) => sum + gap, 0);
+}
+
+function bytesOf(downloads: readonly Download[]): number {
+  return downloads.reduce((sum, { bytes }) => sum + bytes, 0);
 }
 
 function slowestOf(gaps: readonly number[]): number {
@@ -45,11 +55,11 @@ function middleOf(values: readonly number[]): number {
 }
 
 export function describe(summary: Summary): string {
-  const { framesPerSecond, lowest, highest, slowFrameMs, downloadedBytes, isNoisy } = summary;
+  const { framesPerSecond, lowest, highest, slowFrameMs, downloadedBytes, modelBytes, isNoisy } = summary;
   return [
     `${framesPerSecond.toFixed(1)} frames a second (${lowest.toFixed(1)} to ${highest.toFixed(1)})`,
     `1 in 100 frames took ${slowFrameMs.toFixed(1)} ms or longer`,
-    `${(downloadedBytes / A_MEGABYTE).toFixed(2)} MB downloaded`,
+    `${(downloadedBytes / A_MEGABYTE).toFixed(2)} MB downloaded, ${(modelBytes / A_MEGABYTE).toFixed(2)} MB of it 3D models of products`,
     ...(isNoisy ? ["noisy: the runs differ by more than 10%"] : []),
   ].join(", ");
 }
