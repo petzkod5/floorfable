@@ -11,10 +11,7 @@ globalThis.addEventListener("message", ({ data }: MessageEvent<unknown>) => {
   if (solver?.isComplete === true && day) {
     const light = solver.light(day);
     day = null;
-    send(
-      { kind: "light", light, home: hasSentHome ? null : { charts: solver.charts, lampSheet: solver.lampSheet } },
-      light.buffer,
-    );
+    send({ kind: "light", light, home: hasSentHome ? null : solver.traced }, light.buffer);
     hasSentHome = true;
   }
 });
@@ -26,8 +23,8 @@ function take(order: Order): void {
     solver?.take(order.part, order);
   } else {
     solver = new LightSolver(order);
-    const traced = solver.trace(order.part);
-    if (order.part > 0) {
+    const traced = solver.isComplete ? null : solver.trace(order.part);
+    if (traced && order.part > 0) {
       send(
         { kind: "seen", part: order.part, ...traced },
         traced.seen.buffer,

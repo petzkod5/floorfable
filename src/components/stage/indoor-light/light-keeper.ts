@@ -5,6 +5,7 @@ import { totalFromAbove } from "../photo/photo-light.ts";
 import type { SceneProps } from "../scene-props.ts";
 import type { Chart, Triple } from "./chart.ts";
 import { daylightNow, skyColors } from "./daylight-now.ts";
+import { recallHome, rememberHome } from "./known-homes.ts";
 import { LightWorkers } from "./light-workers.ts";
 import type { Light } from "./messages.ts";
 import type { Patch } from "./patches.ts";
@@ -71,7 +72,7 @@ export class LightKeeper {
   private measure(root: Object3D): void {
     this.measured?.workers.stop();
     const survey = surveyHome(root);
-    const workers = new LightWorkers(survey.order, (light) => this.receive(survey, light));
+    const workers = new LightWorkers(survey.order, recallHome(survey.order), (light) => this.receive(survey, light));
     this.measured = { survey, workers, colors: colorsOf(survey) };
     this.isWaiting = false;
     this.day = "";
@@ -97,6 +98,7 @@ export class LightKeeper {
   private receive(survey: Survey, { light, home }: Light): void {
     this.isWaiting = false;
     if (home) {
+      rememberHome(survey.order, home);
       survey.charts = home.charts;
       showLampSheet(home.lampSheet);
       this.settleIn(survey);

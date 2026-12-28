@@ -14,9 +14,13 @@ import { layOutCharts } from "./lay-out-charts.ts";
 import type { Outline } from "./lay-out-charts.ts";
 import { litOutlines } from "./lit-outlines.ts";
 import { fillGaps, smoothLight, spotsOf } from "./smooth.ts";
+import { packPoints, unpackPoints } from "./traced-home.ts";
+import type { TracedHome } from "./traced-home.ts";
 
 export type Sun = { toward: Triple; color: Triple };
 type Daylit = { sky: Float32Array; sun: Sun; lamps: Triple; colors: Float32Array; glows: Float32Array };
+type Home = Shapes & { parts: number; lamps: PlacedLamp[]; traced?: TracedHome | null };
+type Places = { charts: (Chart | null)[]; points: Points };
 type Traced = {
   seen: Uint16Array<ArrayBuffer>;
   lamplit: Float32Array<ArrayBuffer>;
@@ -35,28 +39,33 @@ const SUN_SPOTS = [
 
 export class LightSolver {
   readonly charts: (Chart | null)[];
-  lampSheet: LampSheet = new Uint16Array(0);
+  lampSheet: LampSheet;
   private readonly tracer: HomeTracer;
   private readonly points: Points;
-  private readonly seen: Uint16Array;
+  private readonly seen: Uint16Array<ArrayBuffer>;
   private readonly lamps: LampReach[];
-  private readonly lamplit: Float32Array;
+  private readonly lamplit: Float32Array<ArrayBuffer>;
   private inView: Point[] | null = null;
   private readonly waitingFor: Set<number>;
   private readonly parts: number;
   private sunlit = { toward: "", shares: new Float32Array(0) };
 
-  constructor({ parts, lamps, ...shapes }: Shapes & { parts: number; lamps: PlacedLamp[] }) {
+  constructor({ parts, lamps, traced, ...shapes }: Home) {
     this.tracer = new HomeTracer(shapes);
-    const charts = chartsInRooms(shapes, this.tracer);
-    this.points = findPoints(charts, this.tracer);
-    const isMeasured = new Set(this.points.list.map(({ surface }) => surface));
-    this.charts = charts.map((chart, surface) => (isMeasured.has(surface) ? chart : null));
-    this.seen = new Uint16Array(this.points.list.length * RAYS);
-    this.lamps = lamps.map((lamp) => new LampReach(lamp, this.tracer));
-    this.lamplit = new Float32Array(this.points.list.length);
+    const { charts, points } = traced ? knownPlaces(traced) : findPlaces(shapes, this.tracer);
+    this.charts = charts;
+    this.points = points;
+    this.seen = traced?.seen ?? new Uint16Array(points.list.length * RAYS);
+    this.lamps = traced ? [] : lamps.map((lamp) => new LampReach(lamp, this.tracer));
+    this.lamplit = traced?.lamplit ?? new Float32Array(points.list.length);
+    this.lampSheet = traced?.lampSheet ?? new Uint16Array(0);
     this.parts = parts;
-    this.waitingFor = new Set(Array.from({ length: parts }, (_, part) => part));
+    this.waitingFor = new Set(traced ? [] : Array.from({ length: parts }, (_, part) => part));
+  }
+
+  get traced(): TracedHome {
+    const { charts, points, seen, lamplit, lampSheet } = this;
+    return { charts, ...packPoints(points), seen, lamplit, lampSheet };
   }
 
   get isComplete(): boolean {
@@ -149,6 +158,17 @@ export class LightSolver {
     );
     return (facing * clear.length) / SUN_SPOTS.length;
   }
+}
+
+function knownPlaces(traced: TracedHome): Places {
+  return { charts: traced.charts, points: unpackPoints(traced) };
+}
+
+function findPlaces(shapes: Shapes, tracer: HomeTracer): Places {
+  const charts = chartsInRooms(shapes, tracer);
+  const points = findPoints(charts, tracer);
+  const isMeasured = new Set(points.list.map(({ surface }) => surface));
+  return { charts: charts.map((chart, surface) => (isMeasured.has(surface) ? chart : null)), points };
 }
 
 function chartsInRooms({ corners, surfaceOf, surfaces }: Shapes, tracer: HomeTracer): (Chart | null)[] {
