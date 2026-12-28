@@ -598,6 +598,8 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **`published` is never cleared,** so a home still opens after the store drops a product.
 - **Taking a picture moves its next attempt into the future.** That keeps other workers off it, and frees it if the worker dies.
 - **A picture that `robots.txt` refuses is tried again,** as after any other failure, because a host may refuse everything for a while. The migration that gives earlier refusals another chance waits ten minutes: a worker of the old version may still be running, and would refuse them for good again.
+- **A refused `robots.txt` says nothing about a single page,** so it counts as a failure and not as a rule. Otherwise a short block during a long reading would mark the rest of the product pages as read.
+- **Postgres can't save a NUL or half an emoji** (`src/storable.ts`), and one of them would stop a store's whole import. They are taken out where a store's answer is read, so that an id stays the same everywhere.
 - **Switching a store off takes its lease away** (`src/ingest/sync-sources.ts`). Otherwise a reading under way would publish its products again.
 - **`OFFSET 0` keeps a narrow search narrow** (`src/read/search-sql.ts`). It makes Postgres check the options of each product in the category, instead of every option in the catalog.
 - **Without a token, requests from browsers are refused,** because any website can make a visitor's browser call their own computer.

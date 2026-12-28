@@ -28,6 +28,9 @@ export class RobotsRules {
 
   async obey(url: URL): Promise<void> {
     const rules = await this.rulesFor(url);
+    if (rules === Robots.denyAll) {
+      throw new RobotsError(`${url.host} refused to give its robots.txt, so nothing was fetched`, false);
+    }
     if (!rules.allows(url.pathname + url.search)) {
       throw new RobotsError(`robots.txt asks bots not to fetch ${url.pathname}`, true);
     }
