@@ -605,6 +605,10 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **Switching a store off takes its lease away** (`src/ingest/sync-sources.ts`). Otherwise a reading under way would publish its products again.
 - **`OFFSET 0` keeps a narrow search narrow** (`src/read/search-sql.ts`). It makes Postgres check the options of each product in the category, instead of every option in the catalog.
 - **Without a token, requests from browsers are refused,** because any website can make a visitor's browser call their own computer.
+- **The worker for 3D models has its own token,** because it runs on someone's own computer. If that token leaks, it can't read the catalog or fill the queue.
+- **A job for a 3D model belongs to a product and its first picture** (`src/models`). When the store changes that picture, the old job is never handed out, and asking again makes a new one.
+- **Jobs are lined up without checking the rights,** which count when a job is handed out and when results come in. So products that people placed are ready to go once a store agrees, and nothing is kept from one that withdraws.
+- **Each try keeps its drafts in a folder of its own,** so a worker that lost its job can't overwrite the files of the next one.
 - **`rustfs-permissions` runs first,** because RustFS is user 10001, which can't write to a new volume until it owns it.
 
 ## Building and releasing

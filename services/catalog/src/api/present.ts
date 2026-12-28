@@ -58,8 +58,12 @@ function presentVariant(variant: PublishedVariant, isListed: boolean): ProductVa
     inStock: isOffered && variant.inStock,
     discontinued: !isOffered,
     dimensions: { widthCm, depthCm, heightCm, heightIsNominal: variant.heightNominal },
-    sceneSize: { x: toMetres(widthCm), y: toMetres(heightCm), z: toMetres(depthCm) },
+    sceneSize: toSceneSize(variant),
   };
+}
+
+export function toSceneSize({ widthCm, depthCm, heightCm }: PublishedVariant): ProductVariant["sceneSize"] {
+  return { x: toMetres(widthCm), y: toMetres(heightCm), z: toMetres(depthCm) };
 }
 
 function priceRange(variants: readonly ProductVariant[]): ListedProduct["price"] {

@@ -12,7 +12,7 @@ const dimensionsSchema = z.object({
   heightIsNominal: z.boolean().describe("True when a flat item's thickness wasn't stated and a stand-in was used."),
 });
 
-const sceneSizeSchema = z.object({
+export const sceneSizeSchema = z.object({
   x: z.number().positive().describe("Width in metres."),
   y: z.number().positive().describe("Height in metres."),
   z: z.number().positive().describe("Depth in metres. The front faces +z."),

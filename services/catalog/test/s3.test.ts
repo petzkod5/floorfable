@@ -47,6 +47,7 @@ it.skipIf(endpoint === "")("serves mirrored pictures to other sites from a real 
   const storage = openBucket(bucket);
   await storage.prepareBucket();
   await storage.prepareBucket();
+  await storage.putPrivate("drafts/1/shape.glb", Buffer.from("glTF"), "model/gltf-binary");
   const { images } = await publishFrom(storage, `${endpoint}/${bucket}`);
   storage.close();
   expect(images).toHaveLength(1);
@@ -56,4 +57,6 @@ it.skipIf(endpoint === "")("serves mirrored pictures to other sites from a real 
   );
   const list = await fetch(`${endpoint}/${bucket}`);
   expect(list.status).toBe(403);
+  const draft = await fetch(`${endpoint}/${bucket}/drafts/1/shape.glb`);
+  expect(draft.status).toBe(403);
 });

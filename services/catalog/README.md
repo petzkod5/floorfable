@@ -11,7 +11,7 @@ stores ──► catalog-worker ──► PostgreSQL ──► catalog-api ─�
 ```
 
 - **`catalog-worker`** reads stores, mirrors pictures and publishes. Run as many as you like: a lease in the database gives each store to one worker at a time.
-- **`catalog-api`** only reads (and can leave the workers a note to refresh a store). It keeps no state, so run as many as you like.
+- **`catalog-api`** only reads (and can leave the workers a note to refresh a store), unless [3D models](#3d-models) are switched on. It keeps no state, so run as many as you like.
 
 ## Run it
 
@@ -51,6 +51,23 @@ When a store stops selling something it is **archived**: gone from every listing
 **Rugs** have to state a thickness like everything else, and most stores don't. Set `CATALOG_RUG_HEIGHT_CM` (1 is sensible) to publish them with a stand-in, marked `heightIsNominal`. It is off until someone decides that is what we want.
 
 **Pictures** are only copied from stores with `"imageRightsConfirmed": true` in [`sources.json`](./sources.json), and none has it yet. `robots.txt` says nothing about keeping copies: check the store's terms, or use an affiliate feed, before setting it. For development, `CATALOG_MIRROR_UNCONFIRMED=true` skips the check.
+
+## 3D models
+
+This is being built in steps. So far there is a queue, and a private place for results. Nothing makes, reviews or shows models yet.
+
+Set `CATALOG_MODEL_TOKEN` on the API to switch it on. The API then needs the `S3_` settings too. A worker on another computer sends that token, and only ever connects outwards. It opens nothing but the job routes, and the app's token doesn't open those.
+
+1. `POST /v1/models/queue` lines products up: `{"products":["medley:1"]}` for products placed in a home, which go first, or `{"category":"sofa"}`, `{"source":"medley"}` or both. There is one job for each product and picture, however often it is asked for.
+2. `POST /v1/models/jobs/claim` gives a worker jobs for 15 minutes, with the picture's address and the sizes. `/v1/models/jobs/:id/renew` keeps one for longer.
+3. `/v1/models/jobs/:id/drafts` takes one generator's result as a form: `details`, a `shape` (`.glb` without pictures) and its `texture` (`.webp`, at most 1024 pixels a side), at most 2 MB together. Without files, `details` has to name the problems.
+4. `/v1/models/jobs/:id/finish` ends the job. `/v1/models/jobs/:id/fail` gives it up with a reason.
+
+A job gets three tries, with longer waits after each reported failure. A worker that dies uses one up. Then it is `failed`, with the reason in `model_jobs.error`.
+
+**Rights.** Jobs of a store wait until it has both `imageRightsConfirmed` and `modelRightsConfirmed`. Taking either back also refuses results that are under way. For development, `CATALOG_MODEL_UNCONFIRMED=true` on the catalog worker skips the second.
+
+**Drafts** are under `drafts/` in the bucket. With `S3_MANAGE_BUCKET`, only `images/` can be read by everyone. If you manage the bucket yourself, keep `drafts/` private.
 
 ## Sizes
 
@@ -111,6 +128,7 @@ Add it to [`sources.json`](./sources.json). `shopify` stores are read through `/
 | `id`, `name`, `type`, `baseUrl` | Required. The id is lower-case letters, numbers and dashes. |
 | `enabled` | `false` stops reading the store and archives its products. Homes that use them still open. |
 | `imageRightsConfirmed` | Someone has checked that we may keep copies of this store's pictures. Off by default. |
+| `modelRightsConfirmed` | Someone has checked that we may make 3D models from this store's pictures. Off by default. |
 | `currency` | For prices that don't say. `USD` by default. |
 | `defaultUnit` | For sizes that don't say: `in` (default) or `cm`. |
 | `detailPages` | Open products' own pages for sizes the listing lacks. Slower: one request per product. |
