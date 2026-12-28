@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-import { CABINET_TYPES, COUNTERTOP_MATERIALS, DOOR_STYLES, HANDLE_STYLES, HINGES } from "./plan/furniture/cabinets.ts";
+import {
+  CABINET_TYPES,
+  COUNTERTOP_EDGES,
+  COUNTERTOP_MATERIALS,
+  DOOR_STYLES,
+  HANDLE_STYLES,
+  HINGES,
+} from "./plan/furniture/cabinets.ts";
 import { FURNITURE_TYPES } from "./plan/furniture/catalog.ts";
 
 export const MAX_PIECES = 500;
@@ -49,7 +56,13 @@ export const cabinetStyleSchema = z.object({
   door: z.enum(DOOR_STYLES),
   color: colorSchema,
   handle: z.enum(HANDLE_STYLES),
-  countertop: z.object({ material: z.enum(COUNTERTOP_MATERIALS), color: colorSchema }).nullable(),
+  countertop: z
+    .object({
+      material: z.enum(COUNTERTOP_MATERIALS),
+      color: colorSchema,
+      edge: z.enum(COUNTERTOP_EDGES).default("square"),
+    })
+    .nullable(),
 });
 
 export const cabinetPieceSchema = placementSchema.extend({

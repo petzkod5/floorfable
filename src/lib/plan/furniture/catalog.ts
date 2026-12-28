@@ -39,7 +39,14 @@ export type Standing = Size & { at: Spot; angle: number; bottom: number };
 export type Piece = Standing & { type: FurnitureType };
 export type ProductLook = { category: string; color: string | null };
 export type ShownProduct = Standing & { type: "product"; productId: string; title: string; look?: ProductLook };
-export type ShownCabinet = Standing & { type: "cabinet"; cabinet: CabinetType; hinge: Hinge; style: CabinetStyle };
+export type CountertopSide = "back" | "right" | "front" | "left";
+export type ShownCabinet = Standing & {
+  type: "cabinet";
+  cabinet: CabinetType;
+  hinge: Hinge;
+  style: CabinetStyle;
+  coveredSides?: CountertopSide[];
+};
 export type ShownPiece = Piece | ShownProduct | ShownCabinet;
 
 const RUG = "rug";

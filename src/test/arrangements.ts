@@ -37,7 +37,12 @@ export const cabinet: ArrangedPiece = {
   size: { width: 0.6096, depth: 0.6096, height: 0.8763 },
   bottom: 0,
   hinge: "right",
-  style: { door: "raised", color: "#2c3b54", handle: "knob", countertop: { material: "stone", color: "#dddddd" } },
+  style: {
+    door: "raised",
+    color: "#2c3b54",
+    handle: "knob",
+    countertop: { material: "stone", color: "#dddddd", edge: "rounded" },
+  },
   at: { x: 2.1, z: -3.3 },
   angle: 0,
   placedBy: "person",

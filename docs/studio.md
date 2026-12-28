@@ -181,7 +181,7 @@ Where a cabinet doesn't fit, it follows the pointer instead. In **Plan**, hold A
 
 **Swap** on a cabinet opens **Cabinets** with its size and style already chosen. On a walk, that's how you change one.
 
-**Base cabinets, drawer bases and corner bases have a countertop,** of stone or wood. Each draws its own part, and flush cabinets look like one top. The first swatch under **Countertop** leaves it out. Wall and tall cabinets have none, so **Use for all cabinets in this room** from one of those leaves the countertops as they are.
+**Base cabinets, drawer bases and corner bases have a countertop,** of stone or wood. Each draws its own part, and flush cabinets look like one top. The first swatch under **Countertop** leaves it out. **Edges** makes the top edge square, rounded or chamfered, except where the countertop meets a wall or another countertop. Wall and tall cabinets have none, so **Use for all cabinets in this room** from one of those leaves the countertops as they are.
 
 #### An island
 

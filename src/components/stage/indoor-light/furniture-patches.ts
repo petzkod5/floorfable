@@ -6,21 +6,19 @@ import type { Triple } from "./chart.ts";
 import { cornersOf, facingOf, patchOver } from "./patches.ts";
 import type { Patch } from "./patches.ts";
 
-export type PieceInShape = { angle: number; corners: number; blocksLight?: boolean; countertopRow?: number | undefined };
+export type PieceInShape = {
+  angle: number;
+  corners: number;
+  blocksLight?: boolean;
+  countertopRow?: number | undefined;
+};
 type FurniturePatch = { patch: Patch; row: number | undefined };
 
 const BETWEEN_POINTS = 0.6;
 const BETWEEN_LAYERS = 0.1;
 const ON_THE_FLOOR = 0.01;
 const UP: Triple = [0, 1, 0];
-const SIDES: Triple[] = [
-  [1, 0, 0],
-  [-1, 0, 0],
-  UP,
-  [0, -1, 0],
-  [0, 0, 1],
-  [0, 0, -1],
-];
+const SIDES: Triple[] = [[1, 0, 0], [-1, 0, 0], UP, [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
 export function furniturePatches(shape: BufferGeometry, pieces: PieceInShape[]): Patch[] {
   let start = 0;

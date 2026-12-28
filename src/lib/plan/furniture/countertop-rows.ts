@@ -1,5 +1,5 @@
 import { footprint, isNear } from "../box.ts";
-import type { ShownPiece } from "./catalog.ts";
+import type { ShownCabinet, ShownPiece } from "./catalog.ts";
 import { countertopOn } from "./countertops.ts";
 
 const TOUCHING = 0.002;
@@ -22,11 +22,11 @@ export function countertopRows(pieces: ShownPiece[]): Map<ShownPiece, number> {
   return rows;
 }
 
-function hasCountertop(piece: ShownPiece): boolean {
+export function hasCountertop(piece: ShownPiece): piece is ShownCabinet {
   return piece.type === "cabinet" && countertopOn({ type: piece.cabinet, style: piece.style }) !== null;
 }
 
-function isSameTop(first: ShownPiece, second: ShownPiece): boolean {
+export function isSameTop(first: ShownPiece, second: ShownPiece): boolean {
   const isLevel = Math.abs(first.bottom + first.height - second.bottom - second.height) < TOUCHING;
   return isLevel && isNear(footprint(first), footprint(second), TOUCHING);
 }

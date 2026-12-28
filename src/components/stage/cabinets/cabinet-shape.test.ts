@@ -12,9 +12,10 @@ import { cabinetShape } from "./cabinet-shape.ts";
 const MOST_TRIANGLES = 1000;
 const MILLIMETER = 0.001;
 const PLAIN: CabinetStyle = { ...FIRST_STYLE, handle: "none" };
+const ROUNDED = { material: "stone", color: "#e9e6df", edge: "rounded" } as const;
 const HEAVIEST: CabinetStyle[] = [
-  { ...FIRST_STYLE, door: "raised", handle: "knob" },
-  { ...FIRST_STYLE, door: "raised", handle: "bar" },
+  { ...FIRST_STYLE, door: "raised", handle: "knob", countertop: ROUNDED },
+  { ...FIRST_STYLE, door: "raised", handle: "bar", countertop: ROUNDED },
 ];
 
 function shapeOf(cabinet: CabinetType, size: Size, style: CabinetStyle) {

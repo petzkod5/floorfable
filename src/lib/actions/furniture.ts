@@ -41,7 +41,9 @@ const restyleInput = z
     hinge: hingeSchema.optional().describe("The side a single door is hinged on, seen from the front."),
     style: styleChangeInput
       .optional()
-      .describe("What to change about the style. Whatever you leave out stays. A countertop of null takes it away."),
+      .describe(
+        "What to change about the style. Whatever you leave out stays. A countertop is replaced as a whole, with its edge, and null takes it away.",
+      ),
   })
   .refine(({ hinge, style }) => hinge !== undefined || style !== undefined, "Say what to change.");
 

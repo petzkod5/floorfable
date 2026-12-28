@@ -7,12 +7,14 @@ export const HINGES = ["left", "right"] as const;
 export const DOOR_STYLES = ["flat", "shaker", "raised"] as const;
 export const HANDLE_STYLES = ["bar", "knob", "none"] as const;
 export const COUNTERTOP_MATERIALS = ["stone", "wood"] as const;
+export const COUNTERTOP_EDGES = ["square", "rounded", "chamfered"] as const;
 
 export type CabinetType = (typeof CABINET_TYPES)[number];
 export type Hinge = (typeof HINGES)[number];
 export type DoorStyle = (typeof DOOR_STYLES)[number];
 export type HandleStyle = (typeof HANDLE_STYLES)[number];
-export type Countertop = { material: (typeof COUNTERTOP_MATERIALS)[number]; color: string };
+export type CountertopEdge = (typeof COUNTERTOP_EDGES)[number];
+export type Countertop = { material: (typeof COUNTERTOP_MATERIALS)[number]; color: string; edge: CountertopEdge };
 export type CabinetStyle = { door: DoorStyle; color: string; handle: HandleStyle; countertop: Countertop | null };
 export type Cabinet = { type: CabinetType; size: Size; bottom: number; hinge: Hinge; style: CabinetStyle };
 export type CabinetLook = { hinge?: Hinge | undefined; style?: Partial<CabinetStyle> | undefined };
@@ -80,7 +82,7 @@ export const FIRST_STYLE: CabinetStyle = {
   door: "shaker",
   color: "#eeece6",
   handle: "bar",
-  countertop: { material: "stone", color: "#e9e6df" },
+  countertop: { material: "stone", color: "#e9e6df", edge: "square" },
 };
 export const FIRST_CABINET: Cabinet = {
   type: "base",

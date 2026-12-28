@@ -1,9 +1,16 @@
 import { inches } from "./cabinets.ts";
 import type { Cabinet, CabinetType, Countertop } from "./cabinets.ts";
 
-export const COUNTERTOP = { thickness: inches(1.5), overhang: inches(1.5) };
+type Slab = Omit<Countertop, "edge">;
 
-export const COUNTERTOPS: ({ name: string } & Countertop)[] = [
+export const COUNTERTOP = {
+  thickness: inches(1.5),
+  overhang: inches(1.5),
+  rounding: inches(0.5),
+  chamfer: inches(0.375),
+};
+
+export const COUNTERTOPS: ({ name: string } & Slab)[] = [
   { name: "White stone", material: "stone", color: "#e9e6df" },
   { name: "Sand stone", material: "stone", color: "#cdbfa8" },
   { name: "Gray stone", material: "stone", color: "#9b9c9a" },
@@ -27,8 +34,8 @@ export function heightWithCountertop(cabinet: Pick<Cabinet, "type" | "size" | "s
   return countertopOn(cabinet) ? height + COUNTERTOP.thickness : height;
 }
 
-export function isSameCountertop(first: Countertop | null, second: Countertop | null): boolean {
-  return first?.material === second?.material && first?.color.toLowerCase() === second?.color.toLowerCase();
+export function isMadeOf(countertop: Countertop | null, { material, color }: Slab): boolean {
+  return countertop?.material === material && countertop.color.toLowerCase() === color.toLowerCase();
 }
 
 export function describeCountertops(): string {

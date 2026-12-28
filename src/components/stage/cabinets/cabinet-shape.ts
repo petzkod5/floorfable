@@ -18,12 +18,19 @@ import type { Cabinet } from "./surfaces.ts";
 
 const made = new Map<string, BufferGeometry>();
 
-export function cabinetShape({ cabinet: type, width, depth, height, hinge, style }: ShownCabinet): BufferGeometry {
+export function cabinetShape({
+  cabinet: type,
+  hinge,
+  style,
+  coveredSides = [],
+  ...shown
+}: ShownCabinet): BufferGeometry {
+  const { width, depth, height } = shown;
   const countertop = countertopOn({ type, style });
   const size = { width, depth, height: countertop ? height - COUNTERTOP.thickness : height };
   const { door, color, handle } = style;
-  const key = JSON.stringify([type, width, depth, height, hinge, door, color, handle, countertop]);
-  const shape = made.get(key) ?? build({ type, size, hinge, style });
+  const key = JSON.stringify([type, width, depth, height, hinge, door, color, handle, countertop, coveredSides]);
+  const shape = made.get(key) ?? build({ type, size, hinge, style, coveredSides });
   made.set(key, shape);
   return shape;
 }

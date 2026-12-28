@@ -515,6 +515,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Each base cabinet draws its own part of the countertop** (`countertop-shape.ts`), so one that's dragged away takes it along and nothing has to be rebuilt during a drag. It ends flush at the sides, or neighbors would overlap.
 - **The countertop counts in the height of a cabinet, but isn't saved in its size.** `toShownPiece` adds it, so whatever hangs above has to start at 36 inches.
 - **Flush countertops share one patch of measured light** (`countertop-rows.ts`). With one each, the light jumped a little from cabinet to cabinet. Patches are only made when furniture is put down.
+- **Only the free sides of a countertop get a rounded or chamfered edge** (`countertop-sides.ts`), or there would be a groove between flush tops. The sides are worked out when furniture is put down, so a cabinet keeps its shape while it's dragged.
 - **The grain of a countertop runs along the row,** also on a cabinet that's deeper than it's wide. On a corner base it turns with the row.
 - **"Use for all" from a wall or tall cabinet leaves countertops alone,** because its panel doesn't show one.
 - **Cabinets only stand back to back away from a wall** (`cabinet-joints.ts`). Otherwise one would line up with a cabinet on the other side of a thin wall.
