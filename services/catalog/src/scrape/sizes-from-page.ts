@@ -26,17 +26,16 @@ export function sizesFromPage(
     })),
     {
       text: [product.title, product.description ?? "", page.sizeText].join("\n"),
-      textSource: "page",
       productSize: page.dimensions,
       unit: defaultUnit,
       shape,
     },
   );
   return {
-    sizes: product.variants.map(({ id }, index) => {
-      const { dimensions, source } = itemAt(sized, index);
-      return { id, source, ...withNominalHeight(dimensions, product.category, rugHeightCm) };
-    }),
+    sizes: product.variants.map(({ id }, index) => ({
+      id,
+      ...withNominalHeight(itemAt(sized, index), product.category, rugHeightCm),
+    })),
     description: page.description === null ? null : toDescription(toPlainText(page.description)),
     images: cleanPictures(page.images),
   };

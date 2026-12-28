@@ -4,12 +4,8 @@ import { NUMBER, UNIT } from "./grammar.ts";
 import { isPlausible, readMeasured, straighten, toCm, unitNamed } from "./measure.ts";
 import type { DefaultUnit, Measured, Unit } from "./measure.ts";
 
-const UNIT_CODES = new Map<string, Unit>([
-  ["INH", "in"],
-  ["CMT", "cm"],
-  ["MMT", "mm"],
+const METRE_CODES = new Map<string, Unit>([
   ["MTR", "m"],
-  ["FOT", "ft"],
   ["M", "m"],
 ]);
 const QUANTITY = new RegExp(String.raw`^\s*(?<number>${NUMBER})\s*(?<unit>${UNIT})?\s*$`, "iu");
@@ -39,7 +35,7 @@ function readNode(node: JsonNode): Measured {
     return { value: null, unit: null };
   }
   const code = node.unitCode ?? node.unitText;
-  const unit = typeof code === "string" ? (UNIT_CODES.get(code.toUpperCase()) ?? unitNamed(code)) : null;
+  const unit = typeof code === "string" ? (METRE_CODES.get(code.toUpperCase()) ?? unitNamed(code)) : null;
   const measure = readMeasure(inner);
   return { value: measure.value, unit: unit ?? measure.unit };
 }

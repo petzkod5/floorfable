@@ -1,6 +1,6 @@
 import type { Mounting } from "./contract.ts";
 import type { Room } from "./rooms.ts";
-import type { Dimensions, DimensionSource } from "./size.ts";
+import type { Dimensions } from "./size.ts";
 
 export type Group = "seating" | "tables" | "beds" | "storage" | "kitchen-bath" | "outdoor" | "decor";
 
@@ -49,12 +49,10 @@ export type VariantRecord = {
   inStock: boolean;
   dimensions: Dimensions;
   heightNominal: boolean;
-  dimensionsSource: DimensionSource | null;
 };
 
 export type ProductRecord = {
   id: string;
-  source: string;
   externalId: string;
   url: string;
   title: string;

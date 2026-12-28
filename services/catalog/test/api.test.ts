@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 
 import { MemoryCache } from "../src/cache.ts";
 import type { Ask } from "./support/ask.ts";
@@ -12,10 +12,6 @@ let world: World;
 
 beforeEach(async () => {
   world = await createWorld();
-});
-
-afterEach(async () => {
-  await world.drop();
 });
 
 function copyWithClock(now: () => number): Ask {

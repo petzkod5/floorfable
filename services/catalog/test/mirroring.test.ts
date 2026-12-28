@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 
 import { RobotsError } from "../src/robots-error.ts";
 import { makeMany, makeRaw } from "./support/make.ts";
@@ -9,10 +9,6 @@ let world: World;
 
 beforeEach(async () => {
   world = await createWorld();
-});
-
-afterEach(async () => {
-  await world.drop();
 });
 
 async function makeWaitingPicturesDue(): Promise<void> {
@@ -36,7 +32,7 @@ it("stores the same picture once, and tries again after a passing failure or ref
 it("gives a picture back when it was stopped, instead of counting a failure", async () => {
   await world.scrape([makeRaw("a")]);
   world.pictures.set("https://cdn.test/a.jpg", new Error("aborted"));
-  expect(await world.mirrorBatch({ signal: AbortSignal.abort() })).toEqual({ claimed: 1, stored: 0 });
+  expect(await world.mirrorBatch({ signal: AbortSignal.abort() })).toEqual({ claimed: 1 });
   const { rows } = await world.pool.query("SELECT status, attempts FROM product_images");
   expect(rows).toEqual([{ status: "pending", attempts: 0 }]);
 });

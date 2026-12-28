@@ -1,6 +1,5 @@
 import { transaction } from "./database.ts";
 import type { Client, Pool } from "./database.ts";
-import { inTurn } from "./in-turn.ts";
 import { MIGRATIONS } from "./migrations/index.ts";
 import type { Migration } from "./migrations/migration.ts";
 
@@ -15,7 +14,7 @@ export async function migrate(pool: Pool): Promise<string[]> {
     const { rows } = await client.query<{ version: number }>("SELECT version FROM schema_migrations");
     const done = new Set(rows.map(({ version }) => version));
     const missing = MIGRATIONS.filter(({ version }) => !done.has(version));
-    return inTurn(missing, async (migration) => apply(client, migration));
+    return Array.fromAsync(missing, async (migration) => apply(client, migration));
   });
 }
 

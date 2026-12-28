@@ -60,7 +60,7 @@ function problemWith(
 async function work({ config, sources, chosen, isOnce, services, signal }: Job): Promise<void> {
   const http = createFetcher({ userAgent: config.userAgent, delayMs: config.imageDelayMs, signal });
   const mirrorImages = async (): Promise<Mirrored> => mirrorPending({ ...services, http, log, signal });
-  const worker = createWorker({ config, sources, store: services.store, signal, mirrorImages });
+  const worker = createWorker({ config, sources, pool: services.pool, signal, mirrorImages });
   noteUnconfirmed(sources, config);
   if (isOnce) {
     const allWell = await runOnce({ worker, sources: chosen, mirrorImages, log, signal });

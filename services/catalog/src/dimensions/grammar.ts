@@ -23,8 +23,8 @@ const LABELS = new Map<string, Label>([
   ["diameter", "round"],
 ]);
 
-const NOT_THE_WHOLE =
-  /\b(?:seat|arm|armrest|leg|legs|cushion|pillow|box|package|packaging|carton|shipping|mattress|interior|inside|inner|clearance|opening|drawer|shelf|door|between|weight|room|space)\b[^\n]*$/iu;
+export const PART = String.raw`seat|arm|armrest|leg|legs|cushion|pillow|box|package|packaging|carton|shipping|mattress|interior|inside|inner|clearance|opening|drawer|shelf|door|between|weight`;
+const NOT_THE_WHOLE = new RegExp(String.raw`\b(?:${PART}|room|space)\b[^\n]*$`, "iu");
 
 const LOOK_BACK = 40;
 

@@ -6,7 +6,6 @@ import { expect, it } from "vitest";
 import type { Product } from "../src/contract.ts";
 import { productResponseSchema } from "../src/contract.ts";
 import { sniffImage } from "../src/images/sniff-image.ts";
-import { inTurn } from "../src/in-turn.ts";
 import { S3Storage } from "../src/storage.ts";
 import { makeRaw } from "./support/make.ts";
 import { createWorld } from "./support/world.ts";
@@ -28,14 +27,10 @@ function openBucket(bucket: string): S3Storage {
 
 async function publishFrom(storage: S3Storage, imageBaseUrl: string): Promise<Product> {
   const world = await createWorld();
-  try {
-    await world.scrape([makeRaw("a")]);
-    await world.mirrorBatch({ storage });
-    const { body } = await world.api({ imageBaseUrl })("/v1/products/shop:a");
-    return productResponseSchema.parse(body).product;
-  } finally {
-    await world.drop();
-  }
+  await world.scrape([makeRaw("a")]);
+  await world.mirrorBatch({ storage });
+  const { body } = await world.api({ imageBaseUrl })("/v1/products/shop:a");
+  return productResponseSchema.parse(body).product;
 }
 
 async function expectPicture(url: string): Promise<void> {
@@ -55,7 +50,7 @@ it.skipIf(endpoint === "")("serves mirrored pictures to other sites from a real 
   const { images } = await publishFrom(storage, `${endpoint}/${bucket}`);
   storage.close();
   expect(images).toHaveLength(1);
-  await inTurn(
+  await Array.fromAsync(
     images.flatMap(({ url, thumbnailUrl }) => [url, thumbnailUrl]),
     expectPicture,
   );

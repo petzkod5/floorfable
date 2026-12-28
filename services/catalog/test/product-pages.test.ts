@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 
 import { itemAt } from "../src/item-at.ts";
 import type { RunResult } from "../src/scrape/types.ts";
@@ -17,10 +17,6 @@ let world: World;
 
 beforeEach(async () => {
   world = await createWorld();
-});
-
-afterEach(async () => {
-  await world.drop();
 });
 
 function pageSaying(text: string): string {
