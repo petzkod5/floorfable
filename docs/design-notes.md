@@ -519,6 +519,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 
 ### Keeping it quick
 
+- **The whole house stays in the scene, unseen, while one floor is shown** (`KeptWhenHidden.tsx`), because making its shaders again held everything up. It takes in changes only when it is shown again. It is not taken out of the scene, because a change of quality has to reach its materials.
 - **While you move, a second, softer picture is drawn** (`Picture.tsx`), with buffers of its own. Changing the size of one set held everything up for up to 1.4 seconds.
 - **On a slow machine, the next step down is worked out from how late frames are** (`src/lib/pace.ts`). One that doesn't make frames quicker is undone, because the screen may simply run at 50 Hz.
 - **Frames must be slow twice in a row before anything changes,** because nothing is given back until the page is reloaded.

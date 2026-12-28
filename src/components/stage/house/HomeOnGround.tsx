@@ -11,10 +11,12 @@ import type { MotionRef } from "../motion.ts";
 import { FloorReflections } from "../reflections/FloorReflections.tsx";
 import { WallReflections } from "../reflections/WallReflections.tsx";
 import { useRelief } from "../relief/use-relief.ts";
+import { RISEN } from "../rise.ts";
 import type { RiseRef } from "../rise.ts";
 import type { SceneProps } from "../scene-props.ts";
 import { useSurfaces } from "../use-surfaces.ts";
 import { HouseModel } from "./HouseModel.tsx";
+import { KeptWhenHidden } from "./KeptWhenHidden.tsx";
 import { OneFloor } from "./OneFloor.tsx";
 
 type HomeOnGroundProps = {
@@ -46,7 +48,7 @@ export function HomeOnGround({ scene, rise, lift, motion, home }: HomeOnGroundPr
             walking={walking}
             entry={entry}
           />
-          {floor ? (
+          {floor && (
             <OneFloor
               house={house}
               level={floor}
@@ -57,7 +59,8 @@ export function HomeOnGround({ scene, rise, lift, motion, home }: HomeOnGroundPr
               coats={coats}
               editing={editing}
             />
-          ) : (
+          )}
+          <KeptWhenHidden isShown={!floor}>
             <HouseModel
               house={house}
               surfaces={surfaces}
@@ -66,12 +69,12 @@ export function HomeOnGround({ scene, rise, lift, motion, home }: HomeOnGroundPr
               pieceMoves={pieceMoves}
               walking={walking}
               entry={entry}
-              rise={rise}
+              rise={RISEN}
               coats={coats}
               editing={editing}
               paintable={walking ? shown : null}
             />
-          )}
+          </KeptWhenHidden>
         </group>
       </Lifted>
       <FloorReflections surfaces={surfaces} walking={walking} entry={entry} motion={motion} />
