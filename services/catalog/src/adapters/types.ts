@@ -3,7 +3,12 @@ import type { Logger } from "../log.ts";
 import type { Source } from "../sources.ts";
 import type { RawProduct } from "../types.ts";
 
-export type AdapterContext = { source: Source; http: HttpClient; log: Logger };
+export type AdapterContext = {
+  source: Source;
+  http: HttpClient;
+  log: Logger;
+  signal?: AbortSignal | undefined;
+};
 
 export type ScanReport = { complete: boolean; reason?: string; stillListed: string[] };
 

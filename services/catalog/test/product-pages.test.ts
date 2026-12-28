@@ -57,6 +57,15 @@ it("fills in what the listing lacks, once, and keeps it through the next listing
   expect(await world.ids()).toEqual(["shop:a"]);
 });
 
+it("saves a page's picture once, however often the page repeats it", async () => {
+  const [run] = await read(productPage({ extra: { image: ["https://cdn.test/a.jpg", "https://cdn.test/a.jpg"] } }), [
+    { ...BARE, images: [] },
+  ]);
+  expect(run).toMatchObject({ status: "success" });
+  const { rows } = await world.pool.query("SELECT source_url FROM product_images");
+  expect(rows).toEqual([{ source_url: "https://cdn.test/a.jpg" }]);
+});
+
 it("reads pages again, and corrects or withdraws sizes, when the reader improves", async () => {
   await read(pageSaying('84"W x 36"D x 32"H'));
   await world.mirror();

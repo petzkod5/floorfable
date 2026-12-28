@@ -16,6 +16,8 @@ const MISUNDERSTOOD = [
   "limit=0",
   "limit=101",
   "q=",
+  "q=%00",
+  "source=%00",
   "maxWidth=-1",
   "inStock=maybe",
   "inStock=true&inStock=false",

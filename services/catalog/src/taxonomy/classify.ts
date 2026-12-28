@@ -1,5 +1,6 @@
+import type { Shape } from "../dimensions/shape.ts";
 import type { Category } from "../types.ts";
-import { categoryBySlug } from "./describe.ts";
+import { categoryBySlug, shapeOf } from "./describe.ts";
 import { firstMatch, partsOf } from "./match-name.ts";
 import { NOT_FURNITURE_TITLE, NOT_FURNITURE_TYPE, OUTDOOR, RULES } from "./rules.ts";
 
@@ -39,6 +40,11 @@ export function classify({ title, productType, breadcrumbs = [] }: Classifiable)
   }
   const outdoors = said.some((text) => OUTDOOR.test(text)) ? OUTDOORS.get(slug) : undefined;
   return categoryBySlug(outdoors ?? slug);
+}
+
+export function shapeNamed(named: Classifiable): Shape {
+  const found = classify(named);
+  return shapeOf(found === "not-furniture" ? null : (found?.slug ?? null));
 }
 
 function chaiseIn(texts: readonly string[]): string | null {

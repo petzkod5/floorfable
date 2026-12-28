@@ -21,6 +21,7 @@ it("reads a unit written once at the end", () => {
   expect(size("Dimensions: 213 x 91 x 81 cm")).toEqual([213, 91, 81]);
   expect(size("84 x 36 x 32 inches")).toEqual([213.4, 91.4, 81.3]);
   expect(size("2130 x 910 x 810 mm")).toEqual([213, 91, 81]);
+  expect(size("2,130 x 910 x 810 mm")).toEqual([213, 91, 81]);
 });
 
 it("treats a length as the width, and the width beside it as the depth", () => {
@@ -94,6 +95,7 @@ it("measures a bed the same way however its size is written", () => {
 
 it("reads schema.org quantities", () => {
   expect(readQuantity({ value: "84", unitText: "cm" })).toBe(84);
+  expect(readQuantity({ value: 200, unitText: "millimeters" })).toBe(20);
   expect(readQuantity("84 in")).toBe(213.4);
   expect(readQuantity("90 cm")).toBe(90);
   expect(readQuantity(84, "cm")).toBe(84);

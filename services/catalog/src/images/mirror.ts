@@ -1,4 +1,3 @@
-import { isForbiddenByRobots } from "../adapters/patience.ts";
 import { transaction } from "../database.ts";
 import type { Pool } from "../database.ts";
 import { HttpError } from "../http-error.ts";
@@ -44,7 +43,7 @@ async function tryToMirror(image: WaitingImage, deps: ImageDeps): Promise<boolea
 }
 
 async function recordFailure(image: WaitingImage, problem: unknown, { pool, log }: ImageDeps): Promise<void> {
-  const isFinal = problem instanceof BadImageError || isForbiddenByRobots(problem) || image.attempts >= MAX_ATTEMPTS;
+  const isFinal = problem instanceof BadImageError || image.attempts >= MAX_ATTEMPTS;
   await noteFailure(pool, image, message(problem), isFinal);
   log.warn(`${image.product_id}: couldn't mirror ${image.source_url}: ${message(problem)}`);
 }

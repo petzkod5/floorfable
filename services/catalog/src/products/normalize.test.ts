@@ -125,6 +125,22 @@ it("reads sizes from the description, in the store's usual unit when none is giv
   });
 });
 
+it("leaves out characters that the database can't save", () => {
+  expect(product({ title: "Thatcher\0Sofa", description: `${"a".repeat(1999)}🛋 and more` })).toMatchObject({
+    title: "Thatcher Sofa",
+    description: "a".repeat(1999),
+  });
+});
+
+it("doesn't take full grain leather for a bed size", () => {
+  const { variants } = product({
+    title: "Oslo Bed",
+    description: 'Queen: 65"W x 88"D x 45"H',
+    variants: [{ title: "Full Grain Leather / Queen" }, { title: "Full Grain Leather / King" }],
+  });
+  expect(variants.map(({ dimensions }) => dimensions.widthCm)).toEqual([165.1, null]);
+});
+
 it("cleans pictures: no repeats at other sizes, no odd addresses, a sensible number", () => {
   const found = product({
     images: [

@@ -97,7 +97,7 @@ Size, price, currency and stock are judged **on the same option**: `inStock=true
 
 ## Reading stores safely
 
-- **Manners.** Says who it is, obeys `robots.txt` (a 401 or 403 for it means stay out), waits `CATALOG_REQUEST_DELAY_MS` between requests to a store, and backs off when asked. After five refusals in a row it leaves the store alone until the next run.
+- **Manners.** Says who it is, obeys `robots.txt` (a 401 or 403 for it means stay out, and we ask again after an hour), waits `CATALOG_REQUEST_DELAY_MS` between requests to a store, and backs off when asked. After five refusals in a row it leaves the store alone until the next run.
 - **Nothing disappears by accident.** Products are archived only after a reading that saw everything the store lists. Errors, refusals, missing sitemaps and page limits don't count. If more than half a store's products vanish at once, three complete readings in a row have to agree before it is believed.
 - **Leases.** A worker renews its lease while it reads, and every write checks it. If a worker dies, the lease runs out and another takes over; if it was only slow, its late writes are refused.
 - **Untrusted input.** Only public internet addresses are contacted, checked again at connection time and on every redirect. Downloads stop at a size limit whatever their headers say. Pictures are identified by content and re-encoded.

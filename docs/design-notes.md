@@ -593,6 +593,8 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **The publication gate runs in the transaction that made the change, with the products locked.** Otherwise two workers could publish different halves of an update. Products are always locked before their pictures.
 - **`published` is never cleared,** so a home still opens after the store drops a product.
 - **Taking a picture moves its next attempt into the future.** That keeps other workers off it, and frees it if the worker dies.
+- **A picture that `robots.txt` refuses is tried again,** as after any other failure, because a host may refuse everything for a while. The migration that gives earlier refusals another chance waits ten minutes: a worker of the old version may still be running, and would refuse them for good again.
+- **Switching a store off takes its lease away** (`src/ingest/sync-sources.ts`). Otherwise a reading under way would publish its products again.
 - **`OFFSET 0` keeps a narrow search narrow** (`src/read/search-sql.ts`). It makes Postgres check the options of each product in the category, instead of every option in the catalog.
 - **Without a token, requests from browsers are refused,** because any website can make a visitor's browser call their own computer.
 - **`rustfs-permissions` runs first,** because RustFS is user 10001, which can't write to a new volume until it owns it.

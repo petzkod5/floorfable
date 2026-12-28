@@ -32,8 +32,12 @@ function shopAnswering(count: number, reply: Reply): FakeHttp {
   return fakeHttp({ "https://shop.test/sitemap.xml": sitemapOf(urls), ...Object.fromEntries(pages) });
 }
 
-async function read(http: FakeHttp, overrides: Readonly<Record<string, unknown>> = {}): Promise<AllRead> {
-  return readAll(sitemap({ source: makeSource({ type: "sitemap", ...overrides }), http, log: recordingLog() }));
+async function read(
+  http: FakeHttp,
+  overrides: Readonly<Record<string, unknown>> = {},
+  signal?: AbortSignal,
+): Promise<AllRead> {
+  return readAll(sitemap({ source: makeSource({ type: "sitemap", ...overrides }), http, log: recordingLog(), signal }));
 }
 
 it("follows the sitemap to the product pages of this store only", async () => {
@@ -59,8 +63,25 @@ it("calls a reading incomplete when part of the store was out of reach", async (
     report: { complete: false, stillListed: ["products/oslo-desk"] },
   });
   expect(await read(shopWith({ [PAGES]: httpFailure(503) }))).toMatchObject({ report: { complete: false } });
+  const sitemaps = ["https://cdn.test/sitemap.xml", PRODUCTS];
+  expect(await read(shopWith(), { sitemaps })).toMatchObject({ found: [{}, {}], report: { complete: false } });
   const challenge = shopWith({ [PAGES]: "<html>Checking your browser</html>" });
   expect(await read(challenge)).toMatchObject({ report: { complete: false } });
+});
+
+it("reads a width and a length by what the piece is", async () => {
+  const extra = { width: "100 cm", length: "200 cm" };
+  const table = productPage({ name: "Aria Table", extra });
+  const { found } = await read(shopWith({ [ARIA]: table, [OSLO]: productPage({ name: "Oslo Bed", extra }) }));
+  expect(found).toMatchObject([
+    { dimensions: { widthCm: 200, depthCm: 100 } },
+    { dimensions: { widthCm: 100, depthCm: 200 } },
+  ]);
+});
+
+it("stops with the service, instead of calling the last pages unreadable", async () => {
+  const http = shopWith({ [OSLO]: new Error("stopped") });
+  await expect(read(http, {}, AbortSignal.abort())).rejects.toThrow("stopped");
 });
 
 it("stops soon after a store starts refusing it", async () => {

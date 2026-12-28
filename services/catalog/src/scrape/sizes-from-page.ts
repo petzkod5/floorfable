@@ -3,6 +3,7 @@ import { hasText } from "../has-text.ts";
 import type { Detail, ProductForSizing } from "../ingest/types.ts";
 import { itemAt } from "../item-at.ts";
 import { withNominalHeight } from "../products/nominal-height.ts";
+import { cleanPictures } from "../products/pictures.ts";
 import { sizeOptions } from "../products/size-options.ts";
 import { toDescription, toPlainText } from "../products/text.ts";
 import type { Source } from "../sources.ts";
@@ -16,7 +17,7 @@ export function sizesFromPage(
   rugHeightCm: number | null,
 ): Detail {
   const shape = shapeOf(product.category);
-  const page = readProductPage(html, defaultUnit, shape);
+  const page = readProductPage(html, defaultUnit, () => shape);
   const optionNamed = indexById(page.variants);
   const sized = sizeOptions(
     product.variants.map(({ title, externalId, sku }) => ({
@@ -37,7 +38,7 @@ export function sizesFromPage(
       return { id, source, ...withNominalHeight(dimensions, product.category, rugHeightCm) };
     }),
     description: page.description === null ? null : toDescription(toPlainText(page.description)),
-    images: page.images.filter((url) => /^https?:\/\//u.test(url)),
+    images: cleanPictures(page.images),
   };
 }
 

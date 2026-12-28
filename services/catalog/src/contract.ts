@@ -142,8 +142,8 @@ const whole = z
   .string()
   .regex(/^\d{1,9}$/u, "Use a whole number")
   .transform(Number);
-const list = z
-  .string()
+export const textSchema = z.string().refine((given) => !given.includes("\0"), "Leave out the NUL character");
+const list = textSchema
   .transform((given) => namesIn(given))
   .pipe(z.array(z.string()).min(1, "Name at least one, or leave it out").max(50));
 
@@ -154,8 +154,7 @@ export const listQuerySchema = z
     room: list.describe("Room kinds, the same as in a floor plan."),
     source: list,
     mounting: list.describe(`Any of ${MOUNTINGS.join(", ")}.`),
-    q: z
-      .string()
+    q: textSchema
       .trim()
       .min(1, "Say what to search for, or leave it out")
       .max(100)
@@ -166,10 +165,7 @@ export const listQuerySchema = z
     maxDepth: amount.describe("In centimetres."),
     maxHeight: amount.describe("In centimetres."),
     inStock: flag,
-    currency: z
-      .string()
-      .length(3)
-      .transform((code) => code.toUpperCase()),
+    currency: textSchema.length(3).transform((code) => code.toUpperCase()),
     sort: z.enum(["relevance", "newest", "price_asc", "price_desc", "name"]),
     limit: whole.pipe(z.number().int().min(1).max(MAX_LIMIT)),
     offset: whole.pipe(z.number().int().max(MAX_OFFSET)),

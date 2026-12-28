@@ -19,6 +19,7 @@ const FRACTIONS = new Map([
   ["⅞", " 7/8"],
 ]);
 
+const THOUSANDS = /(?<![\d.,])(?<thousands>\d{1,3}),(?=\d{3}(?![\d,]))/gu;
 const FEET_AND_INCHES =
   /(?<![\d.])(?<feet>\d{1,2})\s*(?:'|ft\b\.?|feet\b|foot\b)\s*-?\s*(?<inches>\d{1,2}(?:\.\d+)?(?:[ -]\d{1,2}\/\d{1,2})?)\s*(?:"|in(?:ch(?:es)?)?\b)/giu;
 const NUMBER_PARTS = /^(?<whole>\d+(?:\.\d+)?)?(?:(?:^|[ -])(?<top>\d+)\/(?<bottom>\d+))?$/u;
@@ -30,6 +31,7 @@ export function straighten(text: string): string {
     .replaceAll(/[′‘’]/gu, "'")
     .replaceAll(/''|[″“”]/gu, '"')
     .replaceAll(/[×✕]/gu, " x ")
+    .replaceAll(THOUSANDS, "$<thousands>")
     .replaceAll(FEET_AND_INCHES, (_, feet: string, inches: string) => {
       const total = Number(feet) * INCHES_PER_FOOT + (toNumber(inches) ?? 0);
       return `${Math.round(total * 100) / 100}"`;
