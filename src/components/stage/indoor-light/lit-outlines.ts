@@ -1,12 +1,17 @@
 import { itemAt } from "../../../lib/item-at.ts";
 import { along, cross, unit } from "./chart.ts";
 import type { Surface, Triple } from "./chart.ts";
+import type { EarlierHome } from "./earlier-home.ts";
 import type { HomeTracer } from "./home-tracer.ts";
 import type { Outline } from "./lay-out-charts.ts";
+import { NOT_THERE } from "./same-surfaces.ts";
 import { directionsOver } from "./spread-rays.ts";
 
 type Look = { directions: Triple[]; spotsOn: (triangle: Triple[]) => Triple[] };
 type Outlook = { shares: Map<number, number>; sky: number };
+type Views = Uint16Array<ArrayBuffer>;
+type Sight = { tracer: HomeTracer; earlier: EarlierHome | null };
+type View = (from: Triple, toward: Triple, ray: number) => number;
 
 const FROM_MIDDLES: Look = { directions: directionsOver(16), spotsOn: (triangle) => [middleOf(triangle)] };
 const FROM_CORNERS: Look = { directions: directionsOver(8), spotsOn: nearCorners };
@@ -17,24 +22,36 @@ const ENOUGH_TO_BE_LIT = 0.1;
 const ENOUGH_TO_BE_OUTSIDE = 0.25;
 const COARSER_OUTSIDE = 2.5;
 const COARSER_WHEN_HIDDEN = 5;
+const MOST_VIEWS = MOST_TRIANGLES * FROM_MIDDLES.directions.length;
+const NOTHING = 0;
+const SKY = 1;
+const FIRST_SURFACE = 2;
 
-export function litOutlines(outlines: Outline[], tracer: HomeTracer): (Outline | null)[] {
-  const outlooks = outlines.map((outline) => lookAround(outline, FROM_MIDDLES, tracer));
+export function litOutlines(outlines: Outline[], sight: Sight): { lit: (Outline | null)[]; views: Views } {
+  const views = new Uint16Array(outlines.length * MOST_VIEWS);
+  const outlooks = outlines.map((outline, surface) => {
+    const seen = viewsFrom(outline, FROM_MIDDLES, viewAsBefore(surface, sight));
+    views.set(seen, surface * MOST_VIEWS);
+    return outlookOf(seen);
+  });
   const isInView = spreadLight(
     outlooks,
     outlines.map(({ surface }) => surface.isAlwaysLit),
   );
   const closer = outlines.map((outline, index) =>
-    isInView[index] === true ? itemAt(outlooks, index) : lookAround(outline, FROM_CORNERS, tracer),
+    isInView[index] === true
+      ? itemAt(outlooks, index)
+      : outlookOf(viewsFrom(outline, FROM_CORNERS, viewNow(sight.tracer))),
   );
   const isLit = spreadLight(closer, isInView);
-  return outlines.map((outline, index) => {
+  const lit = outlines.map((outline, index) => {
     if (isLit[index] !== true) {
       return null;
     }
     const whenInView = itemAt(outlooks, index).sky > ENOUGH_TO_BE_OUTSIDE ? COARSER_OUTSIDE : 1;
     return coarser(outline, isInView[index] === true ? whenInView : COARSER_WHEN_HIDDEN);
   });
+  return { lit, views };
 }
 
 function spreadLight(outlooks: Outlook[], from: boolean[]): boolean[] {
@@ -62,20 +79,48 @@ function shareSeen({ shares, sky }: Outlook, isSource: (surface: number) => bool
   return sum;
 }
 
-function lookAround({ surface, corners }: Outline, { directions, spotsOn }: Look, tracer: HomeTracer): Outlook {
-  const shares: Outlook["shares"] = new Map();
+function viewsFrom({ surface, corners }: Outline, { directions, spotsOn }: Look, view: View): number[] {
   const spots = someTriangles(corners).flatMap((triangle) => spotsOn(triangle));
   const rays = around(surface, directions);
-  const share = 1 / (spots.length * rays.length);
-  let sky = 0;
-  for (const spot of spots) {
+  return spots.flatMap((spot, index) => {
     const from = along(spot, surface.facing, OFF_THE_SURFACE);
-    for (const toward of rays) {
-      const hit = tracer.look(from, toward);
-      sky += hit || toward[1] <= 0 ? 0 : share;
-      if (hit && !hit.isInside) {
-        shares.set(hit.surface, (shares.get(hit.surface) ?? 0) + share);
-      }
+    return rays.map((toward, ray) => view(from, toward, index * rays.length + ray));
+  });
+}
+
+function viewNow(tracer: HomeTracer): View {
+  return (from, toward) => {
+    const hit = tracer.look(from, toward);
+    if (hit) {
+      return hit.isInside ? NOTHING : FIRST_SURFACE + hit.surface;
+    }
+    return toward[1] <= 0 ? NOTHING : SKY;
+  };
+}
+
+function viewAsBefore(surface: number, { tracer, earlier }: Sight): View {
+  const lookNow = viewNow(tracer);
+  const before = earlier?.surfaceBefore(surface) ?? NOT_THERE;
+  if (!earlier || before === NOT_THERE) {
+    return lookNow;
+  }
+  return (from, toward, ray) => {
+    const seen = earlier.traced.views[before * MOST_VIEWS + ray] ?? NOTHING;
+    if (!earlier.changes.isClear(from, toward)) {
+      return lookNow(from, toward, ray);
+    }
+    return seen < FIRST_SURFACE ? seen : FIRST_SURFACE + earlier.surfaceNow(seen - FIRST_SURFACE);
+  };
+}
+
+function outlookOf(views: number[]): Outlook {
+  const shares: Outlook["shares"] = new Map();
+  const share = 1 / views.length;
+  let sky = 0;
+  for (const view of views) {
+    sky += view === SKY ? share : 0;
+    if (view >= FIRST_SURFACE) {
+      shares.set(view - FIRST_SURFACE, (shares.get(view - FIRST_SURFACE) ?? 0) + share);
     }
   }
   return { shares, sky };

@@ -6,16 +6,16 @@ import { itemAt } from "../../../lib/item-at.ts";
 type Node = { box: Float32Array; axis: number; second: number; first: number; count: number };
 
 export const LEAF = 3;
-export const LEEWAY = 1e-7;
-export const SIDES = 6;
-export const FAR_SIDE = 3;
+const SIDES = 6;
+const FAR_SIDE = 3;
+const AROUND_EACH_BOX = 1e-4;
 
 export class BoxTree {
   readonly axes: Uint8Array;
   readonly seconds: Uint32Array;
   readonly firsts: Uint32Array;
   readonly counts: Uint32Array;
-  readonly boxes: Float32Array;
+  private readonly boxes: Float32Array;
   private fromX = 0;
   private fromY = 0;
   private fromZ = 0;
@@ -30,7 +30,10 @@ export class BoxTree {
     const nodes = nodesOf(tree);
     this.boxes = new Float32Array(nodes.length * SIDES);
     for (const [node, { box }] of nodes.entries()) {
-      this.boxes.set(box, node * SIDES);
+      this.boxes.set(
+        box.map((edge, side) => widened(edge, side)),
+        node * SIDES,
+      );
     }
     this.axes = Uint8Array.from(nodes, ({ axis }) => axis);
     this.seconds = Uint32Array.from(nodes, ({ second }) => second);
@@ -61,8 +64,12 @@ export class BoxTree {
     const farZ = ((boxes[box + 2 + FAR_SIDE - sideZ] ?? 0) - fromZ) * inverseZ;
     const near = Math.max(nearX, nearY, nearZ, 0);
     const far = Math.min(farX, farY, farZ, farthest);
-    return !(near > far + LEEWAY);
+    return !(near > far);
   }
+}
+
+function widened(edge: number, side: number): number {
+  return side < FAR_SIDE ? edge - AROUND_EACH_BOX : edge + AROUND_EACH_BOX;
 }
 
 function nodesOf(tree: MeshBVH): Node[] {
