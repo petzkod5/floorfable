@@ -19,12 +19,15 @@ type Places = { pictures: FileStore; backups: FileStore; publicKey: string; keyF
 type GoodBackup = { list: BackupList; problemWithOld: Error | null };
 
 export async function backUp(folder: string): Promise<GoodBackup> {
+  return oneAtATime(async () => withDump(folder, async (dump) => withPlaces(async (places) => keep(dump, places))));
+}
+
+async function withPlaces<Result>(work: (places: Places) => Promise<Result>): Promise<Result> {
   const publicKey = readPublicKey();
   const pictures = new FileStore(readStorageSettings());
   const backups = new FileStore(readStorageSettings("BACKUP_S3"));
-  const places = { pictures, backups, publicKey, keyFolder: keyFolderOf(publicKey) };
   try {
-    return await oneAtATime(async () => withDump(folder, async (dump) => keep(dump, places)));
+    return await work({ pictures, backups, publicKey, keyFolder: keyFolderOf(publicKey) });
   } finally {
     pictures.close();
     backups.close();

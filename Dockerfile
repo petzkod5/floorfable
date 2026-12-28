@@ -23,7 +23,8 @@ ENV NODE_ENV=production \
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/LICENSE.md ./
 COPY --from=build /app/scripts/migrate.ts /app/scripts/worker.ts \
-  /app/scripts/make-backup-keys.ts /app/scripts/back-up.ts /app/scripts/fetch-backup.ts /app/scripts/prepare-restored.ts \
+  /app/scripts/make-backup-keys.ts /app/scripts/back-up.ts /app/scripts/check-backup.ts \
+  /app/scripts/fetch-backup.ts /app/scripts/prepare-restored.ts \
   ./scripts/
 COPY --from=build /app/src/lib ./src/lib
 COPY --from=build /app/src/server ./src/server

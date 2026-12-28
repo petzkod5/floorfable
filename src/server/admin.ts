@@ -2,10 +2,10 @@ import { mayOpenPanel } from "../lib/access-rules.ts";
 import type { User } from "../lib/user.ts";
 import { NoLongerAdminError } from "./admin-change.ts";
 import type { Admin } from "./admin-change.ts";
+import { currentSession } from "./auth.ts";
 import type { SignedIn } from "./auth.ts";
 import { noteSeen } from "./last-seen.ts";
 import { fail, isFromAnotherSite } from "./requests.ts";
-import { findSession } from "./signed-in-user.ts";
 
 type Method = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
 type AdminHandler = (request: Request, admin: Admin) => Promise<Response>;
@@ -44,7 +44,7 @@ export function adminRoute(handlers: Partial<Record<Method, AdminHandler>>): Rec
 }
 
 async function findAdminSession(headers: Headers): Promise<SignedIn | null> {
-  const signedIn = await findSession(headers);
+  const signedIn = await currentSession(headers);
   return signedIn && mayOpenPanel(signedIn.user.role) ? signedIn : null;
 }
 

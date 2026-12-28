@@ -50,6 +50,11 @@ export async function useNewKeys(): Promise<void> {
 }
 
 export async function backUpNow(folder: string, age = "0"): Promise<void> {
+  await dumpNow(folder, age);
+  await backUp(folder);
+}
+
+export async function dumpNow(folder: string, age = "0"): Promise<void> {
   const {
     rows: [row],
   } = await sql<{ list: object }>`
@@ -57,7 +62,6 @@ export async function backUpNow(folder: string, age = "0"): Promise<void> {
   `.execute(currentDatabase());
   await writeFile(path.join(folder, "floorfable.dump"), DUMP);
   await writeFile(path.join(folder, "pictures.json"), JSON.stringify(row?.list));
-  await backUp(folder);
 }
 
 export function backedUp({ files }: Storage, kind: string): string[] {
