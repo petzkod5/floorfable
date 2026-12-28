@@ -71,7 +71,10 @@ export class DevTools {
       return;
     }
     const { method, params, sessionId } = eventSchema.parse(message);
-    this.listeners.get(method)?.(params, sessionId);
+    const listener = this.listeners.get(method);
+    if (typeof listener === "function") {
+      listener(params, sessionId);
+    }
   }
 
   private settle({ id, result, error }: z.infer<typeof answerSchema>): void {
