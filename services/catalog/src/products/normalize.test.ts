@@ -55,7 +55,6 @@ it("makes a record with a category, options and ids that name the store", () => 
   const found = product();
   expect(found).toMatchObject({
     id: "shop:42",
-    source: "shop",
     title: "Thatcher Sofa",
     category: "sofa",
     description: "A deep sofa.",
@@ -114,14 +113,12 @@ it("leaves out what isn't furniture and says why", () => {
 it("reads sizes from the description, in the store's usual unit when none is given", () => {
   expect(sized("<ul><li>Overall: 84&quot;W x 36&quot;D x 32&quot;H</li></ul>")).toMatchObject({
     dimensions: { widthCm: 213.4, depthCm: 91.4, heightCm: 81.3 },
-    dimensionsSource: "description",
   });
   expect(sized("Width: 200 Depth: 90", "cm")).toMatchObject({
     dimensions: { widthCm: 200, depthCm: 90, heightCm: null },
   });
   expect(sized("<p>So comfy.</p>")).toMatchObject({
     dimensions: { widthCm: null, depthCm: null, heightCm: null },
-    dimensionsSource: null,
   });
 });
 

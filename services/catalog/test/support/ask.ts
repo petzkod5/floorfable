@@ -1,7 +1,7 @@
 import { createApi } from "../../src/api/create-api.ts";
 import type { ApiOptions } from "../../src/api/create-api.ts";
 import { MemoryCache } from "../../src/cache.ts";
-import type { CatalogReader } from "../../src/read/types.ts";
+import type { ReadStore } from "../../src/read/read-store.ts";
 import { recordingLog } from "./logs.ts";
 
 export type Answer = { status: number; headers: Headers; body: unknown };
@@ -12,7 +12,7 @@ export const IMAGE_BASE = "https://pictures.test/catalog";
 
 const DAY_MS = 86_400_000;
 
-export function askApi(store: CatalogReader, overrides: Partial<ApiOptions> = {}): Ask {
+export function askApi(store: ReadStore, overrides: Partial<ApiOptions> = {}): Ask {
   const handle = createApi({
     store,
     cache: new MemoryCache(),

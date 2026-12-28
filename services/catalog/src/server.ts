@@ -14,7 +14,6 @@ const JSON_HEADERS = { "content-type": "application/json" };
 export async function closeServer(server: Server, graceMs = 10_000): Promise<void> {
   const closed = once(server, "close");
   server.close();
-  server.closeIdleConnections();
   const giveUp = setTimeout(() => {
     server.closeAllConnections();
   }, graceMs);

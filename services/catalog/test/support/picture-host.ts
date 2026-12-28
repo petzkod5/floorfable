@@ -12,7 +12,7 @@ export function pictureHost(pictures: Pictures): HttpClient {
       if (found instanceof Error) {
         throw found;
       }
-      return { status: 200, ok: true, bytes: found, url };
+      return { status: 200, ok: true, bytes: found };
     },
   };
 }

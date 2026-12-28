@@ -57,7 +57,7 @@ function keepGoingOrThrow(opened: OpenedPage, patience: Patience, { source, log,
   }
 }
 
-function readOutcome(opened: OpenedPage, { source }: AdapterContext): Outcome {
+function readOutcome(opened: OpenedPage, { source, log }: AdapterContext): Outcome {
   if (!("response" in opened) || isRefusal(opened.response.status)) {
     return "unread";
   }
@@ -67,6 +67,7 @@ function readOutcome(opened: OpenedPage, { source }: AdapterContext): Outcome {
   }
   const page = ok ? readProductPage(text, source.defaultUnit) : null;
   if (page?.isProduct !== true || page.title === null) {
+    log.warn(`${source.id}: found no product on ${opened.url} (${status})`);
     return "unread";
   }
   const { title, brand, description, sizeText, breadcrumbs, images, variants, dimensions } = page;

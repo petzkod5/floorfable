@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
 
-import { inTurn } from "../src/in-turn.ts";
 import { listSources, savedPages, sizesInListing, sizesOnPage } from "./support/saved-stores.ts";
 import type { Sides } from "./support/saved-stores.ts";
 
@@ -18,8 +17,8 @@ async function differentSides(store: string, handle: string): Promise<Sides[]> {
 
 it("never gives a size that came from the page's layout", async () => {
   const sources = await listSources();
-  await inTurn(sources, async ({ id }) => {
-    const options = await inTurn(await savedPages(id), async (handle) => sizesOnPage(id, handle));
+  await Array.fromAsync(sources, async ({ id }) => {
+    const options = await Array.fromAsync(await savedPages(id), async (handle) => sizesOnPage(id, handle));
     const notReally100Inches = options.flat().filter(({ title }) => title?.includes('100"') !== true);
     const lengths = notReally100Inches.flatMap(({ sides }) => sides);
     expect(lengths, id).not.toContain(WIDTH_100_PERCENT_READ_AS_INCHES);

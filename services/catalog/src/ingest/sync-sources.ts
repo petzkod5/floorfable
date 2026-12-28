@@ -1,11 +1,10 @@
 import { transaction } from "../database.ts";
 import type { Client, Pool } from "../database.ts";
-import { inTurn } from "../in-turn.ts";
 import type { Source } from "../sources.ts";
 
 export async function syncSources(pool: Pool, sources: readonly Source[], mirrorUnconfirmed: boolean): Promise<void> {
   await transaction(pool, async (client) => {
-    await inTurn(sources, async (source) => saveSource(client, source, mirrorUnconfirmed));
+    await Array.fromAsync(sources, async (source) => saveSource(client, source, mirrorUnconfirmed));
     await client.query("UPDATE sources SET enabled = false WHERE NOT id = ANY($1)", [sources.map(({ id }) => id)]);
     await client.query("UPDATE sources SET lease_owner = NULL, lease_expires_at = NULL WHERE NOT enabled");
     await client.query(

@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 
-import { inTurn } from "../src/in-turn.ts";
 import { IMAGE_BASE } from "./support/ask.ts";
 import { makeRaw } from "./support/make.ts";
 import { createWorld } from "./support/world.ts";
@@ -27,10 +26,6 @@ let world: World;
 
 beforeEach(async () => {
   world = await createWorld();
-});
-
-afterEach(async () => {
-  await world.drop();
 });
 
 async function inOrder(query: string): Promise<string[]> {
@@ -109,7 +104,7 @@ it("can leave out what doesn't stand on the floor", async () => {
 
 it("refuses what it doesn't understand instead of ignoring it", async () => {
   const ask = world.api();
-  const answers = await inTurn(MISUNDERSTOOD, async (query) => {
+  const answers = await Array.fromAsync(MISUNDERSTOOD, async (query) => {
     const { status } = await ask(`/v1/products?${query}`);
     return `${query} ${status}`;
   });

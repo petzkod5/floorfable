@@ -124,7 +124,6 @@ Add it to [`sources.json`](./sources.json). `shopify` stores are read through `/
 ```bash
 npm test             # starts its own PostgreSQL; needs neither Docker nor the network
 npm run typecheck
-npm run openapi      # after changing contract.ts
 ```
 
 Set `TEST_DATABASE_URL` to use another PostgreSQL. One test needs a real S3 store and is skipped without it: set `S3_TEST_ENDPOINT`, `S3_TEST_ACCESS_KEY` and `S3_TEST_SECRET_KEY`.

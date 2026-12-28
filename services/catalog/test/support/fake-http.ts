@@ -13,7 +13,7 @@ export function fakeHttp(routes: Readonly<Record<string, Reply>>): FakeHttp {
     requests,
     get: async (url) => {
       requests.push(url);
-      return answer(url, await Promise.resolve(routes[url]));
+      return answer(await Promise.resolve(routes[url]));
     },
     download: async () => {
       throw await Promise.resolve(new HttpError("Nothing to download here"));
@@ -28,10 +28,10 @@ export function httpFailure(status: number): HttpError {
   return new HttpError(`The store answered ${status}`, status);
 }
 
-function answer(url: string, reply: Reply = NOT_FOUND): HttpResponse {
+function answer(reply: Reply = NOT_FOUND): HttpResponse {
   if (reply instanceof Error) {
     throw reply;
   }
   const { status, body = "" } = typeof reply === "string" ? { status: 200, body: reply } : reply;
-  return { status, ok: status < 300, text: body, url };
+  return { status, ok: status < 300, text: body };
 }

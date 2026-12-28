@@ -1,6 +1,10 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import type { ScanReport } from "../src/adapters/types.ts";
+import { claim as claimSource, finish, renew } from "../src/ingest/leases.ts";
+import { archiveUnseen, markListed } from "../src/ingest/listed.ts";
+import { saveProducts } from "../src/ingest/save-products.ts";
+import { syncSources } from "../src/ingest/sync-sources.ts";
 import type { Lease } from "../src/ingest/types.ts";
 import { itemAt } from "../src/item-at.ts";
 import { normalizeProduct } from "../src/products/normalize.ts";
@@ -17,12 +21,8 @@ beforeEach(async () => {
   world = await createWorld();
 });
 
-afterEach(async () => {
-  await world.drop();
-});
-
 async function tryToClaim(owner: string): Promise<Lease | null> {
-  return world.store.claim(owner, 60_000, { evenIfNotDue: true });
+  return claimSource(world.pool, owner, 60_000, { evenIfNotDue: true });
 }
 
 async function claim(owner: string): Promise<Lease> {
@@ -69,7 +69,7 @@ it("gives a store to one worker, however many ask", async () => {
 
 it("lets a restarted worker leave a live run alone, and pick up a dead one", async () => {
   const first = await claim("a");
-  await world.store.syncSources([makeSource({ imageRightsConfirmed: true })], false);
+  await syncSources(world.pool, [makeSource({ imageRightsConfirmed: true })], false);
   expect(await tryToClaim("b")).toBeNull();
   expect(await runStatuses()).toEqual(["running"]);
 
@@ -80,19 +80,19 @@ it("lets a restarted worker leave a live run alone, and pick up a dead one", asy
 });
 
 it("stops a worker that lost its store from writing anything", async () => {
-  const { store } = world;
+  const { pool } = world;
   const old = await claim("a");
   await expireLeases();
   const current = await claim("b");
   const refusal = { name: "LeaseLostError" };
-  await expect(store.saveProducts(old, [record("x")])).rejects.toMatchObject(refusal);
-  await expect(store.markListed(old, ["x"])).rejects.toMatchObject(refusal);
-  await expect(store.archiveUnseen(old, { minimum: 1, share: 0.5 })).rejects.toMatchObject(refusal);
+  await expect(saveProducts(pool, old, [record("x")])).rejects.toMatchObject(refusal);
+  await expect(markListed(pool, old, ["x"])).rejects.toMatchObject(refusal);
+  await expect(archiveUnseen(pool, old, { minimum: 1, share: 0.5 })).rejects.toMatchObject(refusal);
   const outcome = { status: "success", error: null, counts: NO_COUNTS } as const;
-  await expect(store.finish(old, outcome, { refreshMs: 1, retryMs: 1 })).rejects.toMatchObject(refusal);
-  expect(await store.renew(old, 60_000)).toBe(false);
-  expect(await store.renew(current, 60_000)).toBe(true);
-  await store.saveProducts(current, [record("x")]);
+  await expect(finish(pool, old, outcome, { refreshMs: 1, retryMs: 1 })).rejects.toMatchObject(refusal);
+  expect(await renew(pool, old, 60_000)).toBe(false);
+  expect(await renew(pool, current, 60_000)).toBe(true);
+  await saveProducts(pool, current, [record("x")]);
   expect(await world.standing("shop:x")).not.toBeNull();
 });
 

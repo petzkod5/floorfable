@@ -1,5 +1,6 @@
+import type { Pool } from "../database.ts";
 import type { HttpClient } from "../http-types.ts";
-import type { IngestStore } from "../ingest/ingest-store.ts";
+import { claim, finish, renew } from "../ingest/leases.ts";
 import type { ClaimFilter, Lease, Timing } from "../ingest/types.ts";
 import type { Logger } from "../log.ts";
 import { message } from "../message.ts";
@@ -9,7 +10,7 @@ import type { RunResult, ScrapeDeps } from "../scrape/types.ts";
 import type { Source } from "../sources.ts";
 
 export type WorkerOptions = {
-  store: IngestStore;
+  pool: Pool;
   sources: readonly Source[];
   owner: string;
   concurrency: number;
@@ -48,7 +49,8 @@ export class Worker {
   }
 
   async runNext(only?: ClaimFilter): Promise<RunResult | null> {
-    const lease = await this.options.store.claim(this.options.owner, this.options.leaseMs, only);
+    const { pool, owner, leaseMs } = this.options;
+    const lease = await claim(pool, owner, leaseMs, only);
     if (!lease) {
       return null;
     }
@@ -83,16 +85,16 @@ export class Worker {
   }
 
   private async refuseUnknown(lease: Lease): Promise<RunResult> {
-    const { store, timing } = this.options;
+    const { pool, timing } = this.options;
     const status = "failed";
     const counts = { seen: 0, saved: 0, skipped: 0, archived: 0, sized: 0 };
     const error = "This worker doesn't know the store. Is its sources.json out of date?";
-    await store.finish(lease, { status, error, counts }, timing);
+    await finish(pool, lease, { status, error, counts }, timing);
     return { status, error, ...counts };
   }
 
   private async read(source: Source, lease: Lease): Promise<RunResult> {
-    const { store, leaseMs, log, timing, rugHeightCm, adapters, createHttp } = this.options;
+    const { pool, leaseMs, log, timing, rugHeightCm, adapters, createHttp } = this.options;
     const lost = new AbortController();
     const signal = AbortSignal.any([this.options.signal, lost.signal]);
     const heartbeat = setInterval(() => {
@@ -100,7 +102,7 @@ export class Worker {
     }, leaseMs / RENEWALS_PER_LEASE);
     const http = createHttp(signal);
     try {
-      return await scrapeSource(source, lease, { store, http, log, signal, timing, rugHeightCm, adapters });
+      return await scrapeSource(source, lease, { pool, http, log, signal, timing, rugHeightCm, adapters });
     } finally {
       clearInterval(heartbeat);
       await http.close();
@@ -108,9 +110,9 @@ export class Worker {
   }
 
   private async renew(lease: Lease, lost: AbortController): Promise<void> {
-    const { store, leaseMs, log } = this.options;
+    const { pool, leaseMs, log } = this.options;
     try {
-      if (!(await store.renew(lease, leaseMs))) {
+      if (!(await renew(pool, lease, leaseMs))) {
         lost.abort(new Error(`Lost the lease on ${lease.sourceId}`));
       }
     } catch (error) {

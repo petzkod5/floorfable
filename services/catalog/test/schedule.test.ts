@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 
 import type { AdapterContext, ScanReport } from "../src/adapters/types.ts";
-import { inTurn } from "../src/in-turn.ts";
+import { syncSources } from "../src/ingest/sync-sources.ts";
 import { itemAt } from "../src/item-at.ts";
 import type { RawProduct } from "../src/types.ts";
 import { httpFailure } from "./support/fake-http.ts";
@@ -16,10 +16,6 @@ beforeEach(async () => {
   world = await createWorld();
 });
 
-afterEach(async () => {
-  await world.drop();
-});
-
 async function minutesUntilNext(): Promise<number> {
   const { rows } = await world.pool.query<{ minutes: number }>(
     "SELECT round(extract(epoch FROM next_run_at - now()) / 60)::int AS minutes FROM sources",
@@ -31,7 +27,7 @@ it("waits its turn after a good run, and longer each time after bad ones", async
   await world.scrape([makeRaw("a")]);
   expect(await minutesUntilNext()).toBe(360);
   expect(await world.worker().runNext()).toBeNull();
-  const waits = await inTurn(Array.from({ length: 6 }), async () => {
+  const waits = await Array.fromAsync(Array.from({ length: 6 }), async () => {
     await world.scrape([], { error: httpFailure(500) });
     return minutesUntilNext();
   });
@@ -52,7 +48,7 @@ it("reads a store early when the API was asked to", async () => {
 
 it("doesn't let a slow store hold up the others", async () => {
   const shops = ["slow", "quick-1", "quick-2"].map((id) => makeSource({ id }));
-  await world.store.syncSources(shops, false);
+  await syncSources(world.pool, shops, false);
   const stop = new AbortController();
   const quickOnesDone = Promise.withResolvers<null>();
   const finished: string[] = [];

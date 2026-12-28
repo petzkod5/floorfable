@@ -8,7 +8,6 @@ import { withNominalHeight } from "./nominal-height.ts";
 import { cleanPictures } from "./pictures.ts";
 import { toCents } from "./price.ts";
 import { sizeOptions } from "./size-options.ts";
-import type { OptionSized } from "./size-options.ts";
 import { orNull, tidy, toDescription, toPlainText } from "./text.ts";
 
 export type SourceDefaults = { id: string; currency: string; defaultUnit: DefaultUnit };
@@ -40,7 +39,6 @@ function toRecord(raw: RawProduct, setting: Setting): ProductRecord {
   const text = toPlainText(raw.description ?? "");
   return {
     id: `${source.id}:${raw.externalId}`,
-    source: source.id,
     externalId: raw.externalId,
     url: raw.url,
     title: raw.title,
@@ -62,7 +60,6 @@ function toVariants(raw: RawProduct, text: string, { source, category, rugHeight
     raw.variants.map(({ title, dimensions }) => ({ title, stated: dimensions })),
     {
       text: [raw.title, text, raw.sizeText ?? ""].join("\n"),
-      textSource: raw.fromPage === true ? "page" : "description",
       productSize: raw.dimensions,
       unit: source.defaultUnit,
       shape: shapeOf(slug),
@@ -70,14 +67,12 @@ function toVariants(raw: RawProduct, text: string, { source, category, rugHeight
   );
   return raw.variants.map((variant, index) => {
     const externalId = itemAt(ids, index);
-    const { dimensions, source: dimensionsSource }: OptionSized = itemAt(sizes, index);
     return {
       id: `${source.id}:${raw.externalId}:${externalId}`,
       externalId,
       ...describeOption(variant),
       ...priceOf(variant, source.currency),
-      ...withNominalHeight(dimensions, slug, rugHeightCm),
-      dimensionsSource,
+      ...withNominalHeight(itemAt(sizes, index), slug, rugHeightCm),
     };
   });
 }
