@@ -75,9 +75,11 @@ export function createNudge(): Nudge {
 }
 
 function begin(control: Nudging["control"], piece: ArrangedPiece): Move {
+  const turned = control.hold.current?.wanted().angle ?? piece.angle;
   control.putBack();
   const held = control.take(piece, "steps");
   const start = held.wanted();
+  held.show({ angle: turned });
   return { piece, held, start, saidAt: start, told: null };
 }
 
