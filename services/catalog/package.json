@@ -12,6 +12,7 @@
     "start:worker": "node dist/worker-main.js",
     "start:modeller": "node dist/modeller-main.js",
     "scrape": "node dist/worker-main.js --once",
+    "take-back-models": "node dist/take-back-models-main.js",
     "openapi": "npm run build && node dist/openapi-main.js"
   },
   "dependencies": {

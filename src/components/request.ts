@@ -12,21 +12,37 @@ export async function request(url: string, init: RequestInit): Promise<unknown> 
   if (ok) {
     return content;
   }
-  const { error, reason } = errorReplySchema.parse(content);
-  throw status === 401 ? new SignedOutError(error) : new RefusedError(error, { status, reason });
+  throw refusal(status, content);
 }
 
-async function send(url: string, init: RequestInit): Promise<Reply> {
+export async function requestFile(url: string, init: RequestInit): Promise<Blob> {
+  const { status, ok, content } = await send(url, init, async (response) => response.blob());
+  if (ok && content instanceof Blob) {
+    return content;
+  }
+  throw refusal(status, content);
+}
+
+function refusal(status: number, content: unknown): SignedOutError | RefusedError {
+  const { error, reason } = errorReplySchema.parse(content);
+  return status === 401 ? new SignedOutError(error) : new RefusedError(error, { status, reason });
+}
+
+async function send(url: string, init: RequestInit, read = readContent): Promise<Reply> {
   try {
     const response = await fetch(url, init);
     if (response.status === TOO_LARGE) {
       return { status: TOO_LARGE, ok: false, content: await explainTooLarge(response) };
     }
-    const content: unknown = response.status === 204 ? null : await response.json();
+    const content = await (response.ok ? read(response) : readContent(response));
     return { status: response.status, ok: response.ok, content };
   } catch (error) {
     throw new NoAnswerError(error);
   }
+}
+
+async function readContent(response: Response): Promise<unknown> {
+  return response.status === 204 ? null : response.json();
 }
 
 async function explainTooLarge(response: Response): Promise<unknown> {

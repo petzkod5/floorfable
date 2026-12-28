@@ -1,7 +1,9 @@
 import type { ListedProduct, Product, ProductVariant } from "../contract.ts";
 import type { FoundProduct, StoredProduct } from "../read/types.ts";
+import { toSceneSize } from "../scene-size.ts";
 import { categoryBySlug } from "../taxonomy/describe.ts";
 import type { PublishedVariant } from "../types.ts";
+import { presentModel } from "./present-model.ts";
 
 export function presentProduct(stored: StoredProduct, imageBaseUrl: string): Product {
   const { url, title, brand, description, category, images, variants } = stored.published;
@@ -21,7 +23,10 @@ export function presentProduct(stored: StoredProduct, imageBaseUrl: string): Pro
       widthPx,
       heightPx,
     })),
-    variants: variants.map((variant) => presentVariant(variant, stored.listed)),
+    variants: variants.map((variant) => ({
+      ...presentVariant(variant, stored.listed),
+      model: presentModel(stored.model, toSceneSize(variant), imageBaseUrl),
+    })),
     firstSeenAt: stored.firstSeenAt.toISOString(),
     updatedAt: stored.updatedAt.toISOString(),
   };
@@ -62,10 +67,6 @@ function presentVariant(variant: PublishedVariant, isListed: boolean): ProductVa
   };
 }
 
-export function toSceneSize({ widthCm, depthCm, heightCm }: PublishedVariant): ProductVariant["sceneSize"] {
-  return { x: toMetres(widthCm), y: toMetres(heightCm), z: toMetres(depthCm) };
-}
-
 function priceRange(variants: readonly ProductVariant[]): ListedProduct["price"] {
   const priced = variants.flatMap(({ price, currency }) => (price === null ? [] : [{ price, currency }]));
   const currency = priced[0]?.currency;
@@ -78,8 +79,4 @@ function priceRange(variants: readonly ProductVariant[]): ListedProduct["price"]
 
 function toMajorUnits(cents: number | null): number | null {
   return cents === null ? null : cents / 100;
-}
-
-function toMetres(cm: number): number {
-  return Math.round(cm * 100) / 10_000;
 }

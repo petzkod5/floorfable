@@ -77,7 +77,13 @@ export function loadApiConfig(env: Env = processEnv): ApiConfig {
 
 function loadModelConfig(env: Env): ModelConfig | null {
   const token = findSetting(env, "CATALOG_MODEL_TOKEN");
-  return token === null ? null : { token, storage: loadStorageConfig(env) };
+  if (token === null) {
+    return null;
+  }
+  if (token === findSetting(env, "CATALOG_API_TOKEN")) {
+    throw new Error("CATALOG_MODEL_TOKEN must differ from CATALOG_API_TOKEN, or the worker could do what the app can.");
+  }
+  return { token, storage: loadStorageConfig(env) };
 }
 
 export function loadWorkerConfig(env: Env = processEnv): WorkerConfig {
@@ -98,7 +104,7 @@ export function loadWorkerConfig(env: Env = processEnv): WorkerConfig {
   };
 }
 
-function loadStorageConfig(env: Env): StorageConfig {
+export function loadStorageConfig(env: Env = processEnv): StorageConfig {
   const origins = findSetting(env, "S3_CORS_ORIGINS") ?? "*";
   return {
     endpoint: findSetting(env, "S3_ENDPOINT"),

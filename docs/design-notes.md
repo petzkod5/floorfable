@@ -613,6 +613,19 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **ComfyUI remeshes at 384 rather than its usual 768.** At 768 a woven seat becomes thousands of tiny holes, and reducing that to 20,000 triangles tore the whole chair apart.
 - **A job is given back when the worker stops or ComfyUI is off,** and only a crash uses up a try. Otherwise three restarts would end a job that nothing is wrong with.
 - **A crash is handed in only once the job has another result.** Handing it in earlier would mark that generator as done, and the next try would skip it.
+- **A choice is a row whose key is the job** (`src/models/save-review.ts`). Of two admins who choose at once, only one can add it, without a lock. The same choice sent again by the same admin counts as saved, because the first answer may have been lost.
+- **Try again makes a new job instead of emptying the old one.** The worker then finds no results under `handedIn`, and the seeds of the earlier rounds are still there to be avoided.
+- **A model turned by one or three quarters is stretched to keep its width and depth** (`turnModel` in `src/components/admin/models/draft-model.ts`). The worker fitted it to the true size while it faced sideways, so its sides have to swap. Publishing does the same (`turnShape` in `services/catalog/src/models/shape`), and `src/test/published-like-picked.test.ts` compares the two, or it wouldn't look like what was picked. Both measure the points themselves: the box glTF states is too big for a slanted part.
+- **A published shape is written anew from its points** (`src/models/shape`) instead of copied. Drafts are untrusted, so nothing else in the file reaches the public.
+- **A pick is published by the worker, not by the request that saves it.** The saved pick is the queue, so a crash needs no clean-up, and picks from before there was publishing are published too.
+- **Published models have a folder for each store,** although their names come from their content. Taking a store's models back then finds every file, also those of a publish that crashed, and never deletes a file that another store's product uses.
+- **Publishing and taking back hold the same lock** (`src/models/store-lock.ts`), one for each store. Otherwise a publish under way could put files back after they were deleted. It isn't the store's row, because reading the store would have to wait for uploads.
+- **Taking back is kept apart from `sources.json`** (`models_refused`), which is part of the image. A store that refuses can't wait for a release.
+- **One shape serves every option, with a scale for each.** A size that is corrected later then needs no new file.
+- **A replaced model's files stay,** because homes and remembered answers may still ask for them.
+- **A model that wasn't drawn can't be picked,** or someone could approve what they never saw.
+- **The page in Admin draws every picture with one renderer** and copies it to plain canvases. Browsers allow only a few WebGL contexts, and ten views would need ten.
+- **The product on the page never changes by itself,** even if the list was loaded again and someone else has chosen. A key pressed just then would count for the wrong product.
 - **`rustfs-permissions` runs first,** because RustFS is user 10001, which can't write to a new volume until it owns it.
 
 ## Building and releasing

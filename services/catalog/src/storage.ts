@@ -1,6 +1,10 @@
 import {
   CreateBucketCommand,
+  DeleteObjectsCommand,
+  GetObjectCommand,
   HeadBucketCommand,
+  ListObjectsV2Command,
+  NoSuchKey,
   PutBucketCorsCommand,
   PutBucketPolicyCommand,
   PutObjectCommand,
@@ -16,13 +20,20 @@ export type ImageStorage = {
 
 export type PrivateStorage = {
   putPrivate: (key: string, body: Buffer, contentType: string) => Promise<void>;
+  getPrivate: (key: string) => Promise<Buffer | null>;
+};
+
+export type PublicFolders = {
+  removeFolder: (folder: string) => Promise<number>;
 };
 
 type StoredFile = { Key: string; Body: Buffer; ContentType: string; CacheControl: string };
 
 const CORS_MAX_AGE_SECONDS = 86_400;
+const PATIENCE_MS = 60_000;
+const PUBLIC_FOLDERS = ["images", "models"];
 
-export class S3Storage implements ImageStorage, PrivateStorage {
+export class S3Storage implements ImageStorage, PrivateStorage, PublicFolders {
   private readonly client: S3Client;
   private readonly config: StorageConfig;
 
@@ -51,12 +62,44 @@ export class S3Storage implements ImageStorage, PrivateStorage {
     await this.send({ Key: key, Body: body, ContentType: contentType, CacheControl: "private, no-store" });
   }
 
+  async getPrivate(key: string): Promise<Buffer | null> {
+    try {
+      const { Body: body } = await this.client.send(new GetObjectCommand({ Bucket: this.config.bucket, Key: key }), {
+        abortSignal: AbortSignal.timeout(PATIENCE_MS),
+      });
+      return body ? Buffer.from(await body.transformToByteArray()) : null;
+    } catch (error) {
+      if (error instanceof NoSuchKey) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  async removeFolder(folder: string): Promise<number> {
+    const target = { Bucket: this.config.bucket };
+    const { Contents: files = [] } = await this.client.send(new ListObjectsV2Command({ ...target, Prefix: folder }));
+    if (files.length === 0) {
+      return 0;
+    }
+    const { Errors: problems = [] } = await this.client.send(
+      new DeleteObjectsCommand({ ...target, Delete: { Objects: files.map(({ Key }) => ({ Key })), Quiet: true } }),
+    );
+    const [problem] = problems;
+    if (problem) {
+      throw new Error(`Couldn't delete ${problem.Key}: ${problem.Message}`);
+    }
+    return files.length + (await this.removeFolder(folder));
+  }
+
   close(): void {
     this.client.destroy();
   }
 
   private async send(file: StoredFile): Promise<void> {
-    await this.client.send(new PutObjectCommand({ Bucket: this.config.bucket, ...file }));
+    await this.client.send(new PutObjectCommand({ Bucket: this.config.bucket, ...file }), {
+      abortSignal: AbortSignal.timeout(PATIENCE_MS),
+    });
   }
 
   private async createBucketIfMissing(): Promise<void> {
@@ -90,7 +133,7 @@ export class S3Storage implements ImageStorage, PrivateStorage {
       Effect: "Allow",
       Principal: "*",
       Action: ["s3:GetObject"],
-      Resource: [`arn:aws:s3:::${bucket}/images/*`],
+      Resource: PUBLIC_FOLDERS.map((folder) => `arn:aws:s3:::${bucket}/${folder}/*`),
     };
     const policy = JSON.stringify({ Version: "2012-10-17", Statement: [statement] });
     await this.client.send(new PutBucketPolicyCommand({ Bucket: bucket, Policy: policy }));
