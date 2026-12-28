@@ -3,13 +3,17 @@ import type { Box } from "../box.ts";
 import type { Spot } from "../geometry.ts";
 import { away } from "../path.ts";
 import { FURNITURE } from "./catalog.ts";
-import type { FurnitureType, Piece } from "./catalog.ts";
+import type { FurnitureType, Piece, ShownPiece } from "./catalog.ts";
 import type { WallFace } from "./wall-faces.ts";
 
 export type Side = -1 | 1;
 
 export const SIDES: Side[] = [-1, 1];
 export const FINGER_WIDTH = 0.02;
+
+export function gapToWall({ type }: { type?: ShownPiece["type"] }): number {
+  return type === "cabinet" ? 0 : FINGER_WIDTH;
+}
 
 export function pose(type: FurnitureType, at: Spot, angle: number): Piece {
   const { width, depth, height } = FURNITURE[type];

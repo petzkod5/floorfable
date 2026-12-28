@@ -3,6 +3,7 @@ import type { Cabinet, CabinetType, Hinge } from "../../../lib/plan/furniture/ca
 
 type Opening = { kind: "drawer" } | { kind: "door"; hinge: Hinge; handleAt: "top" | "bottom" };
 export type Front = { x: number; bottom: number; width: number; height: number; opening: Opening };
+type Stretch = { x: number; width: number };
 type Row = { from: number; to: number };
 
 const TOE_KICK = { height: inches(4.5), depth: inches(3) };
@@ -55,6 +56,14 @@ function doors(width: number, row: Row, { hinge, handleAt }: { hinge: Hinge; han
   ];
 }
 
-function front({ x, width }: { x: number; width: number }, { from, to }: Row, opening: Opening): Front {
+export function cornerDoor(
+  stretch: Stretch,
+  row: Row,
+  { hinge, handleAt }: { hinge: Hinge; handleAt: "top" | "bottom" },
+): Front {
+  return front(stretch, row, { kind: "door", hinge, handleAt });
+}
+
+function front({ x, width }: Stretch, { from, to }: Row, opening: Opening): Front {
   return { x, bottom: from + GAP / 2, width: width - GAP, height: to - from - GAP, opening };
 }

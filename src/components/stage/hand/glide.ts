@@ -18,10 +18,10 @@ export class Glide {
     this.isHanging = isHanging;
   }
 
-  toward({ at, angle }: Place, gaze: Gaze): Place {
+  toward({ at, angle }: Place, gaze: Gaze, turnedTo: number): Place {
     this.takenWith ??= gaze;
     if (this.leftAt === null && isStill(this.takenWith, gaze)) {
-      return { at: this.start.at, angle: this.isHanging ? this.start.angle : angle };
+      return { at: this.start.at, angle: this.isHanging ? this.start.angle : turnedTo };
     }
     this.leftAt ??= performance.now();
     const left = 1 - this.shareDone();

@@ -147,7 +147,7 @@ You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-wit
 
 - **Move:** drag a piece. Green means it can stand there, red that it can't.
 - **Turn:** press comma or period, or drag the round handle.
-- **Line up:** hold Alt while you drag near a wall.
+- **Line up:** hold Alt while you drag near a wall. [Cabinets](#kitchen-cabinets) do it the other way round: they line up by themselves, and Alt turns that off.
 - **Duplicate, swap or remove:** use the buttons beside the piece.
 - **Reset furniture on this floor** brings back the automatic layout.
 
@@ -161,9 +161,18 @@ You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-wit
 
 ![Cabinets beside the plan, and the panel of a chosen cabinet](plan-cabinets.webp)
 
-**Cabinets** in the same panel or window has base cabinets, drawer bases, wall cabinets and tall cabinets in the sizes shops sell. Choose the kind, then its size, doors, handles and color, and press **Place it**, or drag the kind onto the plan. The next cabinet starts with the style you chose last. Countertops aren't drawn yet.
+**Cabinets** in the same panel or window has base cabinets, drawer bases, wall cabinets, tall cabinets, and corner cabinets for both rows in the sizes shops sell. Choose the kind, then its size, doors, handles and color, and press **Place it**, or drag the kind onto the plan. The next cabinet starts with the style you chose last. Countertops aren't drawn yet.
 
-In **Plan**, a chosen cabinet has a panel of its own for its size and style, and for the side of its hinges if it has one door. **Use for all cabinets in this room** gives the others the same style, as one step to undo.
+In **Plan**, a chosen cabinet has a panel of its own for its size and style, and for the side of its hinges if it has one door or stands in a corner. **Use for all cabinets in this room** gives the others the same style, as one step to undo.
+
+**Cabinets line up by themselves,** in **Plan** and on a walk:
+
+- **Against the wall:** near a wall, a cabinet turns its back to it and stands right against it.
+- **Side by side:** within 15 cm of another cabinet, a fridge, a stove, a sink, a washer or a dryer, it moves flush against it. The end of a row also moves into the corner of a room.
+- **Around a corner:** a corner cabinet turns into the corner by itself, and a row can go on from both of its sides. It takes up its whole square, also the free part in front of its doors.
+- **Above each other:** wall cabinets line up with each other, and within 5 cm with the edges of what stands below.
+
+Where a cabinet doesn't fit, it follows the pointer instead. In **Plan**, hold Alt to move one freely. On a walk, a cabinet you turned yourself keeps its angle and only lines up with what faces the same way. For a whole row, hold Shift while you click in **Plan**. On a walk, the next one is in hand anyway.
 
 **A wall cabinet hangs on a wall.** In **Plan** it moves to the nearest wall by itself, from up to 1 m away, and it's drawn with a dashed line. It needs wall behind its whole back, so it can't hang in front of a window, but it can hang above a door. It starts 54 inches above the floor, or higher if it's short, so that its top is at 84 inches. Change that with **Above the floor**.
 
@@ -327,7 +336,7 @@ On a Mac, use Cmd in place of Ctrl.
 | **Q**, **R** | Turn the piece in hand on a walk by 1 degree, or smoothly while held: Q to the left, R to the right |
 | **,** and **.** | Turn the chosen piece by 45 degrees. On a walk, turn the piece in hand by 22.5 degrees |
 | **Enter** | Puts down the piece in hand on a walk |
-| **Alt**, held | Lines a piece up with a wall while you drag. In **Change rooms**: switches snapping off |
+| **Alt**, held | Lines a piece up with a wall while you drag. Cabinets do that by themselves, so for them it switches lining up off. In **Change rooms**: switches snapping off |
 | **Delete** | Removes the chosen piece, wall, door or window. On a walk, the one you look at or have in hand |
 | **Mouse wheel**, clicked | On a walk: removes the piece you look at. With Shift, duplicates it |
 

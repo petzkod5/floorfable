@@ -34,6 +34,10 @@ export function transformOf({ at, angle }: Place): string {
   return `translate(${at.x} ${at.z}) rotate(${(-angle * 180) / Math.PI})`;
 }
 
+export function pathAlong(spots: Spot[]): string {
+  return `M${spots.map(({ x, z }) => `${x} ${z}`).join("L")}`;
+}
+
 export function pathAround(outlines: Spot[][]): string {
   return outlines.map((corners) => `M${corners.map(({ x, z }) => `${x} ${z}`).join("L")}Z`).join("");
 }

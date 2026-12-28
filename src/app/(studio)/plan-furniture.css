@@ -15,6 +15,10 @@
   stroke: var(--ink);
 }
 
+.plan-front {
+  fill: none;
+}
+
 .plan-piece.hanging {
   stroke-dasharray: 0.07 0.05;
 }

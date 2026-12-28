@@ -91,11 +91,11 @@ function crossOver({ width, depth }: ShownPiece): string {
 }
 
 function HeldShape({ piece }: { piece: ShownPiece }): ReactNode {
-  const { type, width, depth } = piece;
+  const { width, depth } = piece;
   return (
     <>
       <g className={classOf(piece)}>
-        <PieceShape type={type} width={width} depth={depth} />
+        <PieceShape piece={piece} />
       </g>
       <rect x={-width / 2} y={-depth / 2} width={width} height={depth} />
     </>

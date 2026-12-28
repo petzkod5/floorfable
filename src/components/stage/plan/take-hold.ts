@@ -2,6 +2,7 @@ import type { ArrangedPiece } from "../../../lib/arrangement.ts";
 import { checkerFor, isSamePlace, placeOf } from "../../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange, FurnitureEdit, Place, Refusal } from "../../../lib/plan/furniture/arrange.ts";
 import { isHanging } from "../../../lib/plan/furniture/hanging.ts";
+import { liningUp } from "../../../lib/plan/furniture/line-up.ts";
 import { snapToWall } from "../../../lib/plan/furniture/snap-to-wall.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { Arranging } from "./arranging.ts";
@@ -13,7 +14,7 @@ export type Hold = {
   wanted: () => Place;
   now: () => Place;
   isGood: () => boolean;
-  show: (change: Partial<Place>, isSnapping?: boolean) => void;
+  show: (change: Partial<Place>, isAltHeld?: boolean) => void;
   step: (by: Spot) => Refusal | null;
   drop: () => void;
   putBack: () => void;
@@ -33,14 +34,22 @@ export function takeHold({ piece, floor, grip, onHold, onStand, onRest, onArrang
   const { id } = piece;
   const refusalAt = checkerFor(floor, piece);
   const start = placeOf(piece, floor);
-  const staysOnWall = isHanging(piece) && (grip === "body" || grip === "steps");
+  const lineUp = liningUp(floor, piece);
+  const stepsAlongWall = isHanging(piece) && grip === "steps";
   let wanted = start;
   let now = start;
   let refusal: Refusal | null = null;
 
-  function show(change: Partial<Place>, isSnapping = false): void {
+  function placeFor(place: Place, isAltHeld: boolean): Place {
+    if (grip === "body") {
+      return lineUp(place, isAltHeld);
+    }
+    return stepsAlongWall ? snapToWall(floor, piece, place) : place;
+  }
+
+  function show(change: Partial<Place>, isAltHeld = false): void {
     wanted = { ...wanted, ...change };
-    now = staysOnWall || (isSnapping && grip === "body") ? snapToWall(floor, piece, wanted) : wanted;
+    now = placeFor(wanted, isAltHeld);
     refusal = refusalAt(now);
     onHold(now, refusal ? "refused" : "good");
     if (!refusal) {
@@ -53,7 +62,7 @@ export function takeHold({ piece, floor, grip, onHold, onStand, onRest, onArrang
     const wasGood = refusal === null;
     show({ at: { x: before.at.x + by.x, z: before.at.z + by.z } });
     if (!refusal || !wasGood) {
-      return staysOnWall && isSamePlace(now, stood) ? AWAY_FROM_THE_WALL : null;
+      return stepsAlongWall && isSamePlace(now, stood) ? AWAY_FROM_THE_WALL : null;
     }
     const why = refusal;
     show(before);

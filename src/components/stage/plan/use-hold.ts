@@ -28,7 +28,7 @@ export type HoldControl = {
   drop: () => void;
   dropSoon: () => void;
   putBack: () => void;
-  snap: (isSnapping: boolean) => boolean;
+  holdAlt: (isAltHeld: boolean) => boolean;
 };
 
 const PATIENCE = 900;
@@ -89,10 +89,10 @@ export function useHold({ floor, index, scale, moves, marks, piece, arranging }:
       timer.current = setTimeout(drop, PATIENCE);
     },
     putBack,
-    snap: (isSnapping) => {
+    holdAlt: (isAltHeld) => {
       const isMoving = hold.current?.grip === "body";
       if (isMoving) {
-        hold.current?.show({}, isSnapping);
+        hold.current?.show({}, isAltHeld);
       }
       return isMoving;
     },
