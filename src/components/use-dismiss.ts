@@ -1,17 +1,10 @@
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-export function useDismiss(
-  isOpen: boolean,
-  onDismiss: () => void,
-  onEscape = onDismiss,
-): RefObject<HTMLDivElement | null> {
+export function useDismiss(onDismiss: () => void, onEscape = onDismiss): RefObject<HTMLDivElement | null> {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
     function dismissOutside({ target }: PointerEvent): void {
       if (target instanceof Node && box.current?.contains(target) !== true) {
         onDismiss();
@@ -29,7 +22,7 @@ export function useDismiss(
       document.removeEventListener("pointerdown", dismissOutside);
       document.removeEventListener("keydown", dismissOnEscape);
     };
-  }, [isOpen, onDismiss, onEscape]);
+  }, [onDismiss, onEscape]);
 
   return box;
 }

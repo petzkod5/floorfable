@@ -1,5 +1,6 @@
 import type { Place } from "../../lib/plan/furniture/arrange.ts";
 import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
+import { Listeners } from "../listeners.ts";
 import type { Verdict } from "./plan/take-hold.ts";
 
 export type ComingPiece = {
@@ -20,13 +21,11 @@ export type ComingPieces = {
 
 export function createComingPieces(): ComingPieces {
   let now: ComingPiece | null = null;
-  const listeners = new Set<() => void>();
+  const listeners = new Listeners();
 
   function change(next: ComingPiece | null): void {
     now = next;
-    for (const listener of listeners) {
-      listener();
-    }
+    listeners.tell();
   }
 
   return {
@@ -45,11 +44,6 @@ export function createComingPieces(): ComingPieces {
         change(null);
       }
     },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: listeners.subscribe,
   };
 }

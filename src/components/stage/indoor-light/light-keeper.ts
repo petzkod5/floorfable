@@ -5,6 +5,7 @@ import { totalFromAbove } from "../photo/photo-light.ts";
 import type { SceneProps } from "../scene-props.ts";
 import type { Chart, Triple } from "./chart.ts";
 import { daylightNow, skyColors } from "./daylight-now.ts";
+import { LONGEST_FRAME } from "./eyes.ts";
 import { recallHome, recallOtherFurniture, rememberHome } from "./known-homes.ts";
 import type { Roofs } from "./known-homes.ts";
 import { LightWorkers } from "./light-workers.ts";
@@ -18,7 +19,6 @@ import type { Survey } from "./survey-home.ts";
 type Shown = Pick<SceneProps, "house" | "furniture" | "coats">;
 type Measured = { survey: Survey; workers: LightWorkers; colors: Float32Array<ArrayBuffer> };
 
-const LONGEST_FRAME = 1 / 30;
 const BETWEEN_STEPS = 0.05;
 
 export class LightKeeper {

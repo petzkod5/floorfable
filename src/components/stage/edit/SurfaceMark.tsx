@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { BoxGeometry, MeshBasicMaterial, Quaternion, Vector3 } from "three";
 import type { Material } from "three";
@@ -37,20 +36,13 @@ export function SurfaceMark({ edges, walking, lift }: SurfaceMarkProps): ReactNo
 type BeamProps = { edge: Edge; width: number; material: Material; order: number };
 
 function Beam({ edge, width, material, order }: BeamProps): ReactNode {
-  const { middle, turn, length } = useMemo(() => {
-    const start = new Vector3(edge.start.x, edge.start.y, edge.start.z);
-    const end = new Vector3(edge.end.x, edge.end.y, edge.end.z);
-    return {
-      middle: start.clone().lerp(end, 0.5),
-      turn: new Quaternion().setFromUnitVectors(ALONG, end.clone().sub(start).normalize()),
-      length: start.distanceTo(end),
-    };
-  }, [edge]);
+  const start = new Vector3(edge.start.x, edge.start.y, edge.start.z);
+  const end = new Vector3(edge.end.x, edge.end.y, edge.end.z);
   return (
     <mesh
-      position={middle}
-      quaternion={turn}
-      scale={[length + width, width, width]}
+      position={start.clone().lerp(end, 0.5)}
+      quaternion={new Quaternion().setFromUnitVectors(ALONG, end.clone().sub(start).normalize())}
+      scale={[start.distanceTo(end) + width, width, width]}
       geometry={BOX}
       material={material}
       renderOrder={order}

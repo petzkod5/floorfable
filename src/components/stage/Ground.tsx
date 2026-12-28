@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { sunStrength } from "../../lib/daylight.ts";
 import { GROUND_HEIGHT } from "../../lib/house/level.ts";
 import type { Level } from "../../lib/house/level.ts";
+import { cornersOfSlab } from "../../lib/house/shell.ts";
 import type { Spot } from "../../lib/plan/geometry.ts";
 import { sunAt } from "../../lib/sun.ts";
 import type { SunSettings } from "../../lib/sun.ts";
@@ -33,7 +34,7 @@ export function Ground({ level, size, sun, holes, walking, entry }: GroundProps)
   const shade = sun ? DARKEST_SUN_SHADOW * Math.min(1, sunStrength(sunAt(sun).altitude) * 3) : 0;
   const material = useGroundMaterial(walking, entry);
   const shapes = useRoomShape(
-    useMemo(() => squareOf(size * 20), [size]),
+    useMemo(() => cornersOfSlab({ x: -size * 20, z: -size * 20, width: size * 40, depth: size * 40 }), [size]),
     holes,
   );
   const ground = useMemo(() => groundShape(shapes, size), [shapes, size]);
@@ -55,13 +56,4 @@ export function Ground({ level, size, sun, holes, walking, entry }: GroundProps)
       {sun && !walking && <NorthArrow plan={level.plan} facing={sun.facing} />}
     </>
   );
-}
-
-function squareOf(reach: number): Spot[] {
-  return [
-    { x: -reach, z: -reach },
-    { x: reach, z: -reach },
-    { x: reach, z: reach },
-    { x: -reach, z: reach },
-  ];
 }

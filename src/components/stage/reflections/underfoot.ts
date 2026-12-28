@@ -32,7 +32,7 @@ function isPlacedElsewhere(thing: Object3D): boolean {
   return thing instanceof InstancedMesh || thing instanceof BatchedMesh || thing instanceof SkinnedMesh;
 }
 
-function findBounds(geometry: BufferGeometry): Box3 {
+export function findBounds(geometry: BufferGeometry): Box3 {
   if (!geometry.boundingBox) {
     geometry.computeBoundingBox();
   }

@@ -14,7 +14,7 @@ import { findSurfaces } from "../../../lib/plan/paint/surfaces.ts";
 import { withKeys } from "../../../lib/with-keys.ts";
 import { describePieces } from "./describe-plan.ts";
 import { PieceMark } from "./PieceMark.tsx";
-import { cornersOfSlab, pathAround, pointsOf, rugsFirst } from "./shapes.ts";
+import { pathOver, pointsOf, rugsFirst } from "./shapes.ts";
 import { StairMarks } from "./StairMarks.tsx";
 import { WallMarks } from "./WallMarks.tsx";
 
@@ -35,7 +35,7 @@ function DrawnPlan({ level, climbs, pieces, floor, coats }: PlanDrawingProps): R
   const labels = useMemo(() => describePieces(level, floor, misplaced), [level, floor, misplaced]);
   return (
     <>
-      <path className="plan-home" d={pathAround(level.cover.map((slab) => cornersOfSlab(slab)))} />
+      <path className="plan-home" d={pathOver(level.cover)} />
       {withKeys(level.placed.rooms, ({ name }) => name).map(({ key, item: room }) => (
         <polygon
           key={key}

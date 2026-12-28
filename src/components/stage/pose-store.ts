@@ -3,6 +3,7 @@ import type { House } from "../../lib/house/house.ts";
 import { roomAt } from "../../lib/house/room-at.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import type { Point } from "../../lib/plan/path.ts";
+import { Listeners } from "../listeners.ts";
 
 export type Pose = Point & { heading: number; floor: number };
 export type SeenPose = Pose & { room: number | null };
@@ -16,13 +17,11 @@ export type PoseStore = {
 export function createPoseStore(): PoseStore {
   let now: SeenPose | null = null;
   let seenIn: House | null = null;
-  const listeners = new Set<() => void>();
+  const listeners = new Listeners();
 
   function change(next: SeenPose): void {
     now = next;
-    for (const listener of listeners) {
-      listener();
-    }
+    listeners.tell();
   }
 
   return {
@@ -37,12 +36,7 @@ export function createPoseStore(): PoseStore {
       const before = isSameHouse && now?.floor === pose.floor ? now.room : null;
       change({ ...pose, room: roomAt(itemAt(house.levels, pose.floor), pose, before) });
     },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: listeners.subscribe,
   };
 }
 

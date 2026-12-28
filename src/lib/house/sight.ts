@@ -1,7 +1,7 @@
 import { cornersOf, wallBox } from "../plan/box.ts";
 import { edgesOf } from "../plan/geometry.ts";
 import type { Segment, Spot } from "../plan/geometry.ts";
-import { away } from "../plan/path.ts";
+import { away, shorterTurn } from "../plan/path.ts";
 import type { Slab } from "../plan/roof.ts";
 import { forward } from "../plan/walk.ts";
 import { solidStretches } from "../plan/walls.ts";
@@ -38,7 +38,7 @@ export function seenArea(eye: Eye, width: number, { faces, home }: Sightlines): 
 
 function turnsToLook({ x, z, heading }: Eye, width: number, faces: Segment[]): number[] {
   const corners = faces.flatMap(({ start }) => {
-    const turn = shortest(Math.atan2(x - start.x, z - start.z) - heading);
+    const turn = shorterTurn(Math.atan2(x - start.x, z - start.z) - heading);
     return [turn - BESIDE_CORNER, turn + BESIDE_CORNER];
   });
   const steps = Math.ceil(width / STEP);
@@ -86,8 +86,4 @@ function spanBetween(low: number, high: number, pace: number): Span {
   }
   const [first, second] = [low / pace, high / pace];
   return { from: Math.min(first, second), to: Math.max(first, second) };
-}
-
-function shortest(turn: number): number {
-  return turn - Math.PI * 2 * Math.round(turn / (Math.PI * 2));
 }

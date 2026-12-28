@@ -1,11 +1,9 @@
 import { z } from "zod";
 
-import { chartSchema, lampSchema, surfaceSchema } from "./chart.ts";
+import { chartSchema, lampSchema, surfaceSchema, triple } from "./chart.ts";
 
 const numbers = z.instanceof(Float32Array<ArrayBuffer>);
 const spots = z.instanceof(Uint16Array<ArrayBuffer>);
-const triple = z.tuple([z.number(), z.number(), z.number()]);
-
 const bytes = z.instanceof(Uint8Array<ArrayBuffer>);
 
 export const tracedSchema = z.object({

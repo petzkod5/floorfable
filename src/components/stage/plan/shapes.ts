@@ -1,3 +1,4 @@
+import { cornersOfSlab } from "../../../lib/house/shell.ts";
 import type { Place } from "../../../lib/plan/furniture/arrange.ts";
 import { isRug } from "../../../lib/plan/furniture/catalog.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
@@ -23,13 +24,8 @@ export function pathAround(outlines: Spot[][]): string {
   return outlines.map((corners) => `M${corners.map(({ x, z }) => `${x} ${z}`).join("L")}Z`).join("");
 }
 
-export function cornersOfSlab({ x, z, width, depth }: Slab): Spot[] {
-  return [
-    { x, z },
-    { x: x + width, z },
-    { x: x + width, z: z + depth },
-    { x, z: z + depth },
-  ];
+export function pathOver(cover: Slab[]): string {
+  return pathAround(cover.map((slab) => cornersOfSlab(slab)));
 }
 
 export function rugsFirst(pieces: ShownPiece[]): ShownPiece[] {

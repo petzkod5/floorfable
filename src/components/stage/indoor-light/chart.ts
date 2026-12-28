@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const triple = z.tuple([z.number(), z.number(), z.number()]);
+export const triple = z.tuple([z.number(), z.number(), z.number()]);
 
 export const surfaceSchema = z.object({
   facing: triple,

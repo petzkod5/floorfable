@@ -1,6 +1,7 @@
 import type { BufferGeometry } from "three";
 
 import type { ShownProduct } from "../../../lib/plan/furniture/catalog.ts";
+import { clamp } from "../../../lib/plan/geometry.ts";
 import { colorOf, WOOD, shade } from "./general-colors.ts";
 import { isRound } from "./naming.ts";
 import { box, leg } from "./part-shapes.ts";
@@ -16,7 +17,7 @@ const LONG = 1.5;
 
 export function generalTable(product: ShownProduct): ProductModel {
   const { width, depth, height } = product;
-  const thickness = Math.min(clamp(height * 0.06, [0.018, 0.04]), height / 3);
+  const thickness = Math.min(clamp(height * 0.06, 0.018, 0.04), height / 3);
   const table = { width, depth, under: height - thickness, thickness, isRound: isRound(product) };
   const color = colorOf(product, WOOD);
   return {
@@ -42,7 +43,7 @@ function baseOf({ title, look }: ShownProduct, table: Table): BufferGeometry[] {
 }
 
 function legs({ width, depth, under, isRound: hasRoundTop }: Table): BufferGeometry[] {
-  const radius = clamp(Math.min(width, depth) * 0.04, [0.012, 0.035]);
+  const radius = clamp(Math.min(width, depth) * 0.04, 0.012, 0.035);
   const inset = radius + 0.02;
   const reach = ([width, depth] as const).map((side) =>
     hasRoundTop ? side * 0.31 : Math.max(side / 2 - inset, side / 4),
@@ -67,7 +68,7 @@ function pedestals({ width, depth, under }: Table): BufferGeometry[] {
   const isLong = width > depth * LONG && width > LONG;
   const foot = Math.min(depth, isLong ? width / 2 : width) * 0.55;
   const footHeight = Math.min(0.03, under / 4);
-  const post = clamp(foot * 0.2, [0.03, 0.14]);
+  const post = clamp(foot * 0.2, 0.03, 0.14);
   return (isLong ? [-width / 4, width / 4] : [0]).flatMap((x) => [
     drum([foot, footHeight, foot], [x, 0, 0]),
     drum([post, under - footHeight, post], [x, footHeight, 0]),
@@ -107,8 +108,4 @@ function drawerOf({ look }: ShownProduct, { width, depth, under }: Table, color:
 
 function slab({ isRound: hasRoundTop }: Table, size: Triple, y: number): BufferGeometry {
   return hasRoundTop ? drum(size, [0, y, 0]) : box(size, [0, y, 0]);
-}
-
-function clamp(value: number, [least, most]: [number, number]): number {
-  return Math.min(most, Math.max(least, value));
 }

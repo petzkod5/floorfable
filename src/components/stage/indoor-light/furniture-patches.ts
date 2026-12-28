@@ -3,7 +3,7 @@ import type { BufferGeometry } from "three";
 import { itemAt } from "../../../lib/item-at.ts";
 import { dot } from "./chart.ts";
 import type { Triple } from "./chart.ts";
-import { cornersOf, facingOf, patchOver } from "./patches.ts";
+import { cornersOf, facingOf, patchOver, placesOf } from "./patches.ts";
 import type { Patch } from "./patches.ts";
 
 export type PieceInShape = { angle: number; corners: number; blocksLight?: boolean };
@@ -61,11 +61,7 @@ function byDepth(shape: BufferGeometry, facing: Triple, triangles: number[]): nu
 }
 
 function depthOf(shape: BufferGeometry, facing: Triple, triangle: number): number {
-  const position = shape.getAttribute("position");
-  const depths = cornersOf(shape, triangle).map((corner) =>
-    dot([position.getX(corner), position.getY(corner), position.getZ(corner)], facing),
-  );
-  return Math.max(...depths);
+  return Math.max(...placesOf(shape, triangle).map((place) => dot(place, facing)));
 }
 
 function sideFacing([x, y, z]: Triple): Triple {

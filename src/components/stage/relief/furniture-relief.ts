@@ -1,11 +1,10 @@
 import type { Texture } from "three";
-import { uniform } from "three/tsl";
+import { texture as pictureNode, uniform } from "three/tsl";
 import type { TextureNode, UniformNode } from "three/webgpu";
 
 import { RELIEF_NAMES, RELIEFS } from "../../../lib/reliefs.ts";
 import type { ReliefName } from "../../../lib/reliefs.ts";
 import type { ReliefPictures } from "../../../lib/textures/paint-relief.ts";
-import { pictureNode } from "../surface-shader.ts";
 import { createDot, createReliefTextures } from "../surface-textures.ts";
 
 export type ReliefLayer = {

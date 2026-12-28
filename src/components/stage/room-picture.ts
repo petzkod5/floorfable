@@ -12,7 +12,8 @@ export async function loadRoomPicture(): Promise<DataTexture | null> {
   known ??= new HDRLoader().loadAsync(ROOM_LIGHT_URL);
   try {
     return await known;
-  } catch {
+  } catch (error) {
+    console.warn("The rooms reflect nothing, because the picture they reflect couldn't be loaded.", error);
     known = null;
     return null;
   }

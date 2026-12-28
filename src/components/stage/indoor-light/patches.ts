@@ -46,6 +46,15 @@ export function cornersOf(shape: BufferGeometry, triangle: number): number[] {
   return [0, 1, 2].map((corner) => shape.index?.getX(triangle * 3 + corner) ?? triangle * 3 + corner);
 }
 
+export function placesOf(shape: BufferGeometry, triangle: number): Triple[] {
+  const position = shape.getAttribute("position");
+  return cornersOf(shape, triangle).map((corner) => [
+    position.getX(corner),
+    position.getY(corner),
+    position.getZ(corner),
+  ]);
+}
+
 export function facingOf(shape: BufferGeometry, triangle: number): Triple {
   const normal = shape.getAttribute("normal");
   const corner = itemAt(cornersOf(shape, triangle), 0);

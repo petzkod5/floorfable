@@ -1,19 +1,4 @@
-import type { Texture } from "three";
-import {
-  dFdx,
-  dFdy,
-  dot,
-  float,
-  floor,
-  Fn as shader,
-  fract,
-  mix,
-  mod,
-  smoothstep,
-  texture,
-  vec2,
-  vec3,
-} from "three/tsl";
+import { dFdx, dFdy, dot, float, floor, Fn as shader, fract, mix, mod, smoothstep, vec2, vec3 } from "three/tsl";
 import type { Node, TextureNode } from "three/webgpu";
 
 import type { Surface } from "../../lib/materials.ts";
@@ -40,10 +25,6 @@ const cloud = shader(([at]: [Spot]) => {
   const corner = (x: number, y: number): Node<"float"> => pickAt(cell.add(vec2(x, y))).x;
   return mix(mix(corner(0, 0), corner(1, 0), share.x), mix(corner(0, 1), corner(1, 1), share.x), share.y);
 });
-
-export function pictureNode(picture: Texture): TextureNode {
-  return texture(picture);
-}
 
 export function samplePlain(at: Spot): SamplePicture {
   return (picture) => {

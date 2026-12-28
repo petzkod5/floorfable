@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from "react";
 
+import { Listeners } from "./listeners.ts";
 import { SavedChoice } from "./quality/saved-choice.ts";
 
 export class SavedMark {
   private readonly kept: SavedChoice<string>;
   private readonly word: string;
-  private readonly listeners = new Set<() => void>();
+  private readonly listeners = new Listeners();
 
   constructor(key: string, word: string) {
     this.kept = new SavedChoice(key, [word]);
@@ -14,18 +15,11 @@ export class SavedMark {
 
   readonly isSet = (): boolean => this.kept.get() === this.word;
 
-  readonly subscribe = (listener: () => void): (() => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
+  readonly subscribe = this.listeners.subscribe;
 
   set(isSet: boolean): void {
     this.kept.set(isSet ? this.word : null);
-    for (const listener of this.listeners) {
-      listener();
-    }
+    this.listeners.tell();
   }
 }
 

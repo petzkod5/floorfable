@@ -3,10 +3,7 @@ import type { BufferGeometry } from "three";
 
 import { FINISH_NAMES } from "../../lib/finishes.ts";
 import type { FinishName } from "../../lib/finishes.ts";
-
-const RED_SHARE = 0.2126;
-const GREEN_SHARE = 0.7152;
-const BLUE_SHARE = 0.0722;
+import { brightnessOf } from "./room-light.ts";
 
 export function recolor(shape: BufferGeometry, finish: FinishName, color: string): void {
   const wanted = new Color(color);
@@ -20,8 +17,4 @@ export function recolor(shape: BufferGeometry, finish: FinishName, color: string
     const { r, g, b } = wanted.clone().multiplyScalar(brightness / brightest);
     colors.setXYZ(corner, r, g, b);
   }
-}
-
-function brightnessOf({ r, g, b }: Color): number {
-  return r * RED_SHARE + g * GREEN_SHARE + b * BLUE_SHARE;
 }

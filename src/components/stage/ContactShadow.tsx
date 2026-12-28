@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { CanvasTexture } from "three";
 
 import type { Level } from "../../lib/house/level.ts";
+import { cornersOfSlab } from "../../lib/house/shell.ts";
 import { boundsOf } from "../../lib/plan/geometry.ts";
 import type { Spot } from "../../lib/plan/geometry.ts";
 import type { Slab } from "../../lib/plan/roof.ts";
@@ -24,7 +25,7 @@ export function ContactShadow({ level, holes }: ContactShadowProps): ReactNode {
   const texture = useMemo(() => shadowTexture(slabs, frame), [slabs, frame]);
   useEffect(() => () => texture.dispose(), [texture]);
   const shapes = useRoomShape(
-    useMemo(() => cornersOf(frame), [frame]),
+    useMemo(() => cornersOfSlab({ x: frame.left, z: frame.top, width: frame.side, depth: frame.side }), [frame]),
     holes,
   );
   return (
@@ -70,13 +71,4 @@ function shadowTexture(slabs: Slab[], { left, top, side }: Frame): CanvasTexture
   texture.repeat.set(1 / side, 1 / side);
   texture.offset.set(-left / side, -top / side);
   return texture;
-}
-
-function cornersOf({ left, top, side }: Frame): Spot[] {
-  return [
-    { x: left, z: top },
-    { x: left + side, z: top },
-    { x: left + side, z: top + side },
-    { x: left, z: top + side },
-  ];
 }

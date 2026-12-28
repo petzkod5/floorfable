@@ -13,7 +13,7 @@ type PopoverProps = {
 };
 
 export function Popover({ label, place, onClose, onEscape, children }: PopoverProps): ReactNode {
-  const box = useDismiss(true, onClose, onEscape);
+  const box = useDismiss(onClose, onEscape);
   useBorrowedFocus(box, true);
   return (
     <div className="popover-layer">

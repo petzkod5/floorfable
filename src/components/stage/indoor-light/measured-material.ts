@@ -5,7 +5,7 @@ import { readsAtlas } from "./light-atlas.ts";
 import { MeasuredLighting } from "./measured-lighting.ts";
 
 export class MeasuredMaterial extends MeshStandardNodeMaterial {
-  private readonly Lighting = MeasuredLighting;
+  protected readonly Lighting: typeof MeasuredLighting = MeasuredLighting;
 
   override setupLightingModel(): PhysicalLightingModel {
     return new this.Lighting();

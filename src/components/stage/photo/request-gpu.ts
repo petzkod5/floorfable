@@ -9,14 +9,10 @@ export async function requestGpu(): Promise<GPUDevice | null> {
     }
     const { maxBufferSize, maxStorageBufferBindingSize } = adapter.limits;
     return await adapter.requestDevice({
-      requiredFeatures: findFeatures(adapter),
+      requiredFeatures: adapter.features.has("timestamp-query") ? ["timestamp-query"] : [],
       requiredLimits: { maxBufferSize, maxStorageBufferBindingSize },
     });
   } catch {
     return null;
   }
-}
-
-function findFeatures({ features }: GPUAdapter): GPUFeatureName[] {
-  return (["timestamp-query"] as const).filter((feature) => features.has(feature));
 }

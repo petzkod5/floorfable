@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
 import { colorAt } from "../../../lib/plan/paint/coats.ts";
@@ -45,7 +45,7 @@ function ChoiceStep({ coats, editing, carrying }: Omit<ActionPickerProps, "walki
   const { choice, aimedAt, onChoice } = editing;
   const { arranging, furnitureWindow, piece, sight } = carrying;
   const seen = useSyncExternalStore(sight.subscribe, sight.get)?.piece ?? null;
-  const close = useCallback(() => onChoice(null), [onChoice]);
+  const close = (): void => onChoice(null);
 
   function choosePaint(target: PaintTarget | null, place: Place | null): void {
     freeMouse();

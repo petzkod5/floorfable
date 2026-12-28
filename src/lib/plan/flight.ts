@@ -2,7 +2,7 @@ import { itemAt } from "../item-at.ts";
 import { climbOverWalls } from "./climb.ts";
 import type { Arrival } from "./entrance.ts";
 import { clamp } from "./geometry.ts";
-import { away, between, curve, headingOf, spanOf } from "./path.ts";
+import { away, between, curve, headingOf, shorterTurn, spanOf } from "./path.ts";
 import type { Point } from "./path.ts";
 import { EYE_HEIGHT } from "./walk.ts";
 import type { Block } from "./wall-gaps.ts";
@@ -90,8 +90,8 @@ function headingAt(
   { from, arrival }: { from: number; arrival: Arrival },
 ): number {
   const ahead = headingOf(arrival.inward);
-  const turnToDoor = shorterTurn(from, ahead) * ease(progress / doorstep);
-  const turnInside = shorterTurn(ahead, arrival.heading) * ease((progress - doorstep) / (1 - doorstep));
+  const turnToDoor = shorterTurn(ahead - from) * ease(progress / doorstep);
+  const turnInside = shorterTurn(arrival.heading - ahead) * ease((progress - doorstep) / (1 - doorstep));
   return from + turnToDoor + turnInside;
 }
 
@@ -110,12 +110,4 @@ function lookUpBy({ approaching, doorstep }: Milestones): number {
 function ease(share: number): number {
   const progress = clamp(share, 0, 1);
   return progress * progress * (3 - 2 * progress);
-}
-
-function shorterTurn(from: number, to: number): number {
-  const turn = (to - from) % (Math.PI * 2);
-  if (turn > Math.PI) {
-    return turn - Math.PI * 2;
-  }
-  return turn < -Math.PI ? turn + Math.PI * 2 : turn;
 }

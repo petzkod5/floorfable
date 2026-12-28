@@ -31,7 +31,7 @@ export function StairFlights({ house: { stairs }, level, surfaces }: StairFlight
 }
 
 function shapesOf(stairs: HouseStair[], level: LevelShape): Record<"steps" | "edges", ReturnType<typeof stepFaces>> {
-  const leading = stairs.filter(({ bottom, isOpen, top }) => bottom === level.base && (isOpen || top !== level.base));
+  const leading = stairs.filter(({ bottom }) => bottom === level.base);
   return {
     steps: leading.flatMap(({ ramps, isOpen }) => stepFaces(ramps, isOpen ? Infinity : level.base + WALL_HEIGHT)),
     edges: [...liningOf(level), ...railsOf(level, stairs)],

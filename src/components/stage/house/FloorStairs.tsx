@@ -26,10 +26,7 @@ export function FloorStairs({ house, level, surfaces, rise }: FloorStairsProps):
         .flatMap(({ ramps }) => stepFaces(ramps, level.base + WALL_HEIGHT)),
     [stairs, level],
   );
-  const leadingDown = useMemo(
-    () => stairs.filter(({ top, startsOutside }) => top === level.base && !startsOutside),
-    [stairs, level],
-  );
+  const leadingDown = stairs.filter(({ top, startsOutside }) => top === level.base && !startsOutside);
   useFrame(() => {
     steps.current?.scale.setY(drawnHeight(lowestRise(rise.current.seconds)));
   });

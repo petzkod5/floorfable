@@ -1,4 +1,4 @@
-import { clamp, dot, Fn as shader, max, min, mix, screenUV, select, texture, uniform, uv, vec3, vec4 } from "three/tsl";
+import { clamp, Fn as shader, luminance, max, min, mix, screenUV, select, texture, uniform, uv, vec4 } from "three/tsl";
 import type { Node, TextureNode, WebGPURenderer } from "three/webgpu";
 
 import { isSkyDepth } from "../sky/sky-depth.ts";
@@ -56,7 +56,7 @@ export class LightGlow {
 function pickLights(lens: Lens, picture: TextureNode, openSky: Node<"float">): Node<"vec4"> {
   return shader(() => {
     const color = picture.sample(uv()).toVar();
-    const seen = brightnessOf(color.rgb).mul(exposure).toVar();
+    const seen = luminance(color.rgb).mul(exposure).toVar();
     const pixel = min(thisPixel().mul(2).add(1), lastOf(lens));
     const isSky = isSkyDepth(load(lens.depth, pixel).r);
     const glass = clamp(color.a.oneMinus(), 0, 1).toVar();
@@ -73,8 +73,4 @@ function shareAbove(seen: Node<"float">, { at, softness }: Limit): Node<"float">
   const eased = clamp(above.add(softness), 0, softness * 2);
   const bent = eased.mul(eased).div(softness * 4);
   return max(bent, above).div(max(seen, 0.001));
-}
-
-function brightnessOf(color: Node<"vec3">): Node<"float"> {
-  return dot(color, vec3(0.2126, 0.7152, 0.0722));
 }
