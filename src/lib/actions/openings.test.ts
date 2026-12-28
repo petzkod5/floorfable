@@ -43,7 +43,7 @@ function saveAndOpen({ home, view }: OpenHome): OpenHome {
 }
 
 function misplacedIn({ home }: OpenHome): [all: string[], misplaced: string[]] {
-  const furniture = describeFurniture(home, home.house.ground, compassFor(0));
+  const furniture = describeFurniture(home, home.house.ground, compassFor(0), "m");
   return [furniture.map(({ id }) => id), furniture.filter(({ isInBadPlace }) => isInBadPlace).map(({ id }) => id)];
 }
 

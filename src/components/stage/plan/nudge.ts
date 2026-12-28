@@ -42,7 +42,7 @@ export function createNudge(): Nudge {
     const now = moveNow(on) ?? begin(control, piece);
     move = now;
     const refusal = now.held.step(by);
-    const why = refusal && describeRefusal(refusal, piece);
+    const why = refusal && describeRefusal(refusal, piece, on.units);
     if (why !== null && (!isRepeat || why !== now.told)) {
       arranging?.onSay([wordsSince(now, on), why].filter((words) => words !== null).join(". "));
       now.saidAt = now.held.wanted();

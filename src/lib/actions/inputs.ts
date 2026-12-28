@@ -1,8 +1,16 @@
 import { z } from "zod";
 
-import { metersSchema, productPieceSchema, simplePieceSchema } from "../arrangement.ts";
+import {
+  cabinetPieceSchema,
+  cabinetStyleSchema,
+  hingeSchema,
+  metersSchema,
+  productPieceSchema,
+  simplePieceSchema,
+} from "../arrangement.ts";
 import type { ArrangedPiece } from "../arrangement.ts";
 import { storeySchema } from "../floors.ts";
+import { describeCabinetsOnSale, FIRST_STYLE } from "../plan/furniture/cabinets.ts";
 
 const OWN_PLACE = { id: true, at: true, angle: true, placedBy: true } as const;
 const HALF_TURN = 180;
@@ -32,10 +40,21 @@ const productItemInput = z
   .strictObject(productPieceSchema.omit(OWN_PLACE).shape)
   .describe("A product from a store, with its true size in metres.");
 
-export const itemInput = z.discriminatedUnion("kind", [simpleItemInput, productItemInput]);
+const cabinetItemInput = z
+  .strictObject({
+    ...cabinetPieceSchema.omit(OWN_PLACE).shape,
+    hinge: hingeSchema.default("left").describe("The side a single door is hinged on, seen from the front."),
+    style: cabinetStyleSchema.default(FIRST_STYLE).describe("Use the same style for a whole kitchen."),
+  })
+  .describe(
+    `A kitchen cabinet that stands on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. Countertops aren't drawn yet, so leave the countertop null.`,
+  );
+
+export const itemInput = z.discriminatedUnion("kind", [simpleItemInput, productItemInput, cabinetItemInput]);
 export const itemOrPieceInput = z.discriminatedUnion("kind", [
   simpleItemInput,
   productItemInput,
+  cabinetItemInput,
   z.strictObject({ kind: z.literal("in-home"), id: pieceIdInput }).describe("A piece that already stands there."),
 ]);
 
@@ -48,6 +67,10 @@ export function toPiece(item: Item, id: string): ArrangedPiece {
 export function toItem(piece: ArrangedPiece): Item {
   if (piece.kind === "simple") {
     return { kind: piece.kind, type: piece.type };
+  }
+  if (piece.kind === "cabinet") {
+    const { kind, type, size, hinge, style } = piece;
+    return { kind, type, size, hinge, style };
   }
   const { kind, productId, optionId, title, size, look } = piece;
   return { kind, productId, optionId, title, size, ...(look && { look }) };

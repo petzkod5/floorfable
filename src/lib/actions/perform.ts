@@ -3,6 +3,7 @@ import type { z } from "zod";
 import type { HomeCheck } from "../home/check-home.ts";
 import type { HomeDescription } from "../home/describe-home.ts";
 import type { Home, OpenHome } from "../home/home.ts";
+import type { Units } from "../plan/units.ts";
 import { refuse } from "./action.ts";
 import type { ActionOutcome, HomeOutcome } from "./action.ts";
 import { DESIGN_ACTIONS } from "./designs.ts";
@@ -34,8 +35,8 @@ export function performAction(opened: OpenHome, name: string, input: unknown): O
   return { kind: "refused", ...refuse(`There's no action called ${name}. There are ${known}.`) };
 }
 
-export function changeHome(home: Home, { name, input }: UndoableCall): HomeOutcome {
-  return UNDOABLE_ACTIONS[name].changeHome(home, input);
+export function changeHome(home: Home, { name, input }: UndoableCall, units: Units = "ft"): HomeOutcome {
+  return UNDOABLE_ACTIONS[name].changeHome(home, input, units);
 }
 
 function isActionName(name: string): name is ActionName {

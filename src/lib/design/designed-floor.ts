@@ -31,14 +31,14 @@ export class DesignedFloor {
     this.#pieces = kept;
     this.#limits = limitsOn(house, level);
     this.#ground = new Ground(level.placed);
-    const shown = kept.map((piece) => ({ name: nameOf(piece), standing: asShown(piece, this.#floor) }));
+    const shown = kept.map((piece) => ({ name: nameOf(piece, "m"), standing: asShown(piece, this.#floor) }));
     for (const { standing } of shown) {
       if (!isRug(standing)) {
         this.#ground.tryToPlace([footprint(standing)]);
       }
     }
     this.#inUse = shown.flatMap(({ name, standing }) => {
-      const box = standing.type === "product" ? null : spaceToUse(standing);
+      const box = spaceToUse(standing);
       return box ? [{ name, box }] : [];
     });
   }
@@ -59,7 +59,7 @@ export class DesignedFloor {
     const floor = { ...this.#floor, onShow: this.arrangement };
     const refusal = refusalToAdd(floor) ?? refusalAt(floor, piece, placeOf(piece, floor));
     if (refusal) {
-      return describeRefusal(refusal, piece);
+      return describeRefusal(refusal, piece, "m");
     }
     const { rooms } = this.#level.placed;
     const standing = asShown(piece, floor);

@@ -9,13 +9,20 @@ import { isStandingIn, placeAhead } from "../../../lib/plan/furniture/place-ahea
 import type { Gaze } from "../../../lib/plan/furniture/place-ahead.ts";
 import { nextStep } from "../../../lib/plan/furniture/turn-by-room.ts";
 import type { Way } from "../../../lib/plan/furniture/turn-by-room.ts";
+import type { Units } from "../../../lib/plan/units.ts";
 import type { PieceMove, PieceMoves } from "../piece-moves.ts";
 import { editTo } from "../plan/take-hold.ts";
 import type { Lifted } from "./carrying.ts";
 import { Glide } from "./glide.ts";
 import { DEGREE, Spin } from "./spin.ts";
 
-export type InHand = { piece: ArrangedPiece; lifted: Lifted | null; index: number; floor: FloorToArrange };
+export type InHand = {
+  piece: ArrangedPiece;
+  lifted: Lifted | null;
+  index: number;
+  floor: FloorToArrange;
+  units: Units;
+};
 type Held = InHand & {
   start: Place | null;
   shown: ShownPiece;
@@ -179,11 +186,11 @@ function placeInRoom({ piece, lifted, floor }: InHand): Place | null {
   return lifted && placeOf(piece, floor);
 }
 
-function problemsOf({ piece, floor }: InHand): Held["describeProblem"] {
+function problemsOf({ piece, floor, units }: InHand): Held["describeProblem"] {
   const refusalAt = checkerFor(floor, piece);
   return (place) => {
     const refusal = refusalAt(place);
-    return refusal && describeRefusal(refusal, piece);
+    return refusal && describeRefusal(refusal, piece, units);
   };
 }
 

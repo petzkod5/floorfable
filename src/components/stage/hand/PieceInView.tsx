@@ -53,7 +53,7 @@ export function PieceInView({ carrying, arranging, view, isActing }: PieceInView
       aria-label="Furniture you're looking at"
       hidden={!isActive || (hasSingleKeys && !seen)}
     >
-      <p>{seen ? asSentence(nameOf(seen.piece)) : "Look at a piece of furniture"}</p>
+      <p>{seen ? asSentence(nameOf(seen.piece, arranging.units)) : "Look at a piece of furniture"}</p>
       {!hasSingleKeys &&
         BUTTONS.map(({ change, label }) => (
           <button key={change} type="button" aria-disabled={!seen} onClick={() => changeSeen(change)}>

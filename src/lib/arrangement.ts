@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { CABINET_TYPES, COUNTERTOP_MATERIALS, DOOR_STYLES, HANDLE_STYLES, HINGES } from "./plan/furniture/cabinets.ts";
 import { FURNITURE_TYPES } from "./plan/furniture/catalog.ts";
 
 export const MAX_PIECES = 500;
@@ -18,6 +19,8 @@ export const productTitleSchema = z.string().min(1).max(MAX_PRODUCT_TITLE);
 export const categorySlugSchema = z.string().min(1).max(MAX_CATEGORY);
 export const catalogIdSchema = z.string().min(1).max(MAX_CATALOG_ID);
 
+const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/iu);
+
 const placementSchema = z.object({
   id: z.string().min(1).max(MAX_PIECE_ID),
   at: z.object({ x: metersSchema, z: metersSchema }),
@@ -29,10 +32,7 @@ export const simplePieceSchema = placementSchema.extend({ kind: z.literal("simpl
 
 const lookSchema = z.object({
   category: categorySlugSchema,
-  color: z
-    .string()
-    .regex(/^#[0-9a-f]{6}$/iu)
-    .nullable(),
+  color: colorSchema.nullable(),
 });
 
 export const productPieceSchema = placementSchema.extend({
@@ -44,7 +44,23 @@ export const productPieceSchema = placementSchema.extend({
   look: lookSchema.exactOptional(),
 });
 
-const arrangedPieceSchema = z.discriminatedUnion("kind", [simplePieceSchema, productPieceSchema]);
+export const hingeSchema = z.enum(HINGES);
+export const cabinetStyleSchema = z.object({
+  door: z.enum(DOOR_STYLES),
+  color: colorSchema,
+  handle: z.enum(HANDLE_STYLES),
+  countertop: z.object({ material: z.enum(COUNTERTOP_MATERIALS), color: colorSchema }).nullable(),
+});
+
+export const cabinetPieceSchema = placementSchema.extend({
+  kind: z.literal("cabinet"),
+  type: z.enum(CABINET_TYPES),
+  size: sizeSchema,
+  hinge: hingeSchema,
+  style: cabinetStyleSchema,
+});
+
+const arrangedPieceSchema = z.discriminatedUnion("kind", [simplePieceSchema, productPieceSchema, cabinetPieceSchema]);
 
 export const arrangementSchema = z.object({
   version: z.literal(1),
@@ -55,6 +71,7 @@ export const arrangementSchema = z.object({
 });
 
 export type ArrangedPiece = z.infer<typeof arrangedPieceSchema>;
+export type CabinetPiece = z.infer<typeof cabinetPieceSchema>;
 export type Arrangement = z.infer<typeof arrangementSchema>;
 
 function haveOwnIds(pieces: { id: string }[]): boolean {

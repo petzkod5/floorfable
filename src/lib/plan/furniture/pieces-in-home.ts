@@ -11,6 +11,10 @@ export function toShownPiece(piece: ArrangedPiece): ShownPiece {
   if (piece.kind === "simple") {
     return pose(piece.type, at, angle);
   }
+  if (piece.kind === "cabinet") {
+    const { type, size, hinge, style } = piece;
+    return { type: "cabinet", cabinet: type, hinge, style, at, angle, ...size };
+  }
   const { productId, title } = piece;
   return { type: "product", productId, title, at, angle, ...piece.size, ...(piece.look && { look: piece.look }) };
 }

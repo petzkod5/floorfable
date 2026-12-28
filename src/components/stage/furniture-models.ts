@@ -6,6 +6,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { itemAt } from "../../lib/item-at.ts";
 import { FURNITURE_TYPES } from "../../lib/plan/furniture/catalog.ts";
 import type { FurnitureType, ShownPiece } from "../../lib/plan/furniture/catalog.ts";
+import { cabinetShape } from "./cabinets/cabinet-shape.ts";
 import { furniturePatches } from "./indoor-light/furniture-patches.ts";
 import { setPatches } from "./indoor-light/patches.ts";
 import { findLamps, lampsOf, setLamps } from "./lamps.ts";
@@ -111,6 +112,9 @@ function placedShape(piece: ShownPiece, models: FurnitureModels): BufferGeometry
 }
 
 function shapeOf(piece: ShownPiece, models: FurnitureModels): BufferGeometry {
+  if (piece.type === "cabinet") {
+    return cabinetShape(piece);
+  }
   return piece.type === "product" ? productShape(piece, models) : modelOf(piece.type, models);
 }
 

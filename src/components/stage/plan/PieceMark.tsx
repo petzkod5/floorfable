@@ -21,6 +21,7 @@ const PILLOWS = new Map<PieceType, number>([
   ["single-bed", 1],
 ]);
 const CHAIR = 0.4;
+const FRONT_LINE = 0.05;
 
 export const PieceMark = memo<PieceMarkProps>(DrawnPiece, isSameDrawing);
 
@@ -61,10 +62,17 @@ export function PieceShape({ type, width, depth }: Drawn & { type: PieceType }):
   }
   return (
     <>
-      <rect x={-width / 2} y={-depth / 2} width={width} height={depth} rx={SEATS.has(type) ? 0.14 : 0.05} />
+      <rect x={-width / 2} y={-depth / 2} width={width} height={depth} rx={cornerOf(type)} />
       <Details type={type} width={width} depth={depth} />
     </>
   );
+}
+
+function cornerOf(type: PieceType): number {
+  if (type === "cabinet") {
+    return 0;
+  }
+  return SEATS.has(type) ? 0.14 : 0.05;
 }
 
 function Details({ type, width, depth }: Drawn & { type: PieceType }): ReactNode {
@@ -77,6 +85,9 @@ function Details({ type, width, depth }: Drawn & { type: PieceType }): ReactNode
   }
   if (BASINS.has(type)) {
     return <rect x={-width / 2 + 0.08} y={-depth / 2 + 0.08} width={width - 0.16} height={depth - 0.16} rx={0.14} />;
+  }
+  if (type === "cabinet") {
+    return <line x1={-width / 2} x2={width / 2} y1={depth / 2 - FRONT_LINE} y2={depth / 2 - FRONT_LINE} />;
   }
   if (type === "toilet") {
     return <ellipse cy={depth * 0.14} rx={width * 0.38} ry={depth * 0.3} />;

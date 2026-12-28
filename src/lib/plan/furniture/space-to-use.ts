@@ -1,16 +1,17 @@
 import { facing, footprint } from "../box.ts";
 import type { Box } from "../box.ts";
-import type { FurnitureType, Piece } from "./catalog.ts";
+import type { FurnitureType, Piece, ShownPiece, Standing } from "./catalog.ts";
 
 type Needs = { front: number; side?: number };
 
-const NEEDS = new Map<FurnitureType, Needs>([
+const NEEDS = new Map<ShownPiece["type"], Needs>([
   ["television", { front: 0.6 }],
   ["bookcase", { front: 0.5 }],
   ["sideboard", { front: 0.5 }],
   ["wardrobe", { front: 0.6 }],
   ["desk", { front: 0.25 }],
   ["fridge", { front: 0.7 }],
+  ["cabinet", { front: 0.7 }],
   ["counter", { front: 0.7 }],
   ["drawers", { front: 0.7 }],
   ["sink", { front: 0.7, side: -0.05 }],
@@ -24,7 +25,7 @@ const NEEDS = new Map<FurnitureType, Needs>([
 ]);
 const MEET_IN_CORNERS = new Set<FurnitureType>(["counter", "drawers"]);
 
-export function spaceToUse(piece: Piece): Box | null {
+export function spaceToUse(piece: Standing & Pick<ShownPiece, "type">): Box | null {
   const needs = NEEDS.get(piece.type);
   if (!needs) {
     return null;

@@ -109,7 +109,7 @@ function describeParts({ home, view }: OpenHome, { level, room, skip }: Wanted):
   const way = compassFor(north);
   const wanted = roomIdsOf(level.placed.rooms)[room ?? -1] ?? null;
   const isHere = (one: { room: string | null }): boolean => room === null || one.room === wanted;
-  const all = describeFurniture(home, level, way).filter((one) => isHere(one));
+  const all = describeFurniture(home, level, way, view.units).filter((one) => isHere(one));
   const paint = describePaint(home, level, north).filter((one) => isHere(one));
   const openings = keepSome(
     describeOpenings(level, way).filter((one) => isHere(one)),

@@ -2,11 +2,12 @@ import { MAX_PIECES } from "../../arrangement.ts";
 import type { ArrangedPiece } from "../../arrangement.ts";
 import { facing } from "../box.ts";
 import type { Spot } from "../geometry.ts";
-import { formatStep } from "../units.ts";
+import { formatStep, formatWidth } from "../units.ts";
 import type { Units } from "../units.ts";
 import { wayOf } from "../ways.ts";
 import { pieceOn } from "./arrange.ts";
 import type { FloorToArrange, FurnitureEdit, Refusal } from "./arrange.ts";
+import { CABINETS } from "./cabinets.ts";
 import type { FurnitureType } from "./catalog.ts";
 
 const REASONS: Record<Exclude<Refusal["because"], "piece">, string> = {
@@ -19,7 +20,10 @@ const REASONS: Record<Exclude<Refusal["because"], "piece">, string> = {
 const NO_MOVE = 0.005;
 const DONE = { move: "moved", turn: "turned", remove: "removed" };
 
-export function nameOf(piece: ArrangedPiece): string {
+export function nameOf(piece: ArrangedPiece, units: Units): string {
+  if (piece.kind === "cabinet") {
+    return `${formatWidth(piece.size.width, units)} ${CABINETS[piece.type].name}`;
+  }
   return piece.kind === "simple" ? nameOfType(piece.type) : piece.title;
 }
 
@@ -27,16 +31,29 @@ export function nameOfType(type: FurnitureType): string {
   return type.replaceAll("-", " ");
 }
 
-export function describeEdit(edit: FurnitureEdit, floor: FloorToArrange): string {
+export function describeEdit(edit: FurnitureEdit, floor: FloorToArrange, units: Units): string {
   if (edit.kind === "put-back") {
     return "reset the furniture on this floor";
   }
   if (edit.kind === "add") {
-    return `added ${oneOf(nameOf(edit.piece))}`;
+    return `added ${oneOf(nameOf(edit.piece, units))}`;
   }
-  const piece = pieceOn(floor, edit.id);
-  const name = piece ? `the ${nameOf(piece)}` : "furniture";
-  return edit.kind === "swap" ? `swapped ${name} for ${oneOf(nameOf(edit.piece))}` : `${DONE[edit.kind]} ${name}`;
+  if (edit.kind === "restyle") {
+    return describeRestyling(edit.ids, floor, units);
+  }
+  const name = nameOn(floor, edit.id, units);
+  return edit.kind === "swap"
+    ? `swapped ${name} for ${oneOf(nameOf(edit.piece, units))}`
+    : `${DONE[edit.kind]} ${name}`;
+}
+
+function describeRestyling(ids: string[], floor: FloorToArrange, units: Units): string {
+  return ids.length === 1 ? `changed ${nameOn(floor, ids[0], units)}` : `changed the style of ${ids.length} cabinets`;
+}
+
+function nameOn(floor: FloorToArrange, id: string | undefined, units: Units): string {
+  const piece = pieceOn(floor, id);
+  return piece ? `the ${nameOf(piece, units)}` : "furniture";
 }
 
 export function describeMove(piece: ArrangedPiece, by: Spot, units: Units): string {
@@ -47,20 +64,20 @@ export function describeMove(piece: ArrangedPiece, by: Spot, units: Units): stri
   const words = parts
     .filter(({ reach }) => reach >= NO_MOVE)
     .map(({ reach, way }) => `${formatStep(reach, units)} ${way}`);
-  return `Moved the ${nameOf(piece)} ${words.join(" and ")}`;
+  return `Moved the ${nameOf(piece, units)} ${words.join(" and ")}`;
 }
 
-export function describeTurn(piece: ArrangedPiece, angle: number): string {
-  const name = nameOf(piece);
+export function describeTurn(piece: ArrangedPiece, angle: number, units: Units): string {
+  const name = nameOf(piece, units);
   return `The ${name} ${isPlural(name) ? "face" : "faces"} ${wayOf(facing(angle))}`;
 }
 
-export function describeRefusal(refusal: Refusal, moved: ArrangedPiece | null): string {
+export function describeRefusal(refusal: Refusal, moved: ArrangedPiece | null, units: Units): string {
   if (refusal.because !== "piece") {
     return REASONS[refusal.because];
   }
-  const name = nameOf(refusal.piece);
-  const isAlike = moved !== null && nameOf(moved) === name;
+  const name = nameOf(refusal.piece, units);
+  const isAlike = moved !== null && nameOf(moved, units) === name;
   return `That overlaps ${isAlike ? "another" : "the"} ${name}`;
 }
 
@@ -76,5 +93,5 @@ export function oneOf(name: string): string {
   if (isPlural(name)) {
     return name;
   }
-  return `${/^[aeiou]/iu.test(name) ? "an" : "a"} ${name}`;
+  return `${/^(?:[aeiou]|8|1[18]\b)/iu.test(name) ? "an" : "a"} ${name}`;
 }

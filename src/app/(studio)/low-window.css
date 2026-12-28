@@ -220,7 +220,7 @@
     overflow-y: auto;
   }
 
-  :is(.dock-panel.add, .furniture-window) :is(.simple-pieces, .stores) {
+  :is(.dock-panel.add, .furniture-window) :is(.simple-pieces, .stores, .cabinets) {
     display: flex;
     flex-direction: column;
     gap: 10px;

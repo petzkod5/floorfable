@@ -55,7 +55,7 @@ export function FurnitureInHand(props: FurnitureInHandProps): ReactNode {
   return (
     <WalkHandBar
       box={bar}
-      name={asSentence(nameOf(piece))}
+      name={asSentence(nameOf(piece, arranging.units))}
       whyNot={whyNot}
       isHidden={isBusy}
       onChange={onChange}

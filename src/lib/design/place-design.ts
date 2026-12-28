@@ -50,7 +50,7 @@ export function keptOn(house: House, level: Level, rooms: Set<number>, startOver
 }
 
 function staysPut(piece: ArrangedPiece, startOver: boolean): boolean {
-  const isFitting = piece.kind === "simple" && FITTINGS.has(piece.type);
+  const isFitting = piece.kind === "cabinet" || (piece.kind === "simple" && FITTINGS.has(piece.type));
   return isFitting || (piece.placedBy === "person" && !startOver);
 }
 

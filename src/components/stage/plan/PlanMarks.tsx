@@ -3,6 +3,7 @@ import type { ReactNode, RefObject } from "react";
 import type { Climb } from "../../../lib/house/climbs.ts";
 import { tourOf } from "../../../lib/house/tour.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
+import { CabinetNote } from "../../cabinets/CabinetNote.tsx";
 import { ProductNote } from "../../stores/ProductNote.tsx";
 import { PieceInHand } from "./PieceInHand.tsx";
 import { viewBoxOf } from "./plan-scale.ts";
@@ -51,11 +52,14 @@ export function PlanMarks({ onPlan, board, climbs, scale, widthOfView }: PlanMar
         person={marker}
         sight={sight}
       >
-        <PlanDrawing level={level} climbs={climbs} pieces={shown} floor={floor} coats={coats} />
+        <PlanDrawing level={level} climbs={climbs} pieces={shown} floor={floor} coats={coats} units={units} />
       </PlanKeys>
       <RoomNames ref={names} rooms={toName.rooms} />
-      <PieceInHand hand={hand} floor={floor} scale={scale} />
+      <PieceInHand hand={hand} floor={floor} scale={scale} units={units} />
       {hand.piece?.kind === "product" && <ProductNote key={hand.piece.productId} piece={hand.piece} units={units} />}
+      {arranging && hand.piece?.kind === "cabinet" && (
+        <CabinetNote key={hand.piece.id} piece={hand.piece} on={{ level, floor, scale }} arranging={arranging} />
+      )}
     </>
   );
 }

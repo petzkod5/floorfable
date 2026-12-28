@@ -491,6 +491,16 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **What was searched for in the furniture window is kept in `HomeStage`** (`use-browsing.ts`), because a photo takes the whole panel off the page.
 - **A new piece gets a random id,** because a number would come back after an undo.
 
+### Kitchen cabinets
+
+- **The sizes on sale are written once** (`cabinets.ts`), and the models, the panels and the assistant read them there. A saved cabinet is only checked for a sane size, so a size that is no longer sold doesn't make a home unreadable.
+- **A cabinet is built at its size and never stretched** (`src/components/stage/cabinets`). With `fitTo`, frames and gaps would grow with the width, and the handles would count as depth.
+- **Only the handles stick out of the size.** Placing, walking and the light count with the size, so a row of cabinets stands flush.
+- **Doors say which way their grain runs** (`grain` of a `Layer`), because `layTexture` would turn it sideways on a door wider than it's high.
+- **A new style isn't checked for room.** It changes no size, and a cabinet in a bad place must not keep the others from changing.
+- **The style chosen last is only kept in memory** (`use-cabinet-style.ts`). After a reload the last cabinet of the floor gives the style.
+- **A design by AI leaves cabinets where they are,** like the other kitchen fittings.
+
 ### Products
 
 - **Browsing goes through our own routes,** so the catalog's token never reaches a browser.

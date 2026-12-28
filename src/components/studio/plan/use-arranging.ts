@@ -34,14 +34,15 @@ export type ArrangingControl = { arranging: Arranging | null; picking: PickingCo
 
 export function useArranging({ homes, panel, painting, settings, photo, say }: ArrangingOptions): ArrangingControl {
   const { home, mode, latest } = homes;
-  const onArrange = settings.furnishing.isFurnished && !photo.isOpen ? arrangeOn(homes, say) : null;
+  const { units } = settings;
+  const onArrange = settings.furnishing.isFurnished && !photo.isOpen ? arrangeOn({ homes, units, say }) : null;
   const { carry, take, remember, ...pieces } = useNewPieces(
     onArrange && home.shown !== null && mayCarry(mode, painting)
       ? { floor: home.shown, mode, home, isChoosing: panel.name === "add" }
       : null,
   );
   const canArrange = onArrange !== null;
-  const { swapping, swapped, onSwap, onSwapIn, onKeep } = useSwapping({ homes, panel, canArrange, say });
+  const { swapping, swapped, onSwap, onSwapIn, onKeep } = useSwapping({ homes, panel, canArrange, units, say });
 
   function hasRoomFor(piece: ArrangedPiece): boolean {
     const now = latest();
@@ -50,7 +51,7 @@ export function useArranging({ homes, panel, painting, settings, photo, say }: A
     settings.furnishing.changeFurnished(true);
     carry(null, null);
     if (refusal) {
-      say(describeRefusal(refusal, piece));
+      say(describeRefusal(refusal, piece, units));
     }
     return level !== null && refusal === null;
   }
@@ -65,7 +66,7 @@ export function useArranging({ homes, panel, painting, settings, photo, say }: A
   }
 
   function addNear(piece: ArrangedPiece, angle: number | null): void {
-    if (hasRoomFor(piece) && addNearby({ ...homes, home: latest() }, { piece, angle, say })) {
+    if (hasRoomFor(piece) && addNearby({ homes: { ...homes, home: latest() }, units, say }, { piece, angle })) {
       remember(piece.id);
     }
   }
@@ -82,6 +83,7 @@ export function useArranging({ homes, panel, painting, settings, photo, say }: A
   }
 
   const arranging = onArrange && {
+    units,
     onPickUp: pickUp,
     onAddNearby: addNear,
     onTake: take,

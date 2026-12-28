@@ -12,6 +12,7 @@ import { refusalToAdd } from "../plan/furniture/arrange.ts";
 import { describeRefusal, nameOf, oneOf } from "../plan/furniture/describe-arranging.ts";
 import type { Spot } from "../plan/geometry.ts";
 import type { Room } from "../plan/model.ts";
+import type { Units } from "../plan/units.ts";
 import { defineLook, refuse } from "./action.ts";
 import type { LookOutcome, Refused } from "./action.ts";
 import { findFloor, findLevel, findPiece, findRoom } from "./find.ts";
@@ -99,40 +100,42 @@ function findPlaces(
   if (found.refusal) {
     return found;
   }
-  const chosen = choosePiece(on, wanted);
+  const chosen = choosePiece(on, wanted, view.units);
   if (chosen.refusal) {
     return chosen;
   }
   return {
     refusal: null,
-    answer: placesFor(on, { ...found, id: roomId, piece: chosen.piece, most }, northOf(view.sun)),
+    answer: placesFor(on, { ...found, id: roomId, piece: chosen.piece, most }, view),
   };
 }
 
 function placesFor(
   { level, floor }: LevelToChange,
   { room, id, piece, most }: { room: Room; id: string; piece: ArrangedPiece; most: number },
-  north: number,
+  view: OpenHome["view"],
 ): FreePlaces {
-  const way = compassFor(north);
+  const way = compassFor(northOf(view.sun));
   const places = findFreePlaces({ level, floor, room, piece, most }).map(({ at, angle, box }) => ({
     at,
     angle,
     faces: way(facing(toRadians(angle))),
     where: describeWhere(box, { level, room }, way),
   }));
-  const note = places.length === 0 ? `There's no free place for ${oneOf(nameOf(piece))} in ${room.name}.` : null;
-  return { floor: level.storey, room: id, piece: nameOf(piece), places, note };
+  const note =
+    places.length === 0 ? `There's no free place for ${oneOf(nameOf(piece, view.units))} in ${room.name}.` : null;
+  return { floor: level.storey, room: id, piece: nameOf(piece, view.units), places, note };
 }
 
 function choosePiece(
   on: LevelToChange,
   wanted: z.infer<typeof itemOrPieceInput>,
+  units: Units,
 ): Refused | { refusal: null; piece: ArrangedPiece } {
   if (wanted.kind === "in-home") {
     return findPiece(on, wanted.id);
   }
   const piece = toPiece(wanted, "");
   const refusal = refusalToAdd(on.floor);
-  return refusal ? refuse(describeRefusal(refusal, piece)) : { refusal: null, piece };
+  return refusal ? refuse(describeRefusal(refusal, piece, units)) : { refusal: null, piece };
 }
