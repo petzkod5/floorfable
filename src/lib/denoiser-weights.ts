@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const DENOISER_URL = "/denoiser/weights.json";
+import { publicUrl } from "./public-url.ts";
+
+export const DENOISER_URL = publicUrl("/denoiser/weights.json");
 
 const denoiserFile = z.object({ weights: z.base64() });
 

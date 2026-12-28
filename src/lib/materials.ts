@@ -1,4 +1,5 @@
 import type { RoomKind } from "./plan/schema.ts";
+import { publicUrl } from "./public-url.ts";
 import type { Pieces } from "./textures/pieces.ts";
 
 export const SURFACE_NAMES = ["oak", "tile", "concrete", "paving", "plaster", "shingles"] as const;
@@ -79,7 +80,7 @@ const FLOORS: Record<RoomKind, SurfaceName> = {
   outdoor: "paving",
 };
 
-export const ROOM_LIGHT_URL = "/materials/room.hdr";
+export const ROOM_LIGHT_URL = publicUrl("/materials/room.hdr");
 
 export function floorFor(kind: RoomKind): SurfaceName {
   return FLOORS[kind];
