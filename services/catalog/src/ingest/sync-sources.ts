@@ -30,7 +30,7 @@ async function saveSource(client: Client, source: Source, overrides: Overrides):
     `INSERT INTO sources (id, name, type, base_url, enabled, mirror_images, make_models) VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT (id) DO UPDATE SET name = excluded.name, type = excluded.type, base_url = excluded.base_url,
        next_run_at = CASE WHEN excluded.enabled AND NOT sources.enabled THEN now() ELSE sources.next_run_at END,
-       enabled = excluded.enabled, mirror_images = excluded.mirror_images, make_models = excluded.make_models`,
+       enabled = excluded.enabled, mirror_images = excluded.mirror_images, make_models = excluded.make_models AND NOT sources.models_refused`,
     [id, name, type, baseUrl, enabled, mayMirror, mayModel],
   );
 }

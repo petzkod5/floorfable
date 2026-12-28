@@ -1,4 +1,5 @@
 import type { Mounting, Sources } from "../contract.ts";
+import type { ModelStanding } from "../models/standing.ts";
 import type { PublishedProduct } from "../types.ts";
 
 export type SortOrder = "relevance" | "newest" | "price_asc" | "price_desc" | "name";
@@ -26,6 +27,7 @@ export type StoredProduct = {
   listed: boolean;
   mounting: Mounting;
   published: PublishedProduct;
+  model: ModelStanding;
   firstSeenAt: Date;
   updatedAt: Date;
 };

@@ -14,13 +14,13 @@ export type WorkerSetup = {
   pool: Pool;
   signal: AbortSignal;
   mirrorImages: () => Promise<{ claimed: number }>;
+  publishModels: () => Promise<boolean>;
 };
 
-export function createWorker({ config, sources, pool, signal, mirrorImages }: WorkerSetup): Worker {
+export function createWorker({ config, ...setup }: WorkerSetup): Worker {
   const { userAgent, requestDelayMs, concurrency, leaseMs, refreshMs, retryMs, rugHeightCm } = config;
   return new Worker({
-    pool,
-    sources,
+    ...setup,
     owner: `${hostname()}-${randomUUID()}`,
     concurrency,
     leaseMs,
@@ -28,7 +28,5 @@ export function createWorker({ config, sources, pool, signal, mirrorImages }: Wo
     rugHeightCm,
     createHttp: (stop) => createFetcher({ userAgent, delayMs: requestDelayMs, signal: stop }),
     log,
-    signal,
-    mirrorImages,
   });
 }

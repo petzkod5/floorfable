@@ -1469,6 +1469,64 @@
                         },
                         "required": ["x", "y", "z"],
                         "additionalProperties": false
+                      },
+                      "model": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": ["none", "queued", "failed"],
+                                "description": "Queued until someone has picked a model and it is published. None when nobody liked one."
+                              }
+                            },
+                            "required": ["status"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "const": "ready"
+                              },
+                              "shapeUrl": {
+                                "type": "string",
+                                "format": "uri",
+                                "description": "A .glb without pictures: metres, on the floor, centred, facing +z."
+                              },
+                              "textureUrl": {
+                                "type": "string",
+                                "format": "uri",
+                                "description": "Its texture as a .webp, at most 1024 pixels a side."
+                              },
+                              "scale": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0
+                                  }
+                                },
+                                "required": ["x", "y", "z"],
+                                "additionalProperties": false,
+                                "description": "Multiply the shape by this to give it this option's sceneSize."
+                              }
+                            },
+                            "required": ["status", "shapeUrl", "textureUrl", "scale"],
+                            "additionalProperties": false
+                          }
+                        ],
+                        "description": "The product's own 3D model. Options share its files. Catalogs from before 3D models leave this out."
                       }
                     },
                     "required": [
@@ -1755,6 +1813,64 @@
                       },
                       "required": ["x", "y", "z"],
                       "additionalProperties": false
+                    },
+                    "model": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["none", "queued", "failed"],
+                              "description": "Queued until someone has picked a model and it is published. None when nobody liked one."
+                            }
+                          },
+                          "required": ["status"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "const": "ready"
+                            },
+                            "shapeUrl": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "A .glb without pictures: metres, on the floor, centred, facing +z."
+                            },
+                            "textureUrl": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "Its texture as a .webp, at most 1024 pixels a side."
+                            },
+                            "scale": {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "y": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "z": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                }
+                              },
+                              "required": ["x", "y", "z"],
+                              "additionalProperties": false,
+                              "description": "Multiply the shape by this to give it this option's sceneSize."
+                            }
+                          },
+                          "required": ["status", "shapeUrl", "textureUrl", "scale"],
+                          "additionalProperties": false
+                        }
+                      ],
+                      "description": "The product's own 3D model. Options share its files. Catalogs from before 3D models leave this out."
                     }
                   },
                   "required": [

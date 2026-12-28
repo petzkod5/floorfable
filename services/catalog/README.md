@@ -10,7 +10,7 @@ stores ──► catalog-worker ──► PostgreSQL ──► catalog-api ─�
               └──► RustFS / any S3 store ── our copies of pictures
 ```
 
-- **`catalog-worker`** reads stores, mirrors pictures and publishes. Run as many as you like: a lease in the database gives each store to one worker at a time.
+- **`catalog-worker`** reads stores, mirrors pictures and publishes products and picked 3D models. Run as many as you like: a lease in the database gives each store to one worker at a time.
 - **`catalog-api`** only reads (and can leave the workers a note to refresh a store), unless [3D models](#3d-models) are switched on. It keeps no state, so run as many as you like.
 
 ## Run it
@@ -54,7 +54,7 @@ When a store stops selling something it is **archived**: gone from every listing
 
 ## 3D models
 
-This is being built in steps. So far there is a queue, a private place for results, and a page in Admin to choose between them. Nothing makes or shows models yet.
+This is being built in steps. So far there is a queue, a private place for results, a page in Admin to choose between them, and public addresses for what was picked. The app doesn't show models yet.
 
 Set `CATALOG_MODEL_TOKEN` on the API to switch it on. The API then needs the `S3_` settings too. A worker on another computer sends that token, and only ever connects outwards. It opens nothing but the job routes, and the app's token doesn't open those.
 
@@ -71,11 +71,28 @@ A job gets three tries, with longer waits after each reported failure. A worker 
 - `GET /v1/models/drafts/:id/shape` and `/texture` give a draft's files.
 - `POST /v1/models/reviews/:job` saves the choice: `picked` with the draft and its quarter turns, `neither`, or `again`, which is the only one for a job that failed. The first choice counts, and any other gets a `409`.
 
+**Publishing.** Every few seconds, `catalog-worker` looks for picks that aren't published. It turns the shape as the admin did, checks it once more, and copies both files to `models/<store>/` under a name made from their content, so they can be cached for good. Only then does the product get its new model, so a crash on the way changes nothing, and the pick is tried again. If the bucket or the database can't be reached, it waits longer after each try, at most an hour.
+
+The last check wants a whole glTF 2.0 file of at most 20,000 triangles and a texture of at most 1024 pixels a side, at most 2 MB together. The model has to stand on the floor, centred, and be within 2% of the size of one of the product's options. Which side is the front can't be checked: that is what the admin's turn is for. A pick that fails isn't published. It shows up under **Failed** in Admin with the reason, and can be made again there.
+
+A product keeps its model until another one is picked and published, also when its picture changes, when it is delisted, and after a later **Neither**.
+
 `model_reviews` keeps the choice, when it was made and the id of the admin's account. **Try again** adds a job with the next `round`, so the results before it stay on record.
 
 **Rights.** Jobs of a store wait until it has both `imageRightsConfirmed` and `modelRightsConfirmed`. Taking either back also refuses results that are under way. For development, `CATALOG_MODEL_UNCONFIRMED=true` on the catalog worker skips the second.
 
-**Drafts** are under `drafts/` in the bucket. With `S3_MANAGE_BUCKET`, only `images/` can be read by everyone. If you manage the bucket yourself, keep `drafts/` private.
+**Taking models back.** If a store refuses, one command removes all its published models:
+
+```bash
+npm run take-back-models -- --source medley
+docker compose run --rm worker node dist/take-back-models-main.js --source medley     # with Docker
+```
+
+It deletes the public files, puts the products back to `none`, and keeps new models of that store from being made or published, whatever `sources.json` says. Set `modelRightsConfirmed` to `false` there too. If it stops halfway, run it again. The API may name the old addresses until its remembered answers run out (`CATALOG_CACHE_SECONDS`), and a browser or CDN that has a file may keep it, so clear the CDN yourself. Results in `drafts/` stay, but nobody can open them.
+
+With `--undo` as well, the store may have models again once the worker has restarted. What was picked before is then published again.
+
+**In the bucket,** drafts are under `drafts/` and published models under `models/`. With `S3_MANAGE_BUCKET`, the worker lets everyone read `images/` and `models/` when it starts, and nothing else. If you manage the bucket yourself, do the same and keep `drafts/` private. `take-back-models` also needs to list and delete files.
 
 ## Sizes
 
@@ -119,6 +136,17 @@ Size, price, currency and stock are judged **on the same option**: `inStock=true
 ### The contract
 
 [`contract.ts`](./src/contract.ts) describes every answer once, with Zod. `openapi.json` is generated from it (`npm run openapi`, then `npm run lint:fix` in the root of the repo to format it), and the app's client in `src/server/catalog/client.ts` checks answers with it.
+
+Each option has a `model` with a `status`:
+
+| Status | |
+| --- | --- |
+| `none` | Nobody asked for one, an admin chose **Neither**, or the store doesn't allow it. |
+| `queued` | It is being made, waits for a choice, or is about to be published. |
+| `failed` | It couldn't be made, or the picked one failed the last check. |
+| `ready` | With `shapeUrl`, `textureUrl` and `scale`. |
+
+All options of a product share its two files. Multiply the shape by the option's `scale` to give it that option's `sceneSize`, also if its proportions differ by more than 15%. Catalogs from before 3D models leave `model` out.
 
 ## Reading stores safely
 
