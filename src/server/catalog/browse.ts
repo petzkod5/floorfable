@@ -69,7 +69,7 @@ function toStoreOption(variant: ProductVariant): StoreOption {
   return { id, title, price, currency, isInStock: inStock, isSold: !discontinued, size };
 }
 
-function nameOfStore(source: string): string {
+export function nameOfStore(source: string): string {
   return source
     .split("-")
     .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)

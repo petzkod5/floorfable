@@ -22,16 +22,24 @@ export const queuedSchema = z.object({
 });
 
 export const claimRequestSchema = z.object({ limit: z.number().int().min(1).max(MAX_CLAIM).default(1) }).strict();
-const productSchema = z.object({ id: z.string(), title: z.string(), category: z.string(), mounting: z.string() });
-const sizeSchema = z.object({ variantId: z.string(), sceneSize: sceneSizeSchema });
+export const jobProductSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  category: z.string(),
+  mounting: z.string(),
+});
+export const jobSizeSchema = z.object({ variantId: z.string(), sceneSize: sceneSizeSchema });
 const jobSchema = z.object({
   id: z.string(),
   token,
   expiresAt: z.iso.datetime(),
-  product: productSchema,
+  product: jobProductSchema,
   pictureUrl: z.url(),
-  sizes: z.array(sizeSchema),
+  sizes: z.array(jobSizeSchema),
   handedIn: z.array(z.string()).describe("Generators whose results an earlier try already handed in."),
+  triedSeeds: z
+    .array(z.number().int())
+    .describe("Seeds of results that someone asked to have made again. Use others, or the results are the same."),
 });
 export const claimedSchema = z.object({ jobs: z.array(jobSchema) });
 

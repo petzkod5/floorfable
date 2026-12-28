@@ -1,0 +1,205 @@
+.model-head {
+  margin-bottom: 12px;
+}
+
+.model-head h2 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.model-head p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.model-head a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.model-review {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.model-review figure {
+  margin: 0;
+}
+
+.model-review figcaption {
+  color: var(--ink-soft);
+  font-size: 12px;
+  text-align: center;
+}
+
+.model-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--corner);
+  background: #fff;
+}
+
+.model-draft {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.model-draft > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--button-height);
+}
+
+.model-draft h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.model-draft > header p {
+  margin-right: auto;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.model-draft > header p span {
+  color: var(--ink-soft);
+}
+
+.model-draft canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--corner);
+}
+
+.model-turnable {
+  border-radius: var(--corner);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.model-turnable:active {
+  cursor: grabbing;
+}
+
+.model-sides {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.model-missing {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  min-height: 180px;
+  padding: 16px;
+  border-radius: var(--corner);
+  background: var(--fill);
+  color: var(--ink-soft);
+  font-size: 14px;
+  text-align: center;
+}
+
+.model-problems {
+  margin: 0;
+  padding-left: 26px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.model-choices {
+  position: sticky;
+  z-index: 1;
+  bottom: -22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px 0 22px;
+  background: var(--graphite);
+}
+
+.model-choices kbd,
+.model-draft kbd {
+  min-width: 18px;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: var(--corner-small);
+  background: rgb(0 0 0 / 0.25);
+  font: inherit;
+  font-size: 12px;
+}
+
+.models-failed td span {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.desk .models-failed td {
+  overflow-wrap: anywhere;
+}
+
+.desk .models-failed td:nth-child(2) > span {
+  display: block;
+}
+
+.desk .models-failed td:nth-child(3) {
+  white-space: nowrap;
+}
+
+.models-more {
+  padding: 14px 10px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+@container desk-main (max-width: 760px) {
+  .model-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .model-photo {
+    justify-self: center;
+    width: min(100%, 280px);
+  }
+
+  .models-failed thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .models-failed tbody tr {
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--edge);
+  }
+
+  .desk .models-failed td {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+}
+
+@media (max-width: 820px) {
+  .model-choices {
+    bottom: 0;
+    padding-bottom: 12px;
+  }
+}

@@ -54,16 +54,24 @@ When a store stops selling something it is **archived**: gone from every listing
 
 ## 3D models
 
-This is being built in steps. So far there is a queue, and a private place for results. Nothing makes, reviews or shows models yet.
+This is being built in steps. So far there is a queue, a private place for results, and a page in Admin to choose between them. Nothing makes or shows models yet.
 
 Set `CATALOG_MODEL_TOKEN` on the API to switch it on. The API then needs the `S3_` settings too. A worker on another computer sends that token, and only ever connects outwards. It opens nothing but the job routes, and the app's token doesn't open those.
 
 1. `POST /v1/models/queue` lines products up: `{"products":["medley:1"]}` for products placed in a home, which go first, or `{"category":"sofa"}`, `{"source":"medley"}` or both. There is one job for each product and picture, however often it is asked for.
-2. `POST /v1/models/jobs/claim` gives a worker jobs for 15 minutes, with the picture's address and the sizes. `/v1/models/jobs/:id/renew` keeps one for longer.
+2. `POST /v1/models/jobs/claim` gives a worker jobs for 15 minutes, with the picture's address, the sizes and the `triedSeeds`, which it mustn't use again. `/v1/models/jobs/:id/renew` keeps one for longer.
 3. `/v1/models/jobs/:id/drafts` takes one generator's result as a form: `details`, a `shape` (`.glb` without pictures) and its `texture` (`.webp`, at most 1024 pixels a side), at most 2 MB together. Without files, `details` has to name the problems.
 4. `/v1/models/jobs/:id/finish` ends the job. `/v1/models/jobs/:id/fail` gives it up with a reason.
 
 A job gets three tries, with longer waits after each reported failure. A worker that dies uses one up. Then it is `failed`, with the reason in `model_jobs.error`.
+
+**Choosing.** A person approves every model, in Admin under **3D models**. These routes take the app's token, never the worker's:
+
+- `GET /v1/models/reviews` lists what waits for a choice and what failed, placed products first, 50 of each. Products that changed their picture, were archived or lost their store's rights are left out.
+- `GET /v1/models/drafts/:id/shape` and `/texture` give a draft's files.
+- `POST /v1/models/reviews/:job` saves the choice: `picked` with the draft and its quarter turns, `neither`, or `again`, which is the only one for a job that failed. The first choice counts, and any other gets a `409`.
+
+`model_reviews` keeps the choice, when it was made and the id of the admin's account. **Try again** adds a job with the next `round`, so the results before it stay on record.
 
 **Rights.** Jobs of a store wait until it has both `imageRightsConfirmed` and `modelRightsConfirmed`. Taking either back also refuses results that are under way. For development, `CATALOG_MODEL_UNCONFIRMED=true` on the catalog worker skips the second.
 

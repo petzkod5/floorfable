@@ -13,6 +13,10 @@ export function WhatWeKeep(): ReactNode {
         the audit log notes when someone joins, and what admins do, such as inviting, blocking or deleting someone. Each
         entry has the email addresses of the people it&apos;s about, and of the admin.
       </p>
+      <p>
+        If you&apos;re an admin and choose between 3D models of furniture, we keep what you chose and when, with the
+        number of your account but not your name or email address.
+      </p>
       <h3>The server&apos;s log</h3>
       <p>
         The server writes down errors and what each reading and each answer of the assistant cost. This log isn&apos;t

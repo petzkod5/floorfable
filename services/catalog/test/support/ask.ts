@@ -28,7 +28,8 @@ export function askApi(store: ReadStore, overrides: Partial<ApiOptions> = {}): A
   return async (path, init) => {
     const response = await handle(new Request(`http://localhost${path}`, init));
     const text = await response.text();
-    const body: unknown = text.length > 0 ? JSON.parse(text) : null;
+    const isJson = response.headers.get("content-type")?.includes("json") === true;
+    const body: unknown = isJson ? JSON.parse(text) : text || null;
     return { status: response.status, headers: response.headers, body };
   };
 }
