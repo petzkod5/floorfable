@@ -1,4 +1,5 @@
 import { FINISH_NAMES } from "../../src/lib/finishes.ts";
+import { paintFrom, toLinear } from "../../src/lib/textures/paint.ts";
 import type { PieceMesh } from "./build-piece.ts";
 import { vectorBounds } from "./vectors.ts";
 import type { Vector } from "./vectors.ts";
@@ -100,9 +101,5 @@ function indicesOf({ indices }: PieceMesh): Attribute {
 }
 
 function toLinearBytes(hex: string): number[] {
-  return [1, 3, 5].map((start) => {
-    const share = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
-    const linear = share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-    return Math.round(255 * linear);
-  });
+  return paintFrom(hex).map((channel) => Math.round(255 * toLinear(channel)));
 }

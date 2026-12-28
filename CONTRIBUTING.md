@@ -8,7 +8,6 @@ Start with [Run it](README.md#run-it) in the README. Then:
 
 - **To read plans,** run `ant auth login` with the [ant CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) instead of using a key, if you like. You pay for each reading either way.
 - **To try signing up,** send an invite from **Admin** and open its link in a private window. Emails show in the terminal unless you set up an email service.
-- **To do without the test account,** put `FLOORFABLE_TEST_ACCOUNT=off` in `.env.local`. It never exists in production.
 
 `npm run dev` starts Postgres and RustFS in Docker, on ports 15432 and 15433 of your own computer. All checkouts share these containers, but each has its own database and bucket. They keep running when you stop the app.
 

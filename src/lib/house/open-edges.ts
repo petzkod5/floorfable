@@ -1,5 +1,4 @@
-import { itemAt } from "../item-at.ts";
-import { distance, spotBetween } from "../plan/geometry.ts";
+import { distance, edgesOf, spotBetween } from "../plan/geometry.ts";
 import type { Segment, Spot } from "../plan/geometry.ts";
 import { away } from "../plan/path.ts";
 import { distanceToWall } from "../plan/walls.ts";
@@ -50,8 +49,7 @@ function isOpen(level: LevelShape, spot: Spot, outward: Spot): boolean {
 function sidesOf(hole: Hole): Side[] {
   const { corners } = hole;
   const turn = signedArea(corners) > 0 ? 1 : -1;
-  return corners.map((start, index) => {
-    const end = itemAt(corners, (index + 1) % corners.length);
+  return edgesOf(corners).map(({ start, end }) => {
     const length = Math.max(distance(start, end), STEP);
     const outward = { x: ((end.z - start.z) / length) * turn, z: ((start.x - end.x) / length) * turn };
     return { start, end, outward, hole };

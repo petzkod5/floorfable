@@ -1,6 +1,6 @@
 import { itemAt } from "../item-at.ts";
 import type { Box } from "../plan/box.ts";
-import { clamp, distance, spotBetween } from "../plan/geometry.ts";
+import { clamp, distance, inFrame, spotBetween } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
 import { blockFaces } from "./faces.ts";
 import type { Face, Heights } from "./faces.ts";
@@ -34,10 +34,7 @@ export function rampsAlong({ path, width }: Leg, { bottom, top }: Heights): Ramp
 }
 
 export function heightOn({ box, low, high }: Ramp, spot: Spot): number | null {
-  const x = spot.x - box.at.x;
-  const z = spot.z - box.at.z;
-  const ahead = x * box.along.x + z * box.along.z;
-  const aside = z * box.along.x - x * box.along.z;
+  const { x: ahead, z: aside } = inFrame(spot, box.at, box.along);
   if (Math.abs(ahead) > box.width / 2 || Math.abs(aside) > box.depth / 2) {
     return null;
   }

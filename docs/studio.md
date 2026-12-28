@@ -14,7 +14,7 @@ The home fills the window. The button at the top left opens the menu, and the do
 - **Roof** changes the shape, the ridge and the pitch, and shows the house from outside meanwhile.
 - **Who sees your plans** opens the privacy page.
 
-Progress shows under the button, with **Cancel**. If many homes are being read, yours waits for its turn. If you leave the page, the reading goes on. Choose the same plan again to get it.
+Progress shows under the button, with **Cancel**. If many homes are being read, yours waits for its turn.
 
 ### Coming back to a reading
 

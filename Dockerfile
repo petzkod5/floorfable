@@ -16,7 +16,6 @@ LABEL org.opencontainers.image.title="Floorfable" \
   org.opencontainers.image.licenses="MIT"
 WORKDIR /app
 ENV NODE_ENV=production \
-  NEXT_TELEMETRY_DISABLED=1 \
   HOSTNAME=0.0.0.0 \
   PORT=3000 \
   MALLOC_ARENA_MAX=2

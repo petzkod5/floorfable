@@ -74,7 +74,7 @@ function stack(storeys: StoreyPlan[]): Level[] {
     const { x, z } = itemAt(shifts, index);
     const shift = { x: x - origin.x, z: z - origin.z };
     const placed = movePlan(storey.plan, shift);
-    const base = index === groundAt ? 0 : (index - groundAt) * STOREY_HEIGHT;
+    const base = (index - groundAt) * STOREY_HEIGHT;
     return { ...storey, placed, shift, base, cover: findRoof(placed), holes: [] };
   });
 }

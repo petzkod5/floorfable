@@ -1,8 +1,9 @@
 import { itemAt } from "../item-at.ts";
 import { boundsOf, isInside, spotBetween } from "../plan/geometry.ts";
-import type { Spot } from "../plan/geometry.ts";
+import type { Segment, Spot } from "../plan/geometry.ts";
 
-type Halves = { inside: Spot[]; outside: Spot[] };
+type Halves<Place> = { inside: Place[]; outside: Place[] };
+type Meet<Place> = (from: Place, to: Place, share: number) => Place;
 
 const TOO_SMALL = 1e-6;
 
@@ -54,20 +55,24 @@ function subtract(piece: Spot[], hole: Spot[]): Spot[][] {
   return kept;
 }
 
-export function splitAlong(piece: Spot[], start: Spot, end: Spot): Halves {
-  const halves: Halves = { inside: [], outside: [] };
-  const sides = piece.map((spot) => cross(minus(end, start), minus(spot, start)));
-  for (const [index, spot] of piece.entries()) {
+export function splitAlong(piece: Spot[], start: Spot, end: Spot): Halves<Spot> {
+  return split(piece, (spot) => sideOf(spot, { start, end }), spotBetween);
+}
+
+export function split<Place>(piece: Place[], measure: (place: Place) => number, meet: Meet<Place>): Halves<Place> {
+  const halves: Halves<Place> = { inside: [], outside: [] };
+  const sides = piece.map((place) => measure(place));
+  for (const [index, place] of piece.entries()) {
     const side = itemAt(sides, index);
     const nextSide = itemAt(sides, (index + 1) % sides.length);
     if (side >= 0) {
-      halves.inside.push(spot);
+      halves.inside.push(place);
     }
     if (side <= 0) {
-      halves.outside.push(spot);
+      halves.outside.push(place);
     }
     if (side * nextSide < 0) {
-      const crossing = spotBetween(spot, nextOf(piece, index), side / (side - nextSide));
+      const crossing = meet(place, nextOf(piece, index), side / (side - nextSide));
       halves.inside.push(crossing);
       halves.outside.push(crossing);
     }
@@ -75,7 +80,11 @@ export function splitAlong(piece: Spot[], start: Spot, end: Spot): Halves {
   return halves;
 }
 
-function mayTouch(outline: Spot[], hole: Spot[]): boolean {
+export function sideOf({ x, z }: Spot, { start, end }: Segment): number {
+  return (end.x - start.x) * (z - start.z) - (end.z - start.z) * (x - start.x);
+}
+
+export function mayTouch(outline: Spot[], hole: Spot[]): boolean {
   const first = boundsOf(outline);
   const second = boundsOf(hole);
   const isBeside = first.left >= second.right || second.left >= first.right;
@@ -93,12 +102,8 @@ function cornerAt(corners: Spot[], index: number): Spot[] {
   return [itemAt(corners, index - 1), itemAt(corners, index), nextOf(corners, index)];
 }
 
-function nextOf(corners: Spot[], index: number): Spot {
+function nextOf<Place>(corners: Place[], index: number): Place {
   return itemAt(corners, (index + 1) % corners.length);
-}
-
-function minus(spot: Spot, from: Spot): Spot {
-  return { x: spot.x - from.x, z: spot.z - from.z };
 }
 
 function cross(first: Spot, second: Spot): number {

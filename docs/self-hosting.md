@@ -68,13 +68,10 @@ The connection is always encrypted, and the service needs a valid certificate. P
 
 If the service can't be reached, the app tries again for about a minute. The log says why an email wasn't sent.
 
-Without email, nobody can sign up with an address or reset a password.
-
 ## Signing in
 
 You can offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org) too. Each button shows once all of its keys are set. Tell each service to send people back to `<address>/api/auth/callback/google`, ending in `github`, `apple` or `pocket-id` for the others.
 
-- Apple only accepts a public https address.
 - The service has to have confirmed the person's email. In Pocket ID, an administrator marks emails as verified.
 - Someone who signs in two ways with the same confirmed email gets one account.
 - Ten wrong passwords lock an email for 15 minutes. A new password through **Forgot password?** ends that.

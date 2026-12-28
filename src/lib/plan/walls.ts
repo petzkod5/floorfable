@@ -67,6 +67,10 @@ export function pointOnWall(wall: Wall, along: number): Spot {
   };
 }
 
+export function directionOf({ start, end, length }: Wall): Spot {
+  return { x: (end.x - start.x) / length, z: (end.z - start.z) / length };
+}
+
 export function distanceAlongWall(spot: Spot, wall: Wall): number {
   return (
     ((spot.x - wall.start.x) * (wall.end.x - wall.start.x) + (spot.z - wall.start.z) * (wall.end.z - wall.start.z)) /

@@ -1,3 +1,5 @@
+import { findBounds } from "../../src/lib/plan/build.ts";
+import type { PixelBounds } from "../../src/lib/plan/build.ts";
 import type { Pixel, RawPlan } from "../../src/lib/plan/schema.ts";
 import { drawLine, drawText, INK } from "./svg.ts";
 
@@ -6,19 +8,12 @@ const LEAST_SHARE_OF_USUAL_SIZE = 0.65;
 
 export type LabelPlace = Pixel & { width: number };
 export type Lettering = { units: PrintedUnits | null; zoom: number; size: number; place: LabelPlace | undefined };
-type PixelBounds = { left: number; right: number; top: number; bottom: number };
-
-export function boundsOfPixels(pixels: Pixel[]): PixelBounds {
-  const across = pixels.map(({ x }) => x);
-  const down = pixels.map(({ y }) => y);
-  return { left: Math.min(...across), right: Math.max(...across), top: Math.min(...down), bottom: Math.max(...down) };
-}
 
 export function drawRoomLabel(
   { name, corners }: RawPlan["rooms"][number],
   { units, zoom, size: usualSize, place }: Lettering,
 ): string {
-  const { left, right, top, bottom } = boundsOfPixels(corners);
+  const { left, right, top, bottom } = findBounds(corners);
   const width = right - left;
   const height = bottom - top;
   const { x, y, width: room } = place ?? { x: left + width / 2, y: top + height / 2, width };

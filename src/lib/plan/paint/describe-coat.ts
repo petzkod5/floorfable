@@ -1,4 +1,5 @@
 import { paintName } from "../../paint-colors.ts";
+import { asSentence } from "../furniture/describe-arranging.ts";
 import { isInside } from "../geometry.ts";
 import type { Plan } from "../model.ts";
 import { distanceAlongWall } from "../walls.ts";
@@ -6,13 +7,9 @@ import { isSameSpot, onStorey } from "./coats.ts";
 import type { PaintColor, PaintSpot, PaintTarget } from "./coats.ts";
 import { framesIn } from "./frames.ts";
 import { describeRoom, inLowerCase } from "./room-words.ts";
-import { spotOnFace } from "./stretches.ts";
-import type { Side } from "./stretches.ts";
+import { LOOK_DISTANCE, SIDES, spotOnFace } from "./stretches.ts";
 
 type NewCoat = { target: PaintTarget; color: PaintColor; before: PaintColor };
-
-const LOOK_DISTANCE = 0.25;
-const SIDES: Side[] = [1, -1];
 
 export function describeCoat(target: PaintTarget, color: PaintColor, plan: Plan): string {
   const thing = describeThing(target, plan);
@@ -23,18 +20,14 @@ export function announceCoat({ target, color, before }: NewCoat, plan: Plan): st
   const inColor = paintName(color).toLowerCase();
   if (color === before) {
     const thing = describeThing(target, plan);
-    return color === null ? `There's no paint on ${thing}` : startSentence(`${thing} is already ${inColor}`);
+    return color === null ? `There's no paint on ${thing}` : asSentence(`${thing} is already ${inColor}`);
   }
-  const words = startSentence(describeCoat(target, color, plan));
+  const words = asSentence(describeCoat(target, color, plan));
   return color === null ? words : `${words} with ${inColor}`;
 }
 
 function describeThing({ at, name }: PaintTarget, plan: Plan): string {
   return `the ${inLowerCase(name)}${at.part === "frame" ? whereabouts(at, plan) : ""}`;
-}
-
-function startSentence(words: string): string {
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function whereabouts(frame: PaintSpot, plan: Plan): string {

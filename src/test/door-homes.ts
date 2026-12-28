@@ -2,7 +2,7 @@ import { buildHouse } from "../lib/house/house.ts";
 import type { House } from "../lib/house/house.ts";
 import type { Opening, Plan } from "../lib/plan/model.ts";
 import { EVAL_HOMES } from "./furnished-homes.ts";
-import { around, buildHome, rect } from "./homes.ts";
+import { buildHome, rect } from "./homes.ts";
 import type { Line } from "./homes.ts";
 import { sampleHouse } from "./sample-house.ts";
 
@@ -23,7 +23,7 @@ function asHouse(plan: Plan): House {
 function doorsPastCorners(step: number): Plan {
   const window: Line = [6.4 + step, 6, 7.4 + step, 6];
   return buildHome({
-    outer: around(rect(0, 0, 10, 6)),
+    outer: rect(0, 0, 10, 6),
     inner: [
       [0, 3, 10, 3],
       [5, 0, 5, 3],

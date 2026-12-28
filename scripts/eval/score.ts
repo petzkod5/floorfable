@@ -15,10 +15,7 @@ const WALL_SAMPLE_METERS = 0.1;
 
 export function score(truth: RawPlan, read: RawPlan, sizeIsPrinted: boolean): Scores {
   const real = buildPlan(truth);
-  const found = tryToBuild(read);
-  if (!found) {
-    return { size: 0, walls: 0, openings: 0, rooms: 0 };
-  }
+  const found = buildPlan(read);
   const size = Math.min(found.width / real.width, real.width / found.width);
   const comparable = sizeIsPrinted ? found : buildPlan({ ...read, dimensions: [], estimated_width_meters: real.width });
   const tolerance = Math.max(SMALLEST_TOLERANCE_METERS, Math.max(real.width, real.depth) * TOLERANCE_SHARE);
@@ -32,14 +29,6 @@ export function score(truth: RawPlan, read: RawPlan, sizeIsPrinted: boolean): Sc
 
 export function overall({ size, walls, openings, rooms }: Scores): number {
   return (size + walls + openings + rooms) / 4;
-}
-
-function tryToBuild(raw: RawPlan): Plan | null {
-  try {
-    return buildPlan(raw);
-  } catch {
-    return null;
-  }
 }
 
 function harmonicMean(first: number, second: number): number {

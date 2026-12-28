@@ -1,6 +1,6 @@
 import { cornersOf, wallBox } from "./box.ts";
 import type { Box } from "./box.ts";
-import { spotBetween } from "./geometry.ts";
+import { edgesOf, inFrame, spotBetween } from "./geometry.ts";
 import type { Spot } from "./geometry.ts";
 import type { Opening, Wall } from "./model.ts";
 import { away } from "./path.ts";
@@ -60,7 +60,8 @@ export function boxOfBar(wall: Wall, { from, to, depth, aside = 0, turn = 0 }: F
 }
 
 export function spanAcross(other: Wall, wall: Wall, band: Span = bandOf(wall)): Span[] {
-  const corners = cornersOf(wallBox(other)).map((corner) => fromWall(corner, wall));
+  const { along } = wallBox(wall);
+  const corners = cornersOf(wallBox(other)).map((corner) => inFrame(corner, wall.start, along));
   const inBand = cutAt(
     cutAt(corners, ({ z }) => z - band.from),
     ({ z }) => band.to - z,
@@ -90,15 +91,8 @@ function edgeAt(
   return { outer, inner };
 }
 
-function fromWall({ x, z }: Spot, { start, end, length }: Wall): Spot {
-  const along = { x: (end.x - start.x) / length, z: (end.z - start.z) / length };
-  const [ahead, aside] = [x - start.x, z - start.z];
-  return { x: ahead * along.x + aside * along.z, z: aside * along.x - ahead * along.z };
-}
-
 function cutAt(corners: Spot[], heightOf: (corner: Spot) => number): Spot[] {
-  return corners.flatMap((start, index) => {
-    const end = corners[(index + 1) % corners.length] ?? start;
+  return edgesOf(corners).flatMap(({ start, end }) => {
     const [from, to] = [heightOf(start), heightOf(end)];
     const isCrossed = from > 0 !== to > 0;
     return [...(from > 0 ? [start] : []), ...(isCrossed ? [spotBetween(start, end, from / (from - to))] : [])];

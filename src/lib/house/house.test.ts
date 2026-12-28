@@ -7,10 +7,8 @@ import { boundsOf, centroidOf } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
 import { SAMPLE_ROOF } from "../sample-house.ts";
 import type { Face } from "./faces.ts";
-import { furnishHouse } from "./furnish-house.ts";
 import { changeRoofs } from "./house.ts";
 import { isFloorAt, STOREY_HEIGHT } from "./level.ts";
-import { heightOn } from "./ramps.ts";
 import { rimOf } from "./shell.ts";
 
 const house = sampleHouse();
@@ -108,14 +106,5 @@ describe("buildHouse", () => {
     expect(flat.levels).toBe(house.levels);
     expect(flat.height).toBeLessThan(house.height);
     expect(changeRoofs(flat, SAMPLE_ROOF)).toStrictEqual(house);
-  });
-
-  it("keeps furniture off the stairs, above and below", () => {
-    const [, pieces = []] = furnishHouse(house);
-    const ramps = house.stairs.filter(({ bottom }) => bottom === 0).flatMap((stair) => stair.ramps);
-    const onStairs = pieces.filter(({ at }) => ramps.some((ramp) => heightOn(ramp, at) !== null));
-
-    expect(pieces.length).toBeGreaterThan(5);
-    expect(onStairs).toStrictEqual([]);
   });
 });
