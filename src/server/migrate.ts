@@ -2,7 +2,7 @@ import { sql } from "kysely";
 import type { Transaction } from "kysely";
 import { DatabaseError } from "pg";
 
-import { openDatabase } from "./database.ts";
+import { withPatientDatabase } from "./database.ts";
 import type { Database } from "./database.ts";
 import { MIGRATIONS } from "./migrations/index.ts";
 import type { Migration } from "./migrations/migration.ts";
@@ -57,18 +57,6 @@ function refuseOtherVersion(applied: string[], migrations: readonly Migration[])
     throw new Error(
       `The database is older than this version of Floorfable: it's at ${applied.length} and has to be at ${migrations.length}. Run "npm run migrate" first.`,
     );
-  }
-}
-
-async function withPatientDatabase<Result>(
-  connectionString: string,
-  work: (database: Database) => Promise<Result>,
-): Promise<Result> {
-  const database = openDatabase(connectionString, { connections: 1, longestSilenceMs: 0 });
-  try {
-    return await work(database);
-  } finally {
-    await database.destroy();
   }
 }
 

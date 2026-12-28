@@ -1,13 +1,13 @@
 import { sql } from "kysely";
 
-import { currentDatabase } from "../current-database.ts";
+import { withPatientDatabase } from "../database.ts";
+import { requireSetting } from "../env.ts";
 
 const BACKUP_LOCK = 211_000_001;
 
 export async function oneAtATime<Result>(work: () => Promise<Result>): Promise<Result> {
-  return currentDatabase()
-    .connection()
-    .execute(async (connection) => {
+  return withPatientDatabase(requireSetting("DATABASE_URL"), async (database) =>
+    database.connection().execute(async (connection) => {
       const { rows } = await sql<{ isFree: boolean }>`
         SELECT pg_try_advisory_lock(${BACKUP_LOCK}) AS "isFree"
       `.execute(connection);
@@ -19,5 +19,6 @@ export async function oneAtATime<Result>(work: () => Promise<Result>): Promise<R
       } finally {
         await sql`SELECT pg_advisory_unlock(${BACKUP_LOCK})`.execute(connection);
       }
-    });
+    }),
+  );
 }

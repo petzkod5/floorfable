@@ -135,6 +135,7 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 - **`prepare-restored` refuses a database with a session.** Sessions are never in a dump, so one means that people are using this database.
 - **It also refuses a database without an account.** Otherwise a failed restore would look like a good one, and 14 days later backups of an empty database would have replaced the real ones.
 - **A damaged picture doesn't stop a restore.** It's named, the home opens without it, and `is_lost` keeps it out of later backups, which would never be good otherwise. `is_stored` can't say this, because such a home couldn't be saved any more.
+- **Checking a backup writes nothing** (`checkBackup`). On a server in use, `fetch-backup` would bring back pictures that people have deleted. The database no longer knows them, so nothing would ever delete them again.
 - **The name of a picture is encrypted with it** (`sealed-picture.ts`). Someone who can write to the bucket could otherwise swap two pictures, and one person would see another's plan. Opened with the `age` program, a picture has its name in the first 36 bytes.
 - **The newest three backups stay, whatever their age.** A clock that runs ahead for one night would otherwise delete all the others.
 - **The dump lies unencrypted on the server until `back-up` ran.** It's in a volume of its own, for the one user that both images share. `back-up` removes it, also after an error.
@@ -235,7 +236,7 @@ Usage in Admin adds all of this up when someone opens it (`src/server/usage/read
 - **Pages and API routes each have their own copy of the server's modules** in a production build, with their own pools. What must exist once is kept on `globalThis`.
 - **The app stops itself if the database doesn't fit** (`src/instrumentation.ts`). After an error there, Next.js would go on and answer everything with 500.
 - **A connection in use has its own error listener.** `pg` only listens to idle ones, so Postgres ending one transaction would stop the whole app.
-- **A connection that is silent for 35 seconds is ended** (`src/server/database.ts`), because no statement may take that long. `query_timeout` of `pg` would put it back into the pool, where the next query hangs too. Migrations have no such limit.
+- **A connection that is silent for 35 seconds is ended** (`src/server/database.ts`), because no statement may take that long. `query_timeout` of `pg` would put it back into the pool, where the next query hangs too. Migrations have no such limit, and neither has the connection that holds the lock of a backup, because it's silent while files are copied.
 - **Plans and furniture are `json`, not `jsonb`,** which refuses the character U+0000 that text from a PDF can contain.
 - **The times in our tables are exact to the millisecond,** as in JavaScript. Finer ones would be rounded on the way, and the audit log would skip entries.
 - **The Postgres for tests belongs to a process of its own** (`scripts/keep-test-postgres.ts`), because Vitest doesn't clean up after Ctrl+C. It runs with `restart_after_crash` off and `io_method` set to `sync`. On Windows its child processes are stopped first, and Postgres would replace them with new ones that keep the test run from ending.

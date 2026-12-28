@@ -40,6 +40,18 @@ export function openDatabase(
   return database;
 }
 
+export async function withPatientDatabase<Result>(
+  connectionString: string,
+  work: (database: Database) => Promise<Result>,
+): Promise<Result> {
+  const database = openDatabase(connectionString, { connections: 1, longestSilenceMs: 0 });
+  try {
+    return await work(database);
+  } finally {
+    await database.destroy();
+  }
+}
+
 export function poolOf(database: Database): Pool {
   const pool = pools.get(database);
   if (!pool) {
