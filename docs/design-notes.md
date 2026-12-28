@@ -628,6 +628,49 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **The product on the page never changes by itself,** even if the list was loaded again and someone else has chosen. A key pressed just then would count for the wrong product.
 - **`rustfs-permissions` runs first,** because RustFS is user 10001, which can't write to a new volume until it owns it.
 
+### Which generators make 3D models, and what they do
+
+**TRELLIS.2 and Pixal3D both make every model, and a person picks.** Each was better at something else in the trial for issue #33, and both have the MIT licence. That trial had 20 products and one photo of each, chosen by hand:
+
+|                              | TRELLIS.2 | Pixal3D  |
+| ---------------------------- | --------- | -------- |
+| Usable                       | 18 of 20  | 13 of 20 |
+| Outline closer to the photo  | 3 of 20   | 17 of 20 |
+| Time for one, typical        | 60 s      | 36 s     |
+| Time for one, longest        | 180 s     | 105 s    |
+| Graphics memory, at the most | 15.6 GB   | 13.7 GB  |
+
+On 28 December 2026 the real worker made models of 36 products from 4 stores, in 76 minutes on an RTX 5070 Ti with 16 GB, with ComfyUI 0.37.0:
+
+|                                           | TRELLIS.2  | Pixal3D    |
+| ----------------------------------------- | ---------- | ---------- |
+| Handed in                                 | 36 of 36   | 36 of 36   |
+| Without a warning                         | 16 of 36   | 9 of 36    |
+| Time for one, median                      | 62 s       | 41.5 s     |
+| Time for one, longest                     | 180 s      | 156 s      |
+| Memory in use on the whole card, at most  | 15,387 MiB | 14,861 MiB |
+
+The memory was read once a second and includes about 1,400 MiB that was in use before. Nobody has judged these models yet, so handed in doesn't mean usable.
+
+- **The two tables can't be compared for quality.** The worker takes the store's first photo, and the trial did that for only 3 of its 20 products. All 10 pieces of Burrow furniture in the second run have a room as their first photo, and came out with parts of that room: a desk became the bookcase beside it.
+- **Two beds came out flat,** because their store lists the height of the base and of the headboard, and the catalog reads the first as the height of the bed. The model is then squeezed to it.
+- **The one rug lost its pattern** with both generators.
+- **7 of the trial's 20 products couldn't be made,** because the catalog has no complete size for them and publishes nothing without one.
+- **Glass and thin lamp parts are untested.** None of the catalog's five stores sells a lamp or a glass table. Issue #382 is about that.
+
+### What a furnished home costs without 3D models
+
+`scripts/measure-home` measured this on 28 December 2026, before there were any models, as the number to compare with later. The home is one room of 60 by 36 feet with 30 different products. It ran in Chrome 159 without a window, 1920 by 1080 at a pixel ratio of 1, on Windows 10 with an RTX 5070 Ti, a Ryzen 9 9950X3D and 64 GB of memory. The frame rate had no limit, so it says how much work a frame is and not what someone sees. Each line is the median of 5 runs of 14 seconds, with the lowest and highest:
+
+| Viewpoint          | Quality | Frames a second         | 1 in 100 frames took at least | Downloaded |
+| ------------------ | ------- | ----------------------- | ----------------------------- | ---------- |
+| Standing, turning  | Low     | 1,488 (1,464 to 1,496)  | 1.0 ms                        | 1.25 MB    |
+| Standing, turning  | High    | 768 (740 to 790)        | 7.5 ms                        | 1.28 MB    |
+| From above, turning | Low    | 2,299 (2,115 to 2,397)  | 0.8 ms                        | 1.25 MB    |
+| From above, turning | High   | 881 (850 to 914)        | 2.4 ms                        | 1.25 MB    |
+
+From above on **Low** is noisy: its runs differ by 12%.
+
 ## Building and releasing
 
 - **`scripts/collect-licences.ts` lists more packages than are shipped,** because nothing in the build's output says reliably what ended up in it. A notice too many does no harm.
