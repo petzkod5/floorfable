@@ -104,6 +104,12 @@ export async function failJob(pool: Pool, job: HeldJob, reason: string): Promise
   );
 }
 
+export async function releaseJob(pool: Pool, job: HeldJob): Promise<void> {
+  await whileHeld(pool, job, async (client) =>
+    client.query("UPDATE model_jobs SET lease_expires_at = NULL, attempts = attempts - 1 WHERE id = $1", [job.id]),
+  );
+}
+
 async function giveUpOnAbandoned(pool: Pool): Promise<void> {
   await pool.query(
     `UPDATE model_jobs SET status = 'failed', lease_expires_at = NULL, finished_at = now(),

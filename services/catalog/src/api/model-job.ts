@@ -2,7 +2,7 @@ import type { Pool } from "../database.ts";
 import { failRequestSchema, heldRequestSchema } from "../model-contract.ts";
 import { BadDraftError } from "../models/bad-draft-error.ts";
 import { JobLostError } from "../models/job-lost-error.ts";
-import { failJob, finishJob, renewJob } from "../models/jobs.ts";
+import { failJob, finishJob, releaseJob, renewJob } from "../models/jobs.ts";
 import { saveDraft } from "../models/save-draft.ts";
 import type { PrivateStorage } from "../storage.ts";
 import { ApiError } from "./api-error.ts";
@@ -20,6 +20,7 @@ const STEPS: ReadonlyMap<string, Step> = new Map<string, Step>([
   ["drafts", handIn],
   ["finish", finish],
   ["fail", fail],
+  ["release", release],
 ]);
 
 export async function workOnJob(request: Request, path: string, workshop: Workshop): ReturnType<Step> {
@@ -58,6 +59,12 @@ async function finish(request: Request, id: string, { pool }: Workshop): Promise
 async function fail(request: Request, id: string, { pool }: Workshop): Promise<typeof DONE> {
   const { token, reason } = parseBody(await request.text(), failRequestSchema);
   await failJob(pool, { id, token }, reason);
+  return DONE;
+}
+
+async function release(request: Request, id: string, { pool }: Workshop): Promise<typeof DONE> {
+  const { token } = parseBody(await request.text(), heldRequestSchema);
+  await releaseJob(pool, { id, token });
   return DONE;
 }
 

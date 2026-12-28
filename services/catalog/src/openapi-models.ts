@@ -44,6 +44,9 @@ export function describeModels(): Json {
     "/v1/models/jobs/{id}/drafts": { post: describeHandIn() },
     "/v1/models/jobs/{id}/finish": { post: describeStep("Say that every result is in", heldRequestSchema) },
     "/v1/models/jobs/{id}/fail": { post: describeStep("Give a job up, to be tried again later", failRequestSchema) },
+    "/v1/models/jobs/{id}/release": {
+      post: describeStep("Give a job back untouched, without using up a try", heldRequestSchema),
+    },
   };
 }
 
