@@ -60,6 +60,25 @@ it("skips products that are missing basics, and takes nothing as gone when one h
   expect(log.lines.join("\n")).toContain("skipped 2 products");
 });
 
+it("leaves out characters that the database can't save from ids and addresses, too", async () => {
+  const variants = [{ id: "v\0", sku: "s\uD83D", price: "1.00" }];
+  const product = shopifyProduct(1, {
+    id: "9\0",
+    handle: "oslo\0",
+    variants,
+    images: [{ src: "https://cdn.test/a\uD83D.jpg" }],
+  });
+  const { found } = await read(shopWith(JSON.stringify({ products: [product] })));
+  expect(found).toMatchObject([
+    {
+      externalId: "9",
+      url: "https://shop.test/products/oslo",
+      images: ["https://cdn.test/a.jpg"],
+      variants: [{ externalId: "v", sku: "s" }],
+    },
+  ]);
+});
+
 it("lets a failure partway through reach the caller", async () => {
   const seen: RawProduct[] = [];
   const http = shopWith(shopifyPage(250), httpFailure(503));

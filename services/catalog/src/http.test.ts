@@ -68,8 +68,8 @@ it("stays out when robots.txt itself is refused, and asks for it again after an 
   const robots = [page("no", { status: 403 }), page("")];
   const web = fakeWeb({ "https://a.test/robots.txt": robots, "https://a.test/x": page("ok") });
   const http = createFetcher(web);
-  await expect(http.get("https://a.test/x")).rejects.toMatchObject({ forbidden: true });
-  await expect(http.get("https://a.test/x")).rejects.toMatchObject({ forbidden: true });
+  await expect(http.get("https://a.test/x")).rejects.toMatchObject({ name: "RobotsError", forbidden: false });
+  await expect(http.get("https://a.test/x")).rejects.toMatchObject({ name: "RobotsError", forbidden: false });
   expect(web.calls).toHaveLength(1);
   await letTimePass(3_600_000);
   expect(await http.get("https://a.test/x")).toMatchObject({ text: "ok" });
