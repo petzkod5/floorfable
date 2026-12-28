@@ -4,8 +4,6 @@ import { startReading } from "../../../server/readings/start-reading.ts";
 import { findWaitingHomes } from "../../../server/readings/waiting-homes.ts";
 import { readJson, userRoute } from "../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 const MOST_BYTES = 20_000;
 
 export const GET = userRoute(async (user) => {

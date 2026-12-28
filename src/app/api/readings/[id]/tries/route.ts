@@ -4,8 +4,6 @@ import { failNoReading, refuseReading, replyWithState } from "../../../../../ser
 import { tryAgain } from "../../../../../server/readings/try-again.ts";
 import { readJson, userRoute } from "../../../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 const MOST_BYTES = 2000;
 
 type Context = { params: Promise<{ id: string }> };

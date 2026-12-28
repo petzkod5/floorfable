@@ -6,8 +6,6 @@ import { NEVER_STORED } from "../../../../../server/assistant/replies.ts";
 import { failGone } from "../../../../../server/fable-replies.ts";
 import { userRoute } from "../../../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 export const GET = userRoute(async (user, _request, { params }: Context) => {
   const id = await knownId(params);
   if (id === null) {

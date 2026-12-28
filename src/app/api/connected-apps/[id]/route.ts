@@ -1,8 +1,6 @@
 import { disconnect } from "../../../../server/apps/connections.ts";
 import { fail, userRoute } from "../../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 type Context = { params: Promise<{ id: string }> };
 
 export const DELETE = userRoute(async (user, _request, { params }: Context) => {

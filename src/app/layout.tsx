@@ -10,7 +10,8 @@ import "./plain-page.css";
 
 const NAME = "Floorfable";
 
-export function generateMetadata(): Metadata {
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
   return {
     metadataBase: findSiteAddress(),
     title: NAME,

@@ -6,8 +6,6 @@ import { findTaskAnswer } from "../../../../../../server/readings/reading-answer
 import { failNoReading } from "../../../../../../server/readings/replies.ts";
 import { userRoute } from "../../../../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 const taskSchema = z.object({ id: idSchema, position: z.coerce.number().pipe(z.int().min(0).max(MAX_FLOORS)) });
 
 type Context = { params: Promise<{ id: string; position: string }> };

@@ -3,8 +3,6 @@ import { leaveDesign } from "../../../../server/designs/leave-design.ts";
 import { failNoDesign, refuseDesign, replyWithDesign } from "../../../../server/designs/replies.ts";
 import { userRoute } from "../../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 type Context = { params: Promise<{ id: string }> };
 
 export const GET = userRoute(async (user, _request, { params }: Context) => {

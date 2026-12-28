@@ -4,8 +4,6 @@ import { readTaste, saveTaste } from "../../../../../server/designs/taste-profil
 import { failBusy, failGone } from "../../../../../server/fable-replies.ts";
 import { failSignedOut, readJson, userRoute } from "../../../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 type Context = { params: Promise<{ id: string }> };
 
 const MOST_BYTES = 200_000;
