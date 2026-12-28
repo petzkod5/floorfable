@@ -1,5 +1,6 @@
 import type { ArrangedPiece } from "../../arrangement.ts";
 import type { StoreOption, StoreProduct } from "../../store-furniture.ts";
+import type { Cabinet } from "./cabinets.ts";
 import type { FurnitureType } from "./catalog.ts";
 
 export function newPiece(type: FurnitureType): ArrangedPiece {
@@ -15,6 +16,20 @@ export function newProductPiece({ id, title, category }: StoreProduct, option: S
     title,
     size: option.size,
     look: { category, color: null },
+    at: { x: 0, z: 0 },
+    angle: 0,
+    placedBy: "person",
+  };
+}
+
+export function newCabinetPiece({ type, size, hinge, style }: Cabinet): ArrangedPiece {
+  return {
+    id: crypto.randomUUID(),
+    kind: "cabinet",
+    type,
+    size,
+    hinge,
+    style,
     at: { x: 0, z: 0 },
     angle: 0,
     placedBy: "person",

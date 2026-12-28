@@ -6,6 +6,7 @@ import type { Box } from "../box.ts";
 import { distance } from "../geometry.ts";
 import type { Spot } from "../geometry.ts";
 import { away } from "../path.ts";
+import type { CabinetLook } from "./cabinets.ts";
 import { isRug } from "./catalog.ts";
 import type { ShownPiece } from "./catalog.ts";
 import { badFootingOf, isInDoorway, spaceTakenBy } from "./footing.ts";
@@ -19,8 +20,9 @@ export type FurnitureEdit =
   | { kind: "turn"; id: string; angle: number }
   | { kind: "swap"; id: string; piece: ArrangedPiece }
   | { kind: "remove"; id: string }
+  | { kind: "restyle"; ids: string[]; look: CabinetLook }
   | { kind: "put-back" };
-type Change = Exclude<FurnitureEdit, { kind: "add" | "put-back" }>;
+type Change = Exclude<FurnitureEdit, { kind: "add" | "put-back" | "restyle" }>;
 export type Refusal = { because: BadFooting | "too-many" } | { because: "piece"; piece: ArrangedPiece };
 type Arranged = { refusal: null; arrangement: Arrangement | null } | { refusal: Refusal };
 export type FloorToArrange = { footing: Footing; shift: Spot; saved: Arrangement | null; onShow: Arrangement };
@@ -34,6 +36,9 @@ export function arrange(floor: FloorToArrange, edit: FurnitureEdit): Arranged {
   }
   if (edit.kind === "add") {
     return add(floor, edit.piece, edit);
+  }
+  if (edit.kind === "restyle") {
+    return restyle(floor, edit.ids, edit.look);
   }
   const piece = pieceOn(floor, edit.id);
   return piece ? change(floor, piece, edit) : { refusal: null, arrangement: floor.saved };
@@ -106,6 +111,19 @@ function swap(floor: FloorToArrange, old: ArrangedPiece, wanted: ArrangedPiece):
   return refusal
     ? { refusal }
     : keep(floor.onShow.pieces.map((one) => (one === old ? placed(next, place, floor) : one)));
+}
+
+function restyle({ saved, onShow }: FloorToArrange, ids: string[], { hinge, style }: CabinetLook): Arranged {
+  const chosen = new Set(ids);
+  const pieces = onShow.pieces.map((piece): ArrangedPiece => {
+    if (piece.kind !== "cabinet" || !chosen.has(piece.id)) {
+      return piece;
+    }
+    const next = { ...piece, hinge: hinge ?? piece.hinge, style: style ?? piece.style };
+    return JSON.stringify(next) === JSON.stringify(piece) ? piece : next;
+  });
+  const isChanged = pieces.some((piece, index) => piece !== onShow.pieces[index]);
+  return isChanged ? keep(pieces) : { refusal: null, arrangement: saved };
 }
 
 function placesInstead(floor: FloorToArrange, old: ArrangedPiece, next: ArrangedPiece): Place[] {

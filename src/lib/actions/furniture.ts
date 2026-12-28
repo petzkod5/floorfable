@@ -1,11 +1,13 @@
 import { z } from "zod";
 
+import { cabinetStyleSchema, hingeSchema, MAX_PIECES } from "../arrangement.ts";
 import type { ArrangedPiece } from "../arrangement.ts";
 import { withContent } from "../home/home.ts";
 import type { Home } from "../home/home.ts";
-import { arrange, placeOf } from "../plan/furniture/arrange.ts";
+import { arrange, pieceOn, placeOf } from "../plan/furniture/arrange.ts";
 import type { FurnitureEdit, Refusal } from "../plan/furniture/arrange.ts";
 import { describeEdit, describeRefusal, nameOf } from "../plan/furniture/describe-arranging.ts";
+import type { Units } from "../plan/units.ts";
 import { defineHomeChange, refuse } from "./action.ts";
 import type { HomeOutcome, InTheWay, Refused } from "./action.ts";
 import { findFloor, findPiece } from "./find.ts";
@@ -19,6 +21,17 @@ const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = 
   "no-floor": null,
   "too-many": null,
 };
+
+type Where = { storey: number; units: Units };
+
+const restyleInput = z
+  .strictObject({
+    floor: floorInput,
+    ids: z.array(pieceIdInput).min(1).max(MAX_PIECES).describe("The cabinets to change."),
+    hinge: hingeSchema.optional().describe("The side a single door is hinged on, seen from the front."),
+    style: cabinetStyleSchema.optional().describe("The new style. It replaces the old one as a whole."),
+  })
+  .refine(({ hinge, style }) => hinge !== undefined || style !== undefined, "Say what to change.");
 
 const pieceInput = z.strictObject({ floor: floorInput, id: pieceIdInput });
 
@@ -35,8 +48,8 @@ export const FURNITURE_ACTIONS = {
         id: z.string().min(1).max(64).optional().describe("An id for the new piece. Leave it out to get one."),
       }),
     },
-    (home, { floor: storey, item, at, angle, id = crypto.randomUUID() }) =>
-      onFloor(home, storey, ({ floor, level }) =>
+    (home, { floor: storey, item, at, angle, id = crypto.randomUUID() }, units) =>
+      onFloor(home, { storey, units }, ({ floor, level }) =>
         floor.onShow.pieces.some((piece) => piece.id === id)
           ? refuse(`There's already furniture with the id ${id} on ${level.name}.`)
           : { kind: "add", piece: toPiece(item, id), at, angle: toRadians(angle) },
@@ -48,8 +61,8 @@ export const FURNITURE_ACTIONS = {
         "Moves a piece of furniture to another place on its floor, and turns it if you give an angle. It's refused if it doesn't fit there.",
       input: pieceInput.extend({ at: spotInput, angle: angleInput.optional() }),
     },
-    (home, { floor: storey, id, at, angle }) =>
-      onPiece(home, { storey, id }, (piece) => ({
+    (home, { floor: storey, id, at, angle }, units) =>
+      onPiece(home, { storey, id, units }, (piece) => ({
         kind: "move",
         id,
         at,
@@ -61,8 +74,8 @@ export const FURNITURE_ACTIONS = {
       description: "Turns a piece of furniture where it stands. It's refused if it doesn't fit that way.",
       input: pieceInput.extend({ angle: angleInput }),
     },
-    (home, { floor: storey, id, angle }) =>
-      onPiece(home, { storey, id }, () => ({ kind: "turn", id, angle: toRadians(angle) })),
+    (home, { floor: storey, id, angle }, units) =>
+      onPiece(home, { storey, id, units }, () => ({ kind: "turn", id, angle: toRadians(angle) })),
   ),
   "swap-furniture": defineHomeChange(
     {
@@ -70,12 +83,26 @@ export const FURNITURE_ACTIONS = {
         "Replaces a piece of furniture with another one. The new one gets the id of the old one and keeps its back where it was.",
       input: pieceInput.extend({ item: itemInput }),
     },
-    (home, { floor: storey, id, item }) =>
-      onPiece(home, { storey, id }, () => ({ kind: "swap", id, piece: toPiece(item, id) })),
+    (home, { floor: storey, id, item }, units) =>
+      onPiece(home, { storey, id, units }, () => ({ kind: "swap", id, piece: toPiece(item, id) })),
+  ),
+  "restyle-cabinets": defineHomeChange(
+    {
+      description:
+        "Changes the doors, color and handles, or the hinge side, of one or more kitchen cabinets on a floor. To change a size, use swap-furniture.",
+      input: restyleInput,
+    },
+    (home, { floor: storey, ids, hinge, style }, units) =>
+      onFloor(home, { storey, units }, ({ floor, level }) => {
+        const stranger = ids.find((id) => pieceOn(floor, id)?.kind !== "cabinet");
+        return stranger === undefined
+          ? { kind: "restyle", ids, look: { hinge, style } }
+          : refuse(`There's no cabinet with the id ${stranger} on ${level.name}.`);
+      }),
   ),
   "remove-furniture": defineHomeChange(
     { description: "Takes a piece of furniture out of the home.", input: pieceInput, isDestructive: true },
-    (home, { floor: storey, id }) => onPiece(home, { storey, id }, () => ({ kind: "remove", id })),
+    (home, { floor: storey, id }, units) => onPiece(home, { storey, id, units }, () => ({ kind: "remove", id })),
   ),
   "put-back-furniture": defineHomeChange(
     {
@@ -84,34 +111,39 @@ export const FURNITURE_ACTIONS = {
       input: z.strictObject({ floor: floorInput }),
       isDestructive: true,
     },
-    (home, { floor: storey }) => onFloor(home, storey, () => ({ kind: "put-back" })),
+    (home, { floor: storey }, units) => onFloor(home, { storey, units }, () => ({ kind: "put-back" })),
   ),
 };
 
 function onPiece(
   home: Home,
-  { storey, id }: { storey: number; id: string },
+  { id, ...where }: Where & { id: string },
   editFor: (piece: ArrangedPiece) => FurnitureEdit,
 ): HomeOutcome {
-  return onFloor(home, storey, (on) => {
+  return onFloor(home, where, (on) => {
     const found = findPiece(on, id);
     return found.refusal ? found : editFor({ ...found.piece, ...placeOf(found.piece, on.floor) });
   });
 }
 
-function onFloor(home: Home, storey: number, editFor: (on: LevelToChange) => FurnitureEdit | Refused): HomeOutcome {
+function onFloor(
+  home: Home,
+  { storey, units }: Where,
+  editFor: (on: LevelToChange) => FurnitureEdit | Refused,
+): HomeOutcome {
   const found = findFloor(home, storey);
   if (found.refusal) {
     return found;
   }
   const edit = editFor(found);
-  return "refusal" in edit ? edit : arrangeFloor(home, found, edit);
+  return "refusal" in edit ? edit : arrangeFloor(home, found, edit, units);
 }
 
-function arrangeFloor(home: Home, { level, floor }: LevelToChange, edit: FurnitureEdit): HomeOutcome {
+function arrangeFloor(home: Home, { level, floor }: LevelToChange, edit: FurnitureEdit, units: Units): HomeOutcome {
   const arranged = arrange(floor, edit);
   if (arranged.refusal) {
-    return refuse(describeRefusal(arranged.refusal, pieceIn(edit, floor.onShow.pieces)), inTheWayOf(arranged.refusal));
+    const { refusal } = arranged;
+    return refuse(describeRefusal(refusal, pieceIn(edit, floor.onShow.pieces), units), inTheWayOf(refusal, units));
   }
   const { arrangement } = arranged;
   const floors = home.floors.map((one) =>
@@ -120,12 +152,12 @@ function arrangeFloor(home: Home, { level, floor }: LevelToChange, edit: Furnitu
   return {
     refusal: null,
     home: arrangement === floor.saved ? home : withContent(home, { ...home, floors }),
-    change: { words: describeEdit(edit, floor), storey: level.storey, ids: idsIn(edit) },
+    change: { words: describeEdit(edit, floor, units), storey: level.storey, ids: idsIn(edit) },
   };
 }
 
 function pieceIn(edit: FurnitureEdit, pieces: ArrangedPiece[]): ArrangedPiece | null {
-  if (edit.kind === "put-back") {
+  if (edit.kind === "put-back" || edit.kind === "restyle") {
     return null;
   }
   return "piece" in edit ? edit.piece : (pieces.find(({ id }) => id === edit.id) ?? null);
@@ -135,12 +167,15 @@ function idsIn(edit: FurnitureEdit): string[] {
   if (edit.kind === "put-back") {
     return [];
   }
+  if (edit.kind === "restyle") {
+    return edit.ids;
+  }
   return [edit.kind === "add" ? edit.piece.id : edit.id];
 }
 
-function inTheWayOf(refusal: Refusal): InTheWay | null {
+function inTheWayOf(refusal: Refusal, units: Units): InTheWay | null {
   if (refusal.because === "piece") {
-    return { id: refusal.piece.id, name: nameOf(refusal.piece) };
+    return { id: refusal.piece.id, name: nameOf(refusal.piece, units) };
   }
   const name = IN_THE_WAY[refusal.because];
   return name === null ? null : { id: null, name };

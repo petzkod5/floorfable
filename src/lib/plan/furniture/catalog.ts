@@ -1,4 +1,5 @@
 import type { Spot } from "../geometry.ts";
+import type { CabinetStyle, CabinetType, Hinge } from "./cabinets.ts";
 
 export type Size = { width: number; depth: number; height: number };
 
@@ -37,7 +38,8 @@ export type Standing = Size & { at: Spot; angle: number };
 export type Piece = Standing & { type: FurnitureType };
 export type ProductLook = { category: string; color: string | null };
 export type ShownProduct = Standing & { type: "product"; productId: string; title: string; look?: ProductLook };
-export type ShownPiece = Piece | ShownProduct;
+export type ShownCabinet = Standing & { type: "cabinet"; cabinet: CabinetType; hinge: Hinge; style: CabinetStyle };
+export type ShownPiece = Piece | ShownProduct | ShownCabinet;
 
 const RUG = "rug";
 

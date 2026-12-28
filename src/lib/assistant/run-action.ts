@@ -20,6 +20,7 @@ const WORDS = new Map<string, Words>([
   ["move-furniture", { ...UNKNOWN, refused: "Couldn't move furniture there" }],
   ["turn-furniture", { ...UNKNOWN, refused: "Couldn't turn furniture that way" }],
   ["swap-furniture", { ...UNKNOWN, refused: "Couldn't swap furniture there" }],
+  ["restyle-cabinets", { ...UNKNOWN, refused: "Couldn't change those cabinets" }],
   ["remove-furniture", { ...UNKNOWN, refused: "Couldn't take furniture out" }],
   ["put-back-furniture", { ...UNKNOWN, refused: "Couldn't bring back the automatic layout" }],
   ["paint", { ...UNKNOWN, refused: "Couldn't paint that" }],
@@ -97,6 +98,6 @@ function changedPieces({ home, view }: OpenHome, { storey, ids }: Change): Piece
   const level = home.house.levels.find((one) => one.storey === storey);
   const changed = new Set(ids);
   return level
-    ? describeFurniture(home, level, compassFor(northOf(view.sun))).filter((piece) => changed.has(piece.id))
+    ? describeFurniture(home, level, compassFor(northOf(view.sun)), view.units).filter((piece) => changed.has(piece.id))
     : [];
 }

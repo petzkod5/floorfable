@@ -30,6 +30,18 @@ const plant: ArrangedPiece = {
   placedBy: "rules",
 };
 
+export const cabinet: ArrangedPiece = {
+  id: "cabinet",
+  kind: "cabinet",
+  type: "drawer-base",
+  size: { width: 0.6096, depth: 0.6096, height: 0.8763 },
+  hinge: "right",
+  style: { door: "raised", color: "#2c3b54", handle: "knob", countertop: { material: "stone", color: "#dddddd" } },
+  at: { x: 2.1, z: -3.3 },
+  angle: 0,
+  placedBy: "person",
+};
+
 export const arrangement: Arrangement = { version: 1, pieces: [sofa, bookcase, plant] };
 
 export function manyPlants(count: number): Arrangement {

@@ -4,10 +4,11 @@ import type { UndoableCall } from "../../lib/actions/perform.ts";
 import { haveSameFloors } from "../../lib/home/home.ts";
 import type { HomeContent } from "../../lib/home/home.ts";
 import { looksTheSame, mergeContent } from "../../lib/home/merge-homes.ts";
+import type { Units } from "../../lib/plan/units.ts";
 import { keepShown, putContentIn } from "./home.ts";
 import type { Home } from "./home.ts";
 
-export type HomeEdit = UndoableCall & { words?: string };
+export type HomeEdit = UndoableCall & { words?: string; units?: Units };
 type StepName = Pick<Change, "words" | "storey">;
 type Step = StepName & { before: HomeContent; after: HomeContent; message?: string };
 export type HomeHistory = { home: Home; past: Step[]; future: Step[] };
@@ -20,7 +21,7 @@ export function openHome(home: Home): HomeHistory {
 }
 
 export function editHome(history: HomeHistory, edit: HomeEdit): { history: HomeHistory; refusal: Refusal | null } {
-  const outcome = changeHome(history.home, edit);
+  const outcome = changeHome(history.home, edit, edit.units);
   if (outcome.refusal) {
     return { history, refusal: outcome.refusal };
   }

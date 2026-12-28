@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "./add-panel.css";
 import "./assistant.css";
 import "./design.css";
+import "./cabinets.css";
 import "./dock-panel.css";
 import "./dock.css";
 import "./compass.css";

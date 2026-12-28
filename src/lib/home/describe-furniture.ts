@@ -5,6 +5,7 @@ import { facing, footprint } from "../plan/box.ts";
 import { asShown, misplacedOn } from "../plan/furniture/arrange.ts";
 import { nameOf } from "../plan/furniture/describe-arranging.ts";
 import type { Spot } from "../plan/geometry.ts";
+import type { Units } from "../plan/units.ts";
 import type { Home } from "./home.ts";
 import { roomIdsOf } from "./room-ids.ts";
 import { round, roundAngle, roundSpot, shorten } from "./tidy.ts";
@@ -27,7 +28,7 @@ export type PieceDescription = {
 
 const HALF_TURN = 180;
 
-export function describeFurniture({ house }: Home, level: Level, way: Compass): PieceDescription[] {
+export function describeFurniture({ house }: Home, level: Level, way: Compass, units: Units): PieceDescription[] {
   const floor = floorToArrange(house, level);
   const misplaced = misplacedOn(floor);
   const ids = roomIdsOf(level.placed.rooms);
@@ -37,7 +38,7 @@ export function describeFurniture({ house }: Home, level: Level, way: Compass): 
     const room = level.placed.rooms[index] ?? null;
     return {
       id: piece.id,
-      name: shorten(nameOf(piece)),
+      name: shorten(nameOf(piece, units)),
       room: ids[index] ?? null,
       where: describeWhere(footprint(shown), { level, room }, way),
       at: roundSpot(shown.at),

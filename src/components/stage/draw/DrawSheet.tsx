@@ -59,7 +59,14 @@ export function DrawSheet({ shown, board, drawing, units, pixelsPerMeter, ...str
     <>
       {!drawing.isEmpty && (
         <g className="drawn-floor">
-          <PlanDrawing level={built ?? level} climbs={climbs} pieces={pieces} floor={floor} coats={coats} />
+          <PlanDrawing
+            level={built ?? level}
+            climbs={climbs}
+            pieces={pieces}
+            floor={floor}
+            coats={coats}
+            units={units}
+          />
         </g>
       )}
       <RoomMarks drawing={drawing} rooms={rooms} keys={roomKeys} units={units} pixelsPerMeter={pixelsPerMeter} />

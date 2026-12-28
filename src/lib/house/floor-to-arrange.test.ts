@@ -37,7 +37,7 @@ function arranged(floor: FloorToArrange, edit: FurnitureEdit): Arrangement {
 function wordsAt(floor: FloorToArrange, type: FurnitureType, at: Spot, angle = 0): string | null {
   const piece = firstOf(type, floor);
   const refusal = refusalAt(floor, piece, { at, angle });
-  return refusal && describeRefusal(refusal, piece);
+  return refusal && describeRefusal(refusal, piece, "m");
 }
 
 function slantedRoom(pieces: ArrangedPiece[]): FloorToArrange {

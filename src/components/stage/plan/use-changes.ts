@@ -32,14 +32,14 @@ export function useChanges({ control, piece, arranging, letGo }: ChangeOptions):
     }
     drop();
     if (!isPointed) {
-      arranging?.onSay(describeTurn(piece, held.wanted().angle));
+      arranging?.onSay(describeTurn(piece, held.wanted().angle, arranging.units));
     }
   }
 
   function remove(isPointed: boolean): void {
     letGo();
     if (piece && arranging?.onArrange({ kind: "remove", id: piece.id }) === true && !isPointed) {
-      arranging.onSay(`Removed the ${nameOf(piece)}`);
+      arranging.onSay(`Removed the ${nameOf(piece, arranging.units)}`);
     }
   }
 

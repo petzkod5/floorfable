@@ -12,7 +12,7 @@
     forced-color-adjust: none;
   }
 
-  :is(.floors button, .paint-color)[aria-pressed="true"],
+  :is(.floors button, .paint-color, .piece-tile)[aria-pressed="true"],
   :is(.fable-list li, .piece-tile)[aria-current="true"] {
     outline: 3px solid CanvasText;
     outline-offset: 1px;

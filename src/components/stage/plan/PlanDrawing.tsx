@@ -11,6 +11,7 @@ import type { FloorToArrange } from "../../../lib/plan/furniture/arrange.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
 import { findSurfaces } from "../../../lib/plan/paint/surfaces.ts";
+import type { Units } from "../../../lib/plan/units.ts";
 import { withKeys } from "../../../lib/with-keys.ts";
 import { describePieces } from "./describe-plan.ts";
 import { PieceMark } from "./PieceMark.tsx";
@@ -24,15 +25,16 @@ type PlanDrawingProps = {
   pieces: ShownPiece[];
   floor: FloorToArrange;
   coats: Coat[];
+  units: Units;
 };
 
 export const PlanDrawing = memo<PlanDrawingProps>(DrawnPlan);
 
-function DrawnPlan({ level, climbs, pieces, floor, coats }: PlanDrawingProps): ReactNode {
+function DrawnPlan({ level, climbs, pieces, floor, coats, units }: PlanDrawingProps): ReactNode {
   const { plan } = level;
   const surfaces = useMemo(() => findSurfaces(plan), [plan]);
   const misplaced = useMemo(() => misplacedOn(floor), [floor]);
-  const labels = useMemo(() => describePieces(level, floor, misplaced), [level, floor, misplaced]);
+  const labels = useMemo(() => describePieces(level, { floor, misplaced, units }), [level, floor, misplaced, units]);
   return (
     <>
       <path className="plan-home" d={pathAround(level.cover.map((slab) => cornersOfSlab(slab)))} />

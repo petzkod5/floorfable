@@ -157,6 +157,20 @@ You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-wit
 
 **Add furniture** opens a panel. Drag a type onto the plan, or click it and then the plan. Hold Shift to place several, and press Esc to put it away. A floor holds up to 500 pieces.
 
+### Kitchen cabinets
+
+![Cabinets beside the plan, and the panel of a chosen cabinet](plan-cabinets.webp)
+
+**Cabinets** in the same panel or window has base cabinets, drawer bases and tall cabinets in the sizes shops sell. Choose the kind, then its size, doors, handles and color, and press **Place it**, or drag the kind onto the plan. The next cabinet starts with the style you chose last. Countertops aren't drawn yet.
+
+In **Plan**, a chosen cabinet has a panel of its own for its size and style, and for the side of its hinges if it has one door. **Use for all cabinets in this room** gives the others the same style, as one step to undo.
+
+**Swap** on a cabinet opens **Cabinets** with its size and style already chosen. On a walk, that's how you change one.
+
+![Shaker, raised and flat doors by day](cabinets-day.webp)
+
+![The same cabinets at night](cabinets-night.webp)
+
 ### Adding furniture on a walk
 
 Press **Add furniture**, or hold E, push the mouse toward **Furniture** and let go. A window opens with furniture for the room you're in. Later in the same walk it opens where you left it. Click a piece to take it in hand.
@@ -186,7 +200,7 @@ Look at a piece from up to 3 m away. It gets an outline, and its name appears at
 
 **From stores** in the same panel or window has real products at their true size, with a picture, a price and a link. You can filter them. You can't buy anything in the app. If a store stops selling a product, it stays in your home.
 
-**Swap** replaces a piece with a product and keeps its back where it was.
+**Swap** replaces a piece with a product and keeps its back where it was. A cabinet is swapped for another [cabinet](#kitchen-cabinets).
 
 ### Design with AI
 
@@ -223,7 +237,7 @@ You paint the floor you're on. **Remove paint** takes a color off. **Done** or E
 
 Open **Assistant**, or press T, and write what you'd like, such as "Put a desk under the window in the small bedroom and paint that wall green". It works on the open home, and you see each change as it's made. Below your message is a line for each step, then the answer.
 
-- **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, search the stores, paint, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
+- **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets included, change the style of cabinets, search the stores, paint, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
 - **What it can't do:** take photos, start or copy a Fable, upload files, or change your account.
 - **It knows where you are,** so "this room" works in Plan and on a walk.
 - **Some things need your press of a button:** reading a plan again, opening another Fable and deleting one. The assistant can only show you the button.

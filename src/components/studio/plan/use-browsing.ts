@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
+import type { Cabinet } from "../../../lib/plan/furniture/cabinets.ts";
 import { shelfForRoom } from "../../../lib/plan/furniture/shelves.ts";
 import type { Shelf } from "../../../lib/plan/furniture/shelves.ts";
 import type { ViewMode } from "../../stage/view-mode.ts";
@@ -9,9 +10,15 @@ import type { StoreBrowsing } from "../../stores/store-filters.ts";
 import type { Homes } from "../use-homes.ts";
 import { roomOnShow } from "./room-on-show.ts";
 
-export type Source = "simple" | "stores";
+export type Source = "simple" | "cabinets" | "stores";
 export type Sorting = "room" | "type";
-export type Browsing = StoreBrowsing & { source: Source; sorting: Sorting; shelf: Shelf | null; query: string };
+export type Browsing = StoreBrowsing & {
+  source: Source;
+  sorting: Sorting;
+  shelf: Shelf | null;
+  query: string;
+  cabinet: Cabinet | null;
+};
 export type BrowsingControl = { now: Browsing; change: (changed: Partial<Browsing>) => void };
 
 type Window = { isOpen: boolean; swapping: ArrangedPiece | null };
@@ -60,6 +67,7 @@ function startWith(swapping: ArrangedPiece | null): Browsing {
     sorting: "room",
     shelf: null,
     query: "",
+    cabinet: swapping?.kind === "cabinet" ? swapping : null,
     filters: filtersLike(swapping),
     isFiltering: false,
     opened: null,
