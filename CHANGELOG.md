@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0](https://github.com/petzkod5/floorfable/compare/v0.4.0...v0.5.0) (2026-12-28)
+
+
+### Features
+
+* **static:** upload hashed assets to a shared bucket ([#368](https://github.com/petzkod5/floorfable/issues/368)) ([88c1ffd](https://github.com/petzkod5/floorfable/commit/88c1ffdfd5b66fe42bc72ef996dc6bb1623f4e1e))
+
+
+### Bug Fixes
+
+* **catalog:** give a store back when the worker stops ([#366](https://github.com/petzkod5/floorfable/issues/366)) ([6e49502](https://github.com/petzkod5/floorfable/commit/6e495022d315a0ab4d112013df9e2b6830dd5eca))
+* **migrations:** keep the old version serving after a newer migration ([#367](https://github.com/petzkod5/floorfable/issues/367)) ([1880d9a](https://github.com/petzkod5/floorfable/commit/1880d9a1baa7cd1bf0588803a8053abb19cde28e))
+* **static:** serve public files from a content-hashed path ([#370](https://github.com/petzkod5/floorfable/issues/370)) ([b799431](https://github.com/petzkod5/floorfable/commit/b799431c55efe8353ec2259360eec0c4b6d2efe5))
+
 ## [0.4.0](https://github.com/petzkod5/floorfable/compare/v0.3.0...v0.4.0) (2026-12-28)
 
 
