@@ -62,7 +62,7 @@ function toVariants(raw: RawProduct, text: string, { source, category, rugHeight
       text: [raw.title, text, raw.sizeText ?? ""].join("\n"),
       productSize: raw.dimensions,
       unit: source.defaultUnit,
-      shape: shapeOf(slug),
+      shape: shapeOf(slug, raw.title),
     },
   );
   return raw.variants.map((variant, index) => {
