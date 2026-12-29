@@ -3,6 +3,7 @@ import { randomInt } from "node:crypto";
 import type { Logger } from "../log.ts";
 import { message } from "../message.ts";
 import { pause } from "../pause.ts";
+import { isTable } from "../taxonomy/categories.ts";
 import { BrokenModelError } from "./broken-model-error.ts";
 import type { CatalogClient, DraftToSend } from "./catalog-client.ts";
 import { cleanUp } from "./clean-up.ts";
@@ -123,7 +124,7 @@ export class Modeller {
   }
 
   private async make({ name, pose, generate }: Generator, held: HeldJob, seed: number): Promise<DraftToSend> {
-    const { sizes, pictureUrl } = held.job;
+    const { sizes, pictureUrl, product } = held.job;
     const size = sizes[0]?.sceneSize;
     if (!size) {
       throw new Error("The product has no size to fit a model to.");
@@ -132,7 +133,13 @@ export class Modeller {
     const picture = await this.options.loadPicture(pictureUrl, signal);
     const generated = await generate({ picture, size, seed, signal });
     signal.throwIfAborted();
-    const { files, problems } = await inspect({ ...generated, pose, picture, size });
+    const { files, problems } = await inspect({
+      ...generated,
+      pose,
+      picture,
+      size,
+      isTable: isTable(product.category),
+    });
     return {
       generator: name,
       version: generated.version,
