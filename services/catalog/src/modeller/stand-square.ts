@@ -14,9 +14,8 @@ const TOP_SHARE = 0.15;
 const MIN_FILLED = 0.87;
 const MIN_SHRINK = 1.15;
 
-export function standSquare(straight: Straight, size: Vector): Straight {
+export function standSquare(straight: Straight, size: Vector, top = highestPart(straight.mesh)): Straight {
   const { mesh, seenFrom } = straight;
-  const top = topOf(mesh);
   if (top.triangles.length === 0) {
     return straight;
   }
@@ -30,7 +29,7 @@ export function standSquare(straight: Straight, size: Vector): Straight {
     : straight;
 }
 
-function topOf({ vertices, triangles }: Mesh): Mesh {
+function highestPart({ vertices, triangles }: Mesh): Mesh {
   const { max, size } = boundsOf({ vertices, triangles });
   const isHigh = (corner: number): boolean => itemAt(vertices, corner).point.y >= max.y - size.y * TOP_SHARE;
   return keepUsedVertices({

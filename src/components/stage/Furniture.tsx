@@ -7,10 +7,12 @@ import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { FurnitureMaterial } from "./furniture-material.ts";
 import { furnitureShape, movePiece, withoutPieces } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
+import { replaceLamps } from "./lamps.ts";
 import type { PieceMoves } from "./piece-moves.ts";
 import { redrawShadows } from "./redraw-shadows.ts";
 import type { FurnitureRelief } from "./relief/furniture-relief.ts";
 import type { RiseRef } from "./rise.ts";
+import { ownLamps } from "./store-models/shades/own-lamps.ts";
 import type { StoreModels } from "./store-models/store-model.ts";
 import { StorePieces } from "./store-models/StorePieces.tsx";
 import { useRise } from "./use-rise.ts";
@@ -64,7 +66,7 @@ function FurnitureView({ pieces, models, own, relief, rise, floor, moves }: Furn
       <>
         <mesh ref={mesh} geometry={drawn} material={material} castShadow receiveShadow />
         {drawn !== shape && <mesh geometry={shape} material={material} visible={false} />}
-        <StorePieces pieces={pieces} models={models} own={own} rise={rise} floor={floor} moves={moves} />
+        <StorePieces pieces={pieces} own={own} rise={rise} floor={floor} moves={moves} />
       </>
     )
   );
@@ -72,6 +74,7 @@ function FurnitureView({ pieces, models, own, relief, rise, floor, moves }: Furn
 
 function leaveOutOwn(shape: BufferGeometry, { own, ...furnishing }: Furnishing): BufferGeometry {
   const isLeftOut = (piece: ShownPiece): boolean => hasOwn(piece, own);
+  replaceLamps(shape, ownLamps(furnishing.pieces, own));
   return furnishing.pieces.some(isLeftOut) ? withoutPieces(shape, furnishing, isLeftOut) : shape;
 }
 

@@ -6,6 +6,7 @@ import type { ReadyModel } from "../../../lib/store-models.ts";
 import { readModelFiles } from "../../model-files/read-model-files.ts";
 import type { ModelFiles } from "../../model-files/read-model-files.ts";
 import { UndrawableError } from "../../model-files/undrawable-error.ts";
+import { withoutShades } from "./shades/model-shades.ts";
 import { StoreModelMaterial } from "./store-model-material.ts";
 
 export type StoreModel = {
@@ -31,7 +32,13 @@ export async function readStoreModel(files: ModelFiles, { size }: ReadyModel): P
     throw new UndrawableError("This model can't be drawn: it doesn't have the size that the catalog says.");
   }
   map.anisotropy = SHARPNESS_AT_AN_ANGLE;
-  return { shape, size: bounds.getSize(new Vector3()), material: new StoreModelMaterial(map), map, picture };
+  return {
+    shape: withoutShades(shape),
+    size: bounds.getSize(new Vector3()),
+    material: new StoreModelMaterial(map),
+    map,
+    picture,
+  };
 }
 
 export function releaseFromCard({ shape, material, map }: StoreModel): void {

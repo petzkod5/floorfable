@@ -3,6 +3,7 @@ import { isPlausible } from "./measure.ts";
 export type Shape = {
   lengthwise?: boolean;
   isBase?: boolean;
+  table?: "round" | "any";
   minHeightCm?: number;
   minDepthCm?: number;
 };

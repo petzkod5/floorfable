@@ -21,7 +21,7 @@ beforeAll(async () => {
 });
 
 async function clean(mesh: Mesh, pose: Pose = "facing-front", size: Vector = CABINET): Promise<Cleaned> {
-  return cleanUp({ ...(await generateCabinet(photo.cutout, mesh)), ...photo, pose, size });
+  return cleanUp({ ...(await generateCabinet(photo.cutout, mesh)), ...photo, pose, size, isTable: false });
 }
 
 function keep(normal: Vector): Vector {
@@ -79,7 +79,7 @@ it("refuses damaged files before trusting their numbers", async () => {
   };
   const generated = await generateCabinet(photo.cutout);
   const accepted = await Array.fromAsync(Object.entries(shapes), async ([name, shape]) => {
-    const raw = { ...generated, ...photo, shape, pose: "facing-front" as const, size: CABINET };
+    const raw = { ...generated, ...photo, shape, pose: "facing-front" as const, size: CABINET, isTable: false };
     const outcome = await cleanUp(raw).catch((error: unknown) => error);
     return outcome instanceof BrokenModelError ? [] : [name];
   });
