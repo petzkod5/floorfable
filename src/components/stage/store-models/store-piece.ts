@@ -1,4 +1,4 @@
-import { Matrix4, Mesh, Vector2, Vector3 } from "three";
+import { Matrix4, Mesh, Vector3 } from "three";
 import type { BufferGeometry } from "three";
 import type { MeshStandardNodeMaterial } from "three/webgpu";
 
@@ -12,7 +12,6 @@ type Lighting = { boxes: LightBoxes; box: number };
 
 export class StorePiece extends Mesh<BufferGeometry, MeshStandardNodeMaterial> {
   readonly modelSize: Vector3;
-  readonly shade = new Vector2(0, 0);
   private readonly drawnScale: Vector3;
   private readonly lighting: Lighting | null;
   private readonly known: FaceSpots = { x: new Matrix4(), y: new Matrix4(), z: new Matrix4() };
@@ -32,10 +31,6 @@ export class StorePiece extends Mesh<BufferGeometry, MeshStandardNodeMaterial> {
     this.position.set(at.x, 0, at.z);
     this.rotation.set(0, angle, 0);
     this.scale.copy(this.drawnScale).multiplyScalar(isHidden ? 0 : 1);
-  }
-
-  glowFrom(bottom: number): void {
-    this.shade.set(bottom / this.drawnScale.y, 1);
   }
 
   spots(): FaceSpots | null {

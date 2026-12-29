@@ -3,6 +3,7 @@ import type { Object3D, Scene } from "three";
 import { CEILING_GLOW } from "../photo/indoors.ts";
 import { totalFromAbove } from "../photo/photo-light.ts";
 import type { SceneProps } from "../scene-props.ts";
+import { hasSameLampModels } from "../store-models/shades/own-lamps.ts";
 import type { Chart, Triple } from "./chart.ts";
 import { daylightNow, skyColors } from "./daylight-now.ts";
 import { recallHome, recallOtherFurniture, rememberHome } from "./known-homes.ts";
@@ -41,8 +42,17 @@ export class LightKeeper {
     return this.shownIn !== null;
   }
 
+  private get isTracing(): boolean {
+    return this.measured !== null && this.measured.survey !== this.shownIn;
+  }
+
   follow(root: Object3D, scene: Scene, shown: Shown): void {
     if (!this.seen || !hasSameShape(this.seen, shown)) {
+      this.measure(root, shown.house);
+    } else if (!hasSameLampModels(this.seen.furniture, shown.furniture)) {
+      if (this.isTracing) {
+        return;
+      }
       this.measure(root, shown.house);
     } else if (this.measured && this.seen.coats !== shown.coats) {
       this.measured.colors = colorsOf(this.measured.survey);

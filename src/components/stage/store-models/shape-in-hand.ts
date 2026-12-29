@@ -5,6 +5,7 @@ import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { furnitureShape } from "../furniture-models.ts";
 import type { FurnitureModels } from "../furniture-models.ts";
 import { LIGHT_SPOT, withoutPatches } from "../indoor-light/patches.ts";
+import { SHADE } from "./shades/model-shades.ts";
 import type { StoreModel, StoreModels } from "./store-model.ts";
 
 type Models = { models: FurnitureModels; own: StoreModels };
@@ -28,7 +29,7 @@ export function shapeInHand(piece: ShownPiece, { models, own }: Models): BufferG
 }
 
 function withColors({ shape, picture }: StoreModel): BufferGeometry {
-  const plain = shape.toNonIndexed();
+  const plain = shape.toNonIndexed().deleteAttribute(SHADE);
   const { count } = plain.getAttribute("position");
   return plain
     .setAttribute("color", new BufferAttribute(colorsOn(plain, picture), CHANNELS, true))
