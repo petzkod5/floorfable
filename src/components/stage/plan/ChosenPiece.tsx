@@ -13,15 +13,12 @@ export function ChosenPiece({ piece, on, arranging }: PieceOnPlan): ReactNode {
   if (!slot) {
     return note;
   }
-  return (
-    slot.box &&
-    createPortal(
-      <>
-        {slot.renderFacts({ piece, on, arranging })}
-        {note}
-      </>,
-      slot.box,
-    )
+  return createPortal(
+    <>
+      {slot.renderFacts({ piece, on, arranging })}
+      {note}
+    </>,
+    slot.box,
   );
 }
 

@@ -9,6 +9,6 @@ import type { PlanScale } from "./plan-scale.ts";
 
 export type OnPlan = { level: Level; floor: FloorToArrange; scale: PlanScale };
 export type PieceOnPlan = { piece: ArrangedPiece; on: OnPlan; arranging: Arranging };
-type PieceSlot = { box: HTMLElement | null; renderFacts: (chosen: PieceOnPlan) => ReactNode };
+type PieceSlot = { box: HTMLElement; renderFacts: (chosen: PieceOnPlan) => ReactNode };
 
 export const PieceSlotContext = createContext<PieceSlot | null>(null);

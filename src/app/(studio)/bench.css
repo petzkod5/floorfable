@@ -459,6 +459,14 @@
   right: calc(var(--window-right) + var(--window-width) + 24px);
 }
 
+:root:is([data-bench="left"], [data-bench="right"]) .studio .plan-board,
+:root:is([data-bench="left"], [data-bench="right"])
+  .studio:has(:is(.dock-panel.add, .dock-panel.draw):not([hidden]))
+  .plan-board {
+  top: var(--add-top);
+  right: var(--window-right);
+}
+
 :root[data-bench="left"] .studio .plan-board {
   left: calc(var(--bench-width) + var(--options-width) + 44px);
 }

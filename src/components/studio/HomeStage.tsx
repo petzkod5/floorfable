@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import type { LazyStage } from "../lazy-stage.ts";
 import { PieceSlotContext } from "../stage/plan/piece-slot.ts";
 import type { PieceOnPlan } from "../stage/plan/piece-slot.ts";
-import { useIsBenchShown } from "./bench/bench-place.ts";
 import { PieceFacts } from "./bench/PieceFacts.tsx";
 import { BesideStage } from "./BesideStage.tsx";
 import { DockArea } from "./dock/DockArea.tsx";
@@ -19,8 +18,7 @@ type HomeStageProps = { stage: LazyStage; parts: HomeParts; panel: OpenPanel; se
 export function HomeStage({ stage: Stage, parts, panel, settings }: HomeStageProps): ReactNode {
   const { studio, stage, notice, assistant, isAdding } = useStudioParts({ parts, panel, settings });
   const [pieceBox, setPieceBox] = useState<HTMLElement | null>(null);
-  const isBenchShown = useIsBenchShown() && studio.homes.mode === "plan";
-  const slot = useMemo(() => (isBenchShown ? { box: pieceBox, renderFacts } : null), [isBenchShown, pieceBox]);
+  const slot = useMemo(() => pieceBox && { box: pieceBox, renderFacts }, [pieceBox]);
   const { isOpen: isPhotoOpen } = stage.photo;
 
   return (
