@@ -273,6 +273,7 @@ Open **Assistant**, or press T, and write what you'd like, such as "Put a desk u
 
 - **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets included, change the style of cabinets, search the stores, paint, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
 - **What it can't do:** take photos, start or copy a Fable, upload files, or change your account.
+- **It can line cabinets up,** flush and around corners. Ask for a whole kitchen, such as "Build an L-shaped kitchen in the corner by the window, with wall cabinets above".
 - **It knows where you are,** so "this room" works in Plan and on a walk.
 - **Some things need your press of a button:** reading a plan again, opening another Fable and deleting one. The assistant can only show you the button.
 - **Undo takes back everything it did for one message at once.** What you changed yourself in between stays. The name, the units and the sunlight aren't in undo.

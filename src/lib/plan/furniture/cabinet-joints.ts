@@ -10,6 +10,7 @@ import { heightsTakenBy, isLevelWith } from "./footing.ts";
 import { isHanging } from "./hanging.ts";
 
 type JointKind = "beside" | "behind" | "above";
+export type RowSide = "left" | "right";
 export type Joint = { place: Place; rowAngle: number; turn: number; kind: JointKind };
 type Joined = Omit<Joint, "kind">;
 type End = { across: number; out: number; turn: number };
@@ -41,6 +42,18 @@ export function jointsFor(floor: FloorToArrange, piece: ArrangedPiece): Joint[] 
     const above = [joinEnds(left, neighbor, ends.left), joinEnds(right, neighbor, ends.right)];
     return asKind("above", [...beside, ...above]);
   });
+}
+
+export function jointBeside(
+  floor: FloorToArrange,
+  piece: ArrangedPiece,
+  { neighbor, side }: { neighbor: ArrangedPiece; side: RowSide },
+): Joint {
+  const { left, right } = endsOf(asShown(piece, floor));
+  const standing = asShown(neighbor, floor);
+  const ends = endsOf(standing);
+  const joined = side === "left" ? joinEnds(right, standing, ends.left) : joinEnds(left, standing, ends.right);
+  return { ...joined, kind: "beside" };
 }
 
 function asKind(kind: JointKind, joints: Joined[]): Joint[] {
