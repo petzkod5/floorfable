@@ -5,7 +5,6 @@ import type { Slab } from "../../../lib/plan/roof.ts";
 import { FurnitureMaterial } from "../furniture-material.ts";
 import type { PhotoLight } from "../ground-material.ts";
 import { findSun } from "../indoor-light/daylight-now.ts";
-import { StorePiece } from "../store-models/store-piece.ts";
 import { CEILING_GLOW } from "./indoors.ts";
 import { photoLamps, splitByFinish } from "./photo-furniture.ts";
 import type { Part } from "./photo-furniture.ts";
@@ -14,7 +13,7 @@ import type { Fade } from "./photo-ground.ts";
 import { isSun, surroundingLight } from "./photo-light.ts";
 import { letsSunThrough, toPhotoMaterial } from "./photo-materials.ts";
 import { createOneWayRoof } from "./photo-roof.ts";
-import { splitAtShade } from "./photo-store-piece.ts";
+import { splitStorePiece } from "./photo-store-piece.ts";
 import { CEILING_LAMPS, CEILINGS, CONTACT_SHADOW, GROUND } from "./scene-parts.ts";
 
 type Shape = Mesh<BufferGeometry, MeshStandardMaterial>;
@@ -100,11 +99,10 @@ function copyShapes(thing: Object3D, light: PhotoLight): Shape[] {
 }
 
 function partsOf(thing: Mesh<BufferGeometry, Material>, { exposure }: PhotoLight): Part[] | null {
-  if (thing instanceof StorePiece) {
-    return splitAtShade(thing, exposure);
-  }
   const { geometry, material } = thing;
-  return material instanceof FurnitureMaterial ? splitByFinish(geometry, { relief: material.relief, exposure }) : null;
+  return material instanceof FurnitureMaterial
+    ? splitByFinish(geometry, { relief: material.relief, exposure })
+    : splitStorePiece(thing, exposure);
 }
 
 function isPlainMesh(thing: Object3D): thing is Mesh<BufferGeometry, Material> {

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { DraftViews } from "./DraftViews.tsx";
 import { KeyHint } from "./KeyHint.tsx";
 import type { ModelDrawer } from "./model-drawer.ts";
-import type { LetteredDraft } from "./use-review-actions.ts";
+import type { LetteredDraft } from "./use-draft-marks.ts";
 
 type DraftCardProps = { lettered: LetteredDraft; drawer: ModelDrawer; onSeen: (draftId: string) => void };
 

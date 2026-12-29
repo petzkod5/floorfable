@@ -71,9 +71,9 @@ A job gets three tries, with longer waits after each reported failure. A worker 
 
 - `GET /v1/models/reviews` lists what waits for a choice and what failed, placed products first, 50 of each. Products whose photo for models changed, that were archived or lost their store's rights are left out.
 - `GET /v1/models/drafts/:id/shape` and `/texture` give a draft's files.
-- `POST /v1/models/reviews/:job` saves the choice: `picked` with the draft and its quarter turns, `neither`, or `again`, which is the only one for a job that failed. The first choice counts, and any other gets a `409`.
+- `POST /v1/models/reviews/:job` saves the choice: `picked` with the draft, its quarter turns and, if it has clear glass, which triangles that is (`glass`), `neither`, or `again`, which is the only one for a job that failed. The first choice counts, and any other gets a `409`.
 
-**Publishing.** Every few seconds, `catalog-worker` looks for picks that aren't published. It turns the shape as the admin did, checks it once more, and copies both files to `models/<store>/` under a name made from their content, so they can be cached for good. Only then does the product get its new model, so a crash on the way changes nothing, and the pick is tried again. If the bucket or the database can't be reached, it waits longer after each try, at most an hour.
+**Publishing.** Every few seconds, `catalog-worker` looks for picks that aren't published. It turns the shape as the admin did, writes what was marked as glass as a second part with a see-through material, checks it once more, and copies both files to `models/<store>/` under a name made from their content, so they can be cached for good. Only then does the product get its new model, so a crash on the way changes nothing, and the pick is tried again. If the bucket or the database can't be reached, it waits longer after each try, at most an hour.
 
 The last check wants a whole glTF 2.0 file of at most 20,000 triangles and a texture of at most 1024 pixels a side, at most 2 MB together. The model has to stand on the floor, centred, and be within 2% of the size of one of the product's options. Which side is the front can't be checked: that is what the admin's turn is for. A pick that fails isn't published. It shows up under **Failed** in Admin with the reason, and can be made again there.
 

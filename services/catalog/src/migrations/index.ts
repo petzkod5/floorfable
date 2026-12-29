@@ -1,3 +1,4 @@
+import { glassOfModels } from "./glass-of-models.ts";
 import { initial } from "./initial.ts";
 import type { Migration } from "./migration.ts";
 import { modelJobs } from "./model-jobs.ts";
@@ -17,4 +18,5 @@ export const MIGRATIONS: readonly Migration[] = [
   publishedModels,
   rugsWithoutModels,
   pictureBackdrops,
+  glassOfModels,
 ];

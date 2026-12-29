@@ -2,8 +2,11 @@ import { z } from "zod";
 
 import { textSchema } from "./contract.ts";
 import { jobProductSchema, jobSizeSchema } from "./model-contract.ts";
+import { MAX_TRIANGLES } from "./models/shape/shape.ts";
 
 const id = z.string().regex(/^\d{1,18}$/u);
+const TRIANGLES_PER_CHARACTER = 6;
+const MOST_GLASS_CHARACTERS = Math.ceil(MAX_TRIANGLES / TRIANGLES_PER_CHARACTER) + 3;
 const reviewer = textSchema
   .min(1)
   .max(200)
@@ -46,6 +49,14 @@ export const reviewRequestSchema = z.discriminatedUnion("choice", [
         .min(0)
         .max(3)
         .describe("Turns of 90 degrees around +y, from +z towards +x, after which the front faces +z."),
+      glass: z
+        .base64()
+        .min(1)
+        .max(MOST_GLASS_CHARACTERS)
+        .optional()
+        .describe(
+          "Which triangles are clear glass: one bit for each, in the order of the draft's file, lowest bit first.",
+        ),
       reviewer,
     })
     .strict(),

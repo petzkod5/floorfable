@@ -91,6 +91,11 @@
   cursor: grabbing;
 }
 
+.model-turnable.is-painted {
+  cursor: crosshair;
+  touch-action: none;
+}
+
 .model-sides {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

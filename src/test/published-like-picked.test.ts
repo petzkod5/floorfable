@@ -1,13 +1,16 @@
 import { BufferGeometry, Group, Matrix3, Mesh, Vector3 } from "three";
 import type { BufferAttribute, InterleavedBufferAttribute, Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { splitGlass } from "../../services/catalog/src/models/shape/glass.ts";
 import { readShape } from "../../services/catalog/src/models/shape/read-shape.ts";
+import type { Shape } from "../../services/catalog/src/models/shape/shape.ts";
 import { turnShape } from "../../services/catalog/src/models/shape/turn-shape.ts";
 import { writeShape } from "../../services/catalog/src/models/shape/write-shape.ts";
 import { makeBox, withParts } from "../../services/catalog/test/support/make-box.ts";
 import { turnModel } from "../components/admin/models/draft-model.ts";
+import { packGlass } from "../lib/glass-marks.ts";
 import { itemAt } from "../lib/item-at.ts";
 
 const SLANTED = { mesh: 0, translation: [0.4, 0, -0.2], rotation: [0, 0.6, 0, 0.8] };
@@ -18,7 +21,7 @@ async function drawn(file: Buffer, quarterTurns: number): Promise<number[]> {
   const { scene } = await new GLTFLoader().parseAsync(new Uint8Array(file).buffer, "");
   const turned = new Group().add(scene);
   const root = new Group().add(turned);
-  turnModel({ root, turned, dispose: vi.fn<() => void>() }, quarterTurns);
+  turnModel({ root, turned }, quarterTurns);
   root.updateMatrixWorld(true);
   const numbers: number[] = [];
   root.traverse((object) => {
@@ -56,17 +59,31 @@ function vectorAt(attribute: BufferAttribute | InterleavedBufferAttribute, corne
   );
 }
 
+function pointsOf(shape: Shape | null): unknown[] {
+  return (shape?.triangles ?? []).map((triangle) => triangle.map((corner) => shape?.corners[corner]));
+}
+
 describe("publishing a picked model", () => {
   it("gives exactly what was seen in Admin, after every turn", async () => {
     const draft = withParts(makeBox({ x: 1.3, y: 0.8, z: 0.5 }), { nodes: NODES });
     const differences = await Promise.all(
       [0, 1, 2, 3].map(async (turns) => {
         const seen = await drawn(draft, turns);
-        const published = await drawn(writeShape(turnShape(readShape(draft), turns)), 0);
+        const published = await drawn(writeShape({ solid: turnShape(readShape(draft), turns), glass: null }), 0);
         return Math.max(...seen.map((value, index) => Math.abs(value - itemAt(published, index))));
       }),
     );
 
     expect(Math.max(...differences)).toBeLessThan(1e-6);
+  });
+
+  it("makes glass of exactly the triangles that were marked in Admin", () => {
+    const shape = readShape(makeBox({ x: 1, y: 1, z: 1 }));
+    const marked = new Set([0, 7, 8, 11]);
+    const { solid, glass } = splitGlass(shape, packGlass({ marked, triangles: shape.triangles.length }));
+    const points = pointsOf(shape);
+
+    expect(pointsOf(glass)).toStrictEqual(points.filter((_, triangle) => marked.has(triangle)));
+    expect(pointsOf(solid)).toStrictEqual(points.filter((_, triangle) => !marked.has(triangle)));
   });
 });
