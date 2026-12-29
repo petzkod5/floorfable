@@ -79,7 +79,7 @@ function visitTo(homeId: string, cookie: string, chrome: string): Omit<Visit, "v
   return {
     program: chrome,
     window: WINDOW,
-    address: requireSetting("BETTER_AUTH_URL"),
+    site: requireSetting("BETTER_AUTH_URL"),
     cookie,
     homeId,
     settleMs: Number(values.settle) * A_SECOND,

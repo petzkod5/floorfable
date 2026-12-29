@@ -15,7 +15,7 @@ export const BEFORE_THE_CABINET = {
 };
 
 const WHEEL = { code: "KeyE", key: "e" };
-const TOWARD_MOVE = { code: "ArrowRight", key: "ArrowRight" };
+const OUTWARD = { code: "ArrowUp", key: "ArrowUp" };
 const TURN = { code: "ArrowRight", key: "ArrowRight" };
 const PUT_DOWN = { code: "Enter", key: "Enter" };
 const A_MOMENT_MS = 500;
@@ -44,7 +44,8 @@ export async function watchLight(visit: Visit): Promise<LightTimes> {
 async function moveCabinet(home: OpenHome): Promise<void> {
   await pressKey(home, WHEEL, async () => {
     await pause(A_MOMENT_MS);
-    await pressKey(home, TOWARD_MOVE);
+    await pressKey(home, OUTWARD);
+    await pressKey(home, OUTWARD);
     await pause(A_MOMENT_MS);
   });
   await pause(A_MOMENT_MS);

@@ -3,6 +3,7 @@ import { setTimeout as pause } from "node:timers/promises";
 
 import { z } from "zod";
 
+import { addressOfFable } from "../../src/lib/studio-address.ts";
 import { openChrome } from "./chrome.ts";
 import type { View } from "./chrome.ts";
 import type { DevTools } from "./devtools.ts";
@@ -13,7 +14,7 @@ import { WATCH_LIGHT } from "./light-clock.ts";
 export type Visit = {
   program: string;
   window: View;
-  address: string;
+  site: string;
   cookie: string;
   homeId: string;
   quality: string;
@@ -34,14 +35,26 @@ export async function visitHome<Seen>(visit: Visit, look: (home: OpenHome) => Pr
     const downloads = new Downloads(devTools);
     const session = await openPage(devTools);
     await prepare(devTools, session, visit);
-    await devTools.ask("Page.navigate", { url: visit.address }, session);
+    const address = new URL(addressOfFable(visit.homeId), visit.site).href;
+    await devTools.ask("Page.navigate", { url: address }, session);
     await pause(visit.settleMs);
     if (visit.picture !== null) {
       await savePicture(devTools, session, visit.picture);
     }
+    await requireHome(devTools, session, address);
     return await look({ devTools, session, downloads });
   } finally {
     await close();
+  }
+}
+
+async function requireHome(devTools: DevTools, session: string, address: string): Promise<void> {
+  const shown = await devTools.evaluate("location.href", session);
+  if (shown !== address) {
+    throw new Error(`The home didn't open: ${address} led to ${String(shown)}.`);
+  }
+  if ((await devTools.evaluate("'graphicsQueue' in globalThis", session)) !== true) {
+    throw new Error("The home wasn't drawn yet. Give it longer with --settle.");
   }
 }
 
@@ -72,10 +85,10 @@ async function followWorkers(devTools: DevTools, session: string): Promise<void>
 }
 
 async function prepare(devTools: DevTools, session: string, visit: Visit): Promise<void> {
-  const { window, address, cookie, homeId, quality, view, blocked } = visit;
+  const { window, site, cookie, homeId, quality, view, blocked } = visit;
   const cookies = cookie.split("; ").map((pair) => {
     const [name = "", ...value] = pair.split("=");
-    return { name, value: value.join("="), url: address };
+    return { name, value: value.join("="), url: site };
   });
   const lastView = JSON.stringify({ ...view, keptAt: 1 });
   const choices = [
