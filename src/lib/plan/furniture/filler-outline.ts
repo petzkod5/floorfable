@@ -2,7 +2,7 @@ import { facing, footprint } from "../box.ts";
 import type { Box } from "../box.ts";
 import type { Spot } from "../geometry.ts";
 import { away } from "../path.ts";
-import { alongAt, endsOf, reachFrom } from "./cabinet-ends.ts";
+import { alongAt, endsOfSize, reachFrom } from "./cabinet-ends.ts";
 import { depthOfNeighbors, isCorner } from "./cabinets.ts";
 import type { CabinetType } from "./cabinets.ts";
 import type { Filler, ShownCabinet, ShownPiece, Size } from "./catalog.ts";
@@ -14,7 +14,7 @@ const THINNEST = 0.001;
 const UNMOVED = { at: { x: 0, z: 0 }, angle: 0 };
 
 export function rowEndOf({ type, size }: Sized, side: Filler["side"], { at, angle } = UNMOVED): RowEnd {
-  const end = endsOf(size, isCorner(type))[side];
+  const end = endsOfSize(size, isCorner(type))[side];
   const rowAngle = angle + end.turn;
   const way = side === "right" ? 1 : -1;
   return {

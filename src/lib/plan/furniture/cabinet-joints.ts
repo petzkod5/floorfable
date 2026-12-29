@@ -1,7 +1,7 @@
 import type { ArrangedPiece } from "../../arrangement.ts";
 import { asShown } from "./arrange.ts";
 import type { FloorToArrange, Place } from "./arrange.ts";
-import { endsOf, reachFrom } from "./cabinet-ends.ts";
+import { endsOfSize, reachFrom } from "./cabinet-ends.ts";
 import type { End, Ends } from "./cabinet-ends.ts";
 import { hangs, isCorner } from "./cabinets.ts";
 import type { ShownPiece } from "./catalog.ts";
@@ -22,9 +22,9 @@ export function linesUpByItself(piece: ArrangedPiece): boolean {
 export function jointsFor(floor: FloorToArrange, piece: ArrangedPiece): Joint[] {
   const held = asShown(piece, floor);
   const heights = heightsTakenBy(held);
-  const { left, right } = endsOn(held);
+  const { left, right } = endsOf(held);
   return neighborsOf(floor, piece).flatMap((neighbor) => {
-    const ends = endsOn(neighbor);
+    const ends = endsOf(neighbor);
     const isLevel = isLevelWith(heights, heightsTakenBy(neighbor));
     if (!isLevel && (!isHanging(piece) || neighbor.bottom > held.bottom)) {
       return [];
@@ -61,8 +61,8 @@ function neighborsOf(floor: FloorToArrange, { id }: ArrangedPiece): ShownPiece[]
     .filter(({ type }) => type === "cabinet" || APPLIANCES.has(type));
 }
 
-function endsOn(piece: ShownPiece): Ends {
-  return endsOf(piece, piece.type === "cabinet" && isCorner(piece.cabinet));
+function endsOf(piece: ShownPiece): Ends {
+  return endsOfSize(piece, piece.type === "cabinet" && isCorner(piece.cabinet));
 }
 
 function joinEnds({ turn, ...end }: End, neighbor: Place, to: End): Joined {

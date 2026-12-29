@@ -8,7 +8,7 @@ export type Ends = { left: End; right: End };
 
 const QUARTER_TURN = Math.PI / 2;
 
-export function endsOf({ width, depth }: Pick<Size, "width" | "depth">, isInCorner: boolean): Ends {
+export function endsOfSize({ width, depth }: Pick<Size, "width" | "depth">, isInCorner: boolean): Ends {
   const [across, out] = [width / 2, depth / 2];
   const right = { across, out: -out, turn: 0 };
   return isInCorner
