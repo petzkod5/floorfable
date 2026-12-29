@@ -671,6 +671,20 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **Addresses are checked as part of connecting** (`src/net.ts`). A store controls its links, redirects and DNS, and could change its answer between a check and the connection.
 - **A 200 without any addresses isn't an empty shop.** "Checking your browser" pages look like that.
 - **Two bare numbers are read with the longer one as the width,** or as the depth of something you lie on, because the text doesn't say which side is the front.
+- **A size that a page shows for one option belongs to that option** (`src/option-sections.ts`). Floyd writes a section for each size of a bed and names the option only in the page's code (`restrictions`). A section that leaves an earlier choice open is ignored: "The Floyd Bed In Color" gives the same heights for Original and Lift Off, which differ by 7″.
+- **A bed sold with its mattress gets no size from those sections,** because Floyd repeats the frame's, which is lower than the set.
+- **An extendable table counts at its closed size.** Burrow labels the other one "Extended Dimensions", so the one under "General Dimensions" is closed. An extended size on its own is left out.
+- **Seven products of the trial had no complete size** (#389). This is where the stores state them, as read on 29 December 2026:
+
+  | Product | Where its size is |
+  | --- | --- |
+  | Carta Side Table (Burrow) | In its table of dimensions, beside the size of its tray. |
+  | Harvest Extendable Dining Table (Burrow) | In its table of dimensions, closed and extended. |
+  | Floyd Bed (Original) | In text, in one section for each size. |
+  | Tall Shelf (Floyd) | Not on its page, in its pictures or in the text of its assembly PDF, and it has no description either. Only the page of The Shelving System, another product, gives sizes for a tall shelf. |
+  | Jane Dining Chair, Delancey Stool, Thompson Canopy Bed (Maiden Home) | Not in the store's product list. Its product pages refuse bots, so we don't know what they say. |
+
+- **Most of Floyd's other gaps aren't wordings.** Sectionals and shelving systems have a size for each configuration, which isn't an option in the product list. Single pieces of a sectional state no size on their own page, the upholstered beds list two sizes for one option, and rugs state no thickness.
 - **The rule whose match ends last names the product** (`src/taxonomy`), because in English the last noun names the thing. The earlier rule wins a tie, so keep specific rules first.
 - **A lamp or mirror whose name doesn't say where it goes has an unknown mounting,** and the app leaves it out. Guessing "floor" would put pendants on the ground.
 - **Tags are ignored.** Stores tag pillows "Sofas" so that people find them there.
@@ -747,7 +761,7 @@ One person then judged them in Admin, with one choice for each product:
 - **The choices don't show that TRELLIS.2 is better.** Admin always shows Pixal3D as A and TRELLIS.2 as B, with their names, so the person could tell them apart from the start. Of two usable models only one can be picked, too. Keep making both until someone has compared them without knowing which is which.
 - **Judging took about 10.5 minutes for 50 products,** these 36 and the 14 below, from the first choice to the last. The first product's own time isn't in that.
 - **The two trials can't be compared for quality.** The worker takes the store's first photo, and the trial did that for only 3 of its 20 products. All 10 pieces of Burrow furniture in the second run have a room as their first photo, and came out with parts of that room: a desk became the bookcase beside it. Issue #384 is about that.
-- **Two beds came out flat,** because their store lists the height of the base and of the headboard, and the catalog reads the first as the height of the bed. The model is then squeezed to it. Issue #385 is about that.
+- **Two beds came out flat,** because their store lists the height of the base and of the headboard, and the catalog read the first as the height of the bed. The model was then squeezed to it. Since #385 neither counts as the full height, so such a bed isn't published until its store states one. A headboard may start above the floor, so its height would be a guess.
 - **The one rug lost its pattern** with both generators. TRELLIS.2's was picked. Rugs get no models since issue #386.
 - **7 of the trial's 20 products couldn't be made,** because the catalog has no complete size for them and publishes nothing without one.
 - **Glass and thin lamp parts are untested.** None of the catalog's five stores sells a lamp or a glass table. Issue #382 is about that.
