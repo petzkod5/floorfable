@@ -157,6 +157,8 @@ All options of a product share its two files. Multiply the shape by the option's
 
 ## Adding a store
 
+No store for kitchen cabinets is settled yet. [A supplier for kitchen cabinets](./kitchen-cabinets.md) compares the candidates and says what has to be asked first.
+
 Add it to [`sources.json`](./sources.json). `shopify` stores are read through `/products.json`; `sitemap` stores through their sitemap and schema.org markup. Try it with `npm run scrape -- --source <id>`, then look at its coverage. Taking a store out, or setting `"enabled": false`, archives its products.
 
 | Setting | |
