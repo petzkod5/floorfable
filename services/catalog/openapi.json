@@ -1559,7 +1559,7 @@
                               "status": {
                                 "type": "string",
                                 "enum": ["none", "queued", "failed"],
-                                "description": "Queued until someone has picked a model and it is published. None when nobody liked one."
+                                "description": "Queued until someone has picked a model and it is published. None for a rug, or when nobody liked one."
                               }
                             },
                             "required": ["status"],
@@ -1903,7 +1903,7 @@
                             "status": {
                               "type": "string",
                               "enum": ["none", "queued", "failed"],
-                              "description": "Queued until someone has picked a model and it is published. None when nobody liked one."
+                              "description": "Queued until someone has picked a model and it is published. None for a rug, or when nobody liked one."
                             }
                           },
                           "required": ["status"],

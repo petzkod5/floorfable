@@ -65,6 +65,8 @@ Set `CATALOG_MODEL_TOKEN` on the API to switch it on. The API then needs the `S3
 
 A job gets three tries, with longer waits after each reported failure. A worker that dies uses one up. Then it is `failed`, with the reason in `model_jobs.error`.
 
+**Rugs** get no 3D model, because the generators lose their pattern. Asking for one queues nothing, and the app draws its own rug instead. Jobs and picks from before that rule keep the reason in `model_jobs.error` and `model_reviews.refusal`.
+
 **Choosing.** A person approves every model, in Admin under **3D models**. These routes take the app's token, never the worker's:
 
 - `GET /v1/models/reviews` lists what waits for a choice and what failed, placed products first, 50 of each. Products that changed their picture, were archived or lost their store's rights are left out.
@@ -141,7 +143,7 @@ Each option has a `model` with a `status`:
 
 | Status | |
 | --- | --- |
-| `none` | Nobody asked for one, an admin chose **Neither**, or the store doesn't allow it. |
+| `none` | Nobody asked for one, it's a rug, an admin chose **Neither**, or the store doesn't allow it. |
 | `queued` | It is being made, waits for a choice, or is about to be published. |
 | `failed` | It couldn't be made, or the picked one failed the last check. |
 | `ready` | With `shapeUrl`, `textureUrl` and `scale`. |

@@ -686,6 +686,8 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **Without a token, requests from browsers are refused,** because any website can make a visitor's browser call their own computer.
 - **The worker for 3D models has its own token,** because it runs on someone's own computer. If that token leaks, it can't read the catalog or fill the queue.
 - **A job for a 3D model belongs to a product and its first picture** (`src/models`). When the store changes that picture, the old job is never handed out, and asking again makes a new one.
+- **Whether a product is a rug is checked wherever a model is made, published or shown** (`MAY_HAVE_MODEL`), and not only in the queue. A later reading of the store can turn a product into a rug, and during an update a worker of the version before may still hand one in.
+- **The photo of a rug isn't laid on the floor,** because the catalog can't tell whether it may be. It doesn't know which option a picture shows, and Burrow gives all four sizes of Felix Rug the same one. Nor does it know whether a picture has the whole rug from straight above. Similar proportions prove neither.
 - **Jobs are lined up without checking the rights,** which count when a job is handed out and when results come in. So products that people placed are ready to go once a store agrees, and nothing is kept from one that withdraws.
 - **Each try keeps its drafts in a folder of its own,** so a worker that lost its job can't overwrite the files of the next one.
 - **The worker for 3D models draws each result from the photo's side** (`src/modeller/photo`) and compares the two. That shows where the front is, how to correct the colours, and whether the outline fits. Pixal3D models a product as the camera saw it and TRELLIS.2 facing forward, so each generator says which it does.
@@ -745,7 +747,7 @@ One person then judged them in Admin, with one choice for each product:
 - **Judging took about 10.5 minutes for 50 products,** these 36 and the 14 below, from the first choice to the last. The first product's own time isn't in that.
 - **The two trials can't be compared for quality.** The worker takes the store's first photo, and the trial did that for only 3 of its 20 products. All 10 pieces of Burrow furniture in the second run have a room as their first photo, and came out with parts of that room: a desk became the bookcase beside it. Issue #384 is about that.
 - **Two beds came out flat,** because their store lists the height of the base and of the headboard, and the catalog reads the first as the height of the bed. The model is then squeezed to it. Issue #385 is about that.
-- **The one rug lost its pattern** with both generators. TRELLIS.2's was picked. Issue #386 is about rugs.
+- **The one rug lost its pattern** with both generators. TRELLIS.2's was picked. Rugs get no models since issue #386.
 - **7 of the trial's 20 products couldn't be made,** because the catalog has no complete size for them and publishes nothing without one.
 - **Glass and thin lamp parts are untested.** None of the catalog's five stores sells a lamp or a glass table. Issue #382 is about that.
 
