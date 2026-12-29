@@ -6,10 +6,10 @@ import { straighten } from "./measure.ts";
 import type { DefaultUnit } from "./measure.ts";
 import type { Mentions, Shape } from "./shape.ts";
 
-export const PARSER_VERSION = 3;
+export const PARSER_VERSION = 4;
 
 export function parseDimensions(rawText: string, fallback: DefaultUnit = "in", shape: Shape = {}): Dimensions | null {
-  const text = straighten(rawText);
+  const text = straighten(shape.isBase === true ? rawText.replaceAll(/\bbase\b/giu, "") : rawText);
   const together = readExpressions(text, shape);
   const labelled = readLabelledLines(text, fallback, shape);
   const size = {
