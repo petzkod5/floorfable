@@ -52,9 +52,14 @@ it("Floyd: a table whose options carry their full size", async () => {
 
 it("Floyd: says nothing when a page lists several sizes and doesn't say which option is which", async () => {
   expect(await differentSides("floyd", "two-piece-form-sectional_ltp")).toEqual([[null, null, 69.6]]);
-  const beds = await sidesOnPage("floyd", "the-bed-frame");
-  expect(beds.length).toBeGreaterThan(0);
-  expect(beds.flatMap(([width, depth]) => [width, depth]).every((side) => side === null)).toBe(true);
+});
+
+it("Floyd: each bed's size, from the section that its page shows for that option", async () => {
+  expect(await differentSides("floyd", "the-bed-frame")).toEqual([
+    [170.2, 218.4, 80],
+    [226.1, 218.4, 80],
+    [114.3, 218.4, 19.1],
+  ]);
 });
 
 it("Maiden Home: refuses its product pages, so only the width in an option's name is known", async () => {

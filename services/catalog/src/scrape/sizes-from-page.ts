@@ -2,6 +2,7 @@ import { readProductPage } from "../adapters/page.ts";
 import { hasText } from "../has-text.ts";
 import type { Detail, ProductForSizing } from "../ingest/types.ts";
 import { itemAt } from "../item-at.ts";
+import { optionSections, textForOption } from "../option-sections.ts";
 import { withNominalHeight } from "../products/nominal-height.ts";
 import { cleanPictures } from "../products/pictures.ts";
 import { sizeOptions } from "../products/size-options.ts";
@@ -9,6 +10,8 @@ import { toDescription, toPlainText } from "../products/text.ts";
 import type { Source } from "../sources.ts";
 import { shapeOf } from "../taxonomy/describe.ts";
 import type { RawVariant } from "../types.ts";
+
+const WITH_MATTRESS = /\b(?:w\/|with)\s*mattress\b/iu;
 
 export function sizesFromPage(
   product: ProductForSizing,
@@ -19,10 +22,12 @@ export function sizesFromPage(
   const shape = shapeOf(product.category);
   const page = readProductPage(html, defaultUnit, () => shape);
   const optionNamed = indexById(page.variants);
+  const sections = WITH_MATTRESS.test(product.title) ? [] : optionSections(html);
   const sized = sizeOptions(
     product.variants.map(({ title, externalId, sku }) => ({
       title,
       stated: (optionNamed.get(externalId) ?? optionNamed.get(sku ?? ""))?.dimensions,
+      ownText: textForOption(sections, title),
     })),
     {
       text: [product.title, product.description ?? "", page.sizeText].join("\n"),

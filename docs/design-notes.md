@@ -670,6 +670,20 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **Addresses are checked as part of connecting** (`src/net.ts`). A store controls its links, redirects and DNS, and could change its answer between a check and the connection.
 - **A 200 without any addresses isn't an empty shop.** "Checking your browser" pages look like that.
 - **Two bare numbers are read with the longer one as the width,** or as the depth of something you lie on, because the text doesn't say which side is the front.
+- **A size that a page shows for one option belongs to that option** (`src/option-sections.ts`). Floyd writes a section for each size of a bed and names the option only in the page's code (`restrictions`). A section that leaves an earlier choice open is ignored: "The Floyd Bed In Color" gives the same heights for Original and Lift Off, which differ by 7″.
+- **A bed sold with its mattress gets no size from those sections,** because Floyd repeats the frame's, which is lower than the set.
+- **An extendable table counts at its closed size.** Burrow labels the other one "Extended Dimensions", so the one under "General Dimensions" is closed. An extended size on its own is left out.
+- **Seven products of the trial had no complete size** (#389). This is where the stores state them, as read on 29 December 2026:
+
+  | Product | Where its size is |
+  | --- | --- |
+  | Carta Side Table (Burrow) | In its table of dimensions, beside the size of its tray. |
+  | Harvest Extendable Dining Table (Burrow) | In its table of dimensions, closed and extended. |
+  | Floyd Bed (Original) | In text, in one section for each size. |
+  | Tall Shelf (Floyd) | Not on its page, in its pictures or in the text of its assembly PDF, and it has no description either. Only the page of The Shelving System, another product, gives sizes for a tall shelf. |
+  | Jane Dining Chair, Delancey Stool, Thompson Canopy Bed (Maiden Home) | Not in the store's product list. Its product pages refuse bots, so we don't know what they say. |
+
+- **Most of Floyd's other gaps aren't wordings.** Sectionals and shelving systems have a size for each configuration, which isn't an option in the product list. Single pieces of a sectional state no size on their own page, the upholstered beds list two sizes for one option, and rugs state no thickness.
 - **The rule whose match ends last names the product** (`src/taxonomy`), because in English the last noun names the thing. The earlier rule wins a tie, so keep specific rules first.
 - **A lamp or mirror whose name doesn't say where it goes has an unknown mounting,** and the app leaves it out. Guessing "floor" would put pendants on the ground.
 - **Tags are ignored.** Stores tag pillows "Sofas" so that people find them there.
