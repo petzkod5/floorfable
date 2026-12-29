@@ -772,7 +772,7 @@ One person then judged them in Admin, with one choice for each product:
 - **Two beds came out flat,** because their store lists the height of the base and of the headboard, and the catalog read the first as the height of the bed. The model was then squeezed to it. Since #385 neither counts as the full height, so such a bed isn't published until its store states one. A headboard may start above the floor, so its height would be a guess.
 - **The one rug lost its pattern** with both generators. TRELLIS.2's was picked. Rugs get no models since issue #386.
 - **7 of the trial's 20 products couldn't be made,** because the catalog has no complete size for them and publishes nothing without one.
-- **Glass and thin lamp parts are untested.** None of the catalog's five stores sells a lamp or a glass table. Issue #382 is about that.
+- **None of these was a lamp or a glass table.** The trial of issue #382 below is about those.
 
 Later that day the worker made 14 more, in 32 minutes, so that a home can be furnished with 30 published ones:
 
@@ -786,6 +786,46 @@ Later that day the worker made 14 more, in 32 minutes, so that a home can be fur
 
 - **13 of these 14 were picked, and 1 was sent back.** Its new models weren't usable either. TRELLIS.2 was picked 12 times and Pixal3D once. Don't add them to the usable share of the first 36: they were chosen because their first photo shows only the product and their stated size fits it.
 - **A square table can come out turned by an eighth.** Its photo was taken towards a corner, and both generators took that corner for the front. The page in Admin only turns by quarters. Since issue #387, the worker straightens such tables itself.
+
+### 3D models of lamps and glass tables
+
+None of the catalog's five stores sells a lamp or a glass table, so issue #382 tried ten from Sunpan. That store was used for this trial only and isn't in `sources.json`. The real worker made the models on 29 December 2026 in 13.5 minutes, on the same computer as above and with the code before #415 and #419:
+
+|                                          | TRELLIS.2  | Pixal3D    |
+| ---------------------------------------- | ---------- | ---------- |
+| Handed in                                | 10 of 10   | 10 of 10   |
+| Without a warning                        | 2 of 10    | 2 of 10    |
+| Time for one, median                     | 43.5 s     | 38 s       |
+| Time for one, longest                    | 71 s       | 65 s       |
+| Memory in use on the whole card, at most | 13,114 MiB | 13,807 MiB |
+
+The memory was read once a second and includes about 980 MiB that was in use before. The sizes were typed in by hand from the store's pages, because the catalog read none of them: Sunpan writes "35.50D x 16.25H in 90.17D x 41.28H cm".
+
+**No person has judged these models yet.** The agent that ran the trial looked at them all in Admin. It also placed all but Dira in a home on High, took photos of all of those but Whisper, and put Faven, Misty, Aemond and Juliane in front of a mirror. This is what it saw:
+
+| Product              | Better      | Why                                                                       |
+| -------------------- | ----------- | ------------------------------------------------------------------------- |
+| Faven Floor Lamp     | TRELLIS.2   | Pixal3D added a third shade and squashed the base.                        |
+| Vern Floor Lamp      | TRELLIS.2   | Pixal3D's is flattened and skewed.                                        |
+| Misty Floor Lamp     | About equal | Both have the right shape, with white balls for its clear globes.         |
+| Dira Table Lamp      | None usable | Both are crumpled scraps. Its photo has a coloured backdrop and a plinth. |
+| Aemond Dining Table  | TRELLIS.2   | Pixal3D's top is yellow and orange, and skewed.                           |
+| Flato Coffee Table   | Pixal3D     | TRELLIS.2's top looks like marble.                                        |
+| Xavier Coffee Table  | TRELLIS.2   | It is slightly cleaner. Both stand turned by an eighth.                   |
+| Flato End Table      | About equal | Both have a white top and whole legs.                                     |
+| Juliane Coffee Table | About equal | TRELLIS.2's top is white and Pixal3D's is mint.                           |
+| Whisper Coffee Table | About equal | Both tops are black and slightly skewed.                                  |
+
+- **Glass always comes out solid,** on all six tables and on Misty's globes. Clear glass turns white, milky or marbled. Only Whisper's dark tinted top comes close to its photo.
+- **It looks the same in a home, in a photo and in a mirror:** nothing shows through the glass, and nothing is reflected in it. The mirror showed this clearly, but a shiny floor reflects too faintly to tell.
+- **Keeping the texture's transparency wouldn't help.** `texture.ts` removes it, but none of the 20 files from ComfyUI had any. Something else has to say which part is glass.
+- **Thin parts stay whole.** No stem, arm, leg or frame was broken, neither in a home nor in a photo or a mirror. No product photo showed a cord, so cords are still untested.
+- **Things on a table become part of it.** All six tables have a vase or bowl in their photo, and the stated height is then measured to its top. The tables' own tops came out 3 to 15 cm too low.
+- **Those things also stop #419 from straightening a table.** It looks for the top in the highest 15% of the model, where Xavier has only its vases. With the code of #419, both of its raw models stayed diagonal.
+- **Only a person keeps bad models out.** All 20 passed the checks for publishing, also Dira's. The check of #415 now refuses Dira's photo and accepts the other nine.
+- **Many lamps with a model give no light.** The light comes from the shade of the usual lamp, which is only used if it needs stretching by 2.2 times or less. Faven needs 3.6, Vern 4.2 and Dira 3.8. Misty is lit, but only at the top three of its six globes.
+- **Vern goes through the ceiling.** Its height can be set from 185 to 259 cm, its stated size is the tallest, and walls are 250 cm high.
+- **The usual shapes aren't better.** Without a model, a round glass table is a rectangular wooden one, and Faven and Vern are beige blocks. So the agent recommends making the glass see-through, not going back to those shapes.
 
 ### What 3D models cost in a furnished home
 
