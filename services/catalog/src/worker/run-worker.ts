@@ -7,7 +7,6 @@ import { createFetcher } from "../http.ts";
 import { mirrorPending } from "../images/mirror.ts";
 import type { Mirrored } from "../images/mirror.ts";
 import { consoleLogger as log } from "../log.ts";
-import { publishNextPick } from "../models/publish-pick.ts";
 import { stopSignal } from "../shutdown.ts";
 import { loadSources } from "../sources.ts";
 import type { Source } from "../sources.ts";
@@ -61,8 +60,7 @@ function problemWith(
 async function work({ config, sources, chosen, isOnce, services, signal }: Job): Promise<void> {
   const http = createFetcher({ userAgent: config.userAgent, delayMs: config.imageDelayMs, signal });
   const mirrorImages = async (): Promise<Mirrored> => mirrorPending({ ...services, http, log, signal });
-  const publishModels = async (): Promise<boolean> => publishNextPick({ ...services, log });
-  const worker = createWorker({ config, sources, pool: services.pool, signal, mirrorImages, publishModels });
+  const worker = createWorker({ config, sources, services, signal, mirrorImages });
   noteUnconfirmed(sources, config);
   noteUnconfirmedModels(sources, config);
   if (isOnce) {

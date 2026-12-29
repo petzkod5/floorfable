@@ -1,12 +1,14 @@
 import { beforeEach, expect, it } from "vitest";
 
 import { syncSources } from "../src/ingest/sync-sources.ts";
+import { queueModels } from "../src/models/queue-models.ts";
 import { readShape } from "../src/models/shape/read-shape.ts";
 import { sizeOf } from "../src/models/shape/shape.ts";
 import { allowModelsAgain, takeBackModels } from "../src/models/take-back-models.ts";
 import { makeBox } from "./support/make-box.ts";
-import { makeSource } from "./support/make.ts";
+import { makeRaw, makeSource } from "./support/make.ts";
 import { ModelDesk, PICKED, SOFA } from "./support/model-desk.ts";
+import { drawPhoto } from "./support/picture.ts";
 import { createWorld } from "./support/world.ts";
 import type { World } from "./support/world.ts";
 
@@ -71,17 +73,31 @@ it("doesn't publish what fails the last check, says why, and lets it be made aga
 it("keeps the old model until another is picked, and when the product is delisted", async () => {
   await desk.pickAndPublish(makeBox(SOFA));
   const first = await desk.model();
-  await desk.changePicture("images/new.webp");
+  await desk.changePicture("new");
   await desk.makeDraft(makeBox(SOFA));
   await desk.choose({ choice: "neither" });
   expect(await desk.model()).toEqual(first);
-  await desk.changePicture("images/newer.webp");
+  await desk.changePicture("newer");
   await desk.pickAndPublish(makeBox({ ...SOFA, x: 2.12 }));
   const second = await desk.model();
   expect(second).toMatchObject({ status: "ready" });
   expect(second).not.toEqual(first);
   await syncSources(world.pool, [makeSource({ enabled: false })]);
   expect(await desk.model()).toEqual(second);
+});
+
+it("keeps a pick made from a photo that isn't chosen any more, and doesn't make the product again", async () => {
+  await desk.makeDraft(makeBox(SOFA));
+  await desk.choose(PICKED);
+  await world.pool.query("UPDATE product_images SET backdrop = 'other'");
+  expect(await desk.model()).toEqual({ status: "queued" });
+  await desk.publish();
+  const model = await desk.model();
+  expect(model).toMatchObject({ status: "ready" });
+  world.pictures.set("https://cdn.test/new.jpg", await drawPhoto('<circle cx="320" cy="240" r="90"/>'));
+  await world.publish(makeRaw("a", { images: ["https://cdn.test/a.jpg", "https://cdn.test/new.jpg"] }));
+  expect(await queueModels(world.pool, { products: ["shop:a"] })).toBe(0);
+  expect(await desk.model()).toEqual(model);
 });
 
 it("takes a store's models back for good, also while one is being published", async () => {

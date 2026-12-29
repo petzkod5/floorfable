@@ -1,7 +1,8 @@
 import { transaction } from "../database.ts";
 import type { Client, Pool } from "../database.ts";
 import type { ReviewRequest } from "../review-contract.ts";
-import { IS_WANTED, JOBS_OF_STORES } from "./jobs.ts";
+import { JOBS_OF_STORES } from "./jobs-of-stores.ts";
+import { IS_WANTED, ONLY_OTHER_PICTURES } from "./model-picture.ts";
 import { ReviewRefusedError } from "./review-refused-error.ts";
 
 type Review = { choice: string; draft: string | null; quarterTurns: number; reviewer: string };
@@ -50,9 +51,7 @@ async function assertSavedBefore(client: Client, jobId: string, wanted: Review):
   );
   const [saved] = rows;
   if (!saved) {
-    throw new ReviewRefusedError(
-      "This can't be chosen any more: the product, its picture or its store has changed since these models were made.",
-    );
+    throw new ReviewRefusedError(await whyNotOffered(client, jobId));
   }
   const isSame =
     saved.choice === wanted.choice &&
@@ -62,6 +61,13 @@ async function assertSavedBefore(client: Client, jobId: string, wanted: Review):
   if (!isSame) {
     throw new ReviewRefusedError("Someone has already chosen for this product, so this choice wasn't saved.");
   }
+}
+
+async function whyNotOffered(client: Client, jobId: string): Promise<string> {
+  const { rowCount } = await client.query("SELECT 1 FROM model_jobs WHERE id = $1 AND picture_key IS NULL", [jobId]);
+  return rowCount === 1
+    ? ONLY_OTHER_PICTURES
+    : "This can't be chosen any more: the product, its picture or its store has changed since these models were made.";
 }
 
 async function queueNextRound(client: Client, jobId: string): Promise<void> {

@@ -25,7 +25,7 @@ export class MemoryStorage implements ImageStorage, PrivateStorage, PublicFolder
 
   async getPrivate(key: string): Promise<Buffer | null> {
     await Promise.resolve();
-    return this.drafts.get(key) ?? null;
+    return this.drafts.get(key) ?? this.objects.get(key)?.body ?? null;
   }
 
   async putPrivate(key: string, body: Buffer): Promise<void> {

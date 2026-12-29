@@ -1,14 +1,17 @@
 import { beforeEach, expect, it } from "vitest";
 
+import { judgeNextStored } from "../src/images/judge-stored.ts";
 import { syncSources } from "../src/ingest/sync-sources.ts";
 import { itemAt } from "../src/item-at.ts";
 import { claimedSchema } from "../src/model-contract.ts";
 import type { Claimed } from "../src/model-contract.ts";
+import { ONLY_OTHER_PICTURES } from "../src/models/model-picture.ts";
 import { reviewsSchema } from "../src/review-contract.ts";
 import type { Reviews } from "../src/review-contract.ts";
 import type { Answer, Ask } from "./support/ask.ts";
 import { makeRaw, makeSource } from "./support/make.ts";
 import { makeGlb, makeTexture } from "./support/model-files.ts";
+import { drawPhoto, FLOOR, photoOfRoom, PRODUCT } from "./support/picture.ts";
 import { createWorld } from "./support/world.ts";
 import type { World } from "./support/world.ts";
 
@@ -200,4 +203,48 @@ it("shows drafts to the app only, and nothing of a product that changed or a sto
   expect(await post(`reviews/${job}`, late, "app")).toMatchObject({ status: 409 });
   await allowModels(false);
   expect(await get(`drafts/${id}/shape`)).toMatchObject({ status: 404 });
+});
+
+async function scrapeRooms(...more: readonly string[]): Promise<void> {
+  const images = ["https://cdn.test/room.jpg", "https://cdn.test/shared.jpg"];
+  world.pictures.set("https://cdn.test/room.jpg", await photoOfRoom());
+  world.pictures.set("https://cdn.test/shared.jpg", await drawPhoto(FLOOR, PRODUCT));
+  await world.scrape([
+    makeRaw("a", { images: [...images, "https://cdn.test/alone.jpg"] }),
+    makeRaw("b", { images: [...images, ...more] }),
+  ]);
+}
+
+it("makes models only from a photo of the product alone, also if it comes after the request", async () => {
+  await scrapeRooms();
+  await world.mirrorBatch({}, 2);
+  await post("queue", { source: "shop" }, "app");
+  await world.mirror();
+  const [job, ...others] = await claim(5);
+  expect(others).toEqual([]);
+  const { images } = await world.product("shop:a");
+  expect(job).toMatchObject({ product: { id: "shop:a" }, pictureUrl: images[2]?.url });
+});
+
+it("lists a product that has only photos of rooms, until the store adds another", async () => {
+  await scrapeRooms();
+  await world.mirror();
+  await post("queue", { products: ["shop:b"] }, "app");
+  const { failed } = await listReviews();
+  expect(failed.items).toMatchObject([{ product: { id: "shop:b" }, reason: ONLY_OTHER_PICTURES }]);
+  const again = await post(`reviews/${failed.items[0]?.job}`, { choice: "again", reviewer: "ann" }, "app");
+  expect(again).toMatchObject({ status: 409, body: { error: ONLY_OTHER_PICTURES } });
+
+  await scrapeRooms("https://cdn.test/late.jpg");
+  await world.mirror();
+  expect(await claim(5)).toMatchObject([{ product: { id: "shop:b" } }]);
+});
+
+it("judges the photos from before there was a check, and calls nothing failed until then", async () => {
+  await world.pool.query("UPDATE product_images SET backdrop = NULL");
+  await post("queue", { products: ["shop:a"] }, "app");
+  expect(await claim()).toEqual([]);
+  expect(await listReviews()).toMatchObject({ failed: { total: 0 } });
+  expect(await judgeNextStored(world)).toBe(true);
+  expect(await claim()).toMatchObject([{ product: { id: "shop:a" } }]);
 });

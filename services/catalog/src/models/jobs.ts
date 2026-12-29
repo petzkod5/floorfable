@@ -3,6 +3,8 @@ import type { Client, Pool } from "../database.ts";
 import { itemAt } from "../item-at.ts";
 import type { PublishedProduct } from "../types.ts";
 import { JobLostError } from "./job-lost-error.ts";
+import { JOBS_OF_STORES } from "./jobs-of-stores.ts";
+import { followPictures, IS_WANTED } from "./model-picture.ts";
 
 export type HeldJob = { id: string; token: string };
 
@@ -16,17 +18,13 @@ export type ClaimedJob = HeldJob & {
   triedSeeds: number[];
 };
 
-export const JOBS_OF_STORES =
-  "model_jobs j JOIN products p ON p.id = j.product_id JOIN sources s ON s.id = p.source_id";
-export const IS_WANTED =
-  "s.enabled AND s.make_models AND p.state = 'published' AND p.published->'images'->0->>'key' = j.picture_key";
-
 const LEASE_MINUTES = 15;
 const MAX_ATTEMPTS = 3;
 const FIRST_RETRY_MINUTES = 5;
 
 export async function claimJobs(pool: Pool, limit: number): Promise<ClaimedJob[]> {
   await giveUpOnAbandoned(pool);
+  await followPictures(pool);
   const { rows } = await pool.query<ClaimedJob>(
     `WITH next AS (
        SELECT j.id FROM ${JOBS_OF_STORES}

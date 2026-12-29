@@ -7,7 +7,7 @@ import type { ImageStorage, PrivateStorage } from "../storage.ts";
 import type { PublishedProduct } from "../types.ts";
 import { BadDraftError } from "./bad-draft-error.ts";
 import type { DraftFiles } from "./check-files.ts";
-import { JOBS_OF_STORES } from "./jobs.ts";
+import { JOBS_OF_STORES } from "./jobs-of-stores.ts";
 import { prepareModel } from "./prepare-model.ts";
 import { RefusedModelError } from "./shape/refused-model-error.ts";
 import { lockModelsOf, modelFolder } from "./store-lock.ts";

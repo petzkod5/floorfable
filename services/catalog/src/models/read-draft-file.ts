@@ -1,6 +1,6 @@
 import type { Pool } from "../database.ts";
 import type { PrivateStorage } from "../storage.ts";
-import { JOBS_OF_STORES } from "./jobs.ts";
+import { JOBS_OF_STORES } from "./jobs-of-stores.ts";
 
 export type DraftFile = "shape" | "texture";
 type DraftDeps = { pool: Pool; storage: PrivateStorage };
