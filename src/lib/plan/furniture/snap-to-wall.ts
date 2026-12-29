@@ -6,13 +6,14 @@ import { distance } from "../geometry.ts";
 import { away } from "../path.ts";
 import { asShown } from "./arrange.ts";
 import type { FloorToArrange, Place } from "./arrange.ts";
+import { linesUpByItself } from "./cabinet-joints.ts";
 import { isHanging } from "./hanging.ts";
 import { gapToWall } from "./poses.ts";
 
 type Near = { gap: number; pastEnd: number; place: Place };
 
 const NEAR = 0.5;
-const NEAR_FOR_CABINETS = 0.3;
+const NEAR_FOR_ROWS = 0.3;
 const NEAR_TO_HANG = 1;
 const KEEPS_FACING = 0.15;
 const SAME_WAY = 0.9999;
@@ -24,7 +25,7 @@ export function snapToWall(floor: FloorToArrange, piece: ArrangedPiece, place: P
   const choices = isHanging(piece) ? wallParts.map(({ box }) => box) : walls;
   const reach = reachOf(piece);
   const costOf = ({ gap, pastEnd, place: { at, angle } }: Near): number =>
-    piece.kind === "cabinet"
+    linesUpByItself(piece)
       ? distance(at, place.at) + pastEnd - (isSameWay(angle, place.angle) ? KEEPS_FACING : 0)
       : gap;
   let best: Near | null = null;
@@ -46,7 +47,7 @@ function reachOf(piece: ArrangedPiece): number {
   if (isHanging(piece)) {
     return NEAR_TO_HANG;
   }
-  return piece.kind === "cabinet" ? NEAR_FOR_CABINETS : NEAR;
+  return linesUpByItself(piece) ? NEAR_FOR_ROWS : NEAR;
 }
 
 export function isSameWay(first: number, second: number): boolean {

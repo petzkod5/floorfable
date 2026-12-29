@@ -25,6 +25,9 @@
 }
 
 .cabinets .primary {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   min-height: 40px;
   font-size: 14px;
 }

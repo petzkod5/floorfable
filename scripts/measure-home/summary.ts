@@ -1,6 +1,7 @@
 import { itemAt } from "../../src/lib/item-at.ts";
 import type { Download } from "./downloads.ts";
 import type { Seen } from "./watch-home.ts";
+import type { LightTimes } from "./watch-light.ts";
 
 type Summary = {
   framesPerSecond: number;
@@ -66,6 +67,20 @@ export function describe(summary: Summary): string {
     describeModels(summary),
     ...(isNoisy ? ["noisy: the runs differ by more than 10%"] : []),
   ].join(", ");
+}
+
+export function describeLight(times: readonly LightTimes[]): string {
+  const first = describeSeconds(times.map(({ firstMs }) => firstMs));
+  const afterMove = describeSeconds(times.map(({ afterMoveMs }) => afterMoveMs));
+  return `light on High: the first after ${first}, and after a cabinet is moved ${afterMove}`;
+}
+
+function inSeconds(ms: number): string {
+  return (ms / A_SECOND).toFixed(2);
+}
+
+function describeSeconds(times: readonly number[]): string {
+  return `${inSeconds(middleOf(times))} s (${inSeconds(Math.min(...times))} to ${inSeconds(Math.max(...times))})`;
 }
 
 function describeModels({ modelBytes, modelFiles, modelsDoneAfter }: Summary): string {

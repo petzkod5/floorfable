@@ -47,10 +47,11 @@ docker compose down --volumes
 ```bash
 npm run build && npm start   # with the settings in .env.local
 node --env-file=.env.local scripts/measure-home/run.ts --products ids.json --chrome <Chrome's program> --out <folder>
+# --cabinets 40 instead of --products, for 0 to 40 kitchen cabinets
 # --runs 5 --settle 45 --seconds 14 --block '*/some/path/*'
 ```
 
-`ids.json` is a list of product ids. It draws at 1920 by 1080 as fast as the card can, standing in the home and from above, on **Low** and **High**, and counts every byte of a first visit. `--block` leaves out matching addresses, for the same home without them. Close whatever else uses the graphics card.
+`ids.json` is a list of product ids. It draws at 1920 by 1080 as fast as the card can, standing in the home and from above, on **Low** and **High**, and counts every byte of a first visit. `--block` leaves out matching addresses, for the same home without them. With at least one cabinet, it also moves one on a walk and says how long the light in the rooms takes. Close whatever else uses the graphics card.
 
 After changing how plans are read, [measure it](docs/evaluation.md#measuring-it), which costs a few cents.
 

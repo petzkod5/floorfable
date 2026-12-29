@@ -45,7 +45,7 @@ export function useHand({ board, level, units, ...options }: HandOptions): Hand 
   const marks = useMemo(() => ({ board, outline, tools }), [board]);
   const { piece, choose } = useChosen(options);
   const control = useHold({ ...options, marks, piece });
-  const newPiece = useNewPiece({ ...options, board, coming: options.moves.coming });
+  const newPiece = useNewPiece({ ...options, board, level, coming: options.moves.coming });
 
   function chooseNext(id: string | null): void {
     if (id !== piece?.id) {
