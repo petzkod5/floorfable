@@ -62,6 +62,18 @@ Add `--once` to stop when the queue is empty. Count on one to five minutes for e
 
 **Disk:** ComfyUI keeps each raw model in `output/floorfable`. Empty that folder now and then.
 
+## Making a picked model again
+
+Nothing in Admin replaces a model that was already picked and published. After the worker has changed, line the product up once more in the catalog's database, then run the worker and pick as usual. The old model stays until then:
+
+```sql
+INSERT INTO model_jobs (product_id, picture_key, placed, round)
+SELECT product_id, picture_key, placed, round + 1 FROM model_jobs
+WHERE product_id = 'medley:763114586160' ORDER BY id DESC LIMIT 1;
+```
+
+That product is Danu Square Dining Table. Models of it from before the worker straightened square tables stand diagonally.
+
 ## What the checks say
 
 A draft's `problems` are hints for the person who picks. **They miss models that are skewed when seen from above,** so always look at the top view.

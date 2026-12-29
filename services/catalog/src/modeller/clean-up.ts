@@ -11,6 +11,7 @@ import type { Vector } from "./mesh/vector.ts";
 import { writeGlb } from "./mesh/write-glb.ts";
 import { correctColours, matchPhoto } from "./photo/match-photo.ts";
 import type { Seen } from "./photo/match-photo.ts";
+import { standSquare } from "./stand-square.ts";
 import { readTexture, writeTexture } from "./texture.ts";
 
 export type Raw = Pick<Generated, "shape" | "texture" | "cutout"> & { pose: Pose; picture: Buffer; size: Vector };
@@ -24,7 +25,7 @@ export async function cleanUp(raw: Raw): Promise<{ files: DraftFiles; problems: 
   const mesh = readMesh(raw.shape);
   assertSolid(mesh);
   const texture = await readTexture(raw.texture);
-  const straight = straighten(await simplify(mesh), pose);
+  const straight = standSquare(straighten(await simplify(mesh), pose), size);
   const seen = await matchPhoto(straight, texture, raw);
   const cameraAzimuth = seen?.camera.azimuth ?? straight.seenFrom.azimuth;
   const turned = turnMesh(straight.mesh, findFront(straight.mesh, size, { cameraAzimuth, pose }));

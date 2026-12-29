@@ -689,6 +689,9 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **Jobs are lined up without checking the rights,** which count when a job is handed out and when results come in. So products that people placed are ready to go once a store agrees, and nothing is kept from one that withdraws.
 - **Each try keeps its drafts in a folder of its own,** so a worker that lost its job can't overwrite the files of the next one.
 - **The worker for 3D models draws each result from the photo's side** (`src/modeller/photo`) and compares the two. That shows where the front is, how to correct the colours, and whether the outline fits. Pixal3D models a product as the camera saw it and TRELLIS.2 facing forward, so each generator says which it does.
+- **A square table that stands diagonally is turned before it is fitted to its size** (`src/modeller/stand-square.ts`), or it would come out about a fifth too small, and with sharp corners almost a third. The step before it lines up upright faces, and on a table with blade legs those are the legs, which point at the corners. This one looks only at the top.
+- **It turns a model only if four things hold,** and otherwise passes it on untouched: the top fills a square, the model gets at least 15% narrower, it then fits the stated size, and it fits better than before. The top tells tables from chairs, round and octagonal tops and crossed bases. The size tells a crooked table from one that is meant to stand diagonally, so a crooked one whose height came out over 10% wrong may stay crooked.
+- **It turns before the photo is compared,** and the expected camera turns along, so the front and the colours are found as for any other model. A review's quarter turns belong to the files of its own draft, which never change, so earlier reviews mean what they did.
 - **ComfyUI remeshes at 384 rather than its usual 768.** At 768 a woven seat becomes thousands of tiny holes, and reducing that to 20,000 triangles tore the whole chair apart.
 - **A job is given back when the worker stops or ComfyUI is off,** and only a crash uses up a try. Otherwise three restarts would end a job that nothing is wrong with.
 - **A crash is handed in only once the job has another result.** Handing it in earlier would mark that generator as done, and the next try would skip it.
@@ -760,7 +763,7 @@ Later that day the worker made 14 more, in 32 minutes, so that a home can be fur
 | Memory in use on the whole card, at most | 14,919 MiB | 14,568 MiB |
 
 - **13 of these 14 were picked, and 1 was sent back.** Its new models weren't usable either. TRELLIS.2 was picked 12 times and Pixal3D once. Don't add them to the usable share of the first 36: they were chosen because their first photo shows only the product and their stated size fits it.
-- **A square table can come out turned by an eighth.** Its photo was taken towards a corner, and both generators took that corner for the front. The page in Admin only turns by quarters. Issue #387 is about that.
+- **A square table can come out turned by an eighth.** Its photo was taken towards a corner, and both generators took that corner for the front. The page in Admin only turns by quarters. Since issue #387, the worker straightens such tables itself.
 
 ### What 3D models cost in a furnished home
 

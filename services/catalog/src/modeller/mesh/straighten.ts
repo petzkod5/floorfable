@@ -23,7 +23,7 @@ export function straighten(mesh: Mesh, pose: Pose): Straight {
   return { mesh: centre(changeMesh(level, turnBy(turn))), seenFrom: directionAfter(lean, turn) };
 }
 
-function centre(mesh: Mesh): Mesh {
+export function centre(mesh: Mesh): Mesh {
   const { min, max } = boundsOf(mesh);
   const middle = { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2 };
   return changeMesh(
