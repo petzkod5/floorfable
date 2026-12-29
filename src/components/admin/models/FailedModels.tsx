@@ -44,9 +44,11 @@ function FailedRow({ model, choices }: { model: FailedModel; choices: ModelChoic
       </td>
       <td>
         {reason}{" "}
-        <span>
-          After {attempts} {attempts === 1 ? "try" : "tries"}
-        </span>
+        {attempts > 0 && (
+          <span>
+            After {attempts} {attempts === 1 ? "try" : "tries"}
+          </span>
+        )}
       </td>
       <td>
         <Moment at={failedAt} />

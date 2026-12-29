@@ -25,6 +25,7 @@ export type WorkerOptions = {
   idleMs?: number;
   mirrorImages?: () => Promise<{ claimed: number }>;
   publishModels?: Work;
+  judgePictures?: Work;
   adapters?: ScrapeDeps["adapters"];
 };
 
@@ -40,15 +41,14 @@ export class Worker {
   }
 
   async run(): Promise<void> {
-    const { concurrency, mirrorImages, publishModels } = this.options;
+    const { concurrency, mirrorImages, publishModels, judgePictures } = this.options;
     const readStore: Work = async () => (await this.runNext()) !== null;
     const loops = Array.from({ length: concurrency }, async () => this.repeat(readStore));
     if (mirrorImages) {
       loops.push(this.repeat(async () => hasClaimed(await mirrorImages())));
     }
-    if (publishModels) {
-      loops.push(this.repeat(publishModels));
-    }
+    const chores = [publishModels, judgePictures].filter((work) => work !== undefined);
+    loops.push(...chores.map(async (work) => this.repeat(work)));
     await Promise.all(loops);
   }
 

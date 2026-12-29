@@ -74,17 +74,30 @@ it("doesn't publish what fails the last check, says why, and lets it be made aga
 it("keeps the old model until another is picked, and when the product is delisted", async () => {
   await desk.pickAndPublish(makeBox(SOFA));
   const first = await desk.model();
-  await desk.changePicture("images/new.webp");
+  await desk.changePicture("new");
   await desk.makeDraft(makeBox(SOFA));
   await desk.choose({ choice: "neither" });
   expect(await desk.model()).toEqual(first);
-  await desk.changePicture("images/newer.webp");
+  await desk.changePicture("newer");
   await desk.pickAndPublish(makeBox({ ...SOFA, x: 2.12 }));
   const second = await desk.model();
   expect(second).toMatchObject({ status: "ready" });
   expect(second).not.toEqual(first);
   await syncSources(world.pool, [makeSource({ enabled: false })]);
   expect(await desk.model()).toEqual(second);
+});
+
+it("keeps a pick made from a photo that isn't chosen any more, and doesn't make the product again", async () => {
+  await desk.makeDraft(makeBox(SOFA));
+  await desk.choose(PICKED);
+  await world.pool.query("UPDATE product_images SET backdrop = 'other'");
+  expect(await desk.model()).toEqual({ status: "queued" });
+  await desk.publish();
+  const model = await desk.model();
+  expect(model).toMatchObject({ status: "ready" });
+  await desk.changePicture("new", "https://cdn.test/a.jpg");
+  expect(await queueModels(world.pool, { products: ["shop:a"] })).toBe(0);
+  expect(await desk.model()).toEqual(model);
 });
 
 it("takes a store's models back for good, also while one is being published", async () => {
@@ -110,10 +123,12 @@ it("publishes the picks of a store again that changed its mind", async () => {
 
 it("makes no model of a rug, and takes back what was queued or picked before", async () => {
   const products = ["shop:a"];
+  const becomeRug = async (): Promise<unknown> =>
+    world.pool.query("UPDATE products SET published = jsonb_set(published, '{category}', '\"rug\"')");
   await desk.pickAndPublish(makeBox(SOFA));
-  await desk.changePicture("images/new.webp");
+  await desk.changePicture("new");
   expect(await queueModels(world.pool, { products })).toBe(1);
-  await world.pool.query("UPDATE products SET published = jsonb_set(published, '{category}', '\"rug\"')");
+  await becomeRug();
   expect(await desk.model()).toEqual({ status: "none" });
   expect(await claimJobs(world.pool, 1)).toEqual([]);
   await world.pool.query(rugsWithoutModels.sql);
@@ -123,6 +138,7 @@ it("makes no model of a rug, and takes back what was queued or picked before", a
   );
   const ended = { reason: "The 3D generators lose the pattern of a rug.", published: null };
   expect(rows).toEqual([ended, ended]);
-  await desk.changePicture("images/newer.webp");
+  await desk.changePicture("newer");
+  await becomeRug();
   expect(await queueModels(world.pool, { products })).toBe(0);
 });

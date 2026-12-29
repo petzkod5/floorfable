@@ -9,6 +9,7 @@ import type { Answer, Ask } from "./ask.ts";
 import { recordingLog } from "./logs.ts";
 import { makeRaw, makeSource } from "./make.ts";
 import { makeTexture } from "./model-files.ts";
+import { drawPhoto, PRODUCT as PRODUCT_SHAPE } from "./picture.ts";
 import type { World } from "./world.ts";
 
 type Choice = { choice: "picked"; quarterTurns: number } | { choice: "neither" } | { choice: "again" };
@@ -87,11 +88,11 @@ export class ModelDesk {
     return [...this.world.storage.objects.keys()].filter((key) => key.startsWith("models/"));
   }
 
-  async changePicture(key: string): Promise<void> {
-    await this.world.pool.query(
-      "UPDATE products SET published = jsonb_set(published, '{images,0,key}', to_jsonb($1::text))",
-      [key],
-    );
+  async changePicture(name: string, ...before: readonly string[]): Promise<void> {
+    const photo = await drawPhoto(PRODUCT_SHAPE, `<text x="300" y="300">${name}</text>`);
+    const url = `https://cdn.test/${name}.jpg`;
+    this.world.pictures.set(url, photo);
+    await this.world.publish(makeRaw("a", { images: [...before, url] }));
   }
 
   private async post(path: string, token: string, body: unknown): Promise<Answer> {

@@ -58,7 +58,7 @@ This is being built in steps. So far there is a queue, a [worker that makes mode
 
 Set `CATALOG_MODEL_TOKEN` on the API to switch it on. The API then needs the `S3_` settings too. A worker on another computer sends that token, and only ever connects outwards. It opens nothing but the job routes, and the app's token doesn't open those.
 
-1. `POST /v1/models/queue` lines products up: `{"products":["medley:1"]}` for products placed in a home, which go first, or `{"category":"sofa"}`, `{"source":"medley"}` or both. There is one job for each product and picture, however often it is asked for.
+1. `POST /v1/models/queue` lines products up: `{"products":["medley:1"]}` for products placed in a home, which go first, or `{"category":"sofa"}`, `{"source":"medley"}` or both. There is one job for each product and picture, however often it is asked for. [Which photo](#which-photo-a-model-is-made-from) that is, the catalog decides.
 2. `POST /v1/models/jobs/claim` gives a worker jobs for 15 minutes, with the picture's address, the sizes and the `triedSeeds`, which it mustn't use again. `/v1/models/jobs/:id/renew` keeps one for longer.
 3. `/v1/models/jobs/:id/drafts` takes one generator's result as a form: `details`, a `shape` (`.glb` without pictures) and its `texture` (`.webp`, at most 1024 pixels a side), at most 2 MB together. Without files, `details` has to name the problems.
 4. `/v1/models/jobs/:id/finish` ends the job. `/v1/models/jobs/:id/fail` gives it up with a reason, and `/v1/models/jobs/:id/release` gives it back without using up a try.
@@ -69,7 +69,7 @@ A job gets three tries, with longer waits after each reported failure. A worker 
 
 **Choosing.** A person approves every model, in Admin under **3D models**. These routes take the app's token, never the worker's:
 
-- `GET /v1/models/reviews` lists what waits for a choice and what failed, placed products first, 50 of each. Products that changed their picture, were archived or lost their store's rights are left out.
+- `GET /v1/models/reviews` lists what waits for a choice and what failed, placed products first, 50 of each. Products whose photo for models changed, that were archived or lost their store's rights are left out.
 - `GET /v1/models/drafts/:id/shape` and `/texture` give a draft's files.
 - `POST /v1/models/reviews/:job` saves the choice: `picked` with the draft and its quarter turns, `neither`, or `again`, which is the only one for a job that failed. The first choice counts, and any other gets a `409`.
 
@@ -95,6 +95,24 @@ It deletes the public files, puts the products back to `none`, and keeps new mod
 With `--undo` as well, the store may have models again once the worker has restarted. What was picked before is then published again.
 
 **In the bucket,** drafts are under `drafts/` and published models under `models/`. With `S3_MANAGE_BUCKET`, the worker lets everyone read `images/` and `models/` when it starts, and nothing else. If you manage the bucket yourself, do the same and keep `drafts/` private. `take-back-models` also needs to list and delete files.
+
+### Which photo a model is made from
+
+Only one that shows just the product. When a picture is stored, the catalog looks at its edges and notes its `backdrop`:
+
+| `backdrop` | |
+| --- | --- |
+| `plain` | One colour all around, and something stands out in the middle. |
+| `empty-room` | Nothing touches the edge: the colour changes only slowly along the top and the bottom, and on the sides at most a wall meets a floor. |
+| `other` | Everything else: furnished rooms, close-ups, fabrics. |
+
+The first `plain` photo is used, or else the first `empty-room` one that no other product has too. Once work on a photo has begun, it stays the choice as long as it fits, so another order in the store changes nothing.
+
+A product without such a photo isn't made. It is listed under **Failed** in Admin with that reason, and its `model` says `failed`. If the store adds a photo that fits, it goes back in the queue by itself. **Try again** can't help before then.
+
+A job that nobody has started moves to the photo that is chosen now. Once a model was picked, the product isn't queued again while the store still shows the photo it was made from, whatever the catalog would choose today. Several products in front of a plain backdrop aren't noticed, so look for extra furniture when choosing.
+
+After an update from a version without this check, the worker judges the stored pictures from the bucket. Until it's done, products may be missing from the queue and from Admin for a while. Models made from a photo that doesn't fit, and not yet judged, are left out for good. Ask for those products again.
 
 ## Sizes
 
@@ -146,7 +164,7 @@ Each option has a `model` with a `status`:
 | --- | --- |
 | `none` | Nobody asked for one, it's a rug, an admin chose **Neither**, or the store doesn't allow it. |
 | `queued` | It is being made, waits for a choice, or is about to be published. |
-| `failed` | It couldn't be made, or the picked one failed the last check. |
+| `failed` | It couldn't be made, no photo shows only the product, or the picked one failed the last check. |
 | `ready` | With `shapeUrl`, `textureUrl` and `scale`. |
 
 All options of a product share its two files. Multiply the shape by the option's `scale` to give it that option's `sceneSize`, also if its proportions differ by more than 15%. Catalogs from before 3D models leave `model` out.
