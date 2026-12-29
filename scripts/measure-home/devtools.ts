@@ -21,13 +21,16 @@ export class DevTools {
   private readonly waiting = new Map<number, Waiting>();
   private readonly listeners = new Map<string, Listener>();
   private lastId = 0;
+  private failure: Error | null = null;
 
   private constructor(socket: WebSocket) {
     this.socket = socket;
     socket.addEventListener("message", ({ data }) => this.receive(JSON.parse(String(data))));
     socket.addEventListener("close", () => {
+      const closed = new Error("The browser closed.");
+      this.failure ??= closed;
       for (const { reject } of this.waiting.values()) {
-        reject(new Error("The browser closed."));
+        reject(closed);
       }
     });
   }
@@ -43,12 +46,23 @@ export class DevTools {
   }
 
   async ask(method: string, params: object = {}, sessionId?: string): Promise<unknown> {
+    if (this.failure) {
+      throw this.failure;
+    }
     this.lastId += 1;
     const id = this.lastId;
     const { promise, resolve, reject } = Promise.withResolvers<unknown>();
     this.waiting.set(id, { resolve, reject });
     this.socket.send(JSON.stringify({ id, method, params, sessionId }));
     return promise;
+  }
+
+  async failNextAskIfFails(work: Promise<unknown>): Promise<void> {
+    try {
+      await work;
+    } catch (error) {
+      this.failure ??= error instanceof Error ? error : new Error(String(error));
+    }
   }
 
   async evaluate(expression: string, sessionId: string): Promise<unknown> {
