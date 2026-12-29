@@ -10,6 +10,7 @@ import { furnitureShape, readModels } from "../../furniture-models.ts";
 import type { FurnitureModels } from "../../furniture-models.ts";
 import { lampsOf } from "../../lamps.ts";
 import type { Lamp } from "../../lamps.ts";
+import { StoreGlassMaterial } from "../store-glass-material.ts";
 import { StoreModelMaterial } from "../store-model-material.ts";
 import type { StoreModels } from "../store-model.ts";
 import { withoutShades } from "./model-shades.ts";
@@ -39,7 +40,8 @@ function modelOf(...parts: BufferGeometry[]): StoreModels {
   const map = new Texture<ImageBitmap>();
   const { width, height, depth } = TALL_AND_WIDE;
   const size = new Vector3(width, height, depth);
-  return new Map([["shop:lamp", { shape, size, map, material: new StoreModelMaterial(map), picture: map.image }]]);
+  const drawn = { material: new StoreModelMaterial(map), glassMaterial: new StoreGlassMaterial() };
+  return new Map([["shop:lamp", { ...drawn, shape, solid: shape, glass: null, size, map, picture: map.image }]]);
 }
 
 function lightsOf(...parts: BufferGeometry[]): Lamp[] {

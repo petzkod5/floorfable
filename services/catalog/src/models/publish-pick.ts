@@ -21,12 +21,13 @@ type PickedModel = {
   shapeKey: string;
   textureKey: string;
   quarterTurns: number;
+  glass: string | null;
   published: PublishedProduct;
 };
 
 const LONGEST_WAIT_MINUTES = 60;
 const UNPUBLISHED_PICKS = `SELECT j.id AS "jobId", p.id AS "productId", s.id AS "sourceId", d.shape_key AS "shapeKey", d.texture_key AS "textureKey",
-    r.quarter_turns AS "quarterTurns", p.published
+    r.quarter_turns AS "quarterTurns", r.glass, p.published
   FROM ${JOBS_OF_STORES} JOIN model_reviews r ON r.job_id = j.id JOIN model_drafts d ON d.id = r.draft_id
   WHERE r.choice = 'picked' AND r.refusal IS NULL AND s.enabled AND s.make_models AND ${MAY_HAVE_MODEL}
     AND NOT EXISTS (SELECT 1 FROM published_models m WHERE m.job_id = j.id)
@@ -78,6 +79,7 @@ async function publishOnce(
 async function publish(client: Client, pick: PickedModel, storage: PublishDeps["storage"]): Promise<void> {
   const { shape, texture, size } = await prepareModel(await readDraft(pick, storage), {
     quarterTurns: pick.quarterTurns,
+    glass: pick.glass,
     allowedSizes: pick.published.variants
       .toSorted((one, other) => Number(other.active) - Number(one.active))
       .map((variant) => toSceneSize(variant)),

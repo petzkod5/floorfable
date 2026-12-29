@@ -1,3 +1,4 @@
+import { MAX_TRIANGLES } from "../../model-contract.ts";
 import { isMirrored, movePoint, normalMover } from "./affine.ts";
 import type { Affine, Vector } from "./affine.ts";
 
@@ -6,7 +7,6 @@ export type Triangle = readonly [number, number, number];
 export type Shape = { corners: Corner[]; triangles: Triangle[] };
 export type Bounds = { min: Vector; max: Vector };
 
-export const MAX_TRIANGLES = 20_000;
 export const MAX_CORNERS = 3 * MAX_TRIANGLES;
 
 export function moveShape({ corners, triangles }: Shape, affine: Affine): Shape {

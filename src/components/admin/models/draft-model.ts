@@ -1,10 +1,12 @@
 import { Box3, Group, MeshStandardMaterial, Vector3 } from "three";
-import type { Object3D } from "three";
+import type { Mesh, Object3D } from "three";
 
 import { readModelFiles } from "../../model-files/read-model-files.ts";
 import type { ModelFiles } from "../../model-files/read-model-files.ts";
+import { PaintableShape } from "./paintable-shape.ts";
 
-export type DraftModel = { root: Group; turned: Group; dispose: () => void };
+type Turnable = { root: Group; turned: Group };
+export type DraftModel = Turnable & { paintable: PaintableShape | null; dispose: () => void };
 
 const QUARTER = Math.PI / 2;
 
@@ -14,11 +16,14 @@ export async function readDraftModel(files: ModelFiles): Promise<DraftModel> {
   for (const mesh of meshes) {
     mesh.material = material;
   }
+  const paintable = paintableIn(meshes, material);
   const turned = new Group().add(scene);
   return {
     root: new Group().add(turned),
     turned,
+    paintable,
     dispose: () => {
+      paintable?.dispose();
       for (const { geometry } of meshes) {
         geometry.dispose();
       }
@@ -29,7 +34,11 @@ export async function readDraftModel(files: ModelFiles): Promise<DraftModel> {
   };
 }
 
-export function turnModel({ root, turned }: DraftModel, quarterTurns: number): void {
+function paintableIn([only, ...others]: Mesh[], material: MeshStandardMaterial): PaintableShape | null {
+  return only?.geometry.index && others.length === 0 ? new PaintableShape(only, material) : null;
+}
+
+export function turnModel({ root, turned }: Turnable, quarterTurns: number): void {
   root.scale.set(1, 1, 1);
   turned.rotation.y = 0;
   const { x: width, z: depth } = new Box3().setFromObject(root, true).getSize(new Vector3());

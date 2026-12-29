@@ -1,7 +1,8 @@
+import { MAX_TRIANGLES } from "../../model-contract.ts";
 import { partAt } from "./glb.ts";
 import type { Accessor, Glb, Primitive } from "./glb.ts";
 import { RefusedModelError } from "./refused-model-error.ts";
-import { MAX_CORNERS, MAX_TRIANGLES } from "./shape.ts";
+import { MAX_CORNERS } from "./shape.ts";
 import type { Corner, Shape, Triangle } from "./shape.ts";
 
 type Layout = { type: string; width: number };

@@ -20,7 +20,7 @@ const PLACES = [
 ] as const;
 
 export function makeBox(size: Vector, lift = 0): Buffer {
-  return writeShape(boxShape(size, lift));
+  return writeShape({ solid: boxShape(size, lift), glass: null });
 }
 
 export function withParts(file: Buffer, change: Readonly<Record<string, unknown>>): Buffer {

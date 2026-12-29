@@ -6,7 +6,7 @@ import { readJson } from "../../../../../server/requests.ts";
 
 export const runtime = "nodejs";
 
-const MAX_LENGTH = 200;
+const MAX_LENGTH = 4000;
 
 async function choose(request: Request, admin: Admin): Promise<Response> {
   const wanted = await readJson(request, modelChoiceSchema, MAX_LENGTH);

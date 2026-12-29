@@ -97,9 +97,12 @@ Accounts that were deleted still count, but not in the number of people. The pag
 | --- | --- | --- |
 | **Pick A**, **Pick B** | A, B | That model is checked once more and published, usually within a minute |
 | **Turn it** | Shift+A, Shift+B | Turns a model by a quarter, until **Front** shows its front. The turn is saved with the pick. |
+| **Mark glass**, **Mark finely**, **Unmark** | | Dragging over the large model marks what is clear glass, in blue. The mark is saved with the pick. |
 | **Neither** | N | The app keeps the shape it draws today |
 | **Try again** | T | New models are made. The product comes back once they are done. |
 | **Skip** | S | Shows the next product, and saves nothing |
+
+**Mark clear glass before you pick.** The generators make it white or milky, and the app only sees through what is marked. A stroke marks both sides of a thin top and leaves out what stands at an angle to it, such as legs and rims. Use **Mark finely** near a thin pole, and **Unmark** for what was hit by mistake. The arrow keys turn the model while you mark. Leave dark or frosted glass unmarked, because marked glass always becomes clear. A lit lamp's glass glows instead of being see-through.
 
 A choice can't be changed. If someone else was faster, the page says so and keeps theirs. A model that can't be drawn can't be picked.
 

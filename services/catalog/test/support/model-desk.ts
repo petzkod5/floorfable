@@ -12,7 +12,7 @@ import { makeTexture } from "./model-files.ts";
 import { drawPhoto, PRODUCT as PRODUCT_SHAPE } from "./picture.ts";
 import type { World } from "./world.ts";
 
-type Choice = { choice: "picked"; quarterTurns: number } | { choice: "neither" } | { choice: "again" };
+type Choice = { choice: "picked"; quarterTurns: number; glass?: string } | { choice: "neither" } | { choice: "again" };
 
 const PRODUCT = "shop:a";
 export const SOFA = { x: 2.134, y: 0.813, z: 0.914 };

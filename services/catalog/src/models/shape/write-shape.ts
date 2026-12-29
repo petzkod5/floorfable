@@ -1,4 +1,5 @@
 import type { Vector } from "./affine.ts";
+import type { Surfaces } from "./glass.ts";
 import { boundsOf } from "./shape.ts";
 import type { Shape } from "./shape.ts";
 
@@ -9,17 +10,27 @@ const UNSIGNED_SHORT = 5123;
 const VERTICES = 34_962;
 const TRIANGLES = 34_963;
 const SPACE = 0x20;
+const LISTS_PER_SURFACE = 4;
+const SOLID = { pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.9 } };
+const GLASS = {
+  name: "glass",
+  alphaMode: "BLEND",
+  pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 0.12], metallicFactor: 0, roughnessFactor: 0.1 },
+};
 
-export function writeShape(shape: Shape): Buffer {
-  const parts = partsOf(shape);
+export function writeShape({ solid, glass }: Surfaces): Buffer {
+  const surfaces = [{ shape: solid, material: SOLID }, ...(glass ? [{ shape: glass, material: GLASS }] : [])].filter(
+    ({ shape }) => shape.triangles.length > 0,
+  );
+  const parts = surfaces.flatMap(({ shape }) => partsOf(shape));
   const binary = Buffer.concat(parts.map(({ data }) => data));
   const description = {
     asset: { version: "2.0", generator: "Floorfable" },
     scene: 0,
     scenes: [{ nodes: [0] }],
     nodes: [{ mesh: 0 }],
-    meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 }, indices: 3, material: 0 }] }],
-    materials: [{ pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.9 } }],
+    meshes: [{ primitives: surfaces.map((_, surface) => describeSurface(surface)) }],
+    materials: surfaces.map(({ material }) => material),
     accessors: parts.map(({ accessor }, index) => ({ bufferView: index, ...accessor })),
     bufferViews: parts.map(({ data, target }, index) => ({
       buffer: 0,
@@ -38,6 +49,15 @@ export function writeShape(shape: Shape): Buffer {
     8,
   );
   return Buffer.concat([header, ...chunks]);
+}
+
+function describeSurface(surface: number): object {
+  const first = surface * LISTS_PER_SURFACE;
+  return {
+    attributes: { POSITION: first, NORMAL: first + 1, TEXCOORD_0: first + 2 },
+    indices: first + 3,
+    material: surface,
+  };
 }
 
 function partsOf(shape: Shape): Part[] {

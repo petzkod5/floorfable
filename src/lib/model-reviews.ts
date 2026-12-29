@@ -2,6 +2,8 @@ import { z } from "zod";
 
 const idSchema = z.string().regex(/^\d{1,18}$/u);
 
+const MOST_GLASS_CHARACTERS = 3400;
+
 const productShown = {
   job: idSchema,
   title: z.string(),
@@ -43,6 +45,7 @@ export const modelChoiceSchema = z.discriminatedUnion("choice", [
     job: idSchema,
     draft: idSchema,
     quarterTurns: z.number().int().min(0).max(3),
+    glass: z.base64().min(1).max(MOST_GLASS_CHARACTERS).optional(),
   }),
   z.object({ choice: z.literal("neither"), job: idSchema }),
   z.object({ choice: z.literal("again"), job: idSchema }),

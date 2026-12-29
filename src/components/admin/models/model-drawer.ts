@@ -4,11 +4,13 @@ import {
   HemisphereLight,
   MathUtils,
   OrthographicCamera,
+  Raycaster,
   Scene,
   Sphere,
   Vector3,
   WebGLRenderer,
 } from "three";
+import type { Vector2 } from "three";
 
 import { UndrawableError } from "../../model-files/undrawable-error.ts";
 import { boxAround, turnModel } from "./draft-model.ts";
@@ -16,6 +18,7 @@ import type { DraftModel } from "./draft-model.ts";
 
 export type Angles = { around: number; above: number };
 export type ModelView = { quarterTurns: number; angles: Angles };
+type Pointing = ModelView & { at: Vector2; aspect: number };
 
 const MARGIN = 1.04;
 const PAPER = "#e9eaec";
@@ -31,16 +34,23 @@ export class ModelDrawer {
     this.scene.add(new HemisphereLight("#ffffff", "#8f8f8f", 2.2), this.lamp, this.lamp.target);
   }
 
-  draw(canvas: HTMLCanvasElement, model: DraftModel, { quarterTurns, angles }: ModelView): void {
+  draw(canvas: HTMLCanvasElement, model: DraftModel, view: ModelView): void {
     const renderer = this.openRenderer();
     const { width, height } = canvas;
-    turnModel(model, quarterTurns);
     this.scene.add(model.root);
-    this.aim(boxAround(model.root).getBoundingSphere(new Sphere()), angles, width / height);
+    this.face(model, view, width / height);
     renderer.setSize(width, height, false);
     renderer.render(this.scene, this.camera);
     this.scene.remove(model.root);
     canvas.getContext("2d")?.drawImage(renderer.domElement, 0, 0);
+  }
+
+  rayTo(model: DraftModel, { at, aspect, ...view }: Pointing): Raycaster {
+    this.face(model, view, aspect);
+    model.root.updateMatrixWorld(true);
+    const ray = new Raycaster();
+    ray.setFromCamera(at, this.camera);
+    return ray;
   }
 
   dispose(): void {
@@ -61,6 +71,11 @@ export class ModelDrawer {
         cause: error,
       });
     }
+  }
+
+  private face(model: DraftModel, { quarterTurns, angles }: ModelView, aspect: number): void {
+    turnModel(model, quarterTurns);
+    this.aim(boxAround(model.root).getBoundingSphere(new Sphere()), angles, aspect);
   }
 
   private aim({ center, radius }: Sphere, { around, above }: Angles, aspect: number): void {

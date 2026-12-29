@@ -1,4 +1,4 @@
-import { Box3, BufferGeometry, Vector3 } from "three";
+import { Box3, BufferGeometry, Material, Vector3 } from "three";
 import type { Mesh, Texture } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -7,12 +7,16 @@ import { readModelFiles } from "../../model-files/read-model-files.ts";
 import type { ModelFiles } from "../../model-files/read-model-files.ts";
 import { UndrawableError } from "../../model-files/undrawable-error.ts";
 import { withoutShades } from "./shades/model-shades.ts";
+import { splitGlass } from "./split-glass.ts";
+import type { Surfaces } from "./split-glass.ts";
+import { StoreGlassMaterial } from "./store-glass-material.ts";
 import { StoreModelMaterial } from "./store-model-material.ts";
 
-export type StoreModel = {
+export type StoreModel = Surfaces & {
   shape: BufferGeometry;
   size: Vector3;
   material: StoreModelMaterial;
+  glassMaterial: StoreGlassMaterial;
   map: Texture;
   picture: ImageBitmap;
 };
@@ -26,24 +30,27 @@ const SHARPNESS_AT_AN_ANGLE = 4;
 export async function readStoreModel(files: ModelFiles, { size }: ReadyModel): Promise<StoreModel> {
   const { scene, meshes, map, picture } = await readModelFiles(files);
   scene.updateMatrixWorld(true);
-  const shape = joined(meshes);
+  const { shape, solidCorners } = joined(meshes);
   const bounds = boundsOf(shape);
   if (!fits(bounds, new Vector3(size.width, size.height, size.depth))) {
     throw new UndrawableError("This model can't be drawn: it doesn't have the size that the catalog says.");
   }
   map.anisotropy = SHARPNESS_AT_AN_ANGLE;
   return {
-    shape: withoutShades(shape),
+    shape,
+    ...splitGlass(withoutShades(shape), solidCorners),
     size: bounds.getSize(new Vector3()),
     material: new StoreModelMaterial(map),
+    glassMaterial: new StoreGlassMaterial(),
     map,
     picture,
   };
 }
 
-export function releaseFromCard({ shape, material, map }: StoreModel): void {
-  shape.dispose();
-  material.dispose();
+export function releaseFromCard({ shape, solid, glass, material, glassMaterial, map }: StoreModel): void {
+  for (const part of [shape, solid, glass, material, glassMaterial]) {
+    part?.dispose();
+  }
   map.dispose();
 }
 
@@ -52,10 +59,22 @@ function boundsOf(shape: BufferGeometry): Box3 {
   return shape.boundingBox ?? new Box3();
 }
 
-function joined(meshes: Mesh[]): BufferGeometry {
-  const parts = meshes.map((mesh) => placedPart(mesh));
+function joined(meshes: Mesh[]): { shape: BufferGeometry; solidCorners: number } {
+  const solid = meshes.filter((mesh) => !isGlass(mesh)).map((mesh) => placedPart(mesh));
+  const parts = [...solid, ...meshes.filter((mesh) => isGlass(mesh)).map((mesh) => placedPart(mesh))];
   const isIndexed = parts.every(({ index }) => index !== null);
-  return mergeGeometries(isIndexed ? parts : parts.map((part) => (part.index ? part.toNonIndexed() : part)));
+  return {
+    shape: mergeGeometries(isIndexed ? parts : parts.map((part) => (part.index ? part.toNonIndexed() : part))),
+    solidCorners: solid.reduce((sum, part) => sum + cornersDrawn(part), 0),
+  };
+}
+
+function isGlass({ material }: Mesh): boolean {
+  return material instanceof Material && material.transparent;
+}
+
+function cornersDrawn(part: BufferGeometry): number {
+  return part.index?.count ?? part.getAttribute("position").count;
 }
 
 function placedPart({ geometry, matrixWorld }: Mesh): BufferGeometry {

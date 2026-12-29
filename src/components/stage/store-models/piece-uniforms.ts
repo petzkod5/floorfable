@@ -2,6 +2,7 @@ import { Matrix4, Vector3 } from "three";
 import type { Object3D } from "three";
 import { uniform } from "three/tsl";
 
+import { StoreGlass } from "./store-glass.ts";
 import { StorePiece } from "./store-piece.ts";
 
 const UNLIT = new Matrix4().makeScale(0, 0, 0);
@@ -17,5 +18,6 @@ export const spotsHere = {
 };
 
 function pieceIn(object: Object3D | null): StorePiece | null {
-  return object instanceof StorePiece ? object : null;
+  const piece = object instanceof StoreGlass ? object.parent : object;
+  return piece instanceof StorePiece ? piece : null;
 }
