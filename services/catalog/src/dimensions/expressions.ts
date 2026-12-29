@@ -13,7 +13,7 @@ type Expression = { end: number; isPart: boolean; parts: readonly Part[]; unit: 
 const LABEL = String.raw`width|wide|depth|deep|height|high|tall|length|long|diameter|diam|dia|w|d|h|l`;
 const PART = String.raw`(?:(?<before>${LABEL})\b\.?\s*[:=]?\s*)?(?<number>${NUMBER})${NOT_CSS}\s*(?<unit>${UNIT})?\s*(?:(?<after>${LABEL})\b)?`;
 const UNNAMED_PART = PART.replaceAll(/\(\?<\w+>/gu, "(?:");
-const UNIT_AT_END = String.raw`[ ,([]*(?:in\s+(?=${METRIC_UNIT}))?(?<endUnit>${UNIT_WORD})(?!\s*[:=])`;
+const UNIT_AT_END = String.raw`[ ,([]*(?:in\s+(?=${METRIC_UNIT}))?(?!in [a-z])(?<endUnit>${UNIT_WORD})(?!\s*[:=])`;
 const EXPRESSION = new RegExp(
   String.raw`(?<![\w.])(?<sides>${UNNAMED_PART}(?:\s*x\s*${UNNAMED_PART}){1,2})(?![\w%])(?:${UNIT_AT_END})?`,
   "giu",

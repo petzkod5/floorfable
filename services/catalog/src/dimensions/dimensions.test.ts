@@ -32,6 +32,7 @@ it("reads a size that is given in inches and centimetres once, and never takes t
     '84"W × 36"D × 32"H [213.36W × 91.44D × 81.28H cm]',
     "2133.6W x 914.4D x 812.8H mm",
     "213.36W x 91.44D x 81.28H in cm",
+    "Dimensions (cm): 213.36W x 91.44D x 81.28H in walnut",
     "in: 84W x 36D x 32H cm: 213.36W x 91.44D x 81.28H",
     "Width: 213.36, Depth: 91.44, Height: 81.28 cm",
   ]) {
