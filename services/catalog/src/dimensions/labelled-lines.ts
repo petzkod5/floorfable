@@ -35,6 +35,7 @@ const PART_WORDS = new Set([
   "from",
   "chaise",
   "armless",
+  "base",
   "headboard",
   "footboard",
   "back",

@@ -1,9 +1,11 @@
 import type { BufferGeometry } from "three";
 
+import type { ShownProduct } from "../../../lib/plan/furniture/catalog.ts";
 import { box } from "./part-shapes.ts";
 import type { ProductModel } from "./product-model.ts";
 
 type Corner = [number, number];
+type Heights = { pile: number; raised: number };
 
 const LENGTH = 84;
 const WIDTH = 63;
@@ -13,18 +15,26 @@ const FROM_EDGE = 1.8;
 const STRIPE = 1.25;
 const NOTCH = 2.6;
 const STEP = 2.4;
-const PILE = 0.62;
-const RAISED = 0.13;
+const PILE_SHARE = 0.83;
 
-export const FELIX_RUG: ProductModel = {
-  recolored: "cloth",
-  layers: () => [
-    { color: "#c3b5a2", finish: "cloth", parts: [box([WIDTH, PILE, LENGTH], [0, 0, 0])] },
-    { color: "#f3ede1", finish: "painted", parts: Array.from({ length: RINGS }, (_, ring) => stripesOf(ring)).flat() },
-  ],
-};
+export function felixRug({ width, height }: ShownProduct): ProductModel {
+  const thickness = (height * LENGTH) / width;
+  const pile = thickness * PILE_SHARE;
+  const raised = thickness - pile;
+  return {
+    recolored: "cloth",
+    layers: () => [
+      { color: "#c3b5a2", finish: "cloth", parts: [box([LENGTH, pile, WIDTH], [0, 0, 0])] },
+      {
+        color: "#f3ede1",
+        finish: "painted",
+        parts: Array.from({ length: RINGS }, (_, ring) => stripesOf(ring, { pile, raised })).flat(),
+      },
+    ],
+  };
+}
 
-function stripesOf(ring: number): BufferGeometry[] {
+function stripesOf(ring: number, { pile, raised }: Heights): BufferGeometry[] {
   const quarter = quarterOf(ring);
   const pairs = quarter.slice(1).map((corner, index): [Corner, Corner] => [quarter[index] ?? corner, corner]);
   return [
@@ -35,8 +45,8 @@ function stripesOf(ring: number): BufferGeometry[] {
   ].flatMap(([along = 1, across = 1]) =>
     pairs.map(([[fromX, fromZ], [toX, toZ]]) =>
       box(
-        [Math.abs(toZ - fromZ) + STRIPE, RAISED, Math.abs(toX - fromX) + STRIPE],
-        [(across * (fromZ + toZ)) / 2, PILE, (along * (fromX + toX)) / 2],
+        [Math.abs(toX - fromX) + STRIPE, raised, Math.abs(toZ - fromZ) + STRIPE],
+        [(along * (fromX + toX)) / 2, pile, (across * (fromZ + toZ)) / 2],
       ),
     ),
   );

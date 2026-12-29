@@ -1,8 +1,8 @@
 import type { Migration } from "./migration.ts";
 
 export const pictureBackdrops: Migration = {
-  version: 7,
-  name: "007_picture_backdrops",
+  version: 8,
+  name: "008_picture_backdrops",
   sql: `
 ALTER TABLE product_images ADD COLUMN backdrop TEXT CHECK (backdrop IN ('plain', 'empty-room', 'other'));
 CREATE INDEX product_images_unjudged ON product_images (id) WHERE status = 'stored' AND backdrop IS NULL;

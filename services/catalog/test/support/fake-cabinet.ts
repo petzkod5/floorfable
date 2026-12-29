@@ -53,9 +53,9 @@ export function frontOf({ vertices }: Mesh): Vector[] {
   return vertices.filter(({ onTexture }) => onTexture.x < 0.5).map(({ normal }) => normal);
 }
 
-export async function photographCabinet(): Promise<{ picture: Buffer; cutout: Buffer }> {
+export async function photographCabinet(mesh = makeCabinet()): Promise<{ picture: Buffer; cutout: Buffer }> {
   const texture = { side: TEXTURE_SIDE, pixels: paint([200, 40, 30], [120, 90, 60]) };
-  const { pixels } = render(makeCabinet(), { azimuth: 25, elevation: 12, distance: 2.2 }, texture, PHOTO_SIDE);
+  const { pixels } = render(mesh, { azimuth: 25, elevation: 12, distance: 2.2 }, texture, PHOTO_SIDE);
   const photo = sharp(pixels, { raw: { width: PHOTO_SIDE, height: PHOTO_SIDE, channels: 4 } });
   return {
     picture: await photo.clone().flatten({ background: "#ffffff" }).png().toBuffer(),

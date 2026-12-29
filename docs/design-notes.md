@@ -561,6 +561,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 
 - **Browsing goes through our own routes,** so the catalog's token never reaches a browser.
 - **Products with a model of their own are found by store and name, not id** (`src/components/stage/products`). One store lists every fabric as a product, so an id would find one of 90 beds.
+- **Felix Rug is drawn with its long side as the width** (`felix-rug.ts`), as the catalog lists every rug. Its thickness follows the rug's size, so only its width and depth decide whether the pattern fits. The runner is too narrow for it and gets the usual rug.
 - **Some sizes don't mean what they say.** The Kova armchair's height leaves out its back cushion (`statedHeight`), and the listed size of a chair sold with its ottoman isn't the chair's.
 
 ### Their own 3D models
@@ -670,6 +671,20 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **Addresses are checked as part of connecting** (`src/net.ts`). A store controls its links, redirects and DNS, and could change its answer between a check and the connection.
 - **A 200 without any addresses isn't an empty shop.** "Checking your browser" pages look like that.
 - **Two bare numbers are read with the longer one as the width,** or as the depth of something you lie on, because the text doesn't say which side is the front.
+- **A size that a page shows for one option belongs to that option** (`src/option-sections.ts`). Floyd writes a section for each size of a bed and names the option only in the page's code (`restrictions`). A section that leaves an earlier choice open is ignored: "The Floyd Bed In Color" gives the same heights for Original and Lift Off, which differ by 7″.
+- **A bed sold with its mattress gets no size from those sections,** because Floyd repeats the frame's, which is lower than the set.
+- **An extendable table counts at its closed size.** Burrow labels the other one "Extended Dimensions", so the one under "General Dimensions" is closed. An extended size on its own is left out.
+- **Seven products of the trial had no complete size** (#389). This is where the stores state them, as read on 29 December 2026:
+
+  | Product | Where its size is |
+  | --- | --- |
+  | Carta Side Table (Burrow) | In its table of dimensions, beside the size of its tray. |
+  | Harvest Extendable Dining Table (Burrow) | In its table of dimensions, closed and extended. |
+  | Floyd Bed (Original) | In text, in one section for each size. |
+  | Tall Shelf (Floyd) | Not on its page, in its pictures or in the text of its assembly PDF, and it has no description either. Only the page of The Shelving System, another product, gives sizes for a tall shelf. |
+  | Jane Dining Chair, Delancey Stool, Thompson Canopy Bed (Maiden Home) | Not in the store's product list. Its product pages refuse bots, so we don't know what they say. |
+
+- **Most of Floyd's other gaps aren't wordings.** Sectionals and shelving systems have a size for each configuration, which isn't an option in the product list. Single pieces of a sectional state no size on their own page, the upholstered beds list two sizes for one option, and rugs state no thickness.
 - **The rule whose match ends last names the product** (`src/taxonomy`), because in English the last noun names the thing. The earlier rule wins a tie, so keep specific rules first.
 - **A lamp or mirror whose name doesn't say where it goes has an unknown mounting,** and the app leaves it out. Guessing "floor" would put pendants on the ground.
 - **Tags are ignored.** Stores tag pillows "Sofas" so that people find them there.
@@ -691,9 +706,14 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **On 29 December 2026 the check chose no room for any of 95 Burrow products.** Its limits were set on 55 of them and on 52 products of the other four stores, and the other 40 were only used to test it. Most of Burrow's Nomad and Range sectionals have no photo that fits, because the catalog keeps a product's first 8 pictures and theirs come later.
 - **A job without a photo has no `picture_key`.** It keeps the request, so a photo that is stored later is used without asking again. A product is often asked for when only its first picture is there.
 - **A picked model keeps its product out of the queue** while its photo is still in the store. Homes ask for their products every hour, and the reviewer would otherwise judge the same products again whenever the rule for photos changes.
+- **Whether a product is a rug is checked wherever a model is made, published or shown** (`MAY_HAVE_MODEL`), and not only in the queue. A later reading of the store can turn a product into a rug, and during an update a worker of the version before may still hand one in.
+- **The photo of a rug isn't laid on the floor,** because the catalog can't tell whether it may be. It doesn't know which option a picture shows, and Burrow gives all four sizes of Felix Rug the same one. Nor does it know whether a picture has the whole rug from straight above. Similar proportions prove neither.
 - **Jobs are lined up without checking the rights,** which count when a job is handed out and when results come in. So products that people placed are ready to go once a store agrees, and nothing is kept from one that withdraws.
 - **Each try keeps its drafts in a folder of its own,** so a worker that lost its job can't overwrite the files of the next one.
 - **The worker for 3D models draws each result from the photo's side** (`src/modeller/photo`) and compares the two. That shows where the front is, how to correct the colours, and whether the outline fits. Pixal3D models a product as the camera saw it and TRELLIS.2 facing forward, so each generator says which it does.
+- **A square table that stands diagonally is turned before it is fitted to its size** (`src/modeller/stand-square.ts`), or it would come out about a fifth too small, and with sharp corners almost a third. The step before it lines up upright faces, and on a table with blade legs those are the legs, which point at the corners. This one looks only at the top.
+- **It turns a model only if four things hold,** and otherwise passes it on untouched: the top fills a square, the model gets at least 15% narrower, it then fits the stated size, and it fits better than before. The top tells tables from chairs, round and octagonal tops and crossed bases. The size tells a crooked table from one that is meant to stand diagonally, so a crooked one whose height came out over 10% wrong may stay crooked.
+- **It turns before the photo is compared,** and the expected camera turns along, so the front and the colours are found as for any other model. A review's quarter turns belong to the files of its own draft, which never change, so earlier reviews mean what they did.
 - **ComfyUI remeshes at 384 rather than its usual 768.** At 768 a woven seat becomes thousands of tiny holes, and reducing that to 20,000 triangles tore the whole chair apart.
 - **A job is given back when the worker stops or ComfyUI is off,** and only a crash uses up a try. Otherwise three restarts would end a job that nothing is wrong with.
 - **A crash is handed in only once the job has another result.** Handing it in earlier would mark that generator as done, and the next try would skip it.
@@ -749,8 +769,8 @@ One person then judged them in Admin, with one choice for each product:
 - **The choices don't show that TRELLIS.2 is better.** Admin always shows Pixal3D as A and TRELLIS.2 as B, with their names, so the person could tell them apart from the start. Of two usable models only one can be picked, too. Keep making both until someone has compared them without knowing which is which.
 - **Judging took about 10.5 minutes for 50 products,** these 36 and the 14 below, from the first choice to the last. The first product's own time isn't in that.
 - **The two trials can't be compared for quality.** The worker takes the store's first photo, and the trial did that for only 3 of its 20 products. All 10 pieces of Burrow furniture in the second run have a room as their first photo, and came out with parts of that room: a desk became the bookcase beside it. Since #384, only a photo of the product alone is used.
-- **Two beds came out flat,** because their store lists the height of the base and of the headboard, and the catalog reads the first as the height of the bed. The model is then squeezed to it. Issue #385 is about that.
-- **The one rug lost its pattern** with both generators. TRELLIS.2's was picked. Issue #386 is about rugs.
+- **Two beds came out flat,** because their store lists the height of the base and of the headboard, and the catalog read the first as the height of the bed. The model was then squeezed to it. Since #385 neither counts as the full height, so such a bed isn't published until its store states one. A headboard may start above the floor, so its height would be a guess.
+- **The one rug lost its pattern** with both generators. TRELLIS.2's was picked. Rugs get no models since issue #386.
 - **7 of the trial's 20 products couldn't be made,** because the catalog has no complete size for them and publishes nothing without one.
 - **Glass and thin lamp parts are untested.** None of the catalog's five stores sells a lamp or a glass table. Issue #382 is about that.
 
@@ -765,7 +785,7 @@ Later that day the worker made 14 more, in 32 minutes, so that a home can be fur
 | Memory in use on the whole card, at most | 14,919 MiB | 14,568 MiB |
 
 - **13 of these 14 were picked, and 1 was sent back.** Its new models weren't usable either. TRELLIS.2 was picked 12 times and Pixal3D once. Don't add them to the usable share of the first 36: they were chosen because their first photo shows only the product and their stated size fits it.
-- **A square table can come out turned by an eighth.** Its photo was taken towards a corner, and both generators took that corner for the front. The page in Admin only turns by quarters. Issue #387 is about that.
+- **A square table can come out turned by an eighth.** Its photo was taken towards a corner, and both generators took that corner for the front. The page in Admin only turns by quarters. Since issue #387, the worker straightens such tables itself.
 
 ### What 3D models cost in a furnished home
 

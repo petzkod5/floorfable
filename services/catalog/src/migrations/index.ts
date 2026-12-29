@@ -6,6 +6,7 @@ import { mounting } from "./mounting.ts";
 import { pictureBackdrops } from "./picture-backdrops.ts";
 import { publishedModels } from "./published-models.ts";
 import { retryRobotsRefusals } from "./retry-robots-refusals.ts";
+import { rugsWithoutModels } from "./rugs-without-models.ts";
 
 export const MIGRATIONS: readonly Migration[] = [
   initial,
@@ -14,5 +15,6 @@ export const MIGRATIONS: readonly Migration[] = [
   modelJobs,
   modelReviews,
   publishedModels,
+  rugsWithoutModels,
   pictureBackdrops,
 ];

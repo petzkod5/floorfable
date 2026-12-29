@@ -24,7 +24,8 @@ const LABELS = new Map<string, Label>([
 ]);
 
 export const PART = String.raw`seat|arm|armrest|leg|legs|cushion|pillow|box|package|packaging|carton|shipping|mattress|interior|inside|inner|clearance|opening|drawer|shelf|door|between|weight`;
-const NOT_THE_WHOLE = new RegExp(String.raw`\b(?:${PART}|room|space)\b[^\n]*$`, "iu");
+const NOT_THE_WHOLE = new RegExp(String.raw`\b(?:${PART}|room|space|extended|tray)\b[^\n]*$`, "iu");
+const NAMES_A_BED_PART = /\b(?:base|headboard)(?: *:| +(?:is|measures|height|dimensions?|size)\b *:?) *$/iu;
 
 const LOOK_BACK = 40;
 
@@ -37,5 +38,5 @@ export function textBefore(text: string, index: number): string {
 }
 
 export function isAboutAPart(before: string): boolean {
-  return NOT_THE_WHOLE.test(before);
+  return NOT_THE_WHOLE.test(before) || NAMES_A_BED_PART.test(before);
 }

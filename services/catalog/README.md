@@ -65,6 +65,8 @@ Set `CATALOG_MODEL_TOKEN` on the API to switch it on. The API then needs the `S3
 
 A job gets three tries, with longer waits after each reported failure. A worker that dies uses one up. Then it is `failed`, with the reason in `model_jobs.error`.
 
+**Rugs** get no 3D model, because the generators lose their pattern. Asking for one queues nothing, and the app draws its own rug instead. Jobs and picks from before that rule keep the reason in `model_jobs.error` and `model_reviews.refusal`.
+
 **Choosing.** A person approves every model, in Admin under **3D models**. These routes take the app's token, never the worker's:
 
 - `GET /v1/models/reviews` lists what waits for a choice and what failed, placed products first, 50 of each. Products whose photo for models changed, that were archived or lost their store's rights are left out.
@@ -121,7 +123,8 @@ The service works in centimetres. Each option also carries `sceneSize` in metres
 Sizes belong to an **option**, not a product: a sofa at 72″ and 88″ is two different objects. They come from, in order: markup for that option, the option's own name (`Sofa 88"`, `5' x 8'`), text about that option, then text that holds for all options. The reader ([`src/dimensions`](./src/dimensions)) would rather say nothing than guess:
 
 - On a product page it only reads the description, the parts marked as dimensions, and what is under a "Dimensions" heading. Styles, other products and shared questions are left out.
-- It skips parts (seat, arm, drawer, box, chaise), and gives nothing when mentions disagree.
+- It skips parts (seat, arm, drawer, box, chaise, base, headboard), and gives nothing when mentions disagree. A bed that only lists the heights of its base and headboard has no height, and isn't published. A product that is itself a base keeps its size.
+- An extendable table counts at its closed size, and only when the store says which size is the extended one.
 - `PARSER_VERSION` goes up when the reader changes. Sizes from an older version are read again, and corrected or withdrawn.
 
 Expect gaps. Stores word sizes in endless ways, some only in a PDF or a picture, and Maiden Home refuses bots on its product pages, which we respect.
@@ -159,7 +162,7 @@ Each option has a `model` with a `status`:
 
 | Status | |
 | --- | --- |
-| `none` | Nobody asked for one, an admin chose **Neither**, or the store doesn't allow it. |
+| `none` | Nobody asked for one, it's a rug, an admin chose **Neither**, or the store doesn't allow it. |
 | `queued` | It is being made, waits for a choice, or is about to be published. |
 | `failed` | It couldn't be made, no photo shows only the product, or the picked one failed the last check. |
 | `ready` | With `shapeUrl`, `textureUrl` and `scale`. |

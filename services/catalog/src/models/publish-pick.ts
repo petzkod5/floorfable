@@ -7,7 +7,7 @@ import type { ImageStorage, PrivateStorage } from "../storage.ts";
 import type { PublishedProduct } from "../types.ts";
 import { BadDraftError } from "./bad-draft-error.ts";
 import type { DraftFiles } from "./check-files.ts";
-import { JOBS_OF_STORES } from "./jobs-of-stores.ts";
+import { JOBS_OF_STORES, MAY_HAVE_MODEL } from "./jobs-of-stores.ts";
 import { prepareModel } from "./prepare-model.ts";
 import { RefusedModelError } from "./shape/refused-model-error.ts";
 import { lockModelsOf, modelFolder } from "./store-lock.ts";
@@ -28,7 +28,7 @@ const LONGEST_WAIT_MINUTES = 60;
 const UNPUBLISHED_PICKS = `SELECT j.id AS "jobId", p.id AS "productId", s.id AS "sourceId", d.shape_key AS "shapeKey", d.texture_key AS "textureKey",
     r.quarter_turns AS "quarterTurns", p.published
   FROM ${JOBS_OF_STORES} JOIN model_reviews r ON r.job_id = j.id JOIN model_drafts d ON d.id = r.draft_id
-  WHERE r.choice = 'picked' AND r.refusal IS NULL AND s.enabled AND s.make_models
+  WHERE r.choice = 'picked' AND r.refusal IS NULL AND s.enabled AND s.make_models AND ${MAY_HAVE_MODEL}
     AND NOT EXISTS (SELECT 1 FROM published_models m WHERE m.job_id = j.id)
     AND NOT EXISTS (
       SELECT 1 FROM model_reviews newer JOIN model_jobs o ON o.id = newer.job_id

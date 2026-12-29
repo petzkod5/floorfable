@@ -1,6 +1,8 @@
 import { beforeEach, expect, it } from "vitest";
 
 import { syncSources } from "../src/ingest/sync-sources.ts";
+import { rugsWithoutModels } from "../src/migrations/rugs-without-models.ts";
+import { claimJobs } from "../src/models/jobs.ts";
 import { queueModels } from "../src/models/queue-models.ts";
 import { readShape } from "../src/models/shape/read-shape.ts";
 import { sizeOf } from "../src/models/shape/shape.ts";
@@ -119,4 +121,26 @@ it("publishes the picks of a store again that changed its mind", async () => {
   await desk.allowModels();
   await desk.publish();
   expect(await desk.model()).toMatchObject({ status: "ready" });
+});
+
+it("makes no model of a rug, and takes back what was queued or picked before", async () => {
+  const products = ["shop:a"];
+  const becomeRug = async (): Promise<unknown> =>
+    world.pool.query("UPDATE products SET published = jsonb_set(published, '{category}', '\"rug\"')");
+  await desk.pickAndPublish(makeBox(SOFA));
+  await desk.changePicture("new");
+  expect(await queueModels(world.pool, { products })).toBe(1);
+  await becomeRug();
+  expect(await desk.model()).toEqual({ status: "none" });
+  expect(await claimJobs(world.pool, 1)).toEqual([]);
+  await world.pool.query(rugsWithoutModels.sql);
+  const { rows } = await world.pool.query(
+    `SELECT coalesce(r.refusal, j.error) AS reason, m.job_id AS published
+     FROM model_jobs j LEFT JOIN model_reviews r ON r.job_id = j.id LEFT JOIN published_models m ON m.job_id = j.id`,
+  );
+  const ended = { reason: "The 3D generators lose the pattern of a rug.", published: null };
+  expect(rows).toEqual([ended, ended]);
+  await desk.changePicture("newer");
+  await becomeRug();
+  expect(await queueModels(world.pool, { products })).toBe(0);
 });

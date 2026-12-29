@@ -3,7 +3,7 @@ import type { Client, Pool } from "../database.ts";
 import { itemAt } from "../item-at.ts";
 import type { PublishedProduct } from "../types.ts";
 import { JobLostError } from "./job-lost-error.ts";
-import { JOBS_OF_STORES } from "./jobs-of-stores.ts";
+import { JOBS_OF_STORES, MAY_HAVE_MODEL } from "./jobs-of-stores.ts";
 import { followPictures, IS_WANTED } from "./model-picture.ts";
 
 export type HeldJob = { id: string; token: string };
@@ -49,6 +49,7 @@ export async function assertHeld(client: Client, { id, token }: HeldJob): Promis
   const { rowCount } = await client.query(
     `SELECT 1 FROM ${JOBS_OF_STORES}
      WHERE j.id = $1 AND j.lease_token = $2 AND j.status = 'waiting' AND j.lease_expires_at > now() AND s.enabled AND s.make_models
+       AND ${MAY_HAVE_MODEL}
      FOR UPDATE OF j`,
     [id, token],
   );
