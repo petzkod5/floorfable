@@ -52,9 +52,14 @@ export type ShownCabinet = Standing & {
 export type ShownPiece = Piece | ShownProduct | ShownCabinet;
 
 const RUG = "rug";
+const LAMP = "lamp";
 
 export function isRug({ look }: Standing & { look?: ProductLook }): boolean {
   return look?.category === RUG;
+}
+
+export function isLamp({ look }: { look?: ProductLook }): boolean {
+  return look?.category === LAMP;
 }
 
 export function blocksTheWay(piece: Standing & { look?: ProductLook }): boolean {

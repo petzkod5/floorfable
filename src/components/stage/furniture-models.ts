@@ -4,7 +4,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { itemAt } from "../../lib/item-at.ts";
-import { FURNITURE_TYPES } from "../../lib/plan/furniture/catalog.ts";
+import { FURNITURE_TYPES, isLamp } from "../../lib/plan/furniture/catalog.ts";
 import type { FurnitureType, ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { countertopRows } from "../../lib/plan/furniture/countertop-rows.ts";
 import { cabinetShape, movedTo } from "./cabinets/cabinet-shape.ts";
@@ -53,6 +53,7 @@ export function furnitureShape(pieces: ShownPiece[], models: FurnitureModels): B
     angle: piece.angle,
     corners: cornersIn(piece, models),
     countertopRow: rows.get(piece),
+    blocksLight: !(piece.type === "product" && isLamp(piece)),
   }));
   findLamps(merged, placings);
   return setPatches(merged, furniturePatches(merged, placings));

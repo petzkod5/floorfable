@@ -570,7 +570,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **The files come through our own address** (`openModelFile`), because a page may only connect to us. A request names a product and a file, never an address. The address comes from the catalog's answer and has to lie among its published models, so nobody can make the server fetch anything else.
 - **The names of the files come from their content,** so browsers keep them for good. A new model has a new name.
 - **The page asks less and less often** (`model-library.ts`), only while something is missing and the page is seen, and stops after a few hours. A damaged file isn't loaded twice.
-- **Walking, placing and the light count with the product's size, never its shape.** Otherwise a home would change when a model arrives.
+- **Walking, placing and the light count with the product's size, never its shape.** Otherwise a home would change when a model arrives. Only a lamp's light does change then, because it has to come from the lamp's own shades.
 
 ## Drawing the home
 
@@ -632,8 +632,13 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **What the points of the last three homes see is remembered while the page is open** (`known-homes.ts`), because finding it takes many seconds and people go back and forth between model and walk. It's used again only if every corner, surface and lamp is the same. The workers still stop with the walk: one that rests keeps hundreds of megabytes that it only needed while tracing.
 - **Indoors the exposure is five times as long by day, and the same in every room.** In 27 rooms we tried, that made white walls about as bright as on Low. What isn't measured, such as the sky, is divided by it.
 - **Doors and frames get light but don't block any** (`blocksLight`). A point between a frame and the corner of the room was nearly dark and showed as a smudge.
-- **A store product's own model takes its light from a box of its size** (`light-boxes.ts`), blended by which way each spot faces. Its thousands of triangles would need far too many points. The boxes block no light and exist before a model does, so its arrival doesn't start the light again.
-- **A lamp's own model glows from where the shade of its usual shape begins** (`glowFrom`), because a scanned shape doesn't say which part is the shade.
+- **A store product's own model takes its light from a box of its size** (`light-boxes.ts`), blended by which way each spot faces. Its thousands of triangles would need far too many points. The boxes block no light and exist before a model does, so its arrival doesn't start the light again, unless it's a lamp.
+- **A lamp's shades are found by their thickness** (`store-models/shades`), because a model is one mesh with one picture and doesn't say which part is the shade. The model is filled in as small cubes. What is more than about half as thick as its thickest part, and doesn't stand on the floor, is a shade, so poles, arms and feet drop out. Colour isn't used: shades come in every colour, and so do feet.
+- **A wrong guess still gives light.** If only something on the floor is thick, such as a paper lantern, all of it glows. If nothing is, the upper part does.
+- **A product lamp has three lights at most** (`fewer-lamps.ts`), because every light is traced to every point near it. The two nearest become one until three are left. It stays in the brighter of the two shades, because a spot between them may lie inside the pole, which would keep the light in on a photo. All shades glow, however many there are.
+- **A product lamp blocks no light in the rooms.** Its usual shape is what the light is worked out with, and that would stand in front of the shades of its model.
+- **A lamp's model waits for the light under way** (`light-keeper.ts`), or each one that arrives would start the first light of a walk again. After that, only the lamps have changed, so most of what is known stays.
+- **The usual lamp may be stretched as far as it takes** (`standInFor`), unlike other furniture. It looks odd at some sizes, but a block would give no light until the model is there.
 - **Lamps have a finer sheet of light than daylight** (`lamp-sheet.ts`), because a lamp's shadows are sharper. Close to a lamp the light levels off, or the wall would be as bright as the shade.
 - **Ceiling lamps belong to the house and not to the furniture** (`src/lib/house/ceiling-lamps.ts`), so nothing is saved for them, and homes with changed furniture have them too.
 - **On Low, lamplight is a colour added in the shader,** not a light in the scene, because photos read those and trace the lamps by themselves.
@@ -823,9 +828,9 @@ The memory was read once a second and includes about 980 MiB that was in use bef
 - **Things on a table become part of it.** All six tables have a vase or bowl in their photo, and the stated height is then measured to its top. The tables' own tops came out 3 to 15 cm too low.
 - **Those things also stop #419 from straightening a table.** It looks for the top in the highest 15% of the model, where Xavier has only its vases. With the code of #419, both of its raw models stayed diagonal.
 - **Only a person keeps bad models out.** All 20 passed the checks for publishing, also Dira's. The check of #415 now refuses Dira's photo and accepts the other nine.
-- **Many lamps with a model give no light.** The light comes from the shade of the usual lamp, which is only used if it needs stretching by 2.2 times or less. Faven needs 3.6, Vern 4.2 and Dira 3.8. Misty is lit, but only at the top three of its six globes.
+- **Many lamps with a model gave no light.** The light came from the shade of the usual lamp, which was only used if it needed stretching by 2.2 times or less. Faven needed 3.6, Vern 4.2 and Dira 3.8. Misty was lit, but only at the top three of its six globes. Since issue #424, light comes from the model's own shades. That was tried with lamps we shaped ourselves, not with these four.
 - **Vern goes through the ceiling.** Its height can be set from 185 to 259 cm, its stated size is the tallest, and walls are 250 cm high.
-- **The usual shapes aren't better.** Without a model, a round glass table is a rectangular wooden one, and Faven and Vern are beige blocks. So the agent recommends making the glass see-through, not going back to those shapes.
+- **The usual shapes aren't better.** Without a model, a round glass table is a rectangular wooden one, and Faven and Vern were beige blocks (stretched lamps since issue #424). So the agent recommends making the glass see-through, not going back to those shapes.
 
 ### What 3D models cost in a furnished home
 
