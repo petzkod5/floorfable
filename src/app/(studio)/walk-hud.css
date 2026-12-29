@@ -125,6 +125,10 @@
   background: var(--glass);
 }
 
+.studio:has(.walk-hud):has(.dock-panel:not([hidden])) :is(.paint-in-hand, .furniture-in-hand) {
+  visibility: hidden;
+}
+
 .leave-walk {
   display: flex;
   align-items: center;

@@ -22,11 +22,15 @@ export type ToolParts = {
   say: (text: string) => void;
 };
 
-export function opening({ panel, painting }: ToolParts, name: PanelName): Pick<Tool, "isOn" | "use"> {
+export function opening({ homes, panel, painting }: ToolParts, name: PanelName): Pick<Tool, "isOn" | "use"> {
   return {
     isOn: panel.name === name,
     use: () => {
-      painting.stopChoosing();
+      if (homes.mode === "walk") {
+        painting.stopChoosing();
+      } else {
+        painting.putAway();
+      }
       panel.toggle(name);
     },
   };
