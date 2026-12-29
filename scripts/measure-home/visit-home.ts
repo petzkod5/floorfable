@@ -63,7 +63,7 @@ async function openPage(devTools: DevTools): Promise<string> {
   const attached = await devTools.ask("Target.attachToTarget", { targetId, flatten: true });
   const { sessionId } = attachedSchema.parse(attached);
   devTools.on("Target.attachedToTarget", (params) => {
-    void includeWorker(devTools, attachedSchema.parse(params).sessionId);
+    void devTools.failNextAskIfFails(includeWorker(devTools, attachedSchema.parse(params).sessionId));
   });
   await devTools.ask("Network.enable", {}, sessionId);
   await followWorkers(devTools, sessionId);

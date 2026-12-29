@@ -39,7 +39,11 @@ export async function openChrome(program: string, { width, height }: View): Prom
   return {
     devTools,
     close: async () => {
-      await devTools.ask("Browser.close");
+      try {
+        await devTools.ask("Browser.close");
+      } catch {
+        chrome.kill();
+      }
       await untilOver(chrome);
       await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
     },

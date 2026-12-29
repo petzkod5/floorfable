@@ -8,7 +8,8 @@ const KEY_REPEAT_MS = 50;
 
 export function holdKey({ devTools, session }: OpenHome, key: Key): () => Promise<void> {
   const timer = setInterval(() => {
-    void devTools.ask("Input.dispatchKeyEvent", { type: "keyDown", ...key }, session);
+    const press = devTools.ask("Input.dispatchKeyEvent", { type: "keyDown", ...key }, session);
+    void devTools.failNextAskIfFails(press);
   }, KEY_REPEAT_MS);
   return async () => {
     clearInterval(timer);
