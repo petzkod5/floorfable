@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 
 import type { RawPlan } from "../lib/plan/schema.ts";
+import { planFromTracing } from "../lib/plan/tracing.ts";
 import { formatOf, toImageBlock } from "./ai/claude.ts";
 import type { ClaudeQuestion, Settings } from "./ai/claude.ts";
 import type { PictureForClaude } from "./image.ts";
-import { replySchema, unpackReply } from "./reply.ts";
+import { replySchema } from "./reply.ts";
 
 export const FIRST_LOOK: Settings = { model: "claude-sonnet-5-6", effort: "medium" };
 export const SECOND_LOOK: Settings = { model: "claude-opus-5-6", effort: "medium" };
@@ -69,7 +70,7 @@ export function aboutPlan(image: PictureForClaude, settings: Settings): ClaudeQu
   return {
     settings,
     system: SYSTEM,
-    format: { ...FORMAT, parse: (text) => unpackReply(FORMAT.parse(text)) },
+    format: { ...FORMAT, parse: (text) => planFromTracing(FORMAT.parse(text)) },
     content: [
       toImageBlock(image),
       { type: "text", text: `Trace this floor plan. The image is ${image.width} by ${image.height} pixels.` },

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { familyHome } from "../../test/sample-house.ts";
 import { changeHome } from "../actions/perform.ts";
 import type { UndoableCall } from "../actions/perform.ts";
 import type { ArrangedPiece } from "../arrangement.ts";
 import { itemAt } from "../item-at.ts";
-import { createSampleHome } from "./home.ts";
 import type { Home, HomeContent } from "./home.ts";
 import { mergeContent } from "./merge-homes.ts";
 
@@ -33,7 +33,7 @@ function piecesOn({ floors }: HomeContent, floor: number): ArrangedPiece[] {
 
 describe("merging homes", () => {
   it("takes back rooms and floors that the assistant drew, and keeps the furniture a person moved out since", () => {
-    const ours = createSampleHome();
+    const ours = familyHome();
     const withAttic = changed(ours, { name: "draw-floor", input: { floor: 2, name: "Attic", rooms: [ATTIC] } });
     const base = changed(withAttic, { name: "remove-rooms", input: { floor: 0, rooms: ["study"] } });
     const theirs = changed(base, { name: "remove-furniture", input: { floor: 1, id: "plant-6" } });

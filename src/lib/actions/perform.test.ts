@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { familyHome } from "../../test/sample-house.ts";
 import type { WholeRoomDescription } from "../home/describe-home.ts";
-import { createSampleHome, makeHome } from "../home/home.ts";
+import { makeHome } from "../home/home.ts";
 import type { OpenHome } from "../home/home.ts";
 import { itemAt } from "../item-at.ts";
 import type { FreePlaces } from "./looks.ts";
@@ -43,7 +44,7 @@ function findPlaces(opened: OpenHome): FreePlaces["places"] {
 
 describe("the list of actions", () => {
   it("furnishes and paints the sample house with what its own answers say", () => {
-    const start: OpenHome = { home: createSampleHome(), view: VIEW };
+    const start: OpenHome = { home: familyHome(), view: VIEW };
     const places = findPlaces(start);
     const surfaces = describeLivingRoom(start).surfaces.map(({ id }) => id);
 
@@ -64,7 +65,7 @@ describe("the list of actions", () => {
   });
 
   it("says why it refuses and what is in the way", () => {
-    const opened: OpenHome = { home: createSampleHome(), view: VIEW };
+    const opened: OpenHome = { home: familyHome(), view: VIEW };
     const onSofa = { floor: 0, item: ARMCHAIR, at: { x: -7.98, z: 1.89 } };
 
     expect(performAction(opened, "add-furniture", onSofa)).toStrictEqual({
@@ -79,7 +80,7 @@ describe("the list of actions", () => {
 
 describe("describing a home with eight full floors", () => {
   it("gives a part at a time and says what it left out", () => {
-    const { floors, ...sample } = createSampleHome();
+    const { floors, ...sample } = familyHome();
     const main = itemAt(floors, 1);
     const pieces = Array.from({ length: 500 }, (_, index) => ({
       id: `plant ${index}`,
