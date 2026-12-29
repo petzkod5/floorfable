@@ -561,6 +561,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 
 - **Browsing goes through our own routes,** so the catalog's token never reaches a browser.
 - **Products with a model of their own are found by store and name, not id** (`src/components/stage/products`). One store lists every fabric as a product, so an id would find one of 90 beds.
+- **Felix Rug is drawn with its long side as the width** (`felix-rug.ts`), as the catalog lists every rug. Its thickness follows the rug's size, so only its width and depth decide whether the pattern fits. The runner is too narrow for it and gets the usual rug.
 - **Some sizes don't mean what they say.** The Kova armchair's height leaves out its back cushion (`statedHeight`), and the listed size of a chair sold with its ottoman isn't the chair's.
 
 ### Their own 3D models
