@@ -785,7 +785,7 @@ Later that day the worker made 14 more, in 32 minutes, so that a home can be fur
 | Memory in use on the whole card, at most | 14,919 MiB | 14,568 MiB |
 
 - **13 of these 14 were picked, and 1 was sent back.** Its new models weren't usable either. TRELLIS.2 was picked 12 times and Pixal3D once. Don't add them to the usable share of the first 36: they were chosen because their first photo shows only the product and their stated size fits it.
-- **A square table can come out turned by an eighth.** Its photo was taken towards a corner, and both generators took that corner for the front. The page in Admin only turns by quarters. Since issue #387, the worker straightens such tables itself.
+- **A square table can come out turned by an eighth.** This happened to Danu Square Dining Table, whose photo was taken towards a corner. When it was made again three times on 29 December 2026, only Pixal3D's raw models were crooked. Those of TRELLIS.2 were straight, until the step that lines up upright faces turned them by 45°. The page in Admin only turns by quarters. Since issue #387, the worker straightens such tables itself, and all six came out within 0.7° at their stated size.
 
 ### 3D models of lamps and glass tables
 
