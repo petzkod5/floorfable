@@ -3,6 +3,7 @@ import type { DrawnOpening, Sketch } from "../../../lib/draw/sketch.ts";
 import type { WallDraft } from "../../../lib/draw/wall-draft.ts";
 import type { Stretch } from "../../../lib/draw/wall-stretches.ts";
 import type { Level } from "../../../lib/house/level.ts";
+import type { LaidFloor } from "../../../lib/plan/flooring/flooring.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { OpeningKind } from "../../../lib/plan/schema.ts";
 
@@ -15,7 +16,9 @@ export type Draft =
   | OpeningDraft
   | { kind: "close"; at: Spot }
   | WallDraft;
-export type Built = { level: Level; refusal: null } | { level: null; refusal: string };
+export type Built =
+  | { level: Level; flooring: LaidFloor[]; refusal: null }
+  | { level: null; flooring: null; refusal: string };
 export type WallBoard = {
   all: Stretch[];
   chosen: Stretch | null;

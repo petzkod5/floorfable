@@ -4,7 +4,17 @@ import { designProblemSchema } from "../../lib/design/design.ts";
 import { idSchema } from "../../lib/id.ts";
 import { readingProblemSchema } from "../../lib/readings.ts";
 
-export const PARTS_OF_A_FABLE = ["name", "floors", "plan", "furniture", "roof", "paint", "sun", "units"] as const;
+export const PARTS_OF_A_FABLE = [
+  "name",
+  "floors",
+  "plan",
+  "furniture",
+  "roof",
+  "paint",
+  "flooring",
+  "sun",
+  "units",
+] as const;
 
 const countSchema = z.int().min(0);
 const secondsSchema = z.number().min(0);

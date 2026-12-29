@@ -188,7 +188,8 @@
 .wall-length {
   fill: var(--ink);
   stroke: rgb(20 22 25 / 0.8);
-  stroke-width: 0.05;
+  stroke-width: 0.1;
+  stroke-linejoin: round;
   font-weight: 600;
   text-anchor: middle;
   paint-order: stroke;

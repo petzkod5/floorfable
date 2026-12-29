@@ -5,6 +5,7 @@ import type { FloorPiece } from "../../../lib/house/floor-pieces.ts";
 import type { House } from "../../../lib/house/house.ts";
 import { isOpenBelow } from "../../../lib/house/level.ts";
 import type { Level } from "../../../lib/house/level.ts";
+import type { LaidFloor } from "../../../lib/plan/flooring/flooring.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
@@ -29,6 +30,7 @@ type OneFloorProps = {
   relief: FurnitureRelief | null;
   rise: RiseRef;
   coats: Coat[];
+  flooring: LaidFloor[];
   editing: Editing | null;
 };
 
@@ -39,14 +41,14 @@ const isFloor = (piece: FloorPiece): boolean => !isOpenBelow(piece);
 export const OneFloor = memo<OneFloorProps>(OneFloorView);
 
 function OneFloorView(props: OneFloorProps): ReactNode {
-  const { house, level, surfaces, furniture, relief, rise, coats, editing } = props;
+  const { house, level, surfaces, furniture, relief, rise, coats, flooring, editing } = props;
   const { plan, shift } = level;
   const { models, own, pieces } = furniture;
   const shownPieces = pieces[house.levels.indexOf(level)] ?? UNFURNISHED;
   const aiming = useAiming(editing, false);
   return (
     <>
-      <Floors level={level} surfaces={surfaces} holes={WHOLE} isWanted={isFloor} />
+      <Floors level={level} surfaces={surfaces} flooring={flooring} holes={WHOLE} isWanted={isFloor} />
       <Walls plan={plan} storey={level.storey} material={surfaces.walls} rise={rise} coats={coats} aiming={aiming} />
       <DoorsAndFrames
         level={level}

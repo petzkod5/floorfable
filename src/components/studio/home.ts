@@ -51,7 +51,7 @@ export function joinFloors(
   const next =
     home.id === id
       ? putContentIn(home, addFloors(home, floors))
-      : makeHome({ id, title, shown: 0, ...addFloors({ floors: [], roof, paint: [] }, floors) });
+      : makeHome({ id, title, shown: 0, ...addFloors({ floors: [], roof, paint: [], flooring: [] }, floors) });
   return { ...next, shown: findFloorDrawnIn(next, floors.at(-1)?.picture) ?? next.shown };
 }
 

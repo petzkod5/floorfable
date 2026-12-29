@@ -1,6 +1,6 @@
 import { makeHome, withContent } from "../home/home.ts";
 import type { Home, HomeFloor } from "../home/home.ts";
-import { putFloorIn } from "../home/read-floors.ts";
+import { putFloorIn, withoutStorey } from "../home/read-floors.ts";
 import type { Level } from "../house/level.ts";
 import type { Stair } from "../plan/model.ts";
 import { floorFromSketch } from "./new-floor.ts";
@@ -22,12 +22,7 @@ export function renameFloor(home: Home, storey: number, name: string): Home {
 }
 
 export function withoutFloor(home: Home, storey: number): Home {
-  const { floors, paint, roof } = withoutStairsTo(home, storey);
-  return withContent(home, {
-    floors: floors.filter((floor) => floor.storey !== storey),
-    paint: paint.filter((coat) => (coat.storey ?? 0) !== storey),
-    roof,
-  });
+  return withContent(home, withoutStorey(withoutStairsTo(home, storey), storey));
 }
 
 function withoutStairsTo(home: Home, storey: number): Home {

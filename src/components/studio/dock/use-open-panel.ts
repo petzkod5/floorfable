@@ -8,6 +8,7 @@ export type PanelName =
   | "rooms"
   | "add"
   | "draw"
+  | "flooring"
   | "roof"
   | "design"
   | "time"

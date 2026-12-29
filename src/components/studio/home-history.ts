@@ -94,10 +94,15 @@ export function describeStep({ words, storey }: Step, { floors, shown }: Home): 
   return floor && floors.length > 1 && !isInView ? `${words} (${floor.name})` : words;
 }
 
-function contentOf({ floors, roof, paint }: Home): HomeContent {
-  return { floors, roof, paint };
+function contentOf({ floors, roof, paint, flooring }: Home): HomeContent {
+  return { floors, roof, paint, flooring };
 }
 
 function haveSameContent(first: Home, second: Home): boolean {
-  return haveSameFloors(first, second) && first.roof === second.roof && first.paint === second.paint;
+  return (
+    haveSameFloors(first, second) &&
+    first.roof === second.roof &&
+    first.paint === second.paint &&
+    first.flooring === second.flooring
+  );
 }

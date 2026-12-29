@@ -6,6 +6,7 @@ import type { Level } from "../../../lib/house/level.ts";
 import { moved } from "../../../lib/house/move-plan.ts";
 import { NOTHING_ABOVE, overheadOf, undersideOf } from "../../../lib/house/shell.ts";
 import { cornersOfOpenings } from "../../../lib/house/stairs.ts";
+import type { LaidFloor } from "../../../lib/plan/flooring/flooring.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
@@ -33,6 +34,7 @@ type StoreyProps = {
   entry: EntryRef;
   walking: boolean;
   coats: Coat[];
+  flooring: LaidFloor[];
   editing: Editing | null;
 };
 
@@ -41,7 +43,7 @@ const always = (): boolean => true;
 export const Storey = memo<StoreyProps>(StoreyView);
 
 function StoreyView(props: StoreyProps): ReactNode {
-  const { level, stairs, pieces, above, surfaces, relief, rise, entry, walking, coats, editing } = props;
+  const { level, stairs, pieces, above, surfaces, relief, rise, entry, walking, coats, flooring, editing } = props;
   const { plan, placed, storey, shift, base, cover } = level;
   const { gaps } = useMemo(() => (above ? overheadOf(above) : NOTHING_ABOVE), [above]);
   const aiming = useAiming(editing, walking);
@@ -54,7 +56,7 @@ function StoreyView(props: StoreyProps): ReactNode {
   const holesAbove = useMemo(() => inOwnPlace(gaps, shift), [gaps, shift]);
   return (
     <group position={[shift.x, base, shift.z]}>
-      <Floors level={level} surfaces={surfaces} holes={holes} isWanted={always} />
+      <Floors level={level} surfaces={surfaces} flooring={flooring} holes={holes} isWanted={always} />
       <Walls
         plan={plan}
         storey={storey}

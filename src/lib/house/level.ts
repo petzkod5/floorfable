@@ -29,8 +29,12 @@ export function isOpenBelow({ name }: Pick<Room, "name">): boolean {
   return OPEN_BELOW.test(name);
 }
 
+export function hasFloorToLay(room: Pick<Room, "name" | "kind">): boolean {
+  return room.kind !== "outdoor" && !isOpenBelow(room);
+}
+
 export function largestRoom({ placed: { rooms } }: Level): number | null {
-  const indoors = rooms.filter((room) => room.kind !== "outdoor" && !isOpenBelow(room));
+  const indoors = rooms.filter((room) => hasFloorToLay(room));
   const toLiveIn = indoors.filter(({ kind }) => kind !== "garage");
   const choices = toLiveIn.length > 0 ? toLiveIn : indoors;
   const [largest] = choices.toSorted((first, second) => second.area - first.area);

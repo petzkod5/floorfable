@@ -5,6 +5,7 @@ import type { FloorTools } from "./dock/floor-tools.ts";
 import type { Toolbox } from "./dock/studio-tools.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
 import type { DrawingDesk } from "./draw/use-drawing.ts";
+import type { FlooringDesk } from "./flooring/use-flooring.ts";
 import type { HomeMenuControl } from "./menu/use-home-menu.ts";
 import type { Adding } from "./plan/use-adding.ts";
 import type { Homes } from "./use-homes.ts";
@@ -20,6 +21,7 @@ export type StudioParts = {
   floors: FloorTools;
   moves: ViewMove[];
   desk: DrawingDesk;
+  layingFloors: FlooringDesk;
   adding: Adding;
   arranging: Arranging | null;
   decorating: Decorating;

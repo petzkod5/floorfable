@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import type { House } from "../../lib/house/house.ts";
 import type { Level } from "../../lib/house/level.ts";
+import type { LaidFloor } from "../../lib/plan/flooring/flooring.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { SunSettings } from "../../lib/sun.ts";
 import type { Destination } from "./destination.ts";
@@ -20,6 +21,7 @@ import { useCarrying } from "./hand/use-carrying.ts";
 import { PhotoBooth } from "./photo/PhotoBooth.tsx";
 import type { Photo } from "./photo/use-photo.ts";
 import type { Arranging } from "./plan/arranging.ts";
+import type { Laying } from "./plan/laying.ts";
 import type { PoseStore } from "./pose-store.ts";
 import { redraw } from "./redraw.ts";
 import type { SceneProps } from "./scene-props.ts";
@@ -45,6 +47,8 @@ type StageProps = {
   destination: Destination | null;
   photo: Photo;
   decorating: Decorating;
+  flooring: LaidFloor[];
+  laying: Laying | null;
   arranging: Arranging | null;
   drawing: Drawing | null;
   furnitureWindow: FurnitureWindowControl;
@@ -57,14 +61,13 @@ type StageProps = {
   onSay: (text: string) => void;
 };
 
+type StageRefs = Pick<SceneProps, "held" | "labels" | "entry"> & { view: RefObject<HTMLDivElement | null> };
+
 const SMALLEST_STAGE = 4;
 
 export function Stage(props: StageProps): ReactNode {
   const { house, floor, mode, graphics, decorating, photo, onChangeFloor, onLeaveWalk } = props;
-  const view = useRef<HTMLDivElement>(null);
-  const held = useRef(new Set<WalkAction>());
-  const labels = useRef<HTMLDivElement>(null);
-  const entry = useRef(onTheGround());
+  const { view, held, labels, entry } = useStageRefs();
   const furniture = useFurniture(house, props.furnished, props.furnitureLoading);
   const { pieceMoves, carrying } = useCarrying(props, furniture, entry);
   const isInWindow = mode === "plan";
@@ -87,6 +90,7 @@ export function Stage(props: StageProps): ReactNode {
     entry,
     labels,
     coats: decorating.coats,
+    flooring: props.flooring,
     editing,
     mark: useMark(editing, shown, mode === "walk"),
     poses: props.poses,
@@ -112,6 +116,7 @@ export function Stage(props: StageProps): ReactNode {
         floor={floor}
         arranging={props.arranging}
         drawing={props.drawing}
+        laying={props.laying}
         onChangeFloor={onChangeFloor}
         onSay={props.onSay}
         onGoToRoom={props.onGoToRoom}
@@ -119,6 +124,14 @@ export function Stage(props: StageProps): ReactNode {
       <PhotoBooth photo={photo} />
     </>
   );
+}
+
+function useStageRefs(): StageRefs {
+  const view = useRef<HTMLDivElement>(null);
+  const held = useRef(new Set<WalkAction>());
+  const labels = useRef<HTMLDivElement>(null);
+  const entry = useRef(onTheGround());
+  return { view, held, labels, entry };
 }
 
 function levelOn({ levels, ground }: House, floor: number | null): Level | null {

@@ -13,6 +13,8 @@ import { rememberDeed } from "../../used-hints.ts";
 import type { Deed } from "../../used-hints.ts";
 import type { PoseStore } from "../pose-store.ts";
 import type { PieceDrag } from "./drag-piece.ts";
+import { roomToLay } from "./laying.ts";
+import type { Laying } from "./laying.ts";
 import { spotUnder } from "./plan-scale.ts";
 import type { PlanScale } from "./plan-scale.ts";
 import { partUnder, piecesUnder } from "./shapes.ts";
@@ -27,6 +29,7 @@ export type Steering = {
   climbs: Climb[];
   scale: PlanScale;
   hand: Hand;
+  laying: Laying | null;
   onChangeFloor: (floor: number) => void;
 };
 type Drag = {
@@ -111,9 +114,10 @@ function isForFurniture(event: PointerEvent, { isAdding }: Hand): boolean {
 function grab(steering: Steering, spot: Spot, event: PointerEvent): Omit<Held, "pointer"> {
   const { clientX: x, clientY: y } = event;
   const { grab: handle, climb: index } = partUnder(event);
-  const furniture = reachForFurniture(steering, spot, event);
-  if (furniture) {
-    return { press: { x, y, ...furniture }, drag: null };
+  const reach = handle === undefined ? reachForFloor(steering, spot) : null;
+  const wanted = reach ?? reachForFurniture(steering, spot, event);
+  if (wanted) {
+    return { press: { x, y, ...wanted }, drag: null };
   }
   const climb = steering.climbs[Number(index)];
   if (climb) {
@@ -124,6 +128,20 @@ function grab(steering: Steering, spot: Spot, event: PointerEvent): Omit<Held, "
     return { press: null, drag: turnFrom(steering, spot) };
   }
   return { press: null, drag: handle === "person" ? walkFrom(steering, spot) : standOn(steering, spot) };
+}
+
+function reachForFloor({ laying }: Steering, spot: Spot): Reach | null {
+  return (
+    laying && {
+      onTap: (now) => {
+        const room = roomToLay(now.level, spot);
+        if (room !== null) {
+          now.laying?.onLay(room);
+        }
+      },
+      startDrag: () => null,
+    }
+  );
 }
 
 function reachForFurniture(steering: Steering, spot: Spot, event: PointerEvent): Reach | null {

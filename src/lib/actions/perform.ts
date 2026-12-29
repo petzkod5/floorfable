@@ -9,6 +9,7 @@ import type { ActionOutcome, HomeOutcome } from "./action.ts";
 import { DESIGN_ACTIONS } from "./designs.ts";
 import { DETAIL_ACTIONS } from "./details.ts";
 import { DRAWING_ACTIONS } from "./drawing.ts";
+import { FLOORING_ACTIONS } from "./flooring.ts";
 import { FURNITURE_ACTIONS } from "./furniture.ts";
 import { LOOK_ACTIONS } from "./looks.ts";
 import type { FreePlaces } from "./looks.ts";
@@ -16,7 +17,13 @@ import { PAINT_ACTIONS } from "./paint.ts";
 import { READING_ACTIONS } from "./readings.ts";
 import { ROOF_ACTIONS } from "./roof.ts";
 
-const HOME_ACTIONS = { ...FURNITURE_ACTIONS, ...PAINT_ACTIONS, ...ROOF_ACTIONS, ...DRAWING_ACTIONS };
+const HOME_ACTIONS = {
+  ...FURNITURE_ACTIONS,
+  ...PAINT_ACTIONS,
+  ...FLOORING_ACTIONS,
+  ...ROOF_ACTIONS,
+  ...DRAWING_ACTIONS,
+};
 const UNDOABLE_ACTIONS = { ...HOME_ACTIONS, ...READING_ACTIONS, ...DESIGN_ACTIONS };
 
 export const ACTIONS = { ...LOOK_ACTIONS, ...HOME_ACTIONS, ...DETAIL_ACTIONS };

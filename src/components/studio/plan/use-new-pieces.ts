@@ -40,7 +40,11 @@ function sortedOut(held: Held | null): Pick<NewPieces, "coming" | "taken"> {
   return held?.takenIn ? { coming: null, taken: piece } : { coming: piece, taken: null };
 }
 
+function isSameHome(first: Home, second: Home): boolean {
+  return first.house === second.house && first.paint === second.paint && first.flooring === second.flooring;
+}
+
 function mayStayInHand({ takenIn, floor, mode }: Held, { home, isChoosing, ...here }: Here): boolean {
-  const isUndisturbed = !takenIn || (!isChoosing && takenIn.house === home.house && takenIn.paint === home.paint);
+  const isUndisturbed = !takenIn || (!isChoosing && isSameHome(takenIn, home));
   return isUndisturbed && floor === here.floor && mode === here.mode;
 }

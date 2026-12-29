@@ -29,7 +29,7 @@ export const FLOOR_ACTIONS = {
   "draw-floor": defineHomeChange(
     {
       description:
-        "Draws a whole floor from the outlines of its rooms, with walls around them, and puts it in the home. A floor with the same number is replaced: its rooms, doors, windows, stairs, furniture and paint go. Use it for a new home or a new floor, and change-rooms for a floor that should mostly stay. Add doors and windows next, and then stairs.",
+        "Draws a whole floor from the outlines of its rooms, with walls around them, and puts it in the home. A floor with the same number is replaced: its rooms, doors, windows, stairs, furniture, paint and chosen floors go. Use it for a new home or a new floor, and change-rooms for a floor that should mostly stay. Add doors and windows next, and then stairs.",
       input: drawnFloorInput,
       isDestructive: true,
     },
@@ -38,7 +38,7 @@ export const FLOOR_ACTIONS = {
   "copy-floor": defineHomeChange(
     {
       description:
-        "Adds a floor with the same rooms, walls, doors and windows as another one. Stairs, furniture, paint and outdoor rooms aren't copied. Doors to the outside only come along if the new floor stands on the ground, and windows only if it isn't a basement.",
+        "Adds a floor with the same rooms, walls, doors and windows as another one. Stairs, furniture, paint, chosen floors and outdoor rooms aren't copied. Doors to the outside only come along if the new floor stands on the ground, and windows only if it isn't a basement.",
       input: copiedFloorInput,
     },
     copyFloorTo,
@@ -57,7 +57,7 @@ export const FLOOR_ACTIONS = {
   "remove-floor": defineHomeChange(
     {
       description:
-        "Takes a floor out of the home, with its furniture and paint and the stairs that lead to it. The floors above it come down, and the others keep their numbers.",
+        "Takes a floor out of the home, with its furniture, paint and chosen floors and the stairs that lead to it. The floors above it come down, and the others keep their numbers.",
       input: removedInput,
       isDestructive: true,
     },

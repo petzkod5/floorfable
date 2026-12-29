@@ -12,7 +12,7 @@ import { fableInput, refuseMissing, refuseSave, revisionInput } from "./own-fabl
 import { answerCall, defineTool } from "./tool.ts";
 import type { Caller, Tool } from "./tool.ts";
 
-const USUAL_SETTINGS = { units: "ft", sun: { on: false, settings: null }, paint: [] } as const;
+const USUAL_SETTINGS = { units: "ft", sun: { on: false, settings: null } } as const;
 
 export const SHELF_TOOLS: Tool[] = [
   defineTool(
@@ -40,7 +40,11 @@ export const SHELF_TOOLS: Tool[] = [
       input: z.strictObject({ title: fableTitleSchema }),
     },
     async (caller, { title }) =>
-      addFable(caller, { ...toStoredHome(createSampleHome()), title, settings: { ...USUAL_SETTINGS, paint: [] } }),
+      addFable(caller, {
+        ...toStoredHome(createSampleHome()),
+        title,
+        settings: { ...USUAL_SETTINGS, paint: [], flooring: [] },
+      }),
   ),
   defineTool(
     {

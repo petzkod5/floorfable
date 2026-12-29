@@ -28,6 +28,7 @@ const NOTHING: ShownPiece[] = [];
 
 export function PlanMarks({ onPlan, board, climbs, scale, widthOfView }: PlanMarksProps): ReactNode {
   const { house, level, pieces, pieceMoves: moves, arranging, coats, units, poses, onChangeFloor, onSay } = onPlan;
+  const { flooring, laying } = onPlan;
   const index = house.levels.indexOf(level);
   const { floor, grounds, sightlines, toName } = useFloorFacts({ house, level, pieces, climbs, units });
   const { marker, sight, names } = usePerson({ poses, floor: index, onPlan: toName, sightlines, widthOfView, scale });
@@ -37,7 +38,7 @@ export function PlanMarks({ onPlan, board, climbs, scale, widthOfView }: PlanMar
     person: marker,
     arranging,
     tour: () => (arranging ? tourOf(level, floor, poses.get()?.room ?? null) : []),
-    steering: { poses, house, level, grounds, climbs, scale, hand, onChangeFloor },
+    steering: { poses, house, level, grounds, climbs, scale, hand, laying, onChangeFloor },
     onSay,
   });
   return (
@@ -51,7 +52,15 @@ export function PlanMarks({ onPlan, board, climbs, scale, widthOfView }: PlanMar
         person={marker}
         sight={sight}
       >
-        <PlanDrawing level={level} climbs={climbs} pieces={shown} floor={floor} coats={coats} units={units} />
+        <PlanDrawing
+          level={level}
+          climbs={climbs}
+          pieces={shown}
+          floor={floor}
+          coats={coats}
+          flooring={flooring}
+          units={units}
+        />
       </PlanKeys>
       <RoomNames ref={names} rooms={toName.rooms} />
       <PieceInHand hand={hand} floor={floor} scale={scale} units={units} />

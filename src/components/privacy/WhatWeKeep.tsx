@@ -60,7 +60,7 @@ function YourHomes(): ReactNode {
       <ul>
         <li>
           Each home you save, called a Fable: its name, which usually comes from the name of your file, the picture of
-          each floor, a small one for your list, and your furniture, paint, roof and settings.
+          each floor, a small one for your list, and your furniture, paint, flooring, roof and settings.
         </li>
         <li>Your answers about your taste, if you give any. They&apos;re kept with the home and deleted with it.</li>
         <li>

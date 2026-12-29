@@ -19,6 +19,14 @@ export function EditRoomsIcon(): ReactNode {
   );
 }
 
+export function FlooringIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M4 5h16v14H4zM4 9.67h16M4 14.33h16M10 5v4.67M15 9.67v4.66M8 14.33V19" />
+    </Icon>
+  );
+}
+
 export function RoomIcon(): ReactNode {
   return (
     <Icon>

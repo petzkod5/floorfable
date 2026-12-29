@@ -23,7 +23,14 @@ const DOOR = { kind: "door" as const, at: { x: 0, z: HALF }, width: 0.9 };
 
 export function createStarterHome(): Home {
   const floor = floorFromSketch(drawStarter(), { name: "Ground floor", storey: 0, place: { x: 0, z: 0 } });
-  return makeHome({ id: crypto.randomUUID(), title: STARTER_TITLE, floors: [floor], roof: null, paint: [] });
+  return makeHome({
+    id: crypto.randomUUID(),
+    title: STARTER_TITLE,
+    floors: [floor],
+    roof: null,
+    paint: [],
+    flooring: [],
+  });
 }
 
 export function isStarter({ floors }: Pick<Home, "floors">): boolean {

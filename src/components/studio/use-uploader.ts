@@ -37,7 +37,7 @@ export function useUploader(options: FloorAdderOptions, onFloorsFound: () => voi
     const { id, title, roof, fableId } = upload;
     const leaving = await leaveHome(signal);
     if (leaving !== "stay") {
-      const home = makeHome({ id, title, floors: [floor], roof, shown: 0, paint: [] });
+      const home = makeHome({ id, title, floors: [floor], roof, shown: 0, paint: [], flooring: [] });
       openHome({ home, saved: null, newId: fableId });
     }
     const isKept = leaving === "stay" || upload.note !== null;
