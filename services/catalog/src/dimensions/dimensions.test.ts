@@ -54,6 +54,14 @@ it("leaves out the size of a part", () => {
   expect(size('Shipping weight: 80 lbs, Package Height: 24"')).toBeNull();
 });
 
+it("reads a table without its tray, and an extendable one at its closed size", () => {
+  const withTray = 'Rectangle Tray 20" L x 10" W x 1" H\nStorage Depth 2.5"\nGeneral Dimensions 20" L x 20" W x 17" H';
+  expect(size(withTray)).toEqual([50.8, 50.8, 43.2]);
+  const extended = "Extended Dimensions 79” L x 35.5” W x 29.5” H";
+  expect(size(`General Dimensions 59” L x 35.5” W x 29.5” H\n${extended}`)).toEqual([149.9, 90.2, 74.9]);
+  expect(size(extended)).toBeNull();
+});
+
 it("gives no size when a page lists several that disagree", () => {
   expect(size('Sofa: 84"W x 38"D x 34"H. Loveseat: 62"W x 38"D x 34"H.')).toEqual([null, 96.5, 86.4]);
   expect(size('Width: 84" ... Width: 62"')).toBeNull();

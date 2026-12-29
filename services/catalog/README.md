@@ -104,6 +104,7 @@ Sizes belong to an **option**, not a product: a sofa at 72″ and 88″ is two d
 
 - On a product page it only reads the description, the parts marked as dimensions, and what is under a "Dimensions" heading. Styles, other products and shared questions are left out.
 - It skips parts (seat, arm, drawer, box, chaise, base, headboard), and gives nothing when mentions disagree. A bed that only lists the heights of its base and headboard has no height, and isn't published. A product that is itself a base keeps its size.
+- An extendable table counts at its closed size, and only when the store says which size is the extended one.
 - `PARSER_VERSION` goes up when the reader changes. Sizes from an older version are read again, and corrected or withdrawn.
 
 Expect gaps. Stores word sizes in endless ways, some only in a PDF or a picture, and Maiden Home refuses bots on its product pages, which we respect.
