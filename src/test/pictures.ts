@@ -1,6 +1,5 @@
 import type { Selectable } from "kysely";
 
-import { GET as thumbnailOf } from "../app/api/fables/[id]/thumbnail/route.ts";
 import { GET as open } from "../app/api/pictures/[id]/route.ts";
 import { POST as take } from "../app/api/pictures/route.ts";
 import { uploadReplySchema } from "../lib/api-replies.ts";
@@ -26,10 +25,6 @@ export async function upload(headers: Headers, picture: Uint8Array<ArrayBuffer>)
 
 export async function openPicture(headers: Headers, id: string): Promise<Response> {
   return open(new Request(`${ADDRESS}/${id}`, { headers }), withId(id));
-}
-
-export async function openThumbnail(headers: Headers, fable: string): Promise<Response> {
-  return thumbnailOf(new Request("http://localhost/api/fables", { headers }), withId(fable));
 }
 
 export async function picturesOf(email: string): Promise<PictureRow[]> {

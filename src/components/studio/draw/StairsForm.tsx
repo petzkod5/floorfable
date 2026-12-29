@@ -15,7 +15,11 @@ const NO_ROOM =
 export function StairsForm({ drawing }: { drawing: DrawingControl }): ReactNode {
   const { levels } = drawing.home.house;
   const above = levels[levels.findIndex(({ storey }) => storey === drawing.floor) + 1];
-  return above ? <StairsTo drawing={drawing} above={above} /> : null;
+  return above ? (
+    <StairsTo drawing={drawing} above={above} />
+  ) : (
+    <p className="draw-warning">There&apos;s no floor above this one. Add one with Floors, or go down a floor.</p>
+  );
 }
 
 function StairsTo({ drawing, above }: { drawing: DrawingControl; above: Level }): ReactNode {

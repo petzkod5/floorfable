@@ -6,7 +6,7 @@ Turn a floor plan into a 3D home you can walk through, paint and furnish.
 
 ## Join the Alpha
 
-Floorfable is an invite-only Alpha. Open the link in your invitation to join. It works once, within 24 hours. Then explore the sample house: walk around, paint a wall or move a sofa. When you're ready, choose **Upload a floor plan** at the top left. You can close the page while a plan is read, and open the home later. The [studio guide](docs/studio.md) explains the rest.
+Floorfable is an invite-only Alpha. Open the link in your invitation to join. It works once, within 24 hours. Then explore the sample house: walk around, paint a wall or move a sofa. When you're ready, choose **Upload a floor plan** under **New home**. You can close the page while a plan is read, and open the home later. The [studio guide](docs/studio.md) explains the rest.
 
 Something wrong, or a question? Write to support@floorfable.app.
 
@@ -23,7 +23,7 @@ The app's **Privacy** page, linked below its sign-in form, says what else is kep
 
 ## Let AI furnish it
 
-**Design with AI**, the star in the dock, asks what you like: styles, colors, materials, who lives there, what each room is for, a budget and what to avoid. You can skip every question. Then Claude furnishes a room or the whole home with products that stores have in stock, within your budget. You see a preview with the total and a reason for each piece, and nothing changes until you keep it. The [studio guide](docs/studio.md#design-with-ai) says more.
+**Design with AI**, or **Design** among the tools, asks what you like: styles, colors, materials, who lives there, what each room is for, a budget and what to avoid. You can skip every question. Then Claude furnishes a room or the whole home with products that stores have in stock, within your budget. You see a preview with the total and a reason for each piece, and nothing changes until you keep it. The [studio guide](docs/studio.md#design-with-ai) says more.
 
 Claude gets your answers, the names and shapes of your rooms, and the names of furniture that stays. It doesn't get the picture of the plan for this.
 

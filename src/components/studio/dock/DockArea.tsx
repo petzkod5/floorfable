@@ -1,51 +1,41 @@
 import type { ReactNode } from "react";
 
-import type { Destination } from "../../stage/destination.ts";
 import { isAsking } from "../../stage/edit/editing.ts";
-import type { Decorating } from "../../stage/edit/editing.ts";
-import { AssistantPanel } from "../assistant/AssistantPanel.tsx";
 import { AssistantVoice } from "../assistant/AssistantVoice.tsx";
 import type { Assistant } from "../assistant/use-assistant.ts";
+import { Bench } from "../bench/Bench.tsx";
 import { FurnitureMissing } from "../plan/FurnitureMissing.tsx";
-import type { Homes } from "../use-homes.ts";
-import type { ViewSettings } from "../view-settings.ts";
+import type { StudioParts } from "../studio-parts.ts";
+import { useIsCompact } from "../use-is-compact.ts";
 import { ViewHint } from "../ViewHint.tsx";
+import { WalkHud } from "../walk/WalkHud.tsx";
 import { Dock } from "./Dock.tsx";
-import { DockPanel } from "./DockPanel.tsx";
 import { DockPanels } from "./DockPanels.tsx";
 import { NoticeLine } from "./NoticeLine.tsx";
-import type { Tool } from "./tool.ts";
 import type { Notice } from "./use-notice.ts";
-import type { PanelName } from "./use-open-panel.ts";
 
 type DockAreaProps = {
-  homes: Homes;
-  settings: ViewSettings;
-  tools: Tool[][];
-  open: PanelName | null;
-  decorating: Decorating;
+  studio: StudioParts;
   notice: Notice | null;
+  assistant: Assistant;
   isHidden: boolean;
   isAdding: boolean;
-  has3d: boolean;
-  assistant: Assistant;
-  onGoToRoom: (destination: Destination) => void;
+  onPieceBox: (box: HTMLElement | null) => void;
 };
 
 export function DockArea(props: DockAreaProps): ReactNode {
-  const { homes, settings, tools, open, decorating, notice, isHidden, isAdding, assistant, onGoToRoom } = props;
+  const { studio, notice, assistant, isHidden, isAdding, onPieceBox } = props;
+  const { homes, settings, panel, decorating } = studio;
   const { home, mode } = homes;
   const { furnishing } = settings;
-  const isSaidInPanel = mode !== "model" && open === "add";
+  const isCompact = useIsCompact();
+  const isSaidInPanel = mode !== "model" && panel.name === "add";
   const mayHint = notice === null && !isAsking(decorating.choice) && isRoomForHint(props);
   return (
     <div className="dock-area" hidden={isHidden}>
       <NoticeLine notice={notice} />
       {furnishing.isMissing && !isSaidInPanel && <FurnitureMissing furnishing={furnishing} />}
-      <DockPanels home={home} settings={settings} open={open} onGoToRoom={onGoToRoom} />
-      <DockPanel name="assistant" label="Assistant" open={open}>
-        <AssistantPanel assistant={assistant} isOpen={open === "assistant"} />
-      </DockPanel>
+      <DockPanels studio={studio} assistant={assistant} />
       <AssistantVoice said={assistant.state.said} />
       {mayHint && (
         <ViewHint
@@ -56,14 +46,23 @@ export function DockArea(props: DockAreaProps): ReactNode {
           isAdding={isAdding}
         />
       )}
-      <Dock tools={tools} open={open} />
+      {mode === "walk" && studio.has3d ? (
+        <WalkHud studio={studio} />
+      ) : (
+        <>
+          {!isCompact && <Bench studio={studio} onPieceBox={onPieceBox} />}
+          <Dock studio={studio} />
+        </>
+      )}
     </div>
   );
 }
 
-function isRoomForHint({ homes: { mode }, open, isAdding, has3d }: DockAreaProps): boolean {
-  if (mode === "plan") {
+function isRoomForHint({ studio, isAdding }: DockAreaProps): boolean {
+  const { homes, panel, has3d } = studio;
+  const { name: open } = panel;
+  if (homes.mode === "plan") {
     return open === null || open === "add";
   }
-  return has3d && (open === null || open === "add") && !(mode === "walk" && (isAdding || open === "add"));
+  return has3d && open === null && !(homes.mode === "walk" && isAdding);
 }

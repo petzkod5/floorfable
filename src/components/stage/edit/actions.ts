@@ -1,17 +1,15 @@
 import type { ReactNode } from "react";
 
-import { DuplicateIcon, FurnitureIcon, PaintIcon, RemoveIcon, SwapIcon } from "../../Icons.tsx";
+import { DuplicateIcon, PaintIcon, RemoveIcon, SwapIcon } from "../../Icons.tsx";
 import type { PieceChange } from "../hand/change-piece.ts";
 import { MoveIcon, PutAwayIcon } from "./WheelIcons.tsx";
 
-export type Action = {
-  does: "paint" | "furnish" | "put-away" | PieceChange;
-  label: string;
-  detail: string;
-  outcome: string;
-  Icon: () => ReactNode;
-};
-export const PAINT: Action = {
+export type Wording = { label: string; detail: string; outcome: string; Icon: () => ReactNode };
+export type RoomAction = Wording & { does: "paint" | "put-away" | PieceChange };
+export type StudioAction = Wording & { isOff?: boolean; whyOff?: string; use: () => void };
+export type Action = RoomAction | StudioAction;
+
+export const PAINT: RoomAction = {
   does: "paint",
   label: "Paint",
   detail: "Walls, ceilings and frames",
@@ -19,14 +17,21 @@ export const PAINT: Action = {
   Icon: PaintIcon,
 };
 
-export const ACTIONS: Action[] = [
-  PAINT,
+export const PUT_AWAY: RoomAction = {
+  does: "put-away",
+  label: "Put away",
+  detail: "The piece in your hand",
+  outcome: "empty your hand",
+  Icon: PutAwayIcon,
+};
+
+export const PIECE_CHANGES: RoomAction[] = [
   {
-    does: "furnish",
-    label: "Furniture",
-    detail: "Add a piece to the room",
-    outcome: "choose a piece",
-    Icon: FurnitureIcon,
+    does: "duplicate",
+    label: "Duplicate",
+    detail: "Another one like it",
+    outcome: "take a copy in hand",
+    Icon: DuplicateIcon,
   },
   {
     does: "move",
@@ -36,16 +41,9 @@ export const ACTIONS: Action[] = [
     Icon: MoveIcon,
   },
   {
-    does: "duplicate",
-    label: "Duplicate",
-    detail: "Another one like it",
-    outcome: "take a copy in hand",
-    Icon: DuplicateIcon,
-  },
-  {
     does: "swap",
     label: "Swap",
-    detail: "For a piece from a store",
+    detail: "For another piece",
     outcome: "choose another piece",
     Icon: SwapIcon,
   },
@@ -55,12 +53,5 @@ export const ACTIONS: Action[] = [
     detail: "The piece you look at",
     outcome: "remove it",
     Icon: RemoveIcon,
-  },
-  {
-    does: "put-away",
-    label: "Put away",
-    detail: "The piece in your hand",
-    outcome: "empty your hand",
-    Icon: PutAwayIcon,
   },
 ];

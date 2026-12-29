@@ -10,9 +10,15 @@ import type { Units } from "../../../lib/plan/units.ts";
 import { isPointed } from "../../keys.ts";
 import { useTileDrag } from "./use-tile-drag.ts";
 
-type PieceTileProps = { type: FurnitureType; units: Units; isInHand: boolean; onPick: (isPointed: boolean) => void };
+type PieceTileProps = {
+  type: FurnitureType;
+  units: Units;
+  isInHand: boolean;
+  onPoint: () => void;
+  onPick: (isPointed: boolean) => void;
+};
 
-export function PieceTile({ type, units, isInHand, onPick }: PieceTileProps): ReactNode {
+export function PieceTile({ type, units, isInHand, onPoint, onPick }: PieceTileProps): ReactNode {
   const { width, depth } = FURNITURE[type];
   const { onPointerDown, onPointerMove, onPointerLeave, onPointerUp } = useTileDrag(() => onPick(true));
   return (
@@ -20,6 +26,8 @@ export function PieceTile({ type, units, isInHand, onPick }: PieceTileProps): Re
       type="button"
       className="piece-tile"
       aria-current={isInHand}
+      onPointerEnter={onPoint}
+      onFocus={onPoint}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}

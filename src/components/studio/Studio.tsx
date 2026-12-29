@@ -4,60 +4,31 @@ import type { ReactNode } from "react";
 
 import type { FableSummary } from "../../lib/fable.ts";
 import type { User } from "../../lib/user.ts";
-import { useSession } from "../account/use-session.ts";
 import { DesignerArea } from "./design/DesignerArea.tsx";
-import { useOpenPanel } from "./dock/use-open-panel.ts";
 import { DropArea } from "./DropArea.tsx";
+import { Library } from "./library/Library.tsx";
 import { HomeCorner } from "./menu/HomeCorner.tsx";
-import { useHomeMenu } from "./menu/use-home-menu.ts";
-import { useSaving } from "./saving/use-saving.ts";
 import { StageSection } from "./StageSection.tsx";
-import { useFableOpener } from "./use-fable-opener.ts";
-import { useHomes } from "./use-homes.ts";
-import { useViewChoices } from "./use-view-choices.ts";
+import { useStudioHome } from "./use-studio-home.ts";
 
-export function Studio({ user, fables }: { user: User; fables: FableSummary[] }): ReactNode {
+type StudioProps = { user: User; fables: FableSummary[]; wanted: string | null };
+
+export function Studio({ user, fables, wanted }: StudioProps): ReactNode {
   const ownerId = user.id;
-  const { noteSignedOut } = useSession();
-  const panel = useOpenPanel();
-  const menu = useHomeMenu(panel);
-  const saving = useSaving(ownerId);
-  const { autosave } = saving;
-  const control = useHomes({ ownerId, saving, onSignedOut: noteSignedOut, onFloorsFound: menu.offerFloors });
-  const { homes } = control;
-  const { units, changeUnits, daylight, restoreView } = useViewChoices(autosave, homes.home.id);
-  const opener = useFableOpener({
-    ...control,
-    ownerId,
-    saving,
-    fables,
-    onRestore: restoreView,
-    onStarted: panel.open,
-  });
-
+  const { places, parts, shelf, panel, view, onSignedOut } = useStudioHome({ ownerId, fables, wanted });
+  const { place, enter, leave } = places;
+  const { homes, saving } = parts;
   return (
-    <DesignerArea ownerId={ownerId} homes={homes} autosave={autosave} panel={panel} onSignedOut={noteSignedOut}>
+    <DesignerArea ownerId={ownerId} homes={homes} autosave={saving.autosave} panel={panel} onSignedOut={onSignedOut}>
       <DropArea homes={homes} question={saving.question}>
-        <HomeCorner
-          user={user}
-          homes={homes}
-          units={units}
-          saving={saving}
-          opener={opener}
-          menu={menu}
-          openPanel={panel.name}
-          isArriving={opener.isArriving}
-        />
-        <StageSection
-          saving={saving}
-          opener={opener}
-          panel={panel}
-          menu={menu}
-          units={units}
-          changeUnits={changeUnits}
-          daylight={daylight}
-          isArriving={opener.isArriving}
-        />
+        {place === "library" ? (
+          <Library user={user} parts={parts} shelf={shelf} onEnter={enter} />
+        ) : (
+          <>
+            <HomeCorner parts={parts} shelf={shelf} units={view.units} openPanel={panel.name} onLeave={leave} />
+            <StageSection parts={parts} panel={panel} view={view} />
+          </>
+        )}
       </DropArea>
     </DesignerArea>
   );

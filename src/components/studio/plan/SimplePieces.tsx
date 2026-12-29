@@ -18,6 +18,7 @@ type SimplePiecesProps = {
   units: Units;
   browsing: BrowsingControl;
   coming: ArrangedPiece | null;
+  onPoint: (piece: ArrangedPiece) => void;
   onPick: (piece: ArrangedPiece, isPointed: boolean) => void;
 };
 
@@ -26,7 +27,8 @@ const SORTINGS: { value: Sorting; label: string }[] = [
   { value: "type", label: "By type" },
 ];
 
-export function SimplePieces({ home, poses, units, browsing, coming, onPick }: SimplePiecesProps): ReactNode {
+export function SimplePieces(props: SimplePiecesProps): ReactNode {
+  const { home, poses, units, browsing, coming, onPoint, onPick } = props;
   const { sorting, shelves, shown, here, query, found, open, sortBy, search } = useShelves(home, poses, browsing);
   const inHand = coming?.kind === "simple" ? coming.type : null;
   return (
@@ -52,6 +54,7 @@ export function SimplePieces({ home, poses, units, browsing, coming, onPick }: S
                 type={type}
                 units={units}
                 isInHand={type === inHand}
+                onPoint={() => onPoint(newPiece(type))}
                 onPick={(byPointer) => onPick(newPiece(type), byPointer)}
               />
             </li>
