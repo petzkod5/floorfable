@@ -1,8 +1,7 @@
 import { z } from "zod";
 
 import { textSchema } from "./contract.ts";
-import { jobProductSchema, jobSizeSchema } from "./model-contract.ts";
-import { MAX_TRIANGLES } from "./models/shape/shape.ts";
+import { jobProductSchema, jobSizeSchema, MAX_TRIANGLES } from "./model-contract.ts";
 
 const id = z.string().regex(/^\d{1,18}$/u);
 const TRIANGLES_PER_CHARACTER = 6;

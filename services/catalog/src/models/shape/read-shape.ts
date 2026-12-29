@@ -1,10 +1,11 @@
+import { MAX_TRIANGLES } from "../../model-contract.ts";
 import { combine, isSlanted, UNCHANGED } from "./affine.ts";
 import type { Affine } from "./affine.ts";
 import { openGlb, partAt } from "./glb.ts";
 import type { Glb, Node, Primitive } from "./glb.ts";
 import { countPrimitive, readPrimitive } from "./read-primitive.ts";
 import { RefusedModelError } from "./refused-model-error.ts";
-import { MAX_CORNERS, MAX_TRIANGLES, moveShape } from "./shape.ts";
+import { MAX_CORNERS, moveShape } from "./shape.ts";
 import type { Shape, Triangle } from "./shape.ts";
 
 type Placed = { primitive: Primitive; affine: Affine };

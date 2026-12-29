@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { sceneSizeSchema, textSchema } from "./contract.ts";
 
+export const MAX_TRIANGLES = 20_000;
 const MAX_CLAIM = 50;
 const name = textSchema.min(1).max(200);
 const token = z
