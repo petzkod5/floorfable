@@ -1,3 +1,4 @@
+import { isRoundTable } from "../dimensions/round-table.ts";
 import type { Shape } from "../dimensions/shape.ts";
 import type { Category, Group } from "../types.ts";
 import { CATEGORIES } from "./categories.ts";
@@ -25,6 +26,11 @@ const SHAPES = new Map<string | null, Shape>([
   ["chaise-lounge", { lengthwise: true }],
   ["rug", { minHeightCm: 0.2 }],
   ["mirror", { minDepthCm: 0.5 }],
+  ["coffee-table", { table: "any" }],
+  ["side-table", { table: "any" }],
+  ["dining-table", { table: "any" }],
+  ["outdoor-table", { table: "any" }],
+  ["table", { table: "any" }],
 ]);
 
 export function categoryBySlug(slug: string): Category | null {
@@ -37,5 +43,7 @@ export function searchTermsFor({ slug, label, synonyms }: Category): string {
 
 export function shapeOf(slug: string | null, title = ""): Shape {
   const [name = ""] = partsOf(title);
-  return { ...SHAPES.get(slug), isBase: BASE_TITLE.test(name.trim()) };
+  const usual = SHAPES.get(slug) ?? {};
+  const round: Shape = isRoundTable(title, usual) ? { table: "round" } : {};
+  return { ...usual, ...round, isBase: BASE_TITLE.test(name.trim()) };
 }

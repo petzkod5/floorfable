@@ -2,7 +2,9 @@ export type Label = "w" | "d" | "h" | "l" | "round";
 
 export const NUMBER = String.raw`\d{1,4}(?:\.\d+)?(?:[ -]\d{1,2}/\d{1,2})?|\d{1,2}/\d{1,2}`;
 export const NOT_CSS = String.raw`(?!\d|\.\d|\s*(?:%|px\b|r?em\b|v[hw]\b|lbs?\b|kg\b))`;
-export const UNIT = String.raw`"|'|in(?:ch(?:es)?)?\b|ft\b|feet\b|foot\b|cm\b|mm\b|(?:centi|milli)?met(?:er|re)s?\b`;
+export const METRIC_UNIT = String.raw`cms?\b|mms?\b|(?:centi|milli)?met(?:er|re)s?\b`;
+export const UNIT_WORD = String.raw`in(?:ch(?:es)?)?\b|ft\b|feet\b|foot\b|${METRIC_UNIT}`;
+export const UNIT = String.raw`"|'|${UNIT_WORD}`;
 
 const LABELS = new Map<string, Label>([
   ["w", "w"],

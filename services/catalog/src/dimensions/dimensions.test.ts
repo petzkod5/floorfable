@@ -24,6 +24,24 @@ it("reads a unit written once at the end", () => {
   expect(size("2,130 x 910 x 810 mm")).toEqual([213, 91, 81]);
 });
 
+it("reads a size that is given in inches and centimetres once, and never takes the centimetres for inches", () => {
+  const expected = [213.4, 91.4, 81.3];
+  for (const text of [
+    "84W x 36D x 32H in 213.36W x 91.44D x 81.28H cm",
+    "213.36W x 91.44D x 81.28H cm (84W x 36D x 32H in)",
+    '84"W × 36"D × 32"H [213.36W × 91.44D × 81.28H cm]',
+    "2133.6W x 914.4D x 812.8H mm",
+    "213.36W x 91.44D x 81.28H in cm",
+    "Dimensions (cm): 213.36W x 91.44D x 81.28H in walnut",
+    "in: 84W x 36D x 32H cm: 213.36W x 91.44D x 81.28H",
+    "Width: 213.36, Depth: 91.44, Height: 81.28 cm",
+  ]) {
+    expect(size(text), text).toEqual(expected);
+  }
+  expect(size('36"D x 72"H (91.44 cm x 182.88 cm)')).toEqual([null, 91.4, 182.9]);
+  expect(size("Carton dimensions: 84.25W x 36.25D x 32.25H in 214W x 92.08D x 81.92H cm")).toBeNull();
+});
+
 it("treats a length as the width, and the width beside it as the depth", () => {
   expect(size('84"L x 36"W x 32"H')).toEqual([213.4, 91.4, 81.3]);
   expect(size("Length: 80 in, Width: 60 in, Height: 40 in")).toEqual([203.2, 152.4, 101.6]);
@@ -37,6 +55,17 @@ it("reads labelled lines", () => {
 it("makes round things as wide as they are deep", () => {
   expect(size('Diameter: 36" Height: 18"')).toEqual([91.4, 91.4, 45.7]);
   expect(size('36"Dia x 18"H')).toEqual([91.4, 91.4, 45.7]);
+});
+
+it("takes the depth of a table for its diameter only when it's round and no width is given", () => {
+  const table: Shape = { table: "any" };
+  const sunpan = "35.50D x 16.25H in 90.17D x 41.28H cm";
+  expect(size(`Round coffee table\n${sunpan}`, "in", table)).toEqual([90.2, 90.2, 41.3]);
+  expect(size(sunpan, "in", { table: "round" })).toEqual([90.2, 90.2, 41.3]);
+  for (const text of ["Coffee table with round legs", "Half-round side table", "Round table, up to 60 in wide."]) {
+    expect(size(`${text}\n${sunpan}`, "in", table), text).toEqual([null, 90.2, 41.3]);
+  }
+  expect(size(`Goes with a round table\n${sunpan}`)).toEqual([null, 90.2, 41.3]);
 });
 
 it("reads a store's real description: a choice of lengths, sizes of parts, and a back height for how tall it stands", () => {
