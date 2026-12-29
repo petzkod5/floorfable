@@ -13,11 +13,9 @@ type SampleNoteProps = {
   homes: Homes;
   autosave: Autosave<Work>;
   isWanted: boolean;
-  hasFables: boolean;
-  onSeeFables: () => void;
 };
 
-export function SampleNote({ homes, autosave, isWanted, hasFables, onSeeFables }: SampleNoteProps): ReactNode {
+export function SampleNote({ homes, autosave, isWanted }: SampleNoteProps): ReactNode {
   const { home, mode, building, progress, waiting, upload } = homes;
   const picker = useRef<HTMLInputElement>(null);
   const [isDismissed, setIsDismissed] = useState(false);
@@ -51,11 +49,6 @@ export function SampleNote({ homes, autosave, isWanted, hasFables, onSeeFables }
         <button type="button" className="quiet" onClick={() => picker.current?.click()}>
           Upload a floor plan
         </button>
-        {hasFables && (
-          <button type="button" className="quiet" onClick={onSeeFables}>
-            Your Fables
-          </button>
-        )}
       </div>
       <PlanFileInput ref={picker} onFile={(file) => upload([file])} />
     </div>

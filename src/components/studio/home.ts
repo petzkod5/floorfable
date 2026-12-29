@@ -9,6 +9,7 @@ import {
 } from "../../lib/home/home.ts";
 import type { Home as SavedHome, HomeContent, HomeFloor } from "../../lib/home/home.ts";
 import { addFloors } from "../../lib/home/read-floors.ts";
+import type { Level } from "../../lib/house/level.ts";
 import type { RoofPlan } from "../../lib/house/roof-plan.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import type { Picture } from "../../lib/picture.ts";
@@ -36,6 +37,10 @@ export type Building = {
 
 export function createSampleHome(): Home {
   return { ...createSample(), shown: 1 };
+}
+
+export function levelOnShow({ house, shown }: Home): Level | null {
+  return shown === null ? null : (house.levels[shown] ?? null);
 }
 
 export function joinFloors(

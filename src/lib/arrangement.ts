@@ -26,7 +26,7 @@ export const productTitleSchema = z.string().min(1).max(MAX_PRODUCT_TITLE);
 export const categorySlugSchema = z.string().min(1).max(MAX_CATEGORY);
 export const catalogIdSchema = z.string().min(1).max(MAX_CATALOG_ID);
 
-const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/iu);
+export const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/iu);
 
 const placementSchema = z.object({
   id: z.string().min(1).max(MAX_PIECE_ID),
@@ -74,7 +74,11 @@ export const cabinetPieceSchema = placementSchema.extend({
   style: cabinetStyleSchema,
 });
 
-const arrangedPieceSchema = z.discriminatedUnion("kind", [simplePieceSchema, productPieceSchema, cabinetPieceSchema]);
+export const arrangedPieceSchema = z.discriminatedUnion("kind", [
+  simplePieceSchema,
+  productPieceSchema,
+  cabinetPieceSchema,
+]);
 
 export const arrangementSchema = z.object({
   version: z.literal(1),

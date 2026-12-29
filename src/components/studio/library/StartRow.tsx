@@ -2,21 +2,20 @@ import type { ReactNode } from "react";
 
 import { AssistantIcon } from "../assistant/AssistantIcon.tsx";
 import { DrawIcon } from "../draw/DrawIcon.tsx";
-import type { FableOpener } from "../use-fable-opener.ts";
 
-type StartRowProps = { busy: boolean; opener: FableOpener };
+type StartRowProps = { busy: boolean; onDraw: () => void; onAsk: () => void };
 
-export function StartRow({ busy, opener }: StartRowProps): ReactNode {
+export function StartRow({ busy, onDraw, onAsk }: StartRowProps): ReactNode {
   return (
     <>
-      <button type="button" className="menu-row" disabled={busy} onClick={() => opener.startFromScratch()}>
+      <button type="button" className="menu-row" disabled={busy} onClick={onDraw}>
         <DrawIcon />
         <span>
           Start from scratch
           <small>Draw rooms on an empty sheet, or begin with a small home and change it.</small>
         </span>
       </button>
-      <button type="button" className="menu-row" disabled={busy} onClick={() => opener.startWithAssistant()}>
+      <button type="button" className="menu-row" disabled={busy} onClick={onAsk}>
         <AssistantIcon />
         <span>
           Start with the assistant

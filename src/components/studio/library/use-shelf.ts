@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import { MAX_FABLES } from "../../../lib/fable.ts";
+import type { FableSummary } from "../../../lib/fable.ts";
 import { useSession } from "../../account/use-session.ts";
 import { useSavedFables } from "../../fables/use-saved-fables.ts";
 import type { SavedFables } from "../../fables/use-saved-fables.ts";
@@ -9,16 +10,16 @@ import { removeFable } from "../saving/remove-fable.ts";
 import { useSaveState } from "../saving/use-save-state.ts";
 import { titleOf } from "../saving/work.ts";
 import type { Work } from "../saving/work.ts";
-import type { HomeMenuControl } from "./use-home-menu.ts";
 
-type ShelfOptions = { ownerId: string; title: string; menu: HomeMenuControl };
+type ShelfOptions = { ownerId: string; first: FableSummary[]; title: string; isOnShow: boolean };
 export type Shelf = SavedFables & { shownId: string | null; isFull: boolean; titles: string[] };
 
-export function useShelf(autosave: Autosave<Work>, { ownerId, title, menu }: ShelfOptions): Shelf {
+export function useShelf(autosave: Autosave<Work>, { ownerId, first, title, isOnShow }: ShelfOptions): Shelf {
   const { wasSignedOut, noteSignedOut, noteSignedIn } = useSession();
   const shownId = useSaveState(autosave, ({ fableId }) => fableId);
   const isStoppedAtLimit = useSaveState(autosave, ({ status }) => status === "full");
   const isStoppedBySession = useSaveState(autosave, ({ status }) => status === "signed-out");
+  const isSaved = useSaveState(autosave, ({ status }) => status === "saved");
   useEffect(() => {
     if (isStoppedBySession) {
       noteSignedOut();
@@ -27,9 +28,10 @@ export function useShelf(autosave: Autosave<Work>, { ownerId, title, menu }: She
 
   const saved = useSavedFables({
     ownerId,
+    first,
     wasSignedOut,
-    isListOpen: menu.isOpen && menu.page === "fables",
-    reloadKey: [shownId, menu.isOpen, isStoppedAtLimit].join(" "),
+    isListOpen: isOnShow,
+    reloadKey: [shownId, isOnShow, isStoppedAtLimit, isOnShow && isSaved].join(" "),
     onDelete: async (id) => removeFable(autosave, id, ownerId),
     onSignedOut: noteSignedOut,
     onLoaded: ({ length }) => {

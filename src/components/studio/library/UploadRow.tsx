@@ -2,7 +2,7 @@ import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import { UploadIcon } from "../../Icons.tsx";
-import { PlanFileInput } from "./PlanFileInput.tsx";
+import { PlanFileInput } from "../menu/PlanFileInput.tsx";
 
 type UploadRowProps = { busy: boolean; onFile: (file: File) => void };
 

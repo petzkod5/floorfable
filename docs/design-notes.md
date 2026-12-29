@@ -99,7 +99,7 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Saving changes the picture's row even if nothing about it is new** (`markUsed`). Whoever deletes unused pictures at that moment then has to look again; a lock alone wouldn't make them.
 - **Storage limits are checked when an upload starts, never when something is saved,** so nobody loses work over them.
 - **A prepared picture remembers its upload** (`made_from`). If the answer got lost, the browser asks again with the id of an upload that is gone by then.
-- **The worker draws the small pictures in Your Fables** and keeps them in the row of the picture (`thumbnail`), at about 2 kB each. So the web app opens no picture, and there's no second file to delete or back up. Pictures from before that have none.
+- **The small plans in Your Fables are drawn from the saved rooms when they're asked for** (`thumbnails.ts`), as an SVG without furniture. A shrunken scan was hard to tell from the next one, and a home drawn by hand had none. The column `thumbnail` in `pictures` isn't written any more, and can go in a later release.
 - **The names of the sample's pictures stay for good** (`src/lib/picture.ts`), because saved Fables refer to them.
 
 ## Cleaning up
@@ -285,7 +285,7 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Only a small save outlives its tab,** because browsers allow 64 KB for that. The question before closing is what protects people's work.
 - **At 50 Fables a saved reading is refused too,** though it costs nothing, because its home would have no place.
 - **The last view is kept in the browser only** (`src/components/fables/last-views.ts`). In the Fable, looking around would make a new revision, and a second tab would be out of date for nothing.
-- **Which Fable was used last comes from the last save and the last view,** whichever is later (`last-used.ts`). So a change on another device counts, and so does only looking around in this browser.
+- **The address says which Fable is open** (`use-address.ts`), and the page of the studio looks it up among the Fables of that person. An unknown one leads to **Your Fables** without saying whether it exists.
 - **The page brings the list of Fables along,** so the first picture already knows whether a home is coming. The sample would otherwise flash up at each visit.
 - **If the app doesn't answer, no other Fable is tried** (`use-arrival.ts`). It says nothing about that Fable, and each try can take long. For the same reason at most five are tried.
 - **The id of a crashed Fable is noted by the crash page** (`crashed-fables.ts`), from a variable and not from React, because the studio is gone by then. A missing file after an update doesn't count, because the Fable isn't to blame.
@@ -327,7 +327,7 @@ The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openin
 - **Walls follow the outlines of rooms** (`walls-around.ts`). Only walls beside a changed room are touched. A wall goes when no room uses it any more, and comes where a new edge has none. A side that was open before stays open.
 - **Neighbours change in one call.** Rooms may not overlap, so a wall between two rooms could otherwise never move.
 - **Openings and paint move to the wall that took the place of theirs** (`carry-openings.ts`, `carry-paint.ts`). If there's none, they go.
-- **A drawn floor has a `drawn` id in place of a picture,** so everything that tells floors apart by their picture still can. There's nothing to read again, and no thumbnail.
+- **A drawn floor has a `drawn` id in place of a picture,** so everything that tells floors apart by their picture still can. There's nothing to read again.
 - **When a room is divided, both parts come from it,** and when two are joined, one comes from both. That is how paint, doors and windows find their new walls.
 - **A room that moves as a whole takes its openings along,** but a door in a wall that a neighbour needs stays with that wall.
 - **Corners closer than a wall is thick count as one line** when rooms are joined (`join-outlines.ts`), because plans that were read have small gaps between rooms.
@@ -437,6 +437,16 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Parts on the plan picture differ in shape, not only in color** (`FoundParts.tsx`), and have white around them to stand out on a dark photo.
 - **Panels are solid, and only bars are glass.** Behind small text the colors of the home made stains, however much they were blurred.
 - **The page has `inert` until React is running** (`DropArea.tsx`), because clicks until then would be lost.
+
+## Tools, wheel and bar
+
+- **Every tool is written once** (`src/components/studio/dock/*-tools.ts`), and the panel, the bar at the bottom, the search and the wheel take it from there. So its name, its key and the reason why it's off are the same everywhere.
+- **The tools panel isn't there on a walk.** The mouse belongs to the view then, and a panel would ask for it back with every click.
+- **An action on the wheel that opens a dialog frees the mouse, and closing the dialog takes it again** (`use-mouse-handover.ts`). A browser allows that without a click only if the page let go of the mouse itself. After the person's own Esc it needs one, so the walk then says **Click**.
+- **The wheel has two rings instead of twelve parts** (`grouped-wheel.ts`). Six parts can be hit by direction alone. An open group holds on until the mouse is back near the middle, because the way to its outer parts crosses its neighbors.
+- **The wheel chooses when the button is let go, not when it goes down.** Otherwise the release would reach the view behind it and paint a wall.
+- **The bar keeps whole pieces, not their kinds** (`hotbar.ts`), so a cabinet comes back with its size and style. It's checked with the schema of saved furniture, and if it doesn't fit, the bar starts afresh.
+- **On a walk, the numbers belong to the bar and not to the views.** M and Esc leave a walk, and nobody goes from a walk to a walk.
 
 ## Building the home
 

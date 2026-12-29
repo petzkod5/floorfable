@@ -109,8 +109,9 @@ function InYourBrowser(): ReactNode {
     <>
       <h3>What stays in your browser</h3>
       <p>
-        The photos you take in Floorfable, the settings of this browser, such as graphics and shortcuts, where you last
-        were in each home and which hints you&apos;ve seen are kept in your browser only. We never get them.
+        The photos you take in Floorfable, the settings of this browser, such as graphics, shortcuts and what you keep
+        at hand on a walk, where you last were in each home and which hints you&apos;ve seen are kept in your browser
+        only. We never get them.
       </p>
       <p>
         Floorfable&apos;s cookies are only for signing in, opening an invite and connecting an app. One keeps you signed

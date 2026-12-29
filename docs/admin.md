@@ -1,6 +1,6 @@
 # Admin
 
-**Admin** in the home menu opens the panel, at `/admin`. For everyone who isn't an admin, that address doesn't exist. On a narrow screen, the settings are behind one line at the top, such as "Invite only · Sign-in on".
+**Admin** at the top right of **Your Fables** opens the panel, at `/admin`. For everyone who isn't an admin, that address doesn't exist. On a narrow screen, the settings are behind one line at the top, such as "Invite only · Sign-in on".
 
 ## Roles
 

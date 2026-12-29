@@ -7,7 +7,7 @@ import type { Home } from "../home.ts";
 type Whereabouts = { floor: number; mode: ViewMode };
 type Here = Whereabouts & { home: Home; isChoosing: boolean };
 type Held = Whereabouts & { piece: ArrangedPiece; takenIn: Home | null };
-type NewPieces = {
+export type NewPieces = {
   coming: ArrangedPiece | null;
   taken: ArrangedPiece | null;
   added: string | null;

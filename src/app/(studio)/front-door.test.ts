@@ -17,7 +17,10 @@ describe("the studio", () => {
   it("sends a visitor to the sign-in page", async () => {
     arriveWith("");
 
-    await expect(studioPage()).rejects.toHaveProperty("digest", expect.stringContaining(";/login;"));
+    await expect(studioPage({ searchParams: Promise.resolve({}) })).rejects.toHaveProperty(
+      "digest",
+      expect.stringContaining(";/login;"),
+    );
   });
 
   it("remembers where a visitor was going", async () => {
@@ -33,6 +36,9 @@ describe("the studio", () => {
     const { cookie } = await newUser("resident@example.com");
     arriveWith(cookie);
 
-    await expect(studioPage()).resolves.toHaveProperty("props.user.email", "resident@example.com");
+    await expect(studioPage({ searchParams: Promise.resolve({}) })).resolves.toHaveProperty(
+      "props.user.email",
+      "resident@example.com",
+    );
   });
 });

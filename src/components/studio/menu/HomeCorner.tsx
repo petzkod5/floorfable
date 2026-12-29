@@ -2,68 +2,55 @@ import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { Units } from "../../../lib/plan/units.ts";
-import type { User } from "../../../lib/user.ts";
 import { useSession } from "../../account/use-session.ts";
+import { ChevronIcon } from "../../Icons.tsx";
 import { DockPanel } from "../dock/DockPanel.tsx";
 import type { PanelName } from "../dock/use-open-panel.ts";
-import type { Saving } from "../saving/use-saving.ts";
+import type { HomeParts } from "../home-parts.ts";
+import type { Shelf } from "../library/use-shelf.ts";
 import { titleOf } from "../saving/work.ts";
-import type { FableOpener } from "../use-fable-opener.ts";
-import type { Homes } from "../use-homes.ts";
+import { LeaveWalk } from "../walk/LeaveWalk.tsx";
 import { HomeButton } from "./HomeButton.tsx";
 import { HomeMenu } from "./HomeMenu.tsx";
 import { HomeStatus } from "./HomeStatus.tsx";
-import type { HomeMenuControl } from "./use-home-menu.ts";
-import { useShelf } from "./use-shelf.ts";
 
 type HomeCornerProps = {
-  user: User;
-  homes: Homes;
+  parts: HomeParts;
+  shelf: Shelf;
   units: Units;
-  saving: Saving;
-  opener: FableOpener;
-  menu: HomeMenuControl;
   openPanel: PanelName | null;
-  isArriving: boolean;
+  onLeave: () => void;
 };
 
-export function HomeCorner(props: HomeCornerProps): ReactNode {
-  const { user, homes, units, saving, opener, menu, openPanel, isArriving } = props;
+export function HomeCorner({ parts, shelf, units, openPanel, onLeave }: HomeCornerProps): ReactNode {
+  const { homes, saving, opener, menu } = parts;
   const button = useRef<HTMLButtonElement>(null);
   const { wasSignedOut } = useSession();
-  const { isOpen } = menu;
-  const { title } = homes.home;
-  const shelf = useShelf(saving.autosave, { ownerId: user.id, title, menu });
+  const { mode, home } = homes;
+  const isWalk = mode === "walk";
+  const name = opener.isArriving ? "Your home" : titleOf(home);
   return (
-    <div className={`home-corner ${homes.mode} ${isOpen ? "open" : ""} ${menu.showsOutside ? "outside" : ""}`}>
-      <h1>
-        <HomeButton
-          ref={button}
-          name={isArriving ? "Your home" : titleOf({ title })}
-          menu={menu}
-          autosave={saving.autosave}
-        />
-      </h1>
+    <div className={`home-corner ${mode} ${menu.isOpen ? "open" : ""}`}>
+      {isWalk && <LeaveWalk onLeave={() => homes.changeMode("model")} />}
+      <div className="home-bar" hidden={isWalk}>
+        <button type="button" className="to-library" onClick={onLeave}>
+          <ChevronIcon />
+          Fables
+        </button>
+        <h1>
+          <HomeButton ref={button} name={name} menu={menu} autosave={saving.autosave} />
+        </h1>
+      </div>
       <HomeStatus
-        homes={homes}
-        saving={saving}
-        opener={opener}
-        menu={menu}
+        parts={parts}
         titles={shelf.titles}
         wasSignedOut={wasSignedOut}
-        homeButton={button}
-        offersUpload={!isArriving && openPanel === null}
+        returnFocusTo={button}
+        onSeeFables={onLeave}
+        offersUpload={!opener.isArriving && openPanel === null}
       />
-      <DockPanel name="home" label="Home menu" open={openPanel} toggle={button}>
-        <HomeMenu
-          user={wasSignedOut ? null : user}
-          homes={homes}
-          units={units}
-          saving={saving}
-          menu={menu}
-          shelf={shelf}
-          opener={opener}
-        />
+      <DockPanel name="home" label="This home" open={openPanel} toggle={button}>
+        <HomeMenu homes={homes} units={units} autosave={saving.autosave} menu={menu} shelf={shelf} />
       </DockPanel>
     </div>
   );

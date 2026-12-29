@@ -1,0 +1,33 @@
+import type { Graphics } from "../../stage/graphics.ts";
+import type { Photo } from "../../stage/photo/use-photo.ts";
+import type { Arranging } from "../../stage/plan/arranging.ts";
+import type { DrawingDesk } from "../draw/use-drawing.ts";
+import type { Adding } from "../plan/use-adding.ts";
+import type { Homes } from "../use-homes.ts";
+import type { Painting } from "../use-painting.ts";
+import type { ViewSettings } from "../view-settings.ts";
+import type { Tool } from "./tool.ts";
+import type { OpenPanel, PanelName } from "./use-open-panel.ts";
+
+export type ToolParts = {
+  homes: Homes;
+  settings: ViewSettings;
+  panel: OpenPanel;
+  painting: Painting;
+  photo: Photo;
+  graphics: Graphics;
+  desk: DrawingDesk;
+  adding: Adding;
+  arranging: Arranging | null;
+  say: (text: string) => void;
+};
+
+export function opening({ panel, painting }: ToolParts, name: PanelName): Pick<Tool, "isOn" | "use"> {
+  return {
+    isOn: panel.name === name,
+    use: () => {
+      painting.stopChoosing();
+      panel.toggle(name);
+    },
+  };
+}

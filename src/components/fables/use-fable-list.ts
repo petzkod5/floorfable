@@ -6,11 +6,11 @@ import { SignedOutError } from "../signed-out-error.ts";
 import { whenSeenAgain } from "../when-seen-again.ts";
 import { requestFables } from "./fables-api.ts";
 
-type LoadedFables = { status: "ready"; fables: FableSummary[] } | { status: "failed" | "signed-out"; fables: [] };
-type LoadedList = { status: "loading" | "ready" | "failed"; fables: FableSummary[]; loadedFor: string | null };
-export type FableList = Pick<LoadedList, "status" | "fables"> & { isUpdating: boolean; drop: (id: string) => void };
+type LoadedList = { fables: FableSummary[]; loadedFor: string | null };
+export type FableList = Pick<LoadedList, "fables"> & { isUpdating: boolean; drop: (id: string) => void };
 export type FableListOptions = {
   ownerId: string;
+  first: FableSummary[];
   reloadKey: string;
   wasSignedOut: boolean;
   onLoaded: (fables: FableSummary[]) => void;
@@ -20,19 +20,17 @@ export type FableListOptions = {
 const RETURN_CHECK_MS = 10_000;
 
 export function useFableList(options: FableListOptions): FableList {
-  const { ownerId, reloadKey, wasSignedOut, onLoaded, onSignedOut } = options;
-  const [list, setList] = useState<LoadedList>({ status: "loading", fables: [], loadedFor: null });
+  const { ownerId, first, reloadKey, wasSignedOut, onLoaded, onSignedOut } = options;
+  const [list, setList] = useState<LoadedList>({ fables: first, loadedFor: null });
 
-  const accept = useEffectEvent(({ status, fables }: LoadedFables, loadedFor: string): void => {
-    if (status === "signed-out") {
+  const accept = useEffectEvent((loaded: FableSummary[] | "failed" | "signed-out", loadedFor: string): void => {
+    if (loaded === "signed-out") {
       onSignedOut();
-      return;
-    }
-    setList((now) =>
-      status === "failed" && now.status === "ready" ? { ...now, loadedFor } : { status, fables, loadedFor },
-    );
-    if (status === "ready") {
-      onLoaded(fables);
+    } else if (loaded === "failed") {
+      setList((now) => ({ ...now, loadedFor }));
+    } else {
+      setList({ fables: loaded, loadedFor });
+      onLoaded(loaded);
     }
   });
 
@@ -55,23 +53,22 @@ export function useFableList(options: FableListOptions): FableList {
   }, [ownerId, reloadKey, wasSignedOut]);
 
   return {
-    status: list.status,
     fables: list.fables,
     isUpdating: list.loadedFor !== reloadKey,
     drop: (id) => setList((now) => ({ ...now, fables: now.fables.filter((fable) => fable.id !== id) })),
   };
 }
 
-async function loadFables(ownerId: string, signal: AbortSignal): Promise<LoadedFables> {
+async function loadFables(ownerId: string, signal: AbortSignal): Promise<FableSummary[] | "failed" | "signed-out"> {
   try {
-    return { status: "ready", fables: await requestFables(ownerId, signal) };
+    return await requestFables(ownerId, signal);
   } catch (error) {
     if (error instanceof SignedOutError) {
-      return { status: "signed-out", fables: [] };
+      return "signed-out";
     }
     if (!(error instanceof AppError)) {
       console.error(error);
     }
-    return { status: "failed", fables: [] };
+    return "failed";
   }
 }

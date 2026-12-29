@@ -10,7 +10,8 @@ import type { StoreBrowsing } from "../../stores/store-filters.ts";
 import type { Homes } from "../use-homes.ts";
 import { roomOnShow } from "./room-on-show.ts";
 
-export type Source = "simple" | "cabinets" | "stores";
+export const SOURCES = ["simple", "cabinets", "stores"] as const;
+export type Source = (typeof SOURCES)[number];
 export type Sorting = "room" | "type";
 export type Browsing = StoreBrowsing & {
   source: Source;
@@ -24,25 +25,32 @@ export type BrowsingControl = { now: Browsing; change: (changed: Partial<Browsin
 type Window = { isOpen: boolean; swapping: ArrangedPiece | null };
 
 export function useBrowsing({ home, mode, poses }: Homes, { isOpen, swapping }: Window): BrowsingControl {
-  const toSwap = useVisit(swapping?.id ?? "", swapping);
-  const toAdd = useVisit(nameVisit(mode, isOpen && !swapping), null);
+  const [source, setSource] = useState<Source>("simple");
+  const toSwap = useVisit(swapping?.id ?? "", startWith(swapping, sourceFor(swapping)));
+  const { now, change } = useVisit(nameVisit(mode, isOpen && !swapping), startWith(null, source));
   if (swapping) {
     return toSwap;
   }
-  if (isOpen && mode === "walk" && isFollowingYou(toAdd.now)) {
-    toAdd.change({ shelf: shelfWhereYouAre(home, poses) });
+  if (isOpen && mode === "walk" && isFollowingYou(now)) {
+    change({ shelf: shelfWhereYouAre(home, poses) });
   }
-  return toAdd;
+  return {
+    now: { ...now, source },
+    change: (changed) => {
+      setSource(changed.source ?? source);
+      change(changed);
+    },
+  };
 }
 
 function shelfWhereYouAre(home: Homes["home"], poses: Homes["poses"]): Shelf | null {
   return shelfForRoom(roomOnShow(home, poses.get()?.room ?? null)?.kind);
 }
 
-function useVisit(visit: string, swapping: ArrangedPiece | null): BrowsingControl {
-  const [visited, setVisited] = useState(() => ({ visit, now: startWith(swapping) }));
+function useVisit(visit: string, start: Browsing): BrowsingControl {
+  const [visited, setVisited] = useState({ visit, now: start });
   if (visited.visit !== visit) {
-    setVisited({ visit, now: startWith(swapping) });
+    setVisited({ visit, now: start });
   }
   return {
     now: visited.now,
@@ -61,9 +69,13 @@ function isFollowingYou({ sorting, shelf }: Browsing): boolean {
   return sorting === "room" && shelf === null;
 }
 
-function startWith(swapping: ArrangedPiece | null): Browsing {
+function sourceFor(swapping: ArrangedPiece | null): Source {
+  return swapping?.kind === "cabinet" ? "cabinets" : "stores";
+}
+
+function startWith(swapping: ArrangedPiece | null, source: Source): Browsing {
   return {
-    source: "simple",
+    source,
     sorting: "room",
     shelf: null,
     query: "",
