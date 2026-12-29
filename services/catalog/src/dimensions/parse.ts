@@ -9,7 +9,7 @@ import type { Mentions, Shape } from "./shape.ts";
 export const PARSER_VERSION = 5;
 
 export function parseDimensions(rawText: string, fallback: DefaultUnit = "in", shape: Shape = {}): Dimensions | null {
-  const text = straighten(rawText);
+  const text = straighten(shape.isBase === true ? rawText.replaceAll(/\bbase\b/giu, "") : rawText);
   const together = readExpressions(text, shape);
   const labelled = readLabelledLines(text, fallback, shape);
   const size = {

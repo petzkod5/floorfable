@@ -19,7 +19,7 @@ export function sizesFromPage(
   { defaultUnit }: Pick<Source, "defaultUnit">,
   rugHeightCm: number | null,
 ): Detail {
-  const shape = shapeOf(product.category);
+  const shape = shapeOf(product.category, product.title);
   const page = readProductPage(html, defaultUnit, () => shape);
   const optionNamed = indexById(page.variants);
   const sections = WITH_MATTRESS.test(product.title) ? [] : optionSections(html);

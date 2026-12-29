@@ -103,7 +103,7 @@ The service works in centimetres. Each option also carries `sceneSize` in metres
 Sizes belong to an **option**, not a product: a sofa at 72″ and 88″ is two different objects. They come from, in order: markup for that option, the option's own name (`Sofa 88"`, `5' x 8'`), text about that option, then text that holds for all options. The reader ([`src/dimensions`](./src/dimensions)) would rather say nothing than guess:
 
 - On a product page it only reads the description, the parts marked as dimensions, and what is under a "Dimensions" heading. Styles, other products and shared questions are left out.
-- It skips parts (seat, arm, drawer, box, chaise), and gives nothing when mentions disagree.
+- It skips parts (seat, arm, drawer, box, chaise, base, headboard), and gives nothing when mentions disagree. A bed that only lists the heights of its base and headboard has no height, and isn't published. A product that is itself a base keeps its size.
 - An extendable table counts at its closed size, and only when the store says which size is the extended one.
 - `PARSER_VERSION` goes up when the reader changes. Sizes from an older version are read again, and corrected or withdrawn.
 

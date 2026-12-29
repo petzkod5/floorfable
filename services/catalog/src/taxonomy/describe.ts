@@ -1,6 +1,7 @@
 import type { Shape } from "../dimensions/shape.ts";
 import type { Category, Group } from "../types.ts";
 import { CATEGORIES } from "./categories.ts";
+import { partsOf } from "./match-name.ts";
 
 export const GROUP_LABELS: Readonly<Record<Group, string>> = {
   seating: "Seating",
@@ -13,6 +14,8 @@ export const GROUP_LABELS: Readonly<Record<Group, string>> = {
 };
 
 export const GROUPS: readonly Group[] = ["seating", "tables", "beds", "storage", "kitchen-bath", "outdoor", "decor"];
+
+const BASE_TITLE = /\bbase(?: (?:cabinet|unit)|s?$)/iu;
 
 const BY_SLUG = new Map(CATEGORIES.map((category) => [category.slug, category]));
 
@@ -32,6 +35,7 @@ export function searchTermsFor({ slug, label, synonyms }: Category): string {
   return [slug.replaceAll("-", " "), label, ...synonyms].join(" ");
 }
 
-export function shapeOf(slug: string | null): Shape {
-  return SHAPES.get(slug) ?? {};
+export function shapeOf(slug: string | null, title = ""): Shape {
+  const [name = ""] = partsOf(title);
+  return { ...SHAPES.get(slug), isBase: BASE_TITLE.test(name.trim()) };
 }
