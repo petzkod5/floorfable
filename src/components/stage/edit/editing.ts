@@ -23,7 +23,7 @@ export type ChoosingColor = {
 export type ChoosingSurface = { step: "surfaces"; target: PaintTarget | null; surface: NamedSurface | null };
 export type Choice =
   | { step: "menu"; target: PaintTarget; place: Place }
-  | { step: "wheel"; target: PaintTarget | null }
+  | { step: "wheel"; target: PaintTarget | null; staysOpen?: boolean }
   | ChoosingColor
   | ChoosingSurface;
 type Choosing = { choice: Choice | null; onChoice: (choice: Choice | null) => void };

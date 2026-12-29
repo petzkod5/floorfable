@@ -5,28 +5,17 @@ import { GraphicsSettings } from "../../quality/GraphicsSettings.tsx";
 import { SettingsSection } from "../../settings/SettingsSection.tsx";
 import { Toggle } from "../../settings/Toggle.tsx";
 import { SmallLinks } from "../../SmallLinks.tsx";
-import { PlaceField } from "../../sun/PlaceField.tsx";
 import { Switch } from "../../Switch.tsx";
-import type { SunControl } from "../use-sun.ts";
 import { showViewButtons, useViewButtons } from "../view-pad/view-buttons.ts";
 import type { ViewSettings } from "../view-settings.ts";
 import { KeyboardSettings } from "./KeyboardSettings.tsx";
 
 export function SettingsPanel({ settings }: { settings: ViewSettings }): ReactNode {
-  const { units, changeUnits, daylight } = settings;
+  const { units, changeUnits } = settings;
   const hasViewButtons = useViewButtons();
   return (
     <>
       <h2>Settings</h2>
-      <SettingsSection title="Daylight">
-        <Toggle label="Real sunlight" isOn={daylight.isOn} onToggle={() => daylight.toggle()} />
-        <p className="setting-note">{explainLight(daylight)}</p>
-        {daylight.isOn && daylight.asksForCity && (
-          <div className="sun-controls sun-setup">
-            <PlaceField place={daylight.sun?.place ?? null} onChange={(place) => daylight.choosePlace(place)} />
-          </div>
-        )}
-      </SettingsSection>
       <SettingsSection title="Units">
         <div className="setting">
           <span>Sizes in</span>
@@ -55,11 +44,4 @@ export function SettingsPanel({ settings }: { settings: ViewSettings }): ReactNo
       <SmallLinks />
     </>
   );
-}
-
-function explainLight({ isOn, shown }: SunControl): string {
-  if (shown) {
-    return "Set the time and the place with the sun in the dock.";
-  }
-  return isOn ? "Where is your home? The sun needs a city nearby." : "Even light, whatever the time.";
 }

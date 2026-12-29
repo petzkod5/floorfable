@@ -1,0 +1,105 @@
+import { FurnitureIcon, PaintIcon } from "../../Icons.tsx";
+import { inHandOf } from "../../stage/hand/carrying.ts";
+import { groundFloor } from "../home.ts";
+import type { Source } from "../plan/use-browsing.ts";
+import { CabinetIcon, SelectIcon, StoreIcon } from "../ToolIcons.tsx";
+import type { ToolParts } from "./tool-parts.ts";
+import type { Tool } from "./tool.ts";
+
+type Wording = Pick<Tool, "label" | "detail" | "also" | "Icon">;
+
+export const SOURCE_NAMES: Record<Source, Wording> = {
+  simple: {
+    label: "Furniture",
+    detail: "Sofas, beds, tables and lamps",
+    also: "furnish add piece",
+    Icon: FurnitureIcon,
+  },
+  cabinets: {
+    label: "Cabinets",
+    detail: "Base, wall and tall ones, with countertops",
+    also: "kitchen counter island cupboard drawers",
+    Icon: CabinetIcon,
+  },
+  stores: {
+    label: "Stores",
+    detail: "Real products, with prices",
+    also: "shop buy product furniture",
+    Icon: StoreIcon,
+  },
+};
+
+export function decoratingTools(parts: ToolParts): Record<"select" | "paint" | Source, Tool> {
+  const { panel, painting, homes } = parts;
+  const isPainting = painting.isOn && homes.mode !== "plan";
+  return {
+    select: {
+      label: "Select",
+      detail: "Click a piece of furniture to change it, or drag it to move it",
+      also: "move pointer cursor arrow furniture turn",
+      shortcut: null,
+      Icon: SelectIcon,
+      isOn: (panel.name === null || panel.name === "home" || panel.name === "tools") && !isPainting,
+      use: () => {
+        painting.putAway();
+        panel.close();
+      },
+    },
+    simple: { ...sourceTool("simple", parts), shortcut: isTurningPiece(parts) ? null : "Q" },
+    cabinets: sourceTool("cabinets", parts),
+    stores: sourceTool("stores", parts),
+    paint: {
+      label: "Paint",
+      detail: "Choose a color and click a wall",
+      also: "color colour wall ceiling door frame",
+      shortcut: "X",
+      Icon: PaintIcon,
+      isOn: isPainting,
+      needs3d: true,
+      use: () => {
+        panel.close();
+        paint(parts);
+      },
+    },
+  };
+}
+
+function sourceTool(source: Source, { homes, panel, painting, adding }: ToolParts): Tool {
+  const isOn = panel.name === "add" && adding.browsing.now.source === source;
+  return {
+    ...SOURCE_NAMES[source],
+    shortcut: null,
+    isOn,
+    needsMouse: true,
+    use: () => {
+      if (isOn) {
+        panel.close();
+        return;
+      }
+      if (homes.mode !== "walk") {
+        painting.putAway();
+      }
+      if (homes.mode === "model") {
+        homes.changeMode("plan");
+      }
+      adding.browse(source);
+    },
+  };
+}
+
+function isTurningPiece({ homes, panel, arranging }: ToolParts): boolean {
+  return homes.mode === "walk" && inHandOf(arranging) !== null && panel.name !== "add";
+}
+
+function paint({ homes, painting }: ToolParts): void {
+  const { home, mode, changeMode, changeFloor } = homes;
+  if (mode === "plan") {
+    changeMode("model");
+    painting.start();
+    return;
+  }
+  if (home.shown === null) {
+    changeFloor(groundFloor(home));
+  }
+  painting.toggle();
+}

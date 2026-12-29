@@ -1,5 +1,7 @@
 import type { ReactNode, RefObject } from "react";
 
+import { KeyHints } from "../../KeyHints.tsx";
+import type { KeyHint } from "../../KeyHints.tsx";
 import { useSingleKeys } from "../../single-keys.ts";
 import { MODE_IN_USE, useFocusHeir } from "../../use-focus-heir.ts";
 
@@ -12,16 +14,15 @@ type WalkHandBarProps = {
   onChange: (() => void) | null;
   onPutAway: () => void;
 };
-type Hint = { keys: string[]; does: string };
 
 const NEXT_IN_USE = `.furniture-in-view button, ${MODE_IN_USE}`;
-const PUT_DOWN: Hint = { keys: ["Click", "Enter"], does: "Put down" };
-const WITH_SINGLE_KEYS: Hint[] = [
+const PUT_DOWN: KeyHint = { keys: ["Click", "Enter"], does: "Put down" };
+const WITH_SINGLE_KEYS: KeyHint[] = [
   PUT_DOWN,
   { keys: ["Wheel"], does: "Turn" },
   { keys: ["Q", "R"], does: "Turn a little" },
 ];
-const WITHOUT_SINGLE_KEYS: Hint[] = [PUT_DOWN, { keys: ["Wheel", ",", "."], does: "Turn" }];
+const WITHOUT_SINGLE_KEYS: KeyHint[] = [PUT_DOWN, { keys: ["Wheel", ",", "."], does: "Turn" }];
 
 export function WalkHandBar(props: WalkHandBarProps): ReactNode {
   const { box, name, whyNot, isHidden, canTurn, onChange, onPutAway } = props;
@@ -41,22 +42,15 @@ export function WalkHandBar(props: WalkHandBarProps): ReactNode {
         <strong>{name}</strong>
         <span>{whyNot ?? "Fits here"}</span>
       </p>
-      <ul>
-        {hints.map(({ keys, does }) => (
-          <li key={does}>
-            {keys.map((key) => (
-              <kbd key={key}>{key}</kbd>
-            ))}
-            {does}
-          </li>
-        ))}
-      </ul>
+      <KeyHints hints={hints} />
       {onChange && (
-        <button type="button" title="Right click" onClick={onChange}>
+        <button type="button" onClick={onChange}>
+          <kbd>Right click</kbd>
           Change
         </button>
       )}
-      <button type="button" title={onChange ? "Esc" : "Esc or right click"} onClick={onPutAway}>
+      <button type="button" onClick={onPutAway}>
+        <kbd>Esc</kbd>
         {onChange ? "Put away" : "Put back"}
       </button>
     </div>

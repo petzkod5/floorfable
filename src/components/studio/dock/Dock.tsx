@@ -1,29 +1,34 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
-import { useIsTouch } from "../../use-is-touch.ts";
-import type { Tool } from "./tool.ts";
+import type { StudioParts } from "../studio-parts.ts";
+import { FloorMenu } from "./FloorMenu.tsx";
+import type { ToolKey } from "./studio-tools.ts";
 import { ToolButton } from "./ToolButton.tsx";
-import type { PanelName } from "./use-open-panel.ts";
+import { ToolsButton } from "./ToolsButton.tsx";
 import { useTipDismissal } from "./use-tip-dismissal.ts";
 
-type Counts = CSSProperties & Record<"--tools" | "--second-row", number>;
+const VIEWS: readonly ToolKey[] = ["plan", "model", "walk"];
+const CHANGES: readonly ToolKey[] = ["undo", "redo"];
 
-const GROUPS = ["View", "Changes", "Tools", "Photos"];
-
-export function Dock({ tools: all, open }: { tools: Tool[][]; open: PanelName | null }): ReactNode {
-  const isTouch = useIsTouch();
+export function Dock({ studio }: { studio: StudioParts }): ReactNode {
+  const { toolbox, floors, panel } = studio;
   useTipDismissal();
-  const tools = all.map((group) => group.filter(({ needsMouse }) => needsMouse !== true || !isTouch));
-  const counts: Counts = { "--tools": tools.flat().length, "--second-row": tools.slice(2).flat().length };
   return (
-    <div className="dock" style={counts}>
-      {tools.map((group, index) => (
-        <div key={GROUPS[index]} className="dock-group" role="group" aria-label={GROUPS[index]}>
-          {group.map((tool) => (
-            <ToolButton key={tool.label} tool={tool} isOpen={tool.opens !== undefined && tool.opens === open} />
-          ))}
-        </div>
-      ))}
+    <div className="dock">
+      <div className="dock-group" role="group" aria-label="View">
+        {VIEWS.map((key) => (
+          <ToolButton key={key} tool={toolbox(key)} hasWords />
+        ))}
+      </div>
+      {floors.stops.length > 1 && <FloorMenu floors={floors} />}
+      <div className="dock-group" role="group" aria-label="Changes">
+        {CHANGES.map((key) => (
+          <ToolButton key={key} tool={toolbox(key)} hasWords={false} />
+        ))}
+      </div>
+      <div className="dock-group tools-group">
+        <ToolsButton panel={panel} />
+      </div>
     </div>
   );
 }

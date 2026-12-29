@@ -1,24 +1,31 @@
 # Using the studio
 
-The home fills the window. The button at the top left opens the menu, and the dock at the bottom has the tools. Point at a tool to see its name. All keys are in [one table](#keys).
+You choose a home first, and then it fills the window. The **Tools** panel has everything you can do with it, and the bar at the bottom changes the view. All keys are in [one table](#keys).
 
-## The home menu
+## Your Fables
 
-![The home menu, open beside a home seen from above](home-menu.png)
+![Your Fables, each with a small plan of its ground floor](library.webp)
 
-- **Upload a floor plan** takes a PDF or a picture. You can also drop a file anywhere on the page. One plan is read at a time.
+Floorfable opens with your saved homes, the one you changed last first. Click one to open it. **Fables** at the top left of the studio brings you back here, and so does the back button of your browser. **New home** has three ways to begin:
+
+- **Upload a floor plan** takes a PDF or a picture. You can also drop a file anywhere on the page. One plan is read at a time. **Who sees your plans** opens the privacy page.
 - **Start from scratch** opens an empty sheet to [draw a home](#drawing-rooms) on. No plan is needed, and nothing is sent to Claude.
-- **Choose floors** shows for a document with several floors. Pick one, or **Build the whole home**.
-- **Your Fables** lists your saved homes, to open or delete. **Open the sample house** is below them.
-- **Plan picture** marks what was found on your plan, and says what's worth checking. **Enlarge** shows it across the window. If something is wrong, **Read this plan again** asks a more careful model. If you changed rooms or walls on that floor, it says that the new reading replaces them. It starts with bare walls, and **Undo** brings the old home back.
-- **Roof** changes the shape, the ridge and the pitch, and shows the house from outside meanwhile.
-- **Who sees your plans** opens the privacy page.
+- **Start with the assistant** [draws a home with you](#starting-a-home-with-it).
 
-Progress shows under the button, with **Cancel**. If many homes are being read, yours waits for its turn.
+**Open the sample house** is below the list. Admins find **Admin** at the top right, beside the account.
+
+### The menu of a home
+
+The name at the top left opens it. Here you rename the home, see its size and whether it's saved, and make a **Duplicate**.
+
+- **Choose floors** shows for a document with several floors. Pick one, or **Build the whole home**.
+- **Plan picture** marks what was found on your plan, and says what's worth checking. **Enlarge** shows it across the window. If something is wrong, **Read this plan again** asks a more careful model. If you changed rooms or walls on that floor, it says that the new reading replaces them. It starts with bare walls, and **Undo** brings the old home back.
+
+Progress shows at the top left, with **Cancel**. If many homes are being read, yours waits for its turn.
 
 ### Coming back to a reading
 
-A plan is read to the end even if you close the page. When you're back, on any device you're signed in on, a card under the button shows how far it is.
+A plan is read to the end even if you close the page. When you're back, on any device you're signed in on, a card shows how far it is, under **Your Fables** and at the top left of the studio.
 
 - **Open** makes the home, or opens the Fable the floors are for and adds them. It says **Add to this home** if that Fable is the one you're looking at. Furniture and paint of the other floors stay.
 - **Try again** reads the floors that failed once more, without a new upload. Open the floors that worked first: until the others are read, the card only offers **Cancel**. A picture that can't be opened or was lost has to be uploaded again.
@@ -28,7 +35,7 @@ If only some floors could be read, the home is built from those, and the card na
 
 ## Saving
 
-A saved home is called a **Fable**. There's no save button: a plan is saved once it's read, and the sample home once you change its paint, name, furniture or roof. Later changes follow within seconds. The menu says how it's going.
+A saved home is called a **Fable**. There's no save button: a plan is saved once it's read, and the sample home once you change its paint, name, furniture or roof. Later changes follow within seconds. The menu of the home says how it's going.
 
 - **If the app can't be reached,** your work stays on screen and is tried again. Leaving asks first.
 - **If the Fable changed in another tab or on another device,** you choose: **Discard mine and load**, or **Keep mine as a duplicate**.
@@ -37,11 +44,26 @@ A saved home is called a **Fable**. There's no save button: a plan is saved once
 
 You can keep 50 Fables with 8 floors each, and 1 GB of plan pictures. A picture that nothing uses any more stays for 7 days, and all together may take 2 GB. A reading uses its picture until all of its floors are in a Fable, or for 30 days. Deleting a Fable also ends what is being read for it.
 
-The studio opens the Fable you used last. If that one was deleted or can't be opened, you get the one before it. A Fable that crashed doesn't open by itself again until you open it from **Your Fables**. Without a Fable you get the sample house, with a button to upload a plan.
+The address in your browser belongs to the Fable you see, so a bookmark or a reload opens it again. If it was deleted or can't be opened, you see **Your Fables** instead.
 
-A Fable opens where you stopped, if you open it in the same browser. Another browser knows only when your Fables were last saved, so it opens the one you changed last.
+A Fable opens where you stopped, if you open it in the same browser.
 
-## Looking around
+## Finding your way
+
+![The studio in Plan, with the tools on the left and the view from where you stand](live-plan.webp)
+
+**The bar at the bottom** changes the view and the floor, and has **Undo** and **Redo**.
+
+**The Tools panel** has four groups: **Build**, **Decorate**, **Ask AI** and **View**. What belongs to a tool opens beside it. With **Select**, you see the floor and its rooms there, or the piece of furniture you chose.
+
+- **Move it** by its title. Near the left or right edge it lines up, and you can also move it with the arrow keys.
+- **Hide it** with H or its close button. **Tools** in the bar, or H again, brings it back.
+- **Icons only** makes it narrower, and a click on the title of a group folds it.
+- **Find a tool:** press / and type, such as "door", "kitchen" or "sofa". It also finds rooms and furniture. Enter takes the first one.
+
+On a walk there is no panel. Everything is on the [wheel and the bar](#on-a-walk) there. On a phone or a small window, **Tools** opens the panel over the home.
+
+### Views
 
 - **Plan** shows a live floor plan, with a small window on the view from your place.
 - **Model** shows the home from above. Press it again to see the whole home after you turned or zoomed.
@@ -51,30 +73,46 @@ A Fable opens where you stopped, if you open it in the same browser. Another bro
 
 **Without dragging,** switch on **Buttons to turn the view** in **Settings**.
 
-**If you enlarge the page a lot,** an open panel fills the window. Esc, or the tool that opened it, closes it.
+**If you enlarge the page a lot,** an open panel fills the window. Esc, or the button that opened it, closes it.
+
+### On a walk
+
+![A walk through the living room, with the bar at the bottom](walk.webp)
+
+**The bar** has nine places for furniture and colors, on the keys 1 to 9. Press a number to take what's there in your hand, and again to put it away. To keep something else there, point at it in the furniture window or among the colors and press the number. What you choose on a walk also goes to the first free place. The bar is kept in this browser.
+
+![The wheel on a walk, open at Add](wheel.webp)
+
+**The wheel** has everything else. Hold E, push the mouse toward an action and let go. Some open into more: push further for **Cabinets**, **Furniture** or **Stores** under **Add**, for example. Let go in the middle to change nothing.
+
+- **To take your time,** press E briefly, or press **Actions** below the bar. The wheel then stays open until you click.
+- **With the keyboard,** choose with the arrow keys and press Enter.
+
+When something opens that you have to choose from, the mouse is yours again. Once you've chosen or closed it, you're back on your walk without another click.
 
 ## Several floors
 
-The thin stack at the right changes the floor. In **Model**, its top bar is **Outside**, the whole house with its roof. On a walk, take the stairs.
+The button with the name of the floor, in the bar at the bottom, changes it. In **Model**, it also has **Outside**, the whole house with its roof. On a walk, take the stairs.
 
 Add every floor you want before you leave the page, open another Fable or upload another plan. After that, floors can't be added from the document, but you can [draw more](#floors-and-stairs). A floor that's already in the house stays as it is, with its furniture and paint.
 
-Every floor is 2.5 m high, whatever the drawings say. Dormers aren't built, and the ground is flat. Without outside views in your document, the roof is a guess.
+Every floor is 2.5 m high, whatever the drawings say. Dormers aren't built, and the ground is flat. Without outside views in your document, the roof is a guess. **Roof** under **Build** changes its shape, its ridge and its pitch, and shows the house from outside meanwhile.
 
 ## Drawing rooms
 
-**Change rooms** in the dock opens the tools in **Plan**. They work on a home you started from scratch and on one from a plan.
+The tools under **Build** work in **Plan**, on a home you started from scratch and on one from a plan. Press Esc or **Select** when you're done.
 
 **On an empty sheet,** drag or click corner after corner to draw the first room, or type its size and press **Add this room**. You can also begin with a studio flat, a two-bedroom flat or a small house, and change it. The home is saved once it has a room. Until then, **Model**, **Walk** and photos wait. If you undo the first room, the empty sheet is back.
 
-- **Add room:** pick its kind and drag from corner to corner. For an L or any other shape, [click each corner](#rooms-of-any-shape). Its walls come with it, and where it touches another room, the two share the wall. Corners snap to other rooms and to round lengths; hold Alt to draw freely. Red means it can't be there, and says why.
+- **Room:** pick its kind and drag from corner to corner. For an L or any other shape, [click each corner](#rooms-of-any-shape). Its walls come with it, and where it touches another room, the two share the wall. Corners snap to other rooms and to round lengths; hold Alt to draw freely. Red means it can't be there, and says why.
 - **Name and kind:** a room is called after its kind until you type a name. The kind decides the automatic furniture; if you've arranged the floor, your furniture stays. A **Terrace** has no walls.
+- **Edit rooms:** click a room, a wall, a door or a window to change it. A click on a room in the list beside the tools does the same.
 - **Move a room:** choose it and drag it, or go to it with Tab and use the arrow keys. Its furniture and the doors and windows in its own walls come along. A wall that another room needs stays, with its doors.
-- **Divide a room:** draw a line across it. The line becomes a wall. The larger part keeps the name.
+- **Divide:** draw a line across a room. The line becomes a wall. The larger part keeps the name.
 - **Join two rooms:** choose one, and the other beside **Join with**. The larger one gives its name and kind.
 - **Copy** a room with its doors and windows, but without furniture.
 - **Remove** a room, and its furniture goes with it. Walls that other rooms need stay. The last room can't be removed.
-- **Doors, windows and passages:** pick one and click a wall. **Close wall** takes one out. [Move them and change their width](#doors-and-windows) with **Choose**.
+- **Doors, windows and passages:** pick one and click a wall. **Fill in** takes one out. [Move them and change their width](#doors-and-windows) with **Edit rooms**.
 
 The panel names rooms that have no door yet. They're allowed, but nobody can walk into them. A side that's open to another room counts as a way in.
 
@@ -82,7 +120,7 @@ Walls that stay keep their paint. Each step is one **Undo**.
 
 ### Rooms of any shape
 
-With **Add room**, click the first corner, then the next ones around the room. To close the shape, click the first corner again or press Enter. You see the length of each side and the area inside.
+With **Room**, click the first corner, then the next ones around the room. To close the shape, click the first corner again or press Enter. You see the length of each side and the area inside.
 
 - **To set a length,** point the way the side goes, type it and press Enter.
 - **Backspace** takes the last corner back, and **Esc** drops the shape.
@@ -92,7 +130,7 @@ With **Add room**, click the first corner, then the next ones around the room. T
 
 - **Move a wall:** drag it sideways. The rooms on both sides change their size, walls that meet it get longer or shorter, and its doors, windows and paint go along. Nothing else moves. Furniture that no longer fits stays and is marked.
 - **Move an end:** click the wall first, then drag one of its ends. The walls that end there come along, so a wall can also slant.
-- **Add wall:** drag from one end to the other, for half a wall or a wall that sticks out. It divides no room and stays where it is when rooms change.
+- **Wall:** drag from one end to the other, for half a wall or a wall that sticks out. It divides no room and stays where it is when rooms change.
 - **Remove a wall** in the panel or with Delete. Its doors, windows and paint go too. The rooms stay two rooms, open to each other, also when you change them later.
 - **An outside or an inside wall,** and how thick it is, is up to you in the panel. Walls you don't set follow the rooms beside them.
 
@@ -113,7 +151,7 @@ It makes no difference whether they were on your plan or you added them.
 - **Move one:** drag it along its wall or into another wall. To move a wall, take hold of it beside its doors and windows.
 - **Change its width:** click it first, then drag one of its ends. The other end stays. You can also type the width while you drag and press Enter, or type it in the panel.
 - **Make it something else** in the panel, such as a window out of a door, or move it into a wall from the list.
-- **Remove it** in the panel, with Delete or with **Close wall**.
+- **Remove it** in the panel, with Delete or with **Fill in**.
 
 You see the home as it will be, with the distances to both corners. A door or window can't overlap another one, reach past the end of its wall, stand where another wall meets it or be narrower than 0.3 m. If you're close to a free place, it goes there. Otherwise it's red and says why, and nothing changes when you let go.
 
@@ -125,7 +163,7 @@ Furniture in front of a door stays and is marked. If you never arranged the floo
 
 ### Floors and stairs
 
-**Floors and stairs** at the end of the panel names a floor, adds one above or below, and removes the one you see. The walls of the floor below show faintly.
+**Floors** names a floor, adds one above or below, and removes the one you see. **Stairs** joins it to the one above. The walls of the floor below show faintly.
 
 A new floor starts with one of these:
 
@@ -139,7 +177,7 @@ Stairs can be straight, L-shaped or U-shaped. They go where they fit on both flo
 
 ## Furniture
 
-New homes come with simple furniture at real sizes. Whatever doesn't fit is left out, so a small room may stay nearly empty. **Furniture** in the dock hides it.
+New homes come with simple furniture at real sizes. Whatever doesn't fit is left out, so a small room may stay nearly empty. **Bare rooms** under **View** hides it.
 
 You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-with-the-keyboard). A finger moves you, not the furniture. You can also [move](#moving-furniture-on-a-walk) and [add](#adding-furniture-on-a-walk) furniture on a walk.
 
@@ -149,19 +187,20 @@ You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-wit
 - **Turn:** press comma or period, or drag the round handle.
 - **Line up:** hold Alt while you drag near a wall. [Cabinets and kitchen appliances](#kitchen-cabinets) do it the other way round: they line up by themselves, and Alt turns that off.
 - **Duplicate, swap or remove:** use the buttons beside the piece.
+- **Place it exactly:** the panel beside the tools has its distance from two walls and its angle. Type others and press Enter.
 - **Reset furniture on this floor** brings back the automatic layout.
 
 ### Adding furniture
 
-![The panel for adding furniture, beside the plan](plan-add.webp)
+![Furniture beside the tools, and an armchair on its way to the plan](plan-add.webp)
 
-**Add furniture** opens a panel. Drag a type onto the plan, or click it and then the plan. Hold Shift to place several, and press Esc to put it away. A floor holds up to 500 pieces.
+**Furniture** under **Decorate** has simple pieces. Drag a type onto the plan, or click it and then the plan. Hold Shift to place several, and press Esc to put it away. A floor holds up to 500 pieces.
 
 ### Kitchen cabinets
 
 ![Cabinets beside the plan, and the panel of a chosen cabinet](plan-cabinets.webp)
 
-**Cabinets** in the same panel or window has base cabinets, drawer bases, wall cabinets, tall cabinets, and corner cabinets for both rows in the sizes shops sell. Choose the kind, then its size, doors, handles, color and countertop, and press **Place it**, or drag the kind onto the plan. The next cabinet starts with the style you chose last.
+**Cabinets** has base cabinets, drawer bases, wall cabinets, tall cabinets, and corner cabinets for both rows in the sizes shops sell. Choose the kind, then its size, doors, handles, color and countertop, and press **Place it**, or drag the kind onto the plan. The next cabinet starts with the style you chose last.
 
 In **Plan**, a chosen cabinet has a panel of its own for its size and style, and for the side of its hinges if it has one door or stands in a corner. **Use for all cabinets in this room** gives the others the same style, as one step to undo.
 
@@ -209,13 +248,13 @@ The countertop comes with the cabinets and covers both rows.
 
 ### Adding furniture on a walk
 
-Press **Add furniture**, or hold E, push the mouse toward **Furniture** and let go. A window opens with furniture for the room you're in. Later in the same walk it opens where you left it. Click a piece to take it in hand.
+Press Q, take one from [the bar](#on-a-walk) with its number, or hold E and choose under **Add**. Q opens a window with furniture for the room you're in, and closes it again. Later in the same walk it opens where you left it. Point at a piece to see it larger, and click it to take it in hand.
 
 - **Place it:** look where it should stand, up to 6 m away. If you look at a wall, it goes right against it. A wall cabinet hangs there at its own height, and it can't go anywhere but on a wall. Green means it can stand there. Red, with a cross on the floor, means it can't, and the bar at the bottom says why.
 - **Put it down:** click. Another one of the same is then in hand, for the next place.
 - **Turn it:** a click of the mouse wheel turns it by 22.5 degrees, counted from the walls of the room. Q and R turn it by 1 degree, or smoothly while you hold them.
 - **Choose another one:** right-click, or press **Change** in the bar. Click the room or press Esc to go back to the piece you had.
-- **Put it away:** press Esc or **Put away** in the bar, or hold E and choose **Put away**. The stairs, a photo, **Paint** and another view do it too.
+- **Put it away:** press Esc or **Put away** in the bar, or hold E and choose **Put away**, or press its number again. The stairs, a photo, **Paint** and another view do it too.
 
 **With the keyboard,** comma and period turn the piece like the mouse wheel does, and Enter puts it down. This also works if the browser doesn't give the mouse back to the walk: drag to look around.
 
@@ -228,19 +267,19 @@ Look at a piece from up to 3 m away. It gets an outline, and its name appears at
 - **Put it back:** right-click, or press Esc or **Put back** in the bar. The stairs, a photo, **Paint**, **Undo** and another view do it too.
 - **Remove it:** click the mouse wheel or press Delete. Delete also removes the piece in hand.
 - **Duplicate it:** hold Shift and click the mouse wheel. The copy is in hand like a new piece.
-- **Swap it:** hold E, push the mouse toward **Swap** and let go. **Move**, **Duplicate** and **Remove** are there too, and gray while you aren't looking at a piece.
+- **Swap it:** hold E, push the mouse up toward the name of the piece, further to **Swap**, and let go. **Move**, **Duplicate** and **Remove** are there too. While you aren't looking at a piece, that part is gray.
 
 **With the keyboard,** hold E and choose with the arrow keys, then put the piece down with Enter. With **Single-key shortcuts** switched off in **Settings**, the bar at the bottom has buttons for the piece you're looking at.
 
 ### Furniture from stores
 
-**From stores** in the same panel or window has real products at their true size, with a picture, a price and a link. You can filter them. You can't buy anything in the app. If a store stops selling a product, it stays in your home.
+**Stores** has real products at their true size, with a picture, a price and a link. You can filter them. You can't buy anything in the app. If a store stops selling a product, it stays in your home.
 
 **Swap** replaces a piece with a product and keeps its back where it was. A cabinet is swapped for another [cabinet](#kitchen-cabinets).
 
 ### Design with AI
 
-**Design with AI** in the dock furnishes your home for you. It needs a saved Fable, because your answers are kept with it.
+**Design** under **Ask AI** furnishes your home for you. It needs a saved Fable, because your answers are kept with it.
 
 1. **Say what you like.** Six pages ask about styles, colors and materials, who lives there, each room, your budget and anything else. Skip what you want. Answers are saved as you go, so you can stop and come back.
 2. **Choose the whole home or one room,** and press **Make a design**. It can take a few minutes. You can look around meanwhile, and **Cancel** ends it. Reloading the page or opening another home cancels it too.
@@ -263,7 +302,7 @@ A screen reader says what each piece is and where, what moved, and why something
 
 Press **Paint**, choose a color and click a wall. You paint one side of a wall up to the next corner. The frames of doors and windows, the front door and the garage door can be painted too.
 
-- **On a walk,** hold E, push the mouse toward **Paint** and let go. Ceilings can only be pointed at here.
+- **On a walk,** press X or hold E and choose **Paint**, or take a color from [the bar](#on-a-walk). Ceilings can only be pointed at here.
 - **From above,** right-click a wall and choose **Paint** to see a color on it first.
 - **From a list,** the button beside the color names everything you can paint in the room. With the keyboard, Tab goes through it and Enter paints. This also reaches ceilings from above.
 
@@ -271,7 +310,7 @@ You paint the floor you're on. **Remove paint** takes a color off. **Done** or E
 
 ## The assistant
 
-Open **Assistant**, or press T, and write what you'd like, such as "Put a desk under the window in the small bedroom and paint that wall green". It works on the open home, and you see each change as it's made. Below your message is a line for each step, then the answer.
+Open **Assistant** under **Ask AI**, or press T, and write what you'd like, such as "Put a desk under the window in the small bedroom and paint that wall green". It works on the open home, and you see each change as it's made. Below your message is a line for each step, then the answer.
 
 - **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets included, change the style of cabinets, search the stores, paint, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
 - **What it can't do:** take photos, start or copy a Fable, upload files, or change your account.
@@ -287,7 +326,7 @@ The conversation is kept with its Fable. **Start over** deletes it. The first me
 
 ### Starting a home with it
 
-Without a floor plan, choose **Start with the assistant** in the home menu and say what you wish for, such as "A small house for four with an office". It asks a few questions, and "you decide" is always an answer. Then it tells you its plan, and draws it once you agree: rooms, doors and windows, stairs, more floors and the roof. Go on talking to change it, such as "make the kitchen bigger".
+Without a floor plan, choose **Start with the assistant** under **New home** and say what you wish for, such as "A small house for four with an office". It asks a few questions, and "you decide" is always an answer. Then it tells you its plan, and draws it once you agree: rooms, doors and windows, stairs, more floors and the roof. Go on talking to change it, such as "make the kitchen bigger".
 
 What it draws is a sketch, not a plan to build from. It doesn't check building rules.
 
@@ -301,7 +340,7 @@ What it draws is a sketch, not a plan to build from. It doesn't check building r
 
 ## Sunlight
 
-The light is even until you switch on **Real sunlight** in **Settings**. A sun with the time then appears in the dock. Set the city, the date and which way the top of the plan faces, or the sun comes in on the wrong side. **Play the day** moves it.
+The light is even until you open **Sunlight** under **View** and switch on **Real sunlight**. Set the city, the date and which way the top of the plan faces, or the sun comes in on the wrong side. **Play the day** moves it.
 
 Neighbouring buildings, trees and weather aren't included.
 
@@ -311,11 +350,11 @@ From sunset, lamps light the rooms.
 
 ## Photos
 
-**Take a photo** turns the view into a near-photographic picture, on your own device. **Finish now** ends it early, and **Background blur** below the photo takes it again with a blur.
+**Photo** turns the view into a near-photographic picture, on your own device. **Finish now** ends it early, and **Background blur** below the photo takes it again with a blur.
 
 ![The same photo with background blur off, soft and strong](background-blur.webp)
 
-**Saved photos** keeps your last 20, in this browser only. They go if you clear its site data. The app hides them from other people in the same browser, but its files don't.
+**Album** keeps your last 20, in this browser only. They go if you clear its site data. The app hides them from other people in the same browser, but its files don't.
 
 Photos need a browser with WebGPU and a graphics card it can use. If yours can't, the button says so.
 
@@ -347,21 +386,25 @@ On a Mac, use Cmd in place of Ctrl.
 | Key | What it does |
 | --- | --- |
 | **1**, **2**, **3** | Plan, Model, Walk |
+| **1** to **9** on a walk | Take what the bar has there in hand, or put it away. While you point at a piece or a color: keep it there |
 | **M** | Back and forth between Plan and Walk |
-| **F**, **R**, **T**, **P** | Furniture, Rooms, Assistant, Take a photo. With a piece in hand on a walk, R turns it |
+| **H** | Hides or shows the tools |
+| **/** or **Ctrl+K** | Find a tool, a room or a piece of furniture |
+| **Q**, **X** | Furniture, Paint. With a piece in hand on a walk, Q turns it |
+| **F**, **R**, **T**, **P** | Bare rooms, Rooms, Assistant, Photo. With a piece in hand on a walk, R turns it |
 | **Ctrl+Z**, **Ctrl+Shift+Z** | Undo, redo. Ctrl+Y redoes too |
 | **Page Up**, **Page Down** | A floor up or down. In a panel that scrolls: scroll it |
 | **Esc** | Hides a tip, closes a panel, lets go of a piece, puts the paint or a new piece in hand away, puts a moved piece back, or ends a walk |
 | **W A S D** | Walk and step aside. Hold Shift to run |
-| **Arrow keys** | On a walk, and in Plan with no piece chosen: walk and turn. In Model: turn the home. With a piece chosen: move it 10 cm. With a wall, a door or a window chosen in **Change rooms**: move it 5 cm or 1 inch, with Shift ten times as far |
+| **Arrow keys** | On a walk, and in Plan with no piece chosen: walk and turn. In Model: turn the home. With a piece chosen: move it 10 cm. With a wall, a door or a window chosen in **Edit rooms**: move it 5 cm or 1 inch, with Shift ten times as far |
 | **J L I K** | Look left, right, up and down. In Model: turn the home |
 | **+**, **−** | Zoom, in Model |
-| **E**, held | On a walk: choose an action: Paint, Furniture, Move, Duplicate, Swap, Remove or Put away |
+| **E** | On a walk: opens the wheel. Hold it, push toward an action and let go, or press it briefly and click |
 | **Q**, **R** | Turn the piece in hand on a walk by 1 degree, or smoothly while held: Q to the left, R to the right |
 | **,** and **.** | Turn the chosen piece by 45 degrees. On a walk, turn the piece in hand by 22.5 degrees |
-| **Enter** | Puts down the piece in hand on a walk |
-| **Alt**, held | Lines a piece up with a wall while you drag. Cabinets and kitchen appliances do that by themselves, so for them it switches lining up off. In **Change rooms**: switches snapping off |
+| **Enter** | On a walk: puts down the piece in hand, or takes what you chose on the wheel |
+| **Alt**, held | Lines a piece up with a wall while you drag. Cabinets and kitchen appliances do that by themselves, so for them it switches lining up off. While you draw: switches snapping off |
 | **Delete** | Removes the chosen piece, wall, door or window. On a walk, the one you look at or have in hand |
 | **Mouse wheel**, clicked | On a walk: removes the piece you look at. With Shift, duplicates it |
 
-**If you speak to your computer or press keys by accident,** switch off **Single-key shortcuts** in **Settings**. The numbers, M, F, R, T, P, E and Q then do nothing, nor do the keys that turn the home from above. Everything else keeps working.
+**If you speak to your computer or press keys by accident,** switch off **Single-key shortcuts** in **Settings**. The numbers, /, M, H, F, R, T, P, E, Q and X then do nothing, nor do the keys that turn the home from above. Everything else keeps working.
