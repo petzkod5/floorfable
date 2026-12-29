@@ -77,7 +77,7 @@ describe("lining cabinets up", () => {
     }
     const fridge = newPiece("fridge");
     const { width: fridgeWidth } = asShown(fridge, floor);
-    floor = put(floor, fridge, { at: inRoom(end + fridgeWidth / 2, 0.405), angle: 0 });
+    floor = drop(floor, fridge, inRoom(end + fridgeWidth / 2 + 0.1, 0.45));
     const afterFridge = end + fridgeWidth;
     floor = drop(floor, cabinet("base", 24), inRoom(afterFridge + 0.4, 0.5));
     const corners = cornersOn(floor);
@@ -88,6 +88,7 @@ describe("lining cabinets up", () => {
     expect(Math.max(...row.slice(1).map((next, index) => gapBetween(itemAt(row, index), next)))).toBeLessThan(
       MILLIMETER,
     );
+    expect(Math.abs(inRoom(end, FACE).x - itemAt(itemAt(corners, 6), 0).x)).toBeLessThan(MILLIMETER);
     expect(distance(itemAt(itemAt(corners, 7), 0), inRoom(afterFridge, FACE))).toBeLessThan(MILLIMETER);
   });
 

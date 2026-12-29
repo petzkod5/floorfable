@@ -1,4 +1,4 @@
-import type { ArrangedPiece, CabinetPiece } from "../../arrangement.ts";
+import type { ArrangedPiece } from "../../arrangement.ts";
 import { facing } from "../box.ts";
 import type { Spot } from "../geometry.ts";
 import { away } from "../path.ts";
@@ -19,7 +19,11 @@ const APPLIANCES = new Set<ShownPiece["type"]>(["fridge", "stove", "sink", "wash
 const QUARTER_TURN = Math.PI / 2;
 const HALF_TURN = Math.PI;
 
-export function jointsFor(floor: FloorToArrange, piece: CabinetPiece): Joint[] {
+export function linesUpByItself(piece: ArrangedPiece): boolean {
+  return piece.kind === "cabinet" || (piece.kind === "simple" && APPLIANCES.has(piece.type));
+}
+
+export function jointsFor(floor: FloorToArrange, piece: ArrangedPiece): Joint[] {
   const held = asShown(piece, floor);
   const heights = heightsTakenBy(held);
   const { left, right } = endsOf(held);

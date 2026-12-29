@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import type { ArrangedPiece } from "../../src/lib/arrangement.ts";
 import type { NewFable } from "../../src/lib/fable.ts";
 import { savedFableReplySchema } from "../../src/lib/fable.ts";
 import type { RawPlan } from "../../src/lib/plan/schema.ts";
@@ -9,25 +10,39 @@ import { storeProductReplySchema } from "../../src/lib/store-furniture.ts";
 import type { StoreProduct } from "../../src/lib/store-furniture.ts";
 import { ask } from "../try-compose/ask.ts";
 import type { Visitor } from "../try-compose/ask.ts";
+import { placeCabinets } from "./place-cabinets.ts";
 import { placeProducts } from "./place-products.ts";
 
 const SIZE: Feet = [60, 36];
 const METERS_PER_FOOT = 0.3048;
 const WALL = 0.3;
+const HALF_A_WALL = 0.1016;
 
-export async function furnishHome(visitor: Visitor, ids: readonly string[]): Promise<string> {
+type Furnished = { title: string; pieces: ArrangedPiece[] };
+
+export async function withProducts(visitor: Visitor, ids: readonly string[]): Promise<Furnished> {
   const products = await Promise.all(ids.map(async (id) => findProduct(visitor, id)));
-  const id = randomUUID();
   const [width, depth] = SIZE;
   const floor = { width: width * METERS_PER_FOOT - WALL, depth: depth * METERS_PER_FOOT - WALL };
+  return { title: `${products.length} products`, pieces: placeProducts(products, floor) };
+}
+
+export function withCabinets(count: number): Furnished {
+  const [, depth] = SIZE;
+  const northWall = (-depth * METERS_PER_FOOT) / 2 + HALF_A_WALL;
+  return { title: `${count} cabinets`, pieces: placeCabinets(count, northWall) };
+}
+
+export async function saveHome(visitor: Visitor, { title, pieces }: Furnished): Promise<string> {
+  const id = randomUUID();
   const home: NewFable = {
     id,
     copyOf: null,
     saveId: randomUUID(),
     taken: [],
-    title: `${products.length} products`,
+    title,
     plan: sketchHall(),
-    arrangement: { version: 1, pieces: placeProducts(products, floor) },
+    arrangement: { version: 1, pieces },
     picture: { drawn: randomUUID() },
     ...pictureSize(SIZE),
     house: null,
@@ -39,6 +54,10 @@ export async function furnishHome(visitor: Visitor, ids: readonly string[]): Pro
     body: JSON.stringify(home),
   });
   return savedFableReplySchema.parse(await response.json()).id;
+}
+
+export async function deleteHome(visitor: Visitor, id: string): Promise<void> {
+  await ask(`/api/fables/${id}`, { method: "DELETE", headers: visitor });
 }
 
 async function findProduct(visitor: Visitor, id: string): Promise<StoreProduct> {

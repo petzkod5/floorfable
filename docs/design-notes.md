@@ -510,6 +510,10 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Cabinets leave no gap to the wall** (`gapToWall`), because it would show behind a countertop. Nothing flickers: there's no skirting, and the back and the wall behind it face each other, so neither is drawn where they touch.
 - **A cabinet goes to the wall that moves it least, not to the nearest one** (`snap-to-wall.ts`). A narrow one in a corner is nearer to the wall at its side. The wall it already faces away from gets a head start of 15 cm, so a row doesn't turn at its end.
 - **Every cabinet has a left and a right end, and a left one only meets a right one** (`cabinet-joints.ts`). The left end of a corner cabinet is at the front of its square, turned by 90 degrees. So a row around a corner needs no rule of its own.
+- **Kitchen appliances line up by themselves too** (`linesUpByItself`). A gap of 24 inches for a stove leaves no room for error, and a stove dropped a few centimeters off was refused.
+- **A new cabinet in hand is square to the room under it until someone turns it** (`use-carry.ts`). Square to the page, the first cabinet of an island in a slanted room stood askew, and the rest of the island followed it.
+- **A row between two walls can leave a gap,** because cabinets come in steps of 3 inches. Issue #401 is about filling it.
+- **The sizes were checked against two makers** on 28 December 2026: Aristokraft's specification book of 2016 and KraftMaid's page about sizes. Aristokraft has every width and every height in the table, though not each with each. Only the tall cabinet of 12 inches is missing there, and KraftMaid has it. Aristokraft's base cabinets are 35 inches high, KraftMaid's 34.5 as here.
 - **On a wall, the wall decides how far out a cabinet stands, not its neighbor.** The simple fridge and stove stand 2 cm out, and a row would carry that on.
 - **A wall cabinet that fits nowhere stays on its wall, in red,** instead of following the pointer. Away from the wall it could only be refused, and for the wrong reason.
 - **Each base cabinet draws its own part of the countertop** (`countertop-shape.ts`), so one that's dragged away takes it along and nothing has to be rebuilt during a drag. It ends flush at the sides, or neighbors would overlap.
@@ -743,6 +747,22 @@ It ran in Chrome 159 without a window, 1920 by 1080 at a pixel ratio of 1, on Wi
 - **The slowest frames didn't get slower on High.** 1 in 100 took at least 6.4 ms standing and 2.0 ms from above, against 7.2 and 2.0 ms without models. On **Low** that rose by 0.1 ms, to 1.0 and 0.7 ms.
 - **The page downloads 18.1 MB instead of 1.3 MB.** Of that, 16.8 MB are the 60 files of the 30 models.
 - **All models were on screen after 2.3 to 2.8 seconds,** in 3 tries at each quality from above. App, storage and browser were on the same computer, so over the internet it takes longer.
+- **Nothing here says how a weak computer copes.** Only this one was measured.
+
+### What kitchen cabinets cost in a home
+
+`scripts/measure-home --cabinets` measured this on 28 December 2026 with the code of #396, in the same room, browser and computer as the 3D models above. Forty cabinets stood in it: two rows along a wall with wall cabinets above, two islands, and one tall cabinet by itself. Each number is the median of 5 runs of 10 seconds, with the lowest and highest:
+
+| Viewpoint           | Quality | Frames a second with 40 cabinets | Frames a second without |
+| ------------------- | ------- | -------------------------------- | ----------------------- |
+| Standing, turning   | Low     | 1,514 (1,474 to 1,534)           | 1,528 (1,462 to 1,535)  |
+| Standing, turning   | High    | 803 (756 to 829)                 | 793 (762 to 816)        |
+| From above, turning | Low     | 2,568 (2,558 to 2,582)           | 2,564 (2,550 to 2,652)  |
+| From above, turning | High    | 919 (916 to 930)                 | 922 (895 to 934)        |
+
+- **Forty cabinets don't change the frame rate measurably.** Every difference is smaller than that between two runs.
+- **A visit downloads the same 1.3 MB and no 3D models,** because cabinets are built in code.
+- **The light in the rooms is there 0.39 seconds after a cabinet is moved** (0.39 to 0.40), against 0.29 (0.28 to 0.29) with only that one cabinet in the room. That's from pressing Enter on a walk to the finished light, on **High**, and before it fades in. The first light of a visit took 1.35 seconds (1.31 to 1.64), against 1.31 (0.52 to 1.33).
 - **Nothing here says how a weak computer copes.** Only this one was measured.
 
 ## Building and releasing

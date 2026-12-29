@@ -1,4 +1,4 @@
-import type { CabinetPiece } from "../../arrangement.ts";
+import type { ArrangedPiece } from "../../arrangement.ts";
 import { facing } from "../box.ts";
 import type { Box } from "../box.ts";
 import { dot, firstWallOn } from "../first-wall.ts";
@@ -27,13 +27,17 @@ const TO_CORNER = 0.15;
 const TO_TURN_INTO_CORNER = 0.5;
 const CLEAR_OF_WALL = 0.01;
 
-export function snappingCabinet(floor: FloorToArrange, piece: CabinetPiece): Snap {
+export function snappingToRow(floor: FloorToArrange, piece: ArrangedPiece): Snap {
   const size = asShown(piece, floor);
   const refusalAt = checkerFor(floor, piece);
   const joints = jointsFor(floor, piece);
   const flush = joints.filter(({ kind }) => kind !== "above");
   const above = joints.filter(({ kind }) => kind === "above");
-  const room = { size, walls: wallsBeside(floor, piece), turnsIntoCorners: isCorner(piece.type) };
+  const room = {
+    size,
+    walls: wallsBeside(floor, piece),
+    turnsIntoCorners: piece.kind === "cabinet" && isCorner(piece.type),
+  };
 
   return (wanted, keepsAngle = false) => {
     const mayTurnTo = ({ angle }: Place): boolean => !keepsAngle || isSameWay(angle, wanted.angle);
@@ -54,8 +58,9 @@ function startFrom(wanted: Place, onWall: Place, mayTurnTo: (place: Place) => bo
   return onWall !== wanted && mayTurnTo(onWall) ? { ...onWall, isOnWall: true } : { ...wanted, isOnWall: false };
 }
 
-function wallsBeside({ footing }: FloorToArrange, piece: CabinetPiece): Box[] {
-  const heights = heightsTakenBy({ bottom: piece.bottom, height: piece.size.height });
+function wallsBeside(floor: FloorToArrange, piece: ArrangedPiece): Box[] {
+  const { footing } = floor;
+  const heights = heightsTakenBy(asShown(piece, floor));
   return isHanging(piece)
     ? footing.wallParts.filter((part) => isLevelWith(part, heights)).map(({ box }) => box)
     : footing.walls;
