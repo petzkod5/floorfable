@@ -4,6 +4,7 @@ import type { ReactNode, RefObject } from "react";
 import { climbsFrom } from "../../../lib/house/climbs.ts";
 import type { House } from "../../../lib/house/house.ts";
 import type { Level } from "../../../lib/house/level.ts";
+import type { LaidFloor } from "../../../lib/plan/flooring/flooring.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import type { Bounds } from "../../../lib/plan/geometry.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
@@ -22,6 +23,7 @@ type DrawBoardProps = {
   level: Level;
   pieces: ShownPiece[];
   coats: Coat[];
+  flooring: LaidFloor[];
   units: Units;
   view: RefObject<HTMLElement | null>;
   drawing: Drawing;
@@ -32,7 +34,7 @@ const AROUND_NEW_ROOM = 5;
 const EMPTY_SHEET: Bounds = { left: -7, right: 7, top: -5, bottom: 5 };
 
 export function DrawBoard(props: DrawBoardProps): ReactNode {
-  const { house, level, pieces, coats, units, view, drawing } = props;
+  const { house, level, pieces, coats, flooring, units, view, drawing } = props;
   const board = useRef<HTMLDivElement>(null);
   const room = useRoomForPlan(board, view);
   const climbs = useMemo(() => climbsFrom(house, level), [house, level]);
@@ -70,7 +72,7 @@ export function DrawBoard(props: DrawBoardProps): ReactNode {
           <SheetGrid scale={scale} units={units} />
           {traced && <TracedFloor level={traced} />}
           <DrawSheet
-            shown={{ house, level, pieces, coats, climbs }}
+            shown={{ house, level, pieces, coats, flooring, climbs }}
             board={board}
             drawing={drawing}
             draft={draft}

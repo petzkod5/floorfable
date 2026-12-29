@@ -27,7 +27,7 @@ Progress shows at the top left, with **Cancel**. If many homes are being read, y
 
 A plan is read to the end even if you close the page. When you're back, on any device you're signed in on, a card shows how far it is, under **Your Fables** and at the top left of the studio.
 
-- **Open** makes the home, or opens the Fable the floors are for and adds them. It says **Add to this home** if that Fable is the one you're looking at. Furniture and paint of the other floors stay.
+- **Open** makes the home, or opens the Fable the floors are for and adds them. It says **Add to this home** if that Fable is the one you're looking at. Furniture, paint and flooring of the other floors stay.
 - **Try again** reads the floors that failed once more, without a new upload. Open the floors that worked first: until the others are read, the card only offers **Cancel**. A picture that can't be opened or was lost has to be uploaded again.
 - **Cancel** and **Delete** end the reading. You're asked first if a floor that's ready would be lost.
 
@@ -35,7 +35,7 @@ If only some floors could be read, the home is built from those, and the card na
 
 ## Saving
 
-A saved home is called a **Fable**. There's no save button: a plan is saved once it's read, and the sample home once you change its paint, name, furniture or roof. Later changes follow within seconds. The menu of the home says how it's going.
+A saved home is called a **Fable**. There's no save button: a plan is saved once it's read, and the sample home once you change its paint, flooring, name, furniture or roof. Later changes follow within seconds. The menu of the home says how it's going.
 
 - **If the app can't be reached,** your work stays on screen and is tried again. Leaving asks first.
 - **If the Fable changed in another tab or on another device,** you choose: **Discard mine and load**, or **Keep mine as a duplicate**.
@@ -94,7 +94,7 @@ When something opens that you have to choose from, the mouse is yours again. Onc
 
 The button with the name of the floor, in the bar at the bottom, changes it. In **Model**, it also has **Outside**, the whole house with its roof. On a walk, take the stairs.
 
-Add every floor you want before you leave the page, open another Fable or upload another plan. After that, floors can't be added from the document, but you can [draw more](#floors-and-stairs). A floor that's already in the house stays as it is, with its furniture and paint.
+Add every floor you want before you leave the page, open another Fable or upload another plan. After that, floors can't be added from the document, but you can [draw more](#floors-and-stairs). A floor that's already in the house stays as it is, with its furniture, paint and flooring.
 
 Every floor is 2.5 m high, whatever the drawings say. Dormers aren't built, and the ground is flat. Without outside views in your document, the roof is a guess. **Roof** under **Build** changes its shape, its ridge and its pitch, and shows the house from outside meanwhile.
 
@@ -116,7 +116,7 @@ The tools under **Build** work in **Plan**, on a home you started from scratch a
 
 The panel names rooms that have no door yet. They're allowed, but nobody can walk into them. A side that's open to another room counts as a way in.
 
-Walls that stay keep their paint. Each step is one **Undo**.
+Walls that stay keep their paint, and rooms keep the [floor you laid](#flooring). Both halves of a divided room have it, and of two joined rooms the larger one decides. Each step is one **Undo**.
 
 ### Rooms of any shape
 
@@ -168,7 +168,7 @@ Furniture in front of a door stays and is marked. If you never arranged the floo
 A new floor starts with one of these:
 
 - **The outside walls** of the floor you see, around one room.
-- **The same rooms,** with their doors and windows. Doors to the outside only come along if the new floor stands on the ground, and windows only if it isn't a basement. Stairs, furniture, paint and porches aren't copied.
+- **The same rooms,** with their doors and windows. Doors to the outside only come along if the new floor stands on the ground, and windows only if it isn't a basement. Stairs, furniture, paint, flooring and porches aren't copied.
 - **An empty sheet.** The floor is added with its first room.
 
 If you remove a floor from the middle, the ones above come down, and the stairs to it go. You can add a floor in its place again.
@@ -310,11 +310,21 @@ Press **Paint**, choose a color and click a wall. You paint one side of a wall u
 
 You paint the floor you're on. **Remove paint** takes a color off. **Done** or Esc puts the paint away.
 
+## Flooring
+
+Press **Flooring**, choose wood, tile or concrete and a color, or mix your own, and click a room on the plan. The floor covers the whole room.
+
+- **All rooms on this floor** lays it everywhere on the floor you're on, as one step for **Undo**.
+- **Usual floor,** the crossed-out color, takes a floor off again. The usual floor is oak, tile in kitchens and bathrooms, and concrete in garages.
+- **From the list,** every room shows the floor it has. With the keyboard, Tab goes through the list and Enter lays the floor.
+
+The plan shows the color and a simple pattern of boards, tiles or specks. Model, walks and photos show the real material. Stairs stay oak, and porches, terraces and rooms open to below keep what they have. Reading a plan again brings back the usual floors.
+
 ## The assistant
 
 Open **Assistant** under **Ask AI**, or press T, and write what you'd like, such as "Put a desk under the window in the small bedroom and paint that wall green". It works on the open home, and you see each change as it's made. Below your message is a line for each step, then the answer.
 
-- **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets included, change the style of cabinets, search the stores, paint, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
+- **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets included, change the style of cabinets, search the stores, paint, lay floors, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
 - **What it can't do:** take photos, start or copy a Fable, upload files, or change your account.
 - **It can line cabinets up,** flush and around corners. Ask for a whole kitchen, such as "Build an L-shaped kitchen in the corner by the window, with wall cabinets above".
 - **It knows where you are,** so "this room" works in Plan and on a walk.
@@ -333,12 +343,12 @@ Without a floor plan, choose **Start with the assistant** under **New home** and
 What it draws is a sketch, not a plan to build from. It doesn't check building rules.
 
 - **You start with one empty room,** which the assistant replaces. If you stop halfway, what was drawn until then stays and opens again.
-- **Changing a room keeps the others,** with their furniture and paint. Doors and windows move along with their wall. One that no longer has a wall goes, and the step says so.
+- **Changing a room keeps the others,** with their furniture, paint and flooring. Doors and windows move along with their wall. One that no longer has a wall goes, and the step says so.
 - **A plan you uploaded can be changed too.** **Read this plan again** then replaces the rooms you changed, with their walls, doors and stairs.
 
 ## Undo
 
-**Undo** takes back up to 100 changes to the paint, the furniture, the rooms, the roof and the floors, new readings included. All that the assistant did for one message is one of them. The list empties when you open another home. The name, the units and the sunlight aren't in it.
+**Undo** takes back up to 100 changes to the paint, the flooring, the furniture, the rooms, the roof and the floors, new readings included. All that the assistant did for one message is one of them. The list empties when you open another home. The name, the units and the sunlight aren't in it.
 
 ## Sunlight
 
@@ -365,7 +375,7 @@ Photos need a browser with WebGPU and a graphics card it can use. If yours can't
 Claude and other apps can work on your Fables through MCP. **Connected apps** in **Settings** has the address to add there. The app then brings you to Floorfable, where you choose what it may do:
 
 - **Only look:** it sees all your homes, with their names, plans, furniture and settings.
-- **Look and change:** it can also furnish, paint and rename them, start, duplicate and delete Fables, and have a plan read again. Uploading a plan only works in the studio.
+- **Look and change:** it can also furnish, paint, lay floors in and rename them, start, duplicate and delete Fables, and have a plan read again. Uploading a plan only works in the studio.
 
 What an app changes is saved at once, and **Undo** in the studio doesn't reach it. If the Fable is open in a tab, that tab asks which version to keep at its next save, as with [a change on another device](#saving). To see the change right away, open the Fable again.
 

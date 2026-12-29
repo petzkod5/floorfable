@@ -5,6 +5,7 @@
   --plan-paving: #4a473f;
   --plan-wall: #eceef0;
   --plan-line: rgb(243 244 245 / 0.55);
+  --name-edge: rgb(20 22 25 / 0.72);
   --you: #4596ff;
   --window-top: var(--margin);
   --window-width: clamp(320px, 34vw, 520px);
@@ -204,8 +205,12 @@
   line-height: 1.25;
   text-align: center;
   text-shadow:
-    0 0 2px rgb(20 22 25 / 0.9),
-    0 0 5px rgb(20 22 25 / 0.8);
+    1px 1px 0 var(--name-edge),
+    1px -1px 0 var(--name-edge),
+    -1px 1px 0 var(--name-edge),
+    -1px -1px 0 var(--name-edge),
+    0 0 3px var(--name-edge),
+    0 0 6px var(--name-edge);
   white-space: nowrap;
 }
 

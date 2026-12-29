@@ -6,6 +6,7 @@ import { hasNull } from "./has-null.ts";
 import { roofPlanSchema } from "./house/roof-plan.ts";
 import { idSchema } from "./id.ts";
 import { pictureSchema } from "./picture.ts";
+import { flooringSchema } from "./plan/flooring/flooring.ts";
 import { coatsSchema } from "./plan/paint/coats.ts";
 import { savedPlanSchema } from "./plan/saved-plan.ts";
 import { UNITS } from "./plan/units.ts";
@@ -49,6 +50,7 @@ export const fableSettingsSchema = z.object({
   units: z.enum(UNITS),
   sun: z.object({ on: z.boolean(), settings: sunSettingsSchema.nullable() }),
   paint: coatsSchema.default([]),
+  flooring: flooringSchema.default([]),
 });
 
 export const fableTitleSchema = z

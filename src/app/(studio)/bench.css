@@ -455,13 +455,13 @@
 }
 
 :root[data-bench] .studio .plan-board,
-:root[data-bench] .studio:has(:is(.dock-panel.add, .dock-panel.draw):not([hidden])) .plan-board {
+:root[data-bench] .studio:has(:is(.dock-panel.add, .dock-panel.draw, .dock-panel.flooring):not([hidden])) .plan-board {
   right: calc(var(--window-right) + var(--window-width) + 24px);
 }
 
 :root:is([data-bench="left"], [data-bench="right"]) .studio .plan-board,
 :root:is([data-bench="left"], [data-bench="right"])
-  .studio:has(:is(.dock-panel.add, .dock-panel.draw):not([hidden]))
+  .studio:has(:is(.dock-panel.add, .dock-panel.draw, .dock-panel.flooring):not([hidden]))
   .plan-board {
   top: var(--add-top);
   right: var(--window-right);

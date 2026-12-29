@@ -10,6 +10,7 @@ import type { Notice } from "./dock/use-notice.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
 import { useStudioTools } from "./dock/use-studio-tools.ts";
 import { useDrawing } from "./draw/use-drawing.ts";
+import { useFlooring } from "./flooring/use-flooring.ts";
 import type { HomeParts } from "./home-parts.ts";
 import { useAdding } from "./plan/use-adding.ts";
 import type { StudioParts } from "./studio-parts.ts";
@@ -41,7 +42,8 @@ export function useStudioParts({ parts, panel, settings }: StudioOptions): Studi
   const { notice, say } = useNotice();
   const { arranging, adding, isAdding, furnitureWindow } = useAdding({ homes, panel, painting, settings, photo, say });
   const desk = useDrawing({ homes, panel, isPaused: photo.isOpen, units: settings.units, say });
-  const shared = { homes, settings, panel, desk, adding, arranging, say };
+  const layingFloors = useFlooring({ homes, panel, isPaused: photo.isOpen, say });
+  const shared = { homes, settings, panel, desk, layingFloors, adding, arranging, say };
   const { toolbox, floors, turns, moves } = useStudioTools({ ...shared, painting, photo, graphics }, has3d);
   const assistant = useAssistant({ homes, painting, has3d, settings, panel, say, saving, opener });
 

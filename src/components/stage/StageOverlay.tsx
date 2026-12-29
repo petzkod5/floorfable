@@ -8,6 +8,7 @@ import type { Drawing } from "./draw/drawing.ts";
 import { ActionPicker } from "./edit/ActionPicker.tsx";
 import { HandOnWalk } from "./hand/HandOnWalk.tsx";
 import type { Arranging } from "./plan/arranging.ts";
+import type { Laying } from "./plan/laying.ts";
 import { PlanBoard } from "./plan/PlanBoard.tsx";
 import { StandIn } from "./plan/StandIn.tsx";
 import { RoomLabels } from "./RoomLabels.tsx";
@@ -24,13 +25,14 @@ type StageOverlayProps = {
   floor: number | null;
   arranging: Arranging | null;
   drawing: Drawing | null;
+  laying: Laying | null;
   onChangeFloor: (floor: number) => void;
   onSay: (text: string) => void;
   onGoToRoom: (destination: Destination) => void;
 };
 type PlanOverlayProps = Pick<
   StageOverlayProps,
-  "scene" | "view" | "units" | "has3d" | "arranging" | "drawing" | "onChangeFloor" | "onSay"
+  "scene" | "view" | "units" | "has3d" | "arranging" | "drawing" | "laying" | "onChangeFloor" | "onSay"
 >;
 
 const UNFURNISHED: ShownPiece[][] = [];
@@ -48,6 +50,7 @@ export function StageOverlay(props: StageOverlayProps): ReactNode {
         has3d={has3d}
         arranging={props.arranging}
         drawing={props.drawing}
+        laying={props.laying}
         onChangeFloor={props.onChangeFloor}
         onSay={props.onSay}
       />
@@ -68,8 +71,8 @@ export function StageOverlay(props: StageOverlayProps): ReactNode {
 }
 
 function PlanOverlay(props: PlanOverlayProps): ReactNode {
-  const { scene, view, units, has3d, arranging, drawing, onChangeFloor, onSay } = props;
-  const { house, shown, furniture, pieceMoves, coats, poses } = scene;
+  const { scene, view, units, has3d, arranging, drawing, laying, onChangeFloor, onSay } = props;
+  const { house, shown, furniture, pieceMoves, coats, flooring, poses } = scene;
   if (shown && drawing) {
     const index = house.levels.indexOf(shown);
     return (
@@ -78,6 +81,7 @@ function PlanOverlay(props: PlanOverlayProps): ReactNode {
         level={shown}
         pieces={(furniture.models && furniture.pieces[index]) ?? []}
         coats={coats}
+        flooring={flooring}
         units={units}
         view={view}
         drawing={drawing}
@@ -92,6 +96,8 @@ function PlanOverlay(props: PlanOverlayProps): ReactNode {
           level={shown}
           pieces={furniture.models ? furniture.pieces : UNFURNISHED}
           coats={coats}
+          flooring={flooring}
+          laying={laying}
           units={units}
           poses={poses}
           view={view}

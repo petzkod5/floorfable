@@ -46,7 +46,7 @@ export async function saveHome(visitor: Visitor, { title, pieces }: Furnished): 
     picture: { drawn: randomUUID() },
     ...pictureSize(SIZE),
     house: null,
-    settings: { units: "m", sun: { on: false, settings: null }, paint: [] },
+    settings: { units: "m", sun: { on: false, settings: null }, paint: [], flooring: [] },
   };
   const response = await ask("/api/fables", {
     method: "POST",

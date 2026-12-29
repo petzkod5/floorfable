@@ -2,7 +2,7 @@ import { FurnitureIcon, PaintIcon } from "../../Icons.tsx";
 import { inHandOf } from "../../stage/hand/carrying.ts";
 import { groundFloor } from "../home.ts";
 import type { Source } from "../plan/use-browsing.ts";
-import { CabinetIcon, SelectIcon, StoreIcon } from "../ToolIcons.tsx";
+import { CabinetIcon, FlooringIcon, SelectIcon, StoreIcon } from "../ToolIcons.tsx";
 import type { ToolParts } from "./tool-parts.ts";
 import type { Tool } from "./tool.ts";
 
@@ -29,7 +29,7 @@ export const SOURCE_NAMES: Record<Source, Wording> = {
   },
 };
 
-export function decoratingTools(parts: ToolParts): Record<"select" | "paint" | Source, Tool> {
+export function decoratingTools(parts: ToolParts): Record<"select" | "paint" | "flooring" | Source, Tool> {
   const { panel, painting, homes } = parts;
   const isPainting = painting.isOn && homes.mode !== "plan";
   return {
@@ -60,6 +60,26 @@ export function decoratingTools(parts: ToolParts): Record<"select" | "paint" | S
         panel.close();
         paint(parts);
       },
+    },
+    flooring: flooringTool(parts),
+  };
+}
+
+function flooringTool({ panel, painting, layingFloors: { flooring, begin } }: ToolParts): Tool {
+  return {
+    label: "Flooring",
+    detail: "Choose wood, tile or concrete and click a room",
+    also: "floor color colour material oak parquet",
+    shortcut: null,
+    Icon: FlooringIcon,
+    isOn: flooring !== null,
+    use: () => {
+      painting.putAway();
+      if (flooring) {
+        panel.close();
+      } else {
+        begin();
+      }
     },
   };
 }

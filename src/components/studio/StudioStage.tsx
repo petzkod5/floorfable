@@ -40,6 +40,8 @@ export function StudioStage({ stage: Stage, studio, parts }: StudioStageProps): 
             graphics={graphics}
             photo={photo}
             decorating={decorating}
+            flooring={home.flooring}
+            laying={studio.layingFloors.flooring}
             arranging={arranging}
             drawing={desk.drawing?.board ?? null}
             furnitureWindow={furnitureWindow}

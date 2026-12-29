@@ -6,6 +6,7 @@ import type { Group } from "three";
 import type { House } from "../../../lib/house/house.ts";
 import type { Level } from "../../../lib/house/level.ts";
 import { wellFaces } from "../../../lib/house/wells.ts";
+import type { LaidFloor } from "../../../lib/plan/flooring/flooring.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
 import { ComingFurniture } from "../ComingFurniture.tsx";
@@ -35,6 +36,7 @@ type HouseModelProps = {
   entry: EntryRef;
   rise: RiseRef;
   coats: Coat[];
+  flooring: LaidFloor[];
   editing: Editing | null;
   paintable: Level | null;
 };
@@ -106,7 +108,8 @@ function HouseModelView({ furniture, ...shell }: HouseModelProps): ReactNode {
 }
 
 function FurnishedStorey({ shared, storey }: FurnishedStoreyProps): ReactNode {
-  const { house, surfaces, models, own, relief, pieceMoves, walking, entry, rise, coats, editing, paintable } = shared;
+  const { house, surfaces, models, own, relief, pieceMoves, walking, entry, rise } = shared;
+  const { coats, flooring, editing, paintable } = shared;
   const { floor, level, above, pieces } = storey;
   return (
     <>
@@ -121,6 +124,7 @@ function FurnishedStorey({ shared, storey }: FurnishedStoreyProps): ReactNode {
         entry={entry}
         walking={walking}
         coats={coats}
+        flooring={flooring}
         editing={level === paintable ? editing : null}
       />
       <StairFlights house={house} level={level} surfaces={surfaces} />

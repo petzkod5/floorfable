@@ -17,7 +17,7 @@ import { showLampSheet, ShownLight } from "./shown-light.ts";
 import { colorsOf, glowsOf, patchesWithCharts, pointToAtlas, surveyHome } from "./survey-home.ts";
 import type { Survey } from "./survey-home.ts";
 
-type Shown = Pick<SceneProps, "house" | "furniture" | "coats">;
+type Shown = Pick<SceneProps, "house" | "furniture" | "coats" | "flooring">;
 type Measured = { survey: Survey; workers: LightWorkers; colors: Float32Array<ArrayBuffer> };
 
 const LONGEST_FRAME = 1 / 30;
@@ -54,7 +54,7 @@ export class LightKeeper {
         return;
       }
       this.measure(root, shown.house);
-    } else if (this.measured && this.seen.coats !== shown.coats) {
+    } else if (this.measured && !hasSameColors(this.seen, shown)) {
       this.measured.colors = colorsOf(this.measured.survey);
       this.day = "";
     }
@@ -137,6 +137,10 @@ function hasSameShape(one: Shown, other: Shown): boolean {
     one.furniture.pieces === other.furniture.pieces &&
     one.furniture.models === other.furniture.models
   );
+}
+
+function hasSameColors(one: Shown, other: Shown): boolean {
+  return one.coats === other.coats && one.flooring === other.flooring;
 }
 
 function chartsByPatch(survey: Survey): Map<Patch, Chart> {

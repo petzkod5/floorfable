@@ -7,6 +7,7 @@ import type { RoofPlan } from "../house/roof-plan.ts";
 import { isSamePicture } from "../picture.ts";
 import type { Picture } from "../picture.ts";
 import { buildPlan } from "../plan/build.ts";
+import type { LaidFloor } from "../plan/flooring/flooring.ts";
 import type { Plan } from "../plan/model.ts";
 import type { Coat } from "../plan/paint/coats.ts";
 import type { SavedPlan } from "../plan/saved-plan.ts";
@@ -22,10 +23,10 @@ export type HomeFloor = {
   arrangement: Arrangement | null;
   task?: TakenFloor | undefined;
 };
-export type HomeContent = { floors: HomeFloor[]; roof: RoofPlan | null; paint: Coat[] };
+export type HomeContent = { floors: HomeFloor[]; roof: RoofPlan | null; paint: Coat[]; flooring: LaidFloor[] };
 type HomeParts = HomeContent & { id: string; title: string };
 export type Home = HomeParts & { house: House };
-export type View = Omit<FableSettings, "paint">;
+export type View = Omit<FableSettings, "paint" | "flooring">;
 export type OpenHome = { home: Home; view: View };
 
 const SAMPLE_ID = "sample";
@@ -37,7 +38,7 @@ export function isSample({ id }: Pick<Home, "id">): boolean {
 
 export function createSampleHome(): Home {
   const floors = COLUMBIA_FLOORS.map((floor) => ({ ...floor, plan: buildPlan(floor.raw), arrangement: null }));
-  return makeHome({ id: SAMPLE_ID, title: SAMPLE_TITLE, floors, roof: COLUMBIA_ROOF, paint: [] });
+  return makeHome({ id: SAMPLE_ID, title: SAMPLE_TITLE, floors, roof: COLUMBIA_ROOF, paint: [], flooring: [] });
 }
 
 export function makeHome<Parts extends HomeParts>(parts: Parts): Parts & { house: House } {
@@ -45,12 +46,19 @@ export function makeHome<Parts extends HomeParts>(parts: Parts): Parts & { house
   return { ...parts, floors, house: buildHouse(floors, parts.roof) };
 }
 
-export function withContent(home: Home, { floors, roof, paint }: HomeContent): Home {
+export function withContent(home: Home, { floors, roof, paint, flooring }: HomeContent): Home {
   if (!haveSamePlans(home, { floors })) {
-    return makeHome({ ...home, floors, roof, paint });
+    return makeHome({ ...home, floors, roof, paint, flooring });
   }
   const house = haveSameFloors(home, { floors }) ? home.house : rearrange(home.house, floors);
-  return { ...home, floors, roof, paint, house: roof === home.roof ? house : changeRoofs(house, roof) };
+  return {
+    ...home,
+    floors,
+    roof,
+    paint,
+    flooring,
+    house: roof === home.roof ? house : changeRoofs(house, roof),
+  };
 }
 
 export function groundFloor({ house }: Home): number {

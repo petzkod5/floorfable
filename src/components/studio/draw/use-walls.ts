@@ -84,8 +84,10 @@ function describeAt(sketch: Sketch, at: Spot, units: Units): string {
 export function buildWith({ home }: Pick<Homes, "home">, edit: HomeEdit, floor: number): Built {
   const outcome = changeHome(home, edit);
   if (outcome.refusal) {
-    return { level: null, refusal: outcome.refusal.message };
+    return { level: null, flooring: null, refusal: outcome.refusal.message };
   }
   const level = outcome.home.house.levels.find(({ storey }) => storey === floor);
-  return level ? { level, refusal: null } : { level: null, refusal: "That floor is gone." };
+  return level
+    ? { level, flooring: outcome.home.flooring, refusal: null }
+    : { level: null, flooring: null, refusal: "That floor is gone." };
 }

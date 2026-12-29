@@ -22,6 +22,12 @@ export const floorInput = storeySchema.describe(
 
 export const roomInput = z.string().describe("The id of the room, as describe-home gives it, such as living-room.");
 
+export const colorInput = z
+  .string()
+  .regex(/^#[\da-f]{6}$/iu, "Give the color as # and six hexadecimal digits, such as #9fb08c.")
+  .toLowerCase()
+  .describe("The color as # and six hexadecimal digits, such as #9fb08c.");
+
 export const pieceIdInput = z
   .string()
   .describe("The id of the piece, as describe-home gives it. It belongs to one floor.");

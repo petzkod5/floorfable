@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { DockPanel } from "./dock/DockPanel.tsx";
 import { DrawPanel } from "./draw/DrawPanel.tsx";
+import { FlooringPanel } from "./flooring/FlooringPanel.tsx";
 import { SurfacePanel } from "./paint/SurfacePanel.tsx";
 import type { PaintPlace } from "./paint/SurfacePanel.tsx";
 import { AddPanel } from "./plan/AddPanel.tsx";
@@ -32,11 +33,12 @@ export function BesideStage({ studio }: BesideStageProps): ReactNode {
 }
 
 function PlanPanels({ studio }: BesideStageProps): ReactNode {
-  const { homes, settings, panel, arranging, adding, desk } = studio;
+  const { homes, settings, panel, arranging, adding, desk, layingFloors } = studio;
   const { units, furnishing } = settings;
   const { home, poses } = homes;
   const { name: open } = panel;
   const { drawing } = desk;
+  const { flooring } = layingFloors;
   return (
     <>
       {!drawing && <PlanNotes home={home} arranging={arranging} />}
@@ -48,6 +50,9 @@ function PlanPanels({ studio }: BesideStageProps): ReactNode {
       </DockPanel>
       <DockPanel name="draw" label="Change rooms" open={open}>
         {drawing && <DrawPanel drawing={drawing} units={units} />}
+      </DockPanel>
+      <DockPanel name="flooring" label="Flooring" open={open}>
+        {flooring && <FlooringPanel flooring={flooring} />}
       </DockPanel>
     </>
   );

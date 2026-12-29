@@ -11,7 +11,7 @@ import { SAMPLE_FLOORS, SAMPLE_ROOF } from "../lib/sample-house.ts";
 
 export function familyHome(): Home {
   const floors = SAMPLE_FLOORS.map((floor) => ({ ...floor, plan: buildPlan(floor.raw), arrangement: null }));
-  return makeHome({ id: "family-home", title: "Family home", floors, roof: SAMPLE_ROOF, paint: [] });
+  return makeHome({ id: "family-home", title: "Family home", floors, roof: SAMPLE_ROOF, paint: [], flooring: [] });
 }
 
 type Change = (plan: Plan, storey: number) => Plan;

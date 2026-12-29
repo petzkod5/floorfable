@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import { FIRST_PAINT } from "../../../lib/paint-colors.ts";
 import type { PaintColor } from "../../../lib/plan/paint/coats.ts";
 
-type PaintMixerProps = { color: PaintColor; onTry: (color: string) => void; onMix: (color: string) => void };
+type PaintMixerProps = { color: PaintColor; onTry?: (color: string) => void; onMix: (color: string) => void };
 
 export function PaintMixer({ color, onTry, onMix }: PaintMixerProps): ReactNode {
   const input = useRef<HTMLInputElement>(null);
-  const tryOut = useEffectEvent(onTry);
+  const tryOut = useEffectEvent((tried: string) => onTry?.(tried));
   const mix = useEffectEvent(onMix);
 
   useEffect(() => {

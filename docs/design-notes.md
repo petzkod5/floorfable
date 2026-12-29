@@ -292,7 +292,7 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 
 ## Undo and late answers
 
-- **A step keeps the floors, the roof and the paint from before and after it** (`src/components/studio/home-history.ts`), not how to reverse the change. A reading replaces all three at once.
+- **A step keeps the floors, the roof, the paint and the flooring from before and after it** (`src/components/studio/home-history.ts`), not how to reverse the change. A reading replaces all four at once.
 - **A floor is recognised by the id of its picture,** not by its reading (`isDrawnIn` in `src/lib/home/home.ts`), because one picture can be read several times.
 - **An answer never takes over from what someone did meanwhile** (`late-answers.ts`). A name is only replaced if it's still the old one. A reading goes to the floor with its picture, or waits in the list if an undo took that floor out.
 - **Of several dropped files none is read,** because a reading costs money and the browser decides which file comes first.
@@ -316,6 +316,7 @@ Everything that can be done to a home is a named action in `src/lib/actions`. Th
 - **For cabinets, `find-free-places` gives the ends of rows first and then corners** (`places-in-rows.ts`). For a corner cabinet, corners come first, because the end of a row in the middle of a wall is rarely where it belongs. After those come places back to back with an island or in line with what stands below, then along the walls, and the last one stands free for an island.
 - **`beside` puts a cabinet at the end of a row by the id of its neighbor** (`beside.ts`). A row then needs no numbers and no question for each piece, so a whole kitchen fits into one `change-fable`. It uses the same joints as the mouse, but it's strict: if the place at the end is taken, it's refused and doesn't look for another one. It has only a left and a right side. The second row of an island and wall cabinets above a row start with `find-free-places`.
 - **The studio may bring its own words for undo** (`words`), such as "built the whole home", where it knows more than the action.
+- **Taking a chosen floor off is called `remove-flooring`,** because `remove-floor` already takes out a whole storey. Its description says so, or a model could mix them up.
 - **To add the edits of rooms or whole floors,** give each a file of actions made with `defineHomeChange` and add it to `HOME_ACTIONS` in `perform.ts`. Undo, the checks and everyone who uses the list then know it. Once rooms can be drawn, they need saved ids: one made from a name changes with the name.
 
 ## Drawing rooms and floors
@@ -327,6 +328,7 @@ The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openin
 - **Walls follow the outlines of rooms** (`walls-around.ts`). Only walls beside a changed room are touched. A wall goes when no room uses it any more, and comes where a new edge has none. A side that was open before stays open.
 - **Neighbours change in one call.** Rooms may not overlap, so a wall between two rooms could otherwise never move.
 - **Openings and paint move to the wall that took the place of theirs** (`carry-openings.ts`, `carry-paint.ts`). If there's none, they go.
+- **A chosen floor follows its room** (`carry-flooring.ts`). Where one room comes from several, the largest decides, even if it had the usual floor.
 - **A drawn floor has a `drawn` id in place of a picture,** so everything that tells floors apart by their picture still can. There's nothing to read again.
 - **When a room is divided, both parts come from it,** and when two are joined, one comes from both. That is how paint, doors and windows find their new walls.
 - **A room that moves as a whole takes its openings along,** but a door in a wall that a neighbour needs stays with that wall.
@@ -480,6 +482,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Plans don't say which door is the front one** (`src/lib/plan/front-doors.ts`), so it's a guess until somebody chooses. Of two doors alike, the narrower wins, because the wide one is often a patio door.
 - **The front door blocks nobody.** It isn't in the lists of what stands in the way, so it can't shut anyone in.
 - **Paint is saved by its place and kind, not by the number of its wall** (`coats.ts`). If a later version builds the plan differently, paint whose wall has moved is left out instead of landing on another.
+- **A chosen floor is saved by the middle of its room and its storey** (`src/lib/plan/flooring`), beside the paint and not in the plan. The id of a room changes with its name, and a plan is what a reading gives. A room without an entry has the usual floor, so homes saved before there was a choice look the same.
 
 ### Walking and flying
 
@@ -625,7 +628,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 ### Light in the rooms
 
 - **Light is stored on surfaces, not at points in the air** (`src/components/stage/indoor-light`). With three.js's `LightProbeGrid`, a sealed room got half the light of the sunny one next to it.
-- **Each point remembers which points it sees, not how bright they were** (`gather.ts`). After a new sun or paint, the light is only added up again, in about 30 ms.
+- **Each point remembers which points it sees, not how bright they were** (`gather.ts`). After a new sun, paint or flooring, the light is only added up again, in about 30 ms.
 - **What a ray sees may depend only on the home, never on how the search is built** (`home-tracer.ts`). Where two surfaces lie in one place, the one that faces the ray is seen, and then the one with the smaller corners. But a place counts as inside a wall if any of them says so (`mayBeInside`), or thin edges beside doors turn dark. With any rule that depends on the search, one more chair could change what a ray sees at the other end of the house.
 - **After an edit, only rays that touch what came or went are followed again** (`changes.ts`, `home-rays.ts`). All others must see what they saw before, so the light is exactly what tracing the whole home gives, however many edits came before. For the same reason the turn of a point's rays comes from its place on its own surface, not in the atlas.
 - **The box that rules out a lamp holds the points where they really are** (`earlier-lamps.ts`), and the ends of their rays beside the lamp. A point may be moved 24 cm each way to stand in the open (`openPlace`), which is far past a narrow wall end. A box around the surface alone once missed a small thing standing there.
@@ -656,6 +659,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 
 - **Materials are painted by code on the processor** (`src/lib/textures`). Photos use another renderer on their own graphics device, so they need real pictures and not shaders.
 - **Pictures are tinted to the plain colour by their measured average,** so a recipe can mix any colours and the home stays as bright.
+- **Each chosen floor has one material for its kind and color** (`floor-coverings.ts`), shared by all rooms that have it and kept until no room does. Laying another makes only that one, so nothing else flashes.
 - **Each row of boards starts further along than the last** (`SHIFT_PER_ROW`). Photos don't have the shader that varies the boards, and without this their ends would form one line.
 - **The roughness picture has four channels, though only green is used.** With two, the tracer turned the walls yellow.
 - **Yarn and grain are coarser than real ones,** because true threads are finer than a pixel from 1 m away.

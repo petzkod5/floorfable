@@ -1,3 +1,4 @@
+import type { FloorMaterial } from "./plan/flooring/flooring.ts";
 import type { RoomKind } from "./plan/schema.ts";
 import { publicUrl } from "./public-url.ts";
 import type { Pieces } from "./textures/pieces.ts";
@@ -79,6 +80,8 @@ const FLOORS: Record<RoomKind, SurfaceName> = {
   garage: "concrete",
   outdoor: "paving",
 };
+
+export const SURFACE_OF: Record<FloorMaterial, SurfaceName> = { wood: "oak", tile: "tile", concrete: "concrete" };
 
 export const ROOM_LIGHT_URL = publicUrl("/materials/room.hdr");
 

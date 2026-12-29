@@ -9,6 +9,7 @@ import "./dock.css";
 import "./popup.css";
 import "./compass.css";
 import "./draw.css";
+import "./flooring.css";
 import "./edit.css";
 import "./wheel.css";
 import "./furniture-in-hand.css";

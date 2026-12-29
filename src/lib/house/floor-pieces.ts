@@ -8,7 +8,7 @@ import type { Level } from "./level.ts";
 import { isOpenBelow } from "./level.ts";
 import { cornersOfSlab } from "./shell.ts";
 
-export type FloorPiece = { name: string; kind: RoomKind; outlines: Spot[][] };
+export type FloorPiece = { name: string; kind: RoomKind; room: number; outlines: Spot[][] };
 
 const LEAST_OVERLAP = 0.01;
 const BESIDE_OUTER_WALL = 0.1;
@@ -44,6 +44,7 @@ export function floorPieces(
     .map((room) => ({
       name: room.name,
       kind: room.kind,
+      room: rooms.indexOf(room),
       outlines: [
         ...(swallowed.includes(room) ? [] : (outlinesByRoom.get(room) ?? [])),
         ...fillers.filter((filler) => filler.room === room).map(({ piece }) => piece),
