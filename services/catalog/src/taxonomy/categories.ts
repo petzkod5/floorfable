@@ -162,3 +162,7 @@ export const CATEGORIES: readonly Category[] = [
 function inGroup(group: Group, categories: readonly Grouped[]): Category[] {
   return categories.map((category) => ({ ...category, group }));
 }
+
+export function isTable(slug: string): boolean {
+  return slug === "outdoor-table" || TABLES.some((category) => category.slug === slug);
+}

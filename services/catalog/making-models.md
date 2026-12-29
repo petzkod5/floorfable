@@ -85,4 +85,7 @@ A draft's `problems` are hints for the person who picks. **They miss models that
 | Its outline matches only … | From the photo's side it looks different from the photo. |
 | Its surface has holes | More than 1% of its edges are open. |
 | It may be lying on its side | It would fit the size if it were tipped over. |
+| What stood on its top was removed | A vase or the like was part of the table. A plain patch may be left where it stood. |
+| Something rises above its top | The stated height was measured to that thing. If it isn't part of the table, the top is too low. |
+| Its top wasn't found | A table without a large flat top, so nothing was looked for on it. |
 | It crashed, or can't be read | There are no files to look at. |

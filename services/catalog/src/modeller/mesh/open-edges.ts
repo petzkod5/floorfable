@@ -22,7 +22,7 @@ export function shareOfOpenEdges(mesh: Mesh): number {
   return [...uses.values()].filter((times) => times === 1).length / uses.size;
 }
 
-function numberPlaces(mesh: Mesh): number[] {
+export function numberPlaces(mesh: Mesh): number[] {
   const step = lengthOf(boundsOf(mesh).size) / STEPS_ACROSS;
   const numbers = new Map<string, number>();
   return mesh.vertices.map(({ point: { x, y, z } }) => {

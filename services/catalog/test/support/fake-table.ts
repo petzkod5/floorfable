@@ -2,6 +2,7 @@ import type { Mesh, Triangle } from "../../src/modeller/mesh/mesh.ts";
 import type { Vector } from "../../src/modeller/mesh/vector.ts";
 
 type Outline = readonly Pick<Vector, "x" | "z">[];
+type Ring = { outline: Outline; y: number };
 type Part = { outline: Outline; from: number; to: number };
 
 export const TABLE: Vector = { x: 1.016, y: 0.737, z: 1.016 };
@@ -32,8 +33,24 @@ export const CUT_CORNERS: Outline = [0, 90, 180, 270].flatMap((angle) =>
   ),
 );
 
-export function makeTable(top: Outline = BOWED_SQUARE): Mesh {
-  return joinParts([{ outline: top, ...TOP }, ...BLADES]);
+export function makeTable(top: Outline = BOWED_SQUARE, others: readonly Part[] = []): Mesh {
+  return joinParts([{ outline: top, ...TOP }, ...BLADES, ...others]);
+}
+
+export function makeTableGrownIntoVase(): Mesh {
+  const vase = shrink(BOWED_SQUARE, 0.15);
+  const rings = [
+    { outline: BOWED_SQUARE, y: TOP.from },
+    { outline: BOWED_SQUARE, y: TOP.to },
+    { outline: vase, y: TOP.to },
+    { outline: vase, y: TOP.to + 0.3 },
+  ];
+  return joinMeshes([makeRings(rings), ...BLADES.map((part) => makePart(part))]);
+}
+
+export function standOnTop(width: number, height: number, x = 0): Part {
+  const outline = shrink(BOWED_SQUARE, width).map((corner) => ({ ...corner, x: corner.x + x }));
+  return { outline, from: TOP.to, to: TOP.to + height };
 }
 
 export function makeChair(): Mesh {
@@ -56,8 +73,15 @@ function turnOutline(outline: Outline, angle: number): Outline {
   return outline.map(({ x, z }) => ({ x: x * cos + z * sin, z: z * cos - x * sin }));
 }
 
+function shrink(outline: Outline, factor: number): Outline {
+  return outline.map(({ x, z }) => ({ x: x * factor, z: z * factor }));
+}
+
 function joinParts(parts: readonly Part[]): Mesh {
-  const meshes = parts.map((part) => makePart(part));
+  return joinMeshes(parts.map((part) => makePart(part)));
+}
+
+function joinMeshes(meshes: readonly Mesh[]): Mesh {
   const starts = meshes.map((_, index) => meshes.slice(0, index).flatMap(({ vertices }) => vertices).length);
   return {
     vertices: meshes.flatMap(({ vertices }) => vertices),
@@ -69,18 +93,28 @@ function joinParts(parts: readonly Part[]): Mesh {
 }
 
 function makePart({ outline, from, to }: Part): Mesh {
-  const count = outline.length;
-  const vertices = [from, to].flatMap((y) =>
+  return makeRings([
+    { outline, y: from },
+    { outline, y: to },
+  ]);
+}
+
+function makeRings(rings: readonly Ring[]): Mesh {
+  const count = rings[0]?.outline.length ?? 0;
+  const last = (rings.length - 1) * count;
+  const vertices = rings.flatMap(({ outline, y }) =>
     outline.map(({ x, z }) => ({ point: { x, y, z }, normal: { x: 0, y: 1, z: 0 }, onTexture: { x: 0.75, y: 0.5 } })),
   );
-  const triangles = outline.flatMap((_, corner): Triangle[] => {
-    const next = (corner + 1) % count;
+  const triangles = Array.from({ length: last }, (_, corner): Triangle[] => {
+    const next = corner - (corner % count) + ((corner + 1) % count);
     return [
       [corner, next, corner + count],
       [next, next + count, corner + count],
-      [0, next, corner],
-      [count, corner + count, next + count],
     ];
   });
-  return { vertices, triangles: triangles.filter((corners) => new Set(corners).size === 3) };
+  const ends = Array.from({ length: count - 2 }, (_, corner): Triangle[] => [
+    [0, corner + 2, corner + 1],
+    [last, last + corner + 1, last + corner + 2],
+  ]);
+  return { vertices, triangles: [...triangles, ...ends].flat() };
 }
