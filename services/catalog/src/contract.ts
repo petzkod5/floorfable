@@ -30,7 +30,9 @@ const modelSchema = z
     z.object({
       status: z
         .enum(["none", "queued", "failed"])
-        .describe("Queued until someone has picked a model and it is published. None when nobody liked one."),
+        .describe(
+          "Queued until someone has picked a model and it is published. None for a rug, or when nobody liked one.",
+        ),
     }),
     z.object({
       status: z.literal("ready"),

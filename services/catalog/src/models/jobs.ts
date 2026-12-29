@@ -18,8 +18,9 @@ export type ClaimedJob = HeldJob & {
 
 export const JOBS_OF_STORES =
   "model_jobs j JOIN products p ON p.id = j.product_id JOIN sources s ON s.id = p.source_id";
-export const IS_WANTED =
-  "s.enabled AND s.make_models AND p.state = 'published' AND p.published->'images'->0->>'key' = j.picture_key";
+export const MAY_HAVE_MODEL = "p.published->>'category' <> 'rug'";
+export const IS_WANTED = `s.enabled AND s.make_models AND ${MAY_HAVE_MODEL}
+  AND p.state = 'published' AND p.published->'images'->0->>'key' = j.picture_key`;
 
 const LEASE_MINUTES = 15;
 const MAX_ATTEMPTS = 3;
@@ -51,6 +52,7 @@ export async function assertHeld(client: Client, { id, token }: HeldJob): Promis
   const { rowCount } = await client.query(
     `SELECT 1 FROM ${JOBS_OF_STORES}
      WHERE j.id = $1 AND j.lease_token = $2 AND j.status = 'waiting' AND j.lease_expires_at > now() AND s.enabled AND s.make_models
+       AND ${MAY_HAVE_MODEL}
      FOR UPDATE OF j`,
     [id, token],
   );
