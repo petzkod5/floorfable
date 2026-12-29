@@ -11,8 +11,9 @@ import { LightWorkers } from "./light-workers.ts";
 import type { Light } from "./messages.ts";
 import type { Patch } from "./patches.ts";
 import { PatientFrames } from "./patient-frames.ts";
+import { shaftsOf } from "./shafts.ts";
 import { showLampSheet, ShownLight } from "./shown-light.ts";
-import { colorsOf, glowsOf, pointToAtlas, surveyHome } from "./survey-home.ts";
+import { colorsOf, glowsOf, patchesWithCharts, pointToAtlas, surveyHome } from "./survey-home.ts";
 import type { Survey } from "./survey-home.ts";
 
 type Shown = Pick<SceneProps, "house" | "furniture" | "coats">;
@@ -42,7 +43,7 @@ export class LightKeeper {
 
   follow(root: Object3D, scene: Scene, shown: Shown): void {
     if (!this.seen || !hasSameShape(this.seen, shown)) {
-      this.measure(root, shown.house.roofs);
+      this.measure(root, shown.house);
     } else if (this.measured && this.seen.coats !== shown.coats) {
       this.measured.colors = colorsOf(this.measured.survey);
       this.day = "";
@@ -70,9 +71,9 @@ export class LightKeeper {
     this.frames.stop();
   }
 
-  private measure(root: Object3D, roofs: Roofs): void {
+  private measure(root: Object3D, { roofs, stairs }: Shown["house"]): void {
     this.measured?.workers.stop();
-    const survey = surveyHome(root);
+    const survey = surveyHome(root, shaftsOf(stairs));
     const traced = recallHome(survey.shape);
     const known = { traced, before: traced ? null : recallOtherFurniture(survey.shape, roofs) };
     const workers = new LightWorkers(survey.shape, known, (light) => this.receive(survey, roofs, light));
@@ -128,11 +129,6 @@ function hasSameShape(one: Shown, other: Shown): boolean {
   );
 }
 
-function chartsByPatch({ patches, charts }: Survey): Map<Patch, Chart> {
-  return new Map(
-    patches.flatMap(({ patch }, index) => {
-      const chart = charts[index];
-      return chart ? [[patch, chart]] : [];
-    }),
-  );
+function chartsByPatch(survey: Survey): Map<Patch, Chart> {
+  return new Map(patchesWithCharts(survey).flatMap(({ patch, chart }) => (chart ? [[patch, chart]] : [])));
 }

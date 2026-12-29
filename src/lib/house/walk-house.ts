@@ -39,6 +39,13 @@ export function groundsOf(house: House, piecesByLevel: ShownPiece[][]): Grounds 
   const closedStairs = house.stairs
     .filter(({ isOpen }) => !isOpen)
     .flatMap(({ ramps, bottom, top }) => ramps.map(({ box }) => boxBarrier(box, bottom, top + STEP_UP)));
+  const dividers = house.stairs
+    .filter(({ isOpen }) => isOpen)
+    .flatMap((stair) =>
+      stair.dividers.map(({ box, atStart, atEnd }) =>
+        boxBarrier(box, Math.min(atStart.bottom, atEnd.bottom), atEnd.top),
+      ),
+    );
   const pits = pitSides(house.wells).map(({ start, end }) => ({
     start,
     end,
@@ -49,7 +56,7 @@ export function groundsOf(house: House, piecesByLevel: ShownPiece[][]): Grounds 
   }));
   return {
     house,
-    barriers: [...walls, ...furniture, ...closedStairs, ...pits],
+    barriers: [...walls, ...furniture, ...closedStairs, ...dividers, ...pits],
     home: extentOf(house.levels.map(({ placed }) => placed)),
   };
 }

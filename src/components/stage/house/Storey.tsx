@@ -2,25 +2,25 @@ import { memo, useMemo } from "react";
 import type { ReactNode } from "react";
 
 import type { House } from "../../../lib/house/house.ts";
-import { isOpenBelow } from "../../../lib/house/level.ts";
-import type { Hole, Level } from "../../../lib/house/level.ts";
+import type { Level } from "../../../lib/house/level.ts";
 import { moved } from "../../../lib/house/move-plan.ts";
-import { NOTHING_ABOVE, outlinesOf, undersideOf } from "../../../lib/house/shell.ts";
+import { NOTHING_ABOVE, overheadOf, undersideOf } from "../../../lib/house/shell.ts";
+import { cornersOfOpenings } from "../../../lib/house/stairs.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
+import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
-import { withKeys } from "../../../lib/with-keys.ts";
 import { CeilingLamps } from "../CeilingLamps.tsx";
 import { Ceilings } from "../Ceilings.tsx";
 import type { Editing } from "../edit/editing.ts";
 import { useAiming } from "../edit/use-aiming.ts";
 import type { EntryRef } from "../entry.ts";
-import { Floor } from "../Floor.tsx";
 import type { FurnitureRelief } from "../relief/furniture-relief.ts";
 import type { RiseRef } from "../rise.ts";
 import type { SurfaceMaterials } from "../surface-materials.ts";
 import { Walls } from "../Walls.tsx";
 import { DoorsAndFrames } from "./DoorsAndFrames.tsx";
 import { Faces } from "./Faces.tsx";
+import { Floors } from "./Floors.tsx";
 
 type StoreyProps = {
   level: Level;
@@ -36,26 +36,34 @@ type StoreyProps = {
   editing: Editing | null;
 };
 
+const always = (): boolean => true;
+
 export const Storey = memo<StoreyProps>(StoreyView);
 
 function StoreyView(props: StoreyProps): ReactNode {
   const { level, stairs, pieces, above, surfaces, relief, rise, entry, walking, coats, editing } = props;
-  const { plan, placed, storey, shift, base, cover, holes: ownHoles } = level;
-  const { holes: ownHolesAbove } = above ?? NOTHING_ABOVE;
+  const { plan, placed, storey, shift, base, cover } = level;
+  const { gaps } = useMemo(() => (above ? overheadOf(above) : NOTHING_ABOVE), [above]);
   const aiming = useAiming(editing, walking);
-  const underside = useMemo(
-    () => undersideOf({ placed, cover, base }, ownHolesAbove),
-    [placed, cover, base, ownHolesAbove],
+  const underside = useMemo(() => undersideOf({ placed, cover, base }, gaps), [placed, cover, base, gaps]);
+  const cutAt = useMemo(
+    () => cornersOfOpenings(stairs, base).map((corner) => moved(corner, { x: -shift.x, z: -shift.z })),
+    [stairs, base, shift],
   );
-  const holes = useMemo(() => holesIn(ownHoles, shift), [ownHoles, shift]);
-  const holesAbove = useMemo(() => holesIn(ownHolesAbove, shift), [ownHolesAbove, shift]);
-  const rooms = plan.rooms.filter((room) => base === 0 || !isOpenBelow(room));
+  const { gaps: holes } = useMemo(() => overheadOf(level), [level]);
+  const holesAbove = useMemo(() => inOwnPlace(gaps, shift), [gaps, shift]);
   return (
     <group position={[shift.x, base, shift.z]}>
-      {withKeys(rooms, ({ name }) => name).map(({ key, item: room }) => (
-        <Floor key={key} room={room} material={surfaces.floor(room.kind)} holes={holes} />
-      ))}
-      <Walls plan={plan} storey={storey} material={surfaces.walls} rise={rise} coats={coats} aiming={aiming} />
+      <Floors level={level} surfaces={surfaces} holes={holes} isWanted={always} />
+      <Walls
+        plan={plan}
+        storey={storey}
+        material={surfaces.walls}
+        rise={rise}
+        coats={coats}
+        aiming={aiming}
+        cutAt={cutAt}
+      />
       <DoorsAndFrames level={level} stairs={stairs} pieces={pieces} rise={rise} coats={coats} aiming={aiming} />
       <Ceilings
         rooms={plan.rooms}
@@ -74,6 +82,6 @@ function StoreyView(props: StoreyProps): ReactNode {
   );
 }
 
-function holesIn(holes: Hole[], { x, z }: Level["shift"]): ReturnType<typeof outlinesOf> {
-  return outlinesOf(holes).map((outline) => outline.map((corner) => moved(corner, { x: -x, z: -z })));
+function inOwnPlace(outlines: Spot[][], { x, z }: Spot): Spot[][] {
+  return outlines.map((outline) => outline.map((corner) => moved(corner, { x: -x, z: -z })));
 }

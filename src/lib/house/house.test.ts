@@ -9,7 +9,7 @@ import { SAMPLE_ROOF } from "../sample-house.ts";
 import type { Face } from "./faces.ts";
 import { changeRoofs } from "./house.ts";
 import { isFloorAt, STOREY_HEIGHT } from "./level.ts";
-import { rimOf } from "./shell.ts";
+import { rimOf } from "./rim.ts";
 
 const house = sampleHouse();
 const { basement, main, upstairs } = levelsOf(house);
@@ -78,7 +78,7 @@ describe("buildHouse", () => {
   });
 
   it("lets no wall or porch beam reach the surface of the floor above", () => {
-    const underneath = [...rimOf(main), ...house.roofs.trim];
+    const underneath = [...rimOf(main, []), ...house.roofs.trim];
 
     expect(underneath.filter((face) => face.every(({ y }) => y === upstairs.base))).toStrictEqual([]);
   });

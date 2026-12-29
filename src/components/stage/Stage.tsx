@@ -1,6 +1,5 @@
 "use client";
 
-import { invalidate } from "@react-three/fiber";
 import { useRef } from "react";
 import type { ReactNode } from "react";
 
@@ -22,6 +21,7 @@ import { PhotoBooth } from "./photo/PhotoBooth.tsx";
 import type { Photo } from "./photo/use-photo.ts";
 import type { Arranging } from "./plan/arranging.ts";
 import type { PoseStore } from "./pose-store.ts";
+import { redraw } from "./redraw.ts";
 import type { SceneProps } from "./scene-props.ts";
 import { Scene } from "./Scene.tsx";
 import { StageCanvas } from "./StageCanvas.tsx";
@@ -126,5 +126,5 @@ function levelOn({ levels, ground }: House, floor: number | null): Level | null 
 }
 
 function stay(): void {
-  invalidate();
+  redraw();
 }

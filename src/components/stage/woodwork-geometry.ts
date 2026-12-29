@@ -28,10 +28,12 @@ export type WoodenPart = {
   color: string;
   isPainted: boolean;
   blocksLight: boolean;
+  hasLips?: boolean;
 };
 
-const CORNERS_PER_BAR = 24;
-const TRIANGLES_PER_BAR = 12;
+const HALVES = 2;
+const CORNERS_PER_BAR = 32;
+const TRIANGLES_PER_BAR = 20;
 const DOOR_COLORS = { front: FRONT_DOOR, garage: GARAGE_DOOR };
 
 export function framesOf(storey: number, surrounded: Surrounded): WoodenPart[] {
@@ -48,6 +50,7 @@ export function framesOf(storey: number, surrounded: Surrounded): WoodenPart[] {
         color: FOAM,
         isPainted: true,
         blocksLight: frame.opening.kind === "window",
+        hasLips: true,
       })),
     )
     .filter(({ bars }) => bars.length > 0);
@@ -118,19 +121,20 @@ function colorOf({ target: { at }, color, isPainted }: WoodenPart, coats: Coat[]
   return mixPaint(at, laid, preview?.color === null ? { ...preview, color } : preview);
 }
 
-function piecesIn({ wall, bars, blocksLight }: WoodenPart): PieceInShape[] {
+function piecesIn({ wall, bars, blocksLight, hasLips = false }: WoodenPart): PieceInShape[] {
   const byTurn = Map.groupBy(bars, ({ turn = 0 }) => turn);
   return [...byTurn].map(([turn, turned]) => ({
     angle: turn + placePiece(wall, { from: 0, to: 0, bottom: 0, top: 0 }).angle,
     corners: turned.length * TRIANGLES_PER_BAR * 3,
     blocksLight,
+    hasLips,
   }));
 }
 
 function barShape(wall: Wall, bar: FrameBar): BufferGeometry {
   const { aside = 0, turn = 0, tilt = 0 } = bar;
   const { position, angle } = placePiece(wall, bar);
-  return new BoxGeometry(bar.to - bar.from, bar.top - bar.bottom, bar.depth)
+  return new BoxGeometry(bar.to - bar.from, bar.top - bar.bottom, bar.depth, 1, 1, HALVES)
     .rotateX(tilt)
     .rotateY(turn)
     .translate(0, 0, aside)

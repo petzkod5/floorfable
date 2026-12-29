@@ -1,5 +1,3 @@
-import { invalidate } from "@react-three/fiber";
-
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
 import { asShown, checkerFor, isSamePlace, placeOf } from "../../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange, FurnitureEdit, Place } from "../../../lib/plan/furniture/arrange.ts";
@@ -13,6 +11,7 @@ import type { Way } from "../../../lib/plan/furniture/turn-by-room.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import type { PieceMove, PieceMoves } from "../piece-moves.ts";
 import { editTo } from "../plan/take-hold.ts";
+import { redraw } from "../redraw.ts";
 import type { Lifted } from "./carrying.ts";
 import { Glide } from "./glide.ts";
 import { placingAhead } from "./place-toward.ts";
@@ -84,7 +83,7 @@ export class WalkHand {
       describeProblem: problemsOf(next),
     };
     this.tell(null);
-    invalidate();
+    redraw();
   }
 
   empty(): void {
@@ -105,7 +104,7 @@ export class WalkHand {
     const { shown, index } = this.held;
     const place = this.placeFor(gaze, this.held);
     if (this.spinning.isOn()) {
-      invalidate();
+      redraw();
     }
     const whyNot = whyNotHere(this.held, place, gaze);
     if (this.isNews({ place, whyNot })) {
@@ -118,7 +117,7 @@ export class WalkHand {
     const ahead = placeToward(gaze, this.angle, this.isTurned);
     const place = glide?.toward(ahead, gaze, this.angle) ?? ahead;
     if (glide?.isUnderway() === true) {
-      invalidate();
+      redraw();
     }
     return place;
   }
@@ -126,7 +125,7 @@ export class WalkHand {
   step(way: Way, alongRoom: number): void {
     this.turnByHand();
     this.angle = nextStep(this.angle, way, alongRoom);
-    invalidate();
+    redraw();
   }
 
   spin(way: Way | null): void {
@@ -135,7 +134,7 @@ export class WalkHand {
       this.angle += way === "left" ? DEGREE : -DEGREE;
     }
     this.spinning.toward(way);
-    invalidate();
+    redraw();
   }
 
   private turnByHand(): void {

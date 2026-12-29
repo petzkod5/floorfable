@@ -82,7 +82,7 @@ function HouseModelView({ furniture, ...shell }: HouseModelProps): ReactNode {
       {storeys
         .filter(({ level }) => level.base < 0)
         .map(({ key, level, above }) => (
-          <Cap key={key} level={level} above={above} surfaces={surfaces} />
+          <Cap key={key} stairs={house.stairs} level={level} above={above} surfaces={surfaces} />
         ))}
       <Faces faces={earth} material={surfaces.concrete} />
       <EarthShade house={house} />
@@ -95,7 +95,7 @@ function HouseModelView({ furniture, ...shell }: HouseModelProps): ReactNode {
         {storeys
           .filter(({ level }) => level.base >= 0)
           .map(({ key, level, above }) => (
-            <Cap key={key} level={level} above={above} surfaces={surfaces} />
+            <Cap key={key} stairs={house.stairs} level={level} above={above} surfaces={surfaces} />
           ))}
         <Faces faces={shingles} material={surfaces.roof} />
         <Faces faces={trim} material={surfaces.trim} />

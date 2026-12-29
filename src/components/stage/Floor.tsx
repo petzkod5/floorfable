@@ -4,17 +4,16 @@ import { ShapeGeometry } from "three";
 import type { Material } from "three";
 
 import type { Spot } from "../../lib/plan/geometry.ts";
-import type { Room } from "../../lib/plan/model.ts";
 import type { Triple } from "./indoor-light/chart.ts";
 import { allTriangles, patchOver, setPatches } from "./indoor-light/patches.ts";
-import { useRoomShape } from "./use-room-shape.ts";
+import { useFloorShape } from "./use-room-shape.ts";
 
-type FloorProps = { room: Room; material: Material; holes?: Spot[][] };
+type FloorProps = { outlines: Spot[][]; material: Material; holes: Spot[][] };
 
 const UPWARDS: Triple = [0, 0, -1];
 
-export function Floor({ room, material, holes }: FloorProps): ReactNode {
-  const shapes = useRoomShape(room.corners, holes);
+export function Floor({ outlines, material, holes }: FloorProps): ReactNode {
+  const shapes = useFloorShape(outlines, holes);
   const geometry = useMemo(() => {
     const shape = new ShapeGeometry(shapes);
     return setPatches(shape, [patchOver(UPWARDS, allTriangles(shape))]);

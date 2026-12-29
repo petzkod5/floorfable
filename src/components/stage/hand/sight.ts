@@ -1,8 +1,7 @@
-import { invalidate } from "@react-three/fiber";
-
 import { pieceAhead } from "../../../lib/plan/furniture/piece-ahead.ts";
 import type { SeenPiece, Sights } from "../../../lib/plan/furniture/piece-ahead.ts";
 import type { Gaze } from "../../../lib/plan/furniture/place-ahead.ts";
+import { redraw } from "../redraw.ts";
 
 export class Sight {
   private readonly listeners = new Set<() => void>();
@@ -20,7 +19,7 @@ export class Sight {
 
   open(sights: Sights): void {
     this.sights = sights;
-    invalidate();
+    redraw();
   }
 
   close(): void {
@@ -35,7 +34,7 @@ export class Sight {
       for (const listener of this.listeners) {
         listener();
       }
-      invalidate();
+      redraw();
     }
   }
 }

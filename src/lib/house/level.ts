@@ -14,7 +14,7 @@ export type StoreyPlan = {
   arrangement?: Arrangement | null;
   picture?: Picture;
 };
-export type Hole = { corners: Spot[]; exit: number | null; hasRail: boolean; walledSides: number[] };
+export type Hole = { corners: Spot[]; exit: number | null; hasRail: boolean; walledSides: number[]; guard?: number };
 export type LevelShape = { placed: Plan; base: number; cover: Slab[]; holes: Hole[] };
 export type Level = StoreyPlan & LevelShape & { shift: Spot };
 

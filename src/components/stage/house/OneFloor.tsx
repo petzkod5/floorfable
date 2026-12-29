@@ -1,15 +1,15 @@
 import { memo } from "react";
 import type { ReactNode } from "react";
 
+import type { FloorPiece } from "../../../lib/house/floor-pieces.ts";
 import type { House } from "../../../lib/house/house.ts";
 import { isOpenBelow } from "../../../lib/house/level.ts";
 import type { Level } from "../../../lib/house/level.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
+import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
-import { withKeys } from "../../../lib/with-keys.ts";
 import type { Editing } from "../edit/editing.ts";
 import { useAiming } from "../edit/use-aiming.ts";
-import { Floor } from "../Floor.tsx";
 import { Furniture } from "../Furniture.tsx";
 import { Mirrors } from "../Mirrors.tsx";
 import type { FurnitureRelief } from "../relief/furniture-relief.ts";
@@ -18,6 +18,7 @@ import type { SurfaceMaterials } from "../surface-materials.ts";
 import type { FurnitureState } from "../use-furniture.ts";
 import { Walls } from "../Walls.tsx";
 import { DoorsAndFrames } from "./DoorsAndFrames.tsx";
+import { Floors } from "./Floors.tsx";
 import { FloorStairs } from "./FloorStairs.tsx";
 
 type OneFloorProps = {
@@ -32,6 +33,8 @@ type OneFloorProps = {
 };
 
 const UNFURNISHED: ShownPiece[] = [];
+const WHOLE: Spot[][] = [];
+const isFloor = (piece: FloorPiece): boolean => !isOpenBelow(piece);
 
 export const OneFloor = memo<OneFloorProps>(OneFloorView);
 
@@ -41,12 +44,9 @@ function OneFloorView(props: OneFloorProps): ReactNode {
   const { models, own, pieces } = furniture;
   const shownPieces = pieces[house.levels.indexOf(level)] ?? UNFURNISHED;
   const aiming = useAiming(editing, false);
-  const rooms = plan.rooms.filter((room) => !isOpenBelow(room));
   return (
     <>
-      {withKeys(rooms, ({ name }) => name).map(({ key, item: room }) => (
-        <Floor key={key} room={room} material={surfaces.floor(room.kind)} />
-      ))}
+      <Floors level={level} surfaces={surfaces} holes={WHOLE} isWanted={isFloor} />
       <Walls plan={plan} storey={level.storey} material={surfaces.walls} rise={rise} coats={coats} aiming={aiming} />
       <DoorsAndFrames
         level={level}
