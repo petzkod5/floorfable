@@ -8,9 +8,8 @@ import { readShape } from "../src/models/shape/read-shape.ts";
 import { sizeOf } from "../src/models/shape/shape.ts";
 import { allowModelsAgain, takeBackModels } from "../src/models/take-back-models.ts";
 import { makeBox } from "./support/make-box.ts";
-import { makeRaw, makeSource } from "./support/make.ts";
+import { makeSource } from "./support/make.ts";
 import { ModelDesk, PICKED, SOFA } from "./support/model-desk.ts";
-import { drawPhoto } from "./support/picture.ts";
 import { createWorld } from "./support/world.ts";
 import type { World } from "./support/world.ts";
 
@@ -96,8 +95,7 @@ it("keeps a pick made from a photo that isn't chosen any more, and doesn't make 
   await desk.publish();
   const model = await desk.model();
   expect(model).toMatchObject({ status: "ready" });
-  world.pictures.set("https://cdn.test/new.jpg", await drawPhoto('<circle cx="320" cy="240" r="90"/>'));
-  await world.publish(makeRaw("a", { images: ["https://cdn.test/a.jpg", "https://cdn.test/new.jpg"] }));
+  await desk.changePicture("new", "https://cdn.test/a.jpg");
   expect(await queueModels(world.pool, { products: ["shop:a"] })).toBe(0);
   expect(await desk.model()).toEqual(model);
 });

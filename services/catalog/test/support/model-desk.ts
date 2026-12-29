@@ -88,11 +88,11 @@ export class ModelDesk {
     return [...this.world.storage.objects.keys()].filter((key) => key.startsWith("models/"));
   }
 
-  async changePicture(name: string): Promise<void> {
+  async changePicture(name: string, ...before: readonly string[]): Promise<void> {
     const photo = await drawPhoto(PRODUCT_SHAPE, `<text x="300" y="300">${name}</text>`);
     const url = `https://cdn.test/${name}.jpg`;
     this.world.pictures.set(url, photo);
-    await this.world.publish(makeRaw("a", { images: [url] }));
+    await this.world.publish(makeRaw("a", { images: [...before, url] }));
   }
 
   private async post(path: string, token: string, body: unknown): Promise<Answer> {
