@@ -6,7 +6,7 @@ import { straighten } from "./measure.ts";
 import type { DefaultUnit } from "./measure.ts";
 import type { Mentions, Shape } from "./shape.ts";
 
-export const PARSER_VERSION = 5;
+export const PARSER_VERSION = 6;
 
 export function parseDimensions(rawText: string, fallback: DefaultUnit = "in", shape: Shape = {}): Dimensions | null {
   const text = straighten(shape.isBase === true ? rawText.replaceAll(/\bbase\b/giu, "") : rawText);

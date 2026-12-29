@@ -54,7 +54,7 @@ export const FURNITURE_ACTIONS = {
   "add-furniture": defineHomeChange(
     {
       description:
-        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture, or if a wall cabinet has no wall behind it. find-free-places gives places where a piece fits. Say where with at, or with beside to go on with a row of cabinets.",
+        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture, if it would go through the ceiling, or if a wall cabinet has no wall behind it. find-free-places gives places where a piece fits. Say where with at, or with beside to go on with a row of cabinets.",
       input: z.strictObject({
         floor: floorInput,
         item: itemInput,

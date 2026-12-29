@@ -9,7 +9,7 @@ import type { OpenHome } from "../home/home.ts";
 import { compassFor, describeWhere } from "../home/where-in-room.ts";
 import { facing } from "../plan/box.ts";
 import { refusalToAdd } from "../plan/furniture/arrange.ts";
-import { describeRefusal, nameOf, oneOf } from "../plan/furniture/describe-arranging.ts";
+import { describeLack, describeRefusal, nameOf } from "../plan/furniture/describe-arranging.ts";
 import type { Spot } from "../plan/geometry.ts";
 import type { Room } from "../plan/model.ts";
 import type { Units } from "../plan/units.ts";
@@ -122,8 +122,7 @@ function placesFor(
     faces: way(facing(toRadians(angle))),
     where: describeWhere(box, { level, room }, way),
   }));
-  const note =
-    places.length === 0 ? `There's no free place for ${oneOf(nameOf(piece, view.units))} in ${room.name}.` : null;
+  const note = places.length === 0 ? describeLack(piece, room.name, view.units) : null;
   return { floor: level.storey, room: id, piece: nameOf(piece, view.units), places, note };
 }
 

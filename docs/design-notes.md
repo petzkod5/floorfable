@@ -562,6 +562,9 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Browsing goes through our own routes,** so the catalog's token never reaches a browser.
 - **Products with a model of their own are found by store and name, not id** (`src/components/stage/products`). One store lists every fabric as a product, so an id would find one of 90 beds.
 - **Felix Rug is drawn with its long side as the width** (`felix-rug.ts`), as the catalog lists every rug. Its thickness follows the rug's size, so only its width and depth decide whether the pattern fits. The runner is too narrow for it and gets the usual rug.
+- **A product taller than the room is refused, not shortened** (`isThroughCeiling` in `footing.ts`). Drawing it lower would show a size that nobody sells. The rule is part of the check of every place, so the store window, dragging, swapping, the assistant, connected apps and designs all follow it.
+- **It counts what is really above the piece** (`ceilings-over.ts`): the ceiling, the roof of a porch or the floor of the next storey. So a parasol of 2.6 m may stand on a terrace, and a tall lamp in a room that is open to the floor above.
+- **A product that was saved under a ceiling before this rule stays, and still goes through it.** Taking it out or changing its size would alter a home that nobody touched. **Plan** marks it red, its note says that it's too tall, and `describe-home` gives `isInBadPlace`. It can be removed, or swapped for a lower one.
 - **Some sizes don't mean what they say.** The Kova armchair's height leaves out its back cushion (`statedHeight`), and the listed size of a chair sold with its ottoman isn't the chair's.
 
 ### Their own 3D models
@@ -674,6 +677,8 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **A size that a page shows for one option belongs to that option** (`src/option-sections.ts`). Floyd writes a section for each size of a bed and names the option only in the page's code (`restrictions`). A section that leaves an earlier choice open is ignored: "The Floyd Bed In Color" gives the same heights for Original and Lift Off, which differ by 7″.
 - **A bed sold with its mattress gets no size from those sections,** because Floyd repeats the frame's, which is lower than the set.
 - **An extendable table counts at its closed size.** Burrow labels the other one "Extended Dimensions", so the one under "General Dimensions" is closed. An extended size on its own is left out.
+- **An adjustable height counts at its tallest setting, or at its lowest if the tallest is over 250 cm** (`readHeight`). The app's walls are that high (`WALL_HEIGHT`), so change both together. Settings in between may not exist, because some stands only lock in steps, but both ends are sure to. If the lowest is too tall as well, the app refuses the product.
+- **Only markup gives such a range** (`minValue` and `maxValue`). A range in text still gives no height, because it can also mean a choice of sizes. On 29 December 2026 none of the sample pages and product lists saved from our five stores (`test/fixtures`, 12 products in the lists) had a range of heights in either form, so there was no wording to write a reader for.
 - **Seven products of the trial had no complete size** (#389). This is where the stores state them, as read on 29 December 2026:
 
   | Product | Where its size is |
@@ -824,7 +829,7 @@ The memory was read once a second and includes about 980 MiB that was in use bef
 - **Those things also stop #419 from straightening a table.** It looks for the top in the highest 15% of the model, where Xavier has only its vases. With the code of #419, both of its raw models stayed diagonal.
 - **Only a person keeps bad models out.** All 20 passed the checks for publishing, also Dira's. The check of #415 now refuses Dira's photo and accepts the other nine.
 - **Many lamps with a model give no light.** The light comes from the shade of the usual lamp, which is only used if it needs stretching by 2.2 times or less. Faven needs 3.6, Vern 4.2 and Dira 3.8. Misty is lit, but only at the top three of its six globes.
-- **Vern goes through the ceiling.** Its height can be set from 185 to 259 cm, its stated size is the tallest, and walls are 250 cm high.
+- **Vern goes through the ceiling.** Its height can be set from 185 to 259 cm, its stated size is the tallest, and walls are 250 cm high. Since issue #426, the app refuses it under a ceiling at that size. At 185 cm it fits.
 - **The usual shapes aren't better.** Without a model, a round glass table is a rectangular wooden one, and Faven and Vern are beige blocks. So the agent recommends making the glass see-through, not going back to those shapes.
 
 ### What 3D models cost in a furnished home

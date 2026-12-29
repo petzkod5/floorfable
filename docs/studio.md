@@ -275,6 +275,8 @@ Look at a piece from up to 3 m away. It gets an outline, and its name appears at
 
 **Stores** has real products at their true size, with a picture, a price and a link. You can filter them. You can't buy anything in the app. If a store stops selling a product, it stays in your home.
 
+A product that is taller than a room, 250 cm, can't stand under a ceiling. Its page says so before you place it. If your home already has one, **Plan** shows it in red.
+
 **Swap** replaces a piece with a product and keeps its back where it was. A cabinet is swapped for another [cabinet](#kitchen-cabinets).
 
 ### Design with AI

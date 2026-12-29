@@ -4,6 +4,7 @@ import { NUMBER, UNIT } from "./grammar.ts";
 import { isPlausible, readMeasured, straighten, toCm, unitNamed } from "./measure.ts";
 import type { DefaultUnit, Measured, Unit } from "./measure.ts";
 
+const USUAL_CEILING_CM = 250;
 const METRE_CODES = new Map<string, Unit>([
   ["MTR", "m"],
   ["M", "m"],
@@ -17,6 +18,14 @@ export function readQuantity(raw: unknown, fallback: DefaultUnit = "in", min?: n
   }
   const cm = toCm(value, unit ?? fallback);
   return isPlausible(cm, min) ? cm : null;
+}
+
+export function readHeight(raw: unknown, fallback: DefaultUnit = "in", min?: number): number | null {
+  const stated = readQuantity(raw, fallback, min);
+  if (stated === null || stated <= USUAL_CEILING_CM || !isNode(raw)) {
+    return stated;
+  }
+  return readQuantity({ ...raw, value: undefined, maxValue: undefined }, fallback, min) ?? stated;
 }
 
 function readMeasure(raw: unknown): Measured {

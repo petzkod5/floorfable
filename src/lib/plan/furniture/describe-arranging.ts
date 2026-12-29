@@ -4,11 +4,13 @@ import { facing } from "../box.ts";
 import type { Spot } from "../geometry.ts";
 import { formatStep, formatWidth } from "../units.ts";
 import type { Units } from "../units.ts";
+import { WALL_HEIGHT } from "../walls.ts";
 import { wayOf } from "../ways.ts";
 import { pieceOn } from "./arrange.ts";
 import type { FloorToArrange, FurnitureEdit, Refusal } from "./arrange.ts";
 import { CABINETS } from "./cabinets.ts";
-import type { FurnitureType } from "./catalog.ts";
+import type { FurnitureType, Size } from "./catalog.ts";
+import { toShownPiece } from "./pieces-in-home.ts";
 
 const REASONS: Record<Exclude<Refusal["because"], "piece">, string> = {
   wall: "That overlaps a wall",
@@ -81,6 +83,18 @@ export function describeRefusal(refusal: Refusal, moved: ArrangedPiece | null, u
   const name = nameOf(refusal.piece, units);
   const isAlike = moved !== null && nameOf(moved, units) === name;
   return `That overlaps ${isAlike ? "another" : "the"} ${name}`;
+}
+
+export function describeTooTall({ height }: Pick<Size, "height">, units: Units): string | null {
+  return height > WALL_HEIGHT
+    ? `It's taller than a room (${formatWidth(WALL_HEIGHT, units)}), so it only fits where there's no ceiling above it.`
+    : null;
+}
+
+export function describeLack(piece: ArrangedPiece, room: string | undefined, units: Units): string {
+  const place = room === undefined ? "here" : `in ${room}`;
+  const lack = `There's no free place for ${oneOf(nameOf(piece, units))} ${place}.`;
+  return [lack, describeTooTall(toShownPiece(piece), units)].filter(Boolean).join(" ");
 }
 
 export function asSentence(words: string): string {
