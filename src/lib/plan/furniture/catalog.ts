@@ -40,12 +40,14 @@ export type Piece = Standing & { type: FurnitureType };
 export type ProductLook = { category: string; color: string | null };
 export type ShownProduct = Standing & { type: "product"; productId: string; title: string; look?: ProductLook };
 export type CountertopSide = "back" | "right" | "front" | "left";
+export type Filler = { side: "left" | "right"; atBack: number; atFront: number };
 export type ShownCabinet = Standing & {
   type: "cabinet";
   cabinet: CabinetType;
   hinge: Hinge;
   style: CabinetStyle;
   coveredSides?: CountertopSide[];
+  fillers?: Filler[];
 };
 export type ShownPiece = Piece | ShownProduct | ShownCabinet;
 

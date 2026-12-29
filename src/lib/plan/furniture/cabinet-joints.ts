@@ -1,9 +1,8 @@
 import type { ArrangedPiece } from "../../arrangement.ts";
-import { facing } from "../box.ts";
-import type { Spot } from "../geometry.ts";
-import { away } from "../path.ts";
 import { asShown } from "./arrange.ts";
 import type { FloorToArrange, Place } from "./arrange.ts";
+import { endsOfSize, reachFrom } from "./cabinet-ends.ts";
+import type { End, Ends } from "./cabinet-ends.ts";
 import { hangs, isCorner } from "./cabinets.ts";
 import type { ShownPiece } from "./catalog.ts";
 import { heightsTakenBy, isLevelWith } from "./footing.ts";
@@ -12,11 +11,8 @@ import { isHanging } from "./hanging.ts";
 type JointKind = "beside" | "behind" | "above";
 export type Joint = { place: Place; rowAngle: number; turn: number; kind: JointKind };
 type Joined = Omit<Joint, "kind">;
-type End = { across: number; out: number; turn: number };
-type Ends = { left: End; right: End };
 
 const APPLIANCES = new Set<ShownPiece["type"]>(["fridge", "stove", "sink", "washer", "dryer"]);
-const QUARTER_TURN = Math.PI / 2;
 const HALF_TURN = Math.PI;
 
 export function linesUpByItself(piece: ArrangedPiece): boolean {
@@ -66,11 +62,7 @@ function neighborsOf(floor: FloorToArrange, { id }: ArrangedPiece): ShownPiece[]
 }
 
 function endsOf(piece: ShownPiece): Ends {
-  const [across, out] = [piece.width / 2, piece.depth / 2];
-  const right = { across, out: -out, turn: 0 };
-  return piece.type === "cabinet" && isCorner(piece.cabinet)
-    ? { right, left: { across: -across, out, turn: QUARTER_TURN } }
-    : { right, left: { across: -across, out: -out, turn: 0 } };
+  return endsOfSize(piece, piece.type === "cabinet" && isCorner(piece.cabinet));
 }
 
 function joinEnds({ turn, ...end }: End, neighbor: Place, to: End): Joined {
@@ -78,12 +70,4 @@ function joinEnds({ turn, ...end }: End, neighbor: Place, to: End): Joined {
   const angle = rowAngle - turn;
   const back = reachFrom(neighbor.at, neighbor.angle, to);
   return { place: { at: reachFrom(back, angle, { across: -end.across, out: -end.out }), angle }, rowAngle, turn };
-}
-
-function reachFrom(from: Spot, angle: number, { across, out }: Omit<End, "turn">): Spot {
-  return away(away(from, alongAt(angle), across), facing(angle), out);
-}
-
-export function alongAt(angle: number): Spot {
-  return { x: Math.cos(angle), z: -Math.sin(angle) };
 }

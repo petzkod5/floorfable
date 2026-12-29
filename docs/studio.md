@@ -179,6 +179,8 @@ A new one in hand stands straight in the room you hold it over, also in a slante
 
 Where a cabinet doesn't fit, it follows the pointer instead. In **Plan**, hold Alt to move one freely. On a walk, a cabinet you turned yourself keeps its angle and only lines up with what faces the same way. For a whole row, hold Shift while you click in **Plan**. On a walk, the next one is in hand anyway.
 
+**Small gaps close by themselves.** Where a cabinet ends less than 3 inches from a wall or from the next cabinet in its row, a plain strip in the color of the doors fills the gap, with the countertop above it. It isn't a piece of its own: it goes away when you move the cabinet, and a cabinet still counts with its own size. Gaps beside a fridge, a stove or another appliance stay open.
+
 **A wall cabinet hangs on a wall.** In **Plan** it moves to the nearest wall by itself, from up to 1 m away, and it's drawn with a dashed line. It needs wall behind its whole back, so it can't hang in front of a window, but it can hang above a door. It starts 54 inches above the floor, or higher if it's short, so that its top is at 84 inches. Change that with **Above the floor**.
 
 **Where cabinets lie over each other,** the first click in **Plan** takes the top one, and another click in the same place takes the next one down. Dragging moves the one you chose. With the keyboard, Tab reaches them all.

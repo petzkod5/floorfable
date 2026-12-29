@@ -5,6 +5,7 @@ import { away } from "../path.ts";
 import { depthOfNeighbors, isCorner } from "./cabinets.ts";
 import type { CountertopSide, ShownCabinet, ShownPiece } from "./catalog.ts";
 import { hasCountertop, isSameTop } from "./countertop-rows.ts";
+import { withItsFillers } from "./filler-outline.ts";
 
 type Strip = { x: number; z: number; width: number; depth: number };
 
@@ -19,7 +20,9 @@ export function withCoveredSides(pieces: ShownPiece[], walls: Wall[]): ShownPiec
       return piece;
     }
     const level = others.filter((other) => other !== piece && isSameTop(piece, other));
-    return { ...piece, coveredSides: coveredSides(piece, [...boxes, ...level.map((other) => footprint(other))]) };
+    const [, ...fillers] = withItsFillers(piece);
+    const beside = level.flatMap((other) => withItsFillers(other));
+    return { ...piece, coveredSides: coveredSides(piece, [...boxes, ...fillers, ...beside]) };
   });
 }
 

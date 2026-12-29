@@ -2,8 +2,9 @@ import type { BufferGeometry } from "three";
 
 import { depthOfNeighbors, isCorner } from "../../../lib/plan/furniture/cabinets.ts";
 import type { Countertop } from "../../../lib/plan/furniture/cabinets.ts";
-import type { CountertopSide } from "../../../lib/plan/furniture/catalog.ts";
+import type { CountertopSide, Filler } from "../../../lib/plan/furniture/catalog.ts";
 import { COUNTERTOP } from "../../../lib/plan/furniture/countertops.ts";
+import { fillerOutline } from "../../../lib/plan/furniture/filler-outline.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { Layer } from "../products/product-model.ts";
 import { slabShape } from "./slab-shape.ts";
@@ -12,6 +13,8 @@ import type { Cabinet } from "./surfaces.ts";
 
 type Outline = { edges: SlabEdge[]; alongRow: SlabPart; aroundCorner: SlabPart | null };
 
+const [BACK, FRONT] = [0, 2];
+
 export function countertopLayers(cabinet: Cabinet, { material, color, edge }: Countertop): Layer[] {
   const { edges, alongRow, aroundCorner } = isCorner(cabinet.type) ? cornerOutline(cabinet) : straightOutline(cabinet);
   const partOf = (part: SlabPart): BufferGeometry => slabShape({ edges, bottom: cabinet.size.height, edge }, part);
@@ -19,6 +22,17 @@ export function countertopLayers(cabinet: Cabinet, { material, color, edge }: Co
     { color, finish: material, grain: "x", parts: [partOf(alongRow)] },
     { color, finish: material, grain: "z", parts: aroundCorner ? [partOf(aroundCorner)] : [] },
   ];
+}
+
+export function fillerTop(cabinet: Cabinet, filler: Filler, { material, color, edge }: Countertop): Layer {
+  const isTurned = isCorner(cabinet.type) && filler.side === "left";
+  const isBackFree = !cabinet.coveredSides.includes(isTurned ? "left" : "back");
+  const edges = fillerOutline(cabinet, filler, COUNTERTOP.overhang).map((start, index) => ({
+    start,
+    isFree: index === FRONT || (index === BACK && isBackFree),
+  }));
+  const top = slabShape({ edges, bottom: cabinet.size.height, edge }, { edges: [0, 1, 2, 3], face: [0, 1, 2, 3] });
+  return { color, finish: material, grain: isTurned ? "z" : "x", parts: [top] };
 }
 
 function straightOutline({ size: { width, depth }, coveredSides }: Cabinet): Outline {

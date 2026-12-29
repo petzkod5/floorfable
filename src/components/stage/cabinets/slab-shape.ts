@@ -3,6 +3,7 @@ import { BufferAttribute, BufferGeometry } from "three";
 import { itemAt } from "../../../lib/item-at.ts";
 import type { CountertopEdge } from "../../../lib/plan/furniture/cabinets.ts";
 import { COUNTERTOP } from "../../../lib/plan/furniture/countertops.ts";
+import { distance } from "../../../lib/plan/geometry.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { Triple } from "../products/part-shapes.ts";
 
@@ -72,7 +73,8 @@ function insetBy(edges: SlabEdge[], inset: number): Spot[] {
 function outwardFrom(edges: SlabEdge[], index: number): Spot {
   const { start } = itemAt(edges, index);
   const { start: end } = itemAt(edges, (index + 1) % edges.length);
-  return { x: Math.sign(end.z - start.z), z: -Math.sign(end.x - start.x) };
+  const length = distance(start, end);
+  return { x: (end.z - start.z) / length, z: (start.x - end.x) / length };
 }
 
 function sideOf(
