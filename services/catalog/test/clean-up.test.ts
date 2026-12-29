@@ -32,27 +32,27 @@ function moveAndGrow({ x, y, z }: Vector): Vector {
   return { x: x * 90 + 300, y: y * 90 - 200, z: z * 90 + 50 };
 }
 
-it("fixes models that are off-centre, sideways, seen from the camera, or far too big and detailed", async () => {
-  const cabinet = makeCabinet();
-  const asPhotographed = changeMesh(changeMesh(cabinet, turnBy(-25)), leanBy(12));
-  const cleaned = await Promise.all([
-    clean(changeMesh(cabinet, moveAndGrow, keep)),
-    clean(changeMesh(cabinet, turnBy(90))),
-    clean(changeMesh(cabinet, turnBy(180))),
-    clean(asPhotographed, "as-photographed"),
-    clean(makeCabinet(60)),
-  ]);
-  await Promise.all(cleaned.map(async ({ files }) => checkFiles(files)));
-  for (const { files, problems } of cleaned) {
-    const mesh = readMesh(files.shape);
-    const { min, max, size } = boundsOf(mesh);
-    expect(problems).toEqual([]);
-    expect(mesh.triangles.length).toBeLessThanOrEqual(20_000);
-    expect(Math.max(size.x / CABINET.x, size.y / CABINET.y, size.z / CABINET.z)).toBeCloseTo(1, 3);
-    expect(Math.min(size.x / CABINET.x, size.y / CABINET.y, size.z / CABINET.z)).toBeCloseTo(1, 3);
-    expect([min.y, min.x + max.x, min.z + max.z].every((offset) => Math.abs(offset) < 0.001)).toBe(true);
-    expect(frontOf(mesh).every(({ z }) => z > 0.99)).toBe(true);
-  }
+it.each<{ fault: string; mesh: Mesh; pose?: Pose }>([
+  { fault: "off-centre and far too big", mesh: changeMesh(makeCabinet(), moveAndGrow, keep) },
+  { fault: "sideways", mesh: changeMesh(makeCabinet(), turnBy(90)) },
+  { fault: "back to front", mesh: changeMesh(makeCabinet(), turnBy(180)) },
+  {
+    fault: "seen from the camera",
+    mesh: changeMesh(changeMesh(makeCabinet(), turnBy(-25)), leanBy(12)),
+    pose: "as-photographed",
+  },
+  { fault: "far too detailed", mesh: makeCabinet(60) },
+])("fixes a model that is $fault", async ({ mesh: made, pose }) => {
+  const { files, problems } = await clean(made, pose);
+  await checkFiles(files);
+  const mesh = readMesh(files.shape);
+  const { min, max, size } = boundsOf(mesh);
+  expect(problems).toEqual([]);
+  expect(mesh.triangles.length).toBeLessThanOrEqual(20_000);
+  expect(Math.max(size.x / CABINET.x, size.y / CABINET.y, size.z / CABINET.z)).toBeCloseTo(1, 3);
+  expect(Math.min(size.x / CABINET.x, size.y / CABINET.y, size.z / CABINET.z)).toBeCloseTo(1, 3);
+  expect([min.y, min.x + max.x, min.z + max.z].every((offset) => Math.abs(offset) < 0.001)).toBe(true);
+  expect(frontOf(mesh).every(({ z }) => z > 0.99)).toBe(true);
 });
 
 it("says what is wrong with a model that is stretched, on its side or open", async () => {
