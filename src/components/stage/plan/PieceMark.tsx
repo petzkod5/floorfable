@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 
 import { cornerFront, isCorner } from "../../../lib/plan/furniture/cabinets.ts";
 import type { ShownCabinet, ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
-import { classOf, pathAlong, transformOf } from "./shapes.ts";
+import { fillerOutline } from "../../../lib/plan/furniture/filler-outline.ts";
+import { classOf, pathAlong, pathAround, transformOf } from "./shapes.ts";
 
 type PieceMarkProps = { id: string; label: string; piece: ShownPiece; isMisplaced: boolean };
 type Drawn = { width: number; depth: number };
@@ -49,6 +50,7 @@ function isSameDrawing({ piece, ...before }: PieceMarkProps, { piece: next, ...a
     piece.width === next.width &&
     piece.depth === next.depth &&
     kindOf(piece) === kindOf(next) &&
+    fillersOf(piece) === fillersOf(next) &&
     classOf(piece) === classOf(next) &&
     transformOf(piece) === transformOf(next)
   );
@@ -56,6 +58,10 @@ function isSameDrawing({ piece, ...before }: PieceMarkProps, { piece: next, ...a
 
 function kindOf(piece: ShownPiece): string {
   return piece.type === "cabinet" ? piece.cabinet : piece.type;
+}
+
+function fillersOf(piece: ShownPiece): string {
+  return piece.type === "cabinet" ? JSON.stringify(piece.fillers ?? []) : "";
 }
 
 export function PieceShape({ piece }: { piece: ShownPiece }): ReactNode {
@@ -70,7 +76,7 @@ export function PieceShape({ piece }: { piece: ShownPiece }): ReactNode {
   return (
     <>
       <rect x={-width / 2} y={-depth / 2} width={width} height={depth} rx={cornerOf(type)} />
-      {type === "cabinet" ? <CabinetFront cabinet={piece} /> : <Details type={type} width={width} depth={depth} />}
+      {type === "cabinet" ? <CabinetParts cabinet={piece} /> : <Details type={type} width={width} depth={depth} />}
     </>
   );
 }
@@ -97,6 +103,17 @@ function Details({ type, width, depth }: Drawn & { type: PieceType }): ReactNode
     return <ellipse cy={depth * 0.14} rx={width * 0.38} ry={depth * 0.3} />;
   }
   return type === "stove" && <Rings width={width} depth={depth} />;
+}
+
+function CabinetParts({ cabinet: piece }: { cabinet: ShownCabinet }): ReactNode {
+  const { cabinet, fillers = [] } = piece;
+  const outlines = fillers.map((filler) => fillerOutline({ type: cabinet, size: piece }, filler));
+  return (
+    <>
+      {outlines.length > 0 && <path d={pathAround(outlines)} />}
+      <CabinetFront cabinet={piece} />
+    </>
+  );
 }
 
 function CabinetFront({ cabinet: { cabinet, width, depth } }: { cabinet: ShownCabinet }): ReactNode {

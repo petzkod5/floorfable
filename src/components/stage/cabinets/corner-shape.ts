@@ -1,22 +1,19 @@
-import { ExtrudeGeometry, Shape, Vector2 } from "three";
 import type { BufferGeometry } from "three";
 
 import { depthOfNeighbors, hangs } from "../../../lib/plan/furniture/cabinets.ts";
 import type { Hinge } from "../../../lib/plan/furniture/cabinets.ts";
-import { box, finishPart } from "../products/part-shapes.ts";
+import { box, pillar } from "../products/part-shapes.ts";
 import type { Layer } from "../products/product-model.ts";
-import { DOOR, frontPanels } from "./front-panels.ts";
+import { frontPanels } from "./front-panels.ts";
 import { cornerDoor, toeKickOf } from "./fronts.ts";
 import type { Front } from "./fronts.ts";
 import { handleOn } from "./handles.ts";
-import { REVEAL, SHADOW, STEEL, surface, toeKickSurface } from "./surfaces.ts";
+import { BEHIND_DOOR, DOOR, REVEAL, SHADOW, STEEL, surface, toeKickSurface } from "./surfaces.ts";
 import type { Cabinet } from "./surfaces.ts";
 
 type Row = { from: number; to: number };
 type TurnedDoor = { front: Front; face: number; turn: number; hasHandle: boolean };
 type Corner = { bodies: BufferGeometry[]; kicks: BufferGeometry[]; doors: TurnedDoor[] };
-
-const BEHIND_DOOR = DOOR + REVEAL.depth;
 
 export function cornerLayers(cabinet: Cabinet): Layer[] {
   const { door, color, handle } = cabinet.style;
@@ -82,16 +79,14 @@ function diagonalCorner({ type, size: { width, height }, hinge }: Cabinet): Corn
 
 function cutOffBody(width: number, side: number, height: number): BufferGeometry {
   const half = width / 2;
-  const outline = new Shape([
-    new Vector2(-half, half),
-    new Vector2(-half, -half),
-    new Vector2(side - half, -half),
-    new Vector2(half, half - side),
-    new Vector2(half, half),
-  ]);
-  return finishPart(new ExtrudeGeometry(outline, { depth: height, bevelEnabled: false }), [0, 0, 0], {
-    tilt: -Math.PI / 2,
-  });
+  const outline = [
+    { x: -half, z: -half },
+    { x: -half, z: half },
+    { x: side - half, z: half },
+    { x: half, z: side - half },
+    { x: half, z: -half },
+  ];
+  return pillar(outline, { from: 0, to: height });
 }
 
 function revealBehind({ front: { x, bottom, width, height }, face }: TurnedDoor): BufferGeometry {

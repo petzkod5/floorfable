@@ -6,11 +6,11 @@ import { box, finishPart } from "../products/part-shapes.ts";
 import type { Triple } from "../products/part-shapes.ts";
 import { onBothSides } from "../products/product-model.ts";
 import type { Front } from "./fronts.ts";
+import { DOOR } from "./surfaces.ts";
 
 export type FrontParts = { upright: BufferGeometry[]; level: BufferGeometry[] };
 type Middle = { size: Triple; at: Triple };
 
-export const DOOR = 0.019;
 const FRAME = 0.057;
 const PANEL = 0.011;
 const LOWEST_WITH_FRAME = 0.19;

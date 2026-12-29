@@ -1,6 +1,7 @@
-import { footprint, isNear } from "../box.ts";
+import { isNear } from "../box.ts";
 import type { ShownCabinet, ShownPiece } from "./catalog.ts";
 import { countertopOn } from "./countertops.ts";
+import { withItsFillers } from "./filler-outline.ts";
 
 const TOUCHING = 0.002;
 
@@ -28,5 +29,6 @@ export function hasCountertop(piece: ShownPiece): piece is ShownCabinet {
 
 export function isSameTop(first: ShownPiece, second: ShownPiece): boolean {
   const isLevel = Math.abs(first.bottom + first.height - second.bottom - second.height) < TOUCHING;
-  return isLevel && isNear(footprint(first), footprint(second), TOUCHING);
+  const others = withItsFillers(second);
+  return isLevel && withItsFillers(first).some((box) => others.some((other) => isNear(box, other, TOUCHING)));
 }

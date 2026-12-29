@@ -7,7 +7,7 @@ import { itemAt } from "../../lib/item-at.ts";
 import { FURNITURE_TYPES } from "../../lib/plan/furniture/catalog.ts";
 import type { FurnitureType, ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { countertopRows } from "../../lib/plan/furniture/countertop-rows.ts";
-import { cabinetShape } from "./cabinets/cabinet-shape.ts";
+import { cabinetShape, movedTo } from "./cabinets/cabinet-shape.ts";
 import { furniturePatches } from "./indoor-light/furniture-patches.ts";
 import { setPatches } from "./indoor-light/patches.ts";
 import { findLamps, lampsOf, setLamps } from "./lamps.ts";
@@ -64,12 +64,14 @@ export function movePiece(
   { index, at, angle, isHidden = false }: PieceMove,
 ): void {
   const before = pieces.slice(0, index).reduce((sum, piece) => sum + cornersIn(piece, models), 0);
-  const moved = placedShape({ ...itemAt(pieces, index), at, angle }, models);
+  const piece = itemAt(pieces, index);
+  const moved = placedShape(movedTo(piece, { at, angle }), models);
+  const place = { before, corners: cornersIn(piece, models) };
   if (isHidden) {
     moved.scale(0, 0, 0);
   }
   for (const name of ["position", "normal"]) {
-    copyInto(shape.getAttribute(name), moved.getAttribute(name), before);
+    copyInto(shape.getAttribute(name), moved.getAttribute(name), place);
   }
   moved.computeBoundingSphere();
   if (moved.boundingSphere) {
@@ -100,11 +102,13 @@ export function withoutPieces(
   return left;
 }
 
-function copyInto(whole: ShapePart, part: ShapePart, before: number): void {
+function copyInto(whole: ShapePart, part: ShapePart, { before, corners }: { before: number; corners: number }): void {
   if (whole instanceof BufferAttribute) {
     const start = before * whole.itemSize;
+    const length = corners * whole.itemSize;
+    whole.array.fill(0, start, start + length);
     whole.array.set(part.array, start);
-    whole.addUpdateRange(start, part.array.length);
+    whole.addUpdateRange(start, length);
     whole.needsUpdate = true;
   }
 }

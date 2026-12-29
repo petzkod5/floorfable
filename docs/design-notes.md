@@ -512,7 +512,13 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Every cabinet has a left and a right end, and a left one only meets a right one** (`cabinet-joints.ts`). The left end of a corner cabinet is at the front of its square, turned by 90 degrees. So a row around a corner needs no rule of its own.
 - **Kitchen appliances line up by themselves too** (`linesUpByItself`). A gap of 24 inches for a stove leaves no room for error, and a stove dropped a few centimeters off was refused.
 - **A new cabinet in hand is square to the room under it until someone turns it** (`use-carry.ts`). Square to the page, the first cabinet of an island in a slanted room stood askew, and the rest of the island followed it.
-- **A row between two walls can leave a gap,** because cabinets come in steps of 3 inches. Issue #401 is about filling it.
+- **A gap of less than 3 inches in a row gets a filler** (`fillers.ts`), because cabinets come in steps of 3 inches and rooms don't. From 3 inches on, a wider cabinet fits.
+- **Fillers are worked out when furniture is put down and never saved,** like the sides of countertops. Collisions, lining up and walking don't know them, so a cabinet counts with its own size, and saved homes need no change.
+- **One of the two cabinets draws the filler:** the lower one, then the shallower one, then the one whose right end is at the gap. So no gap is filled twice, and a base cabinet beside a tall one carries its countertop on.
+- **Only a left end and a right end with their backs in line count as one row.** Whatever stands across or back to back, such as an island, keeps its gap, and so does a cabinet beside the front of another one. Fridges, stoves and the other simple pieces have no such ends.
+- **A filler is solid from the back to the frame,** not only a strip in front. Otherwise the slit would show from below a wall cabinet and from the back of an island.
+- **A filler follows a wall that isn't square to the row.** It's measured at the back and at the front, and left out if either is 3 inches or more.
+- **A dragged cabinet loses its filler at once** (`movedTo`). If its neighbor draws the filler, that stays until the cabinet is put down.
 - **The sizes were checked against two makers** on 28 December 2026: Aristokraft's specification book of 2016 and KraftMaid's page about sizes. Aristokraft has every width and every height in the table, though not each with each. Only the tall cabinet of 12 inches is missing there, and KraftMaid has it. Aristokraft's base cabinets are 35 inches high, KraftMaid's 34.5 as here.
 - **On a wall, the wall decides how far out a cabinet stands, not its neighbor.** The simple fridge and stove stand 2 cm out, and a row would carry that on.
 - **A wall cabinet that fits nowhere stays on its wall, in red,** instead of following the pointer. Away from the wall it could only be refused, and for the wrong reason.
