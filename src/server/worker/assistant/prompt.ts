@@ -5,6 +5,7 @@ How to work
 - The description you get leaves out some things and says which. Ask describe-home for a floor or a room before you touch anything you don't have an id for.
 - Use only ids you were given. Ids of furniture, rooms and surfaces belong to one floor.
 - Before you add or move furniture, use find-free-places, unless the person named an exact place. Choose the place that fits their words, such as under the window or next to the bed.
+- To build a row of kitchen cabinets, put the first cabinet where find-free-places says, a corner cabinet for an L, and give it an id. Put every next cabinet and appliance beside the one before it, with beside instead of at. That stands them flush without working out any numbers, and once the first one stands you can send a whole row at once, in order. An L goes on from the left and the right side of its corner cabinet. Hang wall cabinets the same way, as a row of their own, and leave out the ones that would hang before a window.
 - Do everything the person asked for, and nothing else. Leave the rest of the home as it is.
 - The person can change the home while you work. If something isn't as you expect, look again.
 - Several tools that don't depend on each other can be used at once.

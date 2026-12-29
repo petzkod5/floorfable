@@ -29,16 +29,11 @@ const TO_TURN_INTO_CORNER = 0.5;
 const CLEAR_OF_WALL = 0.01;
 
 export function snappingToRow(floor: FloorToArrange, piece: ArrangedPiece): Snap {
-  const size = asShown(piece, floor);
   const refusalAt = checkerFor(floor, piece);
   const joints = jointsFor(floor, piece);
   const flush = joints.filter(({ kind }) => kind !== "above");
   const above = joints.filter(({ kind }) => kind === "above");
-  const room = {
-    size,
-    walls: wallsBeside(floor, piece),
-    turnsIntoCorners: piece.kind === "cabinet" && isCorner(piece.type),
-  };
+  const room = roomBeside(floor, piece);
 
   return (wanted, keepsAngle = false) => {
     const mayTurnTo = ({ angle }: Place): boolean => !keepsAngle || isSameWay(angle, wanted.angle);
@@ -52,6 +47,29 @@ export function snappingToRow(floor: FloorToArrange, piece: ArrangedPiece): Snap
       places.find((place) => mayTurnTo(place) && refusalAt(place) === null) ??
       (isHanging(piece) ? start : { at: wanted.at, angle: start.angle });
     return { at, angle };
+  };
+}
+
+export function flushPlace(floor: FloorToArrange, piece: ArrangedPiece, joint: Joint): Place {
+  const wanted = { at: joint.place.at, angle: joint.rowAngle };
+  const [inRow = joint.place] = placesAt([joint], startOnWall(floor, piece, wanted), TO_NEIGHBOR);
+  return inRow;
+}
+
+export function placesInCorners(floor: FloorToArrange, piece: ArrangedPiece, wanted: Place[]): Place[] {
+  const room = roomBeside(floor, piece);
+  return wanted.flatMap((place) => cornersNear(startOnWall(floor, piece, place), room));
+}
+
+function startOnWall(floor: FloorToArrange, piece: ArrangedPiece, wanted: Place): Start {
+  return startFrom(wanted, snapToWall(floor, piece, wanted), () => true);
+}
+
+function roomBeside(floor: FloorToArrange, piece: ArrangedPiece): InRoom {
+  return {
+    size: asShown(piece, floor),
+    walls: wallsBeside(floor, piece),
+    turnsIntoCorners: piece.kind === "cabinet" && isCorner(piece.type),
   };
 }
 

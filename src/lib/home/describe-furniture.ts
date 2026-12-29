@@ -8,7 +8,8 @@ import type { Spot } from "../plan/geometry.ts";
 import type { Units } from "../plan/units.ts";
 import type { Home } from "./home.ts";
 import { roomIdsOf } from "./room-ids.ts";
-import { round, roundAngle, roundSpot, shorten } from "./tidy.ts";
+import { tidyingFor } from "./tidy-piece.ts";
+import { shorten } from "./tidy.ts";
 import { describeWhere } from "./where-in-room.ts";
 import type { Compass } from "./where-in-room.ts";
 
@@ -27,14 +28,13 @@ export type PieceDescription = {
   isInBadPlace: boolean;
 };
 
-const HALF_TURN = 180;
-
 export function describeFurniture({ house }: Home, level: Level, way: Compass, units: Units): PieceDescription[] {
   const floor = floorToArrange(house, level);
   const misplaced = misplacedOn(floor);
   const ids = roomIdsOf(level.placed.rooms);
   return floor.onShow.pieces.map((piece) => {
     const shown = asShown(piece, floor);
+    const { tidyPlace, tidyLength } = tidyingFor(piece);
     const index = roomAt(level, shown.at, null) ?? -1;
     const room = level.placed.rooms[index] ?? null;
     return {
@@ -42,13 +42,12 @@ export function describeFurniture({ house }: Home, level: Level, way: Compass, u
       name: shorten(nameOf(piece, units)),
       room: ids[index] ?? null,
       where: describeWhere(footprint(shown), { level, room }, way),
-      at: roundSpot(shown.at),
-      angle: roundAngle((shown.angle * HALF_TURN) / Math.PI),
+      ...tidyPlace(shown),
       faces: way(facing(shown.angle)),
-      width: round(shown.width),
-      depth: round(shown.depth),
-      height: round(shown.height),
-      bottom: round(shown.bottom),
+      width: tidyLength(shown.width),
+      depth: tidyLength(shown.depth),
+      height: tidyLength(shown.height),
+      bottom: tidyLength(shown.bottom),
       isInBadPlace: misplaced.has(piece.id),
     };
   });

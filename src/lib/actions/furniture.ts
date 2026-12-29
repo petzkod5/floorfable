@@ -10,9 +10,10 @@ import { describeEdit, describeRefusal, nameOf } from "../plan/furniture/describ
 import type { Units } from "../plan/units.ts";
 import { defineHomeChange, refuse } from "./action.ts";
 import type { HomeOutcome, InTheWay, Refused } from "./action.ts";
+import { choosePlace, whereInput } from "./beside.ts";
 import { findFloor, findPiece } from "./find.ts";
 import type { LevelToChange } from "./find.ts";
-import { angleInput, floorInput, itemInput, pieceIdInput, spotInput, toPiece, toRadians } from "./inputs.ts";
+import { angleInput, floorInput, itemInput, pieceIdInput, toPiece, toRadians } from "./inputs.ts";
 
 const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = {
   wall: "a wall",
@@ -53,35 +54,35 @@ export const FURNITURE_ACTIONS = {
   "add-furniture": defineHomeChange(
     {
       description:
-        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture, or if a wall cabinet has no wall behind it. find-free-places gives places where a piece fits.",
+        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture, or if a wall cabinet has no wall behind it. find-free-places gives places where a piece fits. Say where with at, or with beside to go on with a row of cabinets.",
       input: z.strictObject({
         floor: floorInput,
         item: itemInput,
-        at: spotInput,
-        angle: angleInput.default(0),
+        ...whereInput,
         id: z.string().min(1).max(64).optional().describe("An id for the new piece. Leave it out to get one."),
       }),
     },
-    (home, { floor: storey, item, at, angle, id = crypto.randomUUID() }, units) =>
-      onFloor(home, { storey, units }, ({ floor, level }) =>
-        floor.onShow.pieces.some((piece) => piece.id === id)
-          ? refuse(`There's already furniture with the id ${id} on ${level.name}.`)
-          : { kind: "add", piece: toPiece(item, id), at, angle: toRadians(angle) },
-      ),
+    (home, { floor: storey, item, id = crypto.randomUUID(), ...where }, units) =>
+      onFloor(home, { storey, units }, (on) => {
+        if (pieceOn(on.floor, id)) {
+          return refuse(`There's already furniture with the id ${id} on ${on.level.name}.`);
+        }
+        const piece = toPiece(item, id);
+        const place = choosePlace(on, piece, where);
+        return place.refusal ? place : { kind: "add", piece, ...place };
+      }),
   ),
   "move-furniture": defineHomeChange(
     {
       description:
-        "Moves a piece of furniture to another place on its floor, and turns it if you give an angle. It's refused if it doesn't fit there.",
-      input: pieceInput.extend({ at: spotInput, angle: angleInput.optional() }),
+        "Moves a piece of furniture to another place on its floor, and turns it if you give an angle. With beside, it goes on with a row of cabinets. It's refused if it doesn't fit there.",
+      input: pieceInput.extend(whereInput),
     },
-    (home, { floor: storey, id, at, angle }, units) =>
-      onPiece(home, { storey, id, units }, (piece) => ({
-        kind: "move",
-        id,
-        at,
-        angle: angle === undefined ? piece.angle : toRadians(angle),
-      })),
+    (home, { floor: storey, id, ...where }, units) =>
+      onPiece(home, { storey, id, units }, (piece, on) => {
+        const place = choosePlace(on, piece, where);
+        return place.refusal ? place : { kind: "move", id, ...place };
+      }),
   ),
   "turn-furniture": defineHomeChange(
     {
@@ -132,11 +133,11 @@ export const FURNITURE_ACTIONS = {
 function onPiece(
   home: Home,
   { id, ...where }: Where & { id: string },
-  editFor: (piece: ArrangedPiece) => FurnitureEdit,
+  editFor: (piece: ArrangedPiece, on: LevelToChange) => FurnitureEdit | Refused,
 ): HomeOutcome {
   return onFloor(home, where, (on) => {
     const found = findPiece(on, id);
-    return found.refusal ? found : editFor({ ...found.piece, ...placeOf(found.piece, on.floor) });
+    return found.refusal ? found : editFor({ ...found.piece, ...placeOf(found.piece, on.floor) }, on);
   });
 }
 
