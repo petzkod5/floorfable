@@ -674,6 +674,7 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **A size that a page shows for one option belongs to that option** (`src/option-sections.ts`). Floyd writes a section for each size of a bed and names the option only in the page's code (`restrictions`). A section that leaves an earlier choice open is ignored: "The Floyd Bed In Color" gives the same heights for Original and Lift Off, which differ by 7″.
 - **A bed sold with its mattress gets no size from those sections,** because Floyd repeats the frame's, which is lower than the set.
 - **An extendable table counts at its closed size.** Burrow labels the other one "Extended Dimensions", so the one under "General Dimensions" is closed. An extended size on its own is left out.
+- **"D" is a depth unless the store calls the table round** (`src/dimensions/round-table.ts`). Sunpan writes "35.50D x 16.25H" for a diameter, and others write the same for a depth. A table that isn't called round in its title or text keeps an unknown width, because a wrong size is worse than none.
 - **Seven products of the trial had no complete size** (#389). This is where the stores state them, as read on 29 December 2026:
 
   | Product | Where its size is |
