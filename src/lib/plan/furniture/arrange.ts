@@ -10,7 +10,7 @@ import { isCorner } from "./cabinets.ts";
 import type { CabinetLook } from "./cabinets.ts";
 import { blocksTheWay, isRug } from "./catalog.ts";
 import type { ShownPiece } from "./catalog.ts";
-import { badFootingOf, heightsTakenBy, isInDoorway, isLevelWith, spaceTakenBy } from "./footing.ts";
+import { badFootingOf, heightsTakenBy, isInDoorway, isLevelWith, isThroughCeiling, spaceTakenBy } from "./footing.ts";
 import type { BadFooting, Footing } from "./footing.ts";
 import { badHangingOf, isHanging } from "./hanging.ts";
 import type { BadHanging } from "./hanging.ts";
@@ -25,8 +25,9 @@ export type FurnitureEdit =
   | { kind: "remove"; id: string }
   | { kind: "restyle"; ids: string[]; look: CabinetLook }
   | { kind: "put-back" };
+type BadHeight = BadHanging | "ceiling";
 type Change = Exclude<FurnitureEdit, { kind: "add" | "put-back" | "restyle" }>;
-export type Refusal = { because: BadFooting | BadHanging | "too-many" } | { because: "piece"; piece: ArrangedPiece };
+export type Refusal = { because: BadFooting | BadHeight | "too-many" } | { because: "piece"; piece: ArrangedPiece };
 type Arranged = { refusal: null; arrangement: Arrangement | null } | { refusal: Refusal };
 export type FloorToArrange = { footing: Footing; shift: Spot; saved: Arrangement | null; onShow: Arrangement };
 type Other = { piece: ArrangedPiece; box: Box; bottom: number; top: number; isRug: boolean };
@@ -157,9 +158,15 @@ function findRefusal(piece: ArrangedPiece, others: Other[], floor: FloorToArrang
   if (inTheWay) {
     return { because: "piece", piece: inTheWay.piece };
   }
-  const { wallParts } = floor.footing;
-  const because = badFootingOf(space, floor.footing) ?? (isHanging(piece) ? badHangingOf(shown, wallParts) : null);
+  const because = badFootingOf(space, floor.footing) ?? badHeightOf(piece, shown, floor);
   return because && { because };
+}
+
+function badHeightOf(piece: ArrangedPiece, shown: ShownPiece, { footing }: FloorToArrange): BadHeight | null {
+  if (isThroughCeiling(shown, footing)) {
+    return "ceiling";
+  }
+  return isHanging(piece) ? badHangingOf(shown, footing.wallParts) : null;
 }
 
 function placed(

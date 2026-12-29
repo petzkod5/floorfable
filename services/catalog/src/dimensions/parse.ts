@@ -7,7 +7,7 @@ import type { DefaultUnit } from "./measure.ts";
 import { isRoundTable, statesAWidth } from "./round-table.ts";
 import type { Mentions, Shape } from "./shape.ts";
 
-export const PARSER_VERSION = 6;
+export const PARSER_VERSION = 7;
 
 export function parseDimensions(rawText: string, fallback: DefaultUnit = "in", shape: Shape = {}): Dimensions | null {
   const text = straighten(shape.isBase === true ? rawText.replaceAll(/\bbase\b/giu, "") : rawText);

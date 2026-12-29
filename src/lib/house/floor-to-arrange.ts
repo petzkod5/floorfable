@@ -10,6 +10,7 @@ import type { Plan, Wall } from "../plan/model.ts";
 import { away } from "../plan/path.ts";
 import { BODY_RADIUS } from "../plan/walk.ts";
 import { wallPieces } from "../plan/walls.ts";
+import { ceilingsOver } from "./ceilings-over.ts";
 import { furnishByRules } from "./furnish-house.ts";
 import type { House } from "./house.ts";
 import { isOpenBelow } from "./level.ts";
@@ -46,13 +47,14 @@ function arrangementOf(pieces: Piece[], shift: Spot): Arrangement {
   };
 }
 
-function footingOn({ stairs }: House, level: Level): Footing {
+function footingOn({ levels, stairs }: House, level: Level): Footing {
   const { base, placed, holes } = level;
   const leadingUp = stairs.filter(({ bottom }) => bottom === base);
   const leadingDown = stairs.filter(({ top }) => top === base);
   const closed = leadingDown.filter(({ isOpen }) => !isOpen);
   const wallParts = placed.walls.flatMap((wall) => partsOf(wall));
   return {
+    ceilings: ceilingsOver(levels, level),
     walls: wallParts.filter(({ bottom }) => bottom === 0).map(({ box }) => box),
     wallParts,
     stairs: [...leadingUp, ...closed].flatMap(({ ramps }) => ramps.map(({ box }) => box)),

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
 import { parseDimensions } from "./parse.ts";
-import { readQuantity } from "./quantity.ts";
+import { readHeight, readQuantity } from "./quantity.ts";
 import type { Shape } from "./shape.ts";
 
 type Sides = [number | null, number | null, number | null];
@@ -136,4 +136,12 @@ it("reads schema.org quantities", () => {
   expect(readQuantity("84 in")).toBe(213.4);
   expect(readQuantity("90 cm")).toBe(90);
   expect(readQuantity(84, "cm")).toBe(84);
+});
+
+it("reads an adjustable height at its tallest, or at its lowest if the tallest doesn't fit under a ceiling", () => {
+  const range = { minValue: 185, unitText: "cm" };
+  expect(readHeight({ ...range, maxValue: 240 })).toBe(240);
+  expect(readHeight({ ...range, maxValue: 259 })).toBe(185);
+  expect(readHeight({ ...range, value: 259, maxValue: 259 })).toBe(185);
+  expect(readHeight("259 cm")).toBe(259);
 });

@@ -4,18 +4,16 @@ import type { Box } from "../box.ts";
 import { crossBox } from "../first-wall.ts";
 import type { Segment } from "../geometry.ts";
 import { away } from "../path.ts";
-import { WALL_HEIGHT } from "../walls.ts";
 import { hangs } from "./cabinets.ts";
 import type { Standing } from "./catalog.ts";
 import { heightsTakenBy, isLevelWith, spaceTakenBy } from "./footing.ts";
 import type { WallPart } from "./footing.ts";
 
-export type BadHanging = "wall" | "ceiling" | "no-wall";
+export type BadHanging = "wall" | "no-wall";
 type Backing = { from: number; to: number; bottom: number; top: number };
 
 const INTO_THE_WALL = 0.04;
 const SEAM = 0.02;
-const TOUCHING = 1e-6;
 
 export function isHanging(piece: ArrangedPiece): boolean {
   return piece.kind === "cabinet" && hangs(piece.type);
@@ -26,9 +24,6 @@ export function badHangingOf(piece: Standing, wallParts: WallPart[]): BadHanging
   const heights = heightsTakenBy(piece);
   if (wallParts.some((part) => isLevelWith(part, heights) && overlaps(space, part.box))) {
     return "wall";
-  }
-  if (piece.bottom + piece.height > WALL_HEIGHT + TOUCHING) {
-    return "ceiling";
   }
   const behind = backingOf(lineBehind(piece, space), wallParts);
   const levels = [heights, ...behind]
