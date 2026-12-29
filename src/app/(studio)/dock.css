@@ -162,6 +162,10 @@
   visibility: hidden;
 }
 
+:is(.paint-in-hand, .furniture-in-hand, .furniture-in-view):not([hidden]) ~ .dock-area .notice {
+  margin-bottom: 52px;
+}
+
 .notice p {
   padding: 6px 13px;
   border-radius: var(--corner);
@@ -313,10 +317,6 @@
 
   .hint {
     display: none;
-  }
-
-  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:has(button)):not([hidden]) ~ .dock-area .notice {
-    margin-bottom: 48px;
   }
 }
 
