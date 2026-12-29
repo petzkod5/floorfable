@@ -3,10 +3,11 @@ import { useEffect, useLayoutEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import type { Material } from "three";
 
+import type { Spot } from "../../lib/plan/geometry.ts";
 import type { Plan, Wall } from "../../lib/plan/model.ts";
 import type { Coat } from "../../lib/plan/paint/coats.ts";
 import { planPaintwork } from "../../lib/plan/paint/paintwork.ts";
-import { GLASS_THICKNESS, wallPieces } from "../../lib/plan/walls.ts";
+import { GLASS_THICKNESS, openingsIn, wallPieces } from "../../lib/plan/walls.ts";
 import type { WallPiece } from "../../lib/plan/walls.ts";
 import { withKeys } from "../../lib/with-keys.ts";
 import { WALL_OUTLINES_FIRST } from "./draw-order.ts";
@@ -25,10 +26,13 @@ type WallsProps = {
   rise: RiseRef;
   coats: Coat[];
   aiming: Aiming;
+  cutAt?: Spot[];
 };
 
-export function Walls({ plan, storey, material, rise, coats, aiming }: WallsProps): ReactNode {
-  const paintwork = useMemo(() => planPaintwork(plan, storey), [plan, storey]);
+const UNCUT: Spot[] = [];
+
+export function Walls({ plan, storey, material, rise, coats, aiming, cutAt = UNCUT }: WallsProps): ReactNode {
+  const paintwork = useMemo(() => planPaintwork(plan, storey, cutAt), [plan, storey, cutAt]);
   const { solid, outline, panesByWall } = useRisingWalls(paintwork, rise);
   const glass = useMemo(() => new GlassMaterial(), []);
   const { preview, pointAt } = aiming;
@@ -66,7 +70,7 @@ export function Walls({ plan, storey, material, rise, coats, aiming }: WallsProp
 }
 
 function Panes({ wall, glass }: { wall: Wall; glass: Material }): ReactNode {
-  return wallPieces(wall)
+  return wallPieces(wall, openingsIn(wall))
     .filter(({ material }) => material === "glass")
     .map((pane) => <Pane key={pane.from} wall={wall} pane={pane} glass={glass} />);
 }

@@ -3,6 +3,7 @@ import type { BufferGeometry } from "three";
 import { itemAt } from "../../../lib/item-at.ts";
 import { dot } from "./chart.ts";
 import type { Triple } from "./chart.ts";
+import { foldLips } from "./fold-lips.ts";
 import { cornersOf, facingOf, patchOver } from "./patches.ts";
 import type { Patch } from "./patches.ts";
 
@@ -11,6 +12,7 @@ export type PieceInShape = {
   corners: number;
   blocksLight?: boolean;
   countertopRow?: number | undefined;
+  hasLips?: boolean;
 };
 type FurniturePatch = { patch: Patch; row: number | undefined };
 
@@ -22,20 +24,25 @@ const SIDES: Triple[] = [[1, 0, 0], [-1, 0, 0], UP, [0, -1, 0], [0, 0, 1], [0, 0
 
 export function furniturePatches(shape: BufferGeometry, pieces: PieceInShape[]): Patch[] {
   let start = 0;
-  const patches = pieces.flatMap(({ angle, corners, blocksLight = true, countertopRow }): FurniturePatch[] => {
+  const patches = pieces.flatMap((piece): FurniturePatch[] => {
+    const { angle, corners, blocksLight = true, countertopRow } = piece;
     const first = start;
     start += corners / 3;
     const triangles = Array.from({ length: corners / 3 }, (_, index) => first + index).filter(
       (triangle) => !liesOnFloor(shape, triangle),
     );
     const bySide = Map.groupBy(triangles, (triangle) => sideFacing(turned(facingOf(shape, triangle), -angle)));
-    return [...bySide].flatMap(([side, group]) => {
+    const inLayers = [...bySide].map(([side, group]) => {
       const facing = turned(side, angle);
-      return byDepth(shape, facing, group).map((layer, index, { length }) => ({
+      return { side, facing, layers: byDepth(shape, facing, group) };
+    });
+    const sides = piece.hasLips === true ? foldLips(shape, inLayers) : inLayers;
+    return sides.flatMap(({ side, facing, layers }) =>
+      layers.map((layer, index, { length }) => ({
         patch: { ...patchOver(facing, layer), spacing: BETWEEN_POINTS, isSolid: false, blocksLight },
         row: side === UP && index === length - 1 ? countertopRow : undefined,
-      }));
-    });
+      })),
+    );
   });
   return joinRows(patches);
 }

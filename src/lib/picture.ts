@@ -5,7 +5,14 @@ import { publicUrl } from "./public-url.ts";
 
 const keptPictureSchema = z.object({ id: idSchema });
 export const builtInPictureSchema = z.object({
-  builtIn: z.enum(["sample-basement", "sample-main-floor", "sample-upstairs"]),
+  builtIn: z.enum([
+    "sample-basement",
+    "sample-main-floor",
+    "sample-upstairs",
+    "columbia-basement",
+    "columbia-main-floor",
+    "columbia-upstairs",
+  ]),
 });
 
 const drawnHereSchema = z.object({ drawn: idSchema });

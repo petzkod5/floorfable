@@ -4,7 +4,7 @@ import { edgesOf, inFrame, spotBetween } from "./geometry.ts";
 import type { Spot } from "./geometry.ts";
 import type { Opening, Wall } from "./model.ts";
 import { away } from "./path.ts";
-import { DOOR_TOP, pointOnWall } from "./walls.ts";
+import { openingsIn, pointOnWall } from "./walls.ts";
 
 export type Extent = { from: number; to: number; bottom: number; top: number };
 export type FrameBar = Extent & { depth: number; aside?: number; turn?: number; tilt?: number };
@@ -23,7 +23,7 @@ const OVER_THE_TIP = 0.004;
 
 export function roomForCasing(wall: Wall, opening: Opening, walls: Wall[], reach = CASING): CasingRoom | null {
   const crossings = walls.filter((other) => other !== wall).flatMap((other) => spanAcross(other, wall));
-  const others = wall.openings.filter((other) => other !== opening);
+  const others = openingsIn(wall).filter((other) => other !== opening);
   const end = edgeAt(opening.to, reach, {
     tip: wall.length + wall.extendEnd,
     neighbours: others.map(({ from }) => from),
@@ -38,12 +38,17 @@ export function roomForCasing(wall: Wall, opening: Opening, walls: Wall[], reach
   return room.inner.to - room.inner.from < NARROWEST_OPENING ? null : room;
 }
 
-export function casingAround({ outer, inner }: CasingRoom, bottom: number, depth: number): FrameBar[] {
-  const top = DOOR_TOP - INTO_OPENING;
+export function casingAround(
+  { outer, inner }: CasingRoom,
+  opening: { bottom: number; top: number },
+  depth: number,
+): FrameBar[] {
+  const { bottom } = opening;
+  const top = opening.top - INTO_OPENING;
   return [
     { from: outer.from, to: inner.from, bottom, top, depth },
     { from: inner.to, to: outer.to, bottom, top, depth },
-    { ...outer, bottom: top, top: DOOR_TOP + CASING, depth },
+    { ...outer, bottom: top, top: opening.top + CASING, depth },
   ];
 }
 

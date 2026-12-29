@@ -1,4 +1,5 @@
 import type { Arrangement } from "../arrangement.ts";
+import { COLUMBIA_FLOORS, COLUMBIA_ROOF } from "../columbia/columbia.ts";
 import type { FableSettings, TakenFloor } from "../fable.ts";
 import { buildHouse, changeRoofs, rearrange } from "../house/house.ts";
 import type { House } from "../house/house.ts";
@@ -9,7 +10,6 @@ import { buildPlan } from "../plan/build.ts";
 import type { Plan } from "../plan/model.ts";
 import type { Coat } from "../plan/paint/coats.ts";
 import type { SavedPlan } from "../plan/saved-plan.ts";
-import { SAMPLE_FLOORS, SAMPLE_ROOF } from "../sample-house.ts";
 
 export type HomeFloor = {
   name: string;
@@ -36,8 +36,8 @@ export function isSample({ id }: Pick<Home, "id">): boolean {
 }
 
 export function createSampleHome(): Home {
-  const floors = SAMPLE_FLOORS.map((floor) => ({ ...floor, plan: buildPlan(floor.raw), arrangement: null }));
-  return makeHome({ id: SAMPLE_ID, title: SAMPLE_TITLE, floors, roof: SAMPLE_ROOF, paint: [] });
+  const floors = COLUMBIA_FLOORS.map((floor) => ({ ...floor, plan: buildPlan(floor.raw), arrangement: null }));
+  return makeHome({ id: SAMPLE_ID, title: SAMPLE_TITLE, floors, roof: COLUMBIA_ROOF, paint: [] });
 }
 
 export function makeHome<Parts extends HomeParts>(parts: Parts): Parts & { house: House } {
