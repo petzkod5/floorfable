@@ -629,6 +629,19 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Some sizes have no sheet behind them.** Bases of 42 by 42, 54 by 36 and 60 by 42 were only seen in search results. The other combinations of width and depth weren't found or weren't looked up, among them 48 by 32, 72 by 32 and 72 by 42. No sheet was found for a hinged door in an opening of 32 inches.
 - **The picture for the panel isn't drawn by `make-furniture-pictures.ts`,** as those of appliances aren't.
 
+### Shower benches
+
+- **A bench is an optional part of a glass shower** (`shower-benches.ts`), so showers saved before have none and keep their shape. Its sizes are written once there, and the model, the mark in Plan and the check for room read them.
+- **`withBenchThatFits` alone decides whether it stays.** Everything that makes, changes, sends or shows a shower goes through it. So a smaller size takes the bench out in the panel, in a swap and from the assistant, and a saved one without room isn't shown. `restyle-showers` refuses a bench without room instead, with the reason, because there it was asked for.
+- **Room to stand is counted inside the tiles and the glass.** They take up to ¾ inch at each side and at the back, and 2 inches in front. A shower 32 inches deep has less than 30 left, so it gets no bench, even if it's 60 wide.
+- **For a bench along one end, the entrance gives way.** `fixedSide` becomes the side of the bench, or the other one with a hinged door, so the bench always stands behind fixed glass. If only `fixedSide` is changed, the bench moves over instead: whatever was chosen last counts.
+- **A corner bench leaves the entrance alone,** because it stands at the back, about 10 inches or more behind the glass.
+- **The valve and the shower head give way to any bench.** They never go on the wall at its side. If the other side isn't tiled, they go on the back, in the middle of what the bench leaves free.
+- **The name says that a shower has a bench,** because the assistant knows a home by the names in it.
+- **A server from before benches can read a floor with one, but leaves the bench out** and loses it when the floor is saved, as with cooktops. Its actions refuse the field. So all servers should be replaced before anyone chooses a bench. A page that has been open since before loses it in the same way until it's reloaded.
+- **The sizes were compared with these sources** on 29 December 2026. Kohler's bathroom planning guide asks for a seat 17 to 19 inches above the shower floor and at least 15 deep. Schluter's data sheet for its shower system lists benches of 48 by 16 and 38 by 11½ inches, and triangular ones of 24 by 24 and 16 by 16, all 20 high. The International Residential Code (P2708.1) asks for 900 square inches and at least 30 inches between finished surfaces. It was read as quoted by Building Code Trainer, not in the code itself.
+- **Some of it has no source behind it.** No sheet was found for a bench only as long as a shower of 36 or 42 inches is deep. That the 30 by 30 inches must be free beside a fixed bench is our reading: the quoted rule only names folding seats. Some guides ask for 34 or 36 inches instead.
+
 ### Products
 
 - **Browsing goes through our own routes,** so the catalog's token never reaches a browser.

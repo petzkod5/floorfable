@@ -8,7 +8,9 @@ import type { FurnitureEdit, Refusal } from "../plan/furniture/arrange.ts";
 import { finishOf, takesCabinetStyle, withLook } from "../plan/furniture/change-look.ts";
 import type { LookEdit } from "../plan/furniture/change-look.ts";
 import { describeEdit, describeRefusal, nameOf } from "../plan/furniture/describe-arranging.ts";
-import { entrancesFor } from "../plan/furniture/showers.ts";
+import { benchesFor } from "../plan/furniture/shower-benches.ts";
+import type { ShowerBench } from "../plan/furniture/shower-benches.ts";
+import { describeBenches, entrancesFor } from "../plan/furniture/showers.ts";
 import type { ShowerEntrance } from "../plan/furniture/showers.ts";
 import type { Units } from "../plan/units.ts";
 import { defineHomeChange, refuse } from "./action.ts";
@@ -30,6 +32,7 @@ const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = 
 };
 
 const TOO_NARROW = "A sliding door or an open entrance needs a shower that is at least 48 inches wide.";
+const NO_ROOM_FOR_BENCH = `There's no room for that bench. ${describeBenches()}`;
 
 type Where = { storey: number; units: Units };
 
@@ -121,7 +124,7 @@ export const FURNITURE_ACTIONS = {
   "restyle-showers": defineHomeChange(
     {
       description:
-        "Changes the entrance, its side, the frame or the color of the tiles of one or more glass showers on a floor. The simple shower has none of these. To change a size, use swap-furniture.",
+        "Changes the entrance, its side, the frame, the color of the tiles or the bench of one or more glass showers on a floor. The simple shower has none of these. To change a size, use swap-furniture.",
       input: restyleShowerInput,
     },
     (home, { floor: storey, ids, ...look }, units) =>
@@ -130,9 +133,13 @@ export const FURNITURE_ACTIONS = {
         if (stranger !== undefined) {
           return refuse(`There's no glass shower with the id ${stranger} on ${level.name}.`);
         }
-        return ids.every((id) => takesEntrance(pieceOn(floor, id), look.entrance))
+        const showers = ids.map((id) => pieceOn(floor, id));
+        if (!showers.every((piece) => takesEntrance(piece, look.entrance))) {
+          return refuse(TOO_NARROW);
+        }
+        return showers.every((piece) => hasRoomFor(piece, look.bench))
           ? { kind: "restyle-shower", ids, look }
-          : refuse(TOO_NARROW);
+          : refuse(NO_ROOM_FOR_BENCH);
       }),
   ),
   "remove-furniture": defineHomeChange(
@@ -154,6 +161,10 @@ function takesEntrance(piece: ArrangedPiece | null, entrance: ShowerEntrance | u
   return (
     entrance === undefined || (piece?.kind === "fitted-shower" && entrancesFor(piece.size.width).includes(entrance))
   );
+}
+
+function hasRoomFor(piece: ArrangedPiece | null, bench: ShowerBench | null | undefined): boolean {
+  return !bench || (piece?.kind === "fitted-shower" && benchesFor(piece.size).includes(bench.kind));
 }
 
 function hasCooktop(piece: ArrangedPiece | null, edit: LookEdit): boolean {

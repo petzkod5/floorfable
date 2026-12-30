@@ -7,6 +7,7 @@ export type Inside = Stretch & { back: number; front: number };
 export type Block = { size: Triple; at: Triple };
 
 export const TRAY_TOP = 0.07;
+export const TRAY_FLOOR = 0.035;
 export const TILED_WALL = 0.014;
 export const POST = 0.028;
 export const RAIL = { bottom: 0.018, top: 0.03 };

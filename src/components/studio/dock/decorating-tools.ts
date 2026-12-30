@@ -30,7 +30,7 @@ export const SOURCE_NAMES: Record<Source, Wording> = {
   bathroom: {
     label: "Bathroom",
     detail: "Vanities and glass showers in real sizes",
-    also: "bath vanity vanities washbasin sink basin tap faucet mirror cabinet shower walk-in enclosure screen tile sliding hinged door",
+    also: "bath vanity vanities washbasin sink basin tap faucet mirror cabinet shower walk-in enclosure bench seat screen tile sliding hinged door",
     Icon: BathroomIcon,
   },
   stores: {
