@@ -15,6 +15,7 @@ const MATERIALS: { value: FloorMaterial; label: string }[] = [
   { value: "wood", label: "Wood" },
   { value: "tile", label: "Tile" },
   { value: "concrete", label: "Concrete" },
+  { value: "carpet", label: "Carpet" },
 ];
 const USUAL = "Usual floor";
 

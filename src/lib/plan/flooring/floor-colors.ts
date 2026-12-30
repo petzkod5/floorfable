@@ -24,6 +24,13 @@ export const FLOOR_COLORS: Record<FloorMaterial, NamedColor[]> = {
     { name: "Graphite", color: "#5d6062" },
     { name: "Charcoal", color: "#37393b" },
   ],
+  carpet: [
+    { name: "Ivory", color: "#e4ddcf" },
+    { name: "Oatmeal", color: "#c4b59f" },
+    { name: "Dove gray", color: "#99958f" },
+    { name: "Moss", color: "#6b7357" },
+    { name: "Midnight", color: "#343d4f" },
+  ],
 };
 
 export function finishName(finish: Finish): string {

@@ -663,6 +663,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Each row of boards starts further along than the last** (`SHIFT_PER_ROW`). Photos don't have the shader that varies the boards, and without this their ends would form one line.
 - **The roughness picture has four channels, though only green is used.** With two, the tracer turned the walls yellow.
 - **Yarn and grain are coarser than real ones,** because true threads are finer than a pixel from 1 m away.
+- **Carpet shows its pile by dark gaps and not by bright tips** (`carpet.ts`), because a white floor by day is as bright as the screen gets. Its tufts are 11 mm wide, more than real ones, so that they still show from where you stand.
 - **Metal counts as paint until the picture of a room is there,** because it would have nothing to reflect.
 
 ## Photos

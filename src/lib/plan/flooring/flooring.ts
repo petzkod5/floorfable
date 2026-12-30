@@ -3,7 +3,7 @@ import { z } from "zod";
 import { centroidOf, distance } from "../geometry.ts";
 import type { Room } from "../model.ts";
 
-export const FLOOR_MATERIALS = ["wood", "tile", "concrete"] as const;
+export const FLOOR_MATERIALS = ["wood", "tile", "concrete", "carpet"] as const;
 
 const MOST_FLOORS_LAID = 2000;
 const SAME_PLACE = 0.03;
