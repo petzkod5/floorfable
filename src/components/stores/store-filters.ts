@@ -51,10 +51,10 @@ export function filtersLike(piece: ArrangedPiece | null): StoreFilters {
 }
 
 function categoryOf(piece: ArrangedPiece): string | undefined {
-  if (piece.kind === "cabinet") {
-    return undefined;
+  if (piece.kind === "product") {
+    return piece.look?.category;
   }
-  return piece.kind === "product" ? piece.look?.category : SOLD_AS[piece.type];
+  return piece.kind === "simple" ? SOLD_AS[piece.type] : undefined;
 }
 
 export function countFilters(filters: StoreFilters): number {

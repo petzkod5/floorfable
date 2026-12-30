@@ -192,7 +192,7 @@ function describeDepth(depth: InchesOnSale["depth"]): string {
   return depth === "same-as-width" ? "the same as the width" : depth.join(", ");
 }
 
-function inMeters(sold: readonly number[]): number[] {
+export function inMeters(sold: readonly number[]): number[] {
   return sold.map((amount) => inches(amount));
 }
 
@@ -201,7 +201,7 @@ function depthsFor(type: CabinetType, width: number): number[] {
   return depth === "same-as-width" ? [width] : inMeters(depth);
 }
 
-function nearest(sold: number[], meters: number): number {
+export function nearest(sold: number[], meters: number): number {
   const [best = meters] = sold.toSorted((one, other) => Math.abs(one - meters) - Math.abs(other - meters));
   return best;
 }
@@ -210,7 +210,7 @@ function toTenths(meters: number): number {
   return Math.round(meters * TENTHS_OF_MILLIMETERS_PER_METER) / TENTHS_OF_MILLIMETERS_PER_METER;
 }
 
-function sizeInInches(width: number, height: number, depth: number): Size {
+export function sizeInInches(width: number, height: number, depth: number): Size {
   return { width: inches(width), depth: inches(depth), height: inches(height) };
 }
 

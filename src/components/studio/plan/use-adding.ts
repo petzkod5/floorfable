@@ -1,14 +1,16 @@
 import { useState } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
+import { FIRST_APPLIANCE } from "../../../lib/plan/furniture/appliances.ts";
 import { FIRST_CABINET } from "../../../lib/plan/furniture/cabinets.ts";
-import { newCabinetPiece } from "../../../lib/plan/furniture/new-piece.ts";
+import type { CabinetStyle } from "../../../lib/plan/furniture/cabinets.ts";
+import { newAppliancePiece, newCabinetPiece } from "../../../lib/plan/furniture/new-piece.ts";
 import { inHandOf } from "../../stage/hand/carrying.ts";
 import type { FurnitureWindowControl } from "../../stage/hand/carrying.ts";
 import { keepIfRoom, pieceItem } from "../walk/hotbar.ts";
 import { useArranging } from "./use-arranging.ts";
 import type { ArrangingControl, ArrangingOptions, PickingControl } from "./use-arranging.ts";
-import type { BrowsingControl, Source } from "./use-browsing.ts";
+import type { Browsing, BrowsingControl, Source } from "./use-browsing.ts";
 import { rememberingStyle, useCabinetStyle } from "./use-cabinet-style.ts";
 import type { CabinetStyleControl } from "./use-cabinet-style.ts";
 import { useFurnitureWindow } from "./use-furniture-window.ts";
@@ -33,8 +35,6 @@ export function useAdding(options: ArrangingOptions): AddingControl {
   const { browsing, furnitureWindow } = useFurnitureWindow(homes, panel, swapping);
   const cabinetStyle = useCabinetStyle(homes.home);
   const [pointed, setPointed] = useState<ArrangedPiece | null>(null);
-  const { source, cabinet } = browsing.now;
-  const chosen = newCabinetPiece(cabinet ?? { ...FIRST_CABINET, style: cabinetStyle.last });
 
   function pick(piece: ArrangedPiece, byPointer: boolean): void {
     if (homes.mode === "walk" && !swapping) {
@@ -56,11 +56,18 @@ export function useAdding(options: ArrangingOptions): AddingControl {
       browsing,
       cabinetStyle,
       browse,
-      pointed: source === "cabinets" ? chosen : pointed,
+      pointed: pieceBeingMade(browsing.now, cabinetStyle.last) ?? pointed,
       onPoint: setPointed,
       onPick: pick,
     },
     isAdding: isPicking || inHandOf(arranging) !== null,
     furnitureWindow,
   };
+}
+
+function pieceBeingMade({ source, cabinet, appliance }: Browsing, style: CabinetStyle): ArrangedPiece | null {
+  if (source === "cabinets") {
+    return newCabinetPiece(cabinet ?? { ...FIRST_CABINET, style });
+  }
+  return source === "appliances" ? newAppliancePiece(appliance ?? FIRST_APPLIANCE) : null;
 }

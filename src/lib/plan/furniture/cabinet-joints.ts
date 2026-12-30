@@ -13,11 +13,11 @@ export type RowSide = "left" | "right";
 export type Joint = { place: Place; rowAngle: number; turn: number; kind: JointKind };
 type Joined = Omit<Joint, "kind">;
 
-const APPLIANCES = new Set<ShownPiece["type"]>(["fridge", "stove", "sink", "washer", "dryer"]);
+const IN_ROWS = new Set<ShownPiece["type"]>(["cabinet", "appliance", "fridge", "stove", "sink", "washer", "dryer"]);
 const HALF_TURN = Math.PI;
 
 export function linesUpByItself(piece: ArrangedPiece): boolean {
-  return piece.kind === "cabinet" || (piece.kind === "simple" && APPLIANCES.has(piece.type));
+  return IN_ROWS.has(piece.kind === "simple" ? piece.type : piece.kind);
 }
 
 export function jointsFor(floor: FloorToArrange, piece: ArrangedPiece): Joint[] {
@@ -71,7 +71,7 @@ function neighborsOf(floor: FloorToArrange, { id }: ArrangedPiece): ShownPiece[]
   return floor.onShow.pieces
     .filter((piece) => piece.id !== id)
     .map((piece) => asShown(piece, floor))
-    .filter(({ type }) => type === "cabinet" || APPLIANCES.has(type));
+    .filter(({ type }) => IN_ROWS.has(type));
 }
 
 function endsOf(piece: ShownPiece): Ends {

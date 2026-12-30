@@ -5,15 +5,15 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { itemAt } from "../../lib/item-at.ts";
 import { FURNITURE_TYPES, isLamp } from "../../lib/plan/furniture/catalog.ts";
-import type { FurnitureType, ShownPiece } from "../../lib/plan/furniture/catalog.ts";
+import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { countertopRows } from "../../lib/plan/furniture/countertop-rows.ts";
-import { cabinetShape, movedTo } from "./cabinets/cabinet-shape.ts";
+import { movedTo } from "./cabinets/cabinet-shape.ts";
 import { furniturePatches } from "./indoor-light/furniture-patches.ts";
 import { setPatches } from "./indoor-light/patches.ts";
 import { findLamps, lampsOf, setLamps } from "./lamps.ts";
 import { layTexture } from "./lay-texture.ts";
 import type { PieceMove } from "./piece-moves.ts";
-import { productShape } from "./product-shape.ts";
+import { shapeOf } from "./piece-shape.ts";
 import type { FurnitureModels } from "./product-shape.ts";
 
 export type { FurnitureModels } from "./product-shape.ts";
@@ -120,21 +120,6 @@ function cornersIn(piece: ShownPiece, models: FurnitureModels): number {
 
 function placedShape(piece: ShownPiece, models: FurnitureModels): BufferGeometry {
   return shapeOf(piece, models).clone().rotateY(piece.angle).translate(piece.at.x, piece.bottom, piece.at.z);
-}
-
-function shapeOf(piece: ShownPiece, models: FurnitureModels): BufferGeometry {
-  if (piece.type === "cabinet") {
-    return cabinetShape(piece);
-  }
-  return piece.type === "product" ? productShape(piece, models) : modelOf(piece.type, models);
-}
-
-function modelOf(type: FurnitureType, models: FurnitureModels): BufferGeometry {
-  const model = models.get(type);
-  if (!model) {
-    throw new Error(`There is no model of a ${type}.`);
-  }
-  return model;
 }
 
 function nameFinish(model: BufferGeometry): BufferGeometry {

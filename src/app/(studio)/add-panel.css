@@ -31,11 +31,20 @@
 
 .add-source {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
   min-height: var(--button-height);
   padding-right: 10px;
+}
+
+.add-source h2 {
+  flex: 1 1 8em;
+}
+
+.add-source .switch button {
+  padding: 0 8px;
 }
 
 .add-top {

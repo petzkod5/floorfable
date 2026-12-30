@@ -1,4 +1,5 @@
 import type { ArrangedPiece, Arrangement } from "../../arrangement.ts";
+import { optionsOf } from "./appliances.ts";
 import type { ShownPiece } from "./catalog.ts";
 import { heightWithCountertop } from "./countertops.ts";
 import { pose } from "./poses.ts";
@@ -25,6 +26,10 @@ export function toShownPiece(piece: ArrangedPiece): ShownPiece {
       ...size,
       height: heightWithCountertop(piece),
     };
+  }
+  if (piece.kind === "appliance") {
+    const { type, size, bottom, finish } = piece;
+    return { type: "appliance", appliance: type, finish, at, angle, bottom, ...size, ...optionsOf(type, piece) };
   }
   const { productId, title } = piece;
   return {

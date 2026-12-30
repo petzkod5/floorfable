@@ -5,6 +5,7 @@ import type { Cabinet, CabinetLook, DoorStyle, HandleStyle, Hinge } from "../../
 import { canHaveCountertop } from "../../lib/plan/furniture/countertops.ts";
 import { Switch } from "../Switch.tsx";
 import { CountertopChoice } from "./CountertopChoice.tsx";
+import { LookRow } from "./LookRow.tsx";
 
 type CabinetLooksProps = { cabinet: Cabinet; onChange: (look: CabinetLook) => void };
 
@@ -28,31 +29,31 @@ export function CabinetLooks({ cabinet, onChange }: CabinetLooksProps): ReactNod
   return (
     <div className="cabinet-looks">
       {canChooseHinge(cabinet) && (
-        <Row label="Hinges">
+        <LookRow label="Hinges">
           <Switch
             label="Side of the hinges"
             options={HINGE_SIDES}
             value={hinge}
             onChange={(next) => onChange({ hinge: next })}
           />
-        </Row>
+        </LookRow>
       )}
-      <Row label="Doors">
+      <LookRow label="Doors">
         <Switch
           label="Door style"
           options={DOORS}
           value={style.door}
           onChange={(door) => onChange({ style: { ...style, door } })}
         />
-      </Row>
-      <Row label="Handles">
+      </LookRow>
+      <LookRow label="Handles">
         <Switch
           label="Handle style"
           options={HANDLES}
           value={style.handle}
           onChange={(handle) => onChange({ style: { ...style, handle } })}
         />
-      </Row>
+      </LookRow>
       <div className="paint-colors cabinet-colors" role="group" aria-label="Color">
         {CABINET_COLORS.map(({ name, color }) => (
           <button
@@ -73,15 +74,6 @@ export function CabinetLooks({ cabinet, onChange }: CabinetLooksProps): ReactNod
           onChoose={(countertop) => onChange({ style: { ...style, countertop } })}
         />
       )}
-    </div>
-  );
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }): ReactNode {
-  return (
-    <div className="cabinet-row">
-      <span aria-hidden="true">{label}</span>
-      {children}
     </div>
   );
 }

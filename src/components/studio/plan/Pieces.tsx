@@ -5,6 +5,7 @@ import type { Units } from "../../../lib/plan/units.ts";
 import type { PoseStore } from "../../stage/pose-store.ts";
 import { StoreFurniture } from "../../stores/StoreFurniture.tsx";
 import type { Home } from "../home.ts";
+import { AppliancePieces } from "./AppliancePieces.tsx";
 import { CabinetPieces } from "./CabinetPieces.tsx";
 import { SimplePieces } from "./SimplePieces.tsx";
 import type { Adding } from "./use-adding.ts";
@@ -22,6 +23,9 @@ export function Pieces({ home, poses, units, coming, adding }: PiecesProps): Rea
   const { source } = browsing.now;
   if (source === "cabinets") {
     return <CabinetPieces key={swapping?.id} units={units} coming={coming} adding={adding} />;
+  }
+  if (source === "appliances") {
+    return <AppliancePieces key={swapping?.id} units={units} coming={coming} adding={adding} />;
   }
   return source === "stores" ? (
     <StoreFurniture
