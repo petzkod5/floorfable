@@ -33,10 +33,7 @@ function waysToAdd(toolbox: Toolbox): WheelGroup {
     parts: [
       taken(toolbox("cabinets"), { detail: "Base, wall and tall ones", outcome: "choose a cabinet" }),
       taken(toolbox("appliances"), { detail: "Fridges, ranges and dishwashers", outcome: "choose an appliance" }),
-      taken(toolbox("bathroom"), {
-        detail: "Vanities, showers and tubs",
-        outcome: "choose a vanity, a shower or a tub",
-      }),
+      taken(toolbox("bathroom"), { detail: "Vanities, mirrors, showers, tubs", outcome: "choose a bathroom piece" }),
       taken(toolbox("simple"), { detail: "Simple pieces in any color", outcome: "choose a piece" }),
       taken(toolbox("stores"), { outcome: "search the stores" }),
     ],

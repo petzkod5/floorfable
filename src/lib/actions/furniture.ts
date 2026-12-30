@@ -8,9 +8,6 @@ import type { FurnitureEdit, Refusal } from "../plan/furniture/arrange.ts";
 import { finishOf, takesCabinetStyle, withLook } from "../plan/furniture/change-look.ts";
 import type { LookEdit } from "../plan/furniture/change-look.ts";
 import { describeEdit, describeRefusal, nameOf } from "../plan/furniture/describe-arranging.ts";
-import { entrancesOf } from "../plan/furniture/showers.ts";
-import type { Entrance } from "../plan/furniture/showers.ts";
-import { isTubEntrance } from "../plan/furniture/tubs.ts";
 import type { Units } from "../plan/units.ts";
 import { defineHomeChange, refuse } from "./action.ts";
 import type { HomeOutcome, InTheWay, Refused } from "./action.ts";
@@ -19,6 +16,7 @@ import { findFloor, findPiece } from "./find.ts";
 import type { LevelToChange } from "./find.ts";
 import { angleInput, floorInput, itemInput, pieceIdInput, toPiece, toRadians } from "./inputs.ts";
 import { refinishInput, restyleInput, restyleShowerInput } from "./look-inputs.ts";
+import { whyNotRestyled } from "./shower-refusals.ts";
 
 const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = {
   wall: "a wall",
@@ -30,9 +28,6 @@ const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = 
   "too-many": null,
 };
 
-const TOO_NARROW = "A sliding door or an open entrance needs a shower that is at least 48 inches wide.";
-const OTHER_BASE = "A shower can't take the glass of a bathtub, or the other way round. Use swap-furniture instead.";
-
 type Where = { storey: number; units: Units };
 
 const pieceInput = z.strictObject({ floor: floorInput, id: pieceIdInput });
@@ -41,7 +36,7 @@ export const FURNITURE_ACTIONS = {
   "add-furniture": defineHomeChange(
     {
       description:
-        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture, if it would go through the ceiling, or if a wall cabinet, microwave or hood has no wall behind it. find-free-places gives places where a piece fits. Say where with at, or with beside to go on with a row of cabinets and appliances.",
+        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture, if it would go through the ceiling, or if a wall cabinet, medicine cabinet, microwave or hood has no wall behind it. find-free-places gives places where a piece fits. Say where with at, or with beside to go on with a row of cabinets and appliances.",
       input: z.strictObject({
         floor: floorInput,
         item: itemInput,
@@ -91,7 +86,7 @@ export const FURNITURE_ACTIONS = {
   "restyle-cabinets": defineHomeChange(
     {
       description:
-        "Changes the doors, color, handles and countertop, the hinge side, the built-in ovens and cooktop, or the fronts, basins and taps of vanities, of one or more cabinets on a floor. For the countertop of a whole room, name its dishwashers too. To change a size, use swap-furniture.",
+        "Changes the doors, color, handles and countertop, the hinge side, the built-in ovens and cooktop, or the fronts, basins and taps of vanities, of one or more cabinets on a floor. Medicine cabinets only take the color and the hinge side. For the countertop of a whole room, name its dishwashers too. To change a size, use swap-furniture.",
       input: restyleInput,
     },
     (home, { floor: storey, ids, ...look }, units) =>
@@ -123,7 +118,7 @@ export const FURNITURE_ACTIONS = {
   "restyle-showers": defineHomeChange(
     {
       description:
-        "Changes the entrance, its side, the frame or the color of the tiles of one or more glass showers or bathtubs with a shower head on a floor. The simple shower and bathtub have none of these. To change a size, or a shower into a bathtub or back, use swap-furniture.",
+        "Changes the entrance, its side, the frame, the color of the tiles or the bench of one or more glass showers or bathtubs with a shower head on a floor. The simple shower and bathtub have none of these, and a bathtub has no bench. To change a size, or a shower into a bathtub or back, use swap-furniture.",
       input: restyleShowerInput,
     },
     (home, { floor: storey, ids, ...look }, units) =>
@@ -132,7 +127,7 @@ export const FURNITURE_ACTIONS = {
         if (stranger !== undefined) {
           return refuse(`There's no glass shower with the id ${stranger} on ${level.name}.`);
         }
-        const refusal = ids.map((id) => whyNoEntrance(pieceOn(floor, id), look.entrance)).find((why) => why !== null);
+        const refusal = ids.map((id) => whyNotRestyled(pieceOn(floor, id), look)).find((why) => why !== null);
         return refusal === undefined ? { kind: "restyle-shower", ids, look } : refuse(refusal);
       }),
   ),
@@ -150,13 +145,6 @@ export const FURNITURE_ACTIONS = {
     (home, { floor: storey }, units) => onFloor(home, { storey, units }, () => ({ kind: "put-back" })),
   ),
 };
-
-function whyNoEntrance(piece: ArrangedPiece | null, entrance: Entrance | undefined): string | null {
-  if (entrance === undefined || piece?.kind !== "fitted-shower" || entrancesOf(piece).includes(entrance)) {
-    return null;
-  }
-  return isTubEntrance(entrance) === isTubEntrance(piece.entrance) ? TOO_NARROW : OTHER_BASE;
-}
 
 function hasCooktop(piece: ArrangedPiece | null, edit: LookEdit): boolean {
   const next = piece && withLook(piece, edit);

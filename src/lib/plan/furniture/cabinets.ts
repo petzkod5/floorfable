@@ -12,7 +12,7 @@ export const KITCHEN_CABINET_TYPES = [
   "tall",
   "oven",
 ] as const;
-export const CABINET_TYPES = [...KITCHEN_CABINET_TYPES, "vanity"] as const;
+export const CABINET_TYPES = [...KITCHEN_CABINET_TYPES, "vanity", "medicine"] as const;
 export const HINGES = ["left", "right"] as const;
 export const DOOR_STYLES = ["flat", "shaker", "raised"] as const;
 export const HANDLE_STYLES = ["bar", "knob", "none"] as const;
@@ -39,6 +39,8 @@ type InchesOnSale = {
 type CabinetColor = { name: string; color: string; isWood: boolean };
 
 const WIDEST_WITH_ONE_DOOR = 21;
+const WIDEST_WITH_ONE_MIRROR = 24;
+const ABOVE_TAPS = 48;
 const USUAL_BOTTOM = 54;
 const TOP_OF_SHORT_ONES = 84;
 const LOWEST_BOTTOM = 36;
@@ -87,6 +89,11 @@ export const CABINETS: Record<CabinetType, { name: string; inches: InchesOnSale;
     name: "vanity",
     inches: { width: [24, 30, 36, 48, 60, 72], height: [31.5, 34.5], depth: [21] },
     usual: sizeInInches(36, 34.5, 21),
+  },
+  medicine: {
+    name: "medicine cabinet",
+    inches: { width: [15, 24, 30, 36], height: [26, 30], depth: [5] },
+    usual: sizeInInches(24, 30, 5),
   },
 };
 
@@ -168,10 +175,17 @@ export function cornerFront(type: CabinetType, width: number): Spot[] {
 }
 
 export function hangs(type: CabinetType): boolean {
+  return type === "medicine" || leavesRoomBelow(type);
+}
+
+export function leavesRoomBelow(type: CabinetType): boolean {
   return type === "wall" || type === "corner-wall";
 }
 
 export function usualBottom(type: CabinetType, { height }: Pick<Size, "height">): number {
+  if (type === "medicine") {
+    return inches(ABOVE_TAPS);
+  }
   return hangs(type) ? Math.max(inches(USUAL_BOTTOM), toTenths(inches(TOP_OF_SHORT_ONES) - height)) : 0;
 }
 
@@ -198,7 +212,14 @@ export function hasOneDoor({ width }: Pick<Size, "width">): boolean {
   return width <= inches(WIDEST_WITH_ONE_DOOR);
 }
 
+export function hasOneMirror({ width }: Pick<Size, "width">): boolean {
+  return width <= inches(WIDEST_WITH_ONE_MIRROR);
+}
+
 export function canChooseHinge({ type, size }: Pick<Cabinet, "type" | "size">): boolean {
+  if (type === "medicine") {
+    return hasOneMirror(size);
+  }
   return isCorner(type) || (type !== "drawer-base" && hasOneDoor(size));
 }
 

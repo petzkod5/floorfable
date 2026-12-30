@@ -14,7 +14,7 @@ import { CABINETS } from "./cabinets.ts";
 import type { FurnitureType, Size } from "./catalog.ts";
 import type { LookEdit } from "./change-look.ts";
 import { toShownPiece } from "./pieces-in-home.ts";
-import { isTubEntrance } from "./tubs.ts";
+import { nameOfShower } from "./showers.ts";
 import { isDoubleVanity } from "./vanities.ts";
 
 const REASONS: Record<Exclude<Refusal["because"], "piece">, string> = {
@@ -39,8 +39,7 @@ export function nameOf(piece: ArrangedPiece, units: Units): string {
     return `${formatWidth(piece.size.width, units)} ${APPLIANCES[piece.type].name}`;
   }
   if (piece.kind === "fitted-shower") {
-    const name = isTubEntrance(piece.entrance) ? "bathtub with a shower head" : "glass shower";
-    return `${formatWidth(piece.size.width, units)} ${name}`;
+    return `${formatWidth(piece.size.width, units)} ${nameOfShower(piece)}`;
   }
   return piece.kind === "simple" ? nameOfType(piece.type) : piece.title;
 }

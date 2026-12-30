@@ -8,7 +8,7 @@ import {
   hingeSchema,
   MAX_PIECES,
 } from "../arrangement.ts";
-import { floorInput, pieceIdInput, SHOWER_WORDS, vanityInput } from "./inputs.ts";
+import { benchInput, floorInput, pieceIdInput, SHOWER_WORDS, vanityInput } from "./inputs.ts";
 
 const { door, color, handle, countertop } = cabinetStyleSchema.shape;
 const styleChangeInput = z.strictObject({
@@ -31,7 +31,7 @@ export const restyleInput = z
     style: styleChangeInput
       .optional()
       .describe(
-        "What to change about the style. Whatever you leave out stays. A countertop is replaced as a whole, with its edge, and null takes it away, with the cooktop in it. A vanity keeps its countertop then.",
+        "What to change about the style. Whatever you leave out stays. A countertop is replaced as a whole, with its edge, and null takes it away, with the cooktop in it. A vanity keeps its countertop then. A medicine cabinet only takes the color, for its sides.",
       ),
     ovens: ovens.unwrap().optional().describe("What the oven cabinets among them hold. Others ignore it."),
     cooktop: cooktop
@@ -93,5 +93,9 @@ export const restyleShowerInput = z
     fixedSide: fixedSide.optional().describe(SHOWER_WORDS.fixedSide),
     frame: frame.optional().describe("The finish of the frame, handle and shower head."),
     tile: tile.optional().describe(SHOWER_WORDS.tile),
+    bench: benchInput.nullable().optional().describe(`${SHOWER_WORDS.bench} Null takes it out.`),
   })
-  .refine((look) => look.entrance ?? look.fixedSide ?? look.frame ?? look.tile, "Say what to change.");
+  .refine(
+    ({ bench, ...look }) => bench !== undefined || (look.entrance ?? look.fixedSide ?? look.frame ?? look.tile),
+    "Say what to change.",
+  );

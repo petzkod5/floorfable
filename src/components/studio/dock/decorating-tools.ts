@@ -29,8 +29,8 @@ export const SOURCE_NAMES: Record<Source, Wording> = {
   },
   bathroom: {
     label: "Bathroom",
-    detail: "Vanities, showers and bathtubs in real sizes",
-    also: "bath bathtub tub vanity vanities washbasin sink basin tap faucet mirror cabinet shower walk-in enclosure screen tile sliding hinged door",
+    detail: "Vanities, medicine cabinets, showers and bathtubs in real sizes",
+    also: "bath bathtub tub vanity vanities washbasin sink basin tap faucet medicine mirror cabinet shower walk-in enclosure bench seat screen tile sliding hinged door",
     Icon: BathroomIcon,
   },
   stores: {

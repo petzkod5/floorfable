@@ -65,8 +65,8 @@ function kindOf(piece: ShownPiece): string {
     return piece.appliance;
   }
   if (piece.type === "fitted-shower") {
-    const { type, entrance, fixedSide, walledSides = [] } = piece;
-    return [type, entrance, fixedSide, ...walledSides.map(({ side }) => side)].join(" ");
+    const { type, entrance, fixedSide, bench, walledSides = [] } = piece;
+    return [type, entrance, fixedSide, bench?.kind, bench?.side, ...walledSides.map(({ side }) => side)].join(" ");
   }
   return piece.type === "cabinet"
     ? `${piece.cabinet} ${piece.cooktop ?? ""} ${JSON.stringify(piece.vanity ?? null)}`

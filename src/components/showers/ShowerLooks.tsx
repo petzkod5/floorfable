@@ -12,6 +12,7 @@ import type { Entrance, Shower, ShowerLook } from "../../lib/plan/furniture/show
 import { isTubEntrance } from "../../lib/plan/furniture/tubs.ts";
 import { LookRow } from "../cabinets/LookRow.tsx";
 import { Switch } from "../Switch.tsx";
+import { ShowerBenchRows } from "./ShowerBenchRows.tsx";
 
 type ShowerLooksProps = { shower: Shower; onChange: (look: ShowerLook) => void };
 
@@ -55,6 +56,7 @@ export function ShowerLooks({ shower, onChange }: ShowerLooksProps): ReactNode {
           onChange={(next) => onChange({ fixedSide: next })}
         />
       </LookRow>
+      {!isTubEntrance(entrance) && <ShowerBenchRows shower={shower} sides={SIDES} onChange={onChange} />}
       <LookRow label="Frame">
         <Switch label="Frame" options={FRAMES} value={frame} onChange={(next) => onChange({ frame: next })} />
       </LookRow>

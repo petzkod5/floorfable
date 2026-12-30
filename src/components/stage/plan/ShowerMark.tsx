@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 
 import type { ShowerSide, ShownShower } from "../../../lib/plan/furniture/catalog.ts";
+import { benchOutline } from "../../../lib/plan/furniture/shower-benches.ts";
 import { isTubEntrance } from "../../../lib/plan/furniture/tubs.ts";
+import { pathAround } from "./shapes.ts";
 import { TubMark } from "./TubMark.tsx";
 
 const WALL = 0.06;
@@ -20,6 +22,7 @@ export function ShowerMark({ shower }: { shower: ShownShower }): ReactNode {
         <TubMark tub={shower} />
       ) : (
         <>
+          {shower.bench && <path d={pathAround([benchOutline(shower, shower.bench)])} />}
           <circle r={DRAIN} />
           <Entrance shower={shower} />
         </>

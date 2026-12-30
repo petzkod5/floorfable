@@ -8,6 +8,7 @@ import {
   hingeSchema,
   metersSchema,
   productPieceSchema,
+  showerBenchSchema,
   simplePieceSchema,
   vanitySchema,
 } from "../arrangement.ts";
@@ -17,7 +18,7 @@ import { describeAppliancesOnSale, hangsOnWall, optionsOf, usualBottomOf } from 
 import { builtInsOf, fitBuiltIns } from "../plan/furniture/built-ins.ts";
 import { describeCabinetsOnSale, FIRST_STYLE, hangs, resize, usualBottom } from "../plan/furniture/cabinets.ts";
 import { describeCountertops } from "../plan/furniture/countertops.ts";
-import { asOnSale, describeShowersOnSale, FIRST_SHOWER } from "../plan/furniture/showers.ts";
+import { asOnSale, describeBenches, describeShowersOnSale, FIRST_SHOWER } from "../plan/furniture/showers.ts";
 import { describeTubsOnSale } from "../plan/furniture/tubs.ts";
 
 const OWN_PLACE = { id: true, at: true, angle: true, placedBy: true } as const;
@@ -75,7 +76,7 @@ const cabinetItemInput = z
       .unwrap()
       .optional()
       .describe(
-        "How high the bottom of a wall cabinet hangs above the floor, in metres. Leave it out for the usual height. The other cabinets always stand on the floor.",
+        "How high the bottom of a wall cabinet or medicine cabinet hangs above the floor, in metres. Leave it out for the usual height. The other cabinets always stand on the floor.",
       ),
     hinge: hingeSchema.default("left").describe("The side a single door is hinged on, seen from the front."),
     style: cabinetStyleSchema.default(FIRST_STYLE).describe("Use the same style for a whole kitchen."),
@@ -100,7 +101,7 @@ const cabinetItemInput = z
       .describe("What a vanity looks like. Whatever you leave out gets the usual look. The others have none."),
   })
   .describe(
-    `A kitchen cabinet or a bathroom vanity. A wall cabinet hangs with its whole back on a wall, not in front of a window. The others stand on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. A corner base or corner wall cabinet takes up its whole square. Its back and its left side, seen from the front, belong against the two walls of a corner. Base, drawer-base and corner-base cabinets draw their part of the countertop, 1.5 inches thick, so flush ones look like one top. These are the countertops to choose from: ${describeCountertops()}. Its free edges can be square, rounded or chamfered. Null leaves it out. A vanity belongs in a bathroom, with its back against a wall. It has one basin, or two from 60 inches on, each with a tap and a mirror on the wall above it, and always a countertop. Choose it over the simple washbasin, unless the person wants that. For wall ovens, take an oven cabinet, and to cook without a range, a base cabinet with a cooktop. To build a row, place the first cabinet, for an L a corner cabinet, where find-free-places says, and every next one with beside. For an island, stand base and drawer-base cabinets free in the room, side by side, and a second row back to back with the first if there's space to walk around.`,
+    `A kitchen cabinet, a bathroom vanity or a medicine cabinet. A wall cabinet hangs with its whole back on a wall, not in front of a window. The others stand on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. A corner base or corner wall cabinet takes up its whole square. Its back and its left side, seen from the front, belong against the two walls of a corner. Base, drawer-base and corner-base cabinets draw their part of the countertop, 1.5 inches thick, so flush ones look like one top. These are the countertops to choose from: ${describeCountertops()}. Its free edges can be square, rounded or chamfered. Null leaves it out. A vanity belongs in a bathroom, with its back against a wall. It has one basin, or two from 60 inches on, each with a tap and a mirror on the wall above it, and always a countertop. Choose it over the simple washbasin, unless the person wants that. A medicine cabinet (type medicine) hangs on any free stretch of wall, over a basin or not, with its whole back on the wall and not in front of a window. It has one mirrored door up to 24 inches wide and two from 30 on, and of the style it only takes the color, for its sides. Where it covers the mirror over a basin, that mirror goes away. To hang it over a basin, give the place yourself: the x and z of the middle of the vanity, moved back until its back meets the wall. For wall ovens, take an oven cabinet, and to cook without a range, a base cabinet with a cooktop. To build a row, place the first cabinet, for an L a corner cabinet, where find-free-places says, and every next one with beside. For an island, stand base and drawer-base cabinets free in the room, side by side, and a second row back to back with the first if there's space to walk around.`,
   );
 
 const appliance = appliancePieceSchema.shape;
@@ -137,7 +138,9 @@ export const SHOWER_WORDS = {
   fixedSide:
     "Seen from the front: the side a hinged door is hinged on, or the side where the fixed glass of the other entrances stands. With a tub: the end of the shower head and the tap.",
   tile: "The color of the tiles on its walls, as # and six hexadecimal digits.",
+  bench: `A tiled bench inside, along the whole of one end or in a back corner, on the left or right seen from the front. ${describeBenches()} A bathtub has none. It never stands in the entrance. So with one along an end, fixedSide follows the bench: its side with a sliding door or an open entrance, and the opposite side with a hinged door.`,
 };
+export const benchInput = z.strictObject(showerBenchSchema.shape);
 const shower = fittedShowerPieceSchema.shape;
 const showerItemInput = z
   .strictObject({
@@ -147,6 +150,7 @@ const showerItemInput = z
     fixedSide: shower.fixedSide.default(FIRST_SHOWER.fixedSide).describe(SHOWER_WORDS.fixedSide),
     frame: shower.frame.default(FIRST_SHOWER.frame).describe("The finish of its frame, handle and shower head."),
     tile: shower.tile.default(FIRST_SHOWER.tile).describe(SHOWER_WORDS.tile),
+    bench: benchInput.optional().describe(`${SHOWER_WORDS.bench} Leave it out for a shower without one.`),
   })
   .describe(
     `A glass shower in a real size, with its tray, drain, shower head and valve. Choose it over the simple shower, unless the person wants that one. Its entrance is at the front. Every other side that stands against a wall gets tiles, and every free side gets glass, so there is nothing to say about them. Stand its back against a wall, in a corner or between two walls where there is one, as find-free-places says. A side with a window or door behind it stays glass. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeShowersOnSale()}. An entrance that starts with tub makes it a bathtub 20 inches high with a shower head at one end. Every other action treats that as a glass shower. Choose it when someone wants to shower in a bathtub, and the simple bathtub when they don't. A side of a tub without a wall stays open. Put the end of the shower head against a wall if there is one. Else a pipe that stands on the tub carries it. These are the sizes sold as a bathtub, in inches: ${describeTubsOnSale()}. Any other size of a shower or a bathtub becomes the nearest one sold.`,
@@ -204,8 +208,8 @@ export function toItem(piece: ArrangedPiece): Item {
     return { kind, type, size, bottom, finish, ...optionsOf(type, piece) };
   }
   if (piece.kind === "fitted-shower") {
-    const { kind, size, entrance, fixedSide, frame, tile } = piece;
-    return { kind, size, entrance, fixedSide, frame, tile };
+    const { kind, size, entrance, fixedSide, frame, tile, bench } = piece;
+    return { kind, size, entrance, fixedSide, frame, tile, ...(bench && { bench }) };
   }
   const { kind, productId, optionId, title, size, look } = piece;
   return { kind, productId, optionId, title, size, ...(look && { look }) };

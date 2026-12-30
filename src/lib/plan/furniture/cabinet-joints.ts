@@ -4,7 +4,7 @@ import { asShown } from "./arrange.ts";
 import type { FloorToArrange, Place } from "./arrange.ts";
 import { endsOfSize, reachFrom } from "./cabinet-ends.ts";
 import type { End, Ends } from "./cabinet-ends.ts";
-import { hangs, isCorner } from "./cabinets.ts";
+import { hangs, isCorner, leavesRoomBelow } from "./cabinets.ts";
 import type { ShownPiece } from "./catalog.ts";
 import { heightsTakenBy, isLevelWith } from "./footing.ts";
 import { isHanging } from "./hanging.ts";
@@ -89,7 +89,7 @@ function jointsToHang(held: ShownPiece, neighbors: ShownPiece[]): Joint[] {
 }
 
 function isStraightWallCabinet(piece: ShownPiece): boolean {
-  return piece.type === "cabinet" && hangs(piece.cabinet) && !isCorner(piece.cabinet);
+  return piece.type === "cabinet" && leavesRoomBelow(piece.cabinet) && !isCorner(piece.cabinet);
 }
 
 function isForCooking(piece: ShownPiece): boolean {

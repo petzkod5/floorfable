@@ -629,6 +629,20 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Some sizes have no sheet behind them.** Bases of 42 by 42, 54 by 36 and 60 by 42 were only seen in search results. The other combinations of width and depth weren't found or weren't looked up, among them 48 by 32, 72 by 32 and 72 by 42. No sheet was found for a hinged door in an opening of 32 inches.
 - **The picture for the panel isn't drawn by `make-furniture-pictures.ts`,** as those of appliances aren't.
 
+### Shower benches
+
+- **A bench is an optional part of a glass shower** (`shower-benches.ts`), so showers saved before have none and keep their shape. Its sizes are written once there, and the model, the mark in Plan and the check for room read them.
+- **`withBenchThatFits` alone decides whether it stays.** Everything that makes, changes, sends or shows a shower goes through it. So a smaller size takes the bench out in the panel, in a swap and from the assistant, and a saved one without room isn't shown. `restyle-showers` refuses a bench without room instead, with the reason, because there it was asked for.
+- **Room to stand is counted inside the tiles and the glass.** They take up to ¾ inch at each side and at the back, and 2 inches in front. A shower 32 inches deep has less than 30 left, so it gets no bench, even if it's 60 wide.
+- **For a bench along one end, the entrance gives way.** `fixedSide` becomes the side of the bench, or the other one with a hinged door, so the bench always stands behind fixed glass. If only `fixedSide` is changed, the bench moves over instead: whatever was chosen last counts.
+- **A corner bench leaves the entrance alone,** because it stands at the back, about 10 inches or more behind the glass.
+- **The valve and the shower head give way to any bench.** They never go on the wall at its side. If the other side isn't tiled, they go on the back, in the middle of what the bench leaves free.
+- **The name says that a shower has a bench,** because the assistant knows a home by the names in it.
+- **A server from before benches can read a floor with one, but leaves the bench out** and loses it when the floor is saved, as with cooktops. Its actions refuse the field. So all servers should be replaced before anyone chooses a bench. A page that has been open since before loses it in the same way until it's reloaded.
+- **The sizes were compared with these sources** on 29 December 2026. Kohler's bathroom planning guide asks for a seat 17 to 19 inches above the shower floor and at least 15 deep. Schluter's data sheet for its shower system lists benches of 48 by 16 and 38 by 11½ inches, and triangular ones of 24 by 24 and 16 by 16, all 20 high. The International Residential Code (P2708.1) asks for 900 square inches and at least 30 inches between finished surfaces. It was read as quoted by Building Code Trainer, not in the code itself.
+- **Some of it has no source behind it.** No sheet was found for a bench only as long as a shower of 36 or 42 inches is deep. That the 30 by 30 inches must be free beside a fixed bench is our reading: the quoted rule only names folding seats. Some guides ask for 34 or 36 inches instead.
+- **A bathtub with a shower takes no bench.** `withBenchThatFits` takes it out, so a shower that is swapped for one loses its bench, and the panel offers none.
+
 ### Bathtubs with a shower
 
 - **A bathtub with a shower head is a `fitted-shower` with a tub,** so it shares placing, tiles, frames and actions with glass showers. The simple bathtub stays, and automatic layouts go on using it.
@@ -679,6 +693,19 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **A server from before vanities can't read a floor with one on it,** as with oven cabinets. After going back to an older version, such a home can't be opened until the newer one runs again.
 - **Most sizes were checked against makers' sheets** on 29 December 2026. KraftMaid's specification book of 2016 has vanities 31½ and 34½ inches high and 21 deep, sink bases from 24 to 39 wide, one of 36 with 15 inches of drawers on the left or right, one of 48 with two pairs of doors, and one of 60 with 12 inches of drawers between two pairs of doors. Kohler's sheets have a cutout of 17 by 14 inches for the oval basin K-2210 and a bowl of 17¼ by 13 for the rectangular K-2882.
 - **Two layouts have no sheet behind them:** 48 inches with 18 inches of drawers on one side, and 72 inches with 18 between the basins. KraftMaid's 48 has drawers on both sides. For 72 inches only shop listings were seen, about 22 deep, not a specification sheet.
+
+### Medicine cabinets
+
+- **A medicine cabinet is a type of cabinet too** (`medicine` in `cabinets.ts`), so hanging, lining up, the hinge and the color came for free. No field was added: the width decides whether it has one mirror or two (`hasOneMirror`), so there's nothing that could be missing in a saved home.
+- **It hangs but leaves no room below** (`leavesRoomBelow`). `hangs` is about needing a wall, and `isWallCabinet` about being a wall cabinet of a kitchen. Only under the latter do microwaves and hoods line up.
+- **Its mirrors are meshes of their own** (`CabinetMirrors.tsx`), because all furniture is one shape with one material, and only a flat box with `MirrorMaterial` can show the room. So they have to follow the piece while it's dragged, and hide while it's in hand on a walk. A new piece on its way in Plan has a set of its own (`ComingFurniture.tsx`).
+- **Only one plane of mirrors shows the room at a time** (`WallChoice`), because each one draws the room once more. Two medicine cabinets side by side share a plane and both show it. A usual mirror beside them hangs about 10 cm further back, so one or the other is gray, depending on where you stand. Photos have no such limit.
+- **The usual mirror makes way by the same rule as for a wall cabinet** (`mirrorsOver`), and only where the two overlap. Its thin frame doesn't count, so homes saved before keep their mirrors.
+- **It keeps a whole style, but only its color shows.** `styleToShare` and `restyledFor` let nothing else through in either direction. A new cabinet takes its first style from the last cabinet that isn't one of these, because their doors and handles were never chosen by anyone.
+- **It starts 48 inches above the floor.** A countertop is at 36 inches and a tap reaches about 7 above it, so 5 stay free. Kohler asks for at least 3.
+- **A server from before can't read a floor with one on it,** as with vanities. So a release replaces every server before anyone can place one, and after going back to an older version, such a home can't be opened until the newer one runs again. No migration is needed.
+- **Five sizes have makers' sheets behind them,** read on 29 December 2026. Kohler has 15 by 26 (K-CB-CLC1526FS), 30 by 26 with two doors (K-CB-CLC3026FS) and 24 by 30 with one (K-99007). Ketcham's Tri-View series has 24, 30 and 36 by 30 (SM-2430, SM-3030, SM-3630). On the wall they are between 4¾ and 5¼ inches deep, so ours are 5.
+- **Three sizes have no sheet behind them:** 15 by 30, 24 by 26 and 36 by 26. The nearest to the second is Kohler's 25 by 26, which has two doors. That 36 by 30 has two doors isn't on a sheet either: Ketcham's name suggests three.
 
 ## Drawing the home
 

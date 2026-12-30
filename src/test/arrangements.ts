@@ -67,6 +67,15 @@ export const vanity: ArrangedPiece = {
   vanity: { fronts: "doors-and-drawers", drawersOn: "left", basin: "rectangular", tap: "brass" },
 };
 
+export const medicineCabinet: ArrangedPiece = {
+  ...cabinet,
+  id: "medicine-cabinet",
+  type: "medicine",
+  size: { width: 0.381, depth: 0.127, height: 0.6604 },
+  bottom: 1.2192,
+  at: { x: -4.4, z: -3.5 },
+};
+
 export const range: ArrangedPiece = {
   id: "range",
   kind: "appliance",
@@ -101,6 +110,7 @@ export const glassShower: ArrangedPiece = {
   fixedSide: "right",
   frame: "brass",
   tile: "#94a08a",
+  bench: { kind: "end", side: "right" },
   at: { x: -4.1, z: -3 },
   angle: 0,
   placedBy: "person",

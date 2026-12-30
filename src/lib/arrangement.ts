@@ -11,6 +11,7 @@ import {
   HINGES,
 } from "./plan/furniture/cabinets.ts";
 import { FURNITURE_TYPES } from "./plan/furniture/catalog.ts";
+import { BENCH_KINDS } from "./plan/furniture/shower-benches.ts";
 import { SHOWER_ENTRANCES, SHOWER_FRAMES } from "./plan/furniture/showers.ts";
 import { TUB_ENTRANCES } from "./plan/furniture/tubs.ts";
 import { BASIN_SHAPES, TAP_FINISHES, VANITY_FRONTS } from "./plan/furniture/vanities.ts";
@@ -104,6 +105,8 @@ export const appliancePieceSchema = placementSchema.extend({
   countertop: countertopSchema.exactOptional(),
 });
 
+export const showerBenchSchema = z.object({ kind: z.enum(BENCH_KINDS), side: hingeSchema });
+
 export const fittedShowerPieceSchema = placementSchema.extend({
   kind: z.literal("fitted-shower"),
   size: sizeSchema,
@@ -111,6 +114,7 @@ export const fittedShowerPieceSchema = placementSchema.extend({
   fixedSide: hingeSchema,
   frame: z.enum(SHOWER_FRAMES),
   tile: colorSchema,
+  bench: showerBenchSchema.optional(),
 });
 
 export const arrangedPieceSchema = z.discriminatedUnion("kind", [
