@@ -3,8 +3,9 @@ import type { Box } from "../box.ts";
 import type { Wall } from "../model.ts";
 import { away } from "../path.ts";
 import { depthOfNeighbors, isCorner } from "./cabinets.ts";
-import type { CountertopSide, ShownCabinet, ShownPiece } from "./catalog.ts";
+import type { CountertopSide, ShownPiece } from "./catalog.ts";
 import { hasCountertop, isSameTop } from "./countertop-rows.ts";
+import type { Topped } from "./countertop-rows.ts";
 import { withItsFillers } from "./filler-outline.ts";
 
 type Strip = { x: number; z: number; width: number; depth: number };
@@ -26,7 +27,7 @@ export function withCoveredSides(pieces: ShownPiece[], walls: Wall[]): ShownPiec
   });
 }
 
-function coveredSides(piece: ShownCabinet, beside: Box[]): CountertopSide[] {
+function coveredSides(piece: Topped, beside: Box[]): CountertopSide[] {
   const { back, right, front, left } = stripsBeside(piece);
   const isCovered = (strip: Strip): boolean => beside.some((box) => overlaps(placed(strip, piece), box));
   const sides: [CountertopSide, Strip][] = [
@@ -38,9 +39,10 @@ function coveredSides(piece: ShownCabinet, beside: Box[]): CountertopSide[] {
   return sides.filter(([, strip]) => isCovered(strip)).map(([side]) => side);
 }
 
-function stripsBeside({ cabinet, width, depth }: ShownCabinet): Record<CountertopSide, Strip> {
-  const wide = isCorner(cabinet) ? depthOfNeighbors(cabinet) : width;
-  const deep = isCorner(cabinet) ? depthOfNeighbors(cabinet) : depth;
+function stripsBeside(piece: Topped): Record<CountertopSide, Strip> {
+  const { width, depth } = piece;
+  const isAtCorner = piece.type === "cabinet" && isCorner(piece.cabinet);
+  const [wide, deep] = isAtCorner ? [depthOfNeighbors(piece.cabinet), depthOfNeighbors(piece.cabinet)] : [width, depth];
   const [toSide, toFront] = [(width + BESIDE) / 2, (depth + BESIDE) / 2];
   return {
     back: { x: 0, z: -toFront, width: width - AT_THE_ENDS * 2, depth: BESIDE },
@@ -50,7 +52,7 @@ function stripsBeside({ cabinet, width, depth }: ShownCabinet): Record<Counterto
   };
 }
 
-function placed({ x, z, width, depth }: Strip, piece: ShownCabinet): Box {
+function placed({ x, z, width, depth }: Strip, piece: Topped): Box {
   const { along } = footprint(piece);
   return { at: away(away(piece.at, along, x), facing(piece.angle), z), along, width, depth };
 }

@@ -11,6 +11,7 @@ import { blocksTheWay, isRug } from "./catalog.ts";
 import type { ShownPiece } from "./catalog.ts";
 import { withLook } from "./change-look.ts";
 import type { LookEdit } from "./change-look.ts";
+import { withCountertopNearby } from "./countertop-nearby.ts";
 import { badFootingOf, heightsTakenBy, isInDoorway, isLevelWith, isThroughCeiling, spaceTakenBy } from "./footing.ts";
 import type { BadFooting, Footing } from "./footing.ts";
 import { badHangingOf, isHanging } from "./hanging.ts";
@@ -105,7 +106,7 @@ export function asShown(piece: ArrangedPiece, floor: Pick<FloorToArrange, "shift
 
 function add(floor: FloorToArrange, piece: ArrangedPiece, place: Place): Arranged {
   const refusal = refusalToAdd(floor) ?? refusalAt(floor, piece, place);
-  return refusal ? { refusal } : keep([...floor.onShow.pieces, placed(piece, place, floor)]);
+  return refusal ? { refusal } : keep([...floor.onShow.pieces, putAt(floor, piece, place)]);
 }
 
 function swap(floor: FloorToArrange, old: ArrangedPiece, wanted: ArrangedPiece): Arranged {
@@ -115,7 +116,7 @@ function swap(floor: FloorToArrange, old: ArrangedPiece, wanted: ArrangedPiece):
   const { place, refusal } = tries.find((one) => one.refusal === null) ?? itemAt(tries, 0);
   return refusal
     ? { refusal }
-    : keep(floor.onShow.pieces.map((one) => (one === old ? placed(next, place, floor) : one)));
+    : keep(floor.onShow.pieces.map((one) => (one === old ? putAt(floor, next, place) : one)));
 }
 
 function changeLooks({ saved, onShow }: FloorToArrange, edit: LookEdit): Arranged {
@@ -162,6 +163,10 @@ function badHeightOf(piece: ArrangedPiece, shown: ShownPiece, { footing }: Floor
     return "ceiling";
   }
   return isHanging(piece) ? badHangingOf(shown, footing.wallParts) : null;
+}
+
+export function putAt(floor: FloorToArrange, piece: ArrangedPiece, place: Place): ArrangedPiece {
+  return withCountertopNearby(placed(piece, place, floor), floor.onShow.pieces);
 }
 
 function placed(

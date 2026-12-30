@@ -1,7 +1,7 @@
 import type { ArrangedPiece, Arrangement } from "../../arrangement.ts";
 import { optionsOf } from "./appliances.ts";
 import type { ShownPiece } from "./catalog.ts";
-import { heightWithCountertop } from "./countertops.ts";
+import { countertopOn, countertopOver, heightWith } from "./countertops.ts";
 import { pose } from "./poses.ts";
 
 export function piecesInHome({ pieces }: Arrangement): ShownPiece[] {
@@ -24,12 +24,24 @@ export function toShownPiece(piece: ArrangedPiece): ShownPiece {
       angle,
       bottom,
       ...size,
-      height: heightWithCountertop(piece),
+      height: heightWith(countertopOn(piece), size.height),
     };
   }
   if (piece.kind === "appliance") {
     const { type, size, bottom, finish } = piece;
-    return { type: "appliance", appliance: type, finish, at, angle, bottom, ...size, ...optionsOf(type, piece) };
+    const countertop = countertopOver(piece);
+    return {
+      type: "appliance",
+      appliance: type,
+      finish,
+      at,
+      angle,
+      bottom,
+      ...size,
+      height: heightWith(countertop, size.height),
+      ...optionsOf(type, piece),
+      countertop,
+    };
   }
   const { productId, title } = piece;
   return {

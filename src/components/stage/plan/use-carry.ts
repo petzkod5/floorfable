@@ -10,6 +10,7 @@ import { linesUpByItself } from "../../../lib/plan/furniture/cabinet-joints.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { liningUp } from "../../../lib/plan/furniture/line-up.ts";
 import type { LineUp } from "../../../lib/plan/furniture/line-up.ts";
+import { lookOnTheWay } from "../../../lib/plan/furniture/look-on-the-way.ts";
 import { alongLongestSide, squaredUp } from "../../../lib/plan/furniture/turn-by-room.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { ComingPieces } from "../coming-piece.ts";
@@ -31,6 +32,7 @@ type Ground = Pick<CarryOptions, "scale"> & {
   lineUp: LineUp;
   refusalAt: (place: Place) => Refusal | null;
   firstAngleAt: (spot: Spot) => number;
+  lookAt: (place: Place) => ShownPiece;
 };
 type Hand = { over: PointerEvent | null; angle: number | null; isAltHeld: boolean; at: Place | null };
 export type Carry = {
@@ -59,7 +61,7 @@ export function useCarry({ board, level, floor, index, scale, coming, arranging 
     hand.current.at = place;
     markNew(outline.current, place, isGood ? "good" : "refused");
     if (isGood) {
-      coming.show({ floor: index, piece: shown, place, verdict: null });
+      coming.show({ floor: index, piece: on.lookAt(place), place, verdict: null });
     }
   }
 
@@ -100,6 +102,7 @@ function groundFor(
     scale,
     lineUp: liningUp(floor, piece),
     refusalAt: checkerFor(floor, piece),
+    lookAt: lookOnTheWay(floor, piece),
     firstAngleAt: (spot) => (linesUpByItself(piece) ? squareTo(level, spot) : 0),
   };
 }

@@ -53,17 +53,18 @@ export const productPieceSchema = placementSchema.extend({
 });
 
 export const hingeSchema = z.enum(HINGES);
+const countertopSchema = z
+  .object({
+    material: z.enum(COUNTERTOP_MATERIALS),
+    color: colorSchema,
+    edge: z.enum(COUNTERTOP_EDGES).default("square"),
+  })
+  .nullable();
 export const cabinetStyleSchema = z.object({
   door: z.enum(DOOR_STYLES),
   color: colorSchema,
   handle: z.enum(HANDLE_STYLES),
-  countertop: z
-    .object({
-      material: z.enum(COUNTERTOP_MATERIALS),
-      color: colorSchema,
-      edge: z.enum(COUNTERTOP_EDGES).default("square"),
-    })
-    .nullable(),
+  countertop: countertopSchema,
 });
 
 export const cabinetPieceSchema = placementSchema.extend({
@@ -83,6 +84,7 @@ export const appliancePieceSchema = placementSchema.extend({
   finish: z.enum(APPLIANCE_FINISHES),
   top: z.enum(RANGE_TOPS).exactOptional(),
   hinge: hingeSchema.exactOptional(),
+  countertop: countertopSchema.exactOptional(),
 });
 
 export const arrangedPieceSchema = z.discriminatedUnion("kind", [

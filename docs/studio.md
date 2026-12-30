@@ -226,7 +226,7 @@ Where a cabinet doesn't fit, it follows the pointer instead. In **Plan**, hold A
 
 **Swap** on a cabinet opens **Cabinets** with its size and style already chosen. On a walk, that's how you change one.
 
-**Base cabinets, drawer bases and corner bases have a countertop,** of stone or wood. Each draws its own part, and flush cabinets look like one top. The first swatch under **Countertop** leaves it out. **Edges** makes the top edge square, rounded or chamfered, except where the countertop meets a wall or another countertop. Wall and tall cabinets have none, so **Use for all cabinets in this room** from one of those leaves the countertops as they are.
+**Base cabinets, drawer bases and corner bases have a countertop,** of stone or wood. Each draws its own part, and flush cabinets look like one top. The first swatch under **Countertop** leaves it out. **Edges** makes the top edge square, rounded or chamfered, except where the countertop meets a wall or another countertop. Wall and tall cabinets have none, so **Use for all cabinets in this room** from one of those leaves the countertops as they are. A [dishwasher](#a-dishwasher) between cabinets has its part of the countertop too.
 
 #### An island
 
@@ -250,7 +250,7 @@ The countertop comes with the cabinets and covers both rows.
 
 ![The panel of a chosen fridge, with a range between two cabinets in Plan](plan-appliances.webp)
 
-**Appliances** has four kinds of fridges and two kinds of ranges, in the sizes shops sell. Choose the kind, then its size and its finish: stainless steel, black stainless, white or black. A range also has a gas, smooth or coil cooktop, and a fridge with one door has its hinges left or right. Press **Place it**, or drag the kind onto the plan.
+**Appliances** has four kinds of fridges, two kinds of ranges and a dishwasher, in the sizes shops sell. Choose the kind, then its size and its finish: stainless steel, black stainless, white or black. A range also has a gas, smooth or coil cooktop, a fridge with one door has its hinges left or right, and a [dishwasher](#a-dishwasher) has a countertop. Press **Place it**, or drag the kind onto the plan.
 
 | Kind | Width | Height | Depth |
 | --- | --- | --- | --- |
@@ -260,6 +260,7 @@ The countertop comes with the cabinets and covers both rows.
 | French-door fridge | 30, 33 or 36 in | 70 in | 29 or 34 in |
 | Slide-in range | 24, 30, 36 or 48 in | 36 in | 28 in |
 | Freestanding range | 24, 30 or 36 in | 47 in | 28 in |
+| Dishwasher | 18 or 24 in | 34.5 in | 24 in |
 
 **Appliances line up like [cabinets](#kitchen-cabinets):** against the wall, and flush with what stands beside them. A 30-inch range goes into a gap of 30 inches without aiming. Handles and knobs stick out in front and don't count in the size.
 
@@ -270,6 +271,22 @@ In **Plan**, a chosen appliance has a panel of its own for its size and look. **
 ![Ranges and fridges between cabinets by day](appliances-day.webp)
 
 ![The same appliances at night](appliances-night.webp)
+
+#### A dishwasher
+
+![A row with both widths of dishwashers under one countertop in Plan](plan-dishwasher.webp)
+
+A dishwasher stands between base cabinets, and the countertop runs across it. It has its own part, 1.5 inches thick, and takes that along when you move it away.
+
+- **A new one takes the countertop of the cabinet you put it beside,** or of the nearest one if none stands beside it. To decide yourself, choose a countertop under **Appliances** before you place it.
+- **Change it later** in the panel of the chosen dishwasher. The first swatch leaves the countertop out.
+- **Use for all cabinets in this room** on a base cabinet also gives dishwashers its countertop, as one step to undo. Their finish stays.
+
+A dishwasher you move to another row keeps its countertop.
+
+![Dishwashers of 18 and 24 inches under a wooden countertop by day](dishwasher-day.webp)
+
+![The same row under stone at night](dishwasher-night.webp)
 
 ### Adding furniture on a walk
 

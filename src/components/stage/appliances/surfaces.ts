@@ -6,7 +6,7 @@ import type { Layer } from "../products/product-model.ts";
 type Surface = Pick<Layer, "color" | "finish">;
 type Surfaces = Record<"front" | "side" | "handle", Surface>;
 export type ApplianceToBuild = Pick<ShownAppliance, "appliance" | "width" | "height" | "depth" | "finish"> &
-  Pick<ShownAppliance, "top" | "hinge">;
+  Pick<ShownAppliance, "top" | "hinge" | "countertop" | "coveredSides">;
 export type ApplianceLayers = { body: Layer[]; grips: Layer[] };
 
 export const GAP = 0.004;

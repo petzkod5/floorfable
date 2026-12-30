@@ -1,42 +1,44 @@
 import { describe, expect, it } from "vitest";
 
-import { around, rect } from "../../../test/homes.ts";
-import { drawHome, spotIn } from "../../../test/turned-homes.ts";
+import { kitchenToArrange } from "../../../test/kitchens.ts";
+import { spotIn } from "../../../test/turned-homes.ts";
 import type { ArrangedPiece } from "../../arrangement.ts";
-import { floorToArrange } from "../../house/floor-to-arrange.ts";
-import { buildHouse } from "../../house/house.ts";
 import { itemAt } from "../../item-at.ts";
 import { cornersOf, footprint } from "../box.ts";
 import { distance } from "../geometry.ts";
 import type { Spot } from "../geometry.ts";
+import { changeType, FIRST_APPLIANCE } from "./appliances.ts";
 import { arrange, asShown, misplacedOn } from "./arrange.ts";
 import type { FloorToArrange, Place } from "./arrange.ts";
-import { FIRST_CABINET, inches, refit, sizeFor } from "./cabinets.ts";
-import type { CabinetType } from "./cabinets.ts";
+import { FIRST_CABINET, FIRST_STYLE, inches, refit, sizeFor } from "./cabinets.ts";
+import type { CabinetType, Countertop } from "./cabinets.ts";
+import { withCoveredSides } from "./countertop-sides.ts";
 import { liningUp } from "./line-up.ts";
-import { newCabinetPiece, newPiece } from "./new-piece.ts";
+import { newAppliancePiece, newCabinetPiece, newPiece } from "./new-piece.ts";
 
 const ROOM: [number, number] = [6, 5];
 const FACE = 0.06;
 const MILLIMETER = 0.001;
 const SLANT = 30;
+const WALNUT: Countertop = { material: "wood", color: "#664632", edge: "rounded" };
+const DISHWASHERS = new Set([18, 24]);
 
 function kitchen(degrees = 0): FloorToArrange {
-  const plan = drawHome(
-    {
-      walls: around(rect(0, 0, ...ROOM)),
-      windows: [[2.6, 0, 3.4, 0]],
-      rooms: [["Kitchen", "kitchen", ...rect(0, 0, ...ROOM)]],
-    },
-    degrees,
-  );
-  const home = buildHouse([{ name: "Main floor", storey: 0, plan, arrangement: { version: 1, pieces: [] } }]);
-  return floorToArrange(home, home.ground);
+  return kitchenToArrange(ROOM, degrees);
 }
 
 function cabinet(type: CabinetType, width: number): ArrangedPiece {
   const size = sizeFor(type, { ...FIRST_CABINET.size, width: inches(width) });
   return newCabinetPiece(refit(FIRST_CABINET, type, size));
+}
+
+function inRow(width: number): ArrangedPiece {
+  if (DISHWASHERS.has(width)) {
+    const dishwasher = changeType(FIRST_APPLIANCE, "dishwasher");
+    return newAppliancePiece({ ...dishwasher, size: { ...dishwasher.size, width: inches(width) } });
+  }
+  const size = sizeFor("base", { ...FIRST_CABINET.size, width: inches(width) });
+  return newCabinetPiece({ ...FIRST_CABINET, size, style: { ...FIRST_STYLE, countertop: WALNUT } });
 }
 
 function put(floor: FloorToArrange, piece: ArrangedPiece, place: Place): FloorToArrange {
@@ -65,14 +67,14 @@ function gapBetween(first: Spot[], second: Spot[]): number {
 }
 
 describe("lining cabinets up", () => {
-  it("closes a row of six widths, against the wall and after a fridge", () => {
+  it("closes a row with two dishwashers under one countertop, against the wall and after a fridge", () => {
     const inRoom = spotIn(ROOM, 0);
     const misses = [0.1, -0.1, 0.1, -0.1, 0.1, -0.1];
     let floor = kitchen();
     let end = FACE;
     for (const [index, width] of [9, 12, 15, 18, 24, 30].entries()) {
       const middle = end + inches(width) / 2 + itemAt(misses, index);
-      floor = drop(floor, cabinet("base", width), inRoom(middle, 0.4));
+      floor = drop(floor, inRow(width), inRoom(middle, 0.4));
       end += inches(width);
     }
     const fridge = newPiece("fridge");
@@ -88,6 +90,12 @@ describe("lining cabinets up", () => {
     expect(Math.max(...row.slice(1).map((next, index) => gapBetween(itemAt(row, index), next)))).toBeLessThan(
       MILLIMETER,
     );
+    expect(
+      withCoveredSides(
+        floor.onShow.pieces.map((piece) => asShown(piece, floor)),
+        [],
+      ).filter(({ type }) => type === "appliance"),
+    ).toMatchObject([...DISHWASHERS].map(() => ({ countertop: WALNUT, coveredSides: ["right", "left"] })));
     expect(Math.abs(inRoom(end, FACE).x - itemAt(itemAt(corners, 6), 0).x)).toBeLessThan(MILLIMETER);
     expect(distance(itemAt(itemAt(corners, 7), 0), inRoom(afterFridge, FACE))).toBeLessThan(MILLIMETER);
   });

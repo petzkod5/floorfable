@@ -5,7 +5,7 @@ import { isSamePlace } from "../../../lib/plan/furniture/arrange.ts";
 import type { Place } from "../../../lib/plan/furniture/arrange.ts";
 import { isCorner } from "../../../lib/plan/furniture/cabinets.ts";
 import type { ShownCabinet, ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
-import { COUNTERTOP, countertopOn } from "../../../lib/plan/furniture/countertops.ts";
+import { countertopOn, heightWithout } from "../../../lib/plan/furniture/countertops.ts";
 import { layTexture } from "../lay-texture.ts";
 import { paint } from "../products/fit-to.ts";
 import { cornerLayers } from "./corner-shape.ts";
@@ -26,7 +26,7 @@ export function cabinetShape({
 }: ShownCabinet): BufferGeometry {
   const { width, depth, height } = shown;
   const countertop = countertopOn({ type, style });
-  const size = { width, depth, height: countertop ? height - COUNTERTOP.thickness : height };
+  const size = { width, depth, height: heightWithout(countertop, height) };
   const { door, color, handle } = style;
   const sides = [coveredSides, fillers];
   const key = JSON.stringify([type, width, depth, height, hinge, door, color, handle, countertop, sides]);

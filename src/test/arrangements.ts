@@ -61,6 +61,19 @@ export const range: ArrangedPiece = {
   placedBy: "person",
 };
 
+export const dishwasher: ArrangedPiece = {
+  id: "dishwasher",
+  kind: "appliance",
+  type: "dishwasher",
+  size: { width: 0.4572, depth: 0.6096, height: 0.8763 },
+  bottom: 0,
+  finish: "white",
+  countertop: { material: "wood", color: "#664632", edge: "chamfered" },
+  at: { x: 2.6334, z: -3.3 },
+  angle: 0,
+  placedBy: "person",
+};
+
 export const arrangement: Arrangement = { version: 1, pieces: [sofa, bookcase, plant] };
 
 export function manyPlants(count: number): Arrangement {

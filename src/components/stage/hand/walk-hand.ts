@@ -4,6 +4,7 @@ import type { FloorToArrange, FurnitureEdit, Place } from "../../../lib/plan/fur
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { describeRefusal } from "../../../lib/plan/furniture/describe-arranging.ts";
 import { isHanging } from "../../../lib/plan/furniture/hanging.ts";
+import { lookOnTheWay } from "../../../lib/plan/furniture/look-on-the-way.ts";
 import { isStandingIn } from "../../../lib/plan/furniture/place-ahead.ts";
 import type { Gaze } from "../../../lib/plan/furniture/place-ahead.ts";
 import { nextStep } from "../../../lib/plan/furniture/turn-by-room.ts";
@@ -28,6 +29,7 @@ export type InHand = {
 type Held = InHand & {
   start: Place | null;
   shown: ShownPiece;
+  lookAt: (place: Place) => ShownPiece;
   glide: Glide | null;
   placeToward: PlaceToward;
   describeProblem: (place: Place) => string | null;
@@ -78,6 +80,7 @@ export class WalkHand {
       ...next,
       start,
       shown: same?.shown ?? asShown(next.piece, next.floor),
+      lookAt: lookOnTheWay(next.floor, next.piece),
       glide: same?.glide ?? (start && new Glide(start, isHanging(next.piece))),
       placeToward: placingAhead(next.floor, next.piece),
       describeProblem: problemsOf(next),
@@ -101,7 +104,7 @@ export class WalkHand {
       return;
     }
     this.angle += this.spinning.turnedSince(performance.now());
-    const { shown, index } = this.held;
+    const { lookAt, index } = this.held;
     const place = this.placeFor(gaze, this.held);
     if (this.spinning.isOn()) {
       redraw();
@@ -109,7 +112,12 @@ export class WalkHand {
     const whyNot = whyNotHere(this.held, place, gaze);
     if (this.isNews({ place, whyNot })) {
       this.tell({ place, whyNot });
-      this.moves.coming.show({ floor: index, piece: shown, place, verdict: whyNot === null ? "good" : "refused" });
+      this.moves.coming.show({
+        floor: index,
+        piece: lookAt(place),
+        place,
+        verdict: whyNot === null ? "good" : "refused",
+      });
     }
   }
 

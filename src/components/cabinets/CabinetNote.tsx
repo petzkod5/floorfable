@@ -2,7 +2,10 @@ import type { ReactNode } from "react";
 
 import type { CabinetPiece } from "../../lib/arrangement.ts";
 import type { Cabinet, CabinetLook } from "../../lib/plan/furniture/cabinets.ts";
+import { withLook } from "../../lib/plan/furniture/change-look.ts";
+import type { LookEdit } from "../../lib/plan/furniture/change-look.ts";
 import { canHaveCountertop } from "../../lib/plan/furniture/countertops.ts";
+import { countStyled } from "../../lib/plan/furniture/describe-arranging.ts";
 import type { Arranging } from "../stage/plan/arranging.ts";
 import { CabinetLooks } from "./CabinetLooks.tsx";
 import { CabinetSizes } from "./CabinetSizes.tsx";
@@ -27,13 +30,13 @@ export function CabinetNote({ piece, on, arranging }: CabinetNoteProps): ReactNo
   function useForAll(): void {
     const { countertop, ...fronts } = style;
     const shared = canHaveCountertop(type) ? { ...fronts, countertop } : fronts;
-    const others = piecesInRoomOf(piece, on)
-      .filter((other) => other.kind === "cabinet")
-      .filter((other) => JSON.stringify(other.style) !== JSON.stringify({ ...other.style, ...shared }));
+    const pieces = piecesInRoomOf(piece, on);
+    const edit: LookEdit = { kind: "restyle", ids: pieces.map((one) => one.id), look: { style: shared } };
+    const others = pieces.filter((other) => withLook(other, edit) !== other);
     if (others.length === 0) {
       onSay("All cabinets in this room have this style already");
-    } else if (onArrange({ kind: "restyle", ids: others.map((other) => other.id), look: { style: shared } })) {
-      onSay(`Changed ${others.length === 1 ? "1 cabinet" : `${others.length} cabinets`} in this room`);
+    } else if (onArrange({ ...edit, ids: others.map((other) => other.id) })) {
+      onSay(`Changed ${countStyled(others)} in this room`);
     }
   }
 

@@ -56,11 +56,24 @@ export function describeEdit(edit: FurnitureEdit, floor: FloorToArrange, units: 
     : `${DONE[edit.kind]} ${name}`;
 }
 
+export function countStyled(pieces: ArrangedPiece[]): string {
+  const dishwashers = pieces.filter(({ kind }) => kind === "appliance").length;
+  const counts: [number, string][] = [
+    [pieces.length - dishwashers, "cabinet"],
+    [dishwashers, "dishwasher"],
+  ];
+  return counts
+    .filter(([count]) => count > 0)
+    .map(([count, name]) => `${count} ${name}${count === 1 ? "" : "s"}`)
+    .join(" and ");
+}
+
 function describeNewLook({ kind, ids }: LookEdit, floor: FloorToArrange, units: Units): string {
   if (ids.length === 1) {
     return `changed ${nameOn(floor, ids[0], units)}`;
   }
-  return `changed the ${kind === "restyle" ? `style of ${ids.length} cabinets` : `look of ${ids.length} appliances`}`;
+  const styled = ids.flatMap((id) => pieceOn(floor, id) ?? []);
+  return `changed the ${kind === "restyle" ? `style of ${countStyled(styled)}` : `look of ${ids.length} appliances`}`;
 }
 
 function nameOn(floor: FloorToArrange, id: string | undefined, units: Units): string {

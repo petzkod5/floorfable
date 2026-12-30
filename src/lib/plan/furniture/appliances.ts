@@ -1,5 +1,5 @@
 import { inches, inMeters, nearest, sizeInInches } from "./cabinets.ts";
-import type { Hinge } from "./cabinets.ts";
+import type { Countertop, Hinge } from "./cabinets.ts";
 import type { Size } from "./catalog.ts";
 
 export const APPLIANCE_TYPES = [
@@ -9,6 +9,7 @@ export const APPLIANCE_TYPES = [
   "french-door-fridge",
   "slide-in-range",
   "freestanding-range",
+  "dishwasher",
 ] as const;
 export const APPLIANCE_FINISHES = ["stainless", "black-stainless", "white", "black"] as const;
 export const RANGE_TOPS = ["gas", "smooth", "coil"] as const;
@@ -23,17 +24,21 @@ export type Appliance = {
   finish: ApplianceFinish;
   top?: RangeTop;
   hinge?: Hinge;
+  countertop?: Countertop | null;
 };
 export type ApplianceLook = {
   finish?: ApplianceFinish | undefined;
   top?: RangeTop | undefined;
   hinge?: Hinge | undefined;
+  countertop?: Countertop | null | undefined;
 };
 type InchesOnSale = Record<keyof Size, readonly number[]>;
-type Sold = { name: string; inches: InchesOnSale; chooses: "top" | "hinge" | null };
+type Sold = { name: string; inches: InchesOnSale; chooses: "top" | "hinge" | "countertop" | null };
+type Purpose = keyof typeof USUAL_WIDTH;
 
 const LEFT_DOOR_SHARE = 0.42;
-const USUAL_WIDTH = { fridge: inches(36), range: inches(30) };
+const USUAL_WIDTH = { fridge: inches(36), range: inches(30), dishwasher: inches(24) };
+const PURPOSES = { hinge: "fridge", top: "range", countertop: "dishwasher" } as const;
 
 export const APPLIANCES: Record<ApplianceType, Sold> = {
   "top-freezer-fridge": {
@@ -66,6 +71,11 @@ export const APPLIANCES: Record<ApplianceType, Sold> = {
     inches: { width: [24, 30, 36], height: [47], depth: [28] },
     chooses: "top",
   },
+  dishwasher: {
+    name: "dishwasher",
+    inches: { width: [18, 24], height: [34.5], depth: [24] },
+    chooses: "countertop",
+  },
 };
 
 export const FINISH_LOOKS: Record<ApplianceFinish, { name: string; color: string }> = {
@@ -94,7 +104,10 @@ export function lengthsOnSale(type: ApplianceType): Record<keyof Size, number[]>
   return { width: inMeters(width), height: inMeters(height), depth: inMeters(depth) };
 }
 
-export function changeType({ type: before, size, top, hinge, ...kept }: Appliance, type: ApplianceType): Appliance {
+export function changeType(
+  { type: before, size, top, hinge, countertop, ...kept }: Appliance,
+  type: ApplianceType,
+): Appliance {
   const sold = lengthsOnSale(type);
   const width = purposeOf(before) === purposeOf(type) ? size.width : USUAL_WIDTH[purposeOf(type)];
   return {
@@ -105,21 +118,25 @@ export function changeType({ type: before, size, top, hinge, ...kept }: Applianc
       height: nearest(sold.height, size.height),
       depth: nearest(sold.depth, size.depth),
     },
-    ...optionsOf(type, { top, hinge }),
+    ...optionsOf(type, { top, hinge, countertop }),
   };
 }
 
-function purposeOf(type: ApplianceType): keyof typeof USUAL_WIDTH {
-  return APPLIANCES[type].chooses === "top" ? "range" : "fridge";
+function purposeOf(type: ApplianceType): Purpose {
+  const { chooses } = APPLIANCES[type];
+  return chooses === null ? "fridge" : PURPOSES[chooses];
 }
 
 export function optionsOf(
   type: ApplianceType,
-  { top = "gas", hinge = "left" }: Omit<ApplianceLook, "finish">,
-): Pick<Appliance, "top" | "hinge"> {
+  { top = "gas", hinge = "left", countertop }: Omit<ApplianceLook, "finish">,
+): Pick<Appliance, "top" | "hinge" | "countertop"> {
   const { chooses } = APPLIANCES[type];
   if (chooses === "top") {
     return { top };
+  }
+  if (chooses === "countertop") {
+    return countertop === undefined ? {} : { countertop };
   }
   return chooses === "hinge" ? { hinge } : {};
 }

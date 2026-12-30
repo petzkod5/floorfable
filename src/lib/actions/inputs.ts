@@ -72,13 +72,19 @@ const applianceItemInput = z
     type: appliance.type,
     size: appliance.size,
     finish: appliance.finish.default("stainless").describe("Use the same finish for all appliances of a kitchen."),
-    top: appliance.top.unwrap().optional().describe("What a range cooks on, gas if left out. Fridges have none."),
+    top: appliance.top.unwrap().optional().describe("What a range cooks on, gas if left out. The others have none."),
     hinge: hingeSchema
       .optional()
       .describe("The side the doors of a top-freezer or bottom-freezer fridge are hinged on, left if left out."),
+    countertop: appliance.countertop
+      .unwrap()
+      .optional()
+      .describe(
+        "The part of the countertop over a dishwasher. Leave it out to take the one of the cabinet beside it. Null leaves the dishwasher bare. The others have none.",
+      ),
   })
   .describe(
-    `A fridge or range in a real size. Choose it over the simple fridge and stove, unless the person wants those. It stands flush in a row of cabinets, so place it like one, with beside. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeAppliancesOnSale()}.`,
+    `A fridge, range or dishwasher in a real size. Choose it over the simple fridge and stove, unless the person wants those. It stands flush in a row of cabinets, so place it like one, with beside. A dishwasher goes between base cabinets and draws its own part of their countertop, so put it beside one that already stands. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeAppliancesOnSale()}.`,
   );
 
 export const itemInput = z.discriminatedUnion("kind", [
@@ -105,8 +111,8 @@ export function toPiece(item: Item, id: string): ArrangedPiece {
     return { ...item, size, bottom: hangs(item.type) ? (item.bottom ?? usual) : usual, ...placement };
   }
   if (item.kind === "appliance") {
-    const { top, hinge, ...plain } = item;
-    return { ...plain, bottom: 0, ...optionsOf(item.type, { top, hinge }), ...placement };
+    const { top, hinge, countertop, ...plain } = item;
+    return { ...plain, bottom: 0, ...optionsOf(item.type, { top, hinge, countertop }), ...placement };
   }
   return { ...item, ...placement };
 }
@@ -120,8 +126,8 @@ export function toItem(piece: ArrangedPiece): Item {
     return { kind, type, size, bottom, hinge, style };
   }
   if (piece.kind === "appliance") {
-    const { kind, type, size, finish, top, hinge } = piece;
-    return { kind, type, size, finish, ...(top && { top }), ...(hinge && { hinge }) };
+    const { kind, type, size, finish } = piece;
+    return { kind, type, size, finish, ...optionsOf(type, piece) };
   }
   const { kind, productId, optionId, title, size, look } = piece;
   return { kind, productId, optionId, title, size, ...(look && { look }) };
