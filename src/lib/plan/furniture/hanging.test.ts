@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { around, rect } from "../../../test/homes.ts";
+import { applianceOf, floorOf } from "../../../test/kitchens.ts";
 import { drawHome, spotIn } from "../../../test/turned-homes.ts";
 import type { ArrangedPiece } from "../../arrangement.ts";
-import { floorToArrange } from "../../house/floor-to-arrange.ts";
-import { buildHouse } from "../../house/house.ts";
 import { misplacedOn, placeOf, refusalAt } from "./arrange.ts";
 import type { FloorToArrange } from "./arrange.ts";
 import { FIRST_CABINET, inches, refit, sizeFor } from "./cabinets.ts";
@@ -20,8 +19,7 @@ function kitchen(pieces: ArrangedPiece[] = []): FloorToArrange {
     doors: [[3, 4, 3.9, 4]],
     rooms: [["Kitchen", "kitchen", ...rect(0, 0, 5, 4)]],
   });
-  const home = buildHouse([{ name: "Main floor", storey: 0, plan, arrangement: { version: 1, pieces } }]);
-  return floorToArrange(home, home.ground);
+  return floorOf(plan, pieces);
 }
 
 function cabinetAt(
@@ -86,5 +84,21 @@ describe("hanging a wall cabinet", () => {
     const aboveDoor = kitchen([cabinetAt("wall", [3.45, 3.76], small, 2.0574)]);
 
     expect([...misplacedOn(aboveDoor)]).toStrictEqual([]);
+  });
+
+  it("goes for microwaves and hoods too, and all of them fit under the ceiling", () => {
+    const on = kitchen();
+    const hanging = [
+      applianceOf("hanging-microwave", 30),
+      applianceOf("compact-hanging-microwave", 24),
+      applianceOf("under-cabinet-hood", 36),
+      applianceOf("chimney-hood", 48),
+    ];
+    const wordsAt = (piece: ArrangedPiece, x: number, z: number): string | null =>
+      wordsFor({ ...piece, ...snapToWall(on, piece, { at: spotIn([5, 4], 0)(x, z), angle: 0 }) }, on);
+
+    expect(
+      hanging.map((piece) => [wordsAt(piece, 1, 0.4), wordsAt(piece, 3.5, 0.4), wordsAt(piece, 2.5, 2)]),
+    ).toStrictEqual(hanging.map(() => [null, "That needs a wall behind it", "That needs a wall behind it"]));
   });
 });

@@ -7,7 +7,6 @@ import {
   APPLIANCES,
   changeType,
   FIRST_APPLIANCE,
-  lengthsOnSale,
   optionsOf,
 } from "../../../lib/plan/furniture/appliances.ts";
 import type { Appliance, ApplianceLook, ApplianceType } from "../../../lib/plan/furniture/appliances.ts";
@@ -16,7 +15,7 @@ import { newAppliancePiece } from "../../../lib/plan/furniture/new-piece.ts";
 import { pictureOfAppliance } from "../../../lib/plan/furniture/picture-of.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import { ApplianceLooks } from "../../appliances/ApplianceLooks.tsx";
-import { SizeChoices } from "../../cabinets/SizeChoices.tsx";
+import { ApplianceSizes } from "../../appliances/ApplianceSizes.tsx";
 import { isPointed } from "../../keys.ts";
 import { useBorrowedFocus } from "../../use-borrowed-focus.ts";
 import { KindTile } from "./KindTile.tsx";
@@ -65,11 +64,10 @@ export function AppliancePieces({ units, coming, adding }: AppliancePiecesProps)
           </li>
         ))}
       </ul>
-      <SizeChoices
-        size={appliance.size}
-        sold={lengthsOnSale(appliance.type)}
+      <ApplianceSizes
+        appliance={appliance}
         units={units}
-        onChange={(changed) => change({ ...appliance, size: { ...appliance.size, ...changed } })}
+        onChange={(changed) => change({ ...appliance, ...changed })}
       />
       <ApplianceLooks appliance={appliance} onChange={changeLook} />
       <button

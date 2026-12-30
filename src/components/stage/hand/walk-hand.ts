@@ -1,10 +1,9 @@
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
-import { asShown, checkerFor, isSamePlace, placeOf } from "../../../lib/plan/furniture/arrange.ts";
+import { checkerFor, isSamePlace, placeOf, showingAt } from "../../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange, FurnitureEdit, Place } from "../../../lib/plan/furniture/arrange.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { describeRefusal } from "../../../lib/plan/furniture/describe-arranging.ts";
 import { isHanging } from "../../../lib/plan/furniture/hanging.ts";
-import { lookOnTheWay } from "../../../lib/plan/furniture/look-on-the-way.ts";
 import { isStandingIn } from "../../../lib/plan/furniture/place-ahead.ts";
 import type { Gaze } from "../../../lib/plan/furniture/place-ahead.ts";
 import { nextStep } from "../../../lib/plan/furniture/turn-by-room.ts";
@@ -28,8 +27,7 @@ export type InHand = {
 };
 type Held = InHand & {
   start: Place | null;
-  shown: ShownPiece;
-  lookAt: (place: Place) => ShownPiece;
+  shownAt: (place: Place) => ShownPiece;
   glide: Glide | null;
   placeToward: PlaceToward;
   describeProblem: (place: Place) => string | null;
@@ -79,8 +77,7 @@ export class WalkHand {
     this.held = {
       ...next,
       start,
-      shown: same?.shown ?? asShown(next.piece, next.floor),
-      lookAt: lookOnTheWay(next.floor, next.piece),
+      shownAt: same?.floor === next.floor ? same.shownAt : showingAt(next.floor, next.piece),
       glide: same?.glide ?? (start && new Glide(start, isHanging(next.piece))),
       placeToward: placingAhead(next.floor, next.piece),
       describeProblem: problemsOf(next),
@@ -104,7 +101,7 @@ export class WalkHand {
       return;
     }
     this.angle += this.spinning.turnedSince(performance.now());
-    const { lookAt, index } = this.held;
+    const { shownAt, index } = this.held;
     const place = this.placeFor(gaze, this.held);
     if (this.spinning.isOn()) {
       redraw();
@@ -114,7 +111,7 @@ export class WalkHand {
       this.tell({ place, whyNot });
       this.moves.coming.show({
         floor: index,
-        piece: lookAt(place),
+        piece: shownAt(place),
         place,
         verdict: whyNot === null ? "good" : "refused",
       });
@@ -215,6 +212,6 @@ function problemsOf({ piece, floor, units }: InHand): Held["describeProblem"] {
   };
 }
 
-function whyNotHere({ shown, describeProblem }: Held, place: Place, { person }: Gaze): string | null {
-  return describeProblem(place) ?? (isStandingIn(person, { ...shown, ...place }) ? IN_YOUR_WAY : null);
+function whyNotHere({ shownAt, describeProblem }: Held, place: Place, { person }: Gaze): string | null {
+  return describeProblem(place) ?? (isStandingIn(person, { ...shownAt(place), ...place }) ? IN_YOUR_WAY : null);
 }

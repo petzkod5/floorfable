@@ -59,7 +59,7 @@ const refinishInput = z
     floor: floorInput,
     ids: z.array(pieceIdInput).min(1).max(MAX_PIECES).describe("The appliances to change."),
     finish: finish.optional(),
-    top: top.unwrap().optional().describe("What the ranges among them cook on. Fridges ignore it."),
+    top: top.unwrap().optional().describe("What the ranges among them cook on. Others ignore it."),
     hinge: hingeSchema
       .optional()
       .describe("The hinge side of the top-freezer and bottom-freezer fridges among them. Others ignore it."),
@@ -81,7 +81,7 @@ export const FURNITURE_ACTIONS = {
   "add-furniture": defineHomeChange(
     {
       description:
-        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture, if it would go through the ceiling, or if a wall cabinet has no wall behind it. find-free-places gives places where a piece fits. Say where with at, or with beside to go on with a row of cabinets and appliances.",
+        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture, if it would go through the ceiling, or if a wall cabinet, microwave or hood has no wall behind it. find-free-places gives places where a piece fits. Say where with at, or with beside to go on with a row of cabinets and appliances.",
       input: z.strictObject({
         floor: floorInput,
         item: itemInput,

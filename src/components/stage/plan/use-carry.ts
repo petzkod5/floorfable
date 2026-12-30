@@ -4,13 +4,12 @@ import type { RefObject } from "react";
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
 import type { Level } from "../../../lib/house/level.ts";
 import { roomAt } from "../../../lib/house/room-at.ts";
-import { asShown, checkerFor } from "../../../lib/plan/furniture/arrange.ts";
+import { asShown, checkerFor, showingAt } from "../../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange, Place, Refusal } from "../../../lib/plan/furniture/arrange.ts";
 import { linesUpByItself } from "../../../lib/plan/furniture/cabinet-joints.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { liningUp } from "../../../lib/plan/furniture/line-up.ts";
 import type { LineUp } from "../../../lib/plan/furniture/line-up.ts";
-import { lookOnTheWay } from "../../../lib/plan/furniture/look-on-the-way.ts";
 import { alongLongestSide, squaredUp } from "../../../lib/plan/furniture/turn-by-room.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { ComingPieces } from "../coming-piece.ts";
@@ -31,8 +30,8 @@ export type CarryOptions = {
 type Ground = Pick<CarryOptions, "scale"> & {
   lineUp: LineUp;
   refusalAt: (place: Place) => Refusal | null;
+  shownAt: (place: Place) => ShownPiece;
   firstAngleAt: (spot: Spot) => number;
-  lookAt: (place: Place) => ShownPiece;
 };
 type Hand = { over: PointerEvent | null; angle: number | null; isAltHeld: boolean; at: Place | null };
 export type Carry = {
@@ -61,7 +60,7 @@ export function useCarry({ board, level, floor, index, scale, coming, arranging 
     hand.current.at = place;
     markNew(outline.current, place, isGood ? "good" : "refused");
     if (isGood) {
-      coming.show({ floor: index, piece: on.lookAt(place), place, verdict: null });
+      coming.show({ floor: index, piece: on.shownAt(place), place, verdict: null });
     }
   }
 
@@ -102,7 +101,7 @@ function groundFor(
     scale,
     lineUp: liningUp(floor, piece),
     refusalAt: checkerFor(floor, piece),
-    lookAt: lookOnTheWay(floor, piece),
+    shownAt: showingAt(floor, piece),
     firstAngleAt: (spot) => (linesUpByItself(piece) ? squareTo(level, spot) : 0),
   };
 }
