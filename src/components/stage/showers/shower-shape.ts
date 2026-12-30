@@ -1,10 +1,10 @@
-import { Color } from "three";
 import type { BufferGeometry } from "three";
 
 import type { ShownShower } from "../../../lib/plan/furniture/catalog.ts";
 import { FRAME_LOOKS } from "../../../lib/plan/furniture/showers.ts";
 import { isTubEntrance, TUB_HEIGHT } from "../../../lib/plan/furniture/tubs.ts";
 import { mergeLayers } from "../appliances/appliance-shape.ts";
+import { groutFor } from "../products/grout-color.ts";
 import { box, disc } from "../products/part-shapes.ts";
 import type { Layer } from "../products/product-model.ts";
 import { tiledBench } from "./bench-shape.ts";
@@ -15,8 +15,6 @@ import { tubBody } from "./tub-body.ts";
 import { tubMetal } from "./tub-shape.ts";
 
 const TRAY_COLOR = "#f0f0ed";
-const GROUT = new Color("#8f8b84");
-const GROUT_SHARE = 0.35;
 const RIM = 0.055;
 const DRAIN = { radius: 0.055, from: TRAY_FLOOR, to: TRAY_FLOOR + 0.004, edge: 0.002 };
 
@@ -55,8 +53,4 @@ function tray({ width, depth }: ShownShower): BufferGeometry[] {
       box([RIM, rise, between], [(side * (width - RIM)) / 2, TRAY_FLOOR, 0]),
     ]),
   ];
-}
-
-function groutFor(tile: string): string {
-  return `#${new Color(tile).lerp(GROUT, GROUT_SHARE).getHexString()}`;
 }

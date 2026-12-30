@@ -1,6 +1,7 @@
 import type { Spot } from "../geometry.ts";
 import { HEAD_HEIGHT } from "../walk.ts";
 import type { ApplianceFinish, ApplianceType, RangeTop } from "./appliances.ts";
+import type { Backsplash } from "./backsplashes.ts";
 import type { BuiltIns } from "./built-ins.ts";
 import type { CabinetStyle, CabinetType, Countertop, Hinge } from "./cabinets.ts";
 import type { ShowerStyle } from "./showers.ts";
@@ -38,7 +39,17 @@ export const FURNITURE = {
 } as const satisfies Record<string, Size>;
 
 export type FurnitureType = keyof typeof FURNITURE;
-export type Standing = Size & { at: Spot; angle: number; bottom: number };
+export type SplashPanel = {
+  at: Spot;
+  turn: number;
+  width: number;
+  bottom: number;
+  top: number;
+  pastRepeat: number;
+  countertop: number;
+};
+export type Splash = { look: Backsplash; panels: SplashPanel[]; runs: string[] };
+export type Standing = Size & { at: Spot; angle: number; bottom: number; splash?: Splash };
 export type Piece = Standing & { type: FurnitureType };
 export type ProductLook = { category: string; color: string | null };
 export type ShownProduct = Standing & { type: "product"; productId: string; title: string; look?: ProductLook };

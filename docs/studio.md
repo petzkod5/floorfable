@@ -228,6 +228,19 @@ Where a cabinet doesn't fit, it follows the pointer instead. In **Plan**, hold A
 
 **Base cabinets, drawer bases and corner bases have a countertop,** of stone or wood. Each draws its own part, and flush cabinets look like one top. The first swatch under **Countertop** leaves it out. **Edges** makes the top edge square, rounded or chamfered, except where the countertop meets a wall or another countertop. Wall, tall and oven cabinets have none, so **Use for all cabinets in this room** from one of those leaves the countertops as they are. A [dishwasher](#a-dishwasher) between cabinets has its part of the countertop too.
 
+#### A backsplash
+
+**Under Backsplash, choose what goes on the wall above the countertop:** subway, stacked or square tiles, or one slab. Then choose its color and that of the grout, or mix your own, and its height: 4 inches, 18 inches, which is up to the usual wall cabinets, or up to the ceiling. **None** takes it away.
+
+**Tiles turned by** turns the tiles on the wall: 45° lays them diagonally, and 90° stands subway and stacked tiles upright. Square tiles look the same at 90°, so they only have 45°.
+
+- **For a chosen cabinet or dishwasher in Plan, it changes along the whole countertop,** also past a range, as one step to undo. **Use for all cabinets in this room** passes it on too.
+- **It only goes where there is wall,** so it leaves windows and doors free, and an island gets none. On a corner cabinet it follows both walls.
+- **It goes on behind a range, stove or sink** that stands between two cabinets with a backsplash.
+- **Another countertop keeps it.** Taking the countertop out takes the backsplash along.
+
+While you drag a cabinet, its part of the backsplash is hidden. The simple counters of automatic layouts have none.
+
 #### An island
 
 ![An island of four cabinets in Plan, with its countertop in the small view](plan-island.webp)

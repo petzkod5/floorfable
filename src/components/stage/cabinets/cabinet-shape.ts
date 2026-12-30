@@ -46,11 +46,15 @@ export function cabinetShape({
 }
 
 export function movedTo(piece: ShownPiece, place: Place): ShownPiece {
-  const moved = { ...piece, ...place };
-  if (moved.type === "fitted-shower") {
-    return isSamePlace(piece, place) ? moved : awayFromWalls(moved);
+  if (isSamePlace(piece, place)) {
+    return { ...piece, ...place };
   }
-  return moved.type === "cabinet" && !isSamePlace(piece, place) ? { ...moved, fillers: [] } : moved;
+  const { splash: _, ...standing } = piece;
+  const moved = { ...standing, ...place };
+  if (moved.type === "fitted-shower") {
+    return awayFromWalls(moved);
+  }
+  return moved.type === "cabinet" ? { ...moved, fillers: [] } : moved;
 }
 
 function awayFromWalls(shower: ShownShower): ShownShower {

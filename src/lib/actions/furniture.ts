@@ -86,7 +86,7 @@ export const FURNITURE_ACTIONS = {
   "restyle-cabinets": defineHomeChange(
     {
       description:
-        "Changes the doors, color, handles and countertop, the hinge side, the built-in ovens and cooktop, or the fronts, basins and taps of vanities, of one or more cabinets on a floor. Medicine cabinets only take the color and the hinge side. For the countertop of a whole room, name its dishwashers too. To change a size, use swap-furniture.",
+        "Changes the doors, color, handles, countertop and backsplash, the hinge side, the built-in ovens and cooktop, or the fronts, basins and taps of vanities, of one or more cabinets on a floor. Medicine cabinets only take the color and the hinge side. For the countertop of a whole room, name its dishwashers too. To change a size, use swap-furniture.",
       input: restyleInput,
     },
     (home, { floor: storey, ids, ...look }, units) =>

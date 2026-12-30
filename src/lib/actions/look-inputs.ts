@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   appliancePieceSchema,
+  backsplashSchema,
   cabinetPieceSchema,
   cabinetStyleSchema,
   fittedShowerPieceSchema,
@@ -33,6 +34,12 @@ export const restyleInput = z
       .describe(
         "What to change about the style. Whatever you leave out stays. A countertop is replaced as a whole, with its edge, and null takes it away, with the cooktop in it. A vanity keeps its countertop then. A medicine cabinet only takes the color, for its sides.",
       ),
+    backsplash: backsplashSchema
+      .nullable()
+      .optional()
+      .describe(
+        "The backsplash on the wall above the countertops of the cabinets and dishwashers among them. For a whole countertop, name everything along it. It also runs behind a range, stove or sink between two of them. Leave it out to keep what is there. Null takes it away. Grout is a color, or null to go with the tiles. The height is low (4 inches), standard (18 inches, up to the usual wall cabinets) or ceiling. Turned is how far the tiles are turned on the wall, in degrees: 90 stands them upright, and 45 lays them diagonally.",
+      ),
     ovens: ovens.unwrap().optional().describe("What the oven cabinets among them hold. Others ignore it."),
     cooktop: cooktop
       .unwrap()
@@ -48,7 +55,7 @@ export const restyleInput = z
   })
   .refine(
     (look) =>
-      [look.hinge, look.style, look.ovens, look.cooktop, look.finish, look.vanity].some(
+      [look.hinge, look.style, look.backsplash, look.ovens, look.cooktop, look.finish, look.vanity].some(
         (wanted) => wanted !== undefined,
       ),
     "Say what to change.",

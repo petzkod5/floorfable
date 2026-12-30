@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { AppliancePiece } from "../../lib/arrangement.ts";
 import type { ApplianceLook, ApplianceSizing } from "../../lib/plan/furniture/appliances.ts";
+import { countertopRun } from "../../lib/plan/furniture/countertop-run.ts";
 import { LookNote } from "../cabinets/LookNote.tsx";
 import type { OnPlan } from "../cabinets/LookNote.tsx";
 import type { Arranging } from "../stage/plan/arranging.ts";
@@ -19,8 +20,12 @@ export function ApplianceNote({ piece, on, arranging }: ApplianceNoteProps): Rea
     onArrange({ kind: "swap", id, piece: { ...piece, ...changed } });
   }
 
-  function changeLook(look: ApplianceLook): void {
-    onArrange({ kind: "refinish", ids: [id], look });
+  function changeLook({ backsplash, ...look }: ApplianceLook): void {
+    if (backsplash === undefined) {
+      onArrange({ kind: "refinish", ids: [id], look });
+    } else {
+      onArrange({ kind: "restyle", ids: countertopRun(piece, on.floor, on.level.placed.walls), look: { backsplash } });
+    }
   }
 
   return (

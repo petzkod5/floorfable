@@ -10,6 +10,7 @@ import {
   optionsOf,
 } from "../../../lib/plan/furniture/appliances.ts";
 import type { Appliance, ApplianceLook, ApplianceType } from "../../../lib/plan/furniture/appliances.ts";
+import { countertopAfter } from "../../../lib/plan/furniture/change-look.ts";
 import { asSentence } from "../../../lib/plan/furniture/describe-arranging.ts";
 import { newAppliancePiece } from "../../../lib/plan/furniture/new-piece.ts";
 import { pictureOfAppliance } from "../../../lib/plan/furniture/picture-of.ts";
@@ -45,8 +46,10 @@ export function AppliancePieces({ units, coming, adding }: AppliancePiecesProps)
     }
   }
 
-  function changeLook({ finish, ...options }: ApplianceLook): void {
-    const chosen = optionsOf(appliance.type, { ...appliance, ...options });
+  function changeLook(look: ApplianceLook): void {
+    const { finish, backsplash: _, ...options } = look;
+    const countertop = countertopAfter(appliance, look);
+    const chosen = optionsOf(appliance.type, { ...appliance, ...options, countertop });
     change({ ...appliance, finish: finish ?? appliance.finish, ...chosen });
   }
 

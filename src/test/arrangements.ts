@@ -41,7 +41,12 @@ export const cabinet: CabinetPiece = {
     door: "raised",
     color: "#2c3b54",
     handle: "knob",
-    countertop: { material: "stone", color: "#dddddd", edge: "rounded" },
+    countertop: {
+      material: "stone",
+      color: "#dddddd",
+      edge: "rounded",
+      backsplash: { pattern: "subway", color: "#94a08a", grout: "#4a4c4e", height: "ceiling", turned: 45 },
+    },
   },
   at: { x: 2.1, z: -3.3 },
   angle: 0,

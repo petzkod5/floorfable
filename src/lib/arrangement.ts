@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { APPLIANCE_FINISHES, APPLIANCE_TYPES, RANGE_TOPS } from "./plan/furniture/appliances.ts";
+import { BACKSPLASH_HEIGHTS, BACKSPLASH_PATTERNS, TILE_TURNS } from "./plan/furniture/backsplashes.ts";
 import { COOKTOPS, OVEN_CHOICES } from "./plan/furniture/built-ins.ts";
 import {
   CABINET_TYPES,
@@ -58,11 +59,19 @@ export const productPieceSchema = placementSchema.extend({
 });
 
 export const hingeSchema = z.enum(HINGES);
+export const backsplashSchema = z.object({
+  pattern: z.enum(BACKSPLASH_PATTERNS),
+  color: colorSchema,
+  grout: colorSchema.nullable().default(null),
+  height: z.enum(BACKSPLASH_HEIGHTS).default("standard"),
+  turned: z.literal(TILE_TURNS).default(0),
+});
 const countertopSchema = z
   .object({
     material: z.enum(COUNTERTOP_MATERIALS),
     color: colorSchema,
     edge: z.enum(COUNTERTOP_EDGES).default("square"),
+    backsplash: backsplashSchema.exactOptional(),
   })
   .nullable();
 export const cabinetStyleSchema = z.object({

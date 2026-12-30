@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 
 import type { CabinetPiece } from "../../lib/arrangement.ts";
 import type { Cabinet, CabinetLook } from "../../lib/plan/furniture/cabinets.ts";
-import { styleToShare, withLook } from "../../lib/plan/furniture/change-look.ts";
+import { lookToShare, withLook } from "../../lib/plan/furniture/change-look.ts";
 import type { LookEdit } from "../../lib/plan/furniture/change-look.ts";
+import { countertopRun } from "../../lib/plan/furniture/countertop-run.ts";
 import { countStyled } from "../../lib/plan/furniture/describe-arranging.ts";
 import { FinishForRoom } from "../appliances/FinishForRoom.tsx";
 import type { Arranging } from "../stage/plan/arranging.ts";
@@ -24,12 +25,13 @@ export function CabinetNote({ piece, on, arranging }: CabinetNoteProps): ReactNo
   }
 
   function changeLook(look: CabinetLook): void {
-    onArrange({ kind: "restyle", ids: [id], look });
+    const ids = look.backsplash === undefined ? [id] : countertopRun(piece, on.floor, on.level.placed.walls);
+    onArrange({ kind: "restyle", ids, look });
   }
 
   function useForAll(): void {
     const pieces = piecesInRoomOf(piece, on);
-    const edit: LookEdit = { kind: "restyle", ids: pieces.map((one) => one.id), look: { style: styleToShare(piece) } };
+    const edit: LookEdit = { kind: "restyle", ids: pieces.map((one) => one.id), look: lookToShare(piece) };
     const others = pieces.filter((other) => withLook(other, edit) !== other);
     if (others.length === 0) {
       onSay("All cabinets in this room have this style already");

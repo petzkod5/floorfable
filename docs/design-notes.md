@@ -564,6 +564,12 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Flush countertops share one patch of measured light** (`countertop-rows.ts`). With one each, the light jumped a little from cabinet to cabinet. Patches are only made when furniture is put down.
 - **Only the free sides of a countertop get a rounded or chamfered edge** (`countertop-sides.ts`), or there would be a groove between flush tops. The sides are worked out when furniture is put down, so a cabinet keeps its shape while it's dragged.
 - **The grain of a countertop runs along the row,** also on a cabinet that's deeper than it's wide. On a corner base it turns with the row.
+- **A backsplash is saved in the countertop** (`backsplashes.ts`), so a new dishwasher takes it from its neighbor too. In `restyle-cabinets` it's a field of its own, because a countertop is replaced as a whole, and a new stone would take the tiles away.
+- **Where its tiles go is worked out when furniture is put down and never saved** (`backsplash-panels.ts`), like fillers. A dragged piece loses its part at once (`movedTo`).
+- **Tiles are counted from a fixed line on the plan, not from the cabinet,** so the pattern goes on from piece to piece, and adding a cabinet doesn't move it. All patterns have to repeat every 24 inches (`PATTERN_REPEATS`), both along and up. Turned by 45°, they then repeat every 24√2 inches, and other angles wouldn't repeat along the wall at all.
+- **Tiles are flat faces 2 mm in front of the grout,** not blocks as in a shower, or a kitchen would have several times the triangles. Smaller tiles were left out for that, and because their grout would flicker. On Low, where nothing smooths edges, grout speckles a little from far away.
+- **A backsplash is only 5 mm thick,** because the glass of the mirror above a vanity is 8 mm from the wall.
+- **The backsplash along one wall shares one patch of measured light** (`runs`). With one for each piece, the tiles changed color from cabinet to cabinet. Its tiles are ceramic like a basin, so they are kept apart from the bowls (`splashPatches`).
 - **"Use for all" from a wall or tall cabinet leaves countertops alone,** because its panel doesn't show one.
 - **Cabinets only stand back to back away from a wall** (`cabinet-joints.ts`). Otherwise one would line up with a cabinet on the other side of a thin wall.
 - **A cabinet leaves the wall 30 cm out,** and other furniture lined up with Alt 50. Lining up is always on for cabinets, so they need an easier way out of a row.
