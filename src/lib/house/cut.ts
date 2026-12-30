@@ -1,5 +1,5 @@
 import { itemAt } from "../item-at.ts";
-import { boundsOf, isInside, spotBetween } from "../plan/geometry.ts";
+import { boundsOf, distance, edgesOf, spotBetween } from "../plan/geometry.ts";
 import type { Segment, Spot } from "../plan/geometry.ts";
 
 type Parts = Record<"inside" | "outside", Spot[][]>;
@@ -111,8 +111,13 @@ export function mayTouch(outline: Spot[], hole: Spot[]): boolean {
 
 function isEar(corners: Spot[], index: number): boolean {
   const triangle = cornerAt(corners, index);
+  return signedArea(triangle) > TOO_SMALL && !corners.some((spot) => isInTheWay(spot, triangle));
+}
+
+function isInTheWay(spot: Spot, triangle: Spot[]): boolean {
   return (
-    signedArea(triangle) > TOO_SMALL && !corners.some((spot) => !triangle.includes(spot) && isInside(spot, triangle))
+    !triangle.some((corner) => distance(corner, spot) < TOO_SMALL) &&
+    edgesOf(triangle).every((edge) => sideOf(spot, edge) > -TOO_SMALL)
   );
 }
 
