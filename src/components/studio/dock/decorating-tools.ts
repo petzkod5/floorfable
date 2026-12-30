@@ -68,7 +68,7 @@ export function decoratingTools(parts: ToolParts): Record<"select" | "paint" | "
 function flooringTool({ panel, painting, layingFloors: { flooring, begin } }: ToolParts): Tool {
   return {
     label: "Flooring",
-    detail: "Choose wood, tile or concrete and click a room",
+    detail: "Choose wood, tile, concrete or carpet and click a room",
     also: "floor color colour material oak parquet",
     shortcut: null,
     Icon: FlooringIcon,
