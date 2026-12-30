@@ -3,7 +3,7 @@ import { optionsOf } from "./appliances.ts";
 import type { ApplianceFinish, ApplianceLook } from "./appliances.ts";
 import { builtInsOf } from "./built-ins.ts";
 import type { CabinetLook } from "./cabinets.ts";
-import { goesUnderCountertop } from "./countertops.ts";
+import { goesUnderCountertop, withNeededCountertop } from "./countertops.ts";
 
 export type LookEdit =
   | { kind: "restyle"; ids: string[]; look: CabinetLook }
@@ -36,12 +36,14 @@ function changed(piece: ArrangedPiece, edit: LookEdit): ArrangedPiece {
   return piece;
 }
 
-function restyled({ ovens, cooktop, finish, ...piece }: CabinetPiece, look: CabinetLook): CabinetPiece {
-  const next = { ...piece, hinge: look.hinge ?? piece.hinge, style: { ...piece.style, ...look.style } };
+function restyled({ ovens, cooktop, finish, vanity, ...piece }: CabinetPiece, look: CabinetLook): CabinetPiece {
+  const style = withNeededCountertop(piece.type, { ...piece.style, ...look.style }, piece.style.countertop);
+  const next = { ...piece, hinge: look.hinge ?? piece.hinge, style };
   const wanted = {
     ovens: look.ovens ?? ovens,
     cooktop: look.cooktop === undefined ? cooktop : look.cooktop,
     finish: look.finish ?? finish,
+    vanity: { ...vanity, ...look.vanity },
   };
   return { ...next, ...builtInsOf({ ...next, ...wanted }) };
 }

@@ -1,7 +1,7 @@
 import { APPLIANCES } from "./appliances.ts";
 import type { Appliance, ApplianceType } from "./appliances.ts";
 import { FIRST_STYLE, inches } from "./cabinets.ts";
-import type { Cabinet, CabinetType, Countertop } from "./cabinets.ts";
+import type { Cabinet, CabinetStyle, CabinetType, Countertop } from "./cabinets.ts";
 import type { ShownPiece } from "./catalog.ts";
 
 type Slab = Omit<Countertop, "edge">;
@@ -22,14 +22,28 @@ export const COUNTERTOPS: ({ name: string } & Slab)[] = [
   { name: "Walnut wood", material: "wood", color: "#664632" },
 ];
 
-const TYPES_WITH_COUNTERTOP = new Set<CabinetType>(["base", "drawer-base", "corner-base"]);
+const TYPES_WITH_COUNTERTOP = new Set<CabinetType>(["base", "drawer-base", "corner-base", "vanity"]);
 
 export function canHaveCountertop(type: CabinetType): boolean {
   return TYPES_WITH_COUNTERTOP.has(type);
 }
 
 export function countertopOn({ type, style }: Pick<Cabinet, "type" | "style">): Countertop | null {
-  return canHaveCountertop(type) ? style.countertop : null;
+  return canHaveCountertop(type) ? withNeededCountertop(type, style).countertop : null;
+}
+
+export function needsCountertop(type: CabinetType): boolean {
+  return type === "vanity";
+}
+
+export function withNeededCountertop(
+  type: CabinetType,
+  style: CabinetStyle,
+  instead: Countertop | null = null,
+): CabinetStyle {
+  return needsCountertop(type) && style.countertop === null
+    ? { ...style, countertop: instead ?? FIRST_STYLE.countertop }
+    : style;
 }
 
 export function goesUnderCountertop(type: ApplianceType): boolean {

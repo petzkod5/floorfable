@@ -626,6 +626,22 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **The page asks less and less often** (`model-library.ts`), only while something is missing and the page is seen, and stops after a few hours. A damaged file isn't loaded twice.
 - **Walking, placing and the light count with the product's size, never its shape.** Otherwise a home would change when a model arrives. Only a lamp's light does change then, because it has to come from the lamp's own shades.
 
+### Bathroom vanities
+
+- **A vanity is a type of cabinet, not a kind of its own** (`vanities.ts`). So it gets the doors, countertops, fillers and lining up of the others. What only it has is in one optional field, `vanity`, so cabinets saved before stay as they were.
+- **It has a panel of its own, "Bathroom",** because nobody looks for a vanity among kitchen cabinets. The panel shares its form with "Cabinets" (`CabinetForm.tsx`).
+- **The width decides how many basins there are,** two from 54 inches on. There's nothing to choose, so no 24-inch vanity with two basins can be saved.
+- **`sectionsOf` alone divides the front,** and `basinSpots` puts the basins over the doors. The model, the mark in Plan and the mirrors all read them, so a basin never stands over a stack of drawers.
+- **It always has a countertop** (`withNeededCountertop`), because the basins hang in it. One saved without gets the first one when it's shown.
+- **The countertop has real openings** (`slab-shape.ts`), unlike under a cooktop, because you can see into a basin. The bowl starts 5 mm outside the opening and at the underside of the slab, and the cabinet below has no top. So no two faces lie on each other and nothing flickers.
+- **A bowl is lit as part of the countertop** (`furniture-patches.ts`). By the way its faces point, it would be split into five patches of measured light, with jagged edges between them.
+- **A spout doesn't count as the top layer** when flush countertops share their light. Otherwise the row would share the light of the taps.
+- **`mirrorsOver` hangs a mirror over each basin,** at most 0.76 m wide, and none where a wall cabinet or anything else hangs. Dragging a wall cabinet counts too, so a mirror comes back when it goes.
+- **A double vanity has about 2,200 triangles,** a single one 900 to 1,400. Other cabinets stay below 1,000.
+- **A server from before vanities can't read a floor with one on it,** as with oven cabinets. After going back to an older version, such a home can't be opened until the newer one runs again.
+- **Most sizes were checked against makers' sheets** on 29 December 2026. KraftMaid's specification book of 2016 has vanities 31½ and 34½ inches high and 21 deep, sink bases from 24 to 39 wide, one of 36 with 15 inches of drawers on the left or right, one of 48 with two pairs of doors, and one of 60 with 12 inches of drawers between two pairs of doors. Kohler's sheets have a cutout of 17 by 14 inches for the oval basin K-2210 and a bowl of 17¼ by 13 for the rectangular K-2882.
+- **Two layouts have no sheet behind them:** 48 inches with 18 inches of drawers on one side, and 72 inches with 18 between the basins. KraftMaid's 48 has drawers on both sides. For 72 inches only shop listings were seen, about 22 deep, not a specification sheet.
+
 ## Drawing the home
 
 - **Frames are only drawn when something changes.** Whatever starts a movement calls `invalidate()`. The first frame after a pause counts as an ordinary one, or its long gap would make you jump.

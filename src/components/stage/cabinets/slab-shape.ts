@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry } from "three";
+import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from "three";
 
 import { itemAt } from "../../../lib/item-at.ts";
 import type { CountertopEdge } from "../../../lib/plan/furniture/cabinets.ts";
@@ -9,9 +9,9 @@ import type { Triple } from "../products/part-shapes.ts";
 
 export type SlabEdge = { start: Spot; isFree: boolean };
 export type SlabPart = { edges: number[]; face: (number | "across")[] };
-type Slab = { edges: SlabEdge[]; bottom: number; edge: CountertopEdge };
+type Slab = { edges: SlabEdge[]; bottom: number; edge: CountertopEdge; openings?: Spot[][] };
 type Level = { inset: number; rise: number; tilt: number };
-type Ring = { corners: Spot[]; height: number };
+type Ring = { corners: Spot[]; height: number; openings: Spot[][] };
 type Vertex = { place: Triple; normal: Triple };
 
 const ROUND_STEPS = 5;
@@ -19,9 +19,13 @@ const QUARTER_TURN = Math.PI / 2;
 const UP: Triple = [0, 1, 0];
 const DOWN: Triple = [0, -1, 0];
 
-export function slabShape({ edges, bottom, edge }: Slab, part: SlabPart): BufferGeometry {
+export function slabShape({ edges, bottom, edge, openings = [] }: Slab, part: SlabPart): BufferGeometry {
   const steps = profileOf(edge);
-  const ringAt = ({ inset, rise }: Level): Ring => ({ corners: insetBy(edges, inset), height: bottom + rise });
+  const ringAt = ({ inset, rise }: Level): Ring => ({
+    corners: insetBy(edges, inset),
+    height: bottom + rise,
+    openings,
+  });
   const sides = part.edges.flatMap((index) =>
     steps.flatMap(([lower, upper]) => sideOf({ edges, index }, [lower, upper], [ringAt(lower), ringAt(upper)])),
   );
@@ -98,8 +102,23 @@ function sideOf(
 }
 
 function faceOf(ring: Ring, face: SlabPart["face"], normal: Triple): Vertex[] {
-  const [first, ...rest] = face.map((corner) => ({ place: placeOn(ring, cornerOf(ring, corner)), normal }));
+  const outline = face.map((corner) => cornerOf(ring, corner));
+  if (ring.openings.length > 0) {
+    return aroundOpenings(ring, outline, normal);
+  }
+  const [first, ...rest] = outline.map((corner) => ({ place: placeOn(ring, corner), normal }));
   return first ? rest.slice(1).flatMap((next, index) => [first, next, itemAt(rest, index)]) : [];
+}
+
+function aroundOpenings(ring: Ring, outline: Spot[], normal: Triple): Vertex[] {
+  const loops = [outline, ...ring.openings].map((loop) => loop.map(({ x, z }) => new Vector2(x, -z)));
+  const [contour = [], ...holes] = loops;
+  const spots = loops.flat();
+  return ShapeUtils.triangulateShape(contour, holes).flatMap((triangle) => {
+    const corners = triangle.map((index) => itemAt(spots, index));
+    const upward = ShapeUtils.area(corners) > 0 ? corners : corners.toReversed();
+    return upward.map(({ x, y }) => ({ place: placeOn(ring, { x, z: -y }), normal }));
+  });
 }
 
 function cornerOf({ corners }: Ring, corner: SlabPart["face"][number]): Spot {

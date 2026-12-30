@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
 import { FIRST_APPLIANCE } from "../../../lib/plan/furniture/appliances.ts";
-import { FIRST_CABINET } from "../../../lib/plan/furniture/cabinets.ts";
+import { FIRST_CABINET, FIRST_VANITY_CABINET } from "../../../lib/plan/furniture/cabinets.ts";
 import type { CabinetStyle } from "../../../lib/plan/furniture/cabinets.ts";
 import { newAppliancePiece, newCabinetPiece } from "../../../lib/plan/furniture/new-piece.ts";
 import { inHandOf } from "../../stage/hand/carrying.ts";
@@ -65,9 +65,15 @@ export function useAdding(options: ArrangingOptions): AddingControl {
   };
 }
 
-function pieceBeingMade({ source, cabinet, appliance }: Browsing, style: CabinetStyle): ArrangedPiece | null {
+function pieceBeingMade(
+  { source, cabinet, bathroomCabinet, appliance }: Browsing,
+  style: CabinetStyle,
+): ArrangedPiece | null {
   if (source === "cabinets") {
     return newCabinetPiece(cabinet ?? { ...FIRST_CABINET, style });
+  }
+  if (source === "bathroom") {
+    return newCabinetPiece(bathroomCabinet ?? { ...FIRST_VANITY_CABINET, style });
   }
   return source === "appliances" ? newAppliancePiece(appliance ?? FIRST_APPLIANCE) : null;
 }

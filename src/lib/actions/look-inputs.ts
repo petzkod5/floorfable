@@ -7,7 +7,7 @@ import {
   hingeSchema,
   MAX_PIECES,
 } from "../arrangement.ts";
-import { floorInput, pieceIdInput } from "./inputs.ts";
+import { floorInput, pieceIdInput, vanityInput } from "./inputs.ts";
 
 const { door, color, handle, countertop } = cabinetStyleSchema.shape;
 const styleChangeInput = z.strictObject({
@@ -30,7 +30,7 @@ export const restyleInput = z
     style: styleChangeInput
       .optional()
       .describe(
-        "What to change about the style. Whatever you leave out stays. A countertop is replaced as a whole, with its edge, and null takes it away, with the cooktop in it.",
+        "What to change about the style. Whatever you leave out stays. A countertop is replaced as a whole, with its edge, and null takes it away, with the cooktop in it. A vanity keeps its countertop then.",
       ),
     ovens: ovens.unwrap().optional().describe("What the oven cabinets among them hold. Others ignore it."),
     cooktop: cooktop
@@ -41,9 +41,15 @@ export const restyleInput = z
         "The cooktop for the base cabinets among them that are 30 or 36 inches wide and have a countertop. Others ignore it. Null takes it out.",
       ),
     finish: builtInFinish.unwrap().optional().describe("The finish of the ovens and cooktops built into them."),
+    vanity: vanityInput
+      .optional()
+      .describe("What to change about the vanities among them. Whatever you leave out stays. Others ignore it."),
   })
   .refine(
-    (look) => [look.hinge, look.style, look.ovens, look.cooktop, look.finish].some((wanted) => wanted !== undefined),
+    (look) =>
+      [look.hinge, look.style, look.ovens, look.cooktop, look.finish, look.vanity].some(
+        (wanted) => wanted !== undefined,
+      ),
     "Say what to change.",
   );
 

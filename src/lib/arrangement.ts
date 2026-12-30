@@ -11,6 +11,7 @@ import {
   HINGES,
 } from "./plan/furniture/cabinets.ts";
 import { FURNITURE_TYPES } from "./plan/furniture/catalog.ts";
+import { BASIN_SHAPES, TAP_FINISHES, VANITY_FRONTS } from "./plan/furniture/vanities.ts";
 
 export const MAX_PIECES = 500;
 
@@ -70,6 +71,13 @@ export const cabinetStyleSchema = z.object({
 
 const finishSchema = z.enum(APPLIANCE_FINISHES);
 
+export const vanitySchema = z.object({
+  fronts: z.enum(VANITY_FRONTS),
+  drawersOn: hingeSchema,
+  basin: z.enum(BASIN_SHAPES),
+  tap: z.enum(TAP_FINISHES),
+});
+
 export const cabinetPieceSchema = placementSchema.extend({
   kind: z.literal("cabinet"),
   type: z.enum(CABINET_TYPES),
@@ -80,6 +88,7 @@ export const cabinetPieceSchema = placementSchema.extend({
   ovens: z.enum(OVEN_CHOICES).exactOptional(),
   cooktop: z.enum(COOKTOPS).exactOptional(),
   finish: finishSchema.exactOptional(),
+  vanity: vanitySchema.exactOptional(),
 });
 
 export const appliancePieceSchema = placementSchema.extend({

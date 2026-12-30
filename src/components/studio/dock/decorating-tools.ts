@@ -2,7 +2,7 @@ import { FurnitureIcon, PaintIcon } from "../../Icons.tsx";
 import { inHandOf } from "../../stage/hand/carrying.ts";
 import { groundFloor } from "../home.ts";
 import type { Source } from "../plan/use-browsing.ts";
-import { ApplianceIcon, CabinetIcon, FlooringIcon, SelectIcon, StoreIcon } from "../ToolIcons.tsx";
+import { ApplianceIcon, BathroomIcon, CabinetIcon, FlooringIcon, SelectIcon, StoreIcon } from "../ToolIcons.tsx";
 import type { ToolParts } from "./tool-parts.ts";
 import type { Tool } from "./tool.ts";
 
@@ -26,6 +26,12 @@ export const SOURCE_NAMES: Record<Source, Wording> = {
     detail: "Fridges, ranges and dishwashers in real sizes",
     also: "kitchen refrigerator freezer stove oven cooker cooktop dishwasher wall oven microwave hood",
     Icon: ApplianceIcon,
+  },
+  bathroom: {
+    label: "Bathroom",
+    detail: "Single and double vanities in real sizes",
+    also: "bath vanity vanities washbasin sink basin tap faucet mirror cabinet",
+    Icon: BathroomIcon,
   },
   stores: {
     label: "Stores",
@@ -54,6 +60,7 @@ export function decoratingTools(parts: ToolParts): Record<"select" | "paint" | "
     simple: { ...sourceTool("simple", parts), shortcut: isTurningPiece(parts) ? null : "Q" },
     cabinets: sourceTool("cabinets", parts),
     appliances: sourceTool("appliances", parts),
+    bathroom: sourceTool("bathroom", parts),
     stores: sourceTool("stores", parts),
     paint: {
       label: "Paint",
