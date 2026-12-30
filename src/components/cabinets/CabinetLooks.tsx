@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 
 import { CABINET_COLORS, canChooseHinge } from "../../lib/plan/furniture/cabinets.ts";
-import type { Cabinet, CabinetLook, DoorStyle, HandleStyle, Hinge } from "../../lib/plan/furniture/cabinets.ts";
+import type { Cabinet, CabinetLook, Hinge } from "../../lib/plan/furniture/cabinets.ts";
 import { canHaveCountertop, needsCountertop } from "../../lib/plan/furniture/countertops.ts";
 import { Switch } from "../Switch.tsx";
 import { BuiltInLooks } from "./BuiltInLooks.tsx";
 import { CountertopChoice } from "./CountertopChoice.tsx";
+import { DoorLooks } from "./DoorLooks.tsx";
 import { LookRow } from "./LookRow.tsx";
 import { VanityLooks } from "./VanityLooks.tsx";
 
@@ -15,19 +16,10 @@ const HINGE_SIDES: { value: Hinge; label: string }[] = [
   { value: "left", label: "Left" },
   { value: "right", label: "Right" },
 ];
-const DOORS: { value: DoorStyle; label: string }[] = [
-  { value: "flat", label: "Flat" },
-  { value: "shaker", label: "Shaker" },
-  { value: "raised", label: "Raised" },
-];
-const HANDLES: { value: HandleStyle; label: string }[] = [
-  { value: "bar", label: "Bar" },
-  { value: "knob", label: "Knob" },
-  { value: "none", label: "None" },
-];
 
 export function CabinetLooks({ cabinet, onChange }: CabinetLooksProps): ReactNode {
   const { hinge, style } = cabinet;
+  const isMirrored = cabinet.type === "medicine";
   return (
     <div className="cabinet-looks">
       {canChooseHinge(cabinet) && (
@@ -40,22 +32,7 @@ export function CabinetLooks({ cabinet, onChange }: CabinetLooksProps): ReactNod
           />
         </LookRow>
       )}
-      <LookRow label="Doors">
-        <Switch
-          label="Door style"
-          options={DOORS}
-          value={style.door}
-          onChange={(door) => onChange({ style: { ...style, door } })}
-        />
-      </LookRow>
-      <LookRow label="Handles">
-        <Switch
-          label="Handle style"
-          options={HANDLES}
-          value={style.handle}
-          onChange={(handle) => onChange({ style: { ...style, handle } })}
-        />
-      </LookRow>
+      {!isMirrored && <DoorLooks chosen={style} onChange={(next) => onChange({ style: next })} />}
       <div className="paint-colors cabinet-colors" role="group" aria-label="Color">
         {CABINET_COLORS.map(({ name, color }) => (
           <button
@@ -66,7 +43,7 @@ export function CabinetLooks({ cabinet, onChange }: CabinetLooksProps): ReactNod
             title={name}
             aria-label={name}
             aria-pressed={style.color.toLowerCase() === color}
-            onClick={() => onChange({ style: { ...style, color } })}
+            onClick={() => onChange({ style: isMirrored ? { color } : { ...style, color } })}
           />
         ))}
       </div>

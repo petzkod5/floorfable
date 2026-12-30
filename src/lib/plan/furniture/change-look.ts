@@ -2,8 +2,8 @@ import type { AppliancePiece, ArrangedPiece, CabinetPiece } from "../../arrangem
 import { optionsOf } from "./appliances.ts";
 import type { ApplianceFinish, ApplianceLook } from "./appliances.ts";
 import { builtInsOf } from "./built-ins.ts";
-import type { CabinetLook } from "./cabinets.ts";
-import { goesUnderCountertop, withNeededCountertop } from "./countertops.ts";
+import type { Cabinet, CabinetLook, CabinetStyle } from "./cabinets.ts";
+import { canHaveCountertop, goesUnderCountertop, withNeededCountertop } from "./countertops.ts";
 import { restyledShower } from "./showers.ts";
 import type { ShowerLook } from "./showers.ts";
 
@@ -15,6 +15,14 @@ type KitchenEdit = Exclude<LookEdit, { kind: "restyle-shower" }>;
 
 export function takesCabinetStyle(piece: ArrangedPiece | null): boolean {
   return piece?.kind === "cabinet" || (piece?.kind === "appliance" && goesUnderCountertop(piece.type));
+}
+
+export function styleToShare({ type, style }: Pick<Cabinet, "type" | "style">): Partial<CabinetStyle> {
+  if (type === "medicine") {
+    return { color: style.color };
+  }
+  const { countertop, ...fronts } = style;
+  return canHaveCountertop(type) ? { ...fronts, countertop } : fronts;
 }
 
 export function finishOf(piece: ArrangedPiece | null): ApplianceFinish | null {
@@ -45,7 +53,7 @@ function changed(piece: ArrangedPiece, edit: KitchenEdit): ArrangedPiece {
 }
 
 function restyled({ ovens, cooktop, finish, vanity, ...piece }: CabinetPiece, look: CabinetLook): CabinetPiece {
-  const style = withNeededCountertop(piece.type, { ...piece.style, ...look.style }, piece.style.countertop);
+  const style = withNeededCountertop(piece.type, restyledFor(piece, look.style), piece.style.countertop);
   const next = { ...piece, hinge: look.hinge ?? piece.hinge, style };
   const wanted = {
     ovens: look.ovens ?? ovens,
@@ -54,6 +62,10 @@ function restyled({ ovens, cooktop, finish, vanity, ...piece }: CabinetPiece, lo
     vanity: { ...vanity, ...look.vanity },
   };
   return { ...next, ...builtInsOf({ ...next, ...wanted }) };
+}
+
+function restyledFor({ type, style }: CabinetPiece, wanted: Partial<CabinetStyle> = {}): CabinetStyle {
+  return type === "medicine" ? { ...style, color: wanted.color ?? style.color } : { ...style, ...wanted };
 }
 
 function refinished(piece: AppliancePiece, look: ApplianceLook): AppliancePiece {

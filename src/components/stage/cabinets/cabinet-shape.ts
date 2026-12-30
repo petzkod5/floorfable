@@ -3,17 +3,15 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { isSamePlace } from "../../../lib/plan/furniture/arrange.ts";
 import type { Place } from "../../../lib/plan/furniture/arrange.ts";
-import { isCorner } from "../../../lib/plan/furniture/cabinets.ts";
 import type { ShownCabinet, ShownPiece, ShownShower } from "../../../lib/plan/furniture/catalog.ts";
 import { countertopOn, heightWithout } from "../../../lib/plan/furniture/countertops.ts";
 import { layTexture } from "../lay-texture.ts";
 import { paint } from "../products/fit-to.ts";
+import { bodyLayers } from "./body-shape.ts";
 import { cooktopLayers } from "./cooktop-shape.ts";
-import { cornerLayers } from "./corner-shape.ts";
 import { countertopLayers } from "./countertop-shape.ts";
 import { fillerLayers } from "./filler-shape.ts";
 import { ovenLayers } from "./oven-shape.ts";
-import { straightLayers } from "./straight-shape.ts";
 import type { Cabinet } from "./surfaces.ts";
 
 const made = new Map<string, BufferGeometry>();
@@ -60,11 +58,10 @@ function awayFromWalls(shower: ShownShower): ShownShower {
 }
 
 function build(cabinet: Cabinet): BufferGeometry {
-  const layers = isCorner(cabinet.type) ? cornerLayers(cabinet) : straightLayers(cabinet);
   const countertop = countertopOn(cabinet);
   const top = countertop ? countertopLayers(cabinet, countertop) : [];
   const filled = [
-    ...layers,
+    ...bodyLayers(cabinet),
     ...top,
     ...fillerLayers(cabinet),
     ...cooktopLayers(cabinet),

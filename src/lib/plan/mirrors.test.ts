@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { itemAt } from "../item-at.ts";
 import { samplePlan } from "../sample.ts";
 import { buildPlan } from "./build.ts";
-import { FIRST_CABINET, FIRST_VANITY_CABINET, inches, refit, sizeFor } from "./furniture/cabinets.ts";
+import { CABINETS, FIRST_CABINET, FIRST_VANITY_CABINET, inches, refit, sizeFor } from "./furniture/cabinets.ts";
 import type { Cabinet } from "./furniture/cabinets.ts";
 import type { ShownPiece } from "./furniture/catalog.ts";
 import { newCabinetPiece } from "./furniture/new-piece.ts";
@@ -33,7 +33,7 @@ describe("the mirrors in a home", () => {
     expect(mirrors[0]?.angle).toBeCloseTo(0);
   });
 
-  it("hangs one over each basin of a double vanity, but not where a wall cabinet hangs", () => {
+  it("hangs one over each basin of a double vanity, but not where a wall or medicine cabinet hangs", () => {
     const wall = { ...itemAt(plan.walls, 0), openings: [] };
     const middle = wall.length / 2;
     const against = (cabinet: Cabinet, along: number) => {
@@ -45,10 +45,15 @@ describe("the mirrors in a home", () => {
     const vanity = against({ ...FIRST_VANITY_CABINET, size }, middle);
     const narrow = sizeFor("wall", { width: inches(12), height: inches(30), depth: inches(12) });
     const above = against(refit(FIRST_CABINET, "wall", narrow), middle - inches(18));
+    const mirrored = refit(FIRST_CABINET, "medicine", CABINETS.medicine.usual);
+    const offCenter = against(mirrored, middle + inches(10));
+    const beside = against(mirrored, middle + inches(42));
     const placesOver = (pieces: ShownPiece[]) =>
       mirrorsOver({ ...plan, walls: [wall] }, pieces).map(({ at }) => Math.round((at.x - vanity.at.x) * 1000));
 
     expect(placesOver([vanity])).toStrictEqual([-457, 457]);
     expect(placesOver([vanity, above])).toStrictEqual([457]);
+    expect(placesOver([vanity, offCenter])).toStrictEqual([-457]);
+    expect(placesOver([vanity, beside])).toStrictEqual([-457, 457]);
   });
 });

@@ -42,7 +42,7 @@ export const FURNITURE_ACTIONS = {
   "add-furniture": defineHomeChange(
     {
       description:
-        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture, if it would go through the ceiling, or if a wall cabinet, microwave or hood has no wall behind it. find-free-places gives places where a piece fits. Say where with at, or with beside to go on with a row of cabinets and appliances.",
+        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture, if it would go through the ceiling, or if a wall cabinet, medicine cabinet, microwave or hood has no wall behind it. find-free-places gives places where a piece fits. Say where with at, or with beside to go on with a row of cabinets and appliances.",
       input: z.strictObject({
         floor: floorInput,
         item: itemInput,
@@ -92,7 +92,7 @@ export const FURNITURE_ACTIONS = {
   "restyle-cabinets": defineHomeChange(
     {
       description:
-        "Changes the doors, color, handles and countertop, the hinge side, the built-in ovens and cooktop, or the fronts, basins and taps of vanities, of one or more cabinets on a floor. For the countertop of a whole room, name its dishwashers too. To change a size, use swap-furniture.",
+        "Changes the doors, color, handles and countertop, the hinge side, the built-in ovens and cooktop, or the fronts, basins and taps of vanities, of one or more cabinets on a floor. Medicine cabinets only take the color and the hinge side. For the countertop of a whole room, name its dishwashers too. To change a size, use swap-furniture.",
       input: restyleInput,
     },
     (home, { floor: storey, ids, ...look }, units) =>

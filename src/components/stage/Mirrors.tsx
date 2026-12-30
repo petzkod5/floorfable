@@ -7,6 +7,7 @@ import { changesMirrors, mirrorsOver } from "../../lib/plan/mirrors.ts";
 import type { WallMirror } from "../../lib/plan/mirrors.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import { withKeys } from "../../lib/with-keys.ts";
+import { CabinetMirrors } from "./cabinets/CabinetMirrors.tsx";
 import { useMeasuredMaterial } from "./indoor-light/use-measured-material.ts";
 import { MirrorMaterial } from "./mirror-material.ts";
 import type { PieceMove, PieceMoves } from "./piece-moves.ts";
@@ -34,6 +35,7 @@ export function Mirrors({ plan, pieces, rise, floor, moves }: MirrorsProps): Rea
       {withKeys(mirrors, ({ at }) => `${at.x},${at.z}`).map(({ key, item: mirror }) => (
         <Mirror key={key} mirror={mirror} silver={silver} frame={frame} />
       ))}
+      <CabinetMirrors pieces={pieces} silver={silver} floor={floor} moves={moves} />
     </group>
   );
 }

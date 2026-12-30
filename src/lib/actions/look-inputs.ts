@@ -31,7 +31,7 @@ export const restyleInput = z
     style: styleChangeInput
       .optional()
       .describe(
-        "What to change about the style. Whatever you leave out stays. A countertop is replaced as a whole, with its edge, and null takes it away, with the cooktop in it. A vanity keeps its countertop then.",
+        "What to change about the style. Whatever you leave out stays. A countertop is replaced as a whole, with its edge, and null takes it away, with the cooktop in it. A vanity keeps its countertop then. A medicine cabinet only takes the color, for its sides.",
       ),
     ovens: ovens.unwrap().optional().describe("What the oven cabinets among them hold. Others ignore it."),
     cooktop: cooktop

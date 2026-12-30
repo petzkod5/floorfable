@@ -4,14 +4,18 @@ import type { ReactNode } from "react";
 import { BufferGeometry } from "three";
 import type { Mesh } from "three";
 
+import { CabinetMirrors } from "./cabinets/CabinetMirrors.tsx";
 import type { ComingPiece, ComingPieces } from "./coming-piece.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
 import { useMeasuredMaterial } from "./indoor-light/use-measured-material.ts";
+import { MirrorMaterial } from "./mirror-material.ts";
 import { GlassInHand } from "./showers/GlassInHand.tsx";
 import { shapeInHand } from "./store-models/shape-in-hand.ts";
 import type { StoreModels } from "./store-models/store-model.ts";
 
 type ComingFurnitureProps = { models: FurnitureModels; own: StoreModels; floor: number; coming: ComingPieces };
+
+const UNTURNED = { at: { x: 0, z: 0 }, angle: 0 };
 
 export const ComingFurniture = memo<ComingFurnitureProps>(ComingFurnitureView);
 
@@ -25,9 +29,12 @@ function ComingFurnitureView({ models, own, floor, coming }: ComingFurnitureProp
     () => (piece ? shapeInHand(piece, { models, own }) : new BufferGeometry()),
     [piece, models, own],
   );
+  const mirrored = useMemo(() => (piece ? [{ ...piece, ...UNTURNED }] : []), [piece]);
+  const silver = useMemo(() => new MirrorMaterial(), []);
   const material = useMeasuredMaterial({ vertexColors: true, roughness: 0.9 });
 
   useEffect(() => () => shape.dispose(), [shape]);
+  useEffect(() => () => silver.dispose(), [silver]);
 
   useLayoutEffect(() => {
     const follow = (): void => {
@@ -50,6 +57,7 @@ function ComingFurnitureView({ models, own, floor, coming }: ComingFurnitureProp
   return (
     <mesh ref={mesh} geometry={shape} material={material} receiveShadow>
       <GlassInHand piece={piece} />
+      <CabinetMirrors pieces={mirrored} silver={silver} />
     </mesh>
   );
 }
