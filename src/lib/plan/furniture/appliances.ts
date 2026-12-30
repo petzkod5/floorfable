@@ -1,3 +1,4 @@
+import { WALL_HEIGHT } from "../walls.ts";
 import { bottomsFor, inches, inMeters, nearest, sizeInInches } from "./cabinets.ts";
 import type { Countertop, Hinge } from "./cabinets.ts";
 import type { Size } from "./catalog.ts";
@@ -38,7 +39,7 @@ export type ApplianceLook = {
   countertop?: Countertop | null | undefined;
 };
 type InchesOnSale = Record<keyof Size, readonly number[]>;
-type Hanging = { bottom: number; fitsUnderCabinets: boolean };
+type Hanging = { bottom: number; goesUpTo: "cabinet" | "ceiling" };
 type Sold = { name: string; inches: InchesOnSale; chooses: "top" | "hinge" | "countertop" | null; hangs?: Hanging };
 type Purpose = keyof typeof USUAL_WIDTH;
 
@@ -86,25 +87,25 @@ export const APPLIANCES: Record<ApplianceType, Sold> = {
     name: "hanging microwave",
     inches: { width: [30], height: [17], depth: [16] },
     chooses: null,
-    hangs: { bottom: 49, fitsUnderCabinets: true },
+    hangs: { bottom: 49, goesUpTo: "cabinet" },
   },
   "compact-hanging-microwave": {
     name: "compact hanging microwave",
     inches: { width: [24], height: [10], depth: [13] },
     chooses: null,
-    hangs: { bottom: 44, fitsUnderCabinets: true },
+    hangs: { bottom: 44, goesUpTo: "cabinet" },
   },
   "under-cabinet-hood": {
     name: "under-cabinet hood",
     inches: { width: [30, 36], height: [6], depth: [20] },
     chooses: null,
-    hangs: { bottom: 60, fitsUnderCabinets: true },
+    hangs: { bottom: 60, goesUpTo: "cabinet" },
   },
   "chimney-hood": {
     name: "chimney hood",
     inches: { width: [30, 36, 48], height: [36], depth: [20] },
     chooses: null,
-    hangs: { bottom: 60, fitsUnderCabinets: false },
+    hangs: { bottom: 60, goesUpTo: "ceiling" },
   },
 };
 
@@ -166,7 +167,15 @@ export function hangsOnWall(type: ApplianceType): boolean {
 }
 
 export function fitsUnderCabinets(type: ApplianceType): boolean {
-  return APPLIANCES[type].hangs?.fitsUnderCabinets === true;
+  return APPLIANCES[type].hangs?.goesUpTo === "cabinet";
+}
+
+export function reachesCeiling(type: ApplianceType): boolean {
+  return APPLIANCES[type].hangs?.goesUpTo === "ceiling";
+}
+
+export function heightWhenHung({ type, size, bottom }: Pick<Appliance, "type" | "size" | "bottom">): number {
+  return reachesCeiling(type) ? Math.max(size.height, WALL_HEIGHT - bottom) : size.height;
 }
 
 export function usualBottomOf(type: ApplianceType): number {
@@ -202,6 +211,8 @@ export function describeAppliancesOnSale(): string {
   return APPLIANCE_TYPES.map((type) => {
     const { name, inches: sold, hangs } = APPLIANCES[type];
     const sizes = `width ${sold.width.join(", ")}, height ${sold.height.join(", ")}, depth ${sold.depth.join(", ")}`;
-    return `${type} (${name}): ${sizes}${hangs ? `, usually hung ${hangs.bottom} above the floor` : ""}`;
+    const hung = hangs ? `, usually hung ${hangs.bottom} above the floor` : "";
+    const chimney = reachesCeiling(type) ? ", with a chimney that is drawn on up to the ceiling" : "";
+    return `${type} (${name}): ${sizes}${hung}${chimney}`;
   }).join("; ");
 }
