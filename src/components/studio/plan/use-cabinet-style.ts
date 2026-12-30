@@ -33,6 +33,7 @@ export function rememberingStyle(
 
 function styleOnFloor({ house, shown }: Home): CabinetStyle | null {
   const level = shown === null ? undefined : house.levels[shown];
-  const last = level && floorToArrange(house, level).onShow.pieces.findLast((piece) => piece.kind === "cabinet");
+  const cabinets = level ? floorToArrange(house, level).onShow.pieces.filter((piece) => piece.kind === "cabinet") : [];
+  const last = cabinets.findLast(({ type }) => type !== "medicine") ?? cabinets.at(-1);
   return last?.style ?? null;
 }

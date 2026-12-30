@@ -663,6 +663,19 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Most sizes were checked against makers' sheets** on 29 December 2026. KraftMaid's specification book of 2016 has vanities 31½ and 34½ inches high and 21 deep, sink bases from 24 to 39 wide, one of 36 with 15 inches of drawers on the left or right, one of 48 with two pairs of doors, and one of 60 with 12 inches of drawers between two pairs of doors. Kohler's sheets have a cutout of 17 by 14 inches for the oval basin K-2210 and a bowl of 17¼ by 13 for the rectangular K-2882.
 - **Two layouts have no sheet behind them:** 48 inches with 18 inches of drawers on one side, and 72 inches with 18 between the basins. KraftMaid's 48 has drawers on both sides. For 72 inches only shop listings were seen, about 22 deep, not a specification sheet.
 
+### Medicine cabinets
+
+- **A medicine cabinet is a type of cabinet too** (`medicine` in `cabinets.ts`), so hanging, lining up, the hinge and the color came for free. No field was added: the width decides whether it has one mirror or two (`hasOneMirror`), so there's nothing that could be missing in a saved home.
+- **It hangs but leaves no room below** (`leavesRoomBelow`). `hangs` is about needing a wall, and `isWallCabinet` about being a wall cabinet of a kitchen. Only under the latter do microwaves and hoods line up.
+- **Its mirrors are meshes of their own** (`CabinetMirrors.tsx`), because all furniture is one shape with one material, and only a flat box with `MirrorMaterial` can show the room. So they have to follow the piece while it's dragged, and hide while it's in hand on a walk. A new piece on its way in Plan has a set of its own (`ComingFurniture.tsx`).
+- **Only one plane of mirrors shows the room at a time** (`WallChoice`), because each one draws the room once more. Two medicine cabinets side by side share a plane and both show it. A usual mirror beside them hangs about 10 cm further back, so one or the other is gray, depending on where you stand. Photos have no such limit.
+- **The usual mirror makes way by the same rule as for a wall cabinet** (`mirrorsOver`), and only where the two overlap. Its thin frame doesn't count, so homes saved before keep their mirrors.
+- **It keeps a whole style, but only its color shows.** `styleToShare` and `restyledFor` let nothing else through in either direction. A new cabinet takes its first style from the last cabinet that isn't one of these, because their doors and handles were never chosen by anyone.
+- **It starts 48 inches above the floor.** A countertop is at 36 inches and a tap reaches about 7 above it, so 5 stay free. Kohler asks for at least 3.
+- **A server from before can't read a floor with one on it,** as with vanities. So a release replaces every server before anyone can place one, and after going back to an older version, such a home can't be opened until the newer one runs again. No migration is needed.
+- **Five sizes have makers' sheets behind them,** read on 29 December 2026. Kohler has 15 by 26 (K-CB-CLC1526FS), 30 by 26 with two doors (K-CB-CLC3026FS) and 24 by 30 with one (K-99007). Ketcham's Tri-View series has 24, 30 and 36 by 30 (SM-2430, SM-3030, SM-3630). On the wall they are between 4¾ and 5¼ inches deep, so ours are 5.
+- **Three sizes have no sheet behind them:** 15 by 30, 24 by 26 and 36 by 26. The nearest to the second is Kohler's 25 by 26, which has two doors. That 36 by 30 has two doors isn't on a sheet either: Ketcham's name suggests three.
+
 ## Drawing the home
 
 - **Frames are only drawn when something changes.** Whatever starts a movement calls `invalidate()`. The first frame after a pause counts as an ordinary one, or its long gap would make you jump.
