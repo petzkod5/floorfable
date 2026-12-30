@@ -1,4 +1,5 @@
 import { WALL_HEIGHT } from "../walls.ts";
+import type { Backsplash } from "./backsplashes.ts";
 import { bottomsFor, inches, inMeters, nearest, sizeInInches } from "./cabinets.ts";
 import type { Countertop, Hinge } from "./cabinets.ts";
 import type { Size } from "./catalog.ts";
@@ -37,6 +38,7 @@ export type ApplianceLook = {
   top?: RangeTop | undefined;
   hinge?: Hinge | undefined;
   countertop?: Countertop | null | undefined;
+  backsplash?: Backsplash | null | undefined;
 };
 type InchesOnSale = Record<keyof Size, readonly number[]>;
 type Hanging = { bottom: number; goesUpTo: "cabinet" | "ceiling" };
@@ -188,7 +190,7 @@ export function heightsToHang({ type, size }: Pick<Appliance, "type" | "size">):
 
 export function optionsOf(
   type: ApplianceType,
-  { top = "gas", hinge = "left", countertop }: Omit<ApplianceLook, "finish">,
+  { top = "gas", hinge = "left", countertop }: Omit<ApplianceLook, "finish" | "backsplash">,
 ): Pick<Appliance, "top" | "hinge" | "countertop"> {
   const { chooses } = APPLIANCES[type];
   if (chooses === "top") {

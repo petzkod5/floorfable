@@ -1,10 +1,11 @@
 import { APPLIANCES } from "./appliances.ts";
 import type { Appliance, ApplianceType } from "./appliances.ts";
+import type { Backsplash } from "./backsplashes.ts";
 import { FIRST_STYLE, inches } from "./cabinets.ts";
 import type { Cabinet, CabinetStyle, CabinetType, Countertop } from "./cabinets.ts";
 import type { ShownPiece } from "./catalog.ts";
 
-type Slab = Omit<Countertop, "edge">;
+type Slab = Pick<Countertop, "material" | "color">;
 
 export const COUNTERTOP = {
   thickness: inches(1.5),
@@ -62,6 +63,19 @@ export function countertopOf(piece: ShownPiece): Countertop | null {
     return countertopOn({ type: piece.cabinet, style: piece.style });
   }
   return piece.type === "appliance" ? piece.countertop : null;
+}
+
+export function withBacksplash(
+  countertop: Countertop | null,
+  wanted: Backsplash | null | undefined,
+  before?: Countertop | null,
+): Countertop | null {
+  if (!countertop) {
+    return null;
+  }
+  const { backsplash: own, ...slab } = countertop;
+  const backsplash = wanted === undefined ? (own ?? before?.backsplash) : wanted;
+  return backsplash ? { ...slab, backsplash } : slab;
 }
 
 export function heightWith(countertop: Countertop | null, height: number): number {

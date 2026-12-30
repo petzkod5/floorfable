@@ -4,6 +4,7 @@ import { CABINET_COLORS, canChooseHinge } from "../../lib/plan/furniture/cabinet
 import type { Cabinet, CabinetLook, Hinge } from "../../lib/plan/furniture/cabinets.ts";
 import { canHaveCountertop, needsCountertop } from "../../lib/plan/furniture/countertops.ts";
 import { Switch } from "../Switch.tsx";
+import { BacksplashChoice } from "./BacksplashChoice.tsx";
 import { BuiltInLooks } from "./BuiltInLooks.tsx";
 import { CountertopChoice } from "./CountertopChoice.tsx";
 import { DoorLooks } from "./DoorLooks.tsx";
@@ -52,6 +53,13 @@ export function CabinetLooks({ cabinet, onChange }: CabinetLooksProps): ReactNod
           chosen={style.countertop}
           isNeeded={needsCountertop(cabinet.type)}
           onChoose={(countertop) => onChange({ style: { ...style, countertop } })}
+        />
+      )}
+      {canHaveCountertop(cabinet.type) && style.countertop && (
+        <BacksplashChoice
+          chosen={style.countertop.backsplash}
+          isLow={cabinet.type === "vanity"}
+          onChoose={(backsplash) => onChange({ backsplash })}
         />
       )}
       <VanityLooks cabinet={cabinet} onChange={onChange} />

@@ -13,7 +13,7 @@ import { setPatches } from "./indoor-light/patches.ts";
 import { findLamps, lampsOf, setLamps } from "./lamps.ts";
 import { layTexture } from "./lay-texture.ts";
 import type { PieceMove } from "./piece-moves.ts";
-import { hasTub, shapeOf } from "./piece-shape.ts";
+import { hasTub, shapeOf, splashCornersIn } from "./piece-shape.ts";
 import type { FurnitureModels } from "./product-shape.ts";
 
 export type { FurnitureModels } from "./product-shape.ts";
@@ -52,6 +52,8 @@ export function furnitureShape(pieces: ShownPiece[], models: FurnitureModels): B
   const placings = pieces.map((piece) => ({
     angle: piece.angle,
     corners: cornersIn(piece, models),
+    splashCorners: splashCornersIn(piece),
+    splashRuns: piece.splash?.runs ?? [],
     countertopRow: rows.get(piece),
     countertopAt: piece.bottom + piece.height,
     hasBasins: piece.type === "cabinet" && piece.vanity !== undefined,

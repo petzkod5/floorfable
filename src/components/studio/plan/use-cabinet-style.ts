@@ -3,6 +3,7 @@ import { useState } from "react";
 import { floorToArrange } from "../../../lib/house/floor-to-arrange.ts";
 import { FIRST_STYLE } from "../../../lib/plan/furniture/cabinets.ts";
 import type { CabinetStyle } from "../../../lib/plan/furniture/cabinets.ts";
+import { withBacksplash } from "../../../lib/plan/furniture/countertops.ts";
 import type { Arranging } from "../../stage/plan/arranging.ts";
 import type { Home } from "../home.ts";
 
@@ -22,8 +23,12 @@ export function rememberingStyle(
       ...arranging,
       onArrange: (edit) => {
         const isDone = arranging.onArrange(edit);
-        if (isDone && edit.kind === "restyle" && edit.look.style) {
-          remember({ ...last, ...edit.look.style });
+        if (isDone && edit.kind === "restyle" && (edit.look.style ?? edit.look.backsplash) !== undefined) {
+          const style = { ...last, ...edit.look.style };
+          remember({
+            ...style,
+            countertop: withBacksplash(style.countertop, edit.look.backsplash, last.countertop),
+          });
         }
         return isDone;
       },

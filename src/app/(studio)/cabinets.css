@@ -125,3 +125,50 @@
     display: none;
   }
 }
+
+.backsplash-patterns {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.backsplash-patterns button {
+  display: grid;
+  gap: 3px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: var(--corner-small);
+  background: var(--fill);
+  font-size: 11px;
+  text-align: center;
+}
+
+.backsplash-patterns button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+}
+
+.backsplash-patterns button:focus-visible {
+  outline: 3px solid var(--accent);
+}
+
+.backsplash-patterns svg {
+  justify-self: center;
+  width: 36px;
+  height: 24px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 2px;
+}
+
+.backsplash-patterns path {
+  fill: none;
+  stroke: var(--ink-soft);
+}
+
+.cabinet-looks .paint-mix {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.cabinet-looks .paint-mix input {
+  height: 26px;
+}

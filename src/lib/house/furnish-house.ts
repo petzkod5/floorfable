@@ -1,3 +1,4 @@
+import { withBacksplashes } from "../plan/furniture/backsplash-panels.ts";
 import type { Piece, ShownPiece } from "../plan/furniture/catalog.ts";
 import { withCoveredSides } from "../plan/furniture/countertop-sides.ts";
 import { withFillers } from "../plan/furniture/fillers.ts";
@@ -37,5 +38,6 @@ function furnishLevel(house: Unfurnished, level: Level): ShownPiece[] {
 }
 
 function fitToWalls(pieces: ShownPiece[], walls: Wall[]): ShownPiece[] {
-  return withWalledSides(withCoveredSides(withFillers(pieces, walls), walls), walls);
+  const fitted = withCoveredSides(withFillers(pieces, walls), walls);
+  return withWalledSides(withBacksplashes(fitted, walls), walls);
 }

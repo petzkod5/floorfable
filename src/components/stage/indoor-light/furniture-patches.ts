@@ -11,6 +11,8 @@ import type { Patch } from "./patches.ts";
 export type PieceInShape = {
   angle: number;
   corners: number;
+  splashCorners?: number;
+  splashRuns?: string[];
   blocksLight?: boolean;
   countertopRow?: number | undefined;
   countertopAt?: number;
@@ -18,7 +20,7 @@ export type PieceInShape = {
   hasTub?: boolean;
   hasLips?: boolean;
 };
-type FurniturePatch = { patch: Patch; row: number | undefined };
+type FurniturePatch = { patch: Patch; row: number | string | undefined };
 
 const BETWEEN_POINTS = 0.6;
 const BETWEEN_LAYERS = 0.1;
@@ -27,16 +29,19 @@ const ON_THE_FLOOR = 0.01;
 const SLOPE_IN_TUB = 0.05;
 const CERAMIC = FINISH_NAMES.indexOf("ceramic");
 const UP: Triple = [0, 1, 0];
-const SIDES: Triple[] = [[1, 0, 0], [-1, 0, 0], UP, [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const AHEAD: Triple = [0, 0, 1];
+const TO_THE_RIGHT: Triple = [1, 0, 0];
+const SPLASH_SIDES = [AHEAD, TO_THE_RIGHT];
+const SIDES: Triple[] = [TO_THE_RIGHT, [-1, 0, 0], UP, [0, -1, 0], AHEAD, [0, 0, -1]];
 
 export function furniturePatches(shape: BufferGeometry, pieces: PieceInShape[]): Patch[] {
   let start = 0;
   const patches = pieces.flatMap((piece): FurniturePatch[] => {
-    const { angle, corners, blocksLight = true, countertopRow } = piece;
+    const { angle, corners, splashCorners = 0, blocksLight = true, countertopRow } = piece;
     const ceiling = countertopRow === undefined ? Infinity : (piece.countertopAt ?? 0) + ON_THE_COUNTERTOP;
     const first = start;
     start += corners / 3;
-    const triangles = Array.from({ length: corners / 3 }, (_, index) => first + index).filter(
+    const triangles = Array.from({ length: (corners - splashCorners) / 3 }, (_, index) => first + index).filter(
       (triangle) => !liesOnFloor(shape, triangle),
     );
     const bySide = Map.groupBy(triangles, (triangle) =>
@@ -50,14 +55,28 @@ export function furniturePatches(shape: BufferGeometry, pieces: PieceInShape[]):
       return { side, facing, layers: [...byDepth(shape, facing, above), ...byDepth(shape, facing, below)] };
     });
     const sides = piece.hasLips === true ? foldLips(shape, inLayers) : inLayers;
-    return sides.flatMap(({ side, facing, layers }) =>
+    const body = sides.flatMap(({ side, facing, layers }) =>
       layers.map((layer, index, { length }) => ({
         patch: { ...patchOver(facing, layer), spacing: BETWEEN_POINTS, isSolid: false, blocksLight },
         row: side === UP && index === length - 1 ? countertopRow : undefined,
       })),
     );
+    return [...body, ...splashPatches(shape, piece, { from: start - splashCorners / 3, to: start })];
   });
   return joinRows(patches);
+}
+
+function splashPatches(
+  shape: BufferGeometry,
+  { angle, splashRuns = [] }: PieceInShape,
+  { from, to }: { from: number; to: number },
+): FurniturePatch[] {
+  const triangles = Array.from({ length: to - from }, (_, index) => from + index);
+  const bySide = Map.groupBy(triangles, (triangle) => sideFacing(turned(facingOf(shape, triangle), -angle)));
+  return [...bySide].map(([side, group]) => ({
+    patch: { ...patchOver(turned(side, angle), group), isSolid: false },
+    row: splashRuns[SPLASH_SIDES.indexOf(side)],
+  }));
 }
 
 function joinRows(patches: FurniturePatch[]): Patch[] {

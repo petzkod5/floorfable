@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { APPLIANCES } from "../../lib/plan/furniture/appliances.ts";
 import type { Appliance, ApplianceLook, RangeTop } from "../../lib/plan/furniture/appliances.ts";
 import type { Hinge } from "../../lib/plan/furniture/cabinets.ts";
+import { BacksplashChoice } from "../cabinets/BacksplashChoice.tsx";
 import { CountertopChoice } from "../cabinets/CountertopChoice.tsx";
 import { LookRow } from "../cabinets/LookRow.tsx";
 import { Switch } from "../Switch.tsx";
@@ -42,7 +43,12 @@ export function ApplianceLooks({ appliance, onChange }: ApplianceLooksProps): Re
       )}
       <FinishChoice chosen={finish} onChoose={(next) => onChange({ finish: next })} />
       {chooses === "countertop" && (
-        <CountertopChoice chosen={countertop} onChoose={(next) => onChange({ countertop: next })} />
+        <>
+          <CountertopChoice chosen={countertop} onChoose={(next) => onChange({ countertop: next })} />
+          {countertop && (
+            <BacksplashChoice chosen={countertop.backsplash} onChoose={(next) => onChange({ backsplash: next })} />
+          )}
+        </>
       )}
     </div>
   );

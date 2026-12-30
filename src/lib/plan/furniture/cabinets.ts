@@ -1,5 +1,6 @@
 import type { Spot } from "../geometry.ts";
 import { WALL_HEIGHT } from "../walls.ts";
+import type { Backsplash } from "./backsplashes.ts";
 import type { BuiltIns, WantedBuiltIns } from "./built-ins.ts";
 import type { Size } from "./catalog.ts";
 
@@ -24,12 +25,18 @@ export type Hinge = (typeof HINGES)[number];
 export type DoorStyle = (typeof DOOR_STYLES)[number];
 export type HandleStyle = (typeof HANDLE_STYLES)[number];
 export type CountertopEdge = (typeof COUNTERTOP_EDGES)[number];
-export type Countertop = { material: (typeof COUNTERTOP_MATERIALS)[number]; color: string; edge: CountertopEdge };
+export type Countertop = {
+  material: (typeof COUNTERTOP_MATERIALS)[number];
+  color: string;
+  edge: CountertopEdge;
+  backsplash?: Backsplash;
+};
 export type CabinetStyle = { door: DoorStyle; color: string; handle: HandleStyle; countertop: Countertop | null };
 export type Cabinet = { type: CabinetType; size: Size; bottom: number; hinge: Hinge; style: CabinetStyle } & BuiltIns;
 export type CabinetLook = WantedBuiltIns & {
   hinge?: Hinge | undefined;
   style?: Partial<CabinetStyle> | undefined;
+  backsplash?: Backsplash | null | undefined;
 };
 type InchesOnSale = {
   width: readonly number[];
