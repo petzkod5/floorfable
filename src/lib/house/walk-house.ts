@@ -2,6 +2,7 @@ import { distanceToBox, footprint } from "../plan/box.ts";
 import type { Box } from "../plan/box.ts";
 import { blocksTheWay } from "../plan/furniture/catalog.ts";
 import type { ShownPiece } from "../plan/furniture/catalog.ts";
+import { boxesInTheWay } from "../plan/furniture/way-blocked.ts";
 import { distance } from "../plan/geometry.ts";
 import type { Bounds, Spot } from "../plan/geometry.ts";
 import type { Wall } from "../plan/model.ts";
@@ -20,7 +21,7 @@ import { isPit, pitSides } from "./wells.ts";
 
 type TallBarrier = Barrier & { bottom: number; top: number };
 type HopGrounds = { house: House; barriers: Barrier[]; mayStandAt: (feet: number) => boolean };
-export type Grounds = { house: House; barriers: TallBarrier[]; home: Bounds };
+export type Grounds = { house: House; barriers: TallBarrier[]; withShowersClosed: TallBarrier[]; home: Bounds };
 
 const LONGEST_HOP = 0.05;
 const STUCK = 1e-6;
@@ -33,9 +34,6 @@ const SWITCH_AT = 0.57;
 
 export function groundsOf(house: House, piecesByLevel: ShownPiece[][]): Grounds {
   const walls = house.levels.flatMap(({ placed, base }) => placed.walls.flatMap((wall) => wallBarriers(wall, base)));
-  const furniture = house.levels.flatMap(({ base }, index) =>
-    (piecesByLevel[index] ?? []).filter((piece) => blocksTheWay(piece)).map((piece) => furnitureBarrier(piece, base)),
-  );
   const closedStairs = house.stairs
     .filter(({ isOpen }) => !isOpen)
     .flatMap(({ ramps, bottom, top }) => ramps.map(({ box }) => boxBarrier(box, bottom, top + STEP_UP)));
@@ -54,11 +52,17 @@ export function groundsOf(house: House, piecesByLevel: ShownPiece[][]): Grounds 
     bottom: -STOREY_HEIGHT,
     top: 0,
   }));
+  const partsOfHouse = [...walls, ...closedStairs, ...dividers, ...pits];
   return {
     house,
-    barriers: [...walls, ...furniture, ...closedStairs, ...dividers, ...pits],
+    barriers: [...partsOfHouse, ...furnitureBarriers(house, piecesByLevel, boxesInTheWay)],
+    withShowersClosed: [...partsOfHouse, ...furnitureBarriers(house, piecesByLevel, wholeBoxes)],
     home: extentOf(house.levels.map(({ placed }) => placed)),
   };
+}
+
+export function closeShowers(grounds: Grounds): Grounds {
+  return { ...grounds, barriers: grounds.withShowersClosed };
 }
 
 export function walk(from: Point, move: Spot, { house, barriers, home }: Grounds, onlyOn?: Level): Point {
@@ -126,10 +130,22 @@ function wallBarriers(wall: Wall, base: number): TallBarrier[] {
   }));
 }
 
-function furnitureBarrier(piece: ShownPiece, base: number): TallBarrier {
-  const { bottom, height } = piece;
-  const top = bottom === 0 ? REACH_OF_FURNITURE : bottom + height;
-  return boxBarrier(footprint(piece), base + bottom, base + top);
+function furnitureBarriers(
+  { levels }: House,
+  piecesByLevel: ShownPiece[][],
+  boxesOf: (piece: ShownPiece) => Box[],
+): TallBarrier[] {
+  return levels.flatMap(({ base }, index) =>
+    (piecesByLevel[index] ?? []).flatMap((piece) => {
+      const { bottom, height } = piece;
+      const top = bottom === 0 ? REACH_OF_FURNITURE : bottom + height;
+      return boxesOf(piece).map((box) => boxBarrier(box, base + bottom, base + top));
+    }),
+  );
+}
+
+function wholeBoxes(piece: ShownPiece): Box[] {
+  return blocksTheWay(piece) ? [footprint(piece)] : [];
 }
 
 function boxBarrier(box: Box, bottom: number, top: number): TallBarrier {

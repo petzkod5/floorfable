@@ -11,11 +11,12 @@ import {
   withBenchThatFits,
 } from "../../../lib/plan/furniture/shower-benches.ts";
 import type { ShowerBench } from "../../../lib/plan/furniture/shower-benches.ts";
+import { frontOf, gapBehind, insideOf, POST, TILED_WALL } from "../../../lib/plan/furniture/shower-layout.ts";
 import { entrancesFor, FIRST_SHOWER, SHOWER_ENTRANCES, SHOWER_LENGTHS } from "../../../lib/plan/furniture/showers.ts";
 import { TUB_ENTRANCES, TUB_LENGTHS } from "../../../lib/plan/furniture/tubs.ts";
 import { isInside } from "../../../lib/plan/geometry.ts";
 import type { Bounds, Spot } from "../../../lib/plan/geometry.ts";
-import { frontOf, gapBehind, GLASS, insideOf, POST, TILED_WALL } from "./shower-layout.ts";
+import { GLASS } from "./shower-layout.ts";
 import { showerShape } from "./shower-shape.ts";
 import { waterParts } from "./shower-walls.ts";
 

@@ -1,9 +1,9 @@
 import type { BufferGeometry } from "three";
 
 import type { ShownShower } from "../../../lib/plan/furniture/catalog.ts";
+import { gapBehind, TILED_WALL } from "../../../lib/plan/furniture/shower-layout.ts";
 import { TUB_HEIGHT } from "../../../lib/plan/furniture/tubs.ts";
 import { roller } from "../products/part-shapes.ts";
-import { gapBehind, TILED_WALL } from "./shower-layout.ts";
 import { against, waterAt } from "./shower-walls.ts";
 import { tubDrain } from "./tub-body.ts";
 import { tubFrame } from "./tub-glass.ts";

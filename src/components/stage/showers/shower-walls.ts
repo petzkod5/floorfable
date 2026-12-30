@@ -2,10 +2,11 @@ import type { BufferGeometry } from "three";
 
 import type { ShowerSide, ShownShower, WalledSide } from "../../../lib/plan/furniture/catalog.ts";
 import { benchReach } from "../../../lib/plan/furniture/shower-benches.ts";
+import { gapBehind, POST, TILED_WALL } from "../../../lib/plan/furniture/shower-layout.ts";
 import { box, rod, roller } from "../products/part-shapes.ts";
 import type { Triple } from "../products/part-shapes.ts";
 import { drum } from "../products/round-shapes.ts";
-import { gapBehind, POST, TILED_WALL, TRAY_TOP } from "./shower-layout.ts";
+import { TRAY_TOP } from "./shower-layout.ts";
 
 export type Tiled = { grout: BufferGeometry[]; tiles: BufferGeometry[] };
 type OnWall = { side: ShowerSide; across: number; out: number };

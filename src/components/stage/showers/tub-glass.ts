@@ -1,11 +1,13 @@
 import type { BufferGeometry } from "three";
 
 import type { ShownShower } from "../../../lib/plan/furniture/catalog.ts";
+import { frontOf, insideOf, POST } from "../../../lib/plan/furniture/shower-layout.ts";
+import type { Stretch } from "../../../lib/plan/furniture/shower-layout.ts";
 import { TUB_HEIGHT } from "../../../lib/plan/furniture/tubs.ts";
 import { box } from "../products/part-shapes.ts";
 import { doorParts, SLIDING_RAIL } from "./shower-frame.ts";
-import { frontOf, GLASS, insideOf, POST, RAIL } from "./shower-layout.ts";
-import type { Block, Stretch } from "./shower-layout.ts";
+import { GLASS, RAIL } from "./shower-layout.ts";
+import type { Block } from "./shower-layout.ts";
 
 export function tubPanes(tub: ShownShower): Block[] {
   const { fixed, door, apart } = frontOf(withShowerFront(tub));
