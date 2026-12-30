@@ -4,10 +4,11 @@ import {
   appliancePieceSchema,
   cabinetPieceSchema,
   cabinetStyleSchema,
+  fittedShowerPieceSchema,
   hingeSchema,
   MAX_PIECES,
 } from "../arrangement.ts";
-import { floorInput, pieceIdInput } from "./inputs.ts";
+import { floorInput, pieceIdInput, SHOWER_WORDS } from "./inputs.ts";
 
 const { door, color, handle, countertop } = cabinetStyleSchema.shape;
 const styleChangeInput = z.strictObject({
@@ -72,3 +73,15 @@ export const refinishInput = z
     ({ countertop: over, ...wanted }) => over !== undefined || (wanted.finish ?? wanted.top ?? wanted.hinge),
     "Say what to change.",
   );
+
+const { entrance, fixedSide, frame, tile } = fittedShowerPieceSchema.shape;
+export const restyleShowerInput = z
+  .strictObject({
+    floor: floorInput,
+    ids: z.array(pieceIdInput).min(1).max(MAX_PIECES).describe("The glass showers to change."),
+    entrance: entrance.optional().describe(SHOWER_WORDS.entrance),
+    fixedSide: fixedSide.optional().describe(SHOWER_WORDS.fixedSide),
+    frame: frame.optional().describe("The finish of the frame, handle and shower head."),
+    tile: tile.optional().describe(SHOWER_WORDS.tile),
+  })
+  .refine((look) => look.entrance ?? look.fixedSide ?? look.frame ?? look.tile, "Say what to change.");

@@ -84,6 +84,19 @@ export const dishwasher: ArrangedPiece = {
   placedBy: "person",
 };
 
+export const glassShower: ArrangedPiece = {
+  id: "shower",
+  kind: "fitted-shower",
+  size: { width: 1.524, depth: 0.9144, height: 1.9812 },
+  entrance: "open",
+  fixedSide: "right",
+  frame: "brass",
+  tile: "#94a08a",
+  at: { x: -4.1, z: -3 },
+  angle: 0,
+  placedBy: "person",
+};
+
 export const arrangement: Arrangement = { version: 1, pieces: [sofa, bookcase, plant] };
 
 export function manyPlants(count: number): Arrangement {

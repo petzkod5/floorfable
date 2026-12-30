@@ -14,7 +14,16 @@ export type RowSide = "left" | "right";
 export type Joint = { place: Place; rowAngle: number; turn: number; kind: JointKind };
 type Joined = Omit<Joint, "kind">;
 
-const IN_ROWS = new Set<ShownPiece["type"]>(["cabinet", "appliance", "fridge", "stove", "sink", "washer", "dryer"]);
+const IN_ROWS = new Set<ShownPiece["type"]>([
+  "cabinet",
+  "appliance",
+  "fitted-shower",
+  "fridge",
+  "stove",
+  "sink",
+  "washer",
+  "dryer",
+]);
 const HALF_TURN = Math.PI;
 
 export function linesUpByItself(piece: ArrangedPiece): boolean {
@@ -93,6 +102,9 @@ function isForCooking(piece: ShownPiece): boolean {
 function hasFreeBack(piece: ShownPiece): boolean {
   if (piece.type === "appliance") {
     return !hangsOnWall(piece.appliance);
+  }
+  if (piece.type === "fitted-shower") {
+    return false;
   }
   return piece.type !== "cabinet" || !(isCorner(piece.cabinet) || hangs(piece.cabinet));
 }

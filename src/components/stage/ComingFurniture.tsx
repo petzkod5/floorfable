@@ -7,6 +7,7 @@ import type { Mesh } from "three";
 import type { ComingPiece, ComingPieces } from "./coming-piece.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
 import { useMeasuredMaterial } from "./indoor-light/use-measured-material.ts";
+import { GlassInHand } from "./showers/GlassInHand.tsx";
 import { shapeInHand } from "./store-models/shape-in-hand.ts";
 import type { StoreModels } from "./store-models/store-model.ts";
 
@@ -46,7 +47,11 @@ function ComingFurnitureView({ models, own, floor, coming }: ComingFurnitureProp
     return coming.subscribe(follow);
   }, [coming, floor]);
 
-  return <mesh ref={mesh} geometry={shape} material={material} receiveShadow />;
+  return (
+    <mesh ref={mesh} geometry={shape} material={material} receiveShadow>
+      <GlassInHand piece={piece} />
+    </mesh>
+  );
 }
 
 function isOn(floor: number, now: ComingPiece | null): now is ComingPiece {

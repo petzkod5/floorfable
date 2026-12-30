@@ -4,6 +4,7 @@ import {
   appliancePieceSchema,
   cabinetPieceSchema,
   cabinetStyleSchema,
+  fittedShowerPieceSchema,
   hingeSchema,
   metersSchema,
   productPieceSchema,
@@ -15,6 +16,7 @@ import { describeAppliancesOnSale, hangsOnWall, optionsOf, usualBottomOf } from 
 import { builtInsOf } from "../plan/furniture/built-ins.ts";
 import { describeCabinetsOnSale, FIRST_STYLE, hangs, resize, usualBottom } from "../plan/furniture/cabinets.ts";
 import { describeCountertops } from "../plan/furniture/countertops.ts";
+import { describeShowersOnSale, FIRST_SHOWER, withEntranceThatFits } from "../plan/furniture/showers.ts";
 
 const OWN_PLACE = { id: true, at: true, angle: true, placedBy: true } as const;
 const HALF_TURN = 180;
@@ -111,17 +113,40 @@ const applianceItemInput = z
     `A fridge, range, dishwasher, microwave or range hood in a real size. Wall ovens and cooktops are parts of cabinets instead. Choose it over the simple fridge and stove, unless the person wants those. Fridges, ranges and dishwashers stand flush in a row of cabinets, so place them like one, with beside. A dishwasher goes between base cabinets and draws its own part of their countertop, so put it beside one that already stands. Microwaves and hoods hang with their whole back on a wall, not in front of a window. find-free-places gives the places centered above a range or a cooktop first. If a wall cabinet should hang above the range too, take one 18 inches high, which starts 66 inches above the floor and leaves room for a hood or the larger microwave. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeAppliancesOnSale()}.`,
   );
 
+export const SHOWER_WORDS = {
+  entrance:
+    "How people get in: through a sliding door, a hinged door, or an open side with a fixed panel of glass and no door. Narrow showers only take a hinged door.",
+  fixedSide:
+    "Seen from the front: the side a hinged door is hinged on, or the side where the fixed glass of the other entrances stands.",
+  tile: "The color of the tiles on its walls, as # and six hexadecimal digits.",
+};
+const shower = fittedShowerPieceSchema.shape;
+const showerItemInput = z
+  .strictObject({
+    kind: shower.kind,
+    size: shower.size,
+    entrance: shower.entrance.default(FIRST_SHOWER.entrance).describe(SHOWER_WORDS.entrance),
+    fixedSide: shower.fixedSide.default(FIRST_SHOWER.fixedSide).describe(SHOWER_WORDS.fixedSide),
+    frame: shower.frame.default(FIRST_SHOWER.frame).describe("The finish of its frame, handle and shower head."),
+    tile: shower.tile.default(FIRST_SHOWER.tile).describe(SHOWER_WORDS.tile),
+  })
+  .describe(
+    `A glass shower in a real size, with its tray, drain, shower head and valve. Choose it over the simple shower, unless the person wants that one. Its entrance is at the front. Every other side that stands against a wall gets tiles, and every free side gets glass, so there is nothing to say about them. Stand its back against a wall, in a corner or between two walls where there is one, as find-free-places says. A side with a window or door behind it stays glass. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeShowersOnSale()}.`,
+  );
+
 export const itemInput = z.discriminatedUnion("kind", [
   simpleItemInput,
   productItemInput,
   cabinetItemInput,
   applianceItemInput,
+  showerItemInput,
 ]);
 export const itemOrPieceInput = z.discriminatedUnion("kind", [
   simpleItemInput,
   productItemInput,
   cabinetItemInput,
   applianceItemInput,
+  showerItemInput,
   z.strictObject({ kind: z.literal("in-home"), id: pieceIdInput }).describe("A piece that already stands there."),
 ]);
 
@@ -150,7 +175,8 @@ export function toPiece(item: Item, id: string): ArrangedPiece {
       ...placement,
     };
   }
-  return { ...item, ...placement };
+  const piece = { ...item, ...placement };
+  return piece.kind === "fitted-shower" ? withEntranceThatFits(piece) : piece;
 }
 
 export function toItem(piece: ArrangedPiece): Item {
@@ -164,6 +190,10 @@ export function toItem(piece: ArrangedPiece): Item {
   if (piece.kind === "appliance") {
     const { kind, type, size, bottom, finish } = piece;
     return { kind, type, size, bottom, finish, ...optionsOf(type, piece) };
+  }
+  if (piece.kind === "fitted-shower") {
+    const { kind, size, entrance, fixedSide, frame, tile } = piece;
+    return { kind, size, entrance, fixedSide, frame, tile };
   }
   const { kind, productId, optionId, title, size, look } = piece;
   return { kind, productId, optionId, title, size, ...(look && { look }) };

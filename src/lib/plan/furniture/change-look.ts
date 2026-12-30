@@ -4,10 +4,14 @@ import type { ApplianceFinish, ApplianceLook } from "./appliances.ts";
 import { builtInsOf } from "./built-ins.ts";
 import type { CabinetLook } from "./cabinets.ts";
 import { goesUnderCountertop } from "./countertops.ts";
+import { restyledShower } from "./showers.ts";
+import type { ShowerLook } from "./showers.ts";
 
 export type LookEdit =
   | { kind: "restyle"; ids: string[]; look: CabinetLook }
-  | { kind: "refinish"; ids: string[]; look: ApplianceLook };
+  | { kind: "refinish"; ids: string[]; look: ApplianceLook }
+  | { kind: "restyle-shower"; ids: string[]; look: ShowerLook };
+type KitchenEdit = Exclude<LookEdit, { kind: "restyle-shower" }>;
 
 export function takesCabinetStyle(piece: ArrangedPiece | null): boolean {
   return piece?.kind === "cabinet" || (piece?.kind === "appliance" && goesUnderCountertop(piece.type));
@@ -21,11 +25,15 @@ export function finishOf(piece: ArrangedPiece | null): ApplianceFinish | null {
 }
 
 export function withLook(piece: ArrangedPiece, edit: LookEdit): ArrangedPiece {
-  const next = changed(piece, edit);
+  const next = edit.kind === "restyle-shower" ? withShowerLook(piece, edit.look) : changed(piece, edit);
   return JSON.stringify(next) === JSON.stringify(piece) ? piece : next;
 }
 
-function changed(piece: ArrangedPiece, edit: LookEdit): ArrangedPiece {
+function withShowerLook(piece: ArrangedPiece, look: ShowerLook): ArrangedPiece {
+  return piece.kind === "fitted-shower" ? restyledShower(piece, look) : piece;
+}
+
+function changed(piece: ArrangedPiece, edit: KitchenEdit): ArrangedPiece {
   if (piece.kind === "cabinet") {
     return restyled(piece, edit.kind === "restyle" ? edit.look : { finish: edit.look.finish });
   }

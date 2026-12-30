@@ -6,6 +6,7 @@ import type { ShownCabinet, ShownPiece } from "../../../lib/plan/furniture/catal
 import { fillerOutline } from "../../../lib/plan/furniture/filler-outline.ts";
 import { ApplianceMark, CooktopMark } from "./ApplianceMark.tsx";
 import { classOf, pathAlong, pathAround, transformOf } from "./shapes.ts";
+import { ShowerMark } from "./ShowerMark.tsx";
 
 type PieceMarkProps = { id: string; label: string; piece: ShownPiece; isMisplaced: boolean };
 type Drawn = { width: number; depth: number };
@@ -23,6 +24,7 @@ const PILLOWS = new Map<PieceType, number>([
   ["double-bed", 2],
   ["single-bed", 1],
 ]);
+const SQUARE = new Set<PieceType>(["cabinet", "appliance", "fitted-shower"]);
 const CHAIR = 0.4;
 const FRONT_LINE = 0.05;
 
@@ -61,6 +63,10 @@ function kindOf(piece: ShownPiece): string {
   if (piece.type === "appliance") {
     return piece.appliance;
   }
+  if (piece.type === "fitted-shower") {
+    const { type, entrance, fixedSide, walledSides = [] } = piece;
+    return [type, entrance, fixedSide, ...walledSides.map(({ side }) => side)].join(" ");
+  }
   return piece.type === "cabinet" ? `${piece.cabinet} ${piece.cooktop ?? ""}` : piece.type;
 }
 
@@ -89,6 +95,9 @@ function Parts({ piece }: { piece: ShownPiece }): ReactNode {
   if (piece.type === "cabinet") {
     return <CabinetParts cabinet={piece} />;
   }
+  if (piece.type === "fitted-shower") {
+    return <ShowerMark shower={piece} />;
+  }
   return piece.type === "appliance" ? (
     <ApplianceMark appliance={piece} />
   ) : (
@@ -97,7 +106,7 @@ function Parts({ piece }: { piece: ShownPiece }): ReactNode {
 }
 
 function cornerOf(type: PieceType): number {
-  if (type === "cabinet" || type === "appliance") {
+  if (SQUARE.has(type)) {
     return 0;
   }
   return SEATS.has(type) ? 0.14 : 0.05;

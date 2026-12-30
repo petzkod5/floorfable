@@ -78,7 +78,7 @@ function walking(isTouch: boolean): ViewHint {
 
 function adding(): ViewHint {
   return {
-    text: "Drag a piece onto the plan, or click it and then the plan. Hold Shift to place more, press comma or period to turn it, hold Alt to snap to a wall. Cabinets and kitchen appliances line up by themselves, and Alt turns that off",
+    text: "Drag a piece onto the plan, or click it and then the plan. Hold Shift to place more, press comma or period to turn it, hold Alt to snap to a wall. Cabinets, kitchen appliances and glass showers line up by themselves, and Alt turns that off",
     until: ["place-piece", "turn-piece"],
   };
 }
@@ -91,7 +91,7 @@ function arranging({ isTouch, hasFurniture, hasStairs }: Situation): ViewHint {
   }
   const parts = [
     hasFurniture
-      ? "Drag yourself or the furniture, drag a dot to turn, hold Alt to snap to a wall, or to move a cabinet or an appliance freely"
+      ? "Drag yourself or the furniture, drag a dot to turn, hold Alt to snap to a wall, or to move a cabinet, an appliance or a glass shower freely"
       : "Drag yourself, drag the white dot to turn",
     ...(hasStairs ? ["click stairs to change floors"] : []),
   ];

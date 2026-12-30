@@ -35,6 +35,9 @@ export function nameOf(piece: ArrangedPiece, units: Units): string {
   if (piece.kind === "appliance") {
     return `${formatWidth(piece.size.width, units)} ${APPLIANCES[piece.type].name}`;
   }
+  if (piece.kind === "fitted-shower") {
+    return `${formatWidth(piece.size.width, units)} glass shower`;
+  }
   return piece.kind === "simple" ? nameOfType(piece.type) : piece.title;
 }
 
@@ -73,6 +76,9 @@ export function countStyled(pieces: ArrangedPiece[]): string {
 function describeNewLook({ kind, ids }: LookEdit, floor: FloorToArrange, units: Units): string {
   if (ids.length === 1) {
     return `changed ${nameOn(floor, ids[0], units)}`;
+  }
+  if (kind === "restyle-shower") {
+    return `changed the look of ${ids.length} glass showers`;
   }
   const styled = ids.flatMap((id) => pieceOn(floor, id) ?? []);
   return `changed the ${kind === "restyle" ? `style of ${countStyled(styled)}` : `look of ${ids.length} appliances`}`;

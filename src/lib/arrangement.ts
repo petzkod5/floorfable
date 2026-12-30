@@ -11,6 +11,7 @@ import {
   HINGES,
 } from "./plan/furniture/cabinets.ts";
 import { FURNITURE_TYPES } from "./plan/furniture/catalog.ts";
+import { SHOWER_ENTRANCES, SHOWER_FRAMES } from "./plan/furniture/showers.ts";
 
 export const MAX_PIECES = 500;
 
@@ -93,11 +94,21 @@ export const appliancePieceSchema = placementSchema.extend({
   countertop: countertopSchema.exactOptional(),
 });
 
+export const fittedShowerPieceSchema = placementSchema.extend({
+  kind: z.literal("fitted-shower"),
+  size: sizeSchema,
+  entrance: z.enum(SHOWER_ENTRANCES),
+  fixedSide: hingeSchema,
+  frame: z.enum(SHOWER_FRAMES),
+  tile: colorSchema,
+});
+
 export const arrangedPieceSchema = z.discriminatedUnion("kind", [
   simplePieceSchema,
   productPieceSchema,
   cabinetPieceSchema,
   appliancePieceSchema,
+  fittedShowerPieceSchema,
 ]);
 
 export const arrangementSchema = z.object({
@@ -111,6 +122,7 @@ export const arrangementSchema = z.object({
 export type ArrangedPiece = z.infer<typeof arrangedPieceSchema>;
 export type CabinetPiece = z.infer<typeof cabinetPieceSchema>;
 export type AppliancePiece = z.infer<typeof appliancePieceSchema>;
+export type FittedShowerPiece = z.infer<typeof fittedShowerPieceSchema>;
 export type Arrangement = z.infer<typeof arrangementSchema>;
 
 function haveOwnIds(pieces: { id: string }[]): boolean {

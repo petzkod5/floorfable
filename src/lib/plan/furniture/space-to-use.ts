@@ -19,6 +19,7 @@ const NEEDS = new Map<ShownPiece["type"], Needs>([
   ["stove", { front: 0.7, side: -0.05 }],
   ["bathtub", { front: 0.45 }],
   ["shower", { front: 0.45 }],
+  ["fitted-shower", { front: 0.6 }],
   ["toilet", { front: 0.5, side: 0.12 }],
   ["washbasin", { front: 0.5, side: 0.08 }],
   ["washer", { front: 0.6 }],

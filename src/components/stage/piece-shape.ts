@@ -5,6 +5,7 @@ import { applianceShape } from "./appliances/appliance-shape.ts";
 import { cabinetShape } from "./cabinets/cabinet-shape.ts";
 import { productShape } from "./product-shape.ts";
 import type { FurnitureModels } from "./product-shape.ts";
+import { showerShape } from "./showers/shower-shape.ts";
 
 export function shapeOf(piece: ShownPiece, models: FurnitureModels): BufferGeometry {
   if (piece.type === "cabinet") {
@@ -12,6 +13,9 @@ export function shapeOf(piece: ShownPiece, models: FurnitureModels): BufferGeome
   }
   if (piece.type === "appliance") {
     return applianceShape(piece);
+  }
+  if (piece.type === "fitted-shower") {
+    return showerShape(piece);
   }
   return piece.type === "product" ? productShape(piece, models) : modelOf(piece.type, models);
 }

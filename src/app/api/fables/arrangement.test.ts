@@ -9,6 +9,7 @@ import {
   cabinet,
   cooktop,
   dishwasher,
+  glassShower,
   manyPlants,
   range,
   sofa,
@@ -26,16 +27,18 @@ const badArrangements: [string, unknown][] = [
   ["a product without a size", { version: 1, pieces: [{ ...bookcase, size: undefined }] }],
   ["a cabinet without a width", { version: 1, pieces: [{ ...cabinet, size: { depth: 0.6, height: 0.9 } }] }],
   ["an appliance without a height", { version: 1, pieces: [{ ...range, size: { width: 0.7, depth: 0.7 } }] }],
+  ["a shower with an unknown entrance", { version: 1, pieces: [{ ...glassShower, entrance: "trapdoor" }] }],
   ["two pieces with one id", { version: 1, pieces: [sofa, { ...bookcase, id: sofa.id }] }],
 ];
 
 describe("keeping the furniture in a Fable", () => {
   it("brings back every piece as it was saved", async () => {
     const person = await newUser("furnisher@example.com");
-    const withKitchen = { ...arrangement, pieces: [...arrangement.pieces, cabinet, cooktop, range, dishwasher] };
-    const id = await save(person, { arrangement: withKitchen });
+    const fittings = [cabinet, cooktop, range, dishwasher, glassShower];
+    const withFittings = { ...arrangement, pieces: [...arrangement.pieces, ...fittings] };
+    const id = await save(person, { arrangement: withFittings });
 
-    await expect(open(person, id)).resolves.toMatchObject({ arrangement: withKitchen });
+    await expect(open(person, id)).resolves.toMatchObject({ arrangement: withFittings });
   });
 
   it("has room for 500 pieces, or for none", async () => {

@@ -16,6 +16,7 @@ type Options = Pick<DesignScope, "startOver"> & { mayNudge: boolean };
 const FITTINGS = new Set<FurnitureType | ArrangedPiece["kind"]>([
   "cabinet",
   "appliance",
+  "fitted-shower",
   "fridge",
   "counter",
   "drawers",

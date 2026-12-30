@@ -1,0 +1,57 @@
+import { Color } from "three";
+import type { BufferGeometry } from "three";
+
+import type { ShownShower } from "../../../lib/plan/furniture/catalog.ts";
+import { FRAME_LOOKS } from "../../../lib/plan/furniture/showers.ts";
+import { mergeLayers } from "../appliances/appliance-shape.ts";
+import { box, disc } from "../products/part-shapes.ts";
+import type { Layer } from "../products/product-model.ts";
+import { frameParts } from "./shower-frame.ts";
+import { TRAY_TOP } from "./shower-layout.ts";
+import { tiledWalls, waterParts } from "./shower-walls.ts";
+
+const TRAY_COLOR = "#f0f0ed";
+const GROUT = new Color("#8f8b84");
+const GROUT_SHARE = 0.35;
+const RIM = 0.055;
+const TRAY_FLOOR = 0.035;
+const DRAIN = { radius: 0.055, from: TRAY_FLOOR, to: TRAY_FLOOR + 0.004, edge: 0.002 };
+
+const made = new Map<string, BufferGeometry>();
+
+export function showerShape(shower: ShownShower): BufferGeometry {
+  const { width, height, depth, entrance, fixedSide, frame, tile, walledSides } = shower;
+  const key = JSON.stringify([width, height, depth, entrance, fixedSide, frame, tile, walledSides]);
+  const shape = made.get(key) ?? mergeLayers(layersOf(shower));
+  made.set(key, shape);
+  return shape;
+}
+
+function layersOf(shower: ShownShower): Layer[] {
+  const { frame, tile } = shower;
+  const { grout, tiles } = tiledWalls(shower);
+  const metal = { color: FRAME_LOOKS[frame].color, finish: frame === "black" ? "painted" : "metal" } as const;
+  const layers: Layer[] = [
+    { color: TRAY_COLOR, finish: "ceramic", parts: tray(shower) },
+    { color: groutFor(tile), finish: "stone", parts: grout },
+    { color: tile, finish: "ceramic", parts: tiles },
+    { ...metal, parts: [...frameParts(shower), ...waterParts(shower), disc(DRAIN, 0)] },
+  ];
+  return layers.filter(({ parts }) => parts.length > 0);
+}
+
+function tray({ width, depth }: ShownShower): BufferGeometry[] {
+  const between = depth - RIM * 2;
+  const rise = TRAY_TOP - TRAY_FLOOR;
+  return [
+    box([width, TRAY_FLOOR, depth], [0, 0, 0]),
+    ...[-1, 1].flatMap((side) => [
+      box([width, rise, RIM], [0, TRAY_FLOOR, (side * (depth - RIM)) / 2]),
+      box([RIM, rise, between], [(side * (width - RIM)) / 2, TRAY_FLOOR, 0]),
+    ]),
+  ];
+}
+
+function groutFor(tile: string): string {
+  return `#${new Color(tile).lerp(GROUT, GROUT_SHARE).getHexString()}`;
+}

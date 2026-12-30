@@ -109,6 +109,14 @@ export function ApplianceIcon(): ReactNode {
   );
 }
 
+export function BathroomIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M5 20.5V6.75a3.25 3.25 0 0 1 6.5 0V8M8 11a3.5 3.5 0 0 1 7 0zM8.5 14v1.5M11.5 14v1.5M14.5 14v1.5M8.5 18v1.5M11.5 18v1.5M14.5 18v1.5" />
+    </Icon>
+  );
+}
+
 export function StoreIcon(): ReactNode {
   return (
     <Icon>

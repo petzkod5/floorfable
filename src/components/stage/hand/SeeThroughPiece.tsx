@@ -11,6 +11,7 @@ import type { FurnitureModels } from "../furniture-models.ts";
 import type { LiftRef } from "../lift.ts";
 import { Lifted } from "../Lifted.tsx";
 import type { Verdict } from "../plan/take-hold.ts";
+import { GlassInHand } from "../showers/GlassInHand.tsx";
 import { shapeInHand } from "../store-models/shape-in-hand.ts";
 import type { StoreModels } from "../store-models/store-model.ts";
 import { FloorMark } from "./FloorMark.tsx";
@@ -61,6 +62,7 @@ export function SeeThroughPiece({ house, models, own, coming, lift }: SeeThrough
       <group ref={group}>
         <mesh geometry={shape} material={depth} renderOrder={DEPTH_FIRST} />
         <mesh geometry={shape} material={color} renderOrder={THEN_COLOR} receiveShadow />
+        <GlassInHand piece={piece} renderOrder={THEN_COLOR} />
         {piece && verdict && (
           <group position={[0, markHeight(piece, verdict), 0]}>
             <FloorMark width={piece.width} depth={piece.depth} verdict={verdict} />

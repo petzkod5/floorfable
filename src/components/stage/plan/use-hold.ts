@@ -2,8 +2,9 @@ import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
-import { asShown, placeOf, showingAt } from "../../../lib/plan/furniture/arrange.ts";
+import { asShown, placeOf } from "../../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange, Place } from "../../../lib/plan/furniture/arrange.ts";
+import { showingAt } from "../../../lib/plan/furniture/showing-in-hand.ts";
 import type { PieceMoves } from "../piece-moves.ts";
 import type { Arranging } from "./arranging.ts";
 import { markHeld } from "./mark-held.ts";

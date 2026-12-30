@@ -1,7 +1,9 @@
-import { cornersOf, distanceToBox, footprint, overlaps } from "../box.ts";
+import { cornersOf, distanceToBox, footprint, overlaps, wallBox } from "../box.ts";
 import type { Box } from "../box.ts";
 import { boundsOf, isInside } from "../geometry.ts";
 import type { Bounds, Spot } from "../geometry.ts";
+import type { Wall } from "../model.ts";
+import { wallPieces } from "../walls.ts";
 import type { Standing } from "./catalog.ts";
 import { edgeAround } from "./edge-around.ts";
 
@@ -25,6 +27,15 @@ const TOUCHING = 1e-6;
 
 export function patchOf(corners: Spot[]): Patch {
   return { corners, bounds: boundsOf(corners) };
+}
+
+export function partsOf(wall: Wall): WallPart[] {
+  return wallPieces(wall).map((piece) => ({
+    box: wallBox(wall, piece),
+    bottom: piece.bottom,
+    top: piece.top,
+    isSolid: piece.material === "wall",
+  }));
 }
 
 export function spaceTakenBy(piece: Standing): Box {

@@ -1,11 +1,12 @@
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
-import { checkerFor, isSamePlace, placeOf, showingAt } from "../../../lib/plan/furniture/arrange.ts";
+import { checkerFor, isSamePlace, placeOf } from "../../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange, FurnitureEdit, Place } from "../../../lib/plan/furniture/arrange.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { describeRefusal } from "../../../lib/plan/furniture/describe-arranging.ts";
 import { isHanging } from "../../../lib/plan/furniture/hanging.ts";
 import { isStandingIn } from "../../../lib/plan/furniture/place-ahead.ts";
 import type { Gaze } from "../../../lib/plan/furniture/place-ahead.ts";
+import { showingAt } from "../../../lib/plan/furniture/showing-in-hand.ts";
 import { nextStep } from "../../../lib/plan/furniture/turn-by-room.ts";
 import type { Way } from "../../../lib/plan/furniture/turn-by-room.ts";
 import type { Units } from "../../../lib/plan/units.ts";

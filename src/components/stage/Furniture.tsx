@@ -12,6 +12,7 @@ import type { PieceMoves } from "./piece-moves.ts";
 import { redrawShadows } from "./redraw-shadows.ts";
 import type { FurnitureRelief } from "./relief/furniture-relief.ts";
 import type { RiseRef } from "./rise.ts";
+import { ShowerGlasses } from "./showers/ShowerGlasses.tsx";
 import { ownLamps } from "./store-models/shades/own-lamps.ts";
 import type { StoreModels } from "./store-models/store-model.ts";
 import { StorePieces } from "./store-models/StorePieces.tsx";
@@ -67,6 +68,7 @@ function FurnitureView({ pieces, models, own, relief, rise, floor, moves }: Furn
         <mesh ref={mesh} geometry={drawn} material={material} castShadow receiveShadow />
         {drawn !== shape && <mesh geometry={shape} material={material} visible={false} />}
         <StorePieces pieces={pieces} own={own} rise={rise} floor={floor} moves={moves} />
+        <ShowerGlasses pieces={pieces} rise={rise} floor={floor} moves={moves} />
       </>
     )
   );

@@ -3,6 +3,7 @@ import { HEAD_HEIGHT } from "../walk.ts";
 import type { ApplianceFinish, ApplianceType, RangeTop } from "./appliances.ts";
 import type { BuiltIns } from "./built-ins.ts";
 import type { CabinetStyle, CabinetType, Countertop, Hinge } from "./cabinets.ts";
+import type { ShowerStyle } from "./showers.ts";
 
 export type Size = { width: number; depth: number; height: number };
 
@@ -61,7 +62,10 @@ export type ShownAppliance = Standing & {
   countertop: Countertop | null;
   coveredSides?: CountertopSide[];
 };
-export type ShownPiece = Piece | ShownProduct | ShownCabinet | ShownAppliance;
+export type ShowerSide = "back" | "left" | "right";
+export type WalledSide = { side: ShowerSide; gap: number };
+export type ShownShower = Standing & ShowerStyle & { type: "fitted-shower"; walledSides?: WalledSide[] };
+export type ShownPiece = Piece | ShownProduct | ShownCabinet | ShownAppliance | ShownShower;
 
 const RUG = "rug";
 const LAMP = "lamp";

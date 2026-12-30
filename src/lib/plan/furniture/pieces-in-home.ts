@@ -45,6 +45,10 @@ export function toShownPiece(piece: ArrangedPiece): ShownPiece {
       countertop,
     };
   }
+  if (piece.kind === "fitted-shower") {
+    const { size, entrance, fixedSide, frame, tile } = piece;
+    return { type: "fitted-shower", entrance, fixedSide, frame, tile, at, angle, bottom: 0, ...size };
+  }
   const { productId, title } = piece;
   return {
     type: "product",
