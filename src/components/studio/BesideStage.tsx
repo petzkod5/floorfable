@@ -52,7 +52,7 @@ function PlanPanels({ studio }: BesideStageProps): ReactNode {
         {drawing && <DrawPanel drawing={drawing} units={units} />}
       </DockPanel>
       <DockPanel name="flooring" label="Flooring" open={open}>
-        {flooring && <FlooringPanel flooring={flooring} />}
+        {flooring && <FlooringPanel flooring={flooring} units={units} />}
       </DockPanel>
     </>
   );

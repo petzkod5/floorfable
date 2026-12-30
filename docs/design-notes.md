@@ -317,6 +317,7 @@ Everything that can be done to a home is a named action in `src/lib/actions`. Th
 - **`beside` puts a cabinet at the end of a row by the id of its neighbor** (`beside.ts`). A row then needs no numbers and no question for each piece, so a whole kitchen fits into one `change-fable`. It uses the same joints as the mouse, but it's strict: if the place at the end is taken, it's refused and doesn't look for another one. It has only a left and a right side. The second row of an island and wall cabinets above a row start with `find-free-places`.
 - **The studio may bring its own words for undo** (`words`), such as "built the whole home", where it knows more than the action.
 - **Taking a chosen floor off is called `remove-flooring`,** because `remove-floor` already takes out a whole storey. Its description says so, or a model could mix them up.
+- **Areas of flooring have saved ids,** unlike rooms, because two of them can have the same finish and overlap. `change-flooring-area` takes all the corners of the new shape and not one corner by its number, which would point to another one after each change.
 - **To add the edits of rooms or whole floors,** give each a file of actions made with `defineHomeChange` and add it to `HOME_ACTIONS` in `perform.ts`. Undo, the checks and everyone who uses the list then know it. Once rooms can be drawn, they need saved ids: one made from a name changes with the name.
 
 ## Drawing rooms and floors
@@ -329,6 +330,7 @@ The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openin
 - **Neighbours change in one call.** Rooms may not overlap, so a wall between two rooms could otherwise never move.
 - **Openings and paint move to the wall that took the place of theirs** (`carry-openings.ts`, `carry-paint.ts`). If there's none, they go.
 - **A chosen floor follows its room** (`carry-flooring.ts`). Where one room comes from several, the largest decides, even if it had the usual floor.
+- **An area of flooring follows a room only if it lies in no other** (`rooms-under.ts`). Up to 10 cm of a neighbour don't count, because an area is often drawn to the middle of a wall. It moves only if the whole room did, with the same shape, and not if one wall moved. If the room was divided or joined, it stays.
 - **A drawn floor has a `drawn` id in place of a picture,** so everything that tells floors apart by their picture still can. There's nothing to read again.
 - **When a room is divided, both parts come from it,** and when two are joined, one comes from both. That is how paint, doors and windows find their new walls.
 - **A room that moves as a whole takes its openings along,** but a door in a wall that a neighbour needs stays with that wall.
@@ -367,6 +369,9 @@ The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openin
 
 - **The preview of a wall is the action itself,** done on the home and thrown away (`build` in `use-drawing.ts`). It takes a few milliseconds, and what you see can't differ from what you get. A new tool adds its kind of `Draft` and the action for it in `edit-for-draft.ts`.
 - **The same goes for a room,** except while its shape is still open (`trace-outline.ts`). Then only the sides drawn so far are checked, because the line that would close the shape often runs through a room that the finished one goes around.
+- **Areas of flooring are drawn on a board of their own** (`src/components/stage/areas`), with the drag and the outline of rooms (`use-draw-stroke.ts`). Only the check for overlaps is left out, because an area may lie across rooms and other areas.
+- **A side of an area that goes on in the same line leaves a corner behind when it's dragged** (`reshape-area.ts`). So half a side can be pulled out, and a rectangle with one more corner becomes an L.
+- **While an area is dragged, only the plan changes.** The home, and with it the 3D view in its window, gets the new shape on release, because the light has to be measured again for it.
 - **A room added by its size goes where no door or window is lost,** if there's such a place. With the keyboard it's put down first and moved then, and what was lost wouldn't come back.
 - **Arrow keys gather steps until a pause** (`step-keys.ts`), so that moving a wall, a room or a door is one step to undo. A step that would be refused isn't taken.
 - **Everything drawn by hand is an action,** the same ones the assistant and connected apps use. So it can be undone, saved and refused in one way.
@@ -483,6 +488,9 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **The front door blocks nobody.** It isn't in the lists of what stands in the way, so it can't shut anyone in.
 - **Paint is saved by its place and kind, not by the number of its wall** (`coats.ts`). If a later version builds the plan differently, paint whose wall has moved is left out instead of landing on another.
 - **A chosen floor is saved by the middle of its room and its storey** (`src/lib/plan/flooring`), beside the paint and not in the plan. The id of a room changes with its name, and a plan is what a reading gives. A room without an entry has the usual floor, so homes saved before there was a choice look the same.
+- **Areas of flooring are in the same list as the floors of rooms,** and are told apart by their corners. So saving, undo and copies treat both alike, and homes saved before there were areas open as they are. The order of the list decides which area lies on top. When two tabs are merged, areas go by their id (`areas.ts`), and what the other tab changed wins.
+- **Areas are cut out of the floor and not laid over it** (`lay-floors.ts`), or the two would flicker. They're cut into convex parts first, because `cutOut` can only take out convex holes. They come after `floorPieces`, which gives the ground under inner walls and doorways to the rooms, so a doorway in an area is covered too.
+- **One finish in one room is one shape, however many areas have it,** because each shape has its own patch on the shared sheet of light. Where an area ends within a room, the corners are passed on to the shapes of all rooms (`joinSeams`), or thin gaps would show where they meet.
 
 ### Walking and flying
 
@@ -628,7 +636,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 ### Light in the rooms
 
 - **Light is stored on surfaces, not at points in the air** (`src/components/stage/indoor-light`). With three.js's `LightProbeGrid`, a sealed room got half the light of the sunny one next to it.
-- **Each point remembers which points it sees, not how bright they were** (`gather.ts`). After a new sun, paint or flooring, the light is only added up again, in about 30 ms.
+- **Each point remembers which points it sees, not how bright they were** (`gather.ts`). After a new sun, paint or color of a floor, the light is only added up again, in about 30 ms. A new or reshaped area of flooring changes which surfaces there are, so then it's measured again (`haveSameShapes`). That goes for a color too if two shapes of one room become one by it.
 - **What a ray sees may depend only on the home, never on how the search is built** (`home-tracer.ts`). Where two surfaces lie in one place, the one that faces the ray is seen, and then the one with the smaller corners. But a place counts as inside a wall if any of them says so (`mayBeInside`), or thin edges beside doors turn dark. With any rule that depends on the search, one more chair could change what a ray sees at the other end of the house.
 - **After an edit, only rays that touch what came or went are followed again** (`changes.ts`, `home-rays.ts`). All others must see what they saw before, so the light is exactly what tracing the whole home gives, however many edits came before. For the same reason the turn of a point's rays comes from its place on its own surface, not in the atlas.
 - **The box that rules out a lamp holds the points where they really are** (`earlier-lamps.ts`), and the ends of their rays beside the lamp. A point may be moved 24 cm each way to stand in the open (`openPlace`), which is far past a narrow wall end. A box around the surface alone once missed a small thing standing there.
@@ -888,6 +896,22 @@ It ran in Chrome 159 without a window, 1920 by 1080 at a pixel ratio of 1, on Wi
 - **Forty cabinets don't change the frame rate measurably.** Every difference is smaller than that between two runs.
 - **A visit downloads the same 1.3 MB and no 3D models,** because cabinets are built in code.
 - **The light in the rooms is there 0.39 seconds after a cabinet is moved** (0.39 to 0.40), against 0.29 (0.28 to 0.29) with only that one cabinet in the room. That's from pressing Enter on a walk to the finished light, on **High**, and before it fades in. The first light of a visit took 1.35 seconds (1.31 to 1.64), against 1.31 (0.52 to 1.33).
+- **Nothing here says how a weak computer copes.** Only this one was measured.
+
+### What areas of flooring cost in a home
+
+Measured on 29 December 2026 in a production build, on the sample home with 20 areas on its ground floor, against the same home without any. The areas have five finishes, overlap, cross rooms, and every third one is an L. Browser, computer and window were those of the 3D models above. Each number is the median of 5 visits, which took turns, with the lowest and highest. The frames were counted for 8 seconds while the view turned:
+
+| Viewpoint           | Quality | Frames a second with 20 areas | Frames a second without | First picture with 20 areas | First picture without     |
+| ------------------- | ------- | ----------------------------- | ----------------------- | --------------------------- | ------------------------- |
+| Standing, turning   | Low     | 1,094 (1,076 to 1,121)        | 1,145 (728 to 1,162)    | 1.16 s (1.09 to 1.28)       | 1.10 s (1.03 to 1.20)     |
+| Standing, turning   | High    | 672 (556 to 697)              | 709 (699 to 729)        | 1.33 s (1.23 to 2.90)       | 1.21 s (1.20 to 1.81)     |
+| From above, turning | Low     | 1,187 (983 to 1,201)          | 1,277 (856 to 1,374)    | 1.01 s (0.97 to 1.06)       | 0.96 s (0.94 to 1.03)     |
+| From above, turning | High    | 661 (647 to 686)              | 704 (669 to 726)        | 1.37 s (1.15 to 1.40)       | 1.05 s (1.00 to 1.17)     |
+
+- **Twenty areas cost 4 to 7% of the frame rate.** The slowest frame in 100 took at most 0.2 ms longer.
+- **The first picture comes 0.05 to 0.3 seconds later,** most of all from above on **High**. That's the first frame that is drawn after the page is opened.
+- **Dragging stays smooth.** While an area was reshaped on **High**, the median frame took 1.9 ms with one area and 2.3 ms with 20. The slowest frame took 37 and 27 ms, and nothing held the page up for 50 ms.
 - **Nothing here says how a weak computer copes.** Only this one was measured.
 
 ## Building and releasing

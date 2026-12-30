@@ -3,8 +3,8 @@ import type { Level } from "../house/level.ts";
 import type { RoofPlan } from "../house/roof-plan.ts";
 import { USUAL_ROOF } from "../house/roof-plan.ts";
 import type { Units } from "../plan/units.ts";
-import { describeFlooring } from "./describe-flooring.ts";
-import type { WithFlooring } from "./describe-flooring.ts";
+import { countAreas, describeAreas, describeFlooring } from "./describe-flooring.ts";
+import type { AreaDescription, WithFlooring } from "./describe-flooring.ts";
 import { describeFurniture } from "./describe-furniture.ts";
 import type { PieceDescription } from "./describe-furniture.ts";
 import { describeOpenings, describeRoomIn, summarizeRoom } from "./describe-rooms.ts";
@@ -26,6 +26,7 @@ type FloorWithRooms = FloorSummary & {
   rooms: (RoomSummary & WithFlooring)[];
   stairs: StairsDescription[];
   furniture: number;
+  flooringAreas: number;
   warnings: string[];
 };
 type Parts = {
@@ -33,6 +34,7 @@ type Parts = {
   openings: OpeningDescription[];
   furniture: PieceDescription[];
   surfaces: SurfaceDescription[];
+  flooringAreas: AreaDescription[];
   warnings: string[];
   leftOut: string[];
 };
@@ -76,7 +78,7 @@ export function describeWholeHome({ home, view }: OpenHome): HomeSummary {
     floors: floors.map(({ summary }) => summary),
     warnings: home.house.warnings.map((warning) => shorten(warning)),
     leftOut: [
-      "Where the furniture stands, the walls, the doors and windows, and the paint. Ask for a floor or a room to get them.",
+      "Where the furniture stands, the walls, the doors and windows, the paint, and the areas of flooring. Ask for a floor or a room to get them.",
       ...floors.flatMap(({ leftOut }) => leftOut),
     ],
   };
@@ -135,6 +137,7 @@ function describeParts({ home, view }: OpenHome, { level, room, skip }: Wanted):
     openings: openings.kept,
     furniture: furniture.kept,
     surfaces: surfaces.kept,
+    flooringAreas: describeAreas(home, level).filter(({ rooms }) => wanted === null || rooms.includes(wanted)),
     warnings: warnings.kept,
     leftOut: [walls, openings, furniture, surfaces, warnings].flatMap(({ leftOut }) => leftOut),
   };
@@ -163,6 +166,7 @@ function summarizeFloor(home: Home, level: Level): { summary: FloorWithRooms; le
     rooms: rooms.kept,
     stairs: describeStairs(home.house, level),
     furniture: countPieces(home, level),
+    flooringAreas: countAreas(home, level),
     warnings: warnings.kept,
   };
   return { summary, leftOut: [...rooms.leftOut, ...warnings.leftOut] };

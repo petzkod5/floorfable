@@ -11,10 +11,11 @@ import { formatExactLength, parseLength } from "../../../lib/plan/units.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import { isTyping } from "../../keys.ts";
 import { snappingFor } from "./draft-wall.ts";
-import type { Drawing, NewRoomDraft } from "./drawing.ts";
+import { isOutlineTool } from "./drawing.ts";
+import type { NewRoomDraft, Sketching } from "./drawing.ts";
 import { typeKey } from "./use-typed-length.ts";
 
-type OutlineOptions = { drawing: Drawing; units: Units; reach: number };
+type OutlineOptions = { drawing: Sketching; units: Units; reach: number };
 type Begun = { sketch: Sketch; corners: Spot[]; pointer: Pointer; typed: string };
 export type Pointer = { at: Spot; isFree: boolean };
 export type OutlineControl = {
@@ -28,22 +29,29 @@ export type OutlineControl = {
 
 const SAME_CORNER = 0.02;
 const SAME_PLACE = "There's already a corner there. Click the next one";
-const TOO_FEW = "A room needs at least three corners. Click the next one";
+const TOO_FEW = "at least three corners. Click the next one";
+const NO_ROOMS = { rooms: [] };
 
 export function useOutline(options: OutlineOptions): OutlineControl {
   const { drawing, units } = options;
   const { sketch, tool, onSay } = drawing;
   const [begun, setBegun] = useState<Begun | null>(null);
-  const isStillWanted = begun !== null && tool === "room" && begun.sketch === sketch;
+  const isStillWanted = begun !== null && isOutlineTool(tool) && begun.sketch === sketch;
   if (begun && !isStillWanted) {
     setBegun(null);
   }
+
+  const isArea = tool === "area";
 
   function close({ corners }: Begun): void {
     const draft = { kind: "room" as const, corners };
     const { refusal } = drawing.build(draft);
     if (corners.length < FEWEST_CORNERS || refusal !== null) {
-      onSay(corners.length < FEWEST_CORNERS || refusal === null ? TOO_FEW : shortReason(refusal));
+      onSay(
+        corners.length < FEWEST_CORNERS || refusal === null
+          ? `${isArea ? "An area" : "A room"} needs ${TOO_FEW}`
+          : shortReason(refusal),
+      );
       return;
     }
     setBegun(null);
@@ -58,7 +66,7 @@ export function useOutline(options: OutlineOptions): OutlineControl {
       return;
     }
     const isSame = draft.corners.length === now.corners.length;
-    const fault = isSame ? SAME_PLACE : findPathFault(sketch, draft.corners);
+    const fault = isSame ? SAME_PLACE : findPathFault(isArea ? NO_ROOMS : sketch, draft.corners);
     if (fault === null) {
       setBegun({ ...now, corners: draft.corners, typed: "" });
       onSay(describeCorner(draft.corners, units));
@@ -148,5 +156,8 @@ function useOutlineKeys(begun: Begun | null, { change, place, close }: Acts): vo
 }
 
 function isOnPanel(event: KeyboardEvent): boolean {
-  return isTyping(event) || (event.target instanceof Element && event.target.closest(".draw-tools") !== null);
+  return (
+    isTyping(event) ||
+    (event.target instanceof Element && event.target.closest(".draw-tools, .flooring-tools") !== null)
+  );
 }

@@ -32,7 +32,7 @@ export function NewRoomMark({ draft, typed, units, pixelsPerMeter }: NewRoomMark
   );
 }
 
-function RoomMeasures({ draft, typed, units, pixelsPerMeter }: NewRoomMarkProps): ReactNode {
+export function RoomMeasures({ draft, typed, units, pixelsPerMeter }: NewRoomMarkProps): ReactNode {
   const { corners, isOpen = false } = draft;
   const sides = isOpen ? sidesOfPath(corners) : edgesOf(corners);
   const area = polygonArea(corners);

@@ -11,17 +11,27 @@ import type { Finish, FloorMaterial } from "../../../lib/plan/flooring/flooring.
 import { asSentence } from "../../../lib/plan/furniture/describe-arranging.ts";
 import { describeRoom } from "../../../lib/plan/paint/room-words.ts";
 import type { RoomKind } from "../../../lib/plan/schema.ts";
+import type { Units } from "../../../lib/plan/units.ts";
 import type { Laying } from "../../stage/plan/laying.ts";
 import type { OpenPanel } from "../dock/use-open-panel.ts";
 import { PREVIEW } from "../draw/use-walls.ts";
 import type { HomeEdit } from "../home-history.ts";
 import { levelOnShow } from "../home.ts";
 import type { Homes } from "../use-homes.ts";
+import { useAreas } from "./use-areas.ts";
+import type { AreasControl } from "./use-areas.ts";
 
-type FlooringOptions = { homes: Homes; panel: OpenPanel; isPaused: boolean; say: (text: string) => void };
+type FlooringOptions = {
+  homes: Homes;
+  panel: OpenPanel;
+  isPaused: boolean;
+  units: Units;
+  say: (text: string) => void;
+};
 export type RoomFloor = { id: string; index: number; name: string; kind: RoomKind; finish: Finish | null };
 export type FlooringControl = Laying & {
   rooms: RoomFloor[];
+  areas: AreasControl;
   material: FloorMaterial;
   inHand: Finish | null;
   changeMaterial: (material: FloorMaterial) => void;
@@ -32,18 +42,20 @@ export type FlooringDesk = { flooring: FlooringControl | null; begin: () => void
 
 const FIRST_MATERIAL = "wood";
 
-export function useFlooring({ homes, panel, isPaused, say }: FlooringOptions): FlooringDesk {
+export function useFlooring({ homes, panel, isPaused, units, say }: FlooringOptions): FlooringDesk {
   const [material, setMaterial] = useState<FloorMaterial>(FIRST_MATERIAL);
   const [inHand, setInHand] = useState<Finish | null>(() => firstOf(FIRST_MATERIAL));
   const { home, mode, changeMode } = homes;
   const level = levelOnShow(home);
   const rooms = useMemo(() => (level ? roomFloorsOn(level, home.flooring) : []), [level, home.flooring]);
+  const areas = useAreas({ homes, level, finish: inHand ?? firstOf(material), units, say });
   const isOpen = panel.name === "flooring" && !isPaused && mode === "plan";
 
   function begin(): void {
     if (mode !== "plan") {
       changeMode("plan");
     }
+    areas.changeTool("rooms");
     panel.open("flooring");
   }
 
@@ -56,15 +68,25 @@ export function useFlooring({ homes, panel, isPaused, say }: FlooringOptions): F
     say(homes.isPreview === true ? PREVIEW : perform(homes, edit, { finish: inHand, where }));
   }
 
+  const finish = finishInHand(areas, { material, inHand });
+
+  function choose(next: Finish | null): void {
+    setInHand(next);
+    if (next) {
+      areas.changeFinish(next);
+    }
+  }
+
   const flooring: FlooringControl = {
+    areas,
     rooms: rooms.filter(({ index }) => hasFloorToLay(itemAt(level.plan.rooms, index))),
-    material,
-    inHand,
+    material: finish?.material ?? material,
+    inHand: finish,
     changeMaterial: (next) => {
       setMaterial(next);
-      setInHand(firstOf(next));
+      choose(firstOf(next));
     },
-    choose: setInHand,
+    choose,
     onLay: (index) => {
       const { id, name } = itemAt(rooms, index);
       lay([id], describeRoom(name));
@@ -76,6 +98,13 @@ export function useFlooring({ homes, panel, isPaused, say }: FlooringOptions): F
       ),
   };
   return { flooring, begin };
+}
+
+type Hand = { material: FloorMaterial; inHand: Finish | null };
+
+function finishInHand({ tool, board }: AreasControl, { material, inHand }: Hand): Finish | null {
+  const usual = tool === "rooms" ? null : firstOf(material);
+  return board?.chosen ?? inHand ?? usual;
 }
 
 function firstOf(material: FloorMaterial): Finish {

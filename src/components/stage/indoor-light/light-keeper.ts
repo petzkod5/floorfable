@@ -1,5 +1,6 @@
 import type { Object3D, Scene } from "three";
 
+import { haveSameShapes } from "../../../lib/plan/flooring/areas.ts";
 import { CEILING_GLOW } from "../photo/indoors.ts";
 import { totalFromAbove } from "../photo/photo-light.ts";
 import type { SceneProps } from "../scene-props.ts";
@@ -135,7 +136,8 @@ function hasSameShape(one: Shown, other: Shown): boolean {
     one.house.levels === other.house.levels &&
     one.house.roofs === other.house.roofs &&
     one.furniture.pieces === other.furniture.pieces &&
-    one.furniture.models === other.furniture.models
+    one.furniture.models === other.furniture.models &&
+    haveSameShapes(one.flooring, other.flooring)
   );
 }
 

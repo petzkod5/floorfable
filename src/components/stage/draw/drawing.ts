@@ -48,6 +48,16 @@ export type Drawing = {
   build: (draft: Draft) => Built;
 };
 
+export type SketchTool = DrawTool | "area";
+export type Sketching = Pick<Drawing, "sketch" | "walls" | "openings" | "onChoose" | "onDraw" | "onSay"> & {
+  tool: SketchTool;
+  build: (draft: Draft) => { refusal: string | null };
+};
+
+export function isOutlineTool(tool: SketchTool): boolean {
+  return tool === "room" || tool === "area";
+}
+
 export function isOpeningDraft(draft: Draft): draft is OpeningDraft {
   return draft.kind === "opening" || draft.kind === "opening-move" || draft.kind === "opening-end";
 }
