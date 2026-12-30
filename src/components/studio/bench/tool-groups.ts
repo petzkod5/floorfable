@@ -8,7 +8,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     label: "Build",
     keys: ["choose", "room", "wall", "divide", "door", "window", "passage", "close", "stairs", "floors", "roof"],
   },
-  { label: "Decorate", keys: ["simple", "cabinets", "stores", "paint", "flooring"] },
+  { label: "Decorate", keys: ["simple", "cabinets", "appliances", "stores", "paint", "flooring"] },
   { label: "Ask AI", keys: ["assistant", "design"] },
   { label: "View", keys: ["rooms", "sunlight", "bare", "photo", "album", "settings"] },
 ];

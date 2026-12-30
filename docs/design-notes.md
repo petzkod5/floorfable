@@ -314,7 +314,7 @@ Everything that can be done to a home is a named action in `src/lib/actions`. Th
 - **`find-free-places` rounds a place before it checks it,** so what it answers is accepted as it stands. It also keeps doors clear, which adding by hand doesn't ask for.
 - **Whatever lines up by itself is described to a tenth of a millimeter and a thousandth of a degree,** and other furniture to a centimeter and a tenth of a degree (`tidy-piece.ts`). Cabinets are sold in inches, so whole centimeters left gaps and overlaps in a row, and in a slanted room a tenth of a degree is off by up to 0.9 mm a meter.
 - **For cabinets, `find-free-places` gives the ends of rows first and then corners** (`places-in-rows.ts`). For a corner cabinet, corners come first, because the end of a row in the middle of a wall is rarely where it belongs. After those come places back to back with an island or in line with what stands below, then along the walls, and the last one stands free for an island.
-- **`beside` puts a cabinet at the end of a row by the id of its neighbor** (`beside.ts`). A row then needs no numbers and no question for each piece, so a whole kitchen fits into one `change-fable`. It uses the same joints as the mouse, but it's strict: if the place at the end is taken, it's refused and doesn't look for another one. It has only a left and a right side. The second row of an island and wall cabinets above a row start with `find-free-places`.
+- **`beside` puts a cabinet or an appliance at the end of a row by the id of its neighbor** (`beside.ts`). A row then needs no numbers and no question for each piece, so a whole kitchen fits into one `change-fable`. It uses the same joints as the mouse, but it's strict: if the place at the end is taken, it's refused and doesn't look for another one. It has only a left and a right side. The second row of an island and wall cabinets above a row start with `find-free-places`.
 - **The studio may bring its own words for undo** (`words`), such as "built the whole home", where it knows more than the action.
 - **Taking a chosen floor off is called `remove-flooring`,** because `remove-floor` already takes out a whole storey. Its description says so, or a model could mix them up.
 - **Areas of flooring have saved ids,** unlike rooms, because two of them can have the same finish and overlap. `change-flooring-area` takes all the corners of the new shape and not one corner by its number, which would point to another one after each change.
@@ -552,7 +552,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **A gap of less than 3 inches in a row gets a filler** (`fillers.ts`), because cabinets come in steps of 3 inches and rooms don't. From 3 inches on, a wider cabinet fits.
 - **Fillers are worked out when furniture is put down and never saved,** like the sides of countertops. Collisions, lining up and walking don't know them, so a cabinet counts with its own size, and saved homes need no change.
 - **One of the two cabinets draws the filler:** the lower one, then the shallower one, then the one whose right end is at the gap. So no gap is filled twice, and a base cabinet beside a tall one carries its countertop on.
-- **Only a left end and a right end with their backs in line count as one row.** Whatever stands across or back to back, such as an island, keeps its gap, and so does a cabinet beside the front of another one. Fridges, stoves and the other simple pieces have no such ends.
+- **Only a left end and a right end with their backs in line count as one row.** Whatever stands across or back to back, such as an island, keeps its gap, and so does a cabinet beside the front of another one. Fridges, ranges and the other appliances have no such ends.
 - **A filler is solid from the back to the frame,** not only a strip in front. Otherwise the slit would show from below a wall cabinet and from the back of an island.
 - **A filler follows a wall that isn't square to the row.** It's measured at the back and at the front, and left out if either is 3 inches or more.
 - **A dragged cabinet loses its filler at once** (`movedTo`). If its neighbor draws the filler, that stays until the cabinet is put down.
@@ -567,6 +567,20 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **"Use for all" from a wall or tall cabinet leaves countertops alone,** because its panel doesn't show one.
 - **Cabinets only stand back to back away from a wall** (`cabinet-joints.ts`). Otherwise one would line up with a cabinet on the other side of a thin wall.
 - **A cabinet leaves the wall 30 cm out,** and other furniture lined up with Alt 50. Lining up is always on for cabinets, so they need an easier way out of a row.
+
+### Kitchen appliances
+
+- **The sizes on sale are written once** (`appliances.ts`), and the models, the panels and the assistant read them there. A saved appliance is only checked for sane numbers, so a size that is no longer sold doesn't make a home unreadable.
+- **An appliance is a kind of its own, not a cabinet.** It has a finish instead of a style, no countertop and no filler. The simple fridge and stove stay, because automatic layouts use them.
+- **It's built at its size and never stretched** (`src/components/stage/appliances`), and only handles and knobs stick out, in front. So a range stands flush between two cabinets.
+- **It leaves no gap to the wall,** as a cabinet doesn't. Otherwise its back would be 2 cm out of line with its row.
+- **The burners in the model and in Plan come from one place** (`burner-spots.ts`), so both show as many.
+- **Changing from a fridge to a range starts at 30 inches,** and back at 36. Otherwise the first range would be as wide as the fridge before it and be refused in the usual gap. Between two fridges or two ranges the width stays as near as it can.
+- **"Use for all" only passes on the finish.** A cooktop or a side for the hinges belongs to one appliance.
+- **A new finish isn't checked for room,** as a new cabinet style isn't.
+- **A server from before appliances can't read a floor with one on it,** as with wall cabinets. After going back to an older version, such a home can't be opened until the newer one runs again.
+- **The sizes were compared with what makers and shops list** on 29 December 2026, for models by Whirlpool and GE, though not with every maker's specification sheet. Most are within an inch or so. The depth of 30 inches for a side-by-side fridge is that of a counter-depth one: standard ones 33 inches wide are 35 to 36 deep. The one freestanding range of 24 inches that was found is lower and less deep than here, and for a slide-in range of 36 inches no listing was found.
+- **The pictures of appliances aren't drawn by `make-furniture-pictures.ts`.** Their shapes are in `src/components`, which scripts may not import. They were made once with the same rasterizer, as those of cabinets were.
 
 ### Products
 

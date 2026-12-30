@@ -48,6 +48,19 @@ export const cabinet: ArrangedPiece = {
   placedBy: "person",
 };
 
+export const range: ArrangedPiece = {
+  id: "range",
+  kind: "appliance",
+  type: "freestanding-range",
+  size: { width: 0.762, depth: 0.7112, height: 1.1938 },
+  bottom: 0,
+  finish: "black-stainless",
+  top: "coil",
+  at: { x: 3.1, z: -3.2 },
+  angle: 0,
+  placedBy: "person",
+};
+
 export const arrangement: Arrangement = { version: 1, pieces: [sofa, bookcase, plant] };
 
 export function manyPlants(count: number): Arrangement {

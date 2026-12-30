@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { cabinetStyleSchema, hingeSchema, MAX_PIECES } from "../arrangement.ts";
+import { appliancePieceSchema, cabinetStyleSchema, hingeSchema, MAX_PIECES } from "../arrangement.ts";
 import type { ArrangedPiece } from "../arrangement.ts";
 import { withContent } from "../home/home.ts";
 import type { Home } from "../home/home.ts";
@@ -48,13 +48,26 @@ const restyleInput = z
   })
   .refine(({ hinge, style }) => hinge !== undefined || style !== undefined, "Say what to change.");
 
+const { finish, top } = appliancePieceSchema.shape;
+const refinishInput = z
+  .strictObject({
+    floor: floorInput,
+    ids: z.array(pieceIdInput).min(1).max(MAX_PIECES).describe("The appliances to change."),
+    finish: finish.optional(),
+    top: top.unwrap().optional().describe("What the ranges among them cook on. Fridges ignore it."),
+    hinge: hingeSchema
+      .optional()
+      .describe("The hinge side of the top-freezer and bottom-freezer fridges among them. Others ignore it."),
+  })
+  .refine((wanted) => wanted.finish ?? wanted.top ?? wanted.hinge, "Say what to change.");
+
 const pieceInput = z.strictObject({ floor: floorInput, id: pieceIdInput });
 
 export const FURNITURE_ACTIONS = {
   "add-furniture": defineHomeChange(
     {
       description:
-        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture, if it would go through the ceiling, or if a wall cabinet has no wall behind it. find-free-places gives places where a piece fits. Say where with at, or with beside to go on with a row of cabinets.",
+        "Puts a new piece of furniture on a floor. It's refused if it would overlap a wall, the stairs or other furniture, if it would go through the ceiling, or if a wall cabinet has no wall behind it. find-free-places gives places where a piece fits. Say where with at, or with beside to go on with a row of cabinets and appliances.",
       input: z.strictObject({
         floor: floorInput,
         item: itemInput,
@@ -115,6 +128,20 @@ export const FURNITURE_ACTIONS = {
           : refuse(`There's no cabinet with the id ${stranger} on ${level.name}.`);
       }),
   ),
+  "restyle-appliances": defineHomeChange(
+    {
+      description:
+        "Changes the finish, the top of ranges or the hinge side of fridges, for one or more appliances on a floor. The simple fridge and stove have no finishes. To change a type or size, use swap-furniture.",
+      input: refinishInput,
+    },
+    (home, { floor: storey, ids, ...look }, units) =>
+      onFloor(home, { storey, units }, ({ floor, level }) => {
+        const stranger = ids.find((id) => pieceOn(floor, id)?.kind !== "appliance");
+        return stranger === undefined
+          ? { kind: "refinish", ids, look }
+          : refuse(`There's no appliance with the id ${stranger} on ${level.name}.`);
+      }),
+  ),
   "remove-furniture": defineHomeChange(
     { description: "Takes a piece of furniture out of the home.", input: pieceInput, isDestructive: true },
     (home, { floor: storey, id }, units) => onPiece(home, { storey, id, units }, () => ({ kind: "remove", id })),
@@ -172,7 +199,7 @@ function arrangeFloor(home: Home, { level, floor }: LevelToChange, edit: Furnitu
 }
 
 function pieceIn(edit: FurnitureEdit, pieces: ArrangedPiece[]): ArrangedPiece | null {
-  if (edit.kind === "put-back" || edit.kind === "restyle") {
+  if (edit.kind === "put-back" || "look" in edit) {
     return null;
   }
   return "piece" in edit ? edit.piece : (pieces.find(({ id }) => id === edit.id) ?? null);
@@ -182,7 +209,7 @@ function idsIn(edit: FurnitureEdit): string[] {
   if (edit.kind === "put-back") {
     return [];
   }
-  if (edit.kind === "restyle") {
+  if ("look" in edit) {
     return edit.ids;
   }
   return [edit.kind === "add" ? edit.piece.id : edit.id];

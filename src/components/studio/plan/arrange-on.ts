@@ -1,5 +1,6 @@
 import { toDegrees, toItem } from "../../../lib/actions/inputs.ts";
 import type { FurnitureEdit } from "../../../lib/plan/furniture/arrange.ts";
+import type { LookEdit } from "../../../lib/plan/furniture/change-look.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import type { Arranging } from "../../stage/plan/arranging.ts";
 import type { HomeEdit } from "../home-history.ts";
@@ -46,12 +47,15 @@ export function editFor(floor: number, change: FurnitureEdit): HomeEdit {
   if (change.kind === "restyle") {
     return { name: "restyle-cabinets", input: { floor, ids: change.ids, ...change.look } };
   }
+  if (change.kind === "refinish") {
+    return { name: "restyle-appliances", input: { floor, ids: change.ids, ...change.look } };
+  }
   return editOf({ floor, id: change.id }, change);
 }
 
 function editOf(
   which: { floor: number; id: string },
-  change: Exclude<FurnitureEdit, { kind: "add" | "put-back" | "restyle" }>,
+  change: Exclude<FurnitureEdit, { kind: "add" | "put-back" } | LookEdit>,
 ): HomeEdit {
   if (change.kind === "remove") {
     return { name: "remove-furniture", input: which };

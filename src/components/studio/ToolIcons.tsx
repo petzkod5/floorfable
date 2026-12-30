@@ -101,6 +101,14 @@ export function CabinetIcon(): ReactNode {
   );
 }
 
+export function ApplianceIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M6.5 3.5h11v17h-11zM6.5 9.5h11M9.25 5.75v1.5M9.25 12v3.5" />
+    </Icon>
+  );
+}
+
 export function StoreIcon(): ReactNode {
   return (
     <Icon>

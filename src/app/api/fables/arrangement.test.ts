@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_PIECES } from "../../../lib/arrangement.ts";
 import { OWNER_HEADER } from "../../../lib/fable.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
-import { arrangement, bookcase, cabinet, manyPlants, sofa } from "../../../test/arrangements.ts";
+import { arrangement, bookcase, cabinet, manyPlants, range, sofa } from "../../../test/arrangements.ts";
 import { change, open, post, save, titles } from "../../../test/fables.ts";
 
 tempAccounts();
@@ -16,16 +16,17 @@ const badArrangements: [string, unknown][] = [
   ["an unknown type of furniture", { version: 1, pieces: [{ ...sofa, type: "throne" }] }],
   ["a product without a size", { version: 1, pieces: [{ ...bookcase, size: undefined }] }],
   ["a cabinet without a width", { version: 1, pieces: [{ ...cabinet, size: { depth: 0.6, height: 0.9 } }] }],
+  ["an appliance without a height", { version: 1, pieces: [{ ...range, size: { width: 0.7, depth: 0.7 } }] }],
   ["two pieces with one id", { version: 1, pieces: [sofa, { ...bookcase, id: sofa.id }] }],
 ];
 
 describe("keeping the furniture in a Fable", () => {
   it("brings back every piece as it was saved", async () => {
     const person = await newUser("furnisher@example.com");
-    const withCabinet = { ...arrangement, pieces: [...arrangement.pieces, cabinet] };
-    const id = await save(person, { arrangement: withCabinet });
+    const withKitchen = { ...arrangement, pieces: [...arrangement.pieces, cabinet, range] };
+    const id = await save(person, { arrangement: withKitchen });
 
-    await expect(open(person, id)).resolves.toMatchObject({ arrangement: withCabinet });
+    await expect(open(person, id)).resolves.toMatchObject({ arrangement: withKitchen });
   });
 
   it("has room for 500 pieces, or for none", async () => {

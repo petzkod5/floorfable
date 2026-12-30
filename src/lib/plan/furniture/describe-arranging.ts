@@ -6,10 +6,12 @@ import { formatStep, formatWidth } from "../units.ts";
 import type { Units } from "../units.ts";
 import { WALL_HEIGHT } from "../walls.ts";
 import { wayOf } from "../ways.ts";
+import { APPLIANCES } from "./appliances.ts";
 import { pieceOn } from "./arrange.ts";
 import type { FloorToArrange, FurnitureEdit, Refusal } from "./arrange.ts";
 import { CABINETS } from "./cabinets.ts";
 import type { FurnitureType, Size } from "./catalog.ts";
+import type { LookEdit } from "./change-look.ts";
 import { toShownPiece } from "./pieces-in-home.ts";
 
 const REASONS: Record<Exclude<Refusal["because"], "piece">, string> = {
@@ -28,6 +30,9 @@ export function nameOf(piece: ArrangedPiece, units: Units): string {
   if (piece.kind === "cabinet") {
     return `${formatWidth(piece.size.width, units)} ${CABINETS[piece.type].name}`;
   }
+  if (piece.kind === "appliance") {
+    return `${formatWidth(piece.size.width, units)} ${APPLIANCES[piece.type].name}`;
+  }
   return piece.kind === "simple" ? nameOfType(piece.type) : piece.title;
 }
 
@@ -42,8 +47,8 @@ export function describeEdit(edit: FurnitureEdit, floor: FloorToArrange, units: 
   if (edit.kind === "add") {
     return `added ${oneOf(nameOf(edit.piece, units))}`;
   }
-  if (edit.kind === "restyle") {
-    return describeRestyling(edit.ids, floor, units);
+  if ("look" in edit) {
+    return describeNewLook(edit, floor, units);
   }
   const name = nameOn(floor, edit.id, units);
   return edit.kind === "swap"
@@ -51,8 +56,11 @@ export function describeEdit(edit: FurnitureEdit, floor: FloorToArrange, units: 
     : `${DONE[edit.kind]} ${name}`;
 }
 
-function describeRestyling(ids: string[], floor: FloorToArrange, units: Units): string {
-  return ids.length === 1 ? `changed ${nameOn(floor, ids[0], units)}` : `changed the style of ${ids.length} cabinets`;
+function describeNewLook({ kind, ids }: LookEdit, floor: FloorToArrange, units: Units): string {
+  if (ids.length === 1) {
+    return `changed ${nameOn(floor, ids[0], units)}`;
+  }
+  return `changed the ${kind === "restyle" ? `style of ${ids.length} cabinets` : `look of ${ids.length} appliances`}`;
 }
 
 function nameOn(floor: FloorToArrange, id: string | undefined, units: Units): string {

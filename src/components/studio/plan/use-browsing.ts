@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
+import type { Appliance } from "../../../lib/plan/furniture/appliances.ts";
 import type { Cabinet } from "../../../lib/plan/furniture/cabinets.ts";
 import { shelfForRoom } from "../../../lib/plan/furniture/shelves.ts";
 import type { Shelf } from "../../../lib/plan/furniture/shelves.ts";
@@ -10,7 +11,7 @@ import type { StoreBrowsing } from "../../stores/store-filters.ts";
 import type { Homes } from "../use-homes.ts";
 import { roomOnShow } from "./room-on-show.ts";
 
-export const SOURCES = ["simple", "cabinets", "stores"] as const;
+export const SOURCES = ["simple", "cabinets", "appliances", "stores"] as const;
 export type Source = (typeof SOURCES)[number];
 export type Sorting = "room" | "type";
 export type Browsing = StoreBrowsing & {
@@ -19,6 +20,7 @@ export type Browsing = StoreBrowsing & {
   shelf: Shelf | null;
   query: string;
   cabinet: Cabinet | null;
+  appliance: Appliance | null;
 };
 export type BrowsingControl = { now: Browsing; change: (changed: Partial<Browsing>) => void };
 
@@ -70,6 +72,9 @@ function isFollowingYou({ sorting, shelf }: Browsing): boolean {
 }
 
 function sourceFor(swapping: ArrangedPiece | null): Source {
+  if (swapping?.kind === "appliance") {
+    return "appliances";
+  }
   return swapping?.kind === "cabinet" ? "cabinets" : "stores";
 }
 
@@ -80,6 +85,7 @@ function startWith(swapping: ArrangedPiece | null, source: Source): Browsing {
     shelf: null,
     query: "",
     cabinet: swapping?.kind === "cabinet" ? swapping : null,
+    appliance: swapping?.kind === "appliance" ? swapping : null,
     filters: filtersLike(swapping),
     isFiltering: false,
     opened: null,

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 
-import { PICTURE_SIZE, pictureOf, pictureOfCabinet } from "../../../lib/plan/furniture/picture-of.ts";
+import { PICTURE_SIZE, pictureOfPiece } from "../../../lib/plan/furniture/picture-of.ts";
 import { ColorChip } from "../../stage/edit/ColorChip.tsx";
 import type { StudioParts } from "../studio-parts.ts";
 import { StoreIcon } from "../ToolIcons.tsx";
@@ -35,7 +35,7 @@ function ItemPicture({ item }: { item: BarItem }): ReactNode {
   }
   return (
     <Image
-      src={piece.kind === "simple" ? pictureOf(piece.type) : pictureOfCabinet(piece.type)}
+      src={pictureOfPiece(piece)}
       width={PICTURE_SIZE.width}
       height={PICTURE_SIZE.height}
       alt=""

@@ -83,7 +83,7 @@ On a walk there is no panel. Everything is on the [wheel and the bar](#on-a-walk
 
 ![The wheel on a walk, open at Add](wheel.webp)
 
-**The wheel** has everything else. Hold E, push the mouse toward an action and let go. Some open into more: push further for **Cabinets**, **Furniture** or **Stores** under **Add**, for example. Let go in the middle to change nothing.
+**The wheel** has everything else. Hold E, push the mouse toward an action and let go. Some open into more: push further for **Cabinets**, **Appliances**, **Furniture** or **Stores** under **Add**, for example. Let go in the middle to change nothing.
 
 - **To take your time,** press E briefly, or press **Actions** below the bar. The wheel then stays open until you click.
 - **With the keyboard,** choose with the arrow keys and press Enter.
@@ -185,7 +185,7 @@ You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-wit
 
 - **Move:** drag a piece. Green means it can stand there, red that it can't.
 - **Turn:** press comma or period, or drag the round handle.
-- **Line up:** hold Alt while you drag near a wall. [Cabinets and kitchen appliances](#kitchen-cabinets) do it the other way round: they line up by themselves, and Alt turns that off.
+- **Line up:** hold Alt while you drag near a wall. [Cabinets](#kitchen-cabinets) and [kitchen appliances](#kitchen-appliances) do it the other way round: they line up by themselves, and Alt turns that off.
 - **Duplicate, swap or remove:** use the buttons beside the piece.
 - **Place it exactly:** the panel beside the tools has its distance from two walls and its angle. Type others and press Enter.
 - **Reset furniture on this floor** brings back the automatic layout.
@@ -206,10 +206,10 @@ In **Plan**, a chosen cabinet has a panel of its own for its size and style, and
 
 ![A finished photo of an L-shaped kitchen with an island and a stove in the row](kitchen-with-island.webp)
 
-**Cabinets line up by themselves,** in **Plan** and on a walk. So do the simple fridge, stove, sink, washer and dryer, so you can put a stove between two cabinets without aiming exactly:
+**Cabinets line up by themselves,** in **Plan** and on a walk. So do [appliances](#kitchen-appliances) and the simple fridge, stove, sink, washer and dryer, so you can put a range between two cabinets without aiming exactly:
 
 - **Against the wall:** near a wall, a cabinet turns its back to it and stands right against it.
-- **Side by side:** within 15 cm of another cabinet, a fridge, a stove, a sink, a washer or a dryer, it moves flush against it. The end of a row also moves into the corner of a room.
+- **Side by side:** within 15 cm of another cabinet, a fridge, a range or stove, a sink, a washer or a dryer, it moves flush against it. The end of a row also moves into the corner of a room.
 - **Back to back:** away from a wall, a cabinet behind another one turns around and stands flush against its back. That's how you build an [island](#an-island).
 - **Around a corner:** a corner cabinet turns into the corner by itself, and a row can go on from both of its sides. It takes up its whole square, also the free part in front of its doors.
 - **Above each other:** wall cabinets line up with each other, and within 5 cm with the edges of what stands below.
@@ -246,6 +246,31 @@ The countertop comes with the cabinets and covers both rows.
 
 ![The same cabinets at night](cabinets-night.webp)
 
+### Kitchen appliances
+
+![The panel of a chosen fridge, with a range between two cabinets in Plan](plan-appliances.webp)
+
+**Appliances** has four kinds of fridges and two kinds of ranges, in the sizes shops sell. Choose the kind, then its size and its finish: stainless steel, black stainless, white or black. A range also has a gas, smooth or coil cooktop, and a fridge with one door has its hinges left or right. Press **Place it**, or drag the kind onto the plan.
+
+| Kind | Width | Height | Depth |
+| --- | --- | --- | --- |
+| Top-freezer fridge | 28, 30 or 33 in | 66 in | 30 in |
+| Bottom-freezer fridge | 30 or 33 in | 68 in | 33 in |
+| Side-by-side fridge | 33 or 36 in | 70 in | 30 in |
+| French-door fridge | 30, 33 or 36 in | 70 in | 29 or 34 in |
+| Slide-in range | 24, 30, 36 or 48 in | 36 in | 28 in |
+| Freestanding range | 24, 30 or 36 in | 47 in | 28 in |
+
+**Appliances line up like [cabinets](#kitchen-cabinets):** against the wall, and flush with what stands beside them. A 30-inch range goes into a gap of 30 inches without aiming. Handles and knobs stick out in front and don't count in the size.
+
+In **Plan**, a chosen appliance has a panel of its own for its size and look. **Use for all appliances in this room** gives the others the same finish, as one step to undo. The simple fridge and stove under **Furniture** have no finish and stay as they are.
+
+**Swap** on an appliance opens **Appliances** with its kind, size and look already chosen. On a walk, that's how you change one.
+
+![Ranges and fridges between cabinets by day](appliances-day.webp)
+
+![The same appliances at night](appliances-night.webp)
+
 ### Adding furniture on a walk
 
 Press Q, take one from [the bar](#on-a-walk) with its number, or hold E and choose under **Add**. Q opens a window with furniture for the room you're in, and closes it again. Later in the same walk it opens where you left it. Point at a piece to see it larger, and click it to take it in hand.
@@ -277,7 +302,7 @@ Look at a piece from up to 3 m away. It gets an outline, and its name appears at
 
 A product that is taller than a room, 250 cm, can't stand under a ceiling. Its page says so before you place it. If your home already has one, **Plan** shows it in red.
 
-**Swap** replaces a piece with a product and keeps its back where it was. A cabinet is swapped for another [cabinet](#kitchen-cabinets).
+**Swap** replaces a piece with a product and keeps its back where it was. A cabinet is swapped for another [cabinet](#kitchen-cabinets), and an appliance for another [appliance](#kitchen-appliances).
 
 ### Design with AI
 
@@ -344,7 +369,7 @@ The plan shows the color and a simple pattern of boards, tiles, specks or tufts.
 
 Open **Assistant** under **Ask AI**, or press T, and write what you'd like, such as "Put a desk under the window in the small bedroom and paint that wall green". It works on the open home, and you see each change as it's made. Below your message is a line for each step, then the answer.
 
-- **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets included, change the style of cabinets, search the stores, paint, lay floors in rooms and in areas, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
+- **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets and appliances included, change the style of cabinets and the finish of appliances, search the stores, paint, lay floors in rooms and in areas, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
 - **What it can't do:** take photos, start or copy a Fable, upload files, or change your account.
 - **It can line cabinets up,** flush and around corners. Ask for a whole kitchen, such as "Build an L-shaped kitchen in the corner by the window, with wall cabinets above".
 - **It knows where you are,** so "this room" works in Plan and on a walk.

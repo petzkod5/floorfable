@@ -13,7 +13,9 @@ export type Refused = { piece: DesignedPiece; because: string };
 export type PlacedDesign = { arrangements: Map<number, Arrangement>; placed: DesignedPiece[]; refused: Refused[] };
 type Options = Pick<DesignScope, "startOver"> & { mayNudge: boolean };
 
-const FITTINGS = new Set<FurnitureType>([
+const FITTINGS = new Set<FurnitureType | ArrangedPiece["kind"]>([
+  "cabinet",
+  "appliance",
   "fridge",
   "counter",
   "drawers",
@@ -50,7 +52,7 @@ export function keptOn(house: House, level: Level, rooms: Set<number>, startOver
 }
 
 function staysPut(piece: ArrangedPiece, startOver: boolean): boolean {
-  const isFitting = piece.kind === "cabinet" || (piece.kind === "simple" && FITTINGS.has(piece.type));
+  const isFitting = FITTINGS.has(piece.kind === "simple" ? piece.type : piece.kind);
   return isFitting || (piece.placedBy === "person" && !startOver);
 }
 

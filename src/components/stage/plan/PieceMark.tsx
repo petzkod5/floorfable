@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { cornerFront, isCorner } from "../../../lib/plan/furniture/cabinets.ts";
 import type { ShownCabinet, ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { fillerOutline } from "../../../lib/plan/furniture/filler-outline.ts";
+import { ApplianceMark } from "./ApplianceMark.tsx";
 import { classOf, pathAlong, pathAround, transformOf } from "./shapes.ts";
 
 type PieceMarkProps = { id: string; label: string; piece: ShownPiece; isMisplaced: boolean };
@@ -57,6 +58,9 @@ function isSameDrawing({ piece, ...before }: PieceMarkProps, { piece: next, ...a
 }
 
 function kindOf(piece: ShownPiece): string {
+  if (piece.type === "appliance") {
+    return piece.appliance;
+  }
   return piece.type === "cabinet" ? piece.cabinet : piece.type;
 }
 
@@ -76,13 +80,24 @@ export function PieceShape({ piece }: { piece: ShownPiece }): ReactNode {
   return (
     <>
       <rect x={-width / 2} y={-depth / 2} width={width} height={depth} rx={cornerOf(type)} />
-      {type === "cabinet" ? <CabinetParts cabinet={piece} /> : <Details type={type} width={width} depth={depth} />}
+      <Parts piece={piece} />
     </>
   );
 }
 
+function Parts({ piece }: { piece: ShownPiece }): ReactNode {
+  if (piece.type === "cabinet") {
+    return <CabinetParts cabinet={piece} />;
+  }
+  return piece.type === "appliance" ? (
+    <ApplianceMark appliance={piece} />
+  ) : (
+    <Details type={piece.type} width={piece.width} depth={piece.depth} />
+  );
+}
+
 function cornerOf(type: PieceType): number {
-  if (type === "cabinet") {
+  if (type === "cabinet" || type === "appliance") {
     return 0;
   }
   return SEATS.has(type) ? 0.14 : 0.05;

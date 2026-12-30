@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import {
+  appliancePieceSchema,
   cabinetPieceSchema,
   cabinetStyleSchema,
   hingeSchema,
@@ -10,6 +11,7 @@ import {
 } from "../arrangement.ts";
 import type { ArrangedPiece } from "../arrangement.ts";
 import { storeySchema } from "../floors.ts";
+import { describeAppliancesOnSale, optionsOf } from "../plan/furniture/appliances.ts";
 import { describeCabinetsOnSale, FIRST_STYLE, hangs, resize, usualBottom } from "../plan/furniture/cabinets.ts";
 import { describeCountertops } from "../plan/furniture/countertops.ts";
 
@@ -63,11 +65,33 @@ const cabinetItemInput = z
     `A kitchen cabinet. A wall cabinet hangs with its whole back on a wall, not in front of a window. The others stand on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. A corner base or corner wall cabinet takes up its whole square. Its back and its left side, seen from the front, belong against the two walls of a corner. Base, drawer-base and corner-base cabinets draw their part of the countertop, 1.5 inches thick, so flush ones look like one top. These are the countertops to choose from: ${describeCountertops()}. Its free edges can be square, rounded or chamfered. Null leaves it out. To build a row, place the first cabinet, for an L a corner cabinet, where find-free-places says, and every next one with beside. For an island, stand base and drawer-base cabinets free in the room, side by side, and a second row back to back with the first if there's space to walk around.`,
   );
 
-export const itemInput = z.discriminatedUnion("kind", [simpleItemInput, productItemInput, cabinetItemInput]);
+const appliance = appliancePieceSchema.shape;
+const applianceItemInput = z
+  .strictObject({
+    kind: appliance.kind,
+    type: appliance.type,
+    size: appliance.size,
+    finish: appliance.finish.default("stainless").describe("Use the same finish for all appliances of a kitchen."),
+    top: appliance.top.unwrap().optional().describe("What a range cooks on, gas if left out. Fridges have none."),
+    hinge: hingeSchema
+      .optional()
+      .describe("The side the doors of a top-freezer or bottom-freezer fridge are hinged on, left if left out."),
+  })
+  .describe(
+    `A fridge or range in a real size. Choose it over the simple fridge and stove, unless the person wants those. It stands flush in a row of cabinets, so place it like one, with beside. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeAppliancesOnSale()}.`,
+  );
+
+export const itemInput = z.discriminatedUnion("kind", [
+  simpleItemInput,
+  productItemInput,
+  cabinetItemInput,
+  applianceItemInput,
+]);
 export const itemOrPieceInput = z.discriminatedUnion("kind", [
   simpleItemInput,
   productItemInput,
   cabinetItemInput,
+  applianceItemInput,
   z.strictObject({ kind: z.literal("in-home"), id: pieceIdInput }).describe("A piece that already stands there."),
 ]);
 
@@ -75,13 +99,16 @@ export type Item = z.infer<typeof itemInput>;
 
 export function toPiece(item: Item, id: string): ArrangedPiece {
   const placement = { id, at: { x: 0, z: 0 }, angle: 0, placedBy: "person" } as const;
-  if (item.kind !== "cabinet") {
-    return { ...item, ...placement };
+  if (item.kind === "cabinet") {
+    const size = resize(item.type, item.size, {});
+    const usual = usualBottom(item.type, size);
+    return { ...item, size, bottom: hangs(item.type) ? (item.bottom ?? usual) : usual, ...placement };
   }
-  const { type, bottom } = item;
-  const size = resize(type, item.size, {});
-  const usual = usualBottom(type, size);
-  return { ...item, size, bottom: hangs(type) ? (bottom ?? usual) : usual, ...placement };
+  if (item.kind === "appliance") {
+    const { top, hinge, ...plain } = item;
+    return { ...plain, bottom: 0, ...optionsOf(item.type, { top, hinge }), ...placement };
+  }
+  return { ...item, ...placement };
 }
 
 export function toItem(piece: ArrangedPiece): Item {
@@ -91,6 +118,10 @@ export function toItem(piece: ArrangedPiece): Item {
   if (piece.kind === "cabinet") {
     const { kind, type, size, bottom, hinge, style } = piece;
     return { kind, type, size, bottom, hinge, style };
+  }
+  if (piece.kind === "appliance") {
+    const { kind, type, size, finish, top, hinge } = piece;
+    return { kind, type, size, finish, ...(top && { top }), ...(hinge && { hinge }) };
   }
   const { kind, productId, optionId, title, size, look } = piece;
   return { kind, productId, optionId, title, size, ...(look && { look }) };

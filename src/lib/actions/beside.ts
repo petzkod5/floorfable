@@ -17,7 +17,7 @@ const besideInput = z
     side: z.enum(["left", "right"]).describe("The side of that piece to stand on, seen from its front."),
   })
   .describe(
-    "Instead of at and angle: puts a cabinet or kitchen appliance flush beside another one, turned to go on with its row. Works for cabinets and the simple fridge, stove, sink, washer and dryer. The left side of a corner cabinet is around the corner, so the row goes on along the other wall there.",
+    "Instead of at and angle: puts a cabinet or kitchen appliance flush beside another one, turned to go on with its row. Works for cabinets, appliances and the simple fridge, stove, sink, washer and dryer. The left side of a corner cabinet is around the corner, so the row goes on along the other wall there.",
   );
 
 export const whereInput = {
@@ -58,5 +58,7 @@ function placeBeside(
   const neighbor = found.piece;
   return neighbor.id !== piece.id && linesUpByItself(piece) && linesUpByItself(neighbor)
     ? flushPlace(on.floor, piece, jointBeside(on.floor, piece, { neighbor, side }))
-    : refuse("Only cabinets and the simple fridge, stove, sink, washer and dryer can go beside one another.");
+    : refuse(
+        "Only cabinets, appliances and the simple fridge, stove, sink, washer and dryer can go beside one another.",
+      );
 }

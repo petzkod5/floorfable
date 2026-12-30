@@ -1,5 +1,6 @@
 import type { Spot } from "../geometry.ts";
 import { HEAD_HEIGHT } from "../walk.ts";
+import type { ApplianceFinish, ApplianceType, RangeTop } from "./appliances.ts";
 import type { CabinetStyle, CabinetType, Hinge } from "./cabinets.ts";
 
 export type Size = { width: number; depth: number; height: number };
@@ -49,7 +50,14 @@ export type ShownCabinet = Standing & {
   coveredSides?: CountertopSide[];
   fillers?: Filler[];
 };
-export type ShownPiece = Piece | ShownProduct | ShownCabinet;
+export type ShownAppliance = Standing & {
+  type: "appliance";
+  appliance: ApplianceType;
+  finish: ApplianceFinish;
+  top?: RangeTop;
+  hinge?: Hinge;
+};
+export type ShownPiece = Piece | ShownProduct | ShownCabinet | ShownAppliance;
 
 const RUG = "rug";
 const LAMP = "lamp";

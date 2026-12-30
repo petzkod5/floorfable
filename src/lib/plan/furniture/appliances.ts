@@ -1,0 +1,139 @@
+import { inches, inMeters, nearest, sizeInInches } from "./cabinets.ts";
+import type { Hinge } from "./cabinets.ts";
+import type { Size } from "./catalog.ts";
+
+export const APPLIANCE_TYPES = [
+  "top-freezer-fridge",
+  "bottom-freezer-fridge",
+  "side-by-side-fridge",
+  "french-door-fridge",
+  "slide-in-range",
+  "freestanding-range",
+] as const;
+export const APPLIANCE_FINISHES = ["stainless", "black-stainless", "white", "black"] as const;
+export const RANGE_TOPS = ["gas", "smooth", "coil"] as const;
+
+export type ApplianceType = (typeof APPLIANCE_TYPES)[number];
+export type ApplianceFinish = (typeof APPLIANCE_FINISHES)[number];
+export type RangeTop = (typeof RANGE_TOPS)[number];
+export type Appliance = {
+  type: ApplianceType;
+  size: Size;
+  bottom: number;
+  finish: ApplianceFinish;
+  top?: RangeTop;
+  hinge?: Hinge;
+};
+export type ApplianceLook = {
+  finish?: ApplianceFinish | undefined;
+  top?: RangeTop | undefined;
+  hinge?: Hinge | undefined;
+};
+type InchesOnSale = Record<keyof Size, readonly number[]>;
+type Sold = { name: string; inches: InchesOnSale; chooses: "top" | "hinge" | null };
+
+const LEFT_DOOR_SHARE = 0.42;
+const USUAL_WIDTH = { fridge: inches(36), range: inches(30) };
+
+export const APPLIANCES: Record<ApplianceType, Sold> = {
+  "top-freezer-fridge": {
+    name: "top-freezer fridge",
+    inches: { width: [28, 30, 33], height: [66], depth: [30] },
+    chooses: "hinge",
+  },
+  "bottom-freezer-fridge": {
+    name: "bottom-freezer fridge",
+    inches: { width: [30, 33], height: [68], depth: [33] },
+    chooses: "hinge",
+  },
+  "side-by-side-fridge": {
+    name: "side-by-side fridge",
+    inches: { width: [33, 36], height: [70], depth: [30] },
+    chooses: null,
+  },
+  "french-door-fridge": {
+    name: "French-door fridge",
+    inches: { width: [30, 33, 36], height: [70], depth: [29, 34] },
+    chooses: null,
+  },
+  "slide-in-range": {
+    name: "slide-in range",
+    inches: { width: [24, 30, 36, 48], height: [36], depth: [28] },
+    chooses: "top",
+  },
+  "freestanding-range": {
+    name: "freestanding range",
+    inches: { width: [24, 30, 36], height: [47], depth: [28] },
+    chooses: "top",
+  },
+};
+
+export const FINISH_LOOKS: Record<ApplianceFinish, { name: string; color: string }> = {
+  stainless: { name: "Stainless steel", color: "#b7b9bb" },
+  "black-stainless": { name: "Black stainless", color: "#56575b" },
+  white: { name: "White", color: "#f0f0ed" },
+  black: { name: "Black", color: "#1f1f21" },
+};
+
+export const FIRST_APPLIANCE: Appliance = {
+  type: "french-door-fridge",
+  size: sizeInInches(36, 70, 34),
+  bottom: 0,
+  finish: "stainless",
+};
+
+export function appliancesOnSale(type: ApplianceType): Size[] {
+  const { width: widths, height: heights, depth: depths } = lengthsOnSale(type);
+  return widths.flatMap((width) =>
+    heights.flatMap((height) => depths.map((depth): Size => ({ width, height, depth }))),
+  );
+}
+
+export function lengthsOnSale(type: ApplianceType): Record<keyof Size, number[]> {
+  const { width, height, depth } = APPLIANCES[type].inches;
+  return { width: inMeters(width), height: inMeters(height), depth: inMeters(depth) };
+}
+
+export function changeType({ type: before, size, top, hinge, ...kept }: Appliance, type: ApplianceType): Appliance {
+  const sold = lengthsOnSale(type);
+  const width = purposeOf(before) === purposeOf(type) ? size.width : USUAL_WIDTH[purposeOf(type)];
+  return {
+    ...kept,
+    type,
+    size: {
+      width: nearest(sold.width, width),
+      height: nearest(sold.height, size.height),
+      depth: nearest(sold.depth, size.depth),
+    },
+    ...optionsOf(type, { top, hinge }),
+  };
+}
+
+function purposeOf(type: ApplianceType): keyof typeof USUAL_WIDTH {
+  return APPLIANCES[type].chooses === "top" ? "range" : "fridge";
+}
+
+export function optionsOf(
+  type: ApplianceType,
+  { top = "gas", hinge = "left" }: Omit<ApplianceLook, "finish">,
+): Pick<Appliance, "top" | "hinge"> {
+  const { chooses } = APPLIANCES[type];
+  if (chooses === "top") {
+    return { top };
+  }
+  return chooses === "hinge" ? { hinge } : {};
+}
+
+export function doorSeam(type: ApplianceType, width: number): number | null {
+  if (type === "side-by-side-fridge") {
+    return (LEFT_DOOR_SHARE - 0.5) * width;
+  }
+  return type === "french-door-fridge" ? 0 : null;
+}
+
+export function describeAppliancesOnSale(): string {
+  return APPLIANCE_TYPES.map((type) => {
+    const { name, inches: sold } = APPLIANCES[type];
+    return `${type} (${name}): width ${sold.width.join(", ")}, height ${sold.height.join(", ")}, depth ${sold.depth.join(", ")}`;
+  }).join("; ");
+}

@@ -18,3 +18,5 @@ npm run lint:fix
 ```bash
 node scripts/make-furniture-pictures.ts
 ```
+
+The pictures that start with `appliance-` show the models built in `src/components/stage/appliances`. This script can't draw them, because scripts don't import from `src/components`. They were drawn once with the same rasterizer and from the same angle.

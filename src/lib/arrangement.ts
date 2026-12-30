@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { APPLIANCE_FINISHES, APPLIANCE_TYPES, RANGE_TOPS } from "./plan/furniture/appliances.ts";
 import {
   CABINET_TYPES,
   COUNTERTOP_EDGES,
@@ -74,10 +75,21 @@ export const cabinetPieceSchema = placementSchema.extend({
   style: cabinetStyleSchema,
 });
 
+export const appliancePieceSchema = placementSchema.extend({
+  kind: z.literal("appliance"),
+  type: z.enum(APPLIANCE_TYPES),
+  size: sizeSchema,
+  bottom: z.number().min(0).max(LONGEST_SIDE).default(0),
+  finish: z.enum(APPLIANCE_FINISHES),
+  top: z.enum(RANGE_TOPS).exactOptional(),
+  hinge: hingeSchema.exactOptional(),
+});
+
 export const arrangedPieceSchema = z.discriminatedUnion("kind", [
   simplePieceSchema,
   productPieceSchema,
   cabinetPieceSchema,
+  appliancePieceSchema,
 ]);
 
 export const arrangementSchema = z.object({
@@ -90,6 +102,7 @@ export const arrangementSchema = z.object({
 
 export type ArrangedPiece = z.infer<typeof arrangedPieceSchema>;
 export type CabinetPiece = z.infer<typeof cabinetPieceSchema>;
+export type AppliancePiece = z.infer<typeof appliancePieceSchema>;
 export type Arrangement = z.infer<typeof arrangementSchema>;
 
 function haveOwnIds(pieces: { id: string }[]): boolean {
