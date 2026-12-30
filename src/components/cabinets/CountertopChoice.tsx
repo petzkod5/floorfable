@@ -6,6 +6,7 @@ import { Switch } from "../Switch.tsx";
 
 type CountertopChoiceProps = {
   chosen: Countertop | null | undefined;
+  isNeeded?: boolean;
   onChoose: (countertop: Countertop | null) => void;
 };
 
@@ -15,7 +16,7 @@ const EDGES: { value: CountertopEdge; label: string }[] = [
   { value: "chamfered", label: "Chamfered" },
 ];
 
-export function CountertopChoice({ chosen, onChoose }: CountertopChoiceProps): ReactNode {
+export function CountertopChoice({ chosen, isNeeded = false, onChoose }: CountertopChoiceProps): ReactNode {
   return (
     <>
       <div className="cabinet-row">
@@ -23,14 +24,16 @@ export function CountertopChoice({ chosen, onChoose }: CountertopChoiceProps): R
         {chosen === undefined && <span>Like the cabinet beside it</span>}
       </div>
       <div className="paint-colors cabinet-colors countertop-colors" role="group" aria-label="Countertop">
-        <button
-          type="button"
-          className="paint-color bare"
-          title="No countertop"
-          aria-label="No countertop"
-          aria-pressed={chosen === null}
-          onClick={() => onChoose(null)}
-        />
+        {!isNeeded && (
+          <button
+            type="button"
+            className="paint-color bare"
+            title="No countertop"
+            aria-label="No countertop"
+            aria-pressed={chosen === null}
+            onClick={() => onChoose(null)}
+          />
+        )}
         {COUNTERTOPS.map(({ name, material, color }) => (
           <button
             key={name}

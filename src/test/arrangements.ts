@@ -58,6 +58,15 @@ export const cooktop: ArrangedPiece = {
   finish: "black",
 };
 
+export const vanity: ArrangedPiece = {
+  ...cabinet,
+  id: "vanity",
+  type: "vanity",
+  size: { width: 0.9144, depth: 0.5334, height: 0.8001 },
+  at: { x: -4.2, z: -3.3 },
+  vanity: { fronts: "doors-and-drawers", drawersOn: "left", basin: "rectangular", tap: "brass" },
+};
+
 export const range: ArrangedPiece = {
   id: "range",
   kind: "appliance",

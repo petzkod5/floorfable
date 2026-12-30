@@ -25,6 +25,7 @@ export function cabinetShape({
   ovens,
   cooktop,
   finish,
+  vanity,
   coveredSides = [],
   fillers = [],
   ...shown
@@ -34,7 +35,12 @@ export function cabinetShape({
   const size = { width, depth, height: heightWithout(countertop, height) };
   const { door, color, handle } = style;
   const sides = [coveredSides, fillers];
-  const builtIns = { ...(ovens && { ovens }), ...(cooktop && { cooktop }), ...(finish && { finish }) };
+  const builtIns = {
+    ...(ovens && { ovens }),
+    ...(cooktop && { cooktop }),
+    ...(finish && { finish }),
+    ...(vanity && { vanity }),
+  };
   const key = JSON.stringify([type, width, depth, height, hinge, door, color, handle, countertop, sides, builtIns]);
   const shape = made.get(key) ?? build({ type, size, hinge, style, coveredSides, fillers, ...builtIns });
   made.set(key, shape);

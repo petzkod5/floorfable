@@ -3,7 +3,16 @@ import { WALL_HEIGHT } from "../walls.ts";
 import type { BuiltIns, WantedBuiltIns } from "./built-ins.ts";
 import type { Size } from "./catalog.ts";
 
-export const CABINET_TYPES = ["base", "drawer-base", "corner-base", "wall", "corner-wall", "tall", "oven"] as const;
+export const KITCHEN_CABINET_TYPES = [
+  "base",
+  "drawer-base",
+  "corner-base",
+  "wall",
+  "corner-wall",
+  "tall",
+  "oven",
+] as const;
+export const CABINET_TYPES = [...KITCHEN_CABINET_TYPES, "vanity"] as const;
 export const HINGES = ["left", "right"] as const;
 export const DOOR_STYLES = ["flat", "shaker", "raised"] as const;
 export const HANDLE_STYLES = ["bar", "knob", "none"] as const;
@@ -74,6 +83,11 @@ export const CABINETS: Record<CabinetType, { name: string; inches: InchesOnSale;
     inches: { width: [30, 33], height: [84, 90, 96], depth: [24] },
     usual: sizeInInches(30, 84, 24),
   },
+  vanity: {
+    name: "vanity",
+    inches: { width: [24, 30, 36, 48, 60, 72], height: [31.5, 34.5], depth: [21] },
+    usual: sizeInInches(36, 34.5, 21),
+  },
 };
 
 export const CABINET_COLORS: CabinetColor[] = [
@@ -100,6 +114,8 @@ export const FIRST_CABINET: Cabinet = {
   hinge: "left",
   style: FIRST_STYLE,
 };
+
+export const FIRST_VANITY_CABINET: Cabinet = { ...FIRST_CABINET, type: "vanity", size: CABINETS.vanity.usual };
 
 export function inches(amount: number): number {
   return Math.round(amount * TENTHS_OF_MILLIMETERS_PER_INCH) / TENTHS_OF_MILLIMETERS_PER_METER;

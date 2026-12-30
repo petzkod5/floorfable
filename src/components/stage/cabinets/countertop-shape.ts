@@ -7,31 +7,45 @@ import { COUNTERTOP } from "../../../lib/plan/furniture/countertops.ts";
 import { fillerOutline } from "../../../lib/plan/furniture/filler-outline.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 import type { Layer } from "../products/product-model.ts";
+import { basinOpenings } from "./basin-outline.ts";
+import { hollowShape } from "./hollow-shape.ts";
 import { slabShape } from "./slab-shape.ts";
 import type { SlabEdge, SlabPart } from "./slab-shape.ts";
 import type { Cabinet } from "./surfaces.ts";
 
 type Straight = Pick<Cabinet, "size" | "coveredSides">;
-type Outline = { edges: SlabEdge[]; alongRow: SlabPart; aroundCorner: SlabPart | null };
+type Outline = { edges: SlabEdge[]; alongRow: SlabPart; aroundCorner: SlabPart | null; openings?: Spot[][] };
 
 const [BACK, FRONT] = [0, 2];
 
 export function countertopLayers(cabinet: Cabinet, countertop: Countertop): Layer[] {
-  return isCorner(cabinet.type)
-    ? layersOf(cornerOutline(cabinet), cabinet.size.height, countertop)
-    : straightTop(cabinet, countertop);
+  if (isCorner(cabinet.type)) {
+    return layersOf(cornerOutline(cabinet), cabinet.size.height, countertop);
+  }
+  const openings = basinOpenings(cabinet);
+  return [...straightTop(cabinet, countertop, openings), sidesOf(openings, cabinet.size.height, countertop)];
 }
 
-export function straightTop(below: Straight, countertop: Countertop): Layer[] {
-  return layersOf(straightOutline(below), below.size.height, countertop);
+export function straightTop(below: Straight, countertop: Countertop, openings: Spot[][] = []): Layer[] {
+  return layersOf({ ...straightOutline(below), openings }, below.size.height, countertop);
+}
+
+function sidesOf(openings: Spot[][], bottom: number, { material, color }: Countertop): Layer {
+  const parts = openings.map((outline) =>
+    hollowShape([
+      { outline, height: bottom + COUNTERTOP.thickness },
+      { outline, height: bottom },
+    ]),
+  );
+  return { color, finish: material, grain: "x", parts };
 }
 
 function layersOf(
-  { edges, alongRow, aroundCorner }: Outline,
+  { edges, alongRow, aroundCorner, openings = [] }: Outline,
   bottom: number,
   { material, color, edge }: Countertop,
 ): Layer[] {
-  const partOf = (part: SlabPart): BufferGeometry => slabShape({ edges, bottom, edge }, part);
+  const partOf = (part: SlabPart): BufferGeometry => slabShape({ edges, bottom, edge, openings }, part);
   return [
     { color, finish: material, grain: "x", parts: [partOf(alongRow)] },
     { color, finish: material, grain: "z", parts: aroundCorner ? [partOf(aroundCorner)] : [] },

@@ -11,7 +11,7 @@ import type { StoreBrowsing } from "../../stores/store-filters.ts";
 import type { Homes } from "../use-homes.ts";
 import { roomOnShow } from "./room-on-show.ts";
 
-export const SOURCES = ["simple", "cabinets", "appliances", "stores"] as const;
+export const SOURCES = ["simple", "cabinets", "appliances", "bathroom", "stores"] as const;
 export type Source = (typeof SOURCES)[number];
 export type Sorting = "room" | "type";
 export type Browsing = StoreBrowsing & {
@@ -20,6 +20,7 @@ export type Browsing = StoreBrowsing & {
   shelf: Shelf | null;
   query: string;
   cabinet: Cabinet | null;
+  bathroomCabinet: Cabinet | null;
   appliance: Appliance | null;
 };
 export type BrowsingControl = { now: Browsing; change: (changed: Partial<Browsing>) => void };
@@ -75,16 +76,21 @@ function sourceFor(swapping: ArrangedPiece | null): Source {
   if (swapping?.kind === "appliance") {
     return "appliances";
   }
-  return swapping?.kind === "cabinet" ? "cabinets" : "stores";
+  if (swapping?.kind === "cabinet") {
+    return swapping.type === "vanity" ? "bathroom" : "cabinets";
+  }
+  return "stores";
 }
 
 function startWith(swapping: ArrangedPiece | null, source: Source): Browsing {
+  const cabinet = swapping?.kind === "cabinet" ? swapping : null;
   return {
     source,
     sorting: "room",
     shelf: null,
     query: "",
-    cabinet: swapping?.kind === "cabinet" ? swapping : null,
+    cabinet: cabinet?.type === "vanity" ? null : cabinet,
+    bathroomCabinet: cabinet?.type === "vanity" ? cabinet : null,
     appliance: swapping?.kind === "appliance" ? swapping : null,
     filters: filtersLike(swapping),
     isFiltering: false,

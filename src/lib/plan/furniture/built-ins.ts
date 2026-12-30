@@ -1,18 +1,21 @@
 import type { ApplianceFinish } from "./appliances.ts";
 import { CABINETS, inches } from "./cabinets.ts";
 import type { Cabinet } from "./cabinets.ts";
-import { countertopOn } from "./countertops.ts";
+import { countertopOn, withNeededCountertop } from "./countertops.ts";
+import { vanityOf } from "./vanities.ts";
+import type { Vanity, WantedVanity } from "./vanities.ts";
 
 export const OVEN_CHOICES = ["oven-and-microwave", "double-oven", "single-oven"] as const;
 export const COOKTOPS = ["gas", "smooth"] as const;
 
 export type OvenChoice = (typeof OVEN_CHOICES)[number];
 export type Cooktop = (typeof COOKTOPS)[number];
-export type BuiltIns = { ovens?: OvenChoice; cooktop?: Cooktop; finish?: ApplianceFinish };
+export type BuiltIns = { ovens?: OvenChoice; cooktop?: Cooktop; finish?: ApplianceFinish; vanity?: Vanity };
 export type WantedBuiltIns = {
   ovens?: OvenChoice | undefined;
   cooktop?: Cooktop | null | undefined;
   finish?: ApplianceFinish | undefined;
+  vanity?: WantedVanity | undefined;
 };
 type OvenPart = keyof typeof PART_HEIGHTS;
 export type OvenRow = { part: OvenPart; from: number; to: number };
@@ -49,13 +52,17 @@ export function canHaveCooktop(cabinet: Pick<Cabinet, "type" | "size" | "style">
 }
 
 export function builtInsOf(cabinet: Pick<Cabinet, "type" | "size" | "style"> & WantedBuiltIns): BuiltIns {
-  const { type, ovens = "oven-and-microwave", cooktop, finish = "stainless" } = cabinet;
+  const { type, ovens = "oven-and-microwave", cooktop, finish = "stainless", vanity } = cabinet;
+  if (type === "vanity") {
+    return { vanity: vanityOf(vanity) };
+  }
   if (type === "oven") {
     return { ovens, finish };
   }
   return cooktop && canHaveCooktop(cabinet) ? { cooktop, finish } : {};
 }
 
-export function fitBuiltIns({ ovens, cooktop, finish, ...cabinet }: Unfitted & WantedBuiltIns): Cabinet {
-  return { ...cabinet, ...builtInsOf({ ...cabinet, ovens, cooktop, finish }) };
+export function fitBuiltIns({ ovens, cooktop, finish, vanity, ...cabinet }: Unfitted & WantedBuiltIns): Cabinet {
+  const fitted = { ...cabinet, style: withNeededCountertop(cabinet.type, cabinet.style) };
+  return { ...fitted, ...builtInsOf({ ...fitted, ovens, cooktop, finish, vanity }) };
 }

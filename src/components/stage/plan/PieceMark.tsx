@@ -5,6 +5,7 @@ import { cornerFront, isCorner } from "../../../lib/plan/furniture/cabinets.ts";
 import type { ShownCabinet, ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { fillerOutline } from "../../../lib/plan/furniture/filler-outline.ts";
 import { ApplianceMark, CooktopMark } from "./ApplianceMark.tsx";
+import { BasinMarks } from "./BasinMarks.tsx";
 import { classOf, pathAlong, pathAround, transformOf } from "./shapes.ts";
 
 type PieceMarkProps = { id: string; label: string; piece: ShownPiece; isMisplaced: boolean };
@@ -61,7 +62,9 @@ function kindOf(piece: ShownPiece): string {
   if (piece.type === "appliance") {
     return piece.appliance;
   }
-  return piece.type === "cabinet" ? `${piece.cabinet} ${piece.cooktop ?? ""}` : piece.type;
+  return piece.type === "cabinet"
+    ? `${piece.cabinet} ${piece.cooktop ?? ""} ${JSON.stringify(piece.vanity ?? null)}`
+    : piece.type;
 }
 
 function fillersOf(piece: ShownPiece): string {
@@ -128,6 +131,7 @@ function CabinetParts({ cabinet: piece }: { cabinet: ShownCabinet }): ReactNode 
       {outlines.length > 0 && <path d={pathAround(outlines)} />}
       <CabinetFront cabinet={piece} />
       {piece.cooktop && <CooktopMark size={piece} />}
+      {piece.vanity && <BasinMarks size={piece} vanity={piece.vanity} />}
     </>
   );
 }

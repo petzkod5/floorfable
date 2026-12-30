@@ -53,6 +53,8 @@ export function furnitureShape(pieces: ShownPiece[], models: FurnitureModels): B
     angle: piece.angle,
     corners: cornersIn(piece, models),
     countertopRow: rows.get(piece),
+    countertopAt: piece.bottom + piece.height,
+    hasBasins: piece.type === "cabinet" && piece.vanity !== undefined,
     blocksLight: !(piece.type === "product" && isLamp(piece)),
   }));
   findLamps(merged, placings);

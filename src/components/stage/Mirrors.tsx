@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Group, Material } from "three";
 
 import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
-import { mirrorsOver } from "../../lib/plan/mirrors.ts";
+import { changesMirrors, mirrorsOver } from "../../lib/plan/mirrors.ts";
 import type { WallMirror } from "../../lib/plan/mirrors.ts";
 import type { Plan } from "../../lib/plan/model.ts";
 import { withKeys } from "../../lib/with-keys.ts";
@@ -58,7 +58,8 @@ function useMovedPieces(pieces: ShownPiece[], floor?: number, moves?: PieceMoves
   useEffect(
     () =>
       moves?.subscribe((move) => {
-        if (move.floor === floor && pieces[move.index]?.type === "washbasin") {
+        const piece = pieces[move.index];
+        if (move.floor === floor && piece && changesMirrors(piece)) {
           setMoved({ pieces, move });
         }
       }),
@@ -68,10 +69,12 @@ function useMovedPieces(pieces: ShownPiece[], floor?: number, moves?: PieceMoves
     if (moved?.pieces !== pieces) {
       return pieces;
     }
-    const { index, at, angle, isHidden } = moved.move;
+    const { index, at, angle, bottom, isHidden } = moved.move;
     if (isHidden === true) {
       return pieces.filter((_, place) => place !== index);
     }
-    return pieces.map((piece, place) => (place === index ? { ...piece, at, angle } : piece));
+    return pieces.map((piece, place) =>
+      place === index ? { ...piece, at, angle, bottom: bottom ?? piece.bottom } : piece,
+    );
   }, [pieces, moved]);
 }
