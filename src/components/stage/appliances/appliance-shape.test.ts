@@ -6,10 +6,13 @@ import {
   appliancesOnSale,
   FIRST_APPLIANCE,
   RANGE_TOPS,
+  reachesCeiling,
+  usualBottomOf,
 } from "../../../lib/plan/furniture/appliances.ts";
 import type { Appliance } from "../../../lib/plan/furniture/appliances.ts";
 import { newAppliancePiece } from "../../../lib/plan/furniture/new-piece.ts";
 import { toShownPiece } from "../../../lib/plan/furniture/pieces-in-home.ts";
+import { WALL_HEIGHT } from "../../../lib/plan/walls.ts";
 import type { Layer } from "../products/product-model.ts";
 import { applianceLayers, mergeLayers } from "./appliance-shape.ts";
 
@@ -27,7 +30,8 @@ function isWrong(appliance: Appliance): boolean {
   if (shown.type !== "appliance") {
     return true;
   }
-  const { width, height, depth } = appliance.size;
+  const { width, depth } = appliance.size;
+  const height = reachesCeiling(appliance.type) ? WALL_HEIGHT - appliance.bottom : appliance.size.height;
   const { body, grips } = applianceLayers(shown);
   const wanted = new Box3(new Vector3(-width / 2, 0, -depth / 2), new Vector3(width / 2, height, depth / 2));
   const { min, max } = boxAround(body);
@@ -40,7 +44,9 @@ function isWrong(appliance: Appliance): boolean {
 describe("appliance models", () => {
   it("have the size of every appliance on sale, and only handles and knobs stick out in front", () => {
     const appliances = APPLIANCE_TYPES.flatMap((type) =>
-      appliancesOnSale(type).flatMap((size) => RANGE_TOPS.map((top) => ({ ...FIRST_APPLIANCE, type, size, top }))),
+      appliancesOnSale(type).flatMap((size) =>
+        RANGE_TOPS.map((top) => ({ ...FIRST_APPLIANCE, type, size, top, bottom: usualBottomOf(type) })),
+      ),
     );
 
     expect(appliances.length).toBeGreaterThan(0);

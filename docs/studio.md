@@ -264,7 +264,7 @@ The countertop comes with the cabinets and covers both rows.
 | Hanging microwave | 30 in | 17 in | 16 in | 49 in |
 | Compact hanging microwave | 24 in | 10 in | 13 in | 44 in |
 | Under-cabinet hood | 30 or 36 in | 6 in | 20 in | 60 in |
-| Chimney hood | 30, 36 or 48 in | 36 in | 20 in | 60 in |
+| Chimney hood | 30, 36 or 48 in | Up to the ceiling | 20 in | 60 in |
 
 **Appliances line up like [cabinets](#kitchen-cabinets):** against the wall, and flush with what stands beside them. A 30-inch range goes into a gap of 30 inches without aiming. Handles and knobs stick out in front and don't count in the size.
 
@@ -273,6 +273,7 @@ The countertop comes with the cabinets and covers both rows.
 - **Above a range:** near a range or a stove, they move to its middle, also if they are wider or narrower.
 - **Under a wall cabinet:** a microwave or an under-cabinet hood goes right against the bottom of the cabinet you put it under. An 18-inch cabinet above a range leaves room for the larger microwave, and a 30-inch cabinet above a countertop for the compact one. Without a cabinet, they hang at the height in the table.
 - **Above the floor** in the panel sets another height. It stays until you move the piece under a cabinet. Moving or removing the cabinet doesn't change it.
+- **Up to the ceiling:** the chimney of a chimney hood always goes on to the ceiling. Hang the hood lower and its chimney gets longer.
 
 ![The panel of a chosen chimney hood, centered above a range in Plan](plan-hood.webp)
 

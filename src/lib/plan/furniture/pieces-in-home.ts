@@ -1,5 +1,5 @@
 import type { ArrangedPiece, Arrangement } from "../../arrangement.ts";
-import { optionsOf } from "./appliances.ts";
+import { heightWhenHung, optionsOf } from "./appliances.ts";
 import type { ShownPiece } from "./catalog.ts";
 import { countertopOn, countertopOver, heightWith } from "./countertops.ts";
 import { pose } from "./poses.ts";
@@ -38,7 +38,7 @@ export function toShownPiece(piece: ArrangedPiece): ShownPiece {
       angle,
       bottom,
       ...size,
-      height: heightWith(countertop, size.height),
+      height: heightWith(countertop, heightWhenHung(piece)),
       ...optionsOf(type, piece),
       countertop,
     };
