@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import type { FittedShowerPiece } from "../../lib/arrangement.ts";
 import type { Size } from "../../lib/plan/furniture/catalog.ts";
-import { SHOWER_LENGTHS, withEntranceThatFits } from "../../lib/plan/furniture/showers.ts";
+import { lengthsOf, withEntranceThatFits } from "../../lib/plan/furniture/showers.ts";
 import type { ShowerLook } from "../../lib/plan/furniture/showers.ts";
 import { LookNote } from "../cabinets/LookNote.tsx";
 import type { OnPlan } from "../cabinets/LookNote.tsx";
@@ -25,7 +25,7 @@ export function ShowerNote({ piece, on, arranging: { units, onArrange } }: Showe
 
   return (
     <LookNote piece={piece} on={on} units={units}>
-      <SizeChoices size={size} sold={SHOWER_LENGTHS} units={units} onChange={changeSize} />
+      <SizeChoices size={size} sold={lengthsOf(piece)} units={units} onChange={changeSize} />
       <ShowerLooks shower={piece} onChange={changeLook} />
     </LookNote>
   );

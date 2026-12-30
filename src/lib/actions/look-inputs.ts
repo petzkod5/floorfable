@@ -84,7 +84,11 @@ const { entrance, fixedSide, frame, tile } = fittedShowerPieceSchema.shape;
 export const restyleShowerInput = z
   .strictObject({
     floor: floorInput,
-    ids: z.array(pieceIdInput).min(1).max(MAX_PIECES).describe("The glass showers to change."),
+    ids: z
+      .array(pieceIdInput)
+      .min(1)
+      .max(MAX_PIECES)
+      .describe("The glass showers and bathtubs with a shower head to change."),
     entrance: entrance.optional().describe(SHOWER_WORDS.entrance),
     fixedSide: fixedSide.optional().describe(SHOWER_WORDS.fixedSide),
     frame: frame.optional().describe("The finish of the frame, handle and shower head."),

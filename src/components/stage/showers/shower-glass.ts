@@ -5,12 +5,14 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Place } from "../../../lib/plan/furniture/arrange.ts";
 import type { ShownPiece, ShownShower } from "../../../lib/plan/furniture/catalog.ts";
 import { FIRST_SHOWER } from "../../../lib/plan/furniture/showers.ts";
+import { isTubEntrance } from "../../../lib/plan/furniture/tubs.ts";
 import { furniturePatches } from "../indoor-light/furniture-patches.ts";
 import { setPatches, withoutPatches } from "../indoor-light/patches.ts";
 import { box } from "../products/part-shapes.ts";
 import { SHOWER_GLASS } from "./shower-glass-material.ts";
 import type { ShowerGlassMaterial } from "./shower-glass-material.ts";
 import { panesOf } from "./shower-layout.ts";
+import { tubPanes } from "./tub-glass.ts";
 
 const TO_BUILD_SHADERS_EARLY: ShownShower = {
   type: "fitted-shower",
@@ -35,14 +37,19 @@ export class ShowerGlass extends Mesh<BufferGeometry, ShowerGlassMaterial> {
   }
 }
 
+export function hasGlass(piece: ShownPiece | null): piece is ShownShower {
+  return piece?.type === "fitted-shower" && piece.entrance !== "tub";
+}
+
 export function glassInHand(piece: ShownPiece | null): BufferGeometry {
-  return piece?.type === "fitted-shower"
+  return hasGlass(piece)
     ? withoutPatches(glassShape(piece))
     : withoutPatches(glassShape(TO_BUILD_SHADERS_EARLY)).scale(0, 0, 0);
 }
 
 function glassShape(shower: ShownShower): BufferGeometry {
-  const shape = mergeGeometries(panesOf(shower).map(({ size, at }) => box(size, at)));
+  const panes = isTubEntrance(shower.entrance) ? tubPanes(shower) : panesOf(shower);
+  const shape = mergeGeometries(panes.map(({ size, at }) => box(size, at)));
   const corners = shape.getAttribute("position").count;
   return setPatches(shape, furniturePatches(shape, [{ angle: 0, corners, blocksLight: false }]));
 }

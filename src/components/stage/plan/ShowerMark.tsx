@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 
 import type { ShowerSide, ShownShower } from "../../../lib/plan/furniture/catalog.ts";
+import { isTubEntrance } from "../../../lib/plan/furniture/tubs.ts";
+import { TubMark } from "./TubMark.tsx";
 
 const WALL = 0.06;
 const FRONT = 0.05;
@@ -14,8 +16,14 @@ export function ShowerMark({ shower }: { shower: ShownShower }): ReactNode {
       {walledSides.map(({ side }) => (
         <TiledSide key={side} side={side} shower={shower} />
       ))}
-      <circle r={DRAIN} />
-      <Entrance shower={shower} />
+      {isTubEntrance(shower.entrance) ? (
+        <TubMark tub={shower} />
+      ) : (
+        <>
+          <circle r={DRAIN} />
+          <Entrance shower={shower} />
+        </>
+      )}
     </>
   );
 }

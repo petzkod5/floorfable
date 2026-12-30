@@ -7,7 +7,7 @@ import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import type { PieceMoves } from "../piece-moves.ts";
 import type { RiseRef } from "../rise.ts";
 import { useRise } from "../use-rise.ts";
-import { ShowerGlass } from "./shower-glass.ts";
+import { hasGlass, ShowerGlass } from "./shower-glass.ts";
 
 type ShowerGlassesProps = {
   pieces: ShownPiece[];
@@ -21,10 +21,7 @@ export const ShowerGlasses = memo<ShowerGlassesProps>(ShowerGlassesView);
 function ShowerGlassesView({ pieces, rise, floor, moves }: ShowerGlassesProps): ReactNode {
   const all = useRise<Group>(rise);
   const placed = useMemo(
-    () =>
-      pieces.flatMap((piece, index) =>
-        piece.type === "fitted-shower" ? [{ index, glass: new ShowerGlass(piece) }] : [],
-      ),
+    () => pieces.flatMap((piece, index) => (hasGlass(piece) ? [{ index, glass: new ShowerGlass(piece) }] : [])),
     [pieces],
   );
 

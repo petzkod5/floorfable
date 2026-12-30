@@ -629,6 +629,23 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Some sizes have no sheet behind them.** Bases of 42 by 42, 54 by 36 and 60 by 42 were only seen in search results. The other combinations of width and depth weren't found or weren't looked up, among them 48 by 32, 72 by 32 and 72 by 42. No sheet was found for a hinged door in an opening of 32 inches.
 - **The picture for the panel isn't drawn by `make-furniture-pictures.ts`,** as those of appliances aren't.
 
+### Bathtubs with a shower
+
+- **A bathtub with a shower head is a `fitted-shower` with a tub,** so it shares placing, tiles, frames and actions with glass showers. The simple bathtub stays, and automatic layouts go on using it.
+- **The tub is saved in `entrance`,** as `tub`, `tub-screen` or `tub-sliding`, and not in a field of its own. A server from before it doesn't know these values and refuses the floor. It would have dropped an unknown field without a word, and the next save would have turned the tub into a shower for good. Showers saved earlier need no change.
+- **Release it to all servers before anyone places one,** or first release a version that only reads it. After going back to an older version, a home with such a tub can't be opened until the newer one runs again.
+- **`fixedSide` is the end of the shower head, the tap and the drain,** and of the fixed screen. The head doesn't move to another wall by itself, as it does in a glass shower, because the end was chosen.
+- **Without a wall at that end, a pipe that stands on the tub carries the head.** Refusing the place would make a tub in the middle of a room impossible, and drawing it on another wall would go against the chosen end.
+- **A side without a wall stays open.** Only the front can have glass, because screens and doors for tubs are sold for the front.
+- **A size given by the assistant or another app becomes the nearest one on sale,** for a glass shower too. A swap between the two would otherwise leave a tub 36 inches wide, or a shower 30 deep. The panel does the same.
+- **`restyle-showers` doesn't turn one into the other,** because the size would have to change as well. It refuses, and names `swap-furniture`.
+- **A swap keeps the middle of the piece,** as every swap does, so a longer tub can be refused where a shorter shower stood against a side wall.
+- **The inside of the tub is one patch for the light in a room,** as a basin is. Its slopes face many ways, and as patches of their own they showed jagged edges.
+- **The sizes were compared with makers' specification sheets** on 29 December 2026. Hydro Systems' Sydney comes in 60 by 30, 60 by 32, 66 by 32 and 72 by 32 inches, all 20 high. Kohler's K-20201 is 60 by 30 and K-1957 is 60 by 32, 19 and 21 high, and K-848 is 66 by 32 and 16½ high.
+- **Two sizes have no sheet behind them.** 66 by 30 was only seen in a shop, and 72 by 30 wasn't found.
+- **The top at 78 inches has no sheet behind it either.** Doors and screens for tubs that shops list are 58 inches high, and stand on a tub of 20.
+- **The picture for the panel was drawn once,** as that of the glass shower was.
+
 ### Products
 
 - **Browsing goes through our own routes,** so the catalog's token never reaches a browser.

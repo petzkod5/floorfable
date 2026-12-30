@@ -8,8 +8,9 @@ import type { FurnitureEdit, Refusal } from "../plan/furniture/arrange.ts";
 import { finishOf, takesCabinetStyle, withLook } from "../plan/furniture/change-look.ts";
 import type { LookEdit } from "../plan/furniture/change-look.ts";
 import { describeEdit, describeRefusal, nameOf } from "../plan/furniture/describe-arranging.ts";
-import { entrancesFor } from "../plan/furniture/showers.ts";
-import type { ShowerEntrance } from "../plan/furniture/showers.ts";
+import { entrancesOf } from "../plan/furniture/showers.ts";
+import type { Entrance } from "../plan/furniture/showers.ts";
+import { isTubEntrance } from "../plan/furniture/tubs.ts";
 import type { Units } from "../plan/units.ts";
 import { defineHomeChange, refuse } from "./action.ts";
 import type { HomeOutcome, InTheWay, Refused } from "./action.ts";
@@ -30,6 +31,7 @@ const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = 
 };
 
 const TOO_NARROW = "A sliding door or an open entrance needs a shower that is at least 48 inches wide.";
+const OTHER_BASE = "A shower can't take the glass of a bathtub, or the other way round. Use swap-furniture instead.";
 
 type Where = { storey: number; units: Units };
 
@@ -121,7 +123,7 @@ export const FURNITURE_ACTIONS = {
   "restyle-showers": defineHomeChange(
     {
       description:
-        "Changes the entrance, its side, the frame or the color of the tiles of one or more glass showers on a floor. The simple shower has none of these. To change a size, use swap-furniture.",
+        "Changes the entrance, its side, the frame or the color of the tiles of one or more glass showers or bathtubs with a shower head on a floor. The simple shower and bathtub have none of these. To change a size, or a shower into a bathtub or back, use swap-furniture.",
       input: restyleShowerInput,
     },
     (home, { floor: storey, ids, ...look }, units) =>
@@ -130,9 +132,8 @@ export const FURNITURE_ACTIONS = {
         if (stranger !== undefined) {
           return refuse(`There's no glass shower with the id ${stranger} on ${level.name}.`);
         }
-        return ids.every((id) => takesEntrance(pieceOn(floor, id), look.entrance))
-          ? { kind: "restyle-shower", ids, look }
-          : refuse(TOO_NARROW);
+        const refusal = ids.map((id) => whyNoEntrance(pieceOn(floor, id), look.entrance)).find((why) => why !== null);
+        return refusal === undefined ? { kind: "restyle-shower", ids, look } : refuse(refusal);
       }),
   ),
   "remove-furniture": defineHomeChange(
@@ -150,10 +151,11 @@ export const FURNITURE_ACTIONS = {
   ),
 };
 
-function takesEntrance(piece: ArrangedPiece | null, entrance: ShowerEntrance | undefined): boolean {
-  return (
-    entrance === undefined || (piece?.kind === "fitted-shower" && entrancesFor(piece.size.width).includes(entrance))
-  );
+function whyNoEntrance(piece: ArrangedPiece | null, entrance: Entrance | undefined): string | null {
+  if (entrance === undefined || piece?.kind !== "fitted-shower" || entrancesOf(piece).includes(entrance)) {
+    return null;
+  }
+  return isTubEntrance(entrance) === isTubEntrance(piece.entrance) ? TOO_NARROW : OTHER_BASE;
 }
 
 function hasCooktop(piece: ArrangedPiece | null, edit: LookEdit): boolean {

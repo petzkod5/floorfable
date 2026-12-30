@@ -106,6 +106,14 @@ export const glassShower: ArrangedPiece = {
   placedBy: "person",
 };
 
+export const showerTub: ArrangedPiece = {
+  ...glassShower,
+  id: "shower-tub",
+  size: { width: 1.6764, depth: 0.762, height: 1.9812 },
+  entrance: "tub-screen",
+  at: { x: -1.8, z: -3.1 },
+};
+
 export const arrangement: Arrangement = { version: 1, pieces: [sofa, bookcase, plant] };
 
 export function manyPlants(count: number): Arrangement {

@@ -9,7 +9,7 @@ import type { Stretch } from "./shower-layout.ts";
 const HANDLE = { y: 1.05, length: 0.36, fromEdge: 0.07 };
 const HINGE = { width: 0.055, height: 0.08, depth: 0.03, heights: [0.32, 1.6] };
 const WHEEL = { radius: 0.024, depth: 0.012, fromEdge: 0.1, below: 0.055 };
-const SLIDING_RAIL = 0.046;
+export const SLIDING_RAIL = 0.046;
 
 export function frameParts(shower: ShownShower): BufferGeometry[] {
   return [...posts(shower), ...sideRails(shower), ...frontRails(shower), ...doorParts(shower)];
@@ -71,7 +71,7 @@ function underPanel({ from, to }: Stretch, z: number): BufferGeometry[] {
   return [box([to - from, RAIL.bottom, POST * 0.8], [(from + to) / 2, TRAY_TOP, z])];
 }
 
-function doorParts(shower: ShownShower): BufferGeometry[] {
+export function doorParts(shower: ShownShower): BufferGeometry[] {
   const { door, apart } = frontOf(shower);
   if (!door) {
     return [];
