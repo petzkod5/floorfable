@@ -2,13 +2,11 @@ import { CylinderGeometry, RingGeometry, TorusGeometry } from "three";
 import type { BufferGeometry } from "three";
 
 import type { RangeTop } from "../../../lib/plan/furniture/appliances.ts";
-import { burnerSpots } from "../../../lib/plan/furniture/burner-spots.ts";
 import type { BurnerSpot } from "../../../lib/plan/furniture/burner-spots.ts";
 import { box, finishPart } from "../products/part-shapes.ts";
 import { atCorners, onBothSides } from "../products/product-model.ts";
 import type { Layer } from "../products/product-model.ts";
 import { CAST_IRON, GLASS } from "./surfaces.ts";
-import type { ApplianceToBuild } from "./surfaces.ts";
 
 type Heights = { surface: number; top: number };
 
@@ -24,8 +22,7 @@ const RING = { large: 0.1, small: 0.078, line: 0.003 };
 const STEEL = { color: "#b9bbbd", finish: "metal" } as const;
 const FACING_UP = -Math.PI / 2;
 
-export function burnerLayers(range: ApplianceToBuild, kind: RangeTop, cooktop: number): Layer[] {
-  const spots = burnerSpots(range);
+export function burnerLayers(spots: BurnerSpot[], kind: RangeTop, cooktop: number): Layer[] {
   const heights = { surface: cooktop - RISE[kind], top: cooktop };
   if (kind === "gas") {
     return gasBurners(spots, heights);

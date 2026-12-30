@@ -4,6 +4,7 @@ import { CABINET_COLORS, canChooseHinge } from "../../lib/plan/furniture/cabinet
 import type { Cabinet, CabinetLook, DoorStyle, HandleStyle, Hinge } from "../../lib/plan/furniture/cabinets.ts";
 import { canHaveCountertop } from "../../lib/plan/furniture/countertops.ts";
 import { Switch } from "../Switch.tsx";
+import { BuiltInLooks } from "./BuiltInLooks.tsx";
 import { CountertopChoice } from "./CountertopChoice.tsx";
 import { LookRow } from "./LookRow.tsx";
 
@@ -74,6 +75,7 @@ export function CabinetLooks({ cabinet, onChange }: CabinetLooksProps): ReactNod
           onChoose={(countertop) => onChange({ style: { ...style, countertop } })}
         />
       )}
+      <BuiltInLooks cabinet={cabinet} onChange={onChange} />
     </div>
   );
 }

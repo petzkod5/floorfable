@@ -1,6 +1,7 @@
-import type { AppliancePiece, ArrangedPiece } from "../../arrangement.ts";
+import type { AppliancePiece, ArrangedPiece, CabinetPiece } from "../../arrangement.ts";
 import { optionsOf } from "./appliances.ts";
-import type { ApplianceLook } from "./appliances.ts";
+import type { ApplianceFinish, ApplianceLook } from "./appliances.ts";
+import { builtInsOf } from "./built-ins.ts";
 import type { CabinetLook } from "./cabinets.ts";
 import { goesUnderCountertop } from "./countertops.ts";
 
@@ -12,21 +13,37 @@ export function takesCabinetStyle(piece: ArrangedPiece | null): boolean {
   return piece?.kind === "cabinet" || (piece?.kind === "appliance" && goesUnderCountertop(piece.type));
 }
 
+export function finishOf(piece: ArrangedPiece | null): ApplianceFinish | null {
+  if (piece?.kind === "cabinet") {
+    return builtInsOf(piece).finish ?? null;
+  }
+  return piece?.kind === "appliance" ? piece.finish : null;
+}
+
 export function withLook(piece: ArrangedPiece, edit: LookEdit): ArrangedPiece {
   const next = changed(piece, edit);
   return JSON.stringify(next) === JSON.stringify(piece) ? piece : next;
 }
 
 function changed(piece: ArrangedPiece, edit: LookEdit): ArrangedPiece {
-  if (piece.kind === "cabinet" && edit.kind === "restyle") {
-    const { hinge, style } = edit.look;
-    return { ...piece, hinge: hinge ?? piece.hinge, style: { ...piece.style, ...style } };
+  if (piece.kind === "cabinet") {
+    return restyled(piece, edit.kind === "restyle" ? edit.look : { finish: edit.look.finish });
   }
   if (piece.kind === "appliance") {
     const look: ApplianceLook = edit.kind === "refinish" ? edit.look : { countertop: edit.look.style?.countertop };
     return refinished(piece, look);
   }
   return piece;
+}
+
+function restyled({ ovens, cooktop, finish, ...piece }: CabinetPiece, look: CabinetLook): CabinetPiece {
+  const next = { ...piece, hinge: look.hinge ?? piece.hinge, style: { ...piece.style, ...look.style } };
+  const wanted = {
+    ovens: look.ovens ?? ovens,
+    cooktop: look.cooktop === undefined ? cooktop : look.cooktop,
+    finish: look.finish ?? finish,
+  };
+  return { ...next, ...builtInsOf({ ...next, ...wanted }) };
 }
 
 function refinished(piece: AppliancePiece, look: ApplianceLook): AppliancePiece {

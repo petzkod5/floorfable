@@ -1,4 +1,4 @@
-import type { ArrangedPiece, Arrangement } from "../lib/arrangement.ts";
+import type { ArrangedPiece, Arrangement, CabinetPiece } from "../lib/arrangement.ts";
 
 export const sofa: ArrangedPiece = {
   id: "sofa",
@@ -30,7 +30,7 @@ const plant: ArrangedPiece = {
   placedBy: "rules",
 };
 
-export const cabinet: ArrangedPiece = {
+export const cabinet: CabinetPiece = {
   id: "cabinet",
   kind: "cabinet",
   type: "drawer-base",
@@ -46,6 +46,16 @@ export const cabinet: ArrangedPiece = {
   at: { x: 2.1, z: -3.3 },
   angle: 0,
   placedBy: "person",
+};
+
+export const cooktop: ArrangedPiece = {
+  ...cabinet,
+  id: "cooktop",
+  type: "base",
+  size: { width: 0.762, depth: 0.6096, height: 0.8763 },
+  at: { x: 1.2, z: -3.3 },
+  cooktop: "smooth",
+  finish: "black",
 };
 
 export const range: ArrangedPiece = {

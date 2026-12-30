@@ -18,6 +18,7 @@ import { ApplianceLooks } from "../../appliances/ApplianceLooks.tsx";
 import { ApplianceSizes } from "../../appliances/ApplianceSizes.tsx";
 import { isPointed } from "../../keys.ts";
 import { useBorrowedFocus } from "../../use-borrowed-focus.ts";
+import { BuiltInKinds } from "./BuiltInKinds.tsx";
 import { KindTile } from "./KindTile.tsx";
 import type { Adding } from "./use-adding.ts";
 
@@ -64,6 +65,7 @@ export function AppliancePieces({ units, coming, adding }: AppliancePiecesProps)
           </li>
         ))}
       </ul>
+      <BuiltInKinds finish={appliance.finish} coming={coming} adding={adding} />
       <ApplianceSizes
         appliance={appliance}
         units={units}

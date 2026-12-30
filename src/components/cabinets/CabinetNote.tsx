@@ -6,6 +6,7 @@ import { withLook } from "../../lib/plan/furniture/change-look.ts";
 import type { LookEdit } from "../../lib/plan/furniture/change-look.ts";
 import { canHaveCountertop } from "../../lib/plan/furniture/countertops.ts";
 import { countStyled } from "../../lib/plan/furniture/describe-arranging.ts";
+import { FinishForRoom } from "../appliances/FinishForRoom.tsx";
 import type { Arranging } from "../stage/plan/arranging.ts";
 import { CabinetLooks } from "./CabinetLooks.tsx";
 import { CabinetSizes } from "./CabinetSizes.tsx";
@@ -17,7 +18,7 @@ type CabinetNoteProps = { piece: CabinetPiece; on: OnPlan; arranging: Arranging 
 
 export function CabinetNote({ piece, on, arranging }: CabinetNoteProps): ReactNode {
   const { units, onArrange, onSay } = arranging;
-  const { id, type, style } = piece;
+  const { id, type, style, finish } = piece;
 
   function changeSize({ size, bottom }: Cabinet): void {
     onArrange({ kind: "swap", id, piece: { ...piece, size, bottom } });
@@ -47,6 +48,7 @@ export function CabinetNote({ piece, on, arranging }: CabinetNoteProps): ReactNo
       <button type="button" className="quiet" onClick={useForAll}>
         Use for all cabinets in this room
       </button>
+      {finish && <FinishForRoom piece={piece} finish={finish} on={on} arranging={arranging} />}
     </LookNote>
   );
 }

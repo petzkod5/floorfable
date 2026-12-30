@@ -9,6 +9,7 @@ import { wayOf } from "../ways.ts";
 import { APPLIANCES } from "./appliances.ts";
 import { pieceOn } from "./arrange.ts";
 import type { FloorToArrange, FurnitureEdit, Refusal } from "./arrange.ts";
+import { builtInsOf } from "./built-ins.ts";
 import { CABINETS } from "./cabinets.ts";
 import type { FurnitureType, Size } from "./catalog.ts";
 import type { LookEdit } from "./change-look.ts";
@@ -28,7 +29,8 @@ const DONE = { move: "moved", turn: "turned", remove: "removed" };
 
 export function nameOf(piece: ArrangedPiece, units: Units): string {
   if (piece.kind === "cabinet") {
-    return `${formatWidth(piece.size.width, units)} ${CABINETS[piece.type].name}`;
+    const name = `${formatWidth(piece.size.width, units)} ${CABINETS[piece.type].name}`;
+    return builtInsOf(piece).cooktop ? `${name} with a cooktop` : name;
   }
   if (piece.kind === "appliance") {
     return `${formatWidth(piece.size.width, units)} ${APPLIANCES[piece.type].name}`;

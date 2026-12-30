@@ -2,6 +2,8 @@ import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
+import { fitBuiltIns } from "../../../lib/plan/furniture/built-ins.ts";
+import type { BuiltIns, WantedBuiltIns } from "../../../lib/plan/furniture/built-ins.ts";
 import { CABINET_TYPES, CABINETS, FIRST_CABINET, refit, sizeFor } from "../../../lib/plan/furniture/cabinets.ts";
 import type { Cabinet, CabinetType } from "../../../lib/plan/furniture/cabinets.ts";
 import { newCabinetPiece } from "../../../lib/plan/furniture/new-piece.ts";
@@ -10,7 +12,7 @@ import type { Units } from "../../../lib/plan/units.ts";
 import { CabinetLooks } from "../../cabinets/CabinetLooks.tsx";
 import { CabinetSizes } from "../../cabinets/CabinetSizes.tsx";
 import { isPointed } from "../../keys.ts";
-import { useBorrowedFocus } from "../../use-borrowed-focus.ts";
+import { useBorrowedFocus, useLostFocus } from "../../use-borrowed-focus.ts";
 import { KindTile } from "./KindTile.tsx";
 import type { Adding } from "./use-adding.ts";
 
@@ -20,8 +22,9 @@ export function CabinetPieces({ units, coming, adding }: CabinetPiecesProps): Re
   const { swapping, browsing, cabinetStyle, onPick } = adding;
   const box = useRef<HTMLDivElement>(null);
   useBorrowedFocus(box, swapping !== null);
+  useLostFocus(box);
   const chosen = browsing.now.cabinet ?? FIRST_CABINET;
-  const cabinet = swapping ? chosen : { ...chosen, style: cabinetStyle.last };
+  const cabinet = fitBuiltIns(swapping ? chosen : { ...chosen, style: cabinetStyle.last });
 
   function dragOut(type: CabinetType): void {
     const next = refit(cabinet, type, sizeFor(type, cabinet.size));
@@ -31,8 +34,8 @@ export function CabinetPieces({ units, coming, adding }: CabinetPiecesProps): Re
     }
   }
 
-  function change(changed: Partial<Cabinet>): void {
-    const next = { ...cabinet, ...changed };
+  function change(changed: Partial<Omit<Cabinet, keyof BuiltIns>> & WantedBuiltIns): void {
+    const next = fitBuiltIns({ ...cabinet, ...changed });
     browsing.change({ cabinet: next });
     if (next.style !== cabinet.style) {
       cabinetStyle.remember(next.style);
@@ -60,8 +63,12 @@ export function CabinetPieces({ units, coming, adding }: CabinetPiecesProps): Re
       <CabinetSizes cabinet={cabinet} units={units} onChange={change} />
       <CabinetLooks
         cabinet={cabinet}
-        onChange={({ hinge, style }) =>
-          change({ hinge: hinge ?? cabinet.hinge, style: style ? { ...cabinet.style, ...style } : cabinet.style })
+        onChange={({ hinge, style, ...builtIns }) =>
+          change({
+            ...builtIns,
+            hinge: hinge ?? cabinet.hinge,
+            style: style ? { ...cabinet.style, ...style } : cabinet.style,
+          })
         }
       />
       <button

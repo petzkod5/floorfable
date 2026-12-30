@@ -154,9 +154,15 @@ describe("lining cabinets up", () => {
     },
   );
 
-  it("centers a hood above a narrower range", () => {
+  it.each([
+    ["range", applianceOf("slide-in-range", 30)],
+    [
+      "cooktop",
+      newCabinetPiece({ ...FIRST_CABINET, size: { ...FIRST_CABINET.size, width: inches(30) }, cooktop: "gas" }),
+    ],
+  ])("centers a hood above a narrower %s", (_, below) => {
     const inRoom = spotIn(ROOM, 0);
-    const withRange = drop(kitchen(), applianceOf("slide-in-range", 30), inRoom(1.2, 0.5));
+    const withRange = drop(kitchen(), below, inRoom(1.2, 0.5));
     const range = lastOn(withRange);
     const hood = lastOn(drop(withRange, applianceOf("chimney-hood", 36), { x: range.x + 0.2, z: inRoom(0, 0.4).z }));
 

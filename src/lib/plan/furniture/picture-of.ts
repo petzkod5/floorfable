@@ -14,6 +14,10 @@ export function pictureOfCabinet(type: CabinetType): string {
   return publicUrl(`/furniture/pictures/cabinet-${type}.webp`);
 }
 
+export function pictureOfCooktop(): string {
+  return publicUrl("/furniture/pictures/cabinet-cooktop.webp");
+}
+
 export function pictureOfAppliance(type: ApplianceType): string {
   return publicUrl(`/furniture/pictures/appliance-${type}.webp`);
 }
@@ -22,5 +26,8 @@ export function pictureOfPiece(piece: Exclude<ArrangedPiece, { kind: "product" }
   if (piece.kind === "simple") {
     return pictureOf(piece.type);
   }
-  return piece.kind === "cabinet" ? pictureOfCabinet(piece.type) : pictureOfAppliance(piece.type);
+  if (piece.kind === "appliance") {
+    return pictureOfAppliance(piece.type);
+  }
+  return piece.cooktop ? pictureOfCooktop() : pictureOfCabinet(piece.type);
 }
