@@ -84,6 +84,9 @@ function isStraightWallCabinet(piece: ShownPiece): boolean {
 }
 
 function isForCooking(piece: ShownPiece): boolean {
+  if (piece.type === "cabinet") {
+    return piece.cooktop !== undefined;
+  }
   return piece.type === "stove" || (piece.type === "appliance" && piece.top !== undefined);
 }
 

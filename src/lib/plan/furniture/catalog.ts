@@ -1,6 +1,7 @@
 import type { Spot } from "../geometry.ts";
 import { HEAD_HEIGHT } from "../walk.ts";
 import type { ApplianceFinish, ApplianceType, RangeTop } from "./appliances.ts";
+import type { BuiltIns } from "./built-ins.ts";
 import type { CabinetStyle, CabinetType, Countertop, Hinge } from "./cabinets.ts";
 
 export type Size = { width: number; depth: number; height: number };
@@ -42,14 +43,15 @@ export type ProductLook = { category: string; color: string | null };
 export type ShownProduct = Standing & { type: "product"; productId: string; title: string; look?: ProductLook };
 export type CountertopSide = "back" | "right" | "front" | "left";
 export type Filler = { side: "left" | "right"; atBack: number; atFront: number };
-export type ShownCabinet = Standing & {
-  type: "cabinet";
-  cabinet: CabinetType;
-  hinge: Hinge;
-  style: CabinetStyle;
-  coveredSides?: CountertopSide[];
-  fillers?: Filler[];
-};
+export type ShownCabinet = Standing &
+  BuiltIns & {
+    type: "cabinet";
+    cabinet: CabinetType;
+    hinge: Hinge;
+    style: CabinetStyle;
+    coveredSides?: CountertopSide[];
+    fillers?: Filler[];
+  };
 export type ShownAppliance = Standing & {
   type: "appliance";
   appliance: ApplianceType;

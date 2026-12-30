@@ -1,5 +1,6 @@
 import type { ArrangedPiece, Arrangement } from "../../arrangement.ts";
 import { optionsOf } from "./appliances.ts";
+import { builtInsOf } from "./built-ins.ts";
 import type { ShownPiece } from "./catalog.ts";
 import { countertopOn, countertopOver, heightWith } from "./countertops.ts";
 import { pose } from "./poses.ts";
@@ -25,6 +26,7 @@ export function toShownPiece(piece: ArrangedPiece): ShownPiece {
       bottom,
       ...size,
       height: heightWith(countertopOn(piece), size.height),
+      ...builtInsOf(piece),
     };
   }
   if (piece.kind === "appliance") {

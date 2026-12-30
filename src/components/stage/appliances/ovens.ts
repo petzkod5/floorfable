@@ -48,7 +48,7 @@ function plate({ x, width }: Stretch, { from, to }: Row, { face, thickness }: Do
   return box([width - GAP, to - from - GAP, thickness], [x, from + GAP / 2, face - thickness / 2]);
 }
 
-function ovenIn({ x, width }: Stretch, { from, to }: Row, { face, thickness }: Door): Ovens {
+export function ovenIn({ x, width }: Stretch, { from, to }: Row, { face, thickness }: Door): Ovens {
   const [wide, low, high] = [width - GAP, from + GAP / 2, to - GAP / 2];
   const middle = face - thickness / 2;
   const inside = wide - FRAME.side * 2;

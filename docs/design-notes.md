@@ -568,6 +568,18 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Cabinets only stand back to back away from a wall** (`cabinet-joints.ts`). Otherwise one would line up with a cabinet on the other side of a thin wall.
 - **A cabinet leaves the wall 30 cm out,** and other furniture lined up with Alt 50. Lining up is always on for cabinets, so they need an easier way out of a row.
 
+### Wall ovens and cooktops
+
+- **They're parts of a cabinet, not pieces of their own** (`built-ins.ts`). An oven cabinet gets the doors, color, fillers and lining up of the others, and nothing has to stand inside something else.
+- **`builtInsOf` alone decides what a cabinet has.** Everything that makes, changes, shows or sends a cabinet goes through it, so a cooktop can't stay behind without a countertop or at another width. An oven cabinet that doesn't say what it holds gets an oven and a microwave.
+- **The fields are optional,** so cabinets saved before stay as they were. A server from before can't read a floor with an oven cabinet. It can read one with a cooktop, but it leaves the cooktop out and loses it when the floor is saved.
+- **A cooktop lies on the countertop,** and nothing is cut out. Its underside is hidden and its top is 6 to 8 mm higher, so nothing flickers. Its burners in the model and in Plan come from `burner-spots.ts`, like those of ranges.
+- **It rises above the size of its cabinet,** by up to 4 cm, as handles stick out in front. Placing and walking don't count that.
+- **All ovens are 28.5 inches wide,** also in a cabinet of 33 inches, where the strips beside them are wider. The heights of ovens, controls and microwave are written once, and the drawers and doors take what is left.
+- **The finish goes through `restyle-appliances`,** also for cabinets, so one finish for a room is one step to undo. "Use for all cabinets" only passes on the style.
+- **The name says that a base cabinet has a cooktop,** because the assistant knows a home by the names in it.
+- **The sizes of ovens and cooktops were compared with Whirlpool's guides** on 29 December 2026. Openings for ovens of 30 inches are 28½ wide, and about 28 high for a single one, 50 to 52 for a double one and 41 to 43½ with a microwave. Here they are 28, 52 and 43. Cooktops are about 21 inches deep, as here, but a real one is as wide as its cabinet or slightly wider. Here it's an inch narrower, so it never lies over the cabinet beside it. No guide was looked up for the oven cabinets.
+
 ### Kitchen appliances
 
 - **The sizes on sale are written once** (`appliances.ts`), and the models, the panels and the assistant read them there. A saved appliance is only checked for sane numbers, so a size that is no longer sold doesn't make a home unreadable.

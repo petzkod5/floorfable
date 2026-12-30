@@ -1,6 +1,6 @@
 import type { BufferGeometry } from "three";
 
-import { BACK_PANEL } from "../../../lib/plan/furniture/burner-spots.ts";
+import { BACK_PANEL, burnerSpots } from "../../../lib/plan/furniture/burner-spots.ts";
 import { inches } from "../../../lib/plan/furniture/cabinets.ts";
 import { box } from "../products/part-shapes.ts";
 import { onBothSides } from "../products/product-model.ts";
@@ -42,7 +42,7 @@ export function rangeLayers(range: ApplianceToBuild): ApplianceLayers {
       { ...front, grain: "x", parts: [...ovens.fronts, ...(hasStrip ? [strip] : [])] },
       { ...GLASS, parts: ovens.windows },
       { ...slabSurface(range), parts: [box([width, SLAB, depth], [0, under, 0])] },
-      ...burnerLayers(range, top, cooktop),
+      ...burnerLayers(burnerSpots(range), top, cooktop),
       ...(hasBackPanel ? backPanel(range, surface) : []),
     ],
     grips: [{ ...handle, parts: [...ovens.handles, ...knobs] }],

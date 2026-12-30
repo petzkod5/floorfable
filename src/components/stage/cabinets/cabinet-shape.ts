@@ -8,9 +8,11 @@ import type { ShownCabinet, ShownPiece } from "../../../lib/plan/furniture/catal
 import { countertopOn, heightWithout } from "../../../lib/plan/furniture/countertops.ts";
 import { layTexture } from "../lay-texture.ts";
 import { paint } from "../products/fit-to.ts";
+import { cooktopLayers } from "./cooktop-shape.ts";
 import { cornerLayers } from "./corner-shape.ts";
 import { countertopLayers } from "./countertop-shape.ts";
 import { fillerLayers } from "./filler-shape.ts";
+import { ovenLayers } from "./oven-shape.ts";
 import { straightLayers } from "./straight-shape.ts";
 import type { Cabinet } from "./surfaces.ts";
 
@@ -20,6 +22,9 @@ export function cabinetShape({
   cabinet: type,
   hinge,
   style,
+  ovens,
+  cooktop,
+  finish,
   coveredSides = [],
   fillers = [],
   ...shown
@@ -29,8 +34,9 @@ export function cabinetShape({
   const size = { width, depth, height: heightWithout(countertop, height) };
   const { door, color, handle } = style;
   const sides = [coveredSides, fillers];
-  const key = JSON.stringify([type, width, depth, height, hinge, door, color, handle, countertop, sides]);
-  const shape = made.get(key) ?? build({ type, size, hinge, style, coveredSides, fillers });
+  const builtIns = { ...(ovens && { ovens }), ...(cooktop && { cooktop }), ...(finish && { finish }) };
+  const key = JSON.stringify([type, width, depth, height, hinge, door, color, handle, countertop, sides, builtIns]);
+  const shape = made.get(key) ?? build({ type, size, hinge, style, coveredSides, fillers, ...builtIns });
   made.set(key, shape);
   return shape;
 }
@@ -44,6 +50,12 @@ function build(cabinet: Cabinet): BufferGeometry {
   const layers = isCorner(cabinet.type) ? cornerLayers(cabinet) : straightLayers(cabinet);
   const countertop = countertopOn(cabinet);
   const top = countertop ? countertopLayers(cabinet, countertop) : [];
-  const filled = [...layers, ...top, ...fillerLayers(cabinet)].filter(({ parts }) => parts.length > 0);
+  const filled = [
+    ...layers,
+    ...top,
+    ...fillerLayers(cabinet),
+    ...cooktopLayers(cabinet),
+    ...ovenLayers(cabinet),
+  ].filter(({ parts }) => parts.length > 0);
   return mergeGeometries(filled.map((layer) => layTexture(paint(layer), layer.grain)));
 }

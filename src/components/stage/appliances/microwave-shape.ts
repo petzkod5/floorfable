@@ -4,7 +4,7 @@ import { inches } from "../../../lib/plan/furniture/cabinets.ts";
 import { box } from "../products/part-shapes.ts";
 import type { Layer } from "../products/product-model.ts";
 import { handleBar } from "./grips.ts";
-import { GAP, GLASS, REVEAL, SHADOW, surfacesOf } from "./surfaces.ts";
+import { DISPLAY_GLOW, GAP, GLASS, REVEAL, SHADOW, surfacesOf } from "./surfaces.ts";
 import type { ApplianceLayers, ApplianceToBuild } from "./surfaces.ts";
 
 type Rect = { left: number; right: number; from: number; to: number };
@@ -16,9 +16,10 @@ const VENT = { height: inches(1), slot: 0.006 };
 const FRAME_SHARE = 0.16;
 const HANDLE = { fromEdge: 0.03, share: 0.74 };
 const DISPLAY = { share: 0.7, height: 0.026, fromTop: 0.03 };
-const DISPLAY_GLOW = { color: "#7fb4c4", finish: "painted" } as const;
 
-export function microwaveLayers(microwave: ApplianceToBuild): ApplianceLayers {
+export function microwaveLayers(
+  microwave: Pick<ApplianceToBuild, "width" | "height" | "depth" | "finish">,
+): ApplianceLayers {
   const { width, height, depth, finish } = microwave;
   const { front, side, handle } = surfacesOf(finish);
   const face = depth / 2;

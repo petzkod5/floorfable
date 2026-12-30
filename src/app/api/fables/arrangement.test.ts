@@ -3,7 +3,16 @@ import { describe, expect, it } from "vitest";
 import { MAX_PIECES } from "../../../lib/arrangement.ts";
 import { OWNER_HEADER } from "../../../lib/fable.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
-import { arrangement, bookcase, cabinet, dishwasher, manyPlants, range, sofa } from "../../../test/arrangements.ts";
+import {
+  arrangement,
+  bookcase,
+  cabinet,
+  cooktop,
+  dishwasher,
+  manyPlants,
+  range,
+  sofa,
+} from "../../../test/arrangements.ts";
 import { change, open, post, save, titles } from "../../../test/fables.ts";
 
 tempAccounts();
@@ -23,7 +32,7 @@ const badArrangements: [string, unknown][] = [
 describe("keeping the furniture in a Fable", () => {
   it("brings back every piece as it was saved", async () => {
     const person = await newUser("furnisher@example.com");
-    const withKitchen = { ...arrangement, pieces: [...arrangement.pieces, cabinet, range, dishwasher] };
+    const withKitchen = { ...arrangement, pieces: [...arrangement.pieces, cabinet, cooktop, range, dishwasher] };
     const id = await save(person, { arrangement: withKitchen });
 
     await expect(open(person, id)).resolves.toMatchObject({ arrangement: withKitchen });

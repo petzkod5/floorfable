@@ -18,13 +18,13 @@ export const SOURCE_NAMES: Record<Source, Wording> = {
   cabinets: {
     label: "Cabinets",
     detail: "Base, wall and tall ones, with countertops",
-    also: "kitchen counter island cupboard drawers",
+    also: "kitchen counter island cupboard drawers wall oven cooktop",
     Icon: CabinetIcon,
   },
   appliances: {
     label: "Appliances",
     detail: "Fridges, ranges and dishwashers in real sizes",
-    also: "kitchen refrigerator freezer stove oven cooker cooktop dishwasher",
+    also: "kitchen refrigerator freezer stove oven cooker cooktop dishwasher wall oven microwave hood",
     Icon: ApplianceIcon,
   },
   stores: {
