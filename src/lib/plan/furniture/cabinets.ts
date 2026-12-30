@@ -206,7 +206,7 @@ export function nearest(sold: number[], meters: number): number {
   return best;
 }
 
-function toTenths(meters: number): number {
+export function toTenths(meters: number): number {
   return Math.round(meters * TENTHS_OF_MILLIMETERS_PER_METER) / TENTHS_OF_MILLIMETERS_PER_METER;
 }
 

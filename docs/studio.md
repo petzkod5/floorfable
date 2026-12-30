@@ -250,18 +250,30 @@ The countertop comes with the cabinets and covers both rows.
 
 ![The panel of a chosen fridge, with a range between two cabinets in Plan](plan-appliances.webp)
 
-**Appliances** has four kinds of fridges and two kinds of ranges, in the sizes shops sell. Choose the kind, then its size and its finish: stainless steel, black stainless, white or black. A range also has a gas, smooth or coil cooktop, and a fridge with one door has its hinges left or right. Press **Place it**, or drag the kind onto the plan.
+**Appliances** has fridges, ranges, microwaves and range hoods, in the sizes shops sell. Choose the kind, then its size and its finish: stainless steel, black stainless, white or black. A range also has a gas, smooth or coil cooktop, and a fridge with one door has its hinges left or right. Press **Place it**, or drag the kind onto the plan.
 
-| Kind | Width | Height | Depth |
-| --- | --- | --- | --- |
-| Top-freezer fridge | 28, 30 or 33 in | 66 in | 30 in |
-| Bottom-freezer fridge | 30 or 33 in | 68 in | 33 in |
-| Side-by-side fridge | 33 or 36 in | 70 in | 30 in |
-| French-door fridge | 30, 33 or 36 in | 70 in | 29 or 34 in |
-| Slide-in range | 24, 30, 36 or 48 in | 36 in | 28 in |
-| Freestanding range | 24, 30 or 36 in | 47 in | 28 in |
+| Kind | Width | Height | Depth | Above the floor |
+| --- | --- | --- | --- | --- |
+| Top-freezer fridge | 28, 30 or 33 in | 66 in | 30 in | Stands on it |
+| Bottom-freezer fridge | 30 or 33 in | 68 in | 33 in | Stands on it |
+| Side-by-side fridge | 33 or 36 in | 70 in | 30 in | Stands on it |
+| French-door fridge | 30, 33 or 36 in | 70 in | 29 or 34 in | Stands on it |
+| Slide-in range | 24, 30, 36 or 48 in | 36 in | 28 in | Stands on it |
+| Freestanding range | 24, 30 or 36 in | 47 in | 28 in | Stands on it |
+| Hanging microwave | 30 in | 17 in | 16 in | 49 in |
+| Compact hanging microwave | 24 in | 10 in | 13 in | 44 in |
+| Under-cabinet hood | 30 or 36 in | 6 in | 20 in | 60 in |
+| Chimney hood | 30, 36 or 48 in | 36 in | 20 in | 60 in |
 
 **Appliances line up like [cabinets](#kitchen-cabinets):** against the wall, and flush with what stands beside them. A 30-inch range goes into a gap of 30 inches without aiming. Handles and knobs stick out in front and don't count in the size.
+
+**Microwaves and hoods hang on a wall,** like [wall cabinets](#kitchen-cabinets). They need wall behind their whole back, so they can't hang in front of a window or in the middle of a room.
+
+- **Above a range:** near a range or a stove, they move to its middle, also if they are wider or narrower.
+- **Under a wall cabinet:** a microwave or an under-cabinet hood goes right against the bottom of the cabinet you put it under. An 18-inch cabinet above a range leaves room for the larger microwave, and a 30-inch cabinet above a countertop for the compact one. Without a cabinet, they hang at the height in the table.
+- **Above the floor** in the panel sets another height. It stays until you move the piece under a cabinet. Moving or removing the cabinet doesn't change it.
+
+![The panel of a chosen chimney hood, centered above a range in Plan](plan-hood.webp)
 
 In **Plan**, a chosen appliance has a panel of its own for its size and look. **Use for all appliances in this room** gives the others the same finish, as one step to undo. The simple fridge and stove under **Furniture** have no finish and stay as they are.
 
@@ -271,11 +283,15 @@ In **Plan**, a chosen appliance has a panel of its own for its size and look. **
 
 ![The same appliances at night](appliances-night.webp)
 
+![Microwaves and range hoods above ranges and a countertop by day](hoods-day.webp)
+
+![The same microwaves and hoods at night](hoods-night.webp)
+
 ### Adding furniture on a walk
 
 Press Q, take one from [the bar](#on-a-walk) with its number, or hold E and choose under **Add**. Q opens a window with furniture for the room you're in, and closes it again. Later in the same walk it opens where you left it. Point at a piece to see it larger, and click it to take it in hand.
 
-- **Place it:** look where it should stand, up to 6 m away. If you look at a wall, it goes right against it. A wall cabinet hangs there at its own height, and it can't go anywhere but on a wall. Green means it can stand there. Red, with a cross on the floor, means it can't, and the bar at the bottom says why.
+- **Place it:** look where it should stand, up to 6 m away. If you look at a wall, it goes right against it. A wall cabinet, a microwave or a hood hangs there at its own height, and it can't go anywhere but on a wall. Green means it can stand there. Red, with a cross on the floor, means it can't, and the bar at the bottom says why.
 - **Put it down:** click. Another one of the same is then in hand, for the next place.
 - **Turn it:** a click of the mouse wheel turns it by 22.5 degrees, counted from the walls of the room. Q and R turn it by 1 degree, or smoothly while you hold them.
 - **Choose another one:** right-click, or press **Change** in the bar. Click the room or press Esc to go back to the piece you had.
@@ -371,7 +387,7 @@ Open **Assistant** under **Ask AI**, or press T, and write what you'd like, such
 
 - **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets and appliances included, change the style of cabinets and the finish of appliances, search the stores, paint, lay floors in rooms and in areas, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
 - **What it can't do:** take photos, start or copy a Fable, upload files, or change your account.
-- **It can line cabinets up,** flush and around corners. Ask for a whole kitchen, such as "Build an L-shaped kitchen in the corner by the window, with wall cabinets above".
+- **It can line cabinets up,** flush and around corners, and hang a microwave or a hood above the range. Ask for a whole kitchen, such as "Build an L-shaped kitchen in the corner by the window, with wall cabinets above".
 - **It knows where you are,** so "this room" works in Plan and on a walk.
 - **Some things need your press of a button:** reading a plan again, opening another Fable and deleting one. The assistant can only show you the button.
 - **Undo takes back everything it did for one message at once.** What you changed yourself in between stays. The name, the units and the sunlight aren't in undo.

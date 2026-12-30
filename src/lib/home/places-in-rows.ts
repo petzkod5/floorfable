@@ -3,7 +3,7 @@ import { dot } from "../plan/first-wall.ts";
 import { asShown } from "../plan/furniture/arrange.ts";
 import type { FloorToArrange, Place } from "../plan/furniture/arrange.ts";
 import { jointsFor } from "../plan/furniture/cabinet-joints.ts";
-import type { Joint } from "../plan/furniture/cabinet-joints.ts";
+import type { Joint, JointKind } from "../plan/furniture/cabinet-joints.ts";
 import { isCorner } from "../plan/furniture/cabinets.ts";
 import type { Size } from "../plan/furniture/catalog.ts";
 import { flushPlace, placesInCorners, snappingToRow } from "../plan/furniture/snap-cabinet.ts";
@@ -16,6 +16,7 @@ import { LEAST_APART, spreadOut } from "./spread-out.ts";
 
 type Search = { floor: FloorToArrange; room: Room; piece: ArrangedPiece; most: number };
 
+const FIRST_KINDS = new Set<JointKind>(["over-range", "under-cabinet", "beside"]);
 const SAME_PLACE = 0.01;
 const ALMOST_SQUARE = 0.1;
 
@@ -34,8 +35,10 @@ export function findPlacesInRows(
   const moved = snapped.filter((one) => isMoved(one)).map(({ place }) => place);
   const unmoved = snapped.filter((one) => !isMoved(one)).map(({ place }) => place);
   const bestFirst: { places: FreePlace[]; leastApart?: number }[] = [
+    { places: flush(joints.filter(({ kind }) => kind === "over-range")), leastApart: SAME_PLACE },
+    { places: flush(joints.filter(({ kind }) => kind === "under-cabinet")) },
     ...(isForCorners ? [inCorners, atEnds] : [atEnds, inCorners]),
-    { places: flush(joints.filter(({ kind }) => kind !== "beside")) },
+    { places: flush(joints.filter(({ kind }) => !FIRST_KINDS.has(kind))) },
     { places: free(moved) },
   ];
   let chosen: FreePlace[] = [];
