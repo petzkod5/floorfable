@@ -4,7 +4,7 @@ import { MOST_CORNERS } from "../../draw/outlines.ts";
 import { centroidOf, distance } from "../geometry.ts";
 import type { Room } from "../model.ts";
 
-export const FLOOR_MATERIALS = ["wood", "tile", "concrete"] as const;
+export const FLOOR_MATERIALS = ["wood", "tile", "concrete", "carpet"] as const;
 
 export const MOST_AREAS = 100;
 export const LONGEST_AREA_ID = 64;

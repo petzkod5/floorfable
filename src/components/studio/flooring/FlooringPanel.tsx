@@ -19,6 +19,7 @@ const MATERIALS: { value: FloorMaterial; label: string }[] = [
   { value: "wood", label: "Wood" },
   { value: "tile", label: "Tile" },
   { value: "concrete", label: "Concrete" },
+  { value: "carpet", label: "Carpet" },
 ];
 const TOOLS: { value: FlooringTool; label: string }[] = [
   { value: "rooms", label: "Rooms" },

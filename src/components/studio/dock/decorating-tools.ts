@@ -69,7 +69,7 @@ function flooringTool({ panel, painting, layingFloors: { flooring, begin } }: To
   return {
     label: "Flooring",
     detail: "Choose a material and click a room, or draw an area",
-    also: "wood tile concrete floor area color colour material oak parquet",
+    also: "wood tile concrete carpet floor area color colour material oak parquet",
     shortcut: null,
     Icon: FlooringIcon,
     isOn: flooring !== null,

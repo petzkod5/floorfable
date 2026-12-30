@@ -312,7 +312,7 @@ You paint the floor you're on. **Remove paint** takes a color off. **Done** or E
 
 ## Flooring
 
-Press **Flooring**, choose wood, tile or concrete and a color, or mix your own, and click a room on the plan. The floor covers the whole room.
+Press **Flooring**, choose wood, tile, concrete or carpet and a color, or mix your own, and click a room on the plan. The floor covers the whole room.
 
 - **All rooms on this floor** lays it everywhere on the floor you're on, as one step for **Undo**.
 - **Usual floor,** the crossed-out color, takes a floor off again. The usual floor is oak, tile in kitchens and bathrooms, and concrete in garages.
@@ -338,7 +338,7 @@ Each change is one step for **Undo**. When you change rooms, an area that lies i
 
 ### What it looks like
 
-The plan shows the color and a simple pattern of boards, tiles or specks. Model, walks and photos show the real material. Stairs stay oak, and porches, terraces and rooms open to below keep what they have. Reading a plan again brings back the usual floors and takes the areas away.
+The plan shows the color and a simple pattern of boards, tiles, specks or tufts. Model, walks and photos show the real material. Stairs stay oak, and porches, terraces and rooms open to below keep what they have. Reading a plan again brings back the usual floors and takes the areas away.
 
 ## The assistant
 

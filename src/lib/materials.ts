@@ -3,7 +3,7 @@ import type { RoomKind } from "./plan/schema.ts";
 import { publicUrl } from "./public-url.ts";
 import type { Pieces } from "./textures/pieces.ts";
 
-export const SURFACE_NAMES = ["oak", "tile", "concrete", "paving", "plaster", "shingles"] as const;
+export const SURFACE_NAMES = ["oak", "tile", "concrete", "carpet", "paving", "plaster", "shingles"] as const;
 
 export type SurfaceName = (typeof SURFACE_NAMES)[number];
 export type Surface = {
@@ -41,6 +41,13 @@ export const SURFACES: Record<SurfaceName, Surface> = {
     roughness: 0.75,
     reflects: 0.1,
     plain: "#b0b3af",
+    variety: "blend",
+  },
+  carpet: {
+    meters: 2,
+    roughness: 1,
+    reflects: 0,
+    plain: "#c4b59f",
     variety: "blend",
   },
   paving: {
@@ -81,7 +88,12 @@ const FLOORS: Record<RoomKind, SurfaceName> = {
   outdoor: "paving",
 };
 
-export const SURFACE_OF: Record<FloorMaterial, SurfaceName> = { wood: "oak", tile: "tile", concrete: "concrete" };
+export const SURFACE_OF: Record<FloorMaterial, SurfaceName> = {
+  wood: "oak",
+  tile: "tile",
+  concrete: "concrete",
+  carpet: "carpet",
+};
 
 export const ROOM_LIGHT_URL = publicUrl("/materials/room.hdr");
 
