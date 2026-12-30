@@ -200,7 +200,7 @@ You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-wit
 
 ![Cabinets beside the plan, and the panel of a chosen cabinet](plan-cabinets.webp)
 
-**Cabinets** has base cabinets, drawer bases, wall cabinets, tall cabinets, and corner cabinets for both rows in the sizes shops sell. Choose the kind, then its size, doors, handles, color and countertop, and press **Place it**, or drag the kind onto the plan. The next cabinet starts with the style you chose last.
+**Cabinets** has base cabinets, drawer bases, wall cabinets, tall cabinets, [oven cabinets](#wall-ovens-and-cooktops), and corner cabinets for both rows in the sizes shops sell. Choose the kind, then its size, doors, handles, color and countertop, and press **Place it**, or drag the kind onto the plan. The next cabinet starts with the style you chose last.
 
 In **Plan**, a chosen cabinet has a panel of its own for its size and style, and for the side of its hinges if it has one door or stands in a corner. **Use for all cabinets in this room** gives the others the same style, as one step to undo.
 
@@ -226,7 +226,7 @@ Where a cabinet doesn't fit, it follows the pointer instead. In **Plan**, hold A
 
 **Swap** on a cabinet opens **Cabinets** with its size and style already chosen. On a walk, that's how you change one.
 
-**Base cabinets, drawer bases and corner bases have a countertop,** of stone or wood. Each draws its own part, and flush cabinets look like one top. The first swatch under **Countertop** leaves it out. **Edges** makes the top edge square, rounded or chamfered, except where the countertop meets a wall or another countertop. Wall and tall cabinets have none, so **Use for all cabinets in this room** from one of those leaves the countertops as they are. A [dishwasher](#a-dishwasher) between cabinets has its part of the countertop too.
+**Base cabinets, drawer bases and corner bases have a countertop,** of stone or wood. Each draws its own part, and flush cabinets look like one top. The first swatch under **Countertop** leaves it out. **Edges** makes the top edge square, rounded or chamfered, except where the countertop meets a wall or another countertop. Wall, tall and oven cabinets have none, so **Use for all cabinets in this room** from one of those leaves the countertops as they are. A [dishwasher](#a-dishwasher) between cabinets has its part of the countertop too.
 
 #### An island
 
@@ -241,6 +241,23 @@ The countertop comes with the cabinets and covers both rows.
 ![A kitchen with an island and a wooden countertop by day](kitchen-island-day.webp)
 
 ![The same kitchen in white with a stone countertop at night](kitchen-island-night.webp)
+
+#### Wall ovens and cooktops
+
+![The panel of a chosen oven cabinet, with two cooktops in the row in Plan](plan-wall-oven.webp)
+
+**An oven cabinet** holds an oven with a microwave above it, a double oven or a single one. Drawers below and doors above fill the rest, in the style of the other cabinets. It's 30 or 33 inches wide, 84, 90 or 96 high and 24 deep.
+
+**A cooktop** goes into the countertop of a base cabinet that is 30 or 36 inches wide. Choose **Gas** or **Smooth** under **Cooktop**. It goes away when you take the countertop out, or choose another kind or a width it doesn't fit. A [hood](#kitchen-appliances) moves to the middle above it, as above a range.
+
+Both have a finish, like the [appliances](#kitchen-appliances). **Appliances** shows them too, under **Built into cabinets**, and takes you to **Cabinets** with the right one chosen.
+
+- **Use finish for all appliances in this room** passes on the finish to the fridges, ranges and other appliances, and to all built-in ovens and cooktops, as one step to undo.
+- **Use for all cabinets in this room** passes on only the style of the cabinet. Ovens, cooktops and their finish stay as they are, but if you pass on no countertop, the cooktops go with it.
+
+![Wall ovens and cooktops in a white kitchen with a stone countertop by day](built-in-day.webp)
+
+![Wall ovens and cooktops in black stainless with a wooden countertop at night](built-in-night.webp)
 
 ![Shaker, raised and flat doors by day](cabinets-day.webp)
 
@@ -270,13 +287,13 @@ The countertop comes with the cabinets and covers both rows.
 
 **Microwaves and hoods hang on a wall,** like [wall cabinets](#kitchen-cabinets). They need wall behind their whole back, so they can't hang in front of a window or in the middle of a room.
 
-- **Above a range:** near a range or a stove, they move to its middle, also if they are wider or narrower.
+- **Above a range:** near a range, a stove or a [cooktop](#wall-ovens-and-cooktops), they move to its middle, also if they are wider or narrower.
 - **Under a wall cabinet:** a microwave or an under-cabinet hood goes right against the bottom of the cabinet you put it under. An 18-inch cabinet above a range leaves room for the larger microwave, and a 30-inch cabinet above a countertop for the compact one. Without a cabinet, they hang at the height in the table.
 - **Above the floor** in the panel sets another height. It stays until you move the piece under a cabinet. Moving or removing the cabinet doesn't change it.
 
 ![The panel of a chosen chimney hood, centered above a range in Plan](plan-hood.webp)
 
-In **Plan**, a chosen appliance has a panel of its own for its size and look. **Use for all appliances in this room** gives the others the same finish, as one step to undo. The simple fridge and stove under **Furniture** have no finish and stay as they are.
+In **Plan**, a chosen appliance has a panel of its own for its size and look. **Use for all appliances in this room** gives the others the same finish, also the [ovens and cooktops built into cabinets](#wall-ovens-and-cooktops), as one step to undo. The simple fridge and stove under **Furniture** have no finish and stay as they are.
 
 **Swap** on an appliance opens **Appliances** with its kind, size and look already chosen. On a walk, that's how you change one.
 

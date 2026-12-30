@@ -31,6 +31,14 @@ export function useBorrowedFocus(box: Box, isOpen: boolean, usualLender?: Box): 
   }, [box, isOpen, usualLender]);
 }
 
+export function useLostFocus(box: Box): void {
+  useEffect(() => {
+    if (findFocused() === null) {
+      box.current?.focus({ preventScroll: true });
+    }
+  }, [box]);
+}
+
 export function findFocused(): HTMLElement | null {
   const { activeElement, body } = document;
   return activeElement instanceof HTMLElement && activeElement !== body ? activeElement : null;

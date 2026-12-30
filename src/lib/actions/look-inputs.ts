@@ -1,0 +1,74 @@
+import { z } from "zod";
+
+import {
+  appliancePieceSchema,
+  cabinetPieceSchema,
+  cabinetStyleSchema,
+  hingeSchema,
+  MAX_PIECES,
+} from "../arrangement.ts";
+import { floorInput, pieceIdInput } from "./inputs.ts";
+
+const { door, color, handle, countertop } = cabinetStyleSchema.shape;
+const styleChangeInput = z.strictObject({
+  door: door.exactOptional(),
+  color: color.exactOptional(),
+  handle: handle.exactOptional(),
+  countertop: countertop.exactOptional(),
+});
+
+const { ovens, cooktop, finish: builtInFinish } = cabinetPieceSchema.shape;
+export const restyleInput = z
+  .strictObject({
+    floor: floorInput,
+    ids: z
+      .array(pieceIdInput)
+      .min(1)
+      .max(MAX_PIECES)
+      .describe("The cabinets to change. Dishwashers among them only take the countertop."),
+    hinge: hingeSchema.optional().describe("The side a single door is hinged on, seen from the front."),
+    style: styleChangeInput
+      .optional()
+      .describe(
+        "What to change about the style. Whatever you leave out stays. A countertop is replaced as a whole, with its edge, and null takes it away, with the cooktop in it.",
+      ),
+    ovens: ovens.unwrap().optional().describe("What the oven cabinets among them hold. Others ignore it."),
+    cooktop: cooktop
+      .unwrap()
+      .nullable()
+      .optional()
+      .describe(
+        "The cooktop for the base cabinets among them that are 30 or 36 inches wide and have a countertop. Others ignore it. Null takes it out.",
+      ),
+    finish: builtInFinish.unwrap().optional().describe("The finish of the ovens and cooktops built into them."),
+  })
+  .refine(
+    (look) => [look.hinge, look.style, look.ovens, look.cooktop, look.finish].some((wanted) => wanted !== undefined),
+    "Say what to change.",
+  );
+
+const { finish, top, countertop: overDishwasher } = appliancePieceSchema.shape;
+export const refinishInput = z
+  .strictObject({
+    floor: floorInput,
+    ids: z
+      .array(pieceIdInput)
+      .min(1)
+      .max(MAX_PIECES)
+      .describe("The appliances to change. Cabinets with a built-in oven or cooktop among them only take the finish."),
+    finish: finish.optional(),
+    top: top.unwrap().optional().describe("What the ranges among them cook on. Others ignore it."),
+    hinge: hingeSchema
+      .optional()
+      .describe("The hinge side of the top-freezer and bottom-freezer fridges among them. Others ignore it."),
+    countertop: overDishwasher
+      .unwrap()
+      .optional()
+      .describe(
+        "The countertop over the dishwashers among them, replaced as a whole with its edge. Null takes it away. Others ignore it.",
+      ),
+  })
+  .refine(
+    ({ countertop: over, ...wanted }) => over !== undefined || (wanted.finish ?? wanted.top ?? wanted.hinge),
+    "Say what to change.",
+  );

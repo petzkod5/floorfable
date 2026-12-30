@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { APPLIANCE_FINISHES, APPLIANCE_TYPES, RANGE_TOPS } from "./plan/furniture/appliances.ts";
+import { COOKTOPS, OVEN_CHOICES } from "./plan/furniture/built-ins.ts";
 import {
   CABINET_TYPES,
   COUNTERTOP_EDGES,
@@ -67,6 +68,8 @@ export const cabinetStyleSchema = z.object({
   countertop: countertopSchema,
 });
 
+const finishSchema = z.enum(APPLIANCE_FINISHES);
+
 export const cabinetPieceSchema = placementSchema.extend({
   kind: z.literal("cabinet"),
   type: z.enum(CABINET_TYPES),
@@ -74,6 +77,9 @@ export const cabinetPieceSchema = placementSchema.extend({
   bottom: z.number().min(0).max(LONGEST_SIDE).default(0),
   hinge: hingeSchema,
   style: cabinetStyleSchema,
+  ovens: z.enum(OVEN_CHOICES).exactOptional(),
+  cooktop: z.enum(COOKTOPS).exactOptional(),
+  finish: finishSchema.exactOptional(),
 });
 
 export const appliancePieceSchema = placementSchema.extend({
@@ -81,7 +87,7 @@ export const appliancePieceSchema = placementSchema.extend({
   type: z.enum(APPLIANCE_TYPES),
   size: sizeSchema,
   bottom: z.number().min(0).max(LONGEST_SIDE).default(0),
-  finish: z.enum(APPLIANCE_FINISHES),
+  finish: finishSchema,
   top: z.enum(RANGE_TOPS).exactOptional(),
   hinge: hingeSchema.exactOptional(),
   countertop: countertopSchema.exactOptional(),

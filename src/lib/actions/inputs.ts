@@ -12,6 +12,7 @@ import {
 import type { ArrangedPiece } from "../arrangement.ts";
 import { storeySchema } from "../floors.ts";
 import { describeAppliancesOnSale, hangsOnWall, optionsOf, usualBottomOf } from "../plan/furniture/appliances.ts";
+import { builtInsOf } from "../plan/furniture/built-ins.ts";
 import { describeCabinetsOnSale, FIRST_STYLE, hangs, resize, usualBottom } from "../plan/furniture/cabinets.ts";
 import { describeCountertops } from "../plan/furniture/countertops.ts";
 
@@ -49,6 +50,7 @@ const productItemInput = z
   .strictObject(productPieceSchema.omit(OWN_PLACE).shape)
   .describe("A product from a store, with its true size in metres.");
 
+const { ovens: ovensSchema, cooktop: cooktopSchema, finish: finishSchema } = cabinetPieceSchema.shape;
 const cabinetItemInput = z
   .strictObject({
     ...cabinetPieceSchema.omit(OWN_PLACE).shape,
@@ -60,9 +62,25 @@ const cabinetItemInput = z
       ),
     hinge: hingeSchema.default("left").describe("The side a single door is hinged on, seen from the front."),
     style: cabinetStyleSchema.default(FIRST_STYLE).describe("Use the same style for a whole kitchen."),
+    ovens: ovensSchema
+      .unwrap()
+      .optional()
+      .describe("What an oven cabinet holds, an oven with a microwave above it if left out. The others have none."),
+    cooktop: cooktopSchema
+      .unwrap()
+      .optional()
+      .describe(
+        "A cooktop in the countertop. Only a base cabinet 30 or 36 inches wide with a countertop can have one, and the others go without.",
+      ),
+    finish: finishSchema
+      .unwrap()
+      .optional()
+      .describe(
+        "The finish of the built-in ovens or cooktop, stainless if left out. Use that of the other appliances.",
+      ),
   })
   .describe(
-    `A kitchen cabinet. A wall cabinet hangs with its whole back on a wall, not in front of a window. The others stand on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. A corner base or corner wall cabinet takes up its whole square. Its back and its left side, seen from the front, belong against the two walls of a corner. Base, drawer-base and corner-base cabinets draw their part of the countertop, 1.5 inches thick, so flush ones look like one top. These are the countertops to choose from: ${describeCountertops()}. Its free edges can be square, rounded or chamfered. Null leaves it out. To build a row, place the first cabinet, for an L a corner cabinet, where find-free-places says, and every next one with beside. For an island, stand base and drawer-base cabinets free in the room, side by side, and a second row back to back with the first if there's space to walk around.`,
+    `A kitchen cabinet. A wall cabinet hangs with its whole back on a wall, not in front of a window. The others stand on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. A corner base or corner wall cabinet takes up its whole square. Its back and its left side, seen from the front, belong against the two walls of a corner. Base, drawer-base and corner-base cabinets draw their part of the countertop, 1.5 inches thick, so flush ones look like one top. These are the countertops to choose from: ${describeCountertops()}. Its free edges can be square, rounded or chamfered. Null leaves it out. For wall ovens, take an oven cabinet, and to cook without a range, a base cabinet with a cooktop. To build a row, place the first cabinet, for an L a corner cabinet, where find-free-places says, and every next one with beside. For an island, stand base and drawer-base cabinets free in the room, side by side, and a second row back to back with the first if there's space to walk around.`,
   );
 
 const appliance = appliancePieceSchema.shape;
@@ -90,7 +108,7 @@ const applianceItemInput = z
       ),
   })
   .describe(
-    `A fridge, range, dishwasher, microwave or range hood in a real size. Choose it over the simple fridge and stove, unless the person wants those. Fridges, ranges and dishwashers stand flush in a row of cabinets, so place them like one, with beside. A dishwasher goes between base cabinets and draws its own part of their countertop, so put it beside one that already stands. Microwaves and hoods hang with their whole back on a wall, not in front of a window. find-free-places gives the places centered above a range first. If a wall cabinet should hang above the range too, take one 18 inches high, which starts 66 inches above the floor and leaves room for a hood or the larger microwave. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeAppliancesOnSale()}.`,
+    `A fridge, range, dishwasher, microwave or range hood in a real size. Wall ovens and cooktops are parts of cabinets instead. Choose it over the simple fridge and stove, unless the person wants those. Fridges, ranges and dishwashers stand flush in a row of cabinets, so place them like one, with beside. A dishwasher goes between base cabinets and draws its own part of their countertop, so put it beside one that already stands. Microwaves and hoods hang with their whole back on a wall, not in front of a window. find-free-places gives the places centered above a range or a cooktop first. If a wall cabinet should hang above the range too, take one 18 inches high, which starts 66 inches above the floor and leaves room for a hood or the larger microwave. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeAppliancesOnSale()}.`,
   );
 
 export const itemInput = z.discriminatedUnion("kind", [
@@ -112,9 +130,16 @@ export type Item = z.infer<typeof itemInput>;
 export function toPiece(item: Item, id: string): ArrangedPiece {
   const placement = { id, at: { x: 0, z: 0 }, angle: 0, placedBy: "person" } as const;
   if (item.kind === "cabinet") {
+    const { ovens, cooktop, finish, ...plain } = item;
     const size = resize(item.type, item.size, {});
     const usual = usualBottom(item.type, size);
-    return { ...item, size, bottom: hangs(item.type) ? (item.bottom ?? usual) : usual, ...placement };
+    return {
+      ...plain,
+      size,
+      bottom: hangs(item.type) ? (item.bottom ?? usual) : usual,
+      ...placement,
+      ...builtInsOf({ ...plain, size, ovens, cooktop, finish }),
+    };
   }
   if (item.kind === "appliance") {
     const { top, hinge, countertop, bottom = usualBottomOf(item.type), ...plain } = item;
@@ -134,7 +159,7 @@ export function toItem(piece: ArrangedPiece): Item {
   }
   if (piece.kind === "cabinet") {
     const { kind, type, size, bottom, hinge, style } = piece;
-    return { kind, type, size, bottom, hinge, style };
+    return { kind, type, size, bottom, hinge, style, ...builtInsOf(piece) };
   }
   if (piece.kind === "appliance") {
     const { kind, type, size, bottom, finish } = piece;

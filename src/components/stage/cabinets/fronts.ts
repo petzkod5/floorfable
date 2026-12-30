@@ -1,3 +1,6 @@
+import { itemAt } from "../../../lib/item-at.ts";
+import { ovenRows } from "../../../lib/plan/furniture/built-ins.ts";
+import type { OvenChoice } from "../../../lib/plan/furniture/built-ins.ts";
 import { hangs, hasOneDoor, inches } from "../../../lib/plan/furniture/cabinets.ts";
 import type { Cabinet, CabinetType, Hinge } from "../../../lib/plan/furniture/cabinets.ts";
 
@@ -9,13 +12,14 @@ type Row = { from: number; to: number };
 const TOE_KICK = { height: inches(4.5), depth: inches(3) };
 const TOP_DRAWER = inches(6);
 const UPPER_DOORS_FROM = inches(54);
+const TWO_DRAWERS_FROM = inches(20);
 const GAP = 0.003;
 
 export function toeKickOf(type: CabinetType): { height: number; depth: number } {
   return hangs(type) ? { height: 0, depth: 0 } : TOE_KICK;
 }
 
-export function frontsOf({ type, size, hinge }: Pick<Cabinet, "type" | "size" | "hinge">): Front[] {
+export function frontsOf({ type, size, hinge, ovens }: Pick<Cabinet, "type" | "size" | "hinge" | "ovens">): Front[] {
   const { width, height } = size;
   const bottom = toeKickOf(type).height;
   const underDrawer = height - TOP_DRAWER;
@@ -26,6 +30,9 @@ export function frontsOf({ type, size, hinge }: Pick<Cabinet, "type" | "size" | 
       drawer(width, { from: middle, to: underDrawer }),
       drawer(width, { from: bottom, to: middle }),
     ];
+  }
+  if (ovens) {
+    return aroundOvens(size, ovens);
   }
   if (type === "wall") {
     return doors(width, { from: 0, to: height }, { hinge, handleAt: "bottom" });
@@ -40,6 +47,18 @@ export function frontsOf({ type, size, hinge }: Pick<Cabinet, "type" | "size" | 
     drawer(width, { from: underDrawer, to: height }),
     ...doors(width, { from: bottom, to: underDrawer }, { hinge, handleAt: "top" }),
   ];
+}
+
+function aroundOvens({ width, height }: Cabinet["size"], ovens: OvenChoice): Front[] {
+  const rows = ovenRows(ovens);
+  const under = itemAt(rows, 0).from - TOE_KICK.height;
+  const count = under < TWO_DRAWERS_FROM ? 1 : 2;
+  const drawers = Array.from({ length: count }, (_, index) => {
+    const from = TOE_KICK.height + (under * index) / count;
+    return drawer(width, { from, to: from + under / count });
+  });
+  const above = { from: itemAt(rows, -1).to, to: height };
+  return [...drawers, ...doors(width, above, { hinge: "left", handleAt: "bottom" })];
 }
 
 function drawer(width: number, row: Row): Front {

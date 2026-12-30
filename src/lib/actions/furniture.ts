@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-import { appliancePieceSchema, cabinetStyleSchema, hingeSchema, MAX_PIECES } from "../arrangement.ts";
 import type { ArrangedPiece } from "../arrangement.ts";
 import { withContent } from "../home/home.ts";
 import type { Home } from "../home/home.ts";
 import { arrange, pieceOn, placeOf } from "../plan/furniture/arrange.ts";
 import type { FurnitureEdit, Refusal } from "../plan/furniture/arrange.ts";
-import { takesCabinetStyle } from "../plan/furniture/change-look.ts";
+import { finishOf, takesCabinetStyle, withLook } from "../plan/furniture/change-look.ts";
+import type { LookEdit } from "../plan/furniture/change-look.ts";
 import { describeEdit, describeRefusal, nameOf } from "../plan/furniture/describe-arranging.ts";
 import type { Units } from "../plan/units.ts";
 import { defineHomeChange, refuse } from "./action.ts";
@@ -15,6 +15,7 @@ import { choosePlace, whereInput } from "./beside.ts";
 import { findFloor, findPiece } from "./find.ts";
 import type { LevelToChange } from "./find.ts";
 import { angleInput, floorInput, itemInput, pieceIdInput, toPiece, toRadians } from "./inputs.ts";
+import { refinishInput, restyleInput } from "./look-inputs.ts";
 
 const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = {
   wall: "a wall",
@@ -27,53 +28,6 @@ const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = 
 };
 
 type Where = { storey: number; units: Units };
-
-const { door, color, handle, countertop } = cabinetStyleSchema.shape;
-const styleChangeInput = z.strictObject({
-  door: door.exactOptional(),
-  color: color.exactOptional(),
-  handle: handle.exactOptional(),
-  countertop: countertop.exactOptional(),
-});
-
-const restyleInput = z
-  .strictObject({
-    floor: floorInput,
-    ids: z
-      .array(pieceIdInput)
-      .min(1)
-      .max(MAX_PIECES)
-      .describe("The cabinets to change. Dishwashers among them only take the countertop."),
-    hinge: hingeSchema.optional().describe("The side a single door is hinged on, seen from the front."),
-    style: styleChangeInput
-      .optional()
-      .describe(
-        "What to change about the style. Whatever you leave out stays. A countertop is replaced as a whole, with its edge, and null takes it away.",
-      ),
-  })
-  .refine(({ hinge, style }) => hinge !== undefined || style !== undefined, "Say what to change.");
-
-const { finish, top, countertop: overDishwasher } = appliancePieceSchema.shape;
-const refinishInput = z
-  .strictObject({
-    floor: floorInput,
-    ids: z.array(pieceIdInput).min(1).max(MAX_PIECES).describe("The appliances to change."),
-    finish: finish.optional(),
-    top: top.unwrap().optional().describe("What the ranges among them cook on. Others ignore it."),
-    hinge: hingeSchema
-      .optional()
-      .describe("The hinge side of the top-freezer and bottom-freezer fridges among them. Others ignore it."),
-    countertop: overDishwasher
-      .unwrap()
-      .optional()
-      .describe(
-        "The countertop over the dishwashers among them, replaced as a whole with its edge. Null takes it away. Others ignore it.",
-      ),
-  })
-  .refine(
-    ({ countertop: over, ...wanted }) => over !== undefined || (wanted.finish ?? wanted.top ?? wanted.hinge),
-    "Say what to change.",
-  );
 
 const pieceInput = z.strictObject({ floor: floorInput, id: pieceIdInput });
 
@@ -131,26 +85,30 @@ export const FURNITURE_ACTIONS = {
   "restyle-cabinets": defineHomeChange(
     {
       description:
-        "Changes the doors, color, handles and countertop, or the hinge side, of one or more kitchen cabinets on a floor. For the countertop of a whole room, name its dishwashers too. To change a size, use swap-furniture.",
+        "Changes the doors, color, handles and countertop, the hinge side, or the built-in ovens and cooktop, of one or more kitchen cabinets on a floor. For the countertop of a whole room, name its dishwashers too. To change a size, use swap-furniture.",
       input: restyleInput,
     },
-    (home, { floor: storey, ids, hinge, style }, units) =>
+    (home, { floor: storey, ids, ...look }, units) =>
       onFloor(home, { storey, units }, ({ floor, level }) => {
         const stranger = ids.find((id) => !takesCabinetStyle(pieceOn(floor, id)));
-        return stranger === undefined
-          ? { kind: "restyle", ids, look: { hinge, style } }
-          : refuse(`There's no cabinet with the id ${stranger} on ${level.name}.`);
+        if (stranger !== undefined) {
+          return refuse(`There's no cabinet with the id ${stranger} on ${level.name}.`);
+        }
+        const edit: LookEdit = { kind: "restyle", ids, look };
+        return look.cooktop && !ids.some((id) => hasCooktop(pieceOn(floor, id), edit))
+          ? refuse("A cooktop needs a base cabinet that is 30 or 36 inches wide and has a countertop.")
+          : edit;
       }),
   ),
   "restyle-appliances": defineHomeChange(
     {
       description:
-        "Changes the finish, the top of ranges, the hinge side of fridges or the countertop over dishwashers, for one or more appliances on a floor. The simple fridge and stove have no finishes. To change a type or size, use swap-furniture.",
+        "Changes the finish, the top of ranges, the hinge side of fridges or the countertop over dishwashers, for one or more appliances on a floor. For one finish in a whole room, name its cabinets with an oven or cooktop too. The simple fridge and stove have no finishes. To change a type or size, use swap-furniture.",
       input: refinishInput,
     },
     (home, { floor: storey, ids, ...look }, units) =>
       onFloor(home, { storey, units }, ({ floor, level }) => {
-        const stranger = ids.find((id) => pieceOn(floor, id)?.kind !== "appliance");
+        const stranger = ids.find((id) => finishOf(pieceOn(floor, id)) === null);
         return stranger === undefined
           ? { kind: "refinish", ids, look }
           : refuse(`There's no appliance with the id ${stranger} on ${level.name}.`);
@@ -170,6 +128,11 @@ export const FURNITURE_ACTIONS = {
     (home, { floor: storey }, units) => onFloor(home, { storey, units }, () => ({ kind: "put-back" })),
   ),
 };
+
+function hasCooktop(piece: ArrangedPiece | null, edit: LookEdit): boolean {
+  const next = piece && withLook(piece, edit);
+  return next?.kind === "cabinet" && next.cooktop !== undefined;
+}
 
 function onPiece(
   home: Home,

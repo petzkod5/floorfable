@@ -13,6 +13,7 @@ export const GAP = 0.004;
 export const REVEAL = 0.004;
 export const SHADOW: Surface = { color: "#141415", finish: "painted" };
 export const GLASS: Surface = { color: "#121214", finish: "glass" };
+export const DISPLAY_GLOW: Surface = { color: "#7fb4c4", finish: "painted" };
 export const CAST_IRON: Surface = { color: "#262628", finish: "painted" };
 
 const SURFACES: Record<ApplianceFinish, Surfaces> = {

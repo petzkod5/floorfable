@@ -1,8 +1,9 @@
 import type { Spot } from "../geometry.ts";
 import { WALL_HEIGHT } from "../walls.ts";
+import type { BuiltIns, WantedBuiltIns } from "./built-ins.ts";
 import type { Size } from "./catalog.ts";
 
-export const CABINET_TYPES = ["base", "drawer-base", "corner-base", "wall", "corner-wall", "tall"] as const;
+export const CABINET_TYPES = ["base", "drawer-base", "corner-base", "wall", "corner-wall", "tall", "oven"] as const;
 export const HINGES = ["left", "right"] as const;
 export const DOOR_STYLES = ["flat", "shaker", "raised"] as const;
 export const HANDLE_STYLES = ["bar", "knob", "none"] as const;
@@ -16,8 +17,11 @@ export type HandleStyle = (typeof HANDLE_STYLES)[number];
 export type CountertopEdge = (typeof COUNTERTOP_EDGES)[number];
 export type Countertop = { material: (typeof COUNTERTOP_MATERIALS)[number]; color: string; edge: CountertopEdge };
 export type CabinetStyle = { door: DoorStyle; color: string; handle: HandleStyle; countertop: Countertop | null };
-export type Cabinet = { type: CabinetType; size: Size; bottom: number; hinge: Hinge; style: CabinetStyle };
-export type CabinetLook = { hinge?: Hinge | undefined; style?: Partial<CabinetStyle> | undefined };
+export type Cabinet = { type: CabinetType; size: Size; bottom: number; hinge: Hinge; style: CabinetStyle } & BuiltIns;
+export type CabinetLook = WantedBuiltIns & {
+  hinge?: Hinge | undefined;
+  style?: Partial<CabinetStyle> | undefined;
+};
 type InchesOnSale = {
   width: readonly number[];
   height: readonly number[];
@@ -64,6 +68,11 @@ export const CABINETS: Record<CabinetType, { name: string; inches: InchesOnSale;
     name: "tall cabinet",
     inches: { width: [12, 18, 24, 30, 36], height: [84, 90, 96], depth: [12, 24] },
     usual: sizeInInches(24, 84, 24),
+  },
+  oven: {
+    name: "oven cabinet",
+    inches: { width: [30, 33], height: [84, 90, 96], depth: [24] },
+    usual: sizeInInches(30, 84, 24),
   },
 };
 

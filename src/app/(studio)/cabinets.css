@@ -20,6 +20,11 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.built-in-kinds {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
 .dock-panel .cabinets .piece-tile img {
   height: 56px;
 }

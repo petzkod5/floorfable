@@ -55,7 +55,7 @@ export const LOOK_ACTIONS = {
   "find-free-places": defineLook(
     {
       description:
-        "Finds a few places in a room where a piece of furniture fits, clear of doors and other furniture. Use the place and angle with add-furniture or move-furniture, exactly as given. For cabinets, appliances and the simple fridge, stove, sink, washer and dryer, the ends of rows and the corners of the room come first, flush and turned the right way. For a microwave or hood, places centered above a range come before those.",
+        "Finds a few places in a room where a piece of furniture fits, clear of doors and other furniture. Use the place and angle with add-furniture or move-furniture, exactly as given. For cabinets, appliances and the simple fridge, stove, sink, washer and dryer, the ends of rows and the corners of the room come first, flush and turned the right way. For a microwave or hood, places centered above a range or a cooktop come before those.",
       input: roomForPieceInput,
     },
     findPlaces,
