@@ -58,7 +58,7 @@ export function newAppliancePiece({ type, size, bottom, finish, ...options }: Ap
   };
 }
 
-export function newShowerPiece({ size, entrance, fixedSide, frame, tile }: Shower): ArrangedPiece {
+export function newShowerPiece({ size, entrance, fixedSide, frame, tile, bench }: Shower): ArrangedPiece {
   return {
     id: crypto.randomUUID(),
     kind: "fitted-shower",
@@ -67,6 +67,7 @@ export function newShowerPiece({ size, entrance, fixedSide, frame, tile }: Showe
     fixedSide,
     frame,
     tile,
+    ...(bench && { bench }),
     at: { x: 0, z: 0 },
     angle: 0,
     placedBy: "person",

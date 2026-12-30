@@ -110,6 +110,7 @@ export const glassShower: ArrangedPiece = {
   fixedSide: "right",
   frame: "brass",
   tile: "#94a08a",
+  bench: { kind: "end", side: "right" },
   at: { x: -4.1, z: -3 },
   angle: 0,
   placedBy: "person",
