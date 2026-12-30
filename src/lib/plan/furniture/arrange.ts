@@ -50,6 +50,20 @@ export function arrange(floor: FloorToArrange, edit: FurnitureEdit): Arranged {
   return piece ? change(floor, piece, edit) : { refusal: null, arrangement: floor.saved };
 }
 
+export function floorAfter(floor: FloorToArrange, edit: FurnitureEdit): FloorToArrange {
+  const arranged = arrange(floor, edit);
+  const saved = arranged.refusal === null ? arranged.arrangement : null;
+  return saved ? { ...floor, saved, onShow: saved } : floor;
+}
+
+export function arrangeAll(floor: FloorToArrange, edits: FurnitureEdit[]): Arranged {
+  const [edit, ...later] = edits;
+  if (!edit) {
+    return { refusal: null, arrangement: floor.saved };
+  }
+  return later.length === 0 ? arrange(floor, edit) : arrangeAll(floorAfter(floor, edit), later);
+}
+
 function change(floor: FloorToArrange, piece: ArrangedPiece, edit: Change): Arranged {
   const { saved, onShow } = floor;
   if (edit.kind === "remove") {

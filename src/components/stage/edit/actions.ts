@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 
 import { DuplicateIcon, PaintIcon, RemoveIcon, SwapIcon } from "../../Icons.tsx";
 import type { PieceChange } from "../hand/change-piece.ts";
-import { MoveIcon, PutAwayIcon } from "./WheelIcons.tsx";
+import { BacksplashIcon, MoveIcon, PutAwayIcon } from "./WheelIcons.tsx";
 
 export type Wording = { label: string; detail: string; outcome: string; Icon: () => ReactNode };
-export type RoomAction = Wording & { does: "paint" | "put-away" | PieceChange };
+export type RoomAction = Wording & { does: "paint" | "put-away" | "backsplash" | PieceChange };
 export type StudioAction = Wording & { isOff?: boolean; whyOff?: string; use: () => void };
 export type Action = RoomAction | StudioAction;
 
@@ -23,6 +23,14 @@ export const PUT_AWAY: RoomAction = {
   detail: "The piece in your hand",
   outcome: "empty your hand",
   Icon: PutAwayIcon,
+};
+
+export const BACKSPLASH: RoomAction = {
+  does: "backsplash",
+  label: "Backsplash",
+  detail: "Tiles above the countertop",
+  outcome: "choose the tiles",
+  Icon: BacksplashIcon,
 };
 
 export const PIECE_CHANGES: RoomAction[] = [

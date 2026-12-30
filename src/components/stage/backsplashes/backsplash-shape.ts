@@ -2,14 +2,15 @@ import { Shape, ShapeGeometry, Vector2 } from "three";
 import type { BufferGeometry } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
+import { turnShown } from "../../../lib/plan/furniture/backsplashes.ts";
 import type { TileTurn } from "../../../lib/plan/furniture/backsplashes.ts";
 import type { Splash, SplashPanel } from "../../../lib/plan/furniture/catalog.ts";
+import type { TiledPattern } from "../../../lib/plan/furniture/tile-sizes.ts";
 import { mergeLayers } from "../appliances/appliance-shape.ts";
 import { groutInContrastTo } from "../products/grout-color.ts";
 import { box, finishPart } from "../products/part-shapes.ts";
 import type { Layer } from "../products/product-model.ts";
 import { tileOutlines } from "./tile-outlines.ts";
-import type { TiledPattern } from "./tile-outlines.ts";
 
 const THICKNESS = 0.005;
 const RELIEF = 0.002;
@@ -34,12 +35,13 @@ export function splashShape(splash: Splash): BufferGeometry {
   return shape;
 }
 
-function layersOf({ look: { pattern, color, grout, turned }, panels }: Splash): Layer[] {
+function layersOf({ look, panels }: Splash): Layer[] {
+  const { pattern, color, grout } = look;
   if (pattern === "slab") {
     return [{ color, finish: "stone", grain: "x", parts: panels.map((panel) => backing(panel, THICKNESS)) }];
   }
   return [
-    { color, finish: "ceramic", parts: panels.flatMap((panel) => tilesOn(panel, pattern, turned)) },
+    { color, finish: "ceramic", parts: panels.flatMap((panel) => tilesOn(panel, pattern, turnShown(look))) },
     {
       color: grout ?? groutInContrastTo(color),
       finish: "stone",

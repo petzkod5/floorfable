@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ArrangedPiece } from "../arrangement.ts";
 import { withContent } from "../home/home.ts";
 import type { Home } from "../home/home.ts";
-import { arrange, pieceOn, placeOf } from "../plan/furniture/arrange.ts";
+import { arrangeAll, floorAfter, pieceOn, placeOf } from "../plan/furniture/arrange.ts";
 import type { FurnitureEdit, Refusal } from "../plan/furniture/arrange.ts";
 import { finishOf, takesCabinetStyle, withLook } from "../plan/furniture/change-look.ts";
 import type { LookEdit } from "../plan/furniture/change-look.ts";
@@ -16,7 +16,11 @@ import { findFloor, findPiece } from "./find.ts";
 import type { LevelToChange } from "./find.ts";
 import { angleInput, floorInput, itemInput, pieceIdInput, toPiece, toRadians } from "./inputs.ts";
 import { refinishInput, restyleInput, restyleShowerInput } from "./look-inputs.ts";
+import { backsplashEdits } from "./restyle-backsplash.ts";
+import type { BacksplashChange } from "./restyle-backsplash.ts";
 import { whyNotRestyled } from "./shower-refusals.ts";
+
+type RestyleEdit = Extract<LookEdit, { kind: "restyle" }>;
 
 const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = {
   wall: "a wall",
@@ -28,6 +32,7 @@ const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = 
   "too-many": null,
 };
 
+type InSteps = { steps: FurnitureEdit[]; inAll: FurnitureEdit };
 type Where = { storey: number; units: Units };
 
 const pieceInput = z.strictObject({ floor: floorInput, id: pieceIdInput });
@@ -86,19 +91,21 @@ export const FURNITURE_ACTIONS = {
   "restyle-cabinets": defineHomeChange(
     {
       description:
-        "Changes the doors, color, handles, countertop and backsplash, the hinge side, the built-in ovens and cooktop, or the fronts, basins and taps of vanities, of one or more cabinets on a floor. Medicine cabinets only take the color and the hinge side. For the countertop of a whole room, name its dishwashers too. To change a size, use swap-furniture.",
+        "Changes the doors, color, handles, countertop and backsplash, the hinge side, the built-in ovens and cooktop, or the fronts, basins and taps of vanities, of one or more cabinets on a floor. A backsplash goes along the whole countertop by itself. Medicine cabinets only take the color and the hinge side. For the countertop of a whole room, name its dishwashers too. To change a size, use swap-furniture.",
       input: restyleInput,
     },
-    (home, { floor: storey, ids, ...look }, units) =>
-      onFloor(home, { storey, units }, ({ floor, level }) => {
+    (home, { floor: storey, ids, backsplash, ...look }, units) =>
+      onFloor(home, { storey, units }, (on) => {
+        const { floor, level } = on;
         const stranger = ids.find((id) => !takesCabinetStyle(pieceOn(floor, id)));
         if (stranger !== undefined) {
           return refuse(`There's no cabinet with the id ${stranger} on ${level.name}.`);
         }
-        const edit: LookEdit = { kind: "restyle", ids, look };
-        return look.cooktop && !ids.some((id) => hasCooktop(pieceOn(floor, id), edit))
-          ? refuse("A cooktop needs a base cabinet that is 30 or 36 inches wide and has a countertop.")
-          : edit;
+        const edit: RestyleEdit = { kind: "restyle", ids, look };
+        if (look.cooktop && !ids.some((id) => hasCooktop(pieceOn(floor, id), edit))) {
+          return refuse("A cooktop needs a base cabinet that is 30 or 36 inches wide and has a countertop.");
+        }
+        return backsplash === undefined ? edit : withBacksplashEdits(edit, backsplash, on);
       }),
   ),
   "restyle-appliances": defineHomeChange(
@@ -146,6 +153,20 @@ export const FURNITURE_ACTIONS = {
   ),
 };
 
+function withBacksplashEdits(
+  edit: RestyleEdit,
+  backsplash: BacksplashChange,
+  { level, floor }: LevelToChange,
+): InSteps | Refused {
+  const edits = backsplashEdits(edit.ids, backsplash, { level, floor: floorAfter(floor, edit) });
+  const isAlone = Object.values(edit.look).every((wanted) => wanted === undefined);
+  if (edits.length === 0 && isAlone) {
+    return refuse("There's no backsplash there to change. A new one needs a pattern, and a countertop below it.");
+  }
+  const ids = new Set([...(isAlone ? [] : edit.ids), ...edits.flatMap((one) => one.ids)]);
+  return { steps: [edit, ...edits], inAll: { ...edit, ids: [...ids] } };
+}
+
 function hasCooktop(piece: ArrangedPiece | null, edit: LookEdit): boolean {
   const next = piece && withLook(piece, edit);
   return next?.kind === "cabinet" && next.cooktop !== undefined;
@@ -165,21 +186,29 @@ function onPiece(
 function onFloor(
   home: Home,
   { storey, units }: Where,
-  editFor: (on: LevelToChange) => FurnitureEdit | Refused,
+  editFor: (on: LevelToChange) => FurnitureEdit | InSteps | Refused,
 ): HomeOutcome {
   const found = findFloor(home, storey);
   if (found.refusal) {
     return found;
   }
   const edit = editFor(found);
-  return "refusal" in edit ? edit : arrangeFloor(home, found, edit, units);
+  if ("refusal" in edit) {
+    return edit;
+  }
+  return arrangeFloor(home, found, "steps" in edit ? edit : { steps: [edit], inAll: edit }, units);
 }
 
-function arrangeFloor(home: Home, { level, floor }: LevelToChange, edit: FurnitureEdit, units: Units): HomeOutcome {
-  const arranged = arrange(floor, edit);
+function arrangeFloor(
+  home: Home,
+  { level, floor }: LevelToChange,
+  { steps, inAll }: InSteps,
+  units: Units,
+): HomeOutcome {
+  const arranged = arrangeAll(floor, steps);
   if (arranged.refusal) {
     const { refusal } = arranged;
-    return refuse(describeRefusal(refusal, pieceIn(edit, floor.onShow.pieces), units), inTheWayOf(refusal, units));
+    return refuse(describeRefusal(refusal, pieceIn(inAll, floor.onShow.pieces), units), inTheWayOf(refusal, units));
   }
   const { arrangement } = arranged;
   const floors = home.floors.map((one) =>
@@ -188,7 +217,7 @@ function arrangeFloor(home: Home, { level, floor }: LevelToChange, edit: Furnitu
   return {
     refusal: null,
     home: arrangement === floor.saved ? home : withContent(home, { ...home, floors }),
-    change: { words: describeEdit(edit, floor, units), storey: level.storey, ids: idsIn(edit) },
+    change: { words: describeEdit(inAll, floor, units), storey: level.storey, ids: idsIn(inAll) },
   };
 }
 

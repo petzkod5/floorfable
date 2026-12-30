@@ -230,16 +230,26 @@ Where a cabinet doesn't fit, it follows the pointer instead. In **Plan**, hold A
 
 #### A backsplash
 
-**Under Backsplash, choose what goes on the wall above the countertop:** subway, stacked or square tiles, or one slab. Then choose its color and that of the grout, or mix your own, and its height: 4 inches, 18 inches, which is up to the usual wall cabinets, or up to the ceiling. **None** takes it away.
+**Under Backsplash, choose what goes on the wall above the countertop:** subway, stacked, square, herringbone or hexagon tiles, or one slab. Then choose its color and that of the grout, or mix your own, and its height: 4 inches, 18 inches, which is up to the usual wall cabinets, or up to the ceiling. **None** takes it away.
 
-**Tiles turned by** turns the tiles on the wall: 45° lays them diagonally, and 90° stands subway and stacked tiles upright. Square tiles look the same at 90°, so they only have 45°.
+**Tiles turned by** turns the tiles on the wall: 45° lays them diagonally, and 90° stands subway and stacked tiles upright. Square tiles look the same at 90°, so they only have 45°, and hexagons only have 90°. Herringbone points up at 0° and sideways at 90°, and at 45° its tiles lie level and upright.
 
 - **For a chosen cabinet or dishwasher in Plan, it changes along the whole countertop,** also past a range, as one step to undo. **Use for all cabinets in this room** passes it on too.
 - **It only goes where there is wall,** so it leaves windows and doors free, and an island gets none. On a corner cabinet it follows both walls.
 - **It goes on behind a range, stove or sink** that stands between two cabinets with a backsplash.
 - **Another countertop keeps it.** Taking the countertop out takes the backsplash along.
 
+**On a walk,** look at a cabinet with a countertop, or at the dishwasher or range beside it, hold E, push up toward its name and further to **Backsplash**. The same choices open at the side, and each one shows at once. Press Esc or click the room to walk on.
+
+![The choices for a backsplash beside a wall of navy hexagons on a walk](backsplash-walk.webp)
+
+**Or ask the assistant,** for "darker grout" or "white subway tile behind the counters", for example.
+
 While you drag a cabinet, its part of the backsplash is hidden. The simple counters of automatic layouts have none.
+
+![Photos of herringbone and hexagon tiles up to the ceiling, and both patterns around a corner by day](backsplashes-day.webp)
+
+![Herringbone and hexagon tiles at night](backsplashes-night.webp)
 
 #### An island
 
@@ -462,7 +472,7 @@ Look at a piece from up to 3 m away. It gets an outline, and its name appears at
 - **Put it back:** right-click, or press Esc or **Put back** in the bar. The stairs, a photo, **Paint**, **Undo** and another view do it too.
 - **Remove it:** click the mouse wheel or press Delete. Delete also removes the piece in hand.
 - **Duplicate it:** hold Shift and click the mouse wheel. The copy is in hand like a new piece.
-- **Swap it:** hold E, push the mouse up toward the name of the piece, further to **Swap**, and let go. **Move**, **Duplicate** and **Remove** are there too. While you aren't looking at a piece, that part is gray.
+- **Swap it:** hold E, push the mouse up toward the name of the piece, further to **Swap**, and let go. **Move**, **Duplicate** and **Remove** are there too, and [**Backsplash**](#a-backsplash) if it has a countertop. While you aren't looking at a piece, that part is gray.
 
 **With the keyboard,** hold E and choose with the arrow keys, then put the piece down with Enter. With **Single-key shortcuts** switched off in **Settings**, the bar at the bottom has buttons for the piece you're looking at.
 

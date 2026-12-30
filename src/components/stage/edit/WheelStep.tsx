@@ -1,6 +1,7 @@
 import { use, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
+import { backsplashRun } from "../../../lib/plan/furniture/backsplash-run.ts";
 import { nameOf } from "../../../lib/plan/furniture/describe-arranging.ts";
 import type { PaintTarget } from "../../../lib/plan/paint/coats.ts";
 import { unitsOf } from "../hand/carrying.ts";
@@ -19,10 +20,13 @@ type WheelStepProps = {
 };
 
 export function WheelStep({ choice, editing, carrying, onPaint }: WheelStepProps): ReactNode {
-  const { arranging, piece, sight } = carrying;
+  const { arranging, piece, sight, around } = carrying;
   const { aimedAt, onChoice } = editing;
   const seen = useSyncExternalStore(sight.subscribe, sight.get)?.piece ?? null;
   const plan = use(WheelPlanContext);
+
+  const canHaveBacksplash =
+    seen !== null && around !== null && backsplashRun(seen, around.floor, around.walls) !== null;
 
   function begin(action: Action | null): void {
     if (action && "does" in action && action.does === "paint") {
@@ -40,6 +44,8 @@ export function WheelStep({ choice, editing, carrying, onPaint }: WheelStepProps
   function changeRoom(does: RoomAction["does"]): void {
     if (does === "put-away") {
       arranging?.onPutAway();
+    } else if (does === "backsplash" && seen) {
+      onChoice({ step: "backsplash", target: null, over: seen.id });
     } else if (isPieceChange(does) && seen && arranging) {
       changePiece(does, seen, arranging);
     }
@@ -56,7 +62,11 @@ export function WheelStep({ choice, editing, carrying, onPaint }: WheelStepProps
   return (
     plan && (
       <GroupedWheel
-        items={plan({ pieceInSight: seen && nameOf(seen, unitsOf(arranging)), isHandFull: piece !== null })}
+        items={plan({
+          pieceInSight: seen && nameOf(seen, unitsOf(arranging)),
+          canHaveBacksplash,
+          isHandFull: piece !== null,
+        })}
         staysOpen={choice.staysOpen === true}
         isOff={isOff}
         onChoose={begin}

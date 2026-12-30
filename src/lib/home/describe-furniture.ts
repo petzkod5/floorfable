@@ -3,6 +3,8 @@ import type { Level } from "../house/level.ts";
 import { roomAt } from "../house/room-at.ts";
 import { facing, footprint } from "../plan/box.ts";
 import { asShown, misplacedOn } from "../plan/furniture/arrange.ts";
+import type { Backsplash } from "../plan/furniture/backsplashes.ts";
+import { countertopOf } from "../plan/furniture/countertops.ts";
 import { nameOf } from "../plan/furniture/describe-arranging.ts";
 import type { Spot } from "../plan/geometry.ts";
 import type { Units } from "../plan/units.ts";
@@ -26,6 +28,7 @@ export type PieceDescription = {
   height: number;
   bottom: number;
   isInBadPlace: boolean;
+  backsplash?: Backsplash;
 };
 
 export function describeFurniture({ house }: Home, level: Level, way: Compass, units: Units): PieceDescription[] {
@@ -34,6 +37,7 @@ export function describeFurniture({ house }: Home, level: Level, way: Compass, u
   const ids = roomIdsOf(level.placed.rooms);
   return floor.onShow.pieces.map((piece) => {
     const shown = asShown(piece, floor);
+    const backsplash = countertopOf(shown)?.backsplash;
     const { tidyPlace, tidyLength } = tidyingFor(piece);
     const index = roomAt(level, shown.at, null) ?? -1;
     const room = level.placed.rooms[index] ?? null;
@@ -49,6 +53,7 @@ export function describeFurniture({ house }: Home, level: Level, way: Compass, u
       height: tidyLength(shown.height),
       bottom: tidyLength(shown.bottom),
       isInBadPlace: misplaced.has(piece.id),
+      ...(backsplash && { backsplash }),
     };
   });
 }

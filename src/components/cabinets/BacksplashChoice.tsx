@@ -6,6 +6,7 @@ import {
   GROUT_COLORS,
   hasGrout,
   PATTERN_NAMES,
+  turnShown,
   turnsOf,
 } from "../../lib/plan/furniture/backsplashes.ts";
 import type { Backsplash, BacksplashHeight, BacksplashPattern } from "../../lib/plan/furniture/backsplashes.ts";
@@ -60,7 +61,7 @@ export function BacksplashChoice({ chosen, isLow = false, onChoose }: Backsplash
 }
 
 function BacksplashLook({ chosen, onChoose }: BacksplashChoiceProps & { chosen: Backsplash }): ReactNode {
-  const { pattern, color, grout, height, turned } = chosen;
+  const { pattern, color, grout, height } = chosen;
   return (
     <>
       <LookRow label="Height">
@@ -82,7 +83,7 @@ function BacksplashLook({ chosen, onChoose }: BacksplashChoiceProps & { chosen: 
           <LookRow label="Tiles turned by">
             <TurnSwitch
               turns={turnsOf(pattern)}
-              turned={turned}
+              turned={turnShown(chosen)}
               onTurn={(next) => onChoose({ ...chosen, turned: next })}
             />
           </LookRow>

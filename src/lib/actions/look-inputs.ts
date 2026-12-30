@@ -9,6 +9,8 @@ import {
   hingeSchema,
   MAX_PIECES,
 } from "../arrangement.ts";
+import { describeColors, GROUT_COLORS } from "../plan/furniture/backsplashes.ts";
+import { TILE_COLORS } from "../plan/furniture/showers.ts";
 import { benchInput, floorInput, pieceIdInput, SHOWER_WORDS, vanityInput } from "./inputs.ts";
 
 const { door, color, handle, countertop } = cabinetStyleSchema.shape;
@@ -16,7 +18,31 @@ const styleChangeInput = z.strictObject({
   door: door.exactOptional(),
   color: color.exactOptional(),
   handle: handle.exactOptional(),
-  countertop: countertop.exactOptional(),
+  countertop: countertop.unwrap().omit({ backsplash: true }).nullable().exactOptional(),
+});
+
+const { pattern, color: tileColor, grout, height, turned } = backsplashSchema.shape;
+export const backsplashChangeInput = z.strictObject({
+  pattern: pattern
+    .exactOptional()
+    .describe("Needed where there's no backsplash yet. A slab has no tiles, grout or turn."),
+  color: tileColor
+    .exactOptional()
+    .describe(`The color of the tiles or slab: ${describeColors(TILE_COLORS)} or any other.`),
+  grout: grout
+    .unwrap()
+    .exactOptional()
+    .describe(`${describeColors(GROUT_COLORS)}, any other color, or null for one that goes with the tiles.`),
+  height: height
+    .unwrap()
+    .exactOptional()
+    .describe("low is 4 inches, standard 18 inches, up to the usual wall cabinets, and ceiling all the way up."),
+  turned: turned
+    .unwrap()
+    .exactOptional()
+    .describe(
+      "How far the tiles are turned on the wall, in degrees. 90 stands subway and stacked tiles upright, and 45 lays them diagonally. Square tiles take 0 or 45, and hexagons 0 or 90. Herringbone points up at 0 and sideways at 90, and at 45 its tiles lie level and upright.",
+    ),
 });
 
 const { ovens, cooktop, finish: builtInFinish } = cabinetPieceSchema.shape;
@@ -34,11 +60,11 @@ export const restyleInput = z
       .describe(
         "What to change about the style. Whatever you leave out stays. A countertop is replaced as a whole, with its edge, and null takes it away, with the cooktop in it. A vanity keeps its countertop then. A medicine cabinet only takes the color, for its sides.",
       ),
-    backsplash: backsplashSchema
+    backsplash: backsplashChangeInput
       .nullable()
       .optional()
       .describe(
-        "The backsplash on the wall above the countertops of the cabinets and dishwashers among them. For a whole countertop, name everything along it. It also runs behind a range, stove or sink between two of them. Leave it out to keep what is there. Null takes it away. Grout is a color, or null to go with the tiles. The height is low (4 inches), standard (18 inches, up to the usual wall cabinets) or ceiling. Turned is how far the tiles are turned on the wall, in degrees: 90 stands them upright, and 45 lays them diagonally.",
+        "What to change about the backsplash on the wall above the countertops of the cabinets and dishwashers among them. Whatever you leave out stays. It always goes along the whole connected countertop, also around a corner and behind a range, stove or sink, so one cabinet of each countertop is enough. Null takes it away.",
       ),
     ovens: ovens.unwrap().optional().describe("What the oven cabinets among them hold. Others ignore it."),
     cooktop: cooktop
@@ -77,6 +103,9 @@ export const refinishInput = z
       .describe("The hinge side of the top-freezer and bottom-freezer fridges among them. Others ignore it."),
     countertop: overDishwasher
       .unwrap()
+      .unwrap()
+      .omit({ backsplash: true })
+      .nullable()
       .optional()
       .describe(
         "The countertop over the dishwashers among them, replaced as a whole with its edge. Null takes it away. Others ignore it.",
