@@ -19,4 +19,4 @@ npm run lint:fix
 node scripts/make-furniture-pictures.ts
 ```
 
-The pictures that start with `appliance-`, `cabinet-oven`, `cabinet-cooktop`, `cabinet-single-vanity` and `cabinet-double-vanity` show the models built in `src/components/stage`. This script can't draw them, because scripts don't import from `src/components`. They were drawn once with the same rasterizer and from the same angle.
+The pictures that start with `appliance-`, `cabinet-oven`, `cabinet-cooktop`, `cabinet-single-vanity` and `cabinet-double-vanity` show the models built in `src/components/stage`. This script can't draw them, because scripts don't import from `src/components`. They were drawn once with the same rasterizer and from the same angle. So was `fitted-shower`, with its glass blended in from a second drawing.

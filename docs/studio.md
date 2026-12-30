@@ -185,7 +185,7 @@ You change it in **Plan**, with a mouse, a pen or the [keyboard](#furnishing-wit
 
 - **Move:** drag a piece. Green means it can stand there, red that it can't.
 - **Turn:** press comma or period, or drag the round handle.
-- **Line up:** hold Alt while you drag near a wall. [Cabinets](#kitchen-cabinets) and [kitchen appliances](#kitchen-appliances) do it the other way round: they line up by themselves, and Alt turns that off.
+- **Line up:** hold Alt while you drag near a wall. [Cabinets](#kitchen-cabinets), [kitchen appliances](#kitchen-appliances) and [glass showers](#glass-showers) do it the other way round: they line up by themselves, and Alt turns that off.
 - **Duplicate, swap or remove:** use the buttons beside the piece.
 - **Place it exactly:** the panel beside the tools has its distance from two walls and its angle. Type others and press Enter.
 - **Reset furniture on this floor** brings back the automatic layout.
@@ -206,7 +206,7 @@ In **Plan**, a chosen cabinet has a panel of its own for its size and style, and
 
 ![A finished photo of an L-shaped kitchen with an island and a stove in the row](kitchen-with-island.webp)
 
-**Cabinets line up by themselves,** in **Plan** and on a walk. So do [appliances](#kitchen-appliances) and the simple fridge, stove, sink, washer and dryer, so you can put a range between two cabinets without aiming exactly:
+**Cabinets line up by themselves,** in **Plan** and on a walk. So do [appliances](#kitchen-appliances), [glass showers](#glass-showers) and the simple fridge, stove, sink, washer and dryer, so you can put a range between two cabinets without aiming exactly:
 
 - **Against the wall:** near a wall, a cabinet turns its back to it and stands right against it.
 - **Side by side:** within 15 cm of another cabinet, a fridge, a range or stove, a sink, a washer or a dryer, it moves flush against it. The end of a row also moves into the corner of a room.
@@ -326,7 +326,7 @@ A dishwasher you move to another row keeps its countertop.
 
 ![The panel of a chosen double vanity, with a tall cabinet and a single vanity beside it in Plan](plan-vanity.webp)
 
-**Bathroom** has single and double vanities. A vanity is a [cabinet](#kitchen-cabinets) with a countertop, a basin and a tap. Choose its size, doors, handles, color and countertop as for the others, and then:
+**Bathroom** has single and double vanities, and [glass showers](#glass-showers). A vanity is a [cabinet](#kitchen-cabinets) with a countertop, a basin and a tap. Choose its size, doors, handles, color and countertop as for the others, and then:
 
 - **Fronts:** doors, drawers or both. With both, a vanity of 36 or 48 inches has a stack of drawers on the left or right, and a double one has it between the basins.
 - **Basin:** oval or rectangular.
@@ -341,6 +341,31 @@ They are 24, 30, 36, 48, 60 or 72 inches wide, 31.5 or 34.5 high and 21 deep. Th
 ![A double vanity, a tall cabinet and a single vanity in a row by day](vanities-day.webp)
 
 ![The same row in oak under black stone at night](vanities-night.webp)
+
+### Glass showers
+
+![The panel of a chosen glass shower, with others in an alcove and a corner in Plan](plan-shower.webp)
+
+**Bathroom** also has a glass shower with a base, tiles and a shower head. Choose **Glass shower**, then its size and look, and press **Place it**, or drag it onto the plan.
+
+| Width | Height | Depth | Entrance |
+| --- | --- | --- | --- |
+| 32, 36 or 42 in | 78 in | 32, 36 or 42 in | Hinged door |
+| 48, 54, 60 or 72 in | 78 in | 32, 36 or 42 in | Sliding door, hinged door or open |
+
+**The walls decide which sides are glass.** A side against a wall gets tiles, and every other side gets glass. So a shower between three walls has glass only in front, one in a corner on two sides, and one along a single wall on three. Move it, and its sides change with it.
+
+- **It lines up by itself,** against the wall and into a corner, like [cabinets](#kitchen-cabinets).
+- **A small gap is closed:** if there are up to 3 inches between a side and the wall, the tiles reach over to it. So a 60-inch shower also fits an alcove that is slightly wider.
+- **A window or a door behind a side** keeps that side glass, so nothing is tiled over.
+
+In **Plan**, a chosen shower has a panel for its size, its **Entrance**, the side of the **Fixed glass** or of the hinges, the **Frame** in chrome, black or brass, and the color of the **Tiles**. Each change is one step to undo. If you make a shower too narrow for its entrance, it gets a hinged door.
+
+You see the room through the glass in **Model**, on a walk, in mirrors and in photos. You can't walk into a shower yet. The simple shower under **Furniture** has no choices and stays as it is.
+
+![Glass showers in an alcove, in a corner and along one wall by day](showers-day.webp)
+
+![The same showers at night](showers-night.webp)
 
 ### Adding furniture on a walk
 
@@ -373,7 +398,7 @@ Look at a piece from up to 3 m away. It gets an outline, and its name appears at
 
 A product that is taller than a room, 250 cm, can't stand under a ceiling. Its page says so before you place it. If your home already has one, **Plan** shows it in red.
 
-**Swap** replaces a piece with a product and keeps its back where it was. A cabinet is swapped for another [cabinet](#kitchen-cabinets) or a [vanity](#bathroom-vanities), and an appliance for another [appliance](#kitchen-appliances).
+**Swap** replaces a piece with a product and keeps its back where it was. A cabinet is swapped for another [cabinet](#kitchen-cabinets), an appliance for another [appliance](#kitchen-appliances), and a [vanity](#bathroom-vanities) or a [glass shower](#glass-showers) for one from **Bathroom**.
 
 ### Design with AI
 
@@ -440,7 +465,7 @@ The plan shows the color and a simple pattern of boards, tiles, specks or tufts.
 
 Open **Assistant** under **Ask AI**, or press T, and write what you'd like, such as "Put a desk under the window in the small bedroom and paint that wall green". It works on the open home, and you see each change as it's made. Below your message is a line for each step, then the answer.
 
-- **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets, appliances and bathroom vanities included, change the style of cabinets and the finish of appliances, search the stores, paint, lay floors in rooms and in areas, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
+- **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets, appliances, bathroom vanities and glass showers included, change the style of cabinets, the finish of appliances and the look of glass showers, search the stores, paint, lay floors in rooms and in areas, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
 - **What it can't do:** take photos, start or copy a Fable, upload files, or change your account.
 - **It can line cabinets up,** flush and around corners, and hang a microwave or a hood above the range. Ask for a whole kitchen, such as "Build an L-shaped kitchen in the corner by the window, with wall cabinets above".
 - **It knows where you are,** so "this room" works in Plan and on a walk.
@@ -531,7 +556,7 @@ On a Mac, use Cmd in place of Ctrl.
 | **Q**, **R** | Turn the piece in hand on a walk by 1 degree, or smoothly while held: Q to the left, R to the right |
 | **,** and **.** | Turn the chosen piece by 45 degrees. On a walk, turn the piece in hand by 22.5 degrees |
 | **Enter** | On a walk: puts down the piece in hand, or takes what you chose on the wheel |
-| **Alt**, held | Lines a piece up with a wall while you drag. Cabinets and kitchen appliances do that by themselves, so for them it switches lining up off. While you draw: switches snapping off |
+| **Alt**, held | Lines a piece up with a wall while you drag. Cabinets, kitchen appliances and glass showers do that by themselves, so for them it switches lining up off. While you draw: switches snapping off |
 | **Delete** | Removes the chosen piece, wall, door, window, area of flooring or corner of an area. On a walk, the one you look at or have in hand |
 | **Mouse wheel**, clicked | On a walk: removes the piece you look at. With Shift, duplicates it |
 

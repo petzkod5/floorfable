@@ -27,12 +27,19 @@ export function pictureOfAppliance(type: ApplianceType): string {
   return publicUrl(`/furniture/pictures/appliance-${type}.webp`);
 }
 
+export function pictureOfShower(): string {
+  return publicUrl("/furniture/pictures/fitted-shower.webp");
+}
+
 export function pictureOfPiece(piece: Exclude<ArrangedPiece, { kind: "product" }>): string {
   if (piece.kind === "simple") {
     return pictureOf(piece.type);
   }
   if (piece.kind === "appliance") {
     return pictureOfAppliance(piece.type);
+  }
+  if (piece.kind === "fitted-shower") {
+    return pictureOfShower();
   }
   if (piece.type === "vanity") {
     return pictureOfVanity(isDoubleVanity(piece));

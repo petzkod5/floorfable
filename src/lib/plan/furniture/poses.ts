@@ -11,7 +11,7 @@ export type Side = -1 | 1;
 export const SIDES: Side[] = [-1, 1];
 export const FINGER_WIDTH = 0.02;
 
-const FLUSH_WITH_WALLS = new Set<ShownPiece["type"] | undefined>(["cabinet", "appliance"]);
+const FLUSH_WITH_WALLS = new Set<ShownPiece["type"] | undefined>(["cabinet", "appliance", "fitted-shower"]);
 
 export function gapToWall({ type }: { type?: ShownPiece["type"] }): number {
   return FLUSH_WITH_WALLS.has(type) ? 0 : FINGER_WIDTH;

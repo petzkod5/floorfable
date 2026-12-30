@@ -4,7 +4,8 @@ import type { ArrangedPiece } from "../../../lib/arrangement.ts";
 import { FIRST_APPLIANCE } from "../../../lib/plan/furniture/appliances.ts";
 import { FIRST_CABINET, FIRST_VANITY_CABINET } from "../../../lib/plan/furniture/cabinets.ts";
 import type { CabinetStyle } from "../../../lib/plan/furniture/cabinets.ts";
-import { newAppliancePiece, newCabinetPiece } from "../../../lib/plan/furniture/new-piece.ts";
+import { newAppliancePiece, newCabinetPiece, newShowerPiece } from "../../../lib/plan/furniture/new-piece.ts";
+import { FIRST_SHOWER } from "../../../lib/plan/furniture/showers.ts";
 import { inHandOf } from "../../stage/hand/carrying.ts";
 import type { FurnitureWindowControl } from "../../stage/hand/carrying.ts";
 import { keepIfRoom, pieceItem } from "../walk/hotbar.ts";
@@ -65,15 +66,19 @@ export function useAdding(options: ArrangingOptions): AddingControl {
   };
 }
 
-function pieceBeingMade(
-  { source, cabinet, bathroomCabinet, appliance }: Browsing,
-  style: CabinetStyle,
-): ArrangedPiece | null {
+function pieceBeingMade(now: Browsing, style: CabinetStyle): ArrangedPiece | null {
+  const { source, cabinet, appliance } = now;
   if (source === "cabinets") {
     return newCabinetPiece(cabinet ?? { ...FIRST_CABINET, style });
   }
   if (source === "bathroom") {
-    return newCabinetPiece(bathroomCabinet ?? { ...FIRST_VANITY_CABINET, style });
+    return bathroomPiece(now, style);
   }
   return source === "appliances" ? newAppliancePiece(appliance ?? FIRST_APPLIANCE) : null;
+}
+
+function bathroomPiece({ bathroomKind, bathroomCabinet, shower }: Browsing, style: CabinetStyle): ArrangedPiece {
+  return bathroomKind === "shower"
+    ? newShowerPiece(shower ?? FIRST_SHOWER)
+    : newCabinetPiece(bathroomCabinet ?? { ...FIRST_VANITY_CABINET, style });
 }

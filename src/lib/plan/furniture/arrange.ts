@@ -81,19 +81,6 @@ export function checkerFor(floor: FloorToArrange, piece: ArrangedPiece): (place:
   return (place) => findRefusal(putDown(piece, place, { shift, others }), others, floor);
 }
 
-export function showingAt(floor: FloorToArrange, piece: ArrangedPiece): (place: Place) => ShownPiece {
-  const others = othersOn(floor);
-  const { shift } = floor;
-  const looks = new Map<string, ShownPiece>();
-  return (place) => {
-    const next = asShown(putDown(piece, place, { shift, others }), floor);
-    const key = JSON.stringify({ ...next, at: null, angle: null });
-    const look = looks.get(key) ?? next;
-    looks.set(key, look);
-    return look;
-  };
-}
-
 export function misplacedOn(floor: FloorToArrange): Set<string> {
   const others = othersOn(floor);
   const misplaced = floor.onShow.pieces.filter(
@@ -152,7 +139,7 @@ function placesInstead(floor: FloorToArrange, old: ArrangedPiece, next: Arranged
   return [{ ...backKept, at: away(backKept.at, along, (after.width - before.width) / 2) }, backKept, middle];
 }
 
-function othersOn(floor: FloorToArrange): Other[] {
+export function othersOn(floor: FloorToArrange): Other[] {
   return floor.onShow.pieces.map((piece) => {
     const shown = asShown(piece, floor);
     const { bottom, height } = shown;

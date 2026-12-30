@@ -50,6 +50,9 @@ export function editFor(floor: number, change: FurnitureEdit): HomeEdit {
   if (change.kind === "refinish") {
     return { name: "restyle-appliances", input: { floor, ids: change.ids, ...change.look } };
   }
+  if (change.kind === "restyle-shower") {
+    return { name: "restyle-showers", input: { floor, ids: change.ids, ...change.look } };
+  }
   return editOf({ floor, id: change.id }, change);
 }
 

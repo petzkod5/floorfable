@@ -593,7 +593,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **A server from before appliances can't read a floor with one on it,** as with wall cabinets. One from before dishwashers can't read a floor with a dishwasher. After going back to an older version, such a home can't be opened until the newer one runs again.
 - **The sizes were compared with what makers and shops list** on 29 December 2026, for models by Whirlpool and GE, though not with every maker's specification sheet. Most are within an inch or so. The depth of 30 inches for a side-by-side fridge is that of a counter-depth one: standard ones 33 inches wide are 35 to 36 deep. The one freestanding range of 24 inches that was found is lower and less deep than here, and for a slide-in range of 36 inches no listing was found.
 - **A dishwasher draws its own part of the countertop with the code of the cabinets** (`straightTop`). `hasCountertop` counts it in, so rows, free edges and light treat it like a base cabinet, and `toShownPiece` adds the thickness to its height.
-- **The countertop of a new dishwasher is worked out when it's put down, and then saved** (`put-down.ts`). So it comes out the same with the mouse, on a walk and from the assistant, and it doesn't change when the dishwasher is moved or its neighbor goes. While it's in hand, `showingAt` in `arrange.ts` shows the one it would get, as it does with the height of a microwave. One that was chosen before, or taken away with null, is kept.
+- **The countertop of a new dishwasher is worked out when it's put down, and then saved** (`put-down.ts`). So it comes out the same with the mouse, on a walk and from the assistant, and it doesn't change when the dishwasher is moved or its neighbor goes. While it's in hand, `showingAt` in `showing-in-hand.ts` shows the one it would get, as it does with the height of a microwave. One that was chosen before, or taken away with null, is kept.
 - **"Use for all cabinets" names the dishwashers in the same `restyle-cabinets` action,** so it's one step to undo. They only take the countertop from it.
 - **A gap beside a dishwasher gets no filler,** as beside other appliances. Its size fills the usual opening, so a row closes without one.
 - **The sizes of dishwashers are those of the opening, not of the machine.** On 29 December 2026 they were compared with specification sheets. Bosch's SHP53EM5N is 23 9/16 inches wide, 33 7/8 high and 23 3/4 deep, for an opening 24 wide and 24 deep. GE's 18-inch PDW1800 is 17 5/8 to 18 wide and 32 1/2 to 35 high. Bosch's 18-inch SPE68B55UC is only 32 1/16 high, for lower countertops.
@@ -607,6 +607,27 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **The sizes of microwaves and hoods were checked against makers' sheets** on 29 December 2026. Whirlpool's guide for the WMMS5630 has 29⅞ by 17⅛ by 16 inches without the handle, and 66 inches from the floor to the cabinet, as here. Broan's sheet for the BUEZ2 has 30 and 36 by 6 by 17½ inches, so the hood here is 2½ inches deeper, and it hangs 18 to 24 inches above the cooktop. KitchenAid's guide for the KVWB600 has 30 and 36 by 19¹¹⁄₁₆ inches and a height of 24⅝ to 38¾. It asks for 24 inches above an electric cooktop, as here, but 27 above gas.
 - **Two of those sizes have no sheet behind them.** The low microwave that was found, Whirlpool's WML55011, is 30 inches wide and not 24, and the microwaves of 24 inches that were found are about 17 inches high. No sheet was found for a chimney hood of 48 inches.
 - **The pictures of appliances aren't drawn by `make-furniture-pictures.ts`.** Their shapes are in `src/components`, which scripts may not import. They were made once with the same rasterizer, as those of cabinets were.
+
+### Glass showers
+
+- **A glass shower is a kind of its own** (`fitted-shower`), next to the simple shower, which automatic layouts use. The sizes on sale are written once (`showers.ts`), and a saved shower is only checked for sane numbers, as an appliance is.
+- **Which sides have a wall is worked out and never saved** (`shower-sides.ts`). It's done where a floor is furnished and where a piece in hand is shown, so a side changes when the shower or a wall moves, and an old answer can't be stored.
+- **A side counts as walled if there is wall behind 80 percent of it, within 8 cm.** The wall must reach from the bottom of the shower to its top. A short piece of wall missing at the front of an alcove is normal, and half a wall isn't enough to hang tiles on.
+- **Any window or door behind a side makes it glass,** however small. Tiles over a window would take light from the room without anybody having asked for it.
+- **The tiles are drawn out to the wall across the gap.** Alcoves on read plans are seldom exactly 60 inches. The size of the shower stays the one on sale. While it's in hand the gap isn't closed, so the shape isn't built again at every step.
+- **It leaves no gap to the wall,** as a cabinet doesn't, so the 2 cm of other furniture don't show behind the tiles.
+- **`fixedSide` is the side of the fixed glass, seen from the front.** With a hinged door it's the side of the hinges. The valve and the head go on the tiled side by the fixed glass, else on the other tiled side, else on the back.
+- **The glass is a mesh of its own** (`ShowerGlass`), because the rest of the shower is opaque and stays in the shared drawing of furniture. It follows the same place, also when dragged and in hand.
+- **It doesn't use `GlassMaterial`.** That one is for windows: it reflects one wall at a time and looks out at the sky. The glass here is a sheen over what is behind it, as in the store. A trial in a tiled room came first. The room showed through it in the model, on a walk and in a photo, on Low and High, by day and night, and in a wall mirror on High. On Low no mirror reflects.
+- **It has one material for all showers,** so its shader is built with the others when a walk starts, also in a home without one.
+- **It takes shadows but casts none, and doesn't count as blocking light.** Without taking shadows, the panes glowed from sun that a wall holds back.
+- **An entrance that is too narrow becomes a hinged door** when the size changes in the panel, and when the assistant or another app adds or swaps in a narrow shower. `restyle-showers` refuses it instead, with the reason, because there the entrance was asked for.
+- **An AI design leaves it in place** (`place-design.ts`), as it does with cabinets and appliances.
+- **It blocks the way as a whole,** so nobody walks through its glass. Walking in needs parts that block separately.
+- **A server from before glass showers can't read a floor with one on it,** as with the first appliances. After going back to an older version, such a home can't be opened until the newer one runs again.
+- **The sizes were compared with makers' specification sheets** on 29 December 2026. DreamLine's SlimLine bases for three walls come in 32 by 32, 36 by 36, 48 by 36, and 60 by 32 and 36 inches, with a threshold of 2¾. Kohler's K-1974 is 48 by 36, and Acri-tec's 60245A and Hamilton's SB7236 are 72 by 36. Kohler lists sliding doors 74 and 82 inches high for its base, so 78 lies between them. Hinged doors found in shops are often 72, so theirs stand lower than here.
+- **Some sizes have no sheet behind them.** Bases of 42 by 42, 54 by 36 and 60 by 42 were only seen in search results. The other combinations of width and depth weren't found or weren't looked up, among them 48 by 32, 72 by 32 and 72 by 42. No sheet was found for a hinged door in an opening of 32 inches.
+- **The picture for the panel isn't drawn by `make-furniture-pictures.ts`,** as those of appliances aren't.
 
 ### Products
 
@@ -629,7 +650,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 ### Bathroom vanities
 
 - **A vanity is a type of cabinet, not a kind of its own** (`vanities.ts`). So it gets the doors, countertops, fillers and lining up of the others. What only it has is in one optional field, `vanity`, so cabinets saved before stay as they were.
-- **It has a panel of its own, "Bathroom",** because nobody looks for a vanity among kitchen cabinets. The panel shares its form with "Cabinets" (`CabinetForm.tsx`).
+- **It has a panel of its own, "Bathroom",** because nobody looks for a vanity among kitchen cabinets. It shares the making of a cabinet with "Cabinets" (`making-cabinet.ts`). Glass showers are in the same panel, and `KindForm.tsx` keeps the tiles in place while the choices below them change, so the focus stays on the tile.
 - **The width decides how many basins there are,** two from 54 inches on. There's nothing to choose, so no 24-inch vanity with two basins can be saved.
 - **`sectionsOf` alone divides the front,** and `basinSpots` puts the basins over the doors. The model, the mark in Plan and the mirrors all read them, so a basin never stands over a stack of drawers.
 - **It always has a countertop** (`withNeededCountertop`), because the basins hang in it. One saved without gets the first one when it's shown.

@@ -3,13 +3,12 @@ import { cornersOf, outlineOf, wallBox } from "../plan/box.ts";
 import type { Box } from "../plan/box.ts";
 import type { FloorToArrange } from "../plan/furniture/arrange.ts";
 import type { Piece } from "../plan/furniture/catalog.ts";
-import { patchOf } from "../plan/furniture/footing.ts";
-import type { Footing, WallPart } from "../plan/furniture/footing.ts";
+import { partsOf, patchOf } from "../plan/furniture/footing.ts";
+import type { Footing } from "../plan/furniture/footing.ts";
 import type { Spot } from "../plan/geometry.ts";
 import type { Plan, Wall } from "../plan/model.ts";
 import { away } from "../plan/path.ts";
 import { BODY_RADIUS } from "../plan/walk.ts";
-import { wallPieces } from "../plan/walls.ts";
 import { ceilingsOver } from "./ceilings-over.ts";
 import { furnishByRules } from "./furnish-house.ts";
 import type { House } from "./house.ts";
@@ -65,15 +64,6 @@ function footingOn({ levels, stairs }: House, level: Level): Footing {
     doorways: placed.walls.flatMap((wall) => doorwaysIn(wall)),
     voids: placed.rooms.filter((room) => isOpenBelow(room)).map(({ corners }) => patchOf(corners)),
   };
-}
-
-function partsOf(wall: Wall): WallPart[] {
-  return wallPieces(wall).map((piece) => ({
-    box: wallBox(wall, piece),
-    bottom: piece.bottom,
-    top: piece.top,
-    isSolid: piece.material === "wall",
-  }));
 }
 
 function doorwaysIn(wall: Wall): Box[] {

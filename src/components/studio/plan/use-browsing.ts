@@ -5,6 +5,7 @@ import type { Appliance } from "../../../lib/plan/furniture/appliances.ts";
 import type { Cabinet } from "../../../lib/plan/furniture/cabinets.ts";
 import { shelfForRoom } from "../../../lib/plan/furniture/shelves.ts";
 import type { Shelf } from "../../../lib/plan/furniture/shelves.ts";
+import type { Shower } from "../../../lib/plan/furniture/showers.ts";
 import type { ViewMode } from "../../stage/view-mode.ts";
 import { filtersLike } from "../../stores/store-filters.ts";
 import type { StoreBrowsing } from "../../stores/store-filters.ts";
@@ -20,8 +21,10 @@ export type Browsing = StoreBrowsing & {
   shelf: Shelf | null;
   query: string;
   cabinet: Cabinet | null;
+  bathroomKind: "vanity" | "shower";
   bathroomCabinet: Cabinet | null;
   appliance: Appliance | null;
+  shower: Shower | null;
 };
 export type BrowsingControl = { now: Browsing; change: (changed: Partial<Browsing>) => void };
 
@@ -76,22 +79,39 @@ function sourceFor(swapping: ArrangedPiece | null): Source {
   if (swapping?.kind === "appliance") {
     return "appliances";
   }
+  if (swapping?.kind === "fitted-shower") {
+    return "bathroom";
+  }
   if (swapping?.kind === "cabinet") {
     return swapping.type === "vanity" ? "bathroom" : "cabinets";
   }
   return "stores";
 }
 
+function kitchenLike(swapping: ArrangedPiece | null): Pick<Browsing, "cabinet" | "appliance"> {
+  return {
+    cabinet: swapping?.kind === "cabinet" && swapping.type !== "vanity" ? swapping : null,
+    appliance: swapping?.kind === "appliance" ? swapping : null,
+  };
+}
+
+function bathroomLike(swapping: ArrangedPiece | null): Pick<Browsing, "bathroomKind" | "bathroomCabinet" | "shower"> {
+  const shower = swapping?.kind === "fitted-shower" ? swapping : null;
+  return {
+    bathroomKind: shower ? "shower" : "vanity",
+    bathroomCabinet: swapping?.kind === "cabinet" && swapping.type === "vanity" ? swapping : null,
+    shower,
+  };
+}
+
 function startWith(swapping: ArrangedPiece | null, source: Source): Browsing {
-  const cabinet = swapping?.kind === "cabinet" ? swapping : null;
   return {
     source,
     sorting: "room",
     shelf: null,
     query: "",
-    cabinet: cabinet?.type === "vanity" ? null : cabinet,
-    bathroomCabinet: cabinet?.type === "vanity" ? cabinet : null,
-    appliance: swapping?.kind === "appliance" ? swapping : null,
+    ...kitchenLike(swapping),
+    ...bathroomLike(swapping),
     filters: filtersLike(swapping),
     isFiltering: false,
     opened: null,

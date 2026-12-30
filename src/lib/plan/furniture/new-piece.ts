@@ -5,6 +5,7 @@ import type { Appliance } from "./appliances.ts";
 import { fitBuiltIns } from "./built-ins.ts";
 import type { Cabinet } from "./cabinets.ts";
 import type { FurnitureType } from "./catalog.ts";
+import type { Shower } from "./showers.ts";
 
 export function newPiece(type: FurnitureType): ArrangedPiece {
   return { id: crypto.randomUUID(), kind: "simple", type, at: { x: 0, z: 0 }, angle: 0, placedBy: "person" };
@@ -51,6 +52,21 @@ export function newAppliancePiece({ type, size, bottom, finish, ...options }: Ap
     bottom,
     finish,
     ...optionsOf(type, options),
+    at: { x: 0, z: 0 },
+    angle: 0,
+    placedBy: "person",
+  };
+}
+
+export function newShowerPiece({ size, entrance, fixedSide, frame, tile }: Shower): ArrangedPiece {
+  return {
+    id: crypto.randomUUID(),
+    kind: "fitted-shower",
+    size,
+    entrance,
+    fixedSide,
+    frame,
+    tile,
     at: { x: 0, z: 0 },
     angle: 0,
     placedBy: "person",

@@ -4,7 +4,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { isSamePlace } from "../../../lib/plan/furniture/arrange.ts";
 import type { Place } from "../../../lib/plan/furniture/arrange.ts";
 import { isCorner } from "../../../lib/plan/furniture/cabinets.ts";
-import type { ShownCabinet, ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
+import type { ShownCabinet, ShownPiece, ShownShower } from "../../../lib/plan/furniture/catalog.ts";
 import { countertopOn, heightWithout } from "../../../lib/plan/furniture/countertops.ts";
 import { layTexture } from "../lay-texture.ts";
 import { paint } from "../products/fit-to.ts";
@@ -49,7 +49,14 @@ export function cabinetShape({
 
 export function movedTo(piece: ShownPiece, place: Place): ShownPiece {
   const moved = { ...piece, ...place };
+  if (moved.type === "fitted-shower") {
+    return isSamePlace(piece, place) ? moved : awayFromWalls(moved);
+  }
   return moved.type === "cabinet" && !isSamePlace(piece, place) ? { ...moved, fillers: [] } : moved;
+}
+
+function awayFromWalls(shower: ShownShower): ShownShower {
+  return { ...shower, walledSides: (shower.walledSides ?? []).map(({ side }) => ({ side, gap: 0 })) };
 }
 
 function build(cabinet: Cabinet): BufferGeometry {
