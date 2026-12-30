@@ -13,6 +13,7 @@ import {
 import { FURNITURE_TYPES } from "./plan/furniture/catalog.ts";
 import { BENCH_KINDS } from "./plan/furniture/shower-benches.ts";
 import { SHOWER_ENTRANCES, SHOWER_FRAMES } from "./plan/furniture/showers.ts";
+import { TUB_ENTRANCES } from "./plan/furniture/tubs.ts";
 import { BASIN_SHAPES, TAP_FINISHES, VANITY_FRONTS } from "./plan/furniture/vanities.ts";
 
 export const MAX_PIECES = 500;
@@ -109,7 +110,7 @@ export const showerBenchSchema = z.object({ kind: z.enum(BENCH_KINDS), side: hin
 export const fittedShowerPieceSchema = placementSchema.extend({
   kind: z.literal("fitted-shower"),
   size: sizeSchema,
-  entrance: z.enum(SHOWER_ENTRANCES),
+  entrance: z.enum([...SHOWER_ENTRANCES, ...TUB_ENTRANCES]),
   fixedSide: hingeSchema,
   frame: z.enum(SHOWER_FRAMES),
   tile: colorSchema,

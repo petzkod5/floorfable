@@ -2,6 +2,7 @@ import type { Spot } from "../geometry.ts";
 import { inches } from "./cabinets.ts";
 import type { Hinge } from "./cabinets.ts";
 import type { Size } from "./catalog.ts";
+import { isTubEntrance } from "./tubs.ts";
 
 export const BENCH_KINDS = ["end", "corner"] as const;
 
@@ -40,7 +41,7 @@ export function withBenchThatFits<Fitted extends Benched>(shower: Fitted): Fitte
   if (!bench) {
     return shower;
   }
-  if (!benchesFor(size).includes(bench.kind)) {
+  if (isTubEntrance(entrance) || !benchesFor(size).includes(bench.kind)) {
     return { ...shower, bench: undefined };
   }
   return bench.kind === "end" ? { ...shower, fixedSide: acrossFromEntrance(entrance, bench.side) } : shower;

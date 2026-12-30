@@ -12,6 +12,7 @@ import {
 } from "../../../lib/plan/furniture/shower-benches.ts";
 import type { ShowerBench } from "../../../lib/plan/furniture/shower-benches.ts";
 import { entrancesFor, FIRST_SHOWER, SHOWER_ENTRANCES, SHOWER_LENGTHS } from "../../../lib/plan/furniture/showers.ts";
+import { TUB_ENTRANCES, TUB_LENGTHS } from "../../../lib/plan/furniture/tubs.ts";
 import { isInside } from "../../../lib/plan/geometry.ts";
 import type { Bounds, Spot } from "../../../lib/plan/geometry.ts";
 import { frontOf, gapBehind, GLASS, insideOf, POST, TILED_WALL } from "./shower-layout.ts";
@@ -44,7 +45,7 @@ function isTrueSize(shower: ShownShower): boolean {
     min.distanceTo(new Vector3(-width / 2, 0, -depth / 2)) < MILLIMETER &&
     max.distanceTo(new Vector3(width / 2, height, depth / 2)) < MILLIMETER &&
     beyond > -MILLIMETER &&
-    beyond < (entrance === "open" ? MILLIMETER : LONGEST_HANDLE)
+    beyond < (["open", "tub", "tub-screen"].includes(entrance) ? MILLIMETER : LONGEST_HANDLE)
   );
 }
 
@@ -136,6 +137,19 @@ describe("glass shower models", () => {
 
     expect(showers.length).toBeGreaterThan(SHOWER_LENGTHS.width.length);
     expect(showers.filter((shower) => !isTrueSize(shower))).toStrictEqual([]);
+  });
+
+  it("have the size of every bathtub on sale with each choice of glass and the shower head on either side", () => {
+    const looks = TUB_ENTRANCES.flatMap((entrance) =>
+      HINGES.map((fixedSide) => ({ ...FIRST_SHOWER, ...STANDING, entrance, fixedSide })),
+    );
+    const sizes = TUB_LENGTHS.width.flatMap((width) =>
+      TUB_LENGTHS.depth.map((depth) => ({ ...FIRST_SHOWER.size, width, depth })),
+    );
+    const tubs = sizes.flatMap((size) => looks.map((look): ShownShower => ({ ...look, ...size })));
+
+    expect(tubs).toHaveLength(36);
+    expect(tubs.filter((tub) => !isTrueSize(tub))).toStrictEqual([]);
   });
 
   it("keep every bench out of the entrance and from under the valve, with room to stand", () => {

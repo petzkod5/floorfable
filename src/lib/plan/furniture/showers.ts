@@ -3,14 +3,17 @@ import type { Hinge } from "./cabinets.ts";
 import type { Size } from "./catalog.ts";
 import { acrossFromEntrance, BENCH_KINDS, benchesFor, withBenchThatFits } from "./shower-benches.ts";
 import type { BenchKind, ShowerBench } from "./shower-benches.ts";
+import { isTubEntrance, sizeOnSale, TUB_ENTRANCES, TUB_GLASS_NAMES, TUB_LENGTHS } from "./tubs.ts";
+import type { TubEntrance } from "./tubs.ts";
 
 export const SHOWER_ENTRANCES = ["sliding", "hinged", "open"] as const;
 export const SHOWER_FRAMES = ["chrome", "black", "brass"] as const;
 
 export type ShowerEntrance = (typeof SHOWER_ENTRANCES)[number];
+export type Entrance = ShowerEntrance | TubEntrance;
 export type ShowerFrame = (typeof SHOWER_FRAMES)[number];
 export type ShowerStyle = {
-  entrance: ShowerEntrance;
+  entrance: Entrance;
   fixedSide: Hinge;
   frame: ShowerFrame;
   tile: string;
@@ -24,11 +27,22 @@ export type ShowerLook = { [Part in Exclude<keyof ShowerStyle, "bench">]?: Showe
 const INCHES = { width: [32, 36, 42, 48, 54, 60, 72], height: [78], depth: [32, 36, 42] };
 const NARROWEST: Record<ShowerEntrance, number> = { sliding: 48, hinged: 32, open: 48 };
 const ROUNDING = 0.001;
+const AS_TUB: Record<ShowerEntrance, TubEntrance> = {
+  sliding: "tub-sliding",
+  hinged: "tub-screen",
+  open: "tub-screen",
+};
+const AS_SHOWER: Record<TubEntrance, ShowerEntrance> = {
+  tub: "open",
+  "tub-screen": "open",
+  "tub-sliding": "sliding",
+};
 
-export const ENTRANCE_NAMES: Record<ShowerEntrance, string> = {
+export const ENTRANCE_NAMES: Record<Entrance, string> = {
   sliding: "Sliding",
   hinged: "Hinged",
   open: "Open",
+  ...TUB_GLASS_NAMES,
 };
 
 export const FRAME_LOOKS: Record<ShowerFrame, { name: string; color: string }> = {
@@ -66,12 +80,41 @@ export function entrancesFor(width: number): ShowerEntrance[] {
   return SHOWER_ENTRANCES.filter((entrance) => width > inches(NARROWEST[entrance]) - ROUNDING || entrance === "hinged");
 }
 
+export function entrancesOf({ size, entrance }: Pick<Shower, "size" | "entrance">): readonly Entrance[] {
+  return isTubEntrance(entrance) ? TUB_ENTRANCES : entrancesFor(size.width);
+}
+
+export function lengthsOf({ entrance }: Pick<Shower, "entrance">): Record<keyof Size, number[]> {
+  return isTubEntrance(entrance) ? TUB_LENGTHS : SHOWER_LENGTHS;
+}
+
 export function withPartsThatFit<Fitted extends Shower>(shower: Fitted): Fitted {
   return withBenchThatFits(withEntranceThatFits(shower));
 }
 
 function withEntranceThatFits<Fitted extends Pick<Shower, "size" | "entrance">>(shower: Fitted): Fitted {
-  return entrancesFor(shower.size.width).includes(shower.entrance) ? shower : { ...shower, entrance: "hinged" };
+  return entrancesOf(shower).includes(shower.entrance) ? shower : { ...shower, entrance: "hinged" };
+}
+
+export function asOnSale<Fitted extends Shower>(shower: Fitted): Fitted {
+  return withPartsThatFit({ ...shower, size: sizeOnSale(lengthsOf(shower), shower.size) });
+}
+
+export function asTub(shower: Shower): Shower {
+  const { entrance } = shower;
+  return isTubEntrance(entrance) ? shower : asOnSale({ ...shower, entrance: AS_TUB[entrance] });
+}
+
+export function asShower(shower: Shower): Shower {
+  const { entrance } = shower;
+  return isTubEntrance(entrance) ? asOnSale({ ...shower, entrance: AS_SHOWER[entrance] }) : shower;
+}
+
+export function nameOfShower(shower: Shower): string {
+  if (isTubEntrance(shower.entrance)) {
+    return "bathtub with a shower head";
+  }
+  return withBenchThatFits(shower).bench ? "glass shower with a bench" : "glass shower";
 }
 
 export function describeShowersOnSale(): string {
@@ -91,8 +134,10 @@ function sizesWith(kind: BenchKind): string {
 }
 
 export function restyledShower<Styled extends Shower>(shower: Styled, look: ShowerLook): Styled {
-  const { entrance = shower.entrance, fixedSide = shower.fixedSide, frame = shower.frame, tile = shower.tile } = look;
-  return withPartsThatFit({ ...shower, entrance, fixedSide, frame, tile, bench: benchAfter(shower, look) });
+  const { fixedSide = shower.fixedSide, frame = shower.frame, tile = shower.tile } = look;
+  const entrance = entrancesOf(shower).find((one) => one === look.entrance) ?? shower.entrance;
+  const bench = benchAfter(shower, { ...look, entrance });
+  return withPartsThatFit({ ...shower, entrance, fixedSide, frame, tile, bench });
 }
 
 function benchAfter({ bench, entrance: before }: Shower, look: ShowerLook): ShowerBench | undefined {

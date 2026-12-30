@@ -28,7 +28,7 @@ export function BathroomPieces({ units, coming, adding }: FittedPiecesProps): Re
     { coming, adding },
     { chosen, onChoose: (bathroomCabinet) => browsing.change({ bathroomKind: "cabinet", bathroomCabinet }) },
   );
-  const { shower, change: changeShower, tile: showerTile } = makingShower({ coming, adding });
+  const { shower, change: changeShower, tiles: showerTiles } = makingShower({ coming, adding });
   const isMirrored = chosen.type === "medicine";
   const vanity = isMirrored ? refit(chosen, "vanity", FIRST_VANITY_CABINET.size) : chosen;
   const vanityTiles = VANITIES.map(({ name, isDouble, width }) => {
@@ -49,7 +49,7 @@ export function BathroomPieces({ units, coming, adding }: FittedPiecesProps): Re
   return (
     <KindForm
       label="Kinds of bathroom furniture"
-      tiles={[...vanityTiles, medicineTile, showerTile]}
+      tiles={[...vanityTiles, medicineTile, ...showerTiles]}
       isSwapping={swapping !== null}
       onPlace={(byPointer) => onPick(isShower ? newShowerPiece(shower) : newCabinetPiece(cabinet), byPointer)}
     >

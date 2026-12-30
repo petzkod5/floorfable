@@ -18,7 +18,8 @@ import { describeAppliancesOnSale, hangsOnWall, optionsOf, usualBottomOf } from 
 import { builtInsOf, fitBuiltIns } from "../plan/furniture/built-ins.ts";
 import { describeCabinetsOnSale, FIRST_STYLE, hangs, resize, usualBottom } from "../plan/furniture/cabinets.ts";
 import { describeCountertops } from "../plan/furniture/countertops.ts";
-import { describeBenches, describeShowersOnSale, FIRST_SHOWER, withPartsThatFit } from "../plan/furniture/showers.ts";
+import { asOnSale, describeBenches, describeShowersOnSale, FIRST_SHOWER } from "../plan/furniture/showers.ts";
+import { describeTubsOnSale } from "../plan/furniture/tubs.ts";
 
 const OWN_PLACE = { id: true, at: true, angle: true, placedBy: true } as const;
 const HALF_TURN = 180;
@@ -133,11 +134,11 @@ const applianceItemInput = z
 
 export const SHOWER_WORDS = {
   entrance:
-    "How people get in: through a sliding door, a hinged door, or an open side with a fixed panel of glass and no door. Narrow showers only take a hinged door.",
+    "How people get in: through a sliding door, a hinged door, or an open side with a fixed panel of glass and no door. Narrow showers only take a hinged door. The ones that start with tub make it a bathtub with a shower head: tub has no glass, tub-screen a fixed panel of glass at the end of the shower head, and tub-sliding sliding doors on the tub.",
   fixedSide:
-    "Seen from the front: the side a hinged door is hinged on, or the side where the fixed glass of the other entrances stands.",
+    "Seen from the front: the side a hinged door is hinged on, or the side where the fixed glass of the other entrances stands. With a tub: the end of the shower head and the tap.",
   tile: "The color of the tiles on its walls, as # and six hexadecimal digits.",
-  bench: `A tiled bench inside, along the whole of one end or in a back corner, on the left or right seen from the front. ${describeBenches()} It never stands in the entrance. So with one along an end, fixedSide follows the bench: its side with a sliding door or an open entrance, and the opposite side with a hinged door.`,
+  bench: `A tiled bench inside, along the whole of one end or in a back corner, on the left or right seen from the front. ${describeBenches()} A bathtub has none. It never stands in the entrance. So with one along an end, fixedSide follows the bench: its side with a sliding door or an open entrance, and the opposite side with a hinged door.`,
 };
 export const benchInput = z.strictObject(showerBenchSchema.shape);
 const shower = fittedShowerPieceSchema.shape;
@@ -152,7 +153,7 @@ const showerItemInput = z
     bench: benchInput.optional().describe(`${SHOWER_WORDS.bench} Leave it out for a shower without one.`),
   })
   .describe(
-    `A glass shower in a real size, with its tray, drain, shower head and valve. Choose it over the simple shower, unless the person wants that one. Its entrance is at the front. Every other side that stands against a wall gets tiles, and every free side gets glass, so there is nothing to say about them. Stand its back against a wall, in a corner or between two walls where there is one, as find-free-places says. A side with a window or door behind it stays glass. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeShowersOnSale()}.`,
+    `A glass shower in a real size, with its tray, drain, shower head and valve. Choose it over the simple shower, unless the person wants that one. Its entrance is at the front. Every other side that stands against a wall gets tiles, and every free side gets glass, so there is nothing to say about them. Stand its back against a wall, in a corner or between two walls where there is one, as find-free-places says. A side with a window or door behind it stays glass. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeShowersOnSale()}. An entrance that starts with tub makes it a bathtub 20 inches high with a shower head at one end. Every other action treats that as a glass shower. Choose it when someone wants to shower in a bathtub, and the simple bathtub when they don't. A side of a tub without a wall stays open. Put the end of the shower head against a wall if there is one. Else a pipe that stands on the tub carries it. These are the sizes sold as a bathtub, in inches: ${describeTubsOnSale()}. Any other size of a shower or a bathtub becomes the nearest one sold.`,
   );
 
 export const itemInput = z.discriminatedUnion("kind", [
@@ -191,7 +192,7 @@ export function toPiece(item: Item, id: string): ArrangedPiece {
     };
   }
   const piece = { ...item, ...placement };
-  return piece.kind === "fitted-shower" ? withPartsThatFit(piece) : piece;
+  return piece.kind === "fitted-shower" ? asOnSale(piece) : piece;
 }
 
 export function toItem(piece: ArrangedPiece): Item {

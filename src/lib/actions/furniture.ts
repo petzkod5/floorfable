@@ -8,10 +8,6 @@ import type { FurnitureEdit, Refusal } from "../plan/furniture/arrange.ts";
 import { finishOf, takesCabinetStyle, withLook } from "../plan/furniture/change-look.ts";
 import type { LookEdit } from "../plan/furniture/change-look.ts";
 import { describeEdit, describeRefusal, nameOf } from "../plan/furniture/describe-arranging.ts";
-import { benchesFor } from "../plan/furniture/shower-benches.ts";
-import type { ShowerBench } from "../plan/furniture/shower-benches.ts";
-import { describeBenches, entrancesFor } from "../plan/furniture/showers.ts";
-import type { ShowerEntrance } from "../plan/furniture/showers.ts";
 import type { Units } from "../plan/units.ts";
 import { defineHomeChange, refuse } from "./action.ts";
 import type { HomeOutcome, InTheWay, Refused } from "./action.ts";
@@ -20,6 +16,7 @@ import { findFloor, findPiece } from "./find.ts";
 import type { LevelToChange } from "./find.ts";
 import { angleInput, floorInput, itemInput, pieceIdInput, toPiece, toRadians } from "./inputs.ts";
 import { refinishInput, restyleInput, restyleShowerInput } from "./look-inputs.ts";
+import { whyNotRestyled } from "./shower-refusals.ts";
 
 const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = {
   wall: "a wall",
@@ -30,9 +27,6 @@ const IN_THE_WAY: Record<Exclude<Refusal["because"], "piece">, string | null> = 
   "no-wall": null,
   "too-many": null,
 };
-
-const TOO_NARROW = "A sliding door or an open entrance needs a shower that is at least 48 inches wide.";
-const NO_ROOM_FOR_BENCH = `There's no room for that bench. ${describeBenches()}`;
 
 type Where = { storey: number; units: Units };
 
@@ -124,7 +118,7 @@ export const FURNITURE_ACTIONS = {
   "restyle-showers": defineHomeChange(
     {
       description:
-        "Changes the entrance, its side, the frame, the color of the tiles or the bench of one or more glass showers on a floor. The simple shower has none of these. To change a size, use swap-furniture.",
+        "Changes the entrance, its side, the frame, the color of the tiles or the bench of one or more glass showers or bathtubs with a shower head on a floor. The simple shower and bathtub have none of these, and a bathtub has no bench. To change a size, or a shower into a bathtub or back, use swap-furniture.",
       input: restyleShowerInput,
     },
     (home, { floor: storey, ids, ...look }, units) =>
@@ -133,13 +127,8 @@ export const FURNITURE_ACTIONS = {
         if (stranger !== undefined) {
           return refuse(`There's no glass shower with the id ${stranger} on ${level.name}.`);
         }
-        const showers = ids.map((id) => pieceOn(floor, id));
-        if (!showers.every((piece) => takesEntrance(piece, look.entrance))) {
-          return refuse(TOO_NARROW);
-        }
-        return showers.every((piece) => hasRoomFor(piece, look.bench))
-          ? { kind: "restyle-shower", ids, look }
-          : refuse(NO_ROOM_FOR_BENCH);
+        const refusal = ids.map((id) => whyNotRestyled(pieceOn(floor, id), look)).find((why) => why !== null);
+        return refusal === undefined ? { kind: "restyle-shower", ids, look } : refuse(refusal);
       }),
   ),
   "remove-furniture": defineHomeChange(
@@ -156,16 +145,6 @@ export const FURNITURE_ACTIONS = {
     (home, { floor: storey }, units) => onFloor(home, { storey, units }, () => ({ kind: "put-back" })),
   ),
 };
-
-function takesEntrance(piece: ArrangedPiece | null, entrance: ShowerEntrance | undefined): boolean {
-  return (
-    entrance === undefined || (piece?.kind === "fitted-shower" && entrancesFor(piece.size.width).includes(entrance))
-  );
-}
-
-function hasRoomFor(piece: ArrangedPiece | null, bench: ShowerBench | null | undefined): boolean {
-  return !bench || (piece?.kind === "fitted-shower" && benchesFor(piece.size).includes(bench.kind));
-}
 
 function hasCooktop(piece: ArrangedPiece | null, edit: LookEdit): boolean {
   const next = piece && withLook(piece, edit);

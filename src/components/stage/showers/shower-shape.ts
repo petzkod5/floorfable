@@ -3,6 +3,7 @@ import type { BufferGeometry } from "three";
 
 import type { ShownShower } from "../../../lib/plan/furniture/catalog.ts";
 import { FRAME_LOOKS } from "../../../lib/plan/furniture/showers.ts";
+import { isTubEntrance, TUB_HEIGHT } from "../../../lib/plan/furniture/tubs.ts";
 import { mergeLayers } from "../appliances/appliance-shape.ts";
 import { box, disc } from "../products/part-shapes.ts";
 import type { Layer } from "../products/product-model.ts";
@@ -10,6 +11,8 @@ import { tiledBench } from "./bench-shape.ts";
 import { frameParts } from "./shower-frame.ts";
 import { TRAY_FLOOR, TRAY_TOP } from "./shower-layout.ts";
 import { tiledWalls, waterParts } from "./shower-walls.ts";
+import { tubBody } from "./tub-body.ts";
+import { tubMetal } from "./tub-shape.ts";
 
 const TRAY_COLOR = "#f0f0ed";
 const GROUT = new Color("#8f8b84");
@@ -28,15 +31,16 @@ export function showerShape(shower: ShownShower): BufferGeometry {
 }
 
 function layersOf(shower: ShownShower): Layer[] {
-  const { frame, tile } = shower;
-  const { grout, tiles } = tiledWalls(shower);
+  const { frame, tile, entrance } = shower;
+  const isTub = isTubEntrance(entrance);
+  const { grout, tiles } = tiledWalls(shower, isTub ? TUB_HEIGHT : TRAY_TOP);
   const bench = tiledBench(shower);
   const metal = { color: FRAME_LOOKS[frame].color, finish: frame === "black" ? "painted" : "metal" } as const;
   const layers: Layer[] = [
-    { color: TRAY_COLOR, finish: "ceramic", parts: tray(shower) },
+    { color: TRAY_COLOR, finish: "ceramic", parts: isTub ? [tubBody(shower)] : tray(shower) },
     { color: groutFor(tile), finish: "stone", parts: [...grout, ...bench.grout] },
     { color: tile, finish: "ceramic", parts: [...tiles, ...bench.tiles] },
-    { ...metal, parts: [...frameParts(shower), ...waterParts(shower), disc(DRAIN, 0)] },
+    { ...metal, parts: isTub ? tubMetal(shower) : [...frameParts(shower), ...waterParts(shower), disc(DRAIN, 0)] },
   ];
   return layers.filter(({ parts }) => parts.length > 0);
 }

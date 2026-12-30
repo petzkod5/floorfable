@@ -13,6 +13,7 @@ import {
   manyPlants,
   medicineCabinet,
   range,
+  showerTub,
   sofa,
   vanity,
 } from "../../../test/arrangements.ts";
@@ -36,7 +37,7 @@ const badArrangements: [string, unknown][] = [
 describe("keeping the furniture in a Fable", () => {
   it("brings back every piece as it was saved", async () => {
     const person = await newUser("furnisher@example.com");
-    const fittings = [cabinet, cooktop, vanity, medicineCabinet, range, dishwasher, glassShower];
+    const fittings = [cabinet, cooktop, vanity, medicineCabinet, range, dishwasher, glassShower, showerTub];
     const withFittings = { ...arrangement, pieces: [...arrangement.pieces, ...fittings] };
     const id = await save(person, { arrangement: withFittings });
 
