@@ -8,6 +8,7 @@ import type { Level } from "../../lib/house/level.ts";
 import type { LaidFloor } from "../../lib/plan/flooring/flooring.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import type { SunSettings } from "../../lib/sun.ts";
+import type { Areas } from "./areas/areas.ts";
 import type { Destination } from "./destination.ts";
 import type { Drawing } from "./draw/drawing.ts";
 import type { Decorating } from "./edit/editing.ts";
@@ -49,6 +50,7 @@ type StageProps = {
   decorating: Decorating;
   flooring: LaidFloor[];
   laying: Laying | null;
+  areas: Areas | null;
   arranging: Arranging | null;
   drawing: Drawing | null;
   furnitureWindow: FurnitureWindowControl;
@@ -117,6 +119,7 @@ export function Stage(props: StageProps): ReactNode {
         arranging={props.arranging}
         drawing={props.drawing}
         laying={props.laying}
+        areas={props.areas}
         onChangeFloor={onChangeFloor}
         onSay={props.onSay}
         onGoToRoom={props.onGoToRoom}

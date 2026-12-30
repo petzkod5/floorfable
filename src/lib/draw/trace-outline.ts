@@ -35,7 +35,7 @@ export function findPathFault({ rooms }: Pick<Sketch, "rooms">, corners: Spot[])
     return null;
   }
   if (corners.length > MOST_CORNERS) {
-    return `A room has at most ${MOST_CORNERS} corners`;
+    return `An outline has at most ${MOST_CORNERS} corners`;
   }
   if (isInTheWay(last, sides.slice(0, -1))) {
     return "The outline would cross itself";

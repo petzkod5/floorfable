@@ -2,12 +2,34 @@ import { describe, expect, it } from "vitest";
 
 import { familyHome } from "../../test/sample-house.ts";
 import type { Home } from "../home/home.ts";
-import { finishAt, floorPlaceOf } from "../plan/flooring/flooring.ts";
+import { areasIn, finishAt, floorPlaceOf } from "../plan/flooring/flooring.ts";
 import type { UndoableCall } from "./perform.ts";
 import { changeHome } from "./perform.ts";
 
 const TILE = { material: "tile", color: "#232527" } as const;
+const CROSSED = [
+  { x: 1, z: 1 },
+  { x: 4, z: 3 },
+  { x: 4, z: 1 },
+  { x: 1, z: 3 },
+];
 const WOOD = { material: "wood", color: "#5a3d2b" } as const;
+
+function addArea(id: string, [left, right]: [number, number]): UndoableCall {
+  const corners = [
+    { x: left, z: 1 },
+    { x: right, z: 1 },
+    { x: right, z: 3 },
+    { x: left, z: 3 },
+  ];
+  return { name: "add-flooring-area", input: { floor: 0, id, corners, ...TILE } };
+}
+
+function leftOfAreas({ flooring }: Home): Record<string, number> {
+  return Object.fromEntries(
+    areasIn(flooring).map(({ id, corners }) => [id, Math.round(Math.min(...corners.map(({ x }) => x)))]),
+  );
+}
 
 function perform(start: Home, calls: UndoableCall[]): Home {
   let home = start;
@@ -52,5 +74,17 @@ describe("laying floors", () => {
     expect(divided.flooring).toHaveLength(3);
     expect(floorsOf(joined)).toStrictEqual({ "Living room": "wood", Garage: "wood" });
     expect(joined.flooring).toHaveLength(2);
+  });
+
+  it("moves an area with the one room it lies in, leaves one that lies across two, and refuses one that crosses itself", () => {
+    const laid = perform(familyHome(), [addArea("inside", [4, 6]), addArea("across", [1, 4])]);
+    const moved = perform(laid, [{ name: "move-room", input: { floor: 0, room: "garage", by: { x: 3, z: 0 } } }]);
+    const outcome = changeHome(laid, {
+      name: "change-flooring-area",
+      input: { floor: 0, area: "across", corners: CROSSED },
+    });
+
+    expect(leftOfAreas(moved)).toStrictEqual({ inside: 7, across: 1 });
+    expect(outcome.refusal?.message).toContain("would cross itself");
   });
 });

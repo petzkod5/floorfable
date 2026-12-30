@@ -1,6 +1,7 @@
 import type { ArrangedPiece, Arrangement } from "../arrangement.ts";
 import { floorToArrange } from "../house/floor-to-arrange.ts";
-import { finishAt, haveSameFlooring, isSameFinish, layFloor } from "../plan/flooring/flooring.ts";
+import { mergeAreas } from "../plan/flooring/areas.ts";
+import { finishAt, haveSameFlooring, isSameFinish, layFloor, roomFloorsIn } from "../plan/flooring/flooring.ts";
 import type { LaidFloor } from "../plan/flooring/flooring.ts";
 import { addCoat, colorAt } from "../plan/paint/coats.ts";
 import type { Coat } from "../plan/paint/coats.ts";
@@ -94,12 +95,12 @@ function mergePaint({ base, ours, theirs }: Versions<Coat[]>): Coat[] {
 }
 
 function mergeFlooring({ base, ours, theirs }: Versions<LaidFloor[]>): LaidFloor[] {
-  let flooring = ours;
-  for (const place of [...base, ...theirs]) {
+  let flooring: LaidFloor[] = roomFloorsIn(ours);
+  for (const place of roomFloorsIn([...base, ...theirs])) {
     const finish = finishAt(theirs, place);
     flooring = isSameFinish(finish, finishAt(base, place)) ? flooring : layFloor(flooring, place, finish);
   }
-  return flooring;
+  return [...flooring, ...mergeAreas({ base, ours, theirs })];
 }
 
 function piecesOn({ house }: Home, storey: number): Pieces {

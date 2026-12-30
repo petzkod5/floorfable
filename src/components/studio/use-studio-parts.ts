@@ -42,7 +42,7 @@ export function useStudioParts({ parts, panel, settings }: StudioOptions): Studi
   const { notice, say } = useNotice();
   const { arranging, adding, isAdding, furnitureWindow } = useAdding({ homes, panel, painting, settings, photo, say });
   const desk = useDrawing({ homes, panel, isPaused: photo.isOpen, units: settings.units, say });
-  const layingFloors = useFlooring({ homes, panel, isPaused: photo.isOpen, say });
+  const layingFloors = useFlooring({ homes, panel, isPaused: photo.isOpen, units: settings.units, say });
   const shared = { homes, settings, panel, desk, layingFloors, adding, arranging, say };
   const { toolbox, floors, turns, moves } = useStudioTools({ ...shared, painting, photo, graphics }, has3d);
   const assistant = useAssistant({ homes, painting, has3d, settings, panel, say, saving, opener });

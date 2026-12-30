@@ -30,7 +30,7 @@ export const FLOORING_ACTIONS = {
   "lay-floor": defineHomeChange(
     {
       description:
-        "Lays a floor of wood, tile, concrete or carpet in a color, in one or more rooms of a storey. It covers the whole room. Outdoor rooms and rooms open to below keep what they have, and stairs stay oak. The usual floors are oak, tile in kitchens and bathrooms, and concrete in garages.",
+        "Lays a floor of wood, tile, concrete or carpet in a color, in one or more rooms of a storey. It covers the whole room, and add-flooring-area lays one in a part of it. Outdoor rooms and rooms open to below keep what they have, and stairs stay oak. The usual floors are oak, tile in kitchens and bathrooms, and concrete in garages.",
       input: roomsInput.extend({ material: z.enum(FLOOR_MATERIALS), color: colorInput }),
     },
     (home, { floor, rooms, material, color }) => layIn(home, { floor, rooms, finish: { material, color } }),

@@ -116,7 +116,7 @@ The tools under **Build** work in **Plan**, on a home you started from scratch a
 
 The panel names rooms that have no door yet. They're allowed, but nobody can walk into them. A side that's open to another room counts as a way in.
 
-Walls that stay keep their paint, and rooms keep the [floor you laid](#flooring). Both halves of a divided room have it, and of two joined rooms the larger one decides. Each step is one **Undo**.
+Walls that stay keep their paint, and rooms keep the [floor you laid](#flooring). An area of flooring that lies in one room moves and goes with it. Both halves of a divided room have it, and of two joined rooms the larger one decides. Each step is one **Undo**.
 
 ### Rooms of any shape
 
@@ -318,13 +318,33 @@ Press **Flooring**, choose wood, tile, concrete or carpet and a color, or mix yo
 - **Usual floor,** the crossed-out color, takes a floor off again. The usual floor is oak, tile in kitchens and bathrooms, and concrete in garages.
 - **From the list,** every room shows the floor it has. With the keyboard, Tab goes through the list and Enter lays the floor.
 
-The plan shows the color and a simple pattern of boards, tiles, specks or tufts. Model, walks and photos show the real material. Stairs stay oak, and porches, terraces and rooms open to below keep what they have. Reading a plan again brings back the usual floors.
+### Areas
+
+An area is a floor with a shape of its own, on top of the floors of the rooms: tiles inside the front door of an open living room, or one floor through two rooms and the doorway between them. In the flooring panel, choose **New area**, then the material and the color.
+
+- **To draw it,** drag a rectangle across the plan, or click corner after corner as for [rooms of any shape](#rooms-of-any-shape). Corners snap to walls and other areas, and you can type the length of a side. Hold Alt to place them freely.
+- **By its size:** choose a room, a width and a depth, and press **Add this area**. It lies in the middle of the room, and the arrow keys move it.
+- **It may cross rooms,** and ends at the outer walls, stairwells and terraces. Where areas overlap, you see the later one.
+- **A home has room for 100 areas.** A shape that crosses itself, is too small to see or lies on no floor is refused, and you're told why.
+
+Under **Areas**, click an area on the plan or in the list to choose it.
+
+- **Another material or color** changes the chosen area.
+- **Drag the area** to move it, or a side or a corner of the chosen one to reshape it. You see the new shape and its lengths while you drag. If it can't be done, it's red and says why, and nothing changes when you let go.
+- **Add a corner** puts one in the middle of the longest side, or of the side after the chosen corner. To turn a rectangle into an L, add a corner and drag one of the two sides beside it. **Take out this corner** takes the chosen one away.
+- **With the keyboard,** Tab goes through the areas, and through the corners of the chosen one. The arrow keys move the area or the corner by 5 cm or 1 inch, with Shift ten times as far. Delete removes it.
+
+Each change is one step for **Undo**. When you change rooms, an area that lies in one room only moves and goes with that room. All others stay where they are.
+
+### What it looks like
+
+The plan shows the color and a simple pattern of boards, tiles, specks or tufts. Model, walks and photos show the real material. Stairs stay oak, and porches, terraces and rooms open to below keep what they have. Reading a plan again brings back the usual floors and takes the areas away.
 
 ## The assistant
 
 Open **Assistant** under **Ask AI**, or press T, and write what you'd like, such as "Put a desk under the window in the small bedroom and paint that wall green". It works on the open home, and you see each change as it's made. Below your message is a line for each step, then the answer.
 
-- **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets included, change the style of cabinets, search the stores, paint, lay floors, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
+- **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets included, change the style of cabinets, search the stores, paint, lay floors in rooms and in areas, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
 - **What it can't do:** take photos, start or copy a Fable, upload files, or change your account.
 - **It can line cabinets up,** flush and around corners. Ask for a whole kitchen, such as "Build an L-shaped kitchen in the corner by the window, with wall cabinets above".
 - **It knows where you are,** so "this room" works in Plan and on a walk.
@@ -408,7 +428,7 @@ On a Mac, use Cmd in place of Ctrl.
 | **Page Up**, **Page Down** | A floor up or down. In a panel that scrolls: scroll it |
 | **Esc** | Hides a tip, closes a panel, lets go of a piece, puts the paint or a new piece in hand away, puts a moved piece back, or ends a walk |
 | **W A S D** | Walk and step aside. Hold Shift to run |
-| **Arrow keys** | On a walk, and in Plan with no piece chosen: walk and turn. In Model: turn the home. With a piece chosen: move it 10 cm. With a wall, a door or a window chosen in **Edit rooms**: move it 5 cm or 1 inch, with Shift ten times as far |
+| **Arrow keys** | On a walk, and in Plan with no piece chosen: walk and turn. In Model: turn the home. With a piece chosen: move it 10 cm. With a wall, a door or a window chosen in **Edit rooms**: move it 5 cm or 1 inch, with Shift ten times as far. The same goes for an area of flooring and its corners |
 | **J L I K** | Look left, right, up and down. In Model: turn the home |
 | **+**, **−** | Zoom, in Model |
 | **E** | On a walk: opens the wheel. Hold it, push toward an action and let go, or press it briefly and click |
@@ -416,7 +436,7 @@ On a Mac, use Cmd in place of Ctrl.
 | **,** and **.** | Turn the chosen piece by 45 degrees. On a walk, turn the piece in hand by 22.5 degrees |
 | **Enter** | On a walk: puts down the piece in hand, or takes what you chose on the wheel |
 | **Alt**, held | Lines a piece up with a wall while you drag. Cabinets and kitchen appliances do that by themselves, so for them it switches lining up off. While you draw: switches snapping off |
-| **Delete** | Removes the chosen piece, wall, door or window. On a walk, the one you look at or have in hand |
+| **Delete** | Removes the chosen piece, wall, door, window, area of flooring or corner of an area. On a walk, the one you look at or have in hand |
 | **Mouse wheel**, clicked | On a walk: removes the piece you look at. With Shift, duplicates it |
 
 **If you speak to your computer or press keys by accident,** switch off **Single-key shortcuts** in **Settings**. The numbers, /, M, H, F, R, T, P, E, Q and X then do nothing, nor do the keys that turn the home from above. Everything else keeps working.

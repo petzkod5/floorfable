@@ -9,6 +9,7 @@ import type { ActionOutcome, HomeOutcome } from "./action.ts";
 import { DESIGN_ACTIONS } from "./designs.ts";
 import { DETAIL_ACTIONS } from "./details.ts";
 import { DRAWING_ACTIONS } from "./drawing.ts";
+import { FLOORING_AREA_ACTIONS } from "./flooring-areas.ts";
 import { FLOORING_ACTIONS } from "./flooring.ts";
 import { FURNITURE_ACTIONS } from "./furniture.ts";
 import { LOOK_ACTIONS } from "./looks.ts";
@@ -21,6 +22,7 @@ const HOME_ACTIONS = {
   ...FURNITURE_ACTIONS,
   ...PAINT_ACTIONS,
   ...FLOORING_ACTIONS,
+  ...FLOORING_AREA_ACTIONS,
   ...ROOF_ACTIONS,
   ...DRAWING_ACTIONS,
 };

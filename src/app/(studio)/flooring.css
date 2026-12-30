@@ -62,7 +62,7 @@
   align-items: center;
 }
 
-.flooring-tools .room-list button > span:last-child {
+.flooring-tools .room-list button > span:last-child:not(.area-name) {
   margin-left: auto;
 }
 
@@ -73,6 +73,75 @@
 
 .plan-floor[data-chosen] {
   fill-opacity: 0.76;
+}
+
+.flooring-tools .room-list button[aria-pressed="true"] {
+  background: var(--fill-strong);
+  box-shadow: inset 0 0 0 1px var(--you);
+}
+
+.flooring-tools .area-name {
+  color: inherit;
+  text-align: left;
+  white-space: normal;
+}
+
+.flooring-tools .area-room {
+  grid-column: 1 / -1;
+}
+
+.flooring-tools option {
+  background: var(--sheet);
+}
+
+.area-board {
+  cursor: crosshair;
+}
+
+.area-board[data-tool="edit"] {
+  cursor: move;
+}
+
+:is(.area-mark, .area-corner) {
+  outline: none;
+  pointer-events: none;
+}
+
+.area-mark {
+  fill: transparent;
+  stroke: rgb(243 244 245 / 0.5);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.area-mark.chosen {
+  stroke: var(--you);
+  stroke-width: 2;
+}
+
+.area-corner {
+  fill: var(--ink);
+  stroke: var(--you);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.area-corner.chosen {
+  fill: var(--you);
+  stroke: var(--ink);
+}
+
+:is(.area-mark, .area-corner):focus-visible {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.area-draft:not(.refused) polygon:not(.open) {
+  fill: none;
+}
+
+.plan-area-under {
+  fill: var(--plan-concrete);
 }
 
 .plan-floor-lines {

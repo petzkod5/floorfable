@@ -17,6 +17,7 @@ import { DrawSheet } from "./DrawSheet.tsx";
 import { GRID_SQUARE } from "./grid-square.ts";
 import { SheetGrid } from "./SheetGrid.tsx";
 import { useDrawStroke } from "./use-draw-stroke.ts";
+import { widen } from "./widen.ts";
 
 type DrawBoardProps = {
   house: House;
@@ -102,13 +103,4 @@ function TracedFloor({ level: { placed } }: { level: Level }): ReactNode {
       ))}
     </g>
   );
-}
-
-function widen({ left, right, top, bottom }: Bounds, around: number): Bounds {
-  return {
-    left: left - around,
-    right: right + around,
-    top: top - around,
-    bottom: bottom + around,
-  };
 }
