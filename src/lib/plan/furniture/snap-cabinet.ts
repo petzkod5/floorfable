@@ -9,7 +9,7 @@ import { asShown, checkerFor } from "./arrange.ts";
 import type { FloorToArrange, Place } from "./arrange.ts";
 import { alongAt } from "./cabinet-ends.ts";
 import { jointsFor } from "./cabinet-joints.ts";
-import type { Joint } from "./cabinet-joints.ts";
+import type { Joint, JointKind } from "./cabinet-joints.ts";
 import { isCorner } from "./cabinets.ts";
 import type { Size } from "./catalog.ts";
 import { heightsTakenBy, isLevelWith } from "./footing.ts";
@@ -23,6 +23,7 @@ type Start = Place & { isOnWall: boolean };
 type InRoom = { size: Size; walls: Box[]; turnsIntoCorners: boolean };
 
 const TO_NEIGHBOR = 0.15;
+const TO_MIDDLE_OF_RANGE = 0.3;
 const TO_EDGE_BELOW = 0.05;
 const TO_CORNER = 0.15;
 const TO_TURN_INTO_CORNER = 0.5;
@@ -31,14 +32,17 @@ const CLEAR_OF_WALL = 0.01;
 export function snappingToRow(floor: FloorToArrange, piece: ArrangedPiece): Snap {
   const refusalAt = checkerFor(floor, piece);
   const joints = jointsFor(floor, piece);
-  const flush = joints.filter(({ kind }) => kind !== "above");
-  const above = joints.filter(({ kind }) => kind === "above");
+  const ofKinds = (...kinds: JointKind[]): Joint[] => joints.filter(({ kind }) => kinds.includes(kind));
+  const [overRange, underCabinet] = [ofKinds("over-range"), ofKinds("under-cabinet")];
+  const [flush, above] = [ofKinds("beside", "behind"), ofKinds("above")];
   const room = roomBeside(floor, piece);
 
   return (wanted, keepsAngle = false) => {
     const mayTurnTo = ({ angle }: Place): boolean => !keepsAngle || isSameWay(angle, wanted.angle);
     const start = startFrom(wanted, snapToWall(floor, piece, wanted), mayTurnTo);
     const places = [
+      ...nearestFirst(start, placesAt(overRange, start, TO_MIDDLE_OF_RANGE)),
+      ...nearestFirst(start, placesAt(underCabinet, start, TO_NEIGHBOR)),
       ...nearestFirst(start, [...placesAt(flush, start, TO_NEIGHBOR), ...cornersNear(start, room)]),
       ...nearestFirst(start, placesAt(above, start, TO_EDGE_BELOW)),
       start,

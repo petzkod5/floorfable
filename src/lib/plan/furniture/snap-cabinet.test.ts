@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { around, rect } from "../../../test/homes.ts";
+import { applianceOf, floorOf } from "../../../test/kitchens.ts";
 import { drawHome, spotIn } from "../../../test/turned-homes.ts";
 import type { ArrangedPiece } from "../../arrangement.ts";
-import { floorToArrange } from "../../house/floor-to-arrange.ts";
-import { buildHouse } from "../../house/house.ts";
 import { itemAt } from "../../item-at.ts";
 import { cornersOf, footprint } from "../box.ts";
 import { distance } from "../geometry.ts";
 import type { Spot } from "../geometry.ts";
 import { arrange, asShown, misplacedOn } from "./arrange.ts";
-import type { FloorToArrange, Place } from "./arrange.ts";
+import type { FloorToArrange, FurnitureEdit, Place } from "./arrange.ts";
 import { FIRST_CABINET, inches, refit, sizeFor } from "./cabinets.ts";
 import type { CabinetType } from "./cabinets.ts";
 import { liningUp } from "./line-up.ts";
@@ -30,8 +29,7 @@ function kitchen(degrees = 0): FloorToArrange {
     },
     degrees,
   );
-  const home = buildHouse([{ name: "Main floor", storey: 0, plan, arrangement: { version: 1, pieces: [] } }]);
-  return floorToArrange(home, home.ground);
+  return floorOf(plan);
 }
 
 function cabinet(type: CabinetType, width: number): ArrangedPiece {
@@ -39,12 +37,30 @@ function cabinet(type: CabinetType, width: number): ArrangedPiece {
   return newCabinetPiece(refit(FIRST_CABINET, type, size));
 }
 
-function put(floor: FloorToArrange, piece: ArrangedPiece, place: Place): FloorToArrange {
-  const arranged = arrange(floor, { kind: "add", piece, ...place });
+function dragTo(floor: FloorToArrange, id: string, at: Spot): FloorToArrange {
+  const piece = itemAt(
+    floor.onShow.pieces.filter((one) => one.id === id),
+    0,
+  );
+  const place = liningUp(floor, piece)({ at, angle: 0 }, false);
+  return edited(floor, { kind: "move", id, ...place });
+}
+
+function edited(floor: FloorToArrange, edit: FurnitureEdit): FloorToArrange {
+  const arranged = arrange(floor, edit);
   if (arranged.refusal || !arranged.arrangement) {
     throw new Error(`Refused because of ${arranged.refusal?.because ?? "nothing"}`);
   }
   return { ...floor, onShow: arranged.arrangement };
+}
+
+function lastOn(floor: FloorToArrange): { x: number; bottom: number } {
+  const { at, bottom } = asShown(itemAt(floor.onShow.pieces, floor.onShow.pieces.length - 1), floor);
+  return { x: at.x, bottom };
+}
+
+function put(floor: FloorToArrange, piece: ArrangedPiece, place: Place): FloorToArrange {
+  return edited(floor, { kind: "add", piece, ...place });
 }
 
 function drop(floor: FloorToArrange, piece: ArrangedPiece, at: Spot): FloorToArrange {
@@ -120,6 +136,32 @@ describe("lining cabinets up", () => {
       expect(results).toStrictEqual(corners.map(() => ({ isFlush: true, misplaced: 0 })));
     },
   );
+
+  it("centers a hood above a narrower range", () => {
+    const inRoom = spotIn(ROOM, 0);
+    const withRange = drop(kitchen(), applianceOf("slide-in-range", 30), inRoom(1.2, 0.5));
+    const range = lastOn(withRange);
+    const hood = lastOn(drop(withRange, applianceOf("chimney-hood", 36), { x: range.x + 0.2, z: inRoom(0, 0.4).z }));
+
+    expect(hood.x).toBeCloseTo(range.x);
+    expect(hood.bottom).toBe(inches(60));
+  });
+
+  it("hangs a microwave flush under the cabinet above, for as long as that is there", () => {
+    const inRoom = spotIn(ROOM, 0);
+    const above = cabinet("wall", 30);
+    const microwave = applianceOf("hanging-microwave", 30);
+    const withCabinet = drop(kitchen(), above, inRoom(1.2, 0.3));
+    const both = drop(withCabinet, microwave, inRoom(1.3, 0.4));
+    const alone = edited(both, { kind: "remove", id: above.id });
+    const away = dragTo(both, microwave.id, inRoom(4.5, 0.4));
+    const awayAlone = dragTo(alone, microwave.id, inRoom(4.5, 0.4));
+
+    expect(lastOn(both).x).toBeCloseTo(lastOn(withCabinet).x);
+    expect([both, away, alone, awayAlone].map((floor) => lastOn(floor)).map(({ bottom }) => bottom)).toStrictEqual(
+      [54 - 17, 49, 54 - 17, 54 - 17].map((height) => inches(height)),
+    );
+  });
 
   it("builds an island free in the room, with a second row back to back", () => {
     const inRoom = spotIn(ROOM, SLANT);

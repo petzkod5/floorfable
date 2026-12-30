@@ -1,4 +1,5 @@
 import type { ArrangedPiece } from "../../arrangement.ts";
+import { fitsUnderCabinets, hangsOnWall } from "./appliances.ts";
 import { asShown } from "./arrange.ts";
 import type { FloorToArrange, Place } from "./arrange.ts";
 import { endsOfSize, reachFrom } from "./cabinet-ends.ts";
@@ -8,7 +9,7 @@ import type { ShownPiece } from "./catalog.ts";
 import { heightsTakenBy, isLevelWith } from "./footing.ts";
 import { isHanging } from "./hanging.ts";
 
-type JointKind = "beside" | "behind" | "above";
+export type JointKind = "over-range" | "under-cabinet" | "beside" | "behind" | "above";
 export type RowSide = "left" | "right";
 export type Joint = { place: Place; rowAngle: number; turn: number; kind: JointKind };
 type Joined = Omit<Joint, "kind">;
@@ -22,12 +23,17 @@ export function linesUpByItself(piece: ArrangedPiece): boolean {
 
 export function jointsFor(floor: FloorToArrange, piece: ArrangedPiece): Joint[] {
   const held = asShown(piece, floor);
+  const neighbors = neighborsOf(floor, piece);
+  return [...jointsInRows(held, neighbors, isHanging(piece)), ...jointsToHang(held, neighbors)];
+}
+
+function jointsInRows(held: ShownPiece, neighbors: ShownPiece[], isHung: boolean): Joint[] {
   const heights = heightsTakenBy(held);
   const { left, right } = endsOf(held);
-  return neighborsOf(floor, piece).flatMap((neighbor) => {
+  return neighbors.flatMap((neighbor) => {
     const ends = endsOf(neighbor);
     const isLevel = isLevelWith(heights, heightsTakenBy(neighbor));
-    if (!isLevel && (!isHanging(piece) || neighbor.bottom > held.bottom)) {
+    if (!isLevel && (!isHung || neighbor.bottom > held.bottom)) {
       return [];
     }
     const beside = [joinEnds(left, neighbor, ends.right), joinEnds(right, neighbor, ends.left)];
@@ -35,8 +41,7 @@ export function jointsFor(floor: FloorToArrange, piece: ArrangedPiece): Joint[] 
       const behind = hasFreeBack(held) && hasFreeBack(neighbor) ? backToBack({ left, right }, neighbor, ends) : [];
       return [...asKind("beside", beside), ...asKind("behind", behind)];
     }
-    const above = [joinEnds(left, neighbor, ends.left), joinEnds(right, neighbor, ends.right)];
-    return asKind("above", [...beside, ...above]);
+    return asKind("above", [...beside, ...joinSameEnds(held, neighbor)]);
   });
 }
 
@@ -56,7 +61,36 @@ function asKind(kind: JointKind, joints: Joined[]): Joint[] {
   return joints.map((joint) => ({ ...joint, kind }));
 }
 
+function jointsToHang(held: ShownPiece, neighbors: ShownPiece[]): Joint[] {
+  if (held.type !== "appliance" || !hangsOnWall(held.appliance)) {
+    return [];
+  }
+  const ranges = neighbors.filter((neighbor) => isForCooking(neighbor));
+  const cabinets = fitsUnderCabinets(held.appliance) ? neighbors.filter((one) => isStraightWallCabinet(one)) : [];
+  return [
+    ...asKind(
+      "over-range",
+      ranges.map((range) => joinMiddles(held, range)),
+    ),
+    ...asKind(
+      "under-cabinet",
+      cabinets.flatMap((cabinet) => [joinMiddles(held, cabinet), ...joinSameEnds(held, cabinet)]),
+    ),
+  ];
+}
+
+function isStraightWallCabinet(piece: ShownPiece): boolean {
+  return piece.type === "cabinet" && hangs(piece.cabinet) && !isCorner(piece.cabinet);
+}
+
+function isForCooking(piece: ShownPiece): boolean {
+  return piece.type === "stove" || (piece.type === "appliance" && piece.top !== undefined);
+}
+
 function hasFreeBack(piece: ShownPiece): boolean {
+  if (piece.type === "appliance") {
+    return !hangsOnWall(piece.appliance);
+  }
   return piece.type !== "cabinet" || !(isCorner(piece.cabinet) || hangs(piece.cabinet));
 }
 
@@ -76,6 +110,19 @@ function neighborsOf(floor: FloorToArrange, { id }: ArrangedPiece): ShownPiece[]
 
 function endsOf(piece: ShownPiece): Ends {
   return endsOfSize(piece, piece.type === "cabinet" && isCorner(piece.cabinet));
+}
+
+function joinSameEnds(piece: ShownPiece, neighbor: ShownPiece): Joined[] {
+  const [{ left, right }, ends] = [endsOf(piece), endsOf(neighbor)];
+  return [joinEnds(left, neighbor, ends.left), joinEnds(right, neighbor, ends.right)];
+}
+
+function joinMiddles(piece: ShownPiece, neighbor: ShownPiece): Joined {
+  return joinEnds(middleOfBack(piece), neighbor, middleOfBack(neighbor));
+}
+
+function middleOfBack({ depth }: ShownPiece): End {
+  return { across: 0, out: -depth / 2, turn: 0 };
 }
 
 function joinEnds({ turn, ...end }: End, neighbor: Place, to: End): Joined {

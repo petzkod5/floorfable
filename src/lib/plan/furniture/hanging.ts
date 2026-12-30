@@ -4,6 +4,7 @@ import type { Box } from "../box.ts";
 import { crossBox } from "../first-wall.ts";
 import type { Segment } from "../geometry.ts";
 import { away } from "../path.ts";
+import { hangsOnWall } from "./appliances.ts";
 import { hangs } from "./cabinets.ts";
 import type { Standing } from "./catalog.ts";
 import { heightsTakenBy, isLevelWith, spaceTakenBy } from "./footing.ts";
@@ -16,7 +17,15 @@ const INTO_THE_WALL = 0.04;
 const SEAM = 0.02;
 
 export function isHanging(piece: ArrangedPiece): boolean {
+  return isWallCabinet(piece) || isHangingAppliance(piece);
+}
+
+export function isWallCabinet(piece: ArrangedPiece): boolean {
   return piece.kind === "cabinet" && hangs(piece.type);
+}
+
+export function isHangingAppliance(piece: ArrangedPiece): boolean {
+  return piece.kind === "appliance" && hangsOnWall(piece.type);
 }
 
 export function badHangingOf(piece: Standing, wallParts: WallPart[]): BadHanging | null {

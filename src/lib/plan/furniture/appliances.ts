@@ -1,4 +1,4 @@
-import { inches, inMeters, nearest, sizeInInches } from "./cabinets.ts";
+import { bottomsFor, inches, inMeters, nearest, sizeInInches } from "./cabinets.ts";
 import type { Hinge } from "./cabinets.ts";
 import type { Size } from "./catalog.ts";
 
@@ -9,6 +9,10 @@ export const APPLIANCE_TYPES = [
   "french-door-fridge",
   "slide-in-range",
   "freestanding-range",
+  "hanging-microwave",
+  "compact-hanging-microwave",
+  "under-cabinet-hood",
+  "chimney-hood",
 ] as const;
 export const APPLIANCE_FINISHES = ["stainless", "black-stainless", "white", "black"] as const;
 export const RANGE_TOPS = ["gas", "smooth", "coil"] as const;
@@ -24,16 +28,18 @@ export type Appliance = {
   top?: RangeTop;
   hinge?: Hinge;
 };
+export type ApplianceSizing = Partial<Pick<Appliance, "size" | "bottom">>;
 export type ApplianceLook = {
   finish?: ApplianceFinish | undefined;
   top?: RangeTop | undefined;
   hinge?: Hinge | undefined;
 };
 type InchesOnSale = Record<keyof Size, readonly number[]>;
-type Sold = { name: string; inches: InchesOnSale; chooses: "top" | "hinge" | null };
+type Hanging = { bottom: number; fitsUnderCabinets: boolean };
+type Sold = { name: string; inches: InchesOnSale; chooses: "top" | "hinge" | null; hangs?: Hanging };
 
 const LEFT_DOOR_SHARE = 0.42;
-const USUAL_WIDTH = { fridge: inches(36), range: inches(30) };
+const USUAL_WIDTH = { fridge: inches(36), range: inches(30), "above a range": inches(30) };
 
 export const APPLIANCES: Record<ApplianceType, Sold> = {
   "top-freezer-fridge": {
@@ -65,6 +71,30 @@ export const APPLIANCES: Record<ApplianceType, Sold> = {
     name: "freestanding range",
     inches: { width: [24, 30, 36], height: [47], depth: [28] },
     chooses: "top",
+  },
+  "hanging-microwave": {
+    name: "hanging microwave",
+    inches: { width: [30], height: [17], depth: [16] },
+    chooses: null,
+    hangs: { bottom: 49, fitsUnderCabinets: true },
+  },
+  "compact-hanging-microwave": {
+    name: "compact hanging microwave",
+    inches: { width: [24], height: [10], depth: [13] },
+    chooses: null,
+    hangs: { bottom: 44, fitsUnderCabinets: true },
+  },
+  "under-cabinet-hood": {
+    name: "under-cabinet hood",
+    inches: { width: [30, 36], height: [6], depth: [20] },
+    chooses: null,
+    hangs: { bottom: 60, fitsUnderCabinets: true },
+  },
+  "chimney-hood": {
+    name: "chimney hood",
+    inches: { width: [30, 36, 48], height: [36], depth: [20] },
+    chooses: null,
+    hangs: { bottom: 60, fitsUnderCabinets: false },
   },
 };
 
@@ -100,6 +130,7 @@ export function changeType({ type: before, size, top, hinge, ...kept }: Applianc
   return {
     ...kept,
     type,
+    bottom: usualBottomOf(type),
     size: {
       width: nearest(sold.width, width),
       height: nearest(sold.height, size.height),
@@ -110,7 +141,26 @@ export function changeType({ type: before, size, top, hinge, ...kept }: Applianc
 }
 
 function purposeOf(type: ApplianceType): keyof typeof USUAL_WIDTH {
+  if (hangsOnWall(type)) {
+    return "above a range";
+  }
   return APPLIANCES[type].chooses === "top" ? "range" : "fridge";
+}
+
+export function hangsOnWall(type: ApplianceType): boolean {
+  return APPLIANCES[type].hangs !== undefined;
+}
+
+export function fitsUnderCabinets(type: ApplianceType): boolean {
+  return APPLIANCES[type].hangs?.fitsUnderCabinets === true;
+}
+
+export function usualBottomOf(type: ApplianceType): number {
+  return inches(APPLIANCES[type].hangs?.bottom ?? 0);
+}
+
+export function heightsToHang({ type, size }: Pick<Appliance, "type" | "size">): number[] {
+  return [...new Set([usualBottomOf(type), ...bottomsFor(size)])].toSorted((one, other) => one - other);
 }
 
 export function optionsOf(
@@ -133,7 +183,8 @@ export function doorSeam(type: ApplianceType, width: number): number | null {
 
 export function describeAppliancesOnSale(): string {
   return APPLIANCE_TYPES.map((type) => {
-    const { name, inches: sold } = APPLIANCES[type];
-    return `${type} (${name}): width ${sold.width.join(", ")}, height ${sold.height.join(", ")}, depth ${sold.depth.join(", ")}`;
+    const { name, inches: sold, hangs } = APPLIANCES[type];
+    const sizes = `width ${sold.width.join(", ")}, height ${sold.height.join(", ")}, depth ${sold.depth.join(", ")}`;
+    return `${type} (${name}): ${sizes}${hangs ? `, usually hung ${hangs.bottom} above the floor` : ""}`;
   }).join("; ");
 }
