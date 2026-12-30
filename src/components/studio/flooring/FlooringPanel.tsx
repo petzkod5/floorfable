@@ -74,11 +74,7 @@ function FloorColors({ flooring: { material, inHand, choose, areas } }: Flooring
           />
         )}
       </div>
-      <PaintMixer
-        key={`${material} ${areas.board?.chosen?.id ?? ""}`}
-        color={inHand?.color ?? colors[0]?.color ?? null}
-        onMix={(color) => choose({ material, color })}
-      />
+      <PaintMixer color={inHand?.color ?? colors[0]?.color ?? null} onMix={(color) => choose({ material, color })} />
     </>
   );
 }

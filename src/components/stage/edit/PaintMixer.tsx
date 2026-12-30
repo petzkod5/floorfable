@@ -8,6 +8,7 @@ type PaintMixerProps = { color: PaintColor; onTry?: (color: string) => void; onM
 
 export function PaintMixer({ color, onTry, onMix }: PaintMixerProps): ReactNode {
   const input = useRef<HTMLInputElement>(null);
+  const shown = color ?? FIRST_PAINT;
   const tryOut = useEffectEvent((tried: string) => onTry?.(tried));
   const mix = useEffectEvent(onMix);
 
@@ -20,10 +21,16 @@ export function PaintMixer({ color, onTry, onMix }: PaintMixerProps): ReactNode 
     return () => listeners.abort();
   }, []);
 
+  useEffect(() => {
+    if (input.current) {
+      input.current.value = shown;
+    }
+  }, [shown]);
+
   return (
     <label className="paint-mix">
       Mix your own
-      <input ref={input} type="color" defaultValue={color ?? FIRST_PAINT} />
+      <input ref={input} type="color" defaultValue={shown} />
     </label>
   );
 }
