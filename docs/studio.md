@@ -394,7 +394,7 @@ In **Plan**, a chosen shower has a panel for its size, its **Entrance**, the sid
 
 ![A shower with a corner bench and its panel, and two with a bench along one end in Plan](plan-shower-bench.webp)
 
-You see the room through the glass in **Model**, on a walk, in mirrors and in photos. You can't walk into a shower yet. The simple shower under **Furniture** has no choices and stays as it is.
+You see the room through the glass in **Model**, on a walk, in mirrors and in photos. On a walk you can step in through the entrance, also where a door is drawn. The glass, the tiled sides and the bench stop you. The simple shower under **Furniture** has no choices and stays as it is.
 
 ![Glass showers in an alcove, in a corner and along one wall by day](showers-day.webp)
 

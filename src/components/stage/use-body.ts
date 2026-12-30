@@ -11,8 +11,8 @@ import { stayOrStepAside } from "../../lib/house/stay-or-step-aside.ts";
 import { groundsOf, levelOf, walk } from "../../lib/house/walk-house.ts";
 import type { Grounds } from "../../lib/house/walk-house.ts";
 import type { Arrival } from "../../lib/plan/entrance.ts";
-import { isStandingIn } from "../../lib/plan/furniture/place-ahead.ts";
 import { stepAside } from "../../lib/plan/furniture/step-aside.ts";
+import { isInTheWayOf } from "../../lib/plan/furniture/way-blocked.ts";
 import type { Spot } from "../../lib/plan/geometry.ts";
 import type { Point } from "../../lib/plan/path.ts";
 import { findBarriers, findStart, step } from "../../lib/plan/walk.ts";
@@ -125,7 +125,7 @@ function useRoomToStand(furnished: Furnished, { at, level, takenUp, standNear }:
 
   const stepOut = useEffectEvent(() => {
     const pieces = furniture.pieces[house.levels.indexOf(level.current)] ?? [];
-    if (isFurnished && pieces.some((piece) => isStandingIn(at.current, piece))) {
+    if (isFurnished && pieces.some((piece) => isInTheWayOf(at.current, piece))) {
       makeRoom();
     }
   });

@@ -3,10 +3,11 @@ import type { BufferGeometry } from "three";
 import type { ShownShower } from "../../../lib/plan/furniture/catalog.ts";
 import { BENCH_HEIGHT, benchLength, benchPart } from "../../../lib/plan/furniture/shower-benches.ts";
 import type { ShowerBench } from "../../../lib/plan/furniture/shower-benches.ts";
+import { gapBehind, POST, TILED_WALL } from "../../../lib/plan/furniture/shower-layout.ts";
 import { distance, edgesOf, middleOf } from "../../../lib/plan/geometry.ts";
 import type { Segment } from "../../../lib/plan/geometry.ts";
 import { box, pillar } from "../products/part-shapes.ts";
-import { gapBehind, POST, TILED_WALL, TRAY_FLOOR } from "./shower-layout.ts";
+import { TRAY_FLOOR } from "./shower-layout.ts";
 import { TILE } from "./shower-walls.ts";
 import type { Tiled } from "./shower-walls.ts";
 

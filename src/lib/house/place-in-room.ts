@@ -6,7 +6,7 @@ import { away } from "../plan/path.ts";
 import { barrierBox, findLongestView, forward, isClear, mostOpenSpot } from "../plan/walk.ts";
 import type { IsWanted } from "../plan/walk.ts";
 import type { Level } from "./level.ts";
-import { barriersAt, standAt } from "./walk-house.ts";
+import { barriersAt, closeShowers, standAt } from "./walk-house.ts";
 import type { Grounds } from "./walk-house.ts";
 
 export type Standpoint = { at: Spot; heading: number };
@@ -14,11 +14,8 @@ export type Standpoint = { at: Spot; heading: number };
 const STEP_BACK = 0.05;
 const FARTHEST_BACK = 2;
 
-export function placeInRoom(
-  { house, barriers }: Grounds,
-  { base, placed }: Level,
-  { corners }: Room,
-): Standpoint | null {
+export function placeInRoom(grounds: Grounds, { base, placed }: Level, { corners }: Room): Standpoint | null {
+  const { house, barriers } = closeShowers(grounds);
   const inTheWay = barriersAt(barriers, base);
   const isInRoom = (spot: Spot): boolean => isInside(spot, corners);
   const canStand = (spot: Spot): boolean =>

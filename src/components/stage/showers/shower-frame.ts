@@ -1,10 +1,11 @@
 import type { BufferGeometry } from "three";
 
 import type { ShownShower } from "../../../lib/plan/furniture/catalog.ts";
+import { frontOf, gapBehind, insideOf, POST } from "../../../lib/plan/furniture/shower-layout.ts";
+import type { Stretch } from "../../../lib/plan/furniture/shower-layout.ts";
 import { handleBar } from "../appliances/grips.ts";
 import { box, roller } from "../products/part-shapes.ts";
-import { frontOf, gapBehind, GLASS, insideOf, POST, RAIL, TRAY_TOP } from "./shower-layout.ts";
-import type { Stretch } from "./shower-layout.ts";
+import { GLASS, RAIL, TRAY_TOP } from "./shower-layout.ts";
 
 const HANDLE = { y: 1.05, length: 0.36, fromEdge: 0.07 };
 const HINGE = { width: 0.055, height: 0.08, depth: 0.03, heights: [0.32, 1.6] };
