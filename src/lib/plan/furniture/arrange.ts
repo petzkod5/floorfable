@@ -15,8 +15,8 @@ import { badFootingOf, heightsTakenBy, isInDoorway, isLevelWith, isThroughCeilin
 import type { BadFooting, Footing } from "./footing.ts";
 import { badHangingOf, isHanging } from "./hanging.ts";
 import type { BadHanging } from "./hanging.ts";
-import { hungAt } from "./height-to-hang.ts";
 import { toShownPiece } from "./pieces-in-home.ts";
+import { putDown } from "./put-down.ts";
 
 export type Place = { at: Spot; angle: number };
 export type FurnitureEdit =
@@ -59,7 +59,7 @@ function change(floor: FloorToArrange, piece: ArrangedPiece, edit: Change): Arra
     return swap(floor, piece, edit.piece);
   }
   const others = othersOn(floor);
-  const next = placed(piece, edit, floor, others);
+  const next = putDown(piece, edit, { shift: floor.shift, others });
   if (isSamePlace(piece, next)) {
     return { refusal: null, arrangement: saved };
   }
@@ -77,16 +77,20 @@ export function refusalAt(floor: FloorToArrange, piece: ArrangedPiece, place: Pl
 
 export function checkerFor(floor: FloorToArrange, piece: ArrangedPiece): (place: Place) => Refusal | null {
   const others = othersOn(floor);
-  return (place) => findRefusal(placed(piece, place, floor, others), others, floor);
+  const { shift } = floor;
+  return (place) => findRefusal(putDown(piece, place, { shift, others }), others, floor);
 }
 
 export function showingAt(floor: FloorToArrange, piece: ArrangedPiece): (place: Place) => ShownPiece {
   const others = othersOn(floor);
-  let shown = asShown(piece, floor);
+  const { shift } = floor;
+  const looks = new Map<string, ShownPiece>();
   return (place) => {
-    const { bottom } = asShown(placed(piece, place, floor, others), floor);
-    shown = shown.bottom === bottom ? shown : { ...shown, bottom };
-    return shown;
+    const next = asShown(putDown(piece, place, { shift, others }), floor);
+    const key = JSON.stringify({ ...next, at: null, angle: null });
+    const look = looks.get(key) ?? next;
+    looks.set(key, look);
+    return look;
   };
 }
 
@@ -117,7 +121,8 @@ export function asShown(piece: ArrangedPiece, floor: Pick<FloorToArrange, "shift
 
 function add(floor: FloorToArrange, piece: ArrangedPiece, place: Place): Arranged {
   const refusal = refusalToAdd(floor) ?? refusalAt(floor, piece, place);
-  return refusal ? { refusal } : keep([...floor.onShow.pieces, placed(piece, place, floor, othersOn(floor))]);
+  const on = { shift: floor.shift, others: othersOn(floor) };
+  return refusal ? { refusal } : keep([...floor.onShow.pieces, putDown(piece, place, on)]);
 }
 
 function swap(floor: FloorToArrange, old: ArrangedPiece, wanted: ArrangedPiece): Arranged {
@@ -125,9 +130,8 @@ function swap(floor: FloorToArrange, old: ArrangedPiece, wanted: ArrangedPiece):
   const refusalIn = checkerFor(floor, next);
   const tries = placesInstead(floor, old, next).map((place) => ({ place, refusal: refusalIn(place) }));
   const { place, refusal } = tries.find((one) => one.refusal === null) ?? itemAt(tries, 0);
-  return refusal
-    ? { refusal }
-    : keep(floor.onShow.pieces.map((one) => (one === old ? placed(next, place, floor, othersOn(floor)) : one)));
+  const on = { shift: floor.shift, others: othersOn(floor) };
+  return refusal ? { refusal } : keep(floor.onShow.pieces.map((one) => (one === old ? putDown(next, place, on) : one)));
 }
 
 function changeLooks({ saved, onShow }: FloorToArrange, edit: LookEdit): Arranged {
@@ -174,16 +178,6 @@ function badHeightOf(piece: ArrangedPiece, shown: ShownPiece, { footing }: Floor
     return "ceiling";
   }
   return isHanging(piece) ? badHangingOf(shown, footing.wallParts) : null;
-}
-
-function placed(
-  piece: ArrangedPiece,
-  { at, angle }: { at?: Spot; angle: number },
-  { shift }: FloorToArrange,
-  others: Other[],
-): ArrangedPiece {
-  const hung = at ? hungAt(piece, at, others) : piece;
-  return { ...hung, at: at ? away(at, shift, -1) : piece.at, angle, placedBy: "person" };
 }
 
 export function isSamePlace(first: Place, second: Place): boolean {

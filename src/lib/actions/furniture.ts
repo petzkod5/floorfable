@@ -6,6 +6,7 @@ import { withContent } from "../home/home.ts";
 import type { Home } from "../home/home.ts";
 import { arrange, pieceOn, placeOf } from "../plan/furniture/arrange.ts";
 import type { FurnitureEdit, Refusal } from "../plan/furniture/arrange.ts";
+import { takesCabinetStyle } from "../plan/furniture/change-look.ts";
 import { describeEdit, describeRefusal, nameOf } from "../plan/furniture/describe-arranging.ts";
 import type { Units } from "../plan/units.ts";
 import { defineHomeChange, refuse } from "./action.ts";
@@ -38,7 +39,11 @@ const styleChangeInput = z.strictObject({
 const restyleInput = z
   .strictObject({
     floor: floorInput,
-    ids: z.array(pieceIdInput).min(1).max(MAX_PIECES).describe("The cabinets to change."),
+    ids: z
+      .array(pieceIdInput)
+      .min(1)
+      .max(MAX_PIECES)
+      .describe("The cabinets to change. Dishwashers among them only take the countertop."),
     hinge: hingeSchema.optional().describe("The side a single door is hinged on, seen from the front."),
     style: styleChangeInput
       .optional()
@@ -48,7 +53,7 @@ const restyleInput = z
   })
   .refine(({ hinge, style }) => hinge !== undefined || style !== undefined, "Say what to change.");
 
-const { finish, top } = appliancePieceSchema.shape;
+const { finish, top, countertop: overDishwasher } = appliancePieceSchema.shape;
 const refinishInput = z
   .strictObject({
     floor: floorInput,
@@ -58,8 +63,17 @@ const refinishInput = z
     hinge: hingeSchema
       .optional()
       .describe("The hinge side of the top-freezer and bottom-freezer fridges among them. Others ignore it."),
+    countertop: overDishwasher
+      .unwrap()
+      .optional()
+      .describe(
+        "The countertop over the dishwashers among them, replaced as a whole with its edge. Null takes it away. Others ignore it.",
+      ),
   })
-  .refine((wanted) => wanted.finish ?? wanted.top ?? wanted.hinge, "Say what to change.");
+  .refine(
+    ({ countertop: over, ...wanted }) => over !== undefined || (wanted.finish ?? wanted.top ?? wanted.hinge),
+    "Say what to change.",
+  );
 
 const pieceInput = z.strictObject({ floor: floorInput, id: pieceIdInput });
 
@@ -117,12 +131,12 @@ export const FURNITURE_ACTIONS = {
   "restyle-cabinets": defineHomeChange(
     {
       description:
-        "Changes the doors, color, handles and countertop, or the hinge side, of one or more kitchen cabinets on a floor. To change a size, use swap-furniture.",
+        "Changes the doors, color, handles and countertop, or the hinge side, of one or more kitchen cabinets on a floor. For the countertop of a whole room, name its dishwashers too. To change a size, use swap-furniture.",
       input: restyleInput,
     },
     (home, { floor: storey, ids, hinge, style }, units) =>
       onFloor(home, { storey, units }, ({ floor, level }) => {
-        const stranger = ids.find((id) => pieceOn(floor, id)?.kind !== "cabinet");
+        const stranger = ids.find((id) => !takesCabinetStyle(pieceOn(floor, id)));
         return stranger === undefined
           ? { kind: "restyle", ids, look: { hinge, style } }
           : refuse(`There's no cabinet with the id ${stranger} on ${level.name}.`);
@@ -131,7 +145,7 @@ export const FURNITURE_ACTIONS = {
   "restyle-appliances": defineHomeChange(
     {
       description:
-        "Changes the finish, the top of ranges or the hinge side of fridges, for one or more appliances on a floor. The simple fridge and stove have no finishes. To change a type or size, use swap-furniture.",
+        "Changes the finish, the top of ranges, the hinge side of fridges or the countertop over dishwashers, for one or more appliances on a floor. The simple fridge and stove have no finishes. To change a type or size, use swap-furniture.",
       input: refinishInput,
     },
     (home, { floor: storey, ids, ...look }, units) =>

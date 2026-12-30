@@ -7,7 +7,7 @@ import { fitsUnderCabinets, usualBottomOf } from "./appliances.ts";
 import { toTenths } from "./cabinets.ts";
 import { isWallCabinet } from "./hanging.ts";
 
-type Other = { piece: ArrangedPiece; box: Box; bottom: number };
+export type Other = { piece: ArrangedPiece; box: Box; bottom: number };
 
 const BETWEEN_CABINETS = 0.04;
 const SAME_LENGTH = 1e-6;

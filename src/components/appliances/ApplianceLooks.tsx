@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { APPLIANCE_FINISHES, APPLIANCES, FINISH_LOOKS } from "../../lib/plan/furniture/appliances.ts";
 import type { Appliance, ApplianceLook, RangeTop } from "../../lib/plan/furniture/appliances.ts";
 import type { Hinge } from "../../lib/plan/furniture/cabinets.ts";
+import { CountertopChoice } from "../cabinets/CountertopChoice.tsx";
 import { LookRow } from "../cabinets/LookRow.tsx";
 import { Switch } from "../Switch.tsx";
 
@@ -19,7 +20,7 @@ const HINGE_SIDES: { value: Hinge; label: string }[] = [
 ];
 
 export function ApplianceLooks({ appliance, onChange }: ApplianceLooksProps): ReactNode {
-  const { type, finish, top = "gas", hinge = "left" } = appliance;
+  const { type, finish, top = "gas", hinge = "left", countertop } = appliance;
   const { chooses } = APPLIANCES[type];
   return (
     <div className="cabinet-looks">
@@ -58,6 +59,9 @@ export function ApplianceLooks({ appliance, onChange }: ApplianceLooksProps): Re
           );
         })}
       </div>
+      {chooses === "countertop" && (
+        <CountertopChoice chosen={countertop} onChoose={(next) => onChange({ countertop: next })} />
+      )}
     </div>
   );
 }

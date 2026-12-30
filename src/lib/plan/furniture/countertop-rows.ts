@@ -1,7 +1,9 @@
 import { isNear } from "../box.ts";
-import type { ShownCabinet, ShownPiece } from "./catalog.ts";
-import { countertopOn } from "./countertops.ts";
+import type { ShownAppliance, ShownCabinet, ShownPiece } from "./catalog.ts";
+import { countertopOf } from "./countertops.ts";
 import { withItsFillers } from "./filler-outline.ts";
+
+export type Topped = ShownCabinet | ShownAppliance;
 
 const TOUCHING = 0.002;
 
@@ -23,8 +25,8 @@ export function countertopRows(pieces: ShownPiece[]): Map<ShownPiece, number> {
   return rows;
 }
 
-export function hasCountertop(piece: ShownPiece): piece is ShownCabinet {
-  return piece.type === "cabinet" && countertopOn({ type: piece.cabinet, style: piece.style }) !== null;
+export function hasCountertop(piece: ShownPiece): piece is Topped {
+  return countertopOf(piece) !== null;
 }
 
 export function isSameTop(first: ShownPiece, second: ShownPiece): boolean {

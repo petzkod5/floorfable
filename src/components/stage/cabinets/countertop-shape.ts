@@ -11,13 +11,27 @@ import { slabShape } from "./slab-shape.ts";
 import type { SlabEdge, SlabPart } from "./slab-shape.ts";
 import type { Cabinet } from "./surfaces.ts";
 
+type Straight = Pick<Cabinet, "size" | "coveredSides">;
 type Outline = { edges: SlabEdge[]; alongRow: SlabPart; aroundCorner: SlabPart | null };
 
 const [BACK, FRONT] = [0, 2];
 
-export function countertopLayers(cabinet: Cabinet, { material, color, edge }: Countertop): Layer[] {
-  const { edges, alongRow, aroundCorner } = isCorner(cabinet.type) ? cornerOutline(cabinet) : straightOutline(cabinet);
-  const partOf = (part: SlabPart): BufferGeometry => slabShape({ edges, bottom: cabinet.size.height, edge }, part);
+export function countertopLayers(cabinet: Cabinet, countertop: Countertop): Layer[] {
+  return isCorner(cabinet.type)
+    ? layersOf(cornerOutline(cabinet), cabinet.size.height, countertop)
+    : straightTop(cabinet, countertop);
+}
+
+export function straightTop(below: Straight, countertop: Countertop): Layer[] {
+  return layersOf(straightOutline(below), below.size.height, countertop);
+}
+
+function layersOf(
+  { edges, alongRow, aroundCorner }: Outline,
+  bottom: number,
+  { material, color, edge }: Countertop,
+): Layer[] {
+  const partOf = (part: SlabPart): BufferGeometry => slabShape({ edges, bottom, edge }, part);
   return [
     { color, finish: material, grain: "x", parts: [partOf(alongRow)] },
     { color, finish: material, grain: "z", parts: aroundCorner ? [partOf(aroundCorner)] : [] },
@@ -35,7 +49,7 @@ export function fillerTop(cabinet: Cabinet, filler: Filler, { material, color, e
   return { color, finish: material, grain: isTurned ? "z" : "x", parts: [top] };
 }
 
-function straightOutline({ size: { width, depth }, coveredSides }: Cabinet): Outline {
+function straightOutline({ size: { width, depth }, coveredSides }: Straight): Outline {
   const [side, back, front] = [width / 2, -depth / 2, depth / 2 + COUNTERTOP.overhang];
   const corners: [Spot, CountertopSide][] = [
     [{ x: -side, z: back }, "back"],

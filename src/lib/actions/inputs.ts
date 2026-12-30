@@ -78,13 +78,19 @@ const applianceItemInput = z
         "How high the bottom of a microwave or hood hangs above the floor, in metres. Leave it out for the usual height. The other appliances always stand on the floor. Where a microwave or under-cabinet hood is added or moved to a place under a wall cabinet, its top goes flush to that cabinet instead. To hang it lower there, swap it for one of the same type and size with another bottom.",
       ),
     finish: appliance.finish.default("stainless").describe("Use the same finish for all appliances of a kitchen."),
-    top: appliance.top.unwrap().optional().describe("What a range cooks on, gas if left out. Fridges have none."),
+    top: appliance.top.unwrap().optional().describe("What a range cooks on, gas if left out. The others have none."),
     hinge: hingeSchema
       .optional()
       .describe("The side the doors of a top-freezer or bottom-freezer fridge are hinged on, left if left out."),
+    countertop: appliance.countertop
+      .unwrap()
+      .optional()
+      .describe(
+        "The part of the countertop over a dishwasher. Leave it out to take the one of the cabinet beside it. Null leaves the dishwasher bare. The others have none.",
+      ),
   })
   .describe(
-    `A fridge, range, microwave or range hood in a real size. Choose it over the simple fridge and stove, unless the person wants those. Fridges and ranges stand flush in a row of cabinets, so place them like one, with beside. Microwaves and hoods hang with their whole back on a wall, not in front of a window. find-free-places gives the places centered above a range first. If a wall cabinet should hang above the range too, take one 18 inches high, which starts 66 inches above the floor and leaves room for a hood or the larger microwave. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeAppliancesOnSale()}.`,
+    `A fridge, range, dishwasher, microwave or range hood in a real size. Choose it over the simple fridge and stove, unless the person wants those. Fridges, ranges and dishwashers stand flush in a row of cabinets, so place them like one, with beside. A dishwasher goes between base cabinets and draws its own part of their countertop, so put it beside one that already stands. Microwaves and hoods hang with their whole back on a wall, not in front of a window. find-free-places gives the places centered above a range first. If a wall cabinet should hang above the range too, take one 18 inches high, which starts 66 inches above the floor and leaves room for a hood or the larger microwave. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeAppliancesOnSale()}.`,
   );
 
 export const itemInput = z.discriminatedUnion("kind", [
@@ -111,11 +117,11 @@ export function toPiece(item: Item, id: string): ArrangedPiece {
     return { ...item, size, bottom: hangs(item.type) ? (item.bottom ?? usual) : usual, ...placement };
   }
   if (item.kind === "appliance") {
-    const { top, hinge, bottom = usualBottomOf(item.type), ...plain } = item;
+    const { top, hinge, countertop, bottom = usualBottomOf(item.type), ...plain } = item;
     return {
       ...plain,
       bottom: hangsOnWall(item.type) ? bottom : 0,
-      ...optionsOf(item.type, { top, hinge }),
+      ...optionsOf(item.type, { top, hinge, countertop }),
       ...placement,
     };
   }
@@ -131,8 +137,8 @@ export function toItem(piece: ArrangedPiece): Item {
     return { kind, type, size, bottom, hinge, style };
   }
   if (piece.kind === "appliance") {
-    const { kind, type, size, bottom, finish, top, hinge } = piece;
-    return { kind, type, size, bottom, finish, ...(top && { top }), ...(hinge && { hinge }) };
+    const { kind, type, size, bottom, finish } = piece;
+    return { kind, type, size, bottom, finish, ...optionsOf(type, piece) };
   }
   const { kind, productId, optionId, title, size, look } = piece;
   return { kind, productId, optionId, title, size, ...(look && { look }) };

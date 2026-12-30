@@ -2,8 +2,14 @@ import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
-import { APPLIANCE_TYPES, APPLIANCES, changeType, FIRST_APPLIANCE } from "../../../lib/plan/furniture/appliances.ts";
-import type { Appliance, ApplianceType } from "../../../lib/plan/furniture/appliances.ts";
+import {
+  APPLIANCE_TYPES,
+  APPLIANCES,
+  changeType,
+  FIRST_APPLIANCE,
+  optionsOf,
+} from "../../../lib/plan/furniture/appliances.ts";
+import type { Appliance, ApplianceLook, ApplianceType } from "../../../lib/plan/furniture/appliances.ts";
 import { asSentence } from "../../../lib/plan/furniture/describe-arranging.ts";
 import { newAppliancePiece } from "../../../lib/plan/furniture/new-piece.ts";
 import { pictureOfAppliance } from "../../../lib/plan/furniture/picture-of.ts";
@@ -38,6 +44,11 @@ export function AppliancePieces({ units, coming, adding }: AppliancePiecesProps)
     }
   }
 
+  function changeLook({ finish, ...options }: ApplianceLook): void {
+    const chosen = optionsOf(appliance.type, { ...appliance, ...options });
+    change({ ...appliance, finish: finish ?? appliance.finish, ...chosen });
+  }
+
   return (
     <div ref={box} className="cabinets" tabIndex={-1}>
       <ul className="piece-tiles" aria-label="Kinds of appliances">
@@ -58,12 +69,7 @@ export function AppliancePieces({ units, coming, adding }: AppliancePiecesProps)
         units={units}
         onChange={(changed) => change({ ...appliance, ...changed })}
       />
-      <ApplianceLooks
-        appliance={appliance}
-        onChange={({ finish, top, hinge }) =>
-          change({ ...appliance, ...(finish && { finish }), ...(top && { top }), ...(hinge && { hinge }) })
-        }
-      />
+      <ApplianceLooks appliance={appliance} onChange={changeLook} />
       <button
         type="button"
         className="primary"

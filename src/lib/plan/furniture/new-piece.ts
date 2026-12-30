@@ -39,7 +39,7 @@ export function newCabinetPiece({ type, size, bottom, hinge, style }: Cabinet): 
   };
 }
 
-export function newAppliancePiece({ type, size, bottom, finish, top, hinge }: Appliance): ArrangedPiece {
+export function newAppliancePiece({ type, size, bottom, finish, ...options }: Appliance): ArrangedPiece {
   return {
     id: crypto.randomUUID(),
     kind: "appliance",
@@ -47,7 +47,7 @@ export function newAppliancePiece({ type, size, bottom, finish, top, hinge }: Ap
     size,
     bottom,
     finish,
-    ...optionsOf(type, { top, hinge }),
+    ...optionsOf(type, options),
     at: { x: 0, z: 0 },
     angle: 0,
     placedBy: "person",

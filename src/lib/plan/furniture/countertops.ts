@@ -1,5 +1,8 @@
-import { inches } from "./cabinets.ts";
+import { APPLIANCES } from "./appliances.ts";
+import type { Appliance, ApplianceType } from "./appliances.ts";
+import { FIRST_STYLE, inches } from "./cabinets.ts";
 import type { Cabinet, CabinetType, Countertop } from "./cabinets.ts";
+import type { ShownPiece } from "./catalog.ts";
 
 type Slab = Omit<Countertop, "edge">;
 
@@ -29,9 +32,30 @@ export function countertopOn({ type, style }: Pick<Cabinet, "type" | "style">): 
   return canHaveCountertop(type) ? style.countertop : null;
 }
 
-export function heightWithCountertop(cabinet: Pick<Cabinet, "type" | "size" | "style">): number {
-  const { height } = cabinet.size;
-  return countertopOn(cabinet) ? height + COUNTERTOP.thickness : height;
+export function goesUnderCountertop(type: ApplianceType): boolean {
+  return APPLIANCES[type].chooses === "countertop";
+}
+
+export function countertopOver({
+  type,
+  countertop = FIRST_STYLE.countertop,
+}: Pick<Appliance, "type" | "countertop">): Countertop | null {
+  return goesUnderCountertop(type) ? countertop : null;
+}
+
+export function countertopOf(piece: ShownPiece): Countertop | null {
+  if (piece.type === "cabinet") {
+    return countertopOn({ type: piece.cabinet, style: piece.style });
+  }
+  return piece.type === "appliance" ? piece.countertop : null;
+}
+
+export function heightWith(countertop: Countertop | null, height: number): number {
+  return countertop ? height + COUNTERTOP.thickness : height;
+}
+
+export function heightWithout(countertop: Countertop | null, height: number): number {
+  return countertop ? height - COUNTERTOP.thickness : height;
 }
 
 export function isMadeOf(countertop: Countertop | null, { material, color }: Slab): boolean {

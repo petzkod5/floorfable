@@ -4,7 +4,10 @@ import type { Countertop, CountertopEdge } from "../../lib/plan/furniture/cabine
 import { COUNTERTOPS, isMadeOf } from "../../lib/plan/furniture/countertops.ts";
 import { Switch } from "../Switch.tsx";
 
-type CountertopChoiceProps = { chosen: Countertop | null; onChoose: (countertop: Countertop | null) => void };
+type CountertopChoiceProps = {
+  chosen: Countertop | null | undefined;
+  onChoose: (countertop: Countertop | null) => void;
+};
 
 const EDGES: { value: CountertopEdge; label: string }[] = [
   { value: "square", label: "Square" },
@@ -17,6 +20,7 @@ export function CountertopChoice({ chosen, onChoose }: CountertopChoiceProps): R
     <>
       <div className="cabinet-row">
         <span aria-hidden="true">Countertop</span>
+        {chosen === undefined && <span>Like the cabinet beside it</span>}
       </div>
       <div className="paint-colors cabinet-colors countertop-colors" role="group" aria-label="Countertop">
         <button
@@ -35,7 +39,7 @@ export function CountertopChoice({ chosen, onChoose }: CountertopChoiceProps): R
             style={{ backgroundColor: color }}
             title={name}
             aria-label={name}
-            aria-pressed={isMadeOf(chosen, { material, color })}
+            aria-pressed={isMadeOf(chosen ?? null, { material, color })}
             onClick={() => onChoose({ material, color, edge: chosen?.edge ?? "square" })}
           />
         ))}

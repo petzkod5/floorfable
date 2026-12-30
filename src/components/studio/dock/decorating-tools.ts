@@ -23,8 +23,8 @@ export const SOURCE_NAMES: Record<Source, Wording> = {
   },
   appliances: {
     label: "Appliances",
-    detail: "Fridges and ranges in real sizes",
-    also: "kitchen refrigerator freezer stove oven cooker cooktop",
+    detail: "Fridges, ranges and dishwashers in real sizes",
+    also: "kitchen refrigerator freezer stove oven cooker cooktop dishwasher",
     Icon: ApplianceIcon,
   },
   stores: {

@@ -10,8 +10,9 @@ import { distance } from "../geometry.ts";
 import type { Spot } from "../geometry.ts";
 import { arrange, asShown, misplacedOn } from "./arrange.ts";
 import type { FloorToArrange, FurnitureEdit, Place } from "./arrange.ts";
-import { FIRST_CABINET, inches, refit, sizeFor } from "./cabinets.ts";
-import type { CabinetType } from "./cabinets.ts";
+import { FIRST_CABINET, FIRST_STYLE, inches, refit, sizeFor } from "./cabinets.ts";
+import type { CabinetType, Countertop } from "./cabinets.ts";
+import { withCoveredSides } from "./countertop-sides.ts";
 import { liningUp } from "./line-up.ts";
 import { newCabinetPiece, newPiece } from "./new-piece.ts";
 
@@ -19,6 +20,8 @@ const ROOM: [number, number] = [6, 5];
 const FACE = 0.06;
 const MILLIMETER = 0.001;
 const SLANT = 30;
+const WALNUT: Countertop = { material: "wood", color: "#664632", edge: "rounded" };
+const DISHWASHERS = new Set([18, 24]);
 
 function kitchen(degrees = 0): FloorToArrange {
   const plan = drawHome(
@@ -35,6 +38,14 @@ function kitchen(degrees = 0): FloorToArrange {
 function cabinet(type: CabinetType, width: number): ArrangedPiece {
   const size = sizeFor(type, { ...FIRST_CABINET.size, width: inches(width) });
   return newCabinetPiece(refit(FIRST_CABINET, type, size));
+}
+
+function inRow(width: number): ArrangedPiece {
+  if (DISHWASHERS.has(width)) {
+    return applianceOf("dishwasher", width);
+  }
+  const size = sizeFor("base", { ...FIRST_CABINET.size, width: inches(width) });
+  return newCabinetPiece({ ...FIRST_CABINET, size, style: { ...FIRST_STYLE, countertop: WALNUT } });
 }
 
 function dragTo(floor: FloorToArrange, id: string, at: Spot): FloorToArrange {
@@ -81,14 +92,14 @@ function gapBetween(first: Spot[], second: Spot[]): number {
 }
 
 describe("lining cabinets up", () => {
-  it("closes a row of six widths, against the wall and after a fridge", () => {
+  it("closes a row with two dishwashers under one countertop, against the wall and after a fridge", () => {
     const inRoom = spotIn(ROOM, 0);
     const misses = [0.1, -0.1, 0.1, -0.1, 0.1, -0.1];
     let floor = kitchen();
     let end = FACE;
     for (const [index, width] of [9, 12, 15, 18, 24, 30].entries()) {
       const middle = end + inches(width) / 2 + itemAt(misses, index);
-      floor = drop(floor, cabinet("base", width), inRoom(middle, 0.4));
+      floor = drop(floor, inRow(width), inRoom(middle, 0.4));
       end += inches(width);
     }
     const fridge = newPiece("fridge");
@@ -104,6 +115,12 @@ describe("lining cabinets up", () => {
     expect(Math.max(...row.slice(1).map((next, index) => gapBetween(itemAt(row, index), next)))).toBeLessThan(
       MILLIMETER,
     );
+    expect(
+      withCoveredSides(
+        floor.onShow.pieces.map((piece) => asShown(piece, floor)),
+        [],
+      ).filter(({ type }) => type === "appliance"),
+    ).toMatchObject([...DISHWASHERS].map(() => ({ countertop: WALNUT, coveredSides: ["right", "left"] })));
     expect(Math.abs(inRoom(end, FACE).x - itemAt(itemAt(corners, 6), 0).x)).toBeLessThan(MILLIMETER);
     expect(distance(itemAt(itemAt(corners, 7), 0), inRoom(afterFridge, FACE))).toBeLessThan(MILLIMETER);
   });
