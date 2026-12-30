@@ -1,5 +1,58 @@
 # Changelog
 
+## [0.6.0](https://github.com/petzkod5/floorfable/compare/v0.5.0...v0.6.0) (2026-12-30)
+
+
+### Features
+
+* add carpet ([#441](https://github.com/petzkod5/floorfable/issues/441)) ([7a618d1](https://github.com/petzkod5/floorfable/commit/7a618d1574e3c8e23dc26285c7e62464c8246fbe))
+* **admin:** choose between 3D models of products ([#379](https://github.com/petzkod5/floorfable/issues/379)) ([2662f33](https://github.com/petzkod5/floorfable/commit/2662f336bd595b8704c64208e2092902abd141bd))
+* **assistant:** print what each call costs in the log ([#418](https://github.com/petzkod5/floorfable/issues/418)) ([cc17834](https://github.com/petzkod5/floorfable/commit/cc17834f337720d6727b05f9070ff71bbab149b1))
+* build wall ovens and cooktops into cabinets ([#454](https://github.com/petzkod5/floorfable/issues/454)) ([3f73161](https://github.com/petzkod5/floorfable/commit/3f7316194c9339791d2265ff29ec3ccc0744d14e))
+* **catalog:** line products up for 3D models and keep results private ([#371](https://github.com/petzkod5/floorfable/issues/371)) ([79260fa](https://github.com/petzkod5/floorfable/commit/79260fad777c1f2105c4c76f1c9f116cee81d180))
+* **catalog:** make 3D models from a photo of the product alone ([#415](https://github.com/petzkod5/floorfable/issues/415)) ([095a6ea](https://github.com/petzkod5/floorfable/commit/095a6ea2fe52f6907ed51c1aaa41afcf64791d2f))
+* **catalog:** make 3D models of tables without the things on them ([#432](https://github.com/petzkod5/floorfable/issues/432)) ([0461c3b](https://github.com/petzkod5/floorfable/commit/0461c3b989e804411f228b7be9e14c248ca8d5b3))
+* **catalog:** make 3D models with TRELLIS.2 and Pixal3D ([#381](https://github.com/petzkod5/floorfable/issues/381)) ([e1fd6fd](https://github.com/petzkod5/floorfable/commit/e1fd6fdfb8ea5720deff9c997ec2eb627b8e8e41))
+* **catalog:** make no 3D models of rugs ([#412](https://github.com/petzkod5/floorfable/issues/412)) ([90dcbad](https://github.com/petzkod5/floorfable/commit/90dcbadf8f20d687d2e5c74e4983bb6a2f236ba2))
+* **catalog:** publish picked 3D models ([#380](https://github.com/petzkod5/floorfable/issues/380)) ([d433424](https://github.com/petzkod5/floorfable/commit/d43342477b8bb1797a2722cad2b3698818bae6c1))
+* **catalog:** read sizes that stores state for one option ([#414](https://github.com/petzkod5/floorfable/issues/414)) ([335b21b](https://github.com/petzkod5/floorfable/commit/335b21bb269bf0915861782b4a0814407b4803a4))
+* **catalog:** straighten 3D models of square tables that come out diagonal ([#419](https://github.com/petzkod5/floorfable/issues/419)) ([3ec4974](https://github.com/petzkod5/floorfable/commit/3ec497433255a903d886bee81921df035dac3771))
+* choose and place base, drawer and tall cabinets ([#397](https://github.com/petzkod5/floorfable/issues/397)) ([96dda77](https://github.com/petzkod5/floorfable/commit/96dda7764690abb987418d67976eef0d3d80a185))
+* choose and place fridges and ranges ([#451](https://github.com/petzkod5/floorfable/issues/451)) ([e0ca905](https://github.com/petzkod5/floorfable/commit/e0ca905e86e9b2255a80d74af84620ccc230c574))
+* choose and place glass showers ([#464](https://github.com/petzkod5/floorfable/issues/464)) ([4419cb0](https://github.com/petzkod5/floorfable/commit/4419cb07cf6511a5301a328754d55ac71f9405fb))
+* choose and place single and double vanities ([#463](https://github.com/petzkod5/floorfable/issues/463)) ([f8181c4](https://github.com/petzkod5/floorfable/commit/f8181c4e4b247ebe031130ce5221d8447baec282))
+* draw and reshape areas of flooring ([#443](https://github.com/petzkod5/floorfable/issues/443)) ([76fd04f](https://github.com/petzkod5/floorfable/commit/76fd04fd83cdca8b57f2f0fb694649025ffc74ab))
+* draw countertops and build kitchen islands ([#400](https://github.com/petzkod5/floorfable/issues/400)) ([7a5c046](https://github.com/petzkod5/floorfable/commit/7a5c046d21f569658a9fa2dd333964ab58f2dbde))
+* draw store products with their own 3D models ([#383](https://github.com/petzkod5/floorfable/issues/383)) ([cfdf67f](https://github.com/petzkod5/floorfable/commit/cfdf67fe872d1335c929f1477adbcc0e14945a6e))
+* fill small gaps in a row of cabinets ([#406](https://github.com/petzkod5/floorfable/issues/406)) ([b4b1a78](https://github.com/petzkod5/floorfable/commit/b4b1a78c906ca8de8f38d4210feb6b4dc7c6bf54))
+* hang cabinets on the wall ([#398](https://github.com/petzkod5/floorfable/issues/398)) ([18db4c6](https://github.com/petzkod5/floorfable/commit/18db4c68e08fadb86fd9cecfc39989e8b5565e17))
+* hang medicine cabinets on any wall ([#466](https://github.com/petzkod5/floorfable/issues/466)) ([162cd03](https://github.com/petzkod5/floorfable/commit/162cd031c3051f790cd7101369d7e44ae3e155aa))
+* hang range hoods and microwaves ([#453](https://github.com/petzkod5/floorfable/issues/453)) ([8c678fb](https://github.com/petzkod5/floorfable/commit/8c678fbad573c5175f8025a85664ecd3552e4dfa))
+* join stairs cleanly between floors, and use the Columbia as the sample house ([#410](https://github.com/petzkod5/floorfable/issues/410)) ([ee98eb4](https://github.com/petzkod5/floorfable/commit/ee98eb4c3ad9eb99062374a4d1ddc85546e8c5c0))
+* lay a floor in a room ([#440](https://github.com/petzkod5/floorfable/issues/440)) ([c6f105c](https://github.com/petzkod5/floorfable/commit/c6f105c784c4dfd97e618f41de94280fcd605216))
+* line cabinets up in rows and corners ([#399](https://github.com/petzkod5/floorfable/issues/399)) ([7a6c741](https://github.com/petzkod5/floorfable/commit/7a6c74112595f254eecde70ccbe6fdb833d266ec))
+* line up cabinets that the assistant places ([#407](https://github.com/petzkod5/floorfable/issues/407)) ([1506f8c](https://github.com/petzkod5/floorfable/commit/1506f8c240efcf723bb5d366122af8401f5691f2))
+* line up kitchen appliances and measure a home full of cabinets ([#404](https://github.com/petzkod5/floorfable/issues/404)) ([822acc8](https://github.com/petzkod5/floorfable/commit/822acc8e19e821b145232656fae4b2a0ab9c3888))
+* put a bench in a glass shower ([#465](https://github.com/petzkod5/floorfable/issues/465)) ([dd77d95](https://github.com/petzkod5/floorfable/commit/dd77d959b03de98a5c28f0a5112047bda4b28028))
+* put a dishwasher under the countertop ([#452](https://github.com/petzkod5/floorfable/issues/452)) ([35491b3](https://github.com/petzkod5/floorfable/commit/35491b30de5fc94c395ee84c5735573e4d6f9b82))
+* put a shower head over a bathtub ([#467](https://github.com/petzkod5/floorfable/issues/467)) ([98a745c](https://github.com/petzkod5/floorfable/commit/98a745cf6b63497a5de36feee3663d903a873c4c))
+* see through the glass of 3D models ([#434](https://github.com/petzkod5/floorfable/issues/434)) ([65ecfb4](https://github.com/petzkod5/floorfable/commit/65ecfb40270f404d4067bfb3cc376b93825ccd23))
+* **studio:** choose a Fable first, and find every tool in one panel ([#409](https://github.com/petzkod5/floorfable/issues/409)) ([ffa067e](https://github.com/petzkod5/floorfable/commit/ffa067e3e4bf74fbf9a9231b1551cd9f783f4dc0))
+* walk into a glass shower ([#468](https://github.com/petzkod5/floorfable/issues/468)) ([a771b02](https://github.com/petzkod5/floorfable/commit/a771b02f594f75ec85f4e668a8461802618757dc))
+
+
+### Bug Fixes
+
+* **appliances:** run the chimney of a hood up to the ceiling ([#455](https://github.com/petzkod5/floorfable/issues/455)) ([3b3dc00](https://github.com/petzkod5/floorfable/commit/3b3dc001ae59b9b462cb15014989195b692fdbf7))
+* **catalog:** don't read the height of a bed's base as its full height ([#413](https://github.com/petzkod5/floorfable/issues/413)) ([bb43693](https://github.com/petzkod5/floorfable/commit/bb436934107907dd8e9394ade1d3d9e751f16f16))
+* **catalog:** read sizes in inches and centimetres side by side ([#429](https://github.com/petzkod5/floorfable/issues/429)) ([9e6ec60](https://github.com/petzkod5/floorfable/commit/9e6ec60d4ca376061d7689776c62c7a3f5b40879))
+* **flooring:** start mixing from the chosen color ([#445](https://github.com/petzkod5/floorfable/issues/445)) ([288c678](https://github.com/petzkod5/floorfable/commit/288c678b8df620b43a916663609cea256e6e75cf))
+* **furniture:** keep tall products under the ceiling ([#430](https://github.com/petzkod5/floorfable/issues/430)) ([4a1131a](https://github.com/petzkod5/floorfable/commit/4a1131aca2eb463c4b7139e0597886161d66029e))
+* let measure-home say so when Chrome closes during a run ([#433](https://github.com/petzkod5/floorfable/issues/433)) ([27f91bf](https://github.com/petzkod5/floorfable/commit/27f91bf80dd5847562dd687fb84e0a76b86be239))
+* light every lamp that has a 3D model ([#431](https://github.com/petzkod5/floorfable/issues/431)) ([8190751](https://github.com/petzkod5/floorfable/commit/81907512048ce011cb03b3a7797812612ad075e7))
+* **measure-home:** open the home that it measures ([#420](https://github.com/petzkod5/floorfable/issues/420)) ([2c4b715](https://github.com/petzkod5/floorfable/commit/2c4b715ef26370197ba57cd0a751a7b937970495))
+* **usage:** record a visit once when requests overlap ([#405](https://github.com/petzkod5/floorfable/issues/405)) ([838d355](https://github.com/petzkod5/floorfable/commit/838d355ec17e48ba8d3b7e2e00fc8789fa6ec9b3))
+
 ## [0.5.0](https://github.com/petzkod5/floorfable/compare/v0.4.0...v0.5.0) (2026-12-28)
 
 
