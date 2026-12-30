@@ -1,9 +1,11 @@
-import type { ArrangedPiece, Arrangement } from "../../arrangement.ts";
+import type { ArrangedPiece, Arrangement, FittedShowerPiece } from "../../arrangement.ts";
 import { heightWhenHung, optionsOf } from "./appliances.ts";
 import { builtInsOf } from "./built-ins.ts";
 import type { ShownPiece } from "./catalog.ts";
 import { countertopOn, countertopOver, heightWith } from "./countertops.ts";
 import { pose } from "./poses.ts";
+import { withBenchThatFits } from "./shower-benches.ts";
+import type { ShowerStyle } from "./showers.ts";
 
 export function piecesInHome({ pieces }: Arrangement): ShownPiece[] {
   return pieces.map((piece) => toShownPiece(piece));
@@ -46,8 +48,7 @@ export function toShownPiece(piece: ArrangedPiece): ShownPiece {
     };
   }
   if (piece.kind === "fitted-shower") {
-    const { size, entrance, fixedSide, frame, tile } = piece;
-    return { type: "fitted-shower", entrance, fixedSide, frame, tile, at, angle, bottom: 0, ...size };
+    return { type: "fitted-shower", ...showerStyleOf(piece), at, angle, bottom: 0, ...piece.size };
   }
   const { productId, title } = piece;
   return {
@@ -60,4 +61,9 @@ export function toShownPiece(piece: ArrangedPiece): ShownPiece {
     ...piece.size,
     ...(piece.look && { look: piece.look }),
   };
+}
+
+function showerStyleOf(piece: FittedShowerPiece): ShowerStyle {
+  const { entrance, fixedSide, frame, tile, bench } = withBenchThatFits(piece);
+  return { entrance, fixedSide, frame, tile, ...(bench && { bench }) };
 }

@@ -1,15 +1,16 @@
 import type { BufferGeometry } from "three";
 
 import type { ShowerSide, ShownShower } from "../../../lib/plan/furniture/catalog.ts";
+import { benchReach } from "../../../lib/plan/furniture/shower-benches.ts";
 import { box, rod, roller } from "../products/part-shapes.ts";
 import type { Triple } from "../products/part-shapes.ts";
 import { drum } from "../products/round-shapes.ts";
 import { gapBehind, POST, TILED_WALL, TRAY_TOP } from "./shower-layout.ts";
 
-type Tiled = { grout: BufferGeometry[]; tiles: BufferGeometry[] };
+export type Tiled = { grout: BufferGeometry[]; tiles: BufferGeometry[] };
 type OnWall = { side: ShowerSide; across: number; out: number };
 
-const TILE = { width: 0.6096, height: 0.3048, joint: 0.003, relief: 0.002 };
+export const TILE = { width: 0.6096, height: 0.3048, joint: 0.003, relief: 0.002 };
 const LEAST_GAP = 0.0002;
 const VALVE = { y: 1.1, radius: 0.075, plate: 0.012, knob: 0.018, reach: 0.055 };
 const ARM = { y: 1.9, reach: 0.34, radius: 0.011 };
@@ -74,17 +75,21 @@ export function waterParts(shower: ShownShower): BufferGeometry[] {
 }
 
 function whereWaterComes(shower: ShownShower): OnWall {
-  const { entrance, fixedSide, width } = shower;
+  const { entrance, fixedSide, width, bench } = shower;
   const isTiled = (side: ShowerSide): boolean => gapBehind(shower, side) !== null;
   const opposite: ShowerSide = fixedSide === "left" ? "right" : "left";
   const beside: ShowerSide[] = entrance === "hinged" ? [opposite, fixedSide] : [fixedSide, opposite];
-  const side = beside.find((one) => isTiled(one));
+  const side = beside.find((one) => isTiled(one) && one !== bench?.side);
   if (side) {
     return { side, across: 0, out: TILED_WALL };
   }
+  const backWall = { side: "back", out: isTiled("back") ? TILED_WALL : POST } as const;
+  if (bench) {
+    return { ...backWall, across: ((bench.side === "left" ? 1 : -1) * benchReach(bench, 0)) / 2 };
+  }
   const toward = fixedSide === "left" ? -TOWARD_FIXED_GLASS : TOWARD_FIXED_GLASS;
   const across = entrance === "open" ? toward * width : 0;
-  return { side: "back", across, out: isTiled("back") ? TILED_WALL : POST };
+  return { ...backWall, across };
 }
 
 function against({ width, depth }: ShownShower, side: ShowerSide, part: BufferGeometry): BufferGeometry {

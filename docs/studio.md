@@ -359,13 +359,30 @@ They are 24, 30, 36, 48, 60 or 72 inches wide, 31.5 or 34.5 high and 21 deep. Th
 - **A small gap is closed:** if there are up to 3 inches between a side and the wall, the tiles reach over to it. So a 60-inch shower also fits an alcove that is slightly wider.
 - **A window or a door behind a side** keeps that side glass, so nothing is tiled over.
 
-In **Plan**, a chosen shower has a panel for its size, its **Entrance**, the side of the **Fixed glass** or of the hinges, the **Frame** in chrome, black or brass, and the color of the **Tiles**. Each change is one step to undo. If you make a shower too narrow for its entrance, it gets a hinged door.
+In **Plan**, a chosen shower has a panel for its size, its **Entrance**, the side of the **Fixed glass** or of the hinges, the **Bench**, the **Frame** in chrome, black or brass, and the color of the **Tiles**. Each change is one step to undo. If you make a shower too narrow for its entrance, it gets a hinged door.
+
+**A bench** is tiled like the walls and 18 inches high. Choose **One end** or **Corner**, and then its side, as you see it from the front:
+
+| Bench | Size | Fits in |
+| --- | --- | --- |
+| One end | 16 in deep, along the whole end | 48, 54, 60 or 72 in wide, 36 or 42 in deep |
+| Corner | 24 in along both walls, at the back | 54, 60 or 72 in wide, 36 or 42 in deep, or 48 by 42 in |
+
+- **There's always room to stand,** at least 30 by 30 inches. Other sizes don't offer a bench, and if you choose one of them, the bench goes away.
+- **It never stands in the entrance.** Move a bench along one end, and the fixed glass or the hinges change sides with it. Change their side, and the bench moves over.
+- **The valve and the shower head** go to another wall if the bench is in their way.
+
+![A shower with a corner bench and its panel, and two with a bench along one end in Plan](plan-shower-bench.webp)
 
 You see the room through the glass in **Model**, on a walk, in mirrors and in photos. You can't walk into a shower yet. The simple shower under **Furniture** has no choices and stays as it is.
 
 ![Glass showers in an alcove, in a corner and along one wall by day](showers-day.webp)
 
 ![The same showers at night](showers-night.webp)
+
+![Showers with a bench along one end and in a corner by day](shower-bench-day.webp)
+
+![The same benches at night](shower-bench-night.webp)
 
 ### Adding furniture on a walk
 
