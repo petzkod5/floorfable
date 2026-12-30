@@ -14,7 +14,7 @@ import type { Arranging } from "../plan/arranging.ts";
 import type { FurnitureState } from "../use-furniture.ts";
 import type { ViewMode } from "../view-mode.ts";
 import { inHandOf, unitsOf } from "./carrying.ts";
-import type { Carrying, FurnitureWindowControl, Lifted } from "./carrying.ts";
+import type { Carrying, FurnitureWindowControl, Lifted, Surroundings } from "./carrying.ts";
 import { useSight } from "./use-sight.ts";
 import { WalkHand } from "./walk-hand.ts";
 
@@ -54,11 +54,16 @@ export function useCarrying(
 
   const isHandFree = ground !== null && !isTouch && !isOccupied(piece, furnitureWindow, decorating);
   const sight = useSight(isHandFree ? ground : null, level?.placed);
-  return { pieceMoves, carrying: { hand, piece, lifted, sight, isHandFree, arranging, furnitureWindow } };
+  const around = surroundingsOn(level, ground);
+  return { pieceMoves, carrying: { hand, piece, lifted, sight, isHandFree, around, arranging, furnitureWindow } };
 }
 
 function levelOnShow({ levels }: House, floor: number | null, isArranging: boolean): Level | undefined {
   return isArranging && floor !== null ? levels[floor] : undefined;
+}
+
+function surroundingsOn(level: Level | undefined, floor: FloorToArrange | null): Surroundings | null {
+  return level && floor ? { floor, walls: level.placed.walls } : null;
 }
 
 function useLifted(ground: FloorToArrange | null, floor: number | null, taken: ArrangedPiece | null): Lifted | null {

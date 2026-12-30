@@ -1,4 +1,4 @@
-export const BACKSPLASH_PATTERNS = ["subway", "stacked", "square", "slab"] as const;
+export const BACKSPLASH_PATTERNS = ["subway", "stacked", "square", "herringbone", "hexagon", "slab"] as const;
 export const BACKSPLASH_HEIGHTS = ["low", "standard", "ceiling"] as const;
 export const TILE_TURNS = [0, 45, 90] as const;
 
@@ -17,8 +17,12 @@ export const PATTERN_NAMES: Record<BacksplashPattern, string> = {
   subway: "Subway",
   stacked: "Stacked",
   square: "Square",
+  herringbone: "Herringbone",
+  hexagon: "Hexagon",
   slab: "Slab",
 };
+
+const TURNS: Partial<Record<BacksplashPattern, readonly TileTurn[]>> = { square: [0, 45], hexagon: [0, 90] };
 
 export const GROUT_COLORS = [
   { name: "White", color: "#eeede8" },
@@ -45,7 +49,15 @@ export function firstBacksplashOn(isVanity: boolean): Backsplash {
 }
 
 export function turnsOf(pattern: BacksplashPattern): readonly TileTurn[] {
-  return pattern === "square" ? [0, 45] : TILE_TURNS;
+  return TURNS[pattern] ?? TILE_TURNS;
+}
+
+export function turnShown({ pattern, turned }: Pick<Backsplash, "pattern" | "turned">): TileTurn {
+  return turnsOf(pattern).includes(turned) ? turned : 0;
+}
+
+export function describeColors(swatches: { name: string; color: string }[]): string {
+  return swatches.map(({ name, color }) => `${name} (${color})`).join(", ");
 }
 
 export function hasGrout(pattern: BacksplashPattern): boolean {

@@ -1,5 +1,5 @@
 import { AddIcon, EyeIcon, FurnitureIcon, ModelIcon } from "../../Icons.tsx";
-import { PAINT, PIECE_CHANGES, PUT_AWAY } from "../../stage/edit/actions.ts";
+import { BACKSPLASH, PAINT, PIECE_CHANGES, PUT_AWAY } from "../../stage/edit/actions.ts";
 import type { StudioAction, Wording } from "../../stage/edit/actions.ts";
 import type { WheelGroup, WheelItem, WheelPlan, WheelScene } from "../../stage/edit/wheel-items.ts";
 import type { Toolbox } from "../dock/studio-tools.ts";
@@ -14,12 +14,12 @@ export function planWheel({ toolbox, homes }: StudioParts, hasMouse: boolean): W
   return (scene) => (hasMouse ? [scene.isHandFull ? PUT_AWAY : pieceAhead(scene), adding, ...others] : others);
 }
 
-function pieceAhead({ pieceInSight }: WheelScene): WheelGroup {
+function pieceAhead({ pieceInSight, canHaveBacksplash }: WheelScene): WheelGroup {
   return {
     label: pieceInSight === null ? "This piece" : `${pieceInSight.charAt(0).toUpperCase()}${pieceInSight.slice(1)}`,
     detail: "Move, copy, swap or remove it",
     Icon: FurnitureIcon,
-    parts: PIECE_CHANGES,
+    parts: canHaveBacksplash ? [BACKSPLASH, ...PIECE_CHANGES] : PIECE_CHANGES,
     isOff: pieceInSight === null,
     whyOff: "Face a piece of furniture first",
   };
