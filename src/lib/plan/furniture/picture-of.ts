@@ -3,6 +3,7 @@ import { publicUrl } from "../../public-url.ts";
 import type { ApplianceType } from "./appliances.ts";
 import type { CabinetType } from "./cabinets.ts";
 import type { FurnitureType } from "./catalog.ts";
+import { isDoubleVanity } from "./vanities.ts";
 
 export const PICTURE_SIZE = { width: 320, height: 240 };
 
@@ -16,6 +17,10 @@ export function pictureOfCabinet(type: CabinetType): string {
 
 export function pictureOfCooktop(): string {
   return publicUrl("/furniture/pictures/cabinet-cooktop.webp");
+}
+
+export function pictureOfVanity(isDouble: boolean): string {
+  return publicUrl(`/furniture/pictures/cabinet-${isDouble ? "double" : "single"}-vanity.webp`);
 }
 
 export function pictureOfAppliance(type: ApplianceType): string {
@@ -35,6 +40,9 @@ export function pictureOfPiece(piece: Exclude<ArrangedPiece, { kind: "product" }
   }
   if (piece.kind === "fitted-shower") {
     return pictureOfShower();
+  }
+  if (piece.type === "vanity") {
+    return pictureOfVanity(isDoubleVanity(piece));
   }
   return piece.cooktop ? pictureOfCooktop() : pictureOfCabinet(piece.type);
 }

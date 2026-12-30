@@ -322,11 +322,31 @@ A dishwasher you move to another row keeps its countertop.
 
 ![The same row under stone at night](dishwasher-night.webp)
 
+### Bathroom vanities
+
+![The panel of a chosen double vanity, with a tall cabinet and a single vanity beside it in Plan](plan-vanity.webp)
+
+**Bathroom** has single and double vanities, and [glass showers](#glass-showers). A vanity is a [cabinet](#kitchen-cabinets) with a countertop, a basin and a tap. Choose its size, doors, handles, color and countertop as for the others, and then:
+
+- **Fronts:** doors, drawers or both. With both, a vanity of 36 or 48 inches has a stack of drawers on the left or right, and a double one has it between the basins.
+- **Basin:** oval or rectangular.
+- **Tap:** chrome, brushed nickel, brass or matte black.
+
+They are 24, 30, 36, 48, 60 or 72 inches wide, 31.5 or 34.5 high and 21 deep. The countertop adds 1.5 inches to the height. From 60 inches on, a vanity has two basins and two taps.
+
+**A mirror hangs above each basin** when the vanity stands against a wall, and follows it when you drag it. A basin has none in front of a window or where a wall cabinet hangs.
+
+**A vanity always has a countertop.** If you pass on no countertop with **Use for all cabinets in this room**, vanities take the rest of the style and keep theirs. They line up like the other cabinets, so a tall cabinet can stand flush between two of them. The simple washbasin is still under **Furniture**.
+
+![A double vanity, a tall cabinet and a single vanity in a row by day](vanities-day.webp)
+
+![The same row in oak under black stone at night](vanities-night.webp)
+
 ### Glass showers
 
 ![The panel of a chosen glass shower, with others in an alcove and a corner in Plan](plan-shower.webp)
 
-**Bathroom** has a glass shower with a base, tiles and a shower head. Choose its size and look and press **Place it**, or drag it onto the plan.
+**Bathroom** also has a glass shower with a base, tiles and a shower head. Choose **Glass shower**, then its size and look, and press **Place it**, or drag it onto the plan.
 
 | Width | Height | Depth | Entrance |
 | --- | --- | --- | --- |
@@ -378,7 +398,7 @@ Look at a piece from up to 3 m away. It gets an outline, and its name appears at
 
 A product that is taller than a room, 250 cm, can't stand under a ceiling. Its page says so before you place it. If your home already has one, **Plan** shows it in red.
 
-**Swap** replaces a piece with a product and keeps its back where it was. A cabinet is swapped for another [cabinet](#kitchen-cabinets), an appliance for another [appliance](#kitchen-appliances), and a glass shower for another [glass shower](#glass-showers).
+**Swap** replaces a piece with a product and keeps its back where it was. A cabinet is swapped for another [cabinet](#kitchen-cabinets), an appliance for another [appliance](#kitchen-appliances), and a [vanity](#bathroom-vanities) or a [glass shower](#glass-showers) for one from **Bathroom**.
 
 ### Design with AI
 
@@ -445,7 +465,7 @@ The plan shows the color and a simple pattern of boards, tiles, specks or tufts.
 
 Open **Assistant** under **Ask AI**, or press T, and write what you'd like, such as "Put a desk under the window in the small bedroom and paint that wall green". It works on the open home, and you see each change as it's made. Below your message is a line for each step, then the answer.
 
-- **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets, appliances and glass showers included, change the style of cabinets, the finish of appliances and the look of glass showers, search the stores, paint, lay floors in rooms and in areas, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
+- **What it can do:** draw, change and remove rooms, walls, doors, windows, stairs and floors, add, move, turn, swap and remove furniture, kitchen cabinets, appliances, bathroom vanities and glass showers included, change the style of cabinets, the finish of appliances and the look of glass showers, search the stores, paint, lay floors in rooms and in areas, change the roof, the name, the units and the sunlight, switch between Plan, Model and Walk, go to a room, undo and redo. It can also look at a picture of the plan, and check whether every room can be reached and has the light and size it needs.
 - **What it can't do:** take photos, start or copy a Fable, upload files, or change your account.
 - **It can line cabinets up,** flush and around corners, and hang a microwave or a hood above the range. Ask for a whole kitchen, such as "Build an L-shaped kitchen in the corner by the window, with wall cabinets above".
 - **It knows where you are,** so "this room" works in Plan and on a walk.

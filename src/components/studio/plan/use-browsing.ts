@@ -21,6 +21,8 @@ export type Browsing = StoreBrowsing & {
   shelf: Shelf | null;
   query: string;
   cabinet: Cabinet | null;
+  bathroomKind: "vanity" | "shower";
+  bathroomCabinet: Cabinet | null;
   appliance: Appliance | null;
   shower: Shower | null;
 };
@@ -80,7 +82,26 @@ function sourceFor(swapping: ArrangedPiece | null): Source {
   if (swapping?.kind === "fitted-shower") {
     return "bathroom";
   }
-  return swapping?.kind === "cabinet" ? "cabinets" : "stores";
+  if (swapping?.kind === "cabinet") {
+    return swapping.type === "vanity" ? "bathroom" : "cabinets";
+  }
+  return "stores";
+}
+
+function kitchenLike(swapping: ArrangedPiece | null): Pick<Browsing, "cabinet" | "appliance"> {
+  return {
+    cabinet: swapping?.kind === "cabinet" && swapping.type !== "vanity" ? swapping : null,
+    appliance: swapping?.kind === "appliance" ? swapping : null,
+  };
+}
+
+function bathroomLike(swapping: ArrangedPiece | null): Pick<Browsing, "bathroomKind" | "bathroomCabinet" | "shower"> {
+  const shower = swapping?.kind === "fitted-shower" ? swapping : null;
+  return {
+    bathroomKind: shower ? "shower" : "vanity",
+    bathroomCabinet: swapping?.kind === "cabinet" && swapping.type === "vanity" ? swapping : null,
+    shower,
+  };
 }
 
 function startWith(swapping: ArrangedPiece | null, source: Source): Browsing {
@@ -89,9 +110,8 @@ function startWith(swapping: ArrangedPiece | null, source: Source): Browsing {
     sorting: "room",
     shelf: null,
     query: "",
-    cabinet: swapping?.kind === "cabinet" ? swapping : null,
-    appliance: swapping?.kind === "appliance" ? swapping : null,
-    shower: swapping?.kind === "fitted-shower" ? swapping : null,
+    ...kitchenLike(swapping),
+    ...bathroomLike(swapping),
     filters: filtersLike(swapping),
     isFiltering: false,
     opened: null,

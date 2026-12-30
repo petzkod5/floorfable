@@ -23,55 +23,66 @@ export function frontsOf({ type, size, hinge, ovens }: Pick<Cabinet, "type" | "s
   const { width, height } = size;
   const bottom = toeKickOf(type).height;
   const underDrawer = height - TOP_DRAWER;
+  const whole = { x: 0, width };
   if (type === "drawer-base") {
-    const middle = (bottom + underDrawer) / 2;
-    return [
-      drawer(width, { from: underDrawer, to: height }),
-      drawer(width, { from: middle, to: underDrawer }),
-      drawer(width, { from: bottom, to: middle }),
-    ];
+    return drawerStack(whole, { from: bottom, to: height });
   }
   if (ovens) {
     return aroundOvens(size, ovens);
   }
   if (type === "wall") {
-    return doors(width, { from: 0, to: height }, { hinge, handleAt: "bottom" });
+    return doors(whole, { from: 0, to: height }, { hinge, handleAt: "bottom" });
   }
   if (type === "tall") {
     return [
-      ...doors(width, { from: bottom, to: UPPER_DOORS_FROM }, { hinge, handleAt: "top" }),
-      ...doors(width, { from: UPPER_DOORS_FROM, to: height }, { hinge, handleAt: "bottom" }),
+      ...doors(whole, { from: bottom, to: UPPER_DOORS_FROM }, { hinge, handleAt: "top" }),
+      ...doors(whole, { from: UPPER_DOORS_FROM, to: height }, { hinge, handleAt: "bottom" }),
     ];
   }
   return [
-    drawer(width, { from: underDrawer, to: height }),
-    ...doors(width, { from: bottom, to: underDrawer }, { hinge, handleAt: "top" }),
+    drawer(whole, { from: underDrawer, to: height }),
+    ...doors(whole, { from: bottom, to: underDrawer }, { hinge, handleAt: "top" }),
   ];
 }
 
 function aroundOvens({ width, height }: Cabinet["size"], ovens: OvenChoice): Front[] {
+  const whole = { x: 0, width };
   const rows = ovenRows(ovens);
   const under = itemAt(rows, 0).from - TOE_KICK.height;
   const count = under < TWO_DRAWERS_FROM ? 1 : 2;
   const drawers = Array.from({ length: count }, (_, index) => {
     const from = TOE_KICK.height + (under * index) / count;
-    return drawer(width, { from, to: from + under / count });
+    return drawer(whole, { from, to: from + under / count });
   });
   const above = { from: itemAt(rows, -1).to, to: height };
-  return [...drawers, ...doors(width, above, { hinge: "left", handleAt: "bottom" })];
+  return [...drawers, ...doors(whole, above, { hinge: "left", handleAt: "bottom" })];
 }
 
-function drawer(width: number, row: Row): Front {
-  return front({ x: 0, width }, row, { kind: "drawer" });
+export function drawerStack(stretch: Stretch, { from, to }: Row): Front[] {
+  const underTop = to - TOP_DRAWER;
+  const middle = (from + underTop) / 2;
+  return [
+    drawer(stretch, { from: underTop, to }),
+    drawer(stretch, { from: middle, to: underTop }),
+    drawer(stretch, { from, to: middle }),
+  ];
 }
 
-function doors(width: number, row: Row, { hinge, handleAt }: { hinge: Hinge; handleAt: "top" | "bottom" }): Front[] {
+export function drawer(stretch: Stretch, row: Row): Front {
+  return front(stretch, row, { kind: "drawer" });
+}
+
+export function doors(
+  { x, width }: Stretch,
+  row: Row,
+  { hinge, handleAt }: { hinge: Hinge; handleAt: "top" | "bottom" },
+): Front[] {
   if (hasOneDoor({ width })) {
-    return [front({ x: 0, width }, row, { kind: "door", hinge, handleAt })];
+    return [front({ x, width }, row, { kind: "door", hinge, handleAt })];
   }
   return [
-    front({ x: -width / 4, width: width / 2 }, row, { kind: "door", hinge: "left", handleAt }),
-    front({ x: width / 4, width: width / 2 }, row, { kind: "door", hinge: "right", handleAt }),
+    front({ x: x - width / 4, width: width / 2 }, row, { kind: "door", hinge: "left", handleAt }),
+    front({ x: x + width / 4, width: width / 2 }, row, { kind: "door", hinge: "right", handleAt }),
   ];
 }
 

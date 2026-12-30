@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 
 import { CABINET_COLORS, canChooseHinge } from "../../lib/plan/furniture/cabinets.ts";
 import type { Cabinet, CabinetLook, DoorStyle, HandleStyle, Hinge } from "../../lib/plan/furniture/cabinets.ts";
-import { canHaveCountertop } from "../../lib/plan/furniture/countertops.ts";
+import { canHaveCountertop, needsCountertop } from "../../lib/plan/furniture/countertops.ts";
 import { Switch } from "../Switch.tsx";
 import { BuiltInLooks } from "./BuiltInLooks.tsx";
 import { CountertopChoice } from "./CountertopChoice.tsx";
 import { LookRow } from "./LookRow.tsx";
+import { VanityLooks } from "./VanityLooks.tsx";
 
 type CabinetLooksProps = { cabinet: Cabinet; onChange: (look: CabinetLook) => void };
 
@@ -72,9 +73,11 @@ export function CabinetLooks({ cabinet, onChange }: CabinetLooksProps): ReactNod
       {canHaveCountertop(cabinet.type) && (
         <CountertopChoice
           chosen={style.countertop}
+          isNeeded={needsCountertop(cabinet.type)}
           onChoose={(countertop) => onChange({ style: { ...style, countertop } })}
         />
       )}
+      <VanityLooks cabinet={cabinet} onChange={onChange} />
       <BuiltInLooks cabinet={cabinet} onChange={onChange} />
     </div>
   );

@@ -3,6 +3,11 @@ import { describe, expect, it } from "vitest";
 import { itemAt } from "../item-at.ts";
 import { samplePlan } from "../sample.ts";
 import { buildPlan } from "./build.ts";
+import { FIRST_CABINET, FIRST_VANITY_CABINET, inches, refit, sizeFor } from "./furniture/cabinets.ts";
+import type { Cabinet } from "./furniture/cabinets.ts";
+import type { ShownPiece } from "./furniture/catalog.ts";
+import { newCabinetPiece } from "./furniture/new-piece.ts";
+import { toShownPiece } from "./furniture/pieces-in-home.ts";
 import { pose } from "./furniture/poses.ts";
 import { mirrorsOver } from "./mirrors.ts";
 import { pointOnWall } from "./walls.ts";
@@ -26,5 +31,24 @@ describe("the mirrors in a home", () => {
     expect(mirrors[0]?.at.x).toBeCloseTo(besideWindow.at.x);
     expect(mirrors[0]?.at.z).toBeCloseTo(wall.start.z + wall.thickness / 2);
     expect(mirrors[0]?.angle).toBeCloseTo(0);
+  });
+
+  it("hangs one over each basin of a double vanity, but not where a wall cabinet hangs", () => {
+    const wall = { ...itemAt(plan.walls, 0), openings: [] };
+    const middle = wall.length / 2;
+    const against = (cabinet: Cabinet, along: number) => {
+      const { x, z } = pointOnWall(wall, along);
+      const at = { x, z: z + (wall.thickness + cabinet.size.depth) / 2 };
+      return toShownPiece({ ...newCabinetPiece(cabinet), at });
+    };
+    const size = { ...FIRST_VANITY_CABINET.size, width: inches(60) };
+    const vanity = against({ ...FIRST_VANITY_CABINET, size }, middle);
+    const narrow = sizeFor("wall", { width: inches(12), height: inches(30), depth: inches(12) });
+    const above = against(refit(FIRST_CABINET, "wall", narrow), middle - inches(18));
+    const placesOver = (pieces: ShownPiece[]) =>
+      mirrorsOver({ ...plan, walls: [wall] }, pieces).map(({ at }) => Math.round((at.x - vanity.at.x) * 1000));
+
+    expect(placesOver([vanity])).toStrictEqual([-457, 457]);
+    expect(placesOver([vanity, above])).toStrictEqual([457]);
   });
 });

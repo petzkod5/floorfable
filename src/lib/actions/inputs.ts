@@ -9,11 +9,12 @@ import {
   metersSchema,
   productPieceSchema,
   simplePieceSchema,
+  vanitySchema,
 } from "../arrangement.ts";
 import type { ArrangedPiece } from "../arrangement.ts";
 import { storeySchema } from "../floors.ts";
 import { describeAppliancesOnSale, hangsOnWall, optionsOf, usualBottomOf } from "../plan/furniture/appliances.ts";
-import { builtInsOf } from "../plan/furniture/built-ins.ts";
+import { builtInsOf, fitBuiltIns } from "../plan/furniture/built-ins.ts";
 import { describeCabinetsOnSale, FIRST_STYLE, hangs, resize, usualBottom } from "../plan/furniture/cabinets.ts";
 import { describeCountertops } from "../plan/furniture/countertops.ts";
 import { describeShowersOnSale, FIRST_SHOWER, withEntranceThatFits } from "../plan/furniture/showers.ts";
@@ -52,6 +53,19 @@ const productItemInput = z
   .strictObject(productPieceSchema.omit(OWN_PLACE).shape)
   .describe("A product from a store, with its true size in metres.");
 
+export const vanityInput = z.strictObject({
+  fronts: vanitySchema.shape.fronts
+    .optional()
+    .describe(
+      "Doors, drawers or both. With both, vanities 24 and 30 inches wide have a drawer under the doors, those 36 and 48 wide a stack of drawers on one side, and double ones a stack between the basins.",
+    ),
+  drawersOn: hingeSchema
+    .optional()
+    .describe("The side of the stack of drawers, seen from the front, on a vanity 36 or 48 inches wide with both."),
+  basin: vanitySchema.shape.basin.optional().describe("The shape of its basins."),
+  tap: vanitySchema.shape.tap.optional().describe("The finish of its taps."),
+});
+
 const { ovens: ovensSchema, cooktop: cooktopSchema, finish: finishSchema } = cabinetPieceSchema.shape;
 const cabinetItemInput = z
   .strictObject({
@@ -80,9 +94,12 @@ const cabinetItemInput = z
       .describe(
         "The finish of the built-in ovens or cooktop, stainless if left out. Use that of the other appliances.",
       ),
+    vanity: vanityInput
+      .optional()
+      .describe("What a vanity looks like. Whatever you leave out gets the usual look. The others have none."),
   })
   .describe(
-    `A kitchen cabinet. A wall cabinet hangs with its whole back on a wall, not in front of a window. The others stand on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. A corner base or corner wall cabinet takes up its whole square. Its back and its left side, seen from the front, belong against the two walls of a corner. Base, drawer-base and corner-base cabinets draw their part of the countertop, 1.5 inches thick, so flush ones look like one top. These are the countertops to choose from: ${describeCountertops()}. Its free edges can be square, rounded or chamfered. Null leaves it out. For wall ovens, take an oven cabinet, and to cook without a range, a base cabinet with a cooktop. To build a row, place the first cabinet, for an L a corner cabinet, where find-free-places says, and every next one with beside. For an island, stand base and drawer-base cabinets free in the room, side by side, and a second row back to back with the first if there's space to walk around.`,
+    `A kitchen cabinet or a bathroom vanity. A wall cabinet hangs with its whole back on a wall, not in front of a window. The others stand on the floor. Give its size in metres, with 0.0254 to the inch. These are the sizes sold, in inches: ${describeCabinetsOnSale()}. A corner base or corner wall cabinet takes up its whole square. Its back and its left side, seen from the front, belong against the two walls of a corner. Base, drawer-base and corner-base cabinets draw their part of the countertop, 1.5 inches thick, so flush ones look like one top. These are the countertops to choose from: ${describeCountertops()}. Its free edges can be square, rounded or chamfered. Null leaves it out. A vanity belongs in a bathroom, with its back against a wall. It has one basin, or two from 60 inches on, each with a tap and a mirror on the wall above it, and always a countertop. Choose it over the simple washbasin, unless the person wants that. For wall ovens, take an oven cabinet, and to cook without a range, a base cabinet with a cooktop. To build a row, place the first cabinet, for an L a corner cabinet, where find-free-places says, and every next one with beside. For an island, stand base and drawer-base cabinets free in the room, side by side, and a second row back to back with the first if there's space to walk around.`,
   );
 
 const appliance = appliancePieceSchema.shape;
@@ -155,16 +172,10 @@ export type Item = z.infer<typeof itemInput>;
 export function toPiece(item: Item, id: string): ArrangedPiece {
   const placement = { id, at: { x: 0, z: 0 }, angle: 0, placedBy: "person" } as const;
   if (item.kind === "cabinet") {
-    const { ovens, cooktop, finish, ...plain } = item;
     const size = resize(item.type, item.size, {});
     const usual = usualBottom(item.type, size);
-    return {
-      ...plain,
-      size,
-      bottom: hangs(item.type) ? (item.bottom ?? usual) : usual,
-      ...placement,
-      ...builtInsOf({ ...plain, size, ovens, cooktop, finish }),
-    };
+    const bottom = hangs(item.type) ? (item.bottom ?? usual) : usual;
+    return { kind: item.kind, ...placement, ...fitBuiltIns({ ...item, size, bottom }) };
   }
   if (item.kind === "appliance") {
     const { top, hinge, countertop, bottom = usualBottomOf(item.type), ...plain } = item;

@@ -1,72 +1,55 @@
-import { useRef } from "react";
 import type { ReactNode } from "react";
 
-import type { ArrangedPiece } from "../../../lib/arrangement.ts";
-import { newShowerPiece } from "../../../lib/plan/furniture/new-piece.ts";
-import { pictureOfShower } from "../../../lib/plan/furniture/picture-of.ts";
-import {
-  FIRST_SHOWER,
-  restyledShower,
-  SHOWER_LENGTHS,
-  withEntranceThatFits,
-} from "../../../lib/plan/furniture/showers.ts";
-import type { Shower } from "../../../lib/plan/furniture/showers.ts";
-import type { Units } from "../../../lib/plan/units.ts";
-import { SizeChoices } from "../../cabinets/SizeChoices.tsx";
-import { isPointed } from "../../keys.ts";
-import { ShowerLooks } from "../../showers/ShowerLooks.tsx";
-import { useBorrowedFocus } from "../../use-borrowed-focus.ts";
-import { KindTile } from "./KindTile.tsx";
-import type { Adding } from "./use-adding.ts";
+import { FIRST_VANITY_CABINET, inches } from "../../../lib/plan/furniture/cabinets.ts";
+import { newCabinetPiece, newShowerPiece } from "../../../lib/plan/furniture/new-piece.ts";
+import { pictureOfVanity } from "../../../lib/plan/furniture/picture-of.ts";
+import { isDoubleVanity } from "../../../lib/plan/furniture/vanities.ts";
+import { CabinetChoices } from "./CabinetChoices.tsx";
+import { KindForm } from "./KindForm.tsx";
+import { makingCabinet } from "./making-cabinet.ts";
+import type { FittedPiecesProps } from "./making-cabinet.ts";
+import { makingShower } from "./making-shower.ts";
+import { ShowerChoices } from "./ShowerChoices.tsx";
 
-type BathroomPiecesProps = { units: Units; coming: ArrangedPiece | null; adding: Adding };
+const VANITIES = [
+  { name: "Single vanity", isDouble: false, width: FIRST_VANITY_CABINET.size.width },
+  { name: "Double vanity", isDouble: true, width: inches(60) },
+];
 
-export function BathroomPieces({ units, coming, adding }: BathroomPiecesProps): ReactNode {
+export function BathroomPieces({ units, coming, adding }: FittedPiecesProps): ReactNode {
   const { swapping, browsing, onPick } = adding;
-  const box = useRef<HTMLDivElement>(null);
-  useBorrowedFocus(box, swapping !== null);
-  const shower = browsing.now.shower ?? FIRST_SHOWER;
-
-  function change(next: Shower): void {
-    browsing.change({ shower: next });
-    if (coming?.kind === "fitted-shower") {
-      onPick(newShowerPiece(next), true);
-    }
-  }
-
-  function dragOut(): void {
-    if (!swapping) {
-      onPick(newShowerPiece(shower), true);
-    }
-  }
-
+  const isShower = browsing.now.bathroomKind === "shower";
+  const chosen = browsing.now.bathroomCabinet ?? FIRST_VANITY_CABINET;
+  const {
+    cabinet,
+    change: changeVanity,
+    tileOf,
+  } = makingCabinet(
+    { coming, adding },
+    { chosen, onChoose: (bathroomCabinet) => browsing.change({ bathroomKind: "vanity", bathroomCabinet }) },
+  );
+  const { shower, change: changeShower, tile: showerTile } = makingShower({ coming, adding });
+  const vanityTiles = VANITIES.map(({ name, isDouble, width }) => {
+    const isLast = isDouble === isDoubleVanity(chosen);
+    return tileOf({
+      name,
+      picture: pictureOfVanity(isDouble),
+      isChosen: isLast && !isShower,
+      cabinet: isLast ? chosen : { ...chosen, size: { ...chosen.size, width } },
+    });
+  });
   return (
-    <div ref={box} className="cabinets" tabIndex={-1}>
-      <ul className="piece-tiles" aria-label="Kinds of bathroom furniture">
-        <li>
-          <KindTile
-            name="Glass shower"
-            picture={pictureOfShower()}
-            isChosen
-            onChoose={() => change(shower)}
-            onDrag={dragOut}
-          />
-        </li>
-      </ul>
-      <SizeChoices
-        size={shower.size}
-        sold={SHOWER_LENGTHS}
-        units={units}
-        onChange={(changed) => change(withEntranceThatFits({ ...shower, size: { ...shower.size, ...changed } }))}
-      />
-      <ShowerLooks shower={shower} onChange={(look) => change(restyledShower(shower, look))} />
-      <button
-        type="button"
-        className="primary"
-        onClick={({ nativeEvent }) => onPick(newShowerPiece(shower), isPointed(nativeEvent))}
-      >
-        {swapping ? "Swap it in" : "Place it"}
-      </button>
-    </div>
+    <KindForm
+      label="Kinds of bathroom furniture"
+      tiles={[...vanityTiles, showerTile]}
+      isSwapping={swapping !== null}
+      onPlace={(byPointer) => onPick(isShower ? newShowerPiece(shower) : newCabinetPiece(cabinet), byPointer)}
+    >
+      {isShower ? (
+        <ShowerChoices shower={shower} units={units} onChange={changeShower} />
+      ) : (
+        <CabinetChoices cabinet={cabinet} units={units} onChange={changeVanity} />
+      )}
+    </KindForm>
   );
 }

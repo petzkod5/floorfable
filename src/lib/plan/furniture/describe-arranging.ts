@@ -14,6 +14,7 @@ import { CABINETS } from "./cabinets.ts";
 import type { FurnitureType, Size } from "./catalog.ts";
 import type { LookEdit } from "./change-look.ts";
 import { toShownPiece } from "./pieces-in-home.ts";
+import { isDoubleVanity } from "./vanities.ts";
 
 const REASONS: Record<Exclude<Refusal["because"], "piece">, string> = {
   wall: "That overlaps a wall",
@@ -29,7 +30,8 @@ const DONE = { move: "moved", turn: "turned", remove: "removed" };
 
 export function nameOf(piece: ArrangedPiece, units: Units): string {
   if (piece.kind === "cabinet") {
-    const name = `${formatWidth(piece.size.width, units)} ${CABINETS[piece.type].name}`;
+    const kind = isDoubleVanity(piece) ? "double vanity" : CABINETS[piece.type].name;
+    const name = `${formatWidth(piece.size.width, units)} ${kind}`;
     return builtInsOf(piece).cooktop ? `${name} with a cooktop` : name;
   }
   if (piece.kind === "appliance") {
