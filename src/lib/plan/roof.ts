@@ -1,18 +1,27 @@
-import { boundsOf, crossingsAt, isBetweenCrossings } from "./geometry.ts";
+import { boundsOf, crossingsAt } from "./geometry.ts";
 import type { Spot } from "./geometry.ts";
 import type { Plan, Room, Wall } from "./model.ts";
+import { runsBetweenCrossings } from "./runs.ts";
+import type { Run } from "./runs.ts";
 import { distanceToWall } from "./walls.ts";
 
 export type Slab = { x: number; z: number; width: number; depth: number };
 
 type Grid = { left: number; top: number; columns: number; rows: number };
 type Cell = { column: number; row: number };
-type Run = { from: number; to: number };
 
 const CELL = 0.1;
 const PADDING_CELLS = 5;
 
+const known = new WeakMap<Plan, Slab[]>();
+
 export function findRoof(plan: Plan): Slab[] {
+  const roof = known.get(plan) ?? workOutRoof(plan);
+  known.set(plan, roof);
+  return roof;
+}
+
+function workOutRoof(plan: Plan): Slab[] {
   const grid = makeGrid(plan);
   const covered = findEnclosed(grid, markWalls(grid, plan.walls));
   for (const room of plan.rooms.filter(({ kind }) => kind !== "outdoor")) {
@@ -47,14 +56,11 @@ function centerOf(grid: Grid, { column, row }: Cell): Spot {
 function fillRoom(grid: Grid, cells: Uint8Array, { corners }: Room, value: 0 | 1): void {
   const bounds = boundsOf(corners);
   const lastRow = Math.min(grid.rows - 1, Math.ceil((bounds.bottom - grid.top) / CELL));
-  const lastColumn = Math.min(grid.columns - 1, Math.ceil((bounds.right - grid.left) / CELL));
-  const firstColumn = Math.max(0, Math.floor((bounds.left - grid.left) / CELL) - 1);
+  const { left, columns } = grid;
   for (let row = Math.max(0, Math.floor((bounds.top - grid.top) / CELL) - 1); row <= lastRow; row++) {
     const crossings = crossingsAt(grid.top + (row + 0.5) * CELL, corners);
-    for (let column = firstColumn; column <= lastColumn; column++) {
-      if (isBetweenCrossings(grid.left + (column + 0.5) * CELL, crossings)) {
-        cells[row * grid.columns + column] = value;
-      }
+    for (const { from, to } of runsBetweenCrossings({ left, columns, cell: CELL }, crossings)) {
+      cells.fill(value, row * columns + from, row * columns + to);
     }
   }
 }

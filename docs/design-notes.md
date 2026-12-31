@@ -482,6 +482,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Floors and ceilings are cut into pieces that share every corner** (`join-seams.ts`). A corner in the middle of another piece's edge leaves a crack, and single dots of the basement shone through.
 - **A roof is made of simple ones that run into each other** (`src/lib/house/roofs.ts`), and what hangs below a ceiling or into a storey above is cut away. On a steep roof, boards reached through the ceiling as white beams.
 - **An unseen roof keeps the sun out of the rooms** (`findRoof`). It stops short of the walls' outer faces, because an overhang would shade them like eaves the home may not have.
+- **The roof over a plan is worked out once and kept with that plan** (`findRoof`), so a plan is never changed in place: a changed one is a new object. It's let go together with the plan.
 - **A roof remembers an unusual pitch once another is chosen** (`unusualPitch`). A document may say 7.5 in 12, and the list only offers whole numbers.
 - **After a change of the roof, the house is only shown from outside, not moved there** (`use-look.ts`), so every way out of the page leads back to your place.
 - **Plans don't say which door is the front one** (`src/lib/plan/front-doors.ts`), so it's a guess until somebody chooses. Of two doors alike, the narrower wins, because the wide one is often a patio door.

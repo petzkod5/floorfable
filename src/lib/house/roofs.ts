@@ -1,16 +1,17 @@
 import { cornersOf, wallBox } from "../plan/box.ts";
-import { boundsOf, isInside } from "../plan/geometry.ts";
+import { boundsOf, crossingsAt } from "../plan/geometry.ts";
 import type { Bounds, Spot } from "../plan/geometry.ts";
 import type { Room, Wall } from "../plan/model.ts";
-import { isUnderRoof } from "../plan/roof.ts";
 import type { Slab } from "../plan/roof.ts";
+import { runsBetweenCrossings, runWithin } from "../plan/runs.ts";
+import type { Row, Run } from "../plan/runs.ts";
 import { WALL_HEIGHT } from "../plan/walls.ts";
 import { cutBelow, cutFaces } from "./cut-faces.ts";
 import { triangulate } from "./cut.ts";
 import { isCoveredOutside, STOREY_HEIGHT } from "./level.ts";
 import type { Level } from "./level.ts";
-import { boundsOfBlock, CELL, clearBlock, largestBlock, maskWithin, shareMarked } from "./mask.ts";
-import type { Block, InRow, Mask } from "./mask.ts";
+import { boundsOfBlock, CELL, clearBlock, largestBlock, maskWithin, maskWithout, shareMarked } from "./mask.ts";
+import type { Block, Mask } from "./mask.ts";
 import { porchFaces } from "./porches.ts";
 import { USUAL_ROOF } from "./roof-plan.ts";
 import type { RoofPlan } from "./roof-plan.ts";
@@ -41,15 +42,13 @@ const WAYS: Way[] = [
 export function findRoofs(levels: Level[], roofPlan: RoofPlan | null): RoofFaces {
   const plan = roofPlan ?? USUAL_ROOF;
   const roofed = levels.filter(({ base }) => base >= 0);
+  const extent = boundsOf(roofed.flatMap(({ placed }) => outlineOf(placed.walls, placed.rooms)));
   const pieces = roofed.flatMap((level) => {
     const next = roofed.find(({ base }) => base > level.base);
-    const extent = boundsOf(roofed.flatMap(({ placed }) => outlineOf(placed.walls, placed.rooms)));
-    const above = next ? maskWithin(extent, (z) => builtOverInRow(z, next)) : null;
-    const region = maskWithin(extent, (z) => {
-      const isRoofed = roofedOverInRow(z, level);
-      const isBuilt = next && builtOverInRow(z, next);
-      return (x) => isRoofed(x) && isBuilt?.(x) !== true;
-    });
+    const above = next ? maskOver(extent, next.cover, next.placed.rooms) : null;
+    const roofedRooms = level.placed.rooms.filter((room) => isCoveredOutside(room));
+    const covered = maskOver(extent, level.cover, roofedRooms);
+    const region = above ? maskWithout(covered, above) : covered;
     const site = { walls: level.placed.walls, region, above, eave: level.base + STOREY_HEIGHT, plan };
     const roof = keepAboveCeilings(mergeRoofs(coverRegion(site)), level);
     return [next ? cutAtHouse(roof, next) : roof, porchFaces(level)];
@@ -83,17 +82,16 @@ function outlineOf(walls: Level["placed"]["walls"], rooms: Level["placed"]["room
   return [...walls.flatMap(({ start, end }) => [start, end]), ...rooms.flatMap(({ corners }) => corners)];
 }
 
-function roofedOverInRow(z: number, { cover, placed }: Level): InRow {
-  return coveredInRow(z, { cover, rooms: placed.rooms.filter((room) => isCoveredOutside(room)) });
+function maskOver(extent: Bounds, cover: Slab[], rooms: Room[]): Mask {
+  return maskWithin(extent, (z, row) => [...slabRuns(z, row, cover), ...roomRuns(z, row, rooms)]);
 }
 
-function builtOverInRow(z: number, { cover, placed }: Level): InRow {
-  return coveredInRow(z, { cover, rooms: placed.rooms });
+function slabRuns(at: number, row: Row, cover: Slab[]): Run[] {
+  return cover.filter(({ z, depth }) => at >= z && at <= z + depth).map(({ x, width }) => runWithin(row, x, x + width));
 }
 
-function coveredInRow(z: number, { cover, rooms }: { cover: Slab[]; rooms: Room[] }): InRow {
-  const slabs = cover.filter((slab) => z >= slab.z && z <= slab.z + slab.depth);
-  return (x) => isUnderRoof({ x, z }, slabs) || rooms.some(({ corners }) => isInside({ x, z }, corners));
+function roomRuns(z: number, row: Row, rooms: Room[]): Run[] {
+  return rooms.flatMap(({ corners }) => runsBetweenCrossings(row, crossingsAt(z, corners)));
 }
 
 function coverRegion(site: Site): RoofFaces[] {
