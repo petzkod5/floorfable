@@ -13,6 +13,8 @@ node scripts/make-furniture.ts <the kit's Models folder>
 npm run lint:fix
 ```
 
+The `fridge` and the `stove` aren't from the kit. They're built in `src/components/stage/appliances`, and their pictures were drawn like those of appliances below.
+
 `pictures` holds one picture of each piece, for the panel and the window of **Add furniture**. `scripts/make-furniture-pictures.ts` draws them from `models.json`, without a browser or a graphics card: it paints the triangles in their own colors, all from the same angle at the front and slightly above, on a transparent background. After a change to `models.json`, make them again:
 
 ```bash

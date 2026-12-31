@@ -39,6 +39,9 @@ export const FURNITURE = {
 } as const satisfies Record<string, Size>;
 
 export type FurnitureType = keyof typeof FURNITURE;
+export const BUILT_TYPES = ["fridge", "stove"] as const satisfies readonly FurnitureType[];
+export type BuiltType = (typeof BUILT_TYPES)[number];
+export type KitType = Exclude<FurnitureType, BuiltType>;
 export type SplashPanel = {
   at: Spot;
   turn: number;
@@ -94,6 +97,11 @@ export function blocksTheWay(piece: Standing & { look?: ProductLook }): boolean 
 }
 
 export const FURNITURE_TYPES = Object.keys(FURNITURE).filter((name) => isFurnitureType(name));
+export const KIT_TYPES = FURNITURE_TYPES.filter((type) => isFromKit(type));
+
+function isFromKit(type: FurnitureType): type is KitType {
+  return !BUILT_TYPES.some((built) => built === type);
+}
 
 function isFurnitureType(name: string): name is FurnitureType {
   return Object.hasOwn(FURNITURE, name);

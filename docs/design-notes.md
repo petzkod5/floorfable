@@ -593,7 +593,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 ### Kitchen appliances
 
 - **The sizes on sale are written once** (`appliances.ts`), and the models, the panels and the assistant read them there. A saved appliance is only checked for sane numbers, so a size that is no longer sold doesn't make a home unreadable.
-- **An appliance is a kind of its own, not a cabinet.** It has a finish instead of a style and no filler, and only a dishwasher has a countertop. The simple fridge and stove stay, because automatic layouts use them.
+- **An appliance is a kind of its own, not a cabinet.** It has a finish instead of a style and no filler, and only a dishwasher has a countertop. The simple fridge and stove stay, because automatic layouts use them. They're built from the same parts at their own sizes (`simple-appliances.ts`), not from the kit, and their handles stick out in front too. The stove's top and the upstand behind it line up with those of the simple counters.
 - **It's built at its size and never stretched** (`src/components/stage/appliances`), and only handles and knobs stick out, in front. So a range stands flush between two cabinets.
 - **It leaves no gap to the wall,** as a cabinet doesn't. Otherwise its back would be 2 cm out of line with its row.
 - **The burners in the model and in Plan come from one place** (`burner-spots.ts`), so both show as many.
@@ -616,6 +616,12 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **A server from before microwaves and hoods can't read a floor with one on it,** as with the first appliances.
 - **The sizes of microwaves and hoods were checked against makers' sheets** on 29 December 2026. Whirlpool's guide for the WMMS5630 has 29⅞ by 17⅛ by 16 inches without the handle, and 66 inches from the floor to the cabinet, as here. Broan's sheet for the BUEZ2 has 30 and 36 by 6 by 17½ inches, so the hood here is 2½ inches deeper, and it hangs 18 to 24 inches above the cooktop. KitchenAid's guide for the KVWB600 has 30 and 36 by 19¹¹⁄₁₆ inches and a height of 24⅝ to 38¾. It asks for 24 inches above an electric cooktop, as here, but 27 above gas.
 - **Two of those sizes have no sheet behind them.** The low microwave that was found, Whirlpool's WML55011, is 30 inches wide and not 24, and the microwaves of 24 inches that were found are about 17 inches high. No sheet was found for a chimney hood of 48 inches.
+- **Doors are one skin with rounded edges** (`panel.ts`), not blocks. Those of fridges and dishwashers also bulge a little toward the middle, as real ones do, because flat steel reflects a single spot of the room and looks like gray paint.
+- **What is behind the glass is only drawn on it.** The window of an oven is a darker sheet a few millimeters behind its border, with racks as thin lines. A real inside would cost far more triangles and light for something nearly black.
+- **Every clock shows 10:08,** as in shop pictures. The segments are flat faces (`clock.ts`), so they need no picture of their own.
+- **A side-by-side fridge always has a water dispenser,** and no other fridge does. Nothing about it is saved.
+- **White and black fronts are enamel** and use the finish of ceramic, so they shine more than painted cabinets.
+- **A range has about 1,800 to 6,800 triangles,** depending on its burners, and other appliances have 500 to 1,200. An oven cabinet may have 1,000 more than other cabinets.
 - **The pictures of appliances aren't drawn by `make-furniture-pictures.ts`.** Their shapes are in `src/components`, which scripts may not import. They were made once with the same rasterizer, as those of cabinets were.
 
 ### Glass showers
@@ -700,7 +706,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **A bowl is lit as part of the countertop** (`furniture-patches.ts`). By the way its faces point, it would be split into five patches of measured light, with jagged edges between them.
 - **A spout doesn't count as the top layer** when flush countertops share their light. Otherwise the row would share the light of the taps.
 - **`mirrorsOver` hangs a mirror over each basin,** at most 0.76 m wide, and none where a wall cabinet or anything else hangs. Dragging a wall cabinet counts too, so a mirror comes back when it goes.
-- **A double vanity has about 2,200 triangles,** a single one 900 to 1,400. Other cabinets stay below 1,000.
+- **A double vanity has about 2,200 triangles,** a single one 900 to 1,400. Other cabinets stay below 1,000, not counting ovens and cooktops.
 - **A server from before vanities can't read a floor with one on it,** as with oven cabinets. After going back to an older version, such a home can't be opened until the newer one runs again.
 - **Most sizes were checked against makers' sheets** on 29 December 2026. KraftMaid's specification book of 2016 has vanities 31½ and 34½ inches high and 21 deep, sink bases from 24 to 39 wide, one of 36 with 15 inches of drawers on the left or right, one of 48 with two pairs of doors, and one of 60 with 12 inches of drawers between two pairs of doors. Kohler's sheets have a cutout of 17 by 14 inches for the oval basin K-2210 and a bowl of 17¼ by 13 for the rectangular K-2882.
 - **Two layouts have no sheet behind them:** 48 inches with 18 inches of drawers on one side, and 72 inches with 18 between the basins. KraftMaid's 48 has drawers on both sides. For 72 inches only shop listings were seen, about 22 deep, not a specification sheet.

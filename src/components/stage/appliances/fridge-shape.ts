@@ -2,43 +2,73 @@ import { doorSeam } from "../../../lib/plan/furniture/appliances.ts";
 import { inches } from "../../../lib/plan/furniture/cabinets.ts";
 import type { Hinge } from "../../../lib/plan/furniture/cabinets.ts";
 import { box } from "../products/part-shapes.ts";
+import { onBothSides } from "../products/product-model.ts";
+import type { Layer } from "../products/product-model.ts";
+import { dispenserIn, dispenserLayers } from "./dispenser.ts";
 import { handleBar } from "./grips.ts";
 import type { Handle } from "./grips.ts";
-import { GAP, REVEAL, SHADOW, surfacesOf } from "./surfaces.ts";
+import { grow, panel, setback } from "./panel.ts";
+import { GAP, REVEAL, SHADOW, surfacesOf, TRIM } from "./surfaces.ts";
 import type { ApplianceLayers, ApplianceToBuild } from "./surfaces.ts";
 
 type Row = { from: number; to: number };
 type HandleAt = "top" | "middle" | "bottom";
 type Front = Row & { left: number; right: number; handle: Handle };
 
-const DOOR = { thickness: inches(2.5), round: 0.007 };
+const DOOR = { thickness: inches(2.5), round: 0.009, crown: 0.014 };
+const DISPENSER_OVERLAP = 0.004;
+const SEAL_INSET = 0.008;
+const HINGE = { width: 0.07, height: 0.016, depth: 0.09 };
+const SLATS = { count: 4, from: 0.014, apart: 0.015, height: 0.007, reach: 0.012 };
 const GRILLE = inches(3);
 const FREEZER_ON_TOP_FROM = 0.68;
 const FREEZER_BELOW_TO = 0.36;
 const HANDLE = { longest: 0.75, share: 0.6, fromSide: 0.045, fromEnd: 0.05, belowTop: 0.07 };
 
 export function fridgeLayers(fridge: ApplianceToBuild): ApplianceLayers {
-  const { width, height, depth, finish } = fridge;
-  const { front, side, handle } = surfacesOf(finish);
+  const { appliance, finish, depth } = fridge;
+  const { front, handle } = surfacesOf(finish);
   const face = depth / 2;
-  const deep = depth - DOOR.thickness - REVEAL;
   const fronts = frontsOf(fridge);
-  const doors = fronts.map(({ left, right, from, to }) =>
-    box(
-      [right - left - GAP, to - from - GAP, DOOR.thickness],
-      [(left + right) / 2, from + GAP / 2, face - DOOR.thickness / 2],
-      { round: DOOR.round },
-    ),
-  );
-  const reveal = box([width - GAP, height - GAP, REVEAL], [0, GAP / 2, face - DOOR.thickness - REVEAL / 2]);
+  const watered = appliance === "side-by-side-fridge" ? fronts.slice(0, 1) : [];
+  const doors = fronts.map((one) => {
+    const opening = watered.includes(one) ? { opening: grow(dispenserIn(one), -DISPENSER_OVERLAP) } : {};
+    return panel(grow(one, -GAP / 2), { ...DOOR, face, ...opening });
+  });
   return {
     body: [
-      { ...side, parts: [box([width, height, deep], [0, 0, (deep - depth) / 2])] },
-      { ...SHADOW, parts: [reveal] },
+      ...caseLayers(fridge),
       { ...front, grain: "y", parts: doors },
+      ...watered.flatMap((one) => dispenserLayers(dispenserIn(one), face)),
     ],
-    grips: [{ ...handle, parts: fronts.flatMap((one) => handleBar(one.handle, face)) }],
+    grips: [{ ...handle, parts: fronts.flatMap((one) => handleBar(one.handle, faceBehind(one, face))) }],
   };
+}
+
+function faceBehind({ left, right, handle }: Front, face: number): number {
+  const share = handle.isLevel ? 1 : (handle.x * 2 - left - right) / (right - left);
+  return face - setback(share, DOOR.crown);
+}
+
+function caseLayers({ width, height, depth, finish }: ApplianceToBuild): Layer[] {
+  const deep = depth - DOOR.thickness - REVEAL;
+  const behindDoors = depth / 2 - DOOR.thickness;
+  const wide = width - SEAL_INSET * 2;
+  const top = height - HINGE.height;
+  const slats = Array.from({ length: SLATS.count }, (_, index) =>
+    box([wide, SLATS.height, SLATS.reach], [0, SLATS.from + index * SLATS.apart, behindDoors + SLATS.reach / 2]),
+  );
+  const hinges = onBothSides((side) => [
+    box(
+      [HINGE.width, HINGE.height, HINGE.depth],
+      [(side * (wide - HINGE.width)) / 2, top, behindDoors - HINGE.depth / 2],
+    ),
+  ]);
+  return [
+    { ...surfacesOf(finish).side, parts: [box([width, top, deep], [0, 0, (deep - depth) / 2])] },
+    { ...SHADOW, parts: [box([wide, top - SEAL_INSET, REVEAL], [0, GAP / 2, behindDoors - REVEAL / 2])] },
+    { ...TRIM, parts: [...slats, ...hinges] },
+  ];
 }
 
 function frontsOf({ appliance, width, height, hinge = "left" }: ApplianceToBuild): Front[] {

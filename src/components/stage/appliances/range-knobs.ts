@@ -1,24 +1,26 @@
-import type { BufferGeometry } from "three";
-
 import { BACK_PANEL, burnerSpots } from "../../../lib/plan/furniture/burner-spots.ts";
-import { knob } from "./grips.ts";
+import type { Layer } from "../products/product-model.ts";
+import { frontKnobs } from "./knobs.ts";
 import { countOvens } from "./ovens.ts";
 import type { ApplianceToBuild } from "./surfaces.ts";
 
-type Panel = { y: number; face: number; isAroundDisplay: boolean };
+type KnobPanel = { y: number; face: number; isAroundDisplay: boolean };
 
 const FROM_SIDE = 0.06;
 const FROM_DISPLAY = 0.035;
 
-export function rangeKnobs(range: ApplianceToBuild, { y, face, isAroundDisplay }: Panel): BufferGeometry[] {
+export function rangeKnobs(range: ApplianceToBuild, { y, face, isAroundDisplay }: KnobPanel): Layer[] {
   const count = burnerSpots(range).length + countOvens(range.width);
   const end = range.width / 2 - FROM_SIDE;
-  if (!isAroundDisplay) {
-    return spread(-end, end, count).map((x) => knob(x, y, face));
-  }
   const inner = (range.width * BACK_PANEL.displayShare) / 2 + FROM_DISPLAY;
-  const onLeft = Math.ceil(count / 2);
-  return [...spread(-end, -inner, onLeft), ...spread(inner, end, count - onLeft)].map((x) => knob(x, y, face));
+  const onLeft = spread(end, inner, Math.ceil(count / 2));
+  const places = isAroundDisplay
+    ? [...onLeft.map((x) => -x), ...onLeft.slice(0, Math.floor(count / 2))]
+    : spread(-end, end, count);
+  return frontKnobs(
+    places.map((x) => [x, y, face]),
+    range.finish,
+  );
 }
 
 function spread(from: number, to: number, count: number): number[] {
