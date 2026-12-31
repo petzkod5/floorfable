@@ -680,6 +680,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 ### Products
 
 - **Browsing goes through our own routes,** so the catalog's token never reaches a browser.
+- **The app only requires what it reads from the catalog** (`src/server/catalog/answers.ts`). The two are updated separately, and the app refuses a whole answer if a required key is missing. So the catalog can only stop sending a key once no app in use requires it.
 - **Products with a model of their own are found by store and name, not id** (`src/components/stage/products`). One store lists every fabric as a product, so an id would find one of 90 beds.
 - **Felix Rug is drawn with its long side as the width** (`felix-rug.ts`), as the catalog lists every rug. Its thickness follows the rug's size, so only its width and depth decide whether the pattern fits. The runner is too narrow for it and gets the usual rug.
 - **A product taller than the room is refused, not shortened** (`isThroughCeiling` in `footing.ts`). Drawing it lower would show a size that nobody sells. The rule is part of the check of every place, so the store window, dragging, swapping, the assistant, connected apps and designs all follow it.

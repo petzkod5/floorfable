@@ -1,6 +1,6 @@
-import type { Product, ProductVariant } from "../../../services/catalog/src/contract.ts";
 import type { ModelFile, ReadyModel } from "../../lib/store-models.ts";
 import { pictureOrigin } from "../content-policy.ts";
+import type { Product, ProductVariant } from "./answers.ts";
 import { CatalogError } from "./catalog-error.ts";
 import { findFurniture } from "./client.ts";
 import { lineUpModels } from "./line-up-models.ts";
