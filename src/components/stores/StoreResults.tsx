@@ -1,12 +1,13 @@
-import { useRef } from "react";
 import type { ReactNode } from "react";
 
+import type { ArrangedPiece } from "../../lib/arrangement.ts";
 import { itemAt } from "../../lib/item-at.ts";
+import { newProductPiece } from "../../lib/plan/furniture/new-piece.ts";
 import { formatSides } from "../../lib/plan/units.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import { describePrices, matchingOptions } from "../../lib/store-furniture.ts";
 import type { StoreProduct } from "../../lib/store-furniture.ts";
-import { useFocusHeir } from "../use-focus-heir.ts";
+import { ActionButton } from "./ActionButton.tsx";
 import { StorePicture } from "./StorePicture.tsx";
 import type { StoreSearch } from "./use-store-search.ts";
 
@@ -14,13 +15,14 @@ type StoreResultsProps = {
   found: StoreSearch;
   units: Units;
   isHidden: boolean;
+  onPoint: (piece: ArrangedPiece) => void;
   onOpen: (product: StoreProduct) => void;
 };
-type StoreTileProps = { product: StoreProduct; units: Units; onOpen: () => void };
+type StoreTileProps = Pick<StoreResultsProps, "units" | "onPoint"> & { product: StoreProduct; onOpen: () => void };
 
 const PICTURE = 96;
 
-export function StoreResults({ found, units, isHidden, onOpen }: StoreResultsProps): ReactNode {
+export function StoreResults({ found, units, isHidden, onPoint, onOpen }: StoreResultsProps): ReactNode {
   const { page, isLoading, problem, showMore, retry } = found;
   return (
     <div className="store-results" hidden={isHidden} aria-busy={isLoading}>
@@ -32,7 +34,7 @@ export function StoreResults({ found, units, isHidden, onOpen }: StoreResultsPro
         <ul className="store-tiles">
           {page.products.map((product) => (
             <li key={product.id}>
-              <StoreTile product={product} units={units} onOpen={() => onOpen(product)} />
+              <StoreTile product={product} units={units} onPoint={onPoint} onOpen={() => onOpen(product)} />
             </li>
           ))}
         </ul>
@@ -58,25 +60,17 @@ function describeSearch({ page, isLoading, problem }: StoreSearch): string {
   return `${total} ${page.total === 1 ? "piece" : "pieces"} found`;
 }
 
-function StoreTile({ product, units, onOpen }: StoreTileProps): ReactNode {
+function StoreTile({ product, units, onPoint, onOpen }: StoreTileProps): ReactNode {
   const options = matchingOptions(product);
+  const first = itemAt(options, 0);
+  const point = (): void => onPoint(newProductPiece(product, first));
   return (
-    <button type="button" className="store-tile" onClick={onOpen}>
+    <button type="button" className="store-tile" onPointerEnter={point} onFocus={point} onClick={onOpen}>
       <StorePicture address={product.pictures[0]?.small} side={PICTURE} />
       <strong>{product.title}</strong>
       <span>{describePrices(options)}</span>
-      <span>{formatSides(itemAt(options, 0).size, units)}</span>
+      <span>{formatSides(first.size, units)}</span>
       <span>{product.store}</span>
-    </button>
-  );
-}
-
-function ActionButton({ label, heir, onUse }: { label: string; heir: string; onUse: () => void }): ReactNode {
-  const button = useRef<HTMLButtonElement>(null);
-  useFocusHeir(button, heir);
-  return (
-    <button ref={button} type="button" className="quiet" onClick={onUse}>
-      {label}
     </button>
   );
 }

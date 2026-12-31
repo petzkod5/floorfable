@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 
 import { itemAt } from "../src/item-at.ts";
 import type { RunResult } from "../src/scrape/types.ts";
@@ -17,10 +17,6 @@ let world: World;
 
 beforeEach(async () => {
   world = await createWorld();
-});
-
-afterEach(async () => {
-  await world.drop();
 });
 
 function pageSaying(text: string): string {
@@ -55,6 +51,15 @@ it("fills in what the listing lacks, once, and keeps it through the next listing
   expect(requests).toEqual([]);
   expect(await sizeStored()).toMatchObject({ width: 213.4 });
   expect(await world.ids()).toEqual(["shop:a"]);
+});
+
+it("saves a page's picture once, however often the page repeats it", async () => {
+  const [run] = await read(productPage({ extra: { image: ["https://cdn.test/a.jpg", "https://cdn.test/a.jpg"] } }), [
+    { ...BARE, images: [] },
+  ]);
+  expect(run).toMatchObject({ status: "success" });
+  const { rows } = await world.pool.query("SELECT source_url FROM product_images");
+  expect(rows).toEqual([{ source_url: "https://cdn.test/a.jpg" }]);
 });
 
 it("reads pages again, and corrects or withdraws sizes, when the reader improves", async () => {

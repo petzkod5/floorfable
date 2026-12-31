@@ -10,8 +10,10 @@ import { findStart, forward, isClear, step } from "./walk.ts";
 import type { Barrier } from "./walk.ts";
 
 type NoApproach = { approach: null; doorstep: number };
-export type Arrival = { at: Spot; heading: number; door: FrontDoor | null; inward: Spot } & (Approach | NoApproach);
+type WayIn = Approach | NoApproach;
+export type Arrival = { at: Spot; heading: number; door: FrontDoor | null; inward: Spot } & WayIn;
 
+const NO_APPROACH: NoApproach = { approach: null, doorstep: 0 };
 const LANDING_DISTANCES = [1.2, 1, 0.8, 0.6, 0.4, 0.25];
 const LANDING_STEP = 0.05;
 const RUN_UP = 0.2;
@@ -26,7 +28,7 @@ export function planArrival(surroundings: Surroundings): Arrival {
   const { plan, barriers } = surroundings;
   for (const door of findFrontDoors(plan)) {
     const at = findLanding(door, barriers);
-    const approach = at && findApproach(door, at, surroundings);
+    const approach = at && (findApproach(door, at, surroundings) ?? settleAtChosen(door, at, surroundings));
     if (approach) {
       return { at, heading: faceIn(at, door.inward, barriers), door, inward: door.inward, ...approach };
     }
@@ -35,8 +37,12 @@ export function planArrival(surroundings: Surroundings): Arrival {
   const start = findStart(plan, barriers);
   const at = step(start.at, { x: 0, z: 0 }, barriers);
   const inward = forward(start.heading);
-  const descent = findDescent(at, inward, surroundings) ?? { approach: null, doorstep: 0 };
+  const descent = findDescent(at, inward, surroundings) ?? NO_APPROACH;
   return { at, heading: start.heading, door: null, inward, ...descent };
+}
+
+function settleAtChosen({ opening, inward }: FrontDoor, at: Spot, surroundings: Surroundings): WayIn | null {
+  return opening.isFront ? (findDescent(at, inward, surroundings) ?? NO_APPROACH) : null;
 }
 
 export function findLanding({ wall, middle, inward, into }: FrontDoor, barriers: Barrier[]): Spot | null {

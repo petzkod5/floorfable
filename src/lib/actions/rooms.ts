@@ -1,0 +1,116 @@
+import { z } from "zod";
+
+import { followOutline } from "../draw/follow-outline.ts";
+import { relabel } from "../draw/kind-names.ts";
+import { tidyOutline } from "../draw/outlines.ts";
+import type { DrawnRoom } from "../draw/sketch.ts";
+import { withoutInside } from "../draw/walls-inside.ts";
+import type { Home } from "../home/home.ts";
+import { withoutFurnitureIn } from "../home/without-furniture-in.ts";
+import { itemAt } from "../item-at.ts";
+import { defineHomeChange } from "./action.ts";
+import type { HomeOutcome } from "./action.ts";
+import { cornersInput, newRoomInput, roomKindInput, roomNameInput } from "./draw-inputs.ts";
+import { floorInput, roomInput } from "./inputs.ts";
+import { findAll, keepAll, redrawRooms } from "./redraw-rooms.ts";
+import { listNames, redrawLevel } from "./redraw.ts";
+import type { Redrawn } from "./redraw.ts";
+
+const MOST_AT_ONCE = 30;
+const changedRoomInput = z
+  .strictObject({
+    id: roomInput,
+    corners: cornersInput.optional(),
+    name: roomNameInput.optional(),
+    kind: roomKindInput.optional(),
+  })
+  .refine(
+    ({ corners, name, kind }) => [corners, name, kind].some((value) => value !== undefined),
+    "Say what to change about the room.",
+  );
+const addedInput = z.strictObject({ floor: floorInput, rooms: z.array(newRoomInput).min(1).max(MOST_AT_ONCE) });
+const changedInput = z.strictObject({ floor: floorInput, rooms: z.array(changedRoomInput).min(1).max(MOST_AT_ONCE) });
+const removedInput = z.strictObject({ floor: floorInput, rooms: z.array(roomInput).min(1).max(MOST_AT_ONCE) });
+
+type ChangedRoom = z.infer<typeof changedRoomInput>;
+
+export const ROOM_ACTIONS = {
+  "add-rooms": defineHomeChange(
+    {
+      description:
+        "Adds rooms to a floor. Walls are put around them, and shared with the rooms beside them. A new room has no doors or windows yet: add those with add-openings. It's refused if rooms would overlap.",
+      input: addedInput,
+    },
+    addRooms,
+  ),
+  "change-rooms": defineHomeChange(
+    {
+      description:
+        "Changes the outline, the name or the kind of rooms on a floor. Give all rooms that change in one call: to move a wall between two rooms, give both with their new corners. Walls, doors and windows move along. Other rooms stay as they are. The id of a room changes with its name, and a room that is called after its kind, such as Bedroom 2, is called after its new kind unless you give a name.",
+      input: changedInput,
+    },
+    changeRooms,
+  ),
+  "remove-rooms": defineHomeChange(
+    {
+      description:
+        "Takes rooms out of a floor, with the walls, doors, windows, furniture, paint and chosen floors that only they had. Rooms beside them stay as they are.",
+      input: removedInput,
+      isDestructive: true,
+    },
+    removeRooms,
+  ),
+};
+
+function addRooms(home: Home, { floor, rooms }: z.infer<typeof addedInput>): HomeOutcome {
+  const added = rooms.map((room) => ({ from: null, room: { ...room, corners: tidyOutline(room.corners) } }));
+  const words = `added ${listNames(rooms.map(({ name }) => name))}`;
+  return redrawLevel(home, floor, (level, sketch) =>
+    redrawRooms({ level, sketch, next: [...keepAll(sketch), ...added] }, words),
+  );
+}
+
+function changeRooms(home: Home, { floor, rooms }: z.infer<typeof changedInput>): HomeOutcome {
+  return redrawLevel(home, floor, (level, sketch) => {
+    const found = findAll(
+      level,
+      rooms.map(({ id }) => id),
+    );
+    if (found.refusal) {
+      return found;
+    }
+    const wanted = new Map(found.indexes.map((index, order) => [index, itemAt(rooms, order)]));
+    const next = sketch.rooms.map((room, from) => followOutline(room, from, reshape(room, wanted.get(from))));
+    const names = found.indexes.map((index) => itemAt(sketch.rooms, index).name);
+    const drawn = redrawRooms({ level, sketch, next }, `changed ${listNames(names)}`);
+    return drawn.refusal ? drawn : relabelAll(drawn, relabel(sketch.rooms, wanted));
+  });
+}
+
+function removeRooms(home: Home, { floor, rooms }: z.infer<typeof removedInput>): HomeOutcome {
+  let gone: DrawnRoom[] = [];
+  const changed = redrawLevel(home, floor, (level, sketch) => {
+    const found = findAll(level, rooms);
+    if (found.refusal) {
+      return found;
+    }
+    gone = found.indexes.map((index) => itemAt(sketch.rooms, index));
+    const next = keepAll(sketch).filter(({ room }) => !gone.includes(room));
+    return redrawRooms(
+      { level, sketch: withoutInside(sketch, gone), next },
+      `removed ${listNames(gone.map(({ name }) => name))}`,
+    );
+  });
+  return changed.refusal ? changed : { ...changed, home: withoutFurnitureIn(changed.home, floor, gone) };
+}
+
+function reshape(room: DrawnRoom, wanted: ChangedRoom | undefined): DrawnRoom {
+  const kind = wanted?.kind ?? room.kind;
+  const isMoved = wanted?.corners !== undefined || (kind === "outdoor") !== (room.kind === "outdoor");
+  return isMoved ? { ...room, kind, corners: tidyOutline(wanted?.corners ?? room.corners) } : room;
+}
+
+function relabelAll({ redrawing, words }: Redrawn, labels: Pick<DrawnRoom, "name" | "kind">[]): Redrawn {
+  const rooms = redrawing.sketch.rooms.map((room, index) => ({ ...room, ...itemAt(labels, index) }));
+  return { refusal: null, redrawing: { ...redrawing, sketch: { ...redrawing.sketch, rooms } }, words };
+}

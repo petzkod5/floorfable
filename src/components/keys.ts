@@ -1,4 +1,5 @@
 const ARROW_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
+const PAGE_KEYS = new Set(["PageUp", "PageDown"]);
 
 export function isInFormControl({ target }: KeyboardEvent): boolean {
   return (
@@ -13,7 +14,13 @@ export function isTyping(event: KeyboardEvent): boolean {
 
 export function isForFocusedControl({ key, target }: KeyboardEvent): boolean {
   const isElsewhere = target instanceof Element && target !== document.body && target.closest(".view-pad") === null;
-  return ARROW_KEYS.has(key) && isElsewhere;
+  return isElsewhere && (ARROW_KEYS.has(key) || (PAGE_KEYS.has(key) && isInScrollingBox(target)));
+}
+
+function isInScrollingBox(element: Element): boolean {
+  const isTooTall = element.scrollHeight > element.clientHeight;
+  const canScroll = isTooTall && ["auto", "scroll"].includes(getComputedStyle(element).overflowY);
+  return canScroll || (element.parentElement !== null && isInScrollingBox(element.parentElement));
 }
 
 export function isPointed(event: MouseEvent): boolean {

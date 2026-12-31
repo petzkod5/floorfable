@@ -1,4 +1,5 @@
 import { itemAt } from "./item-at.ts";
+import { parseStorableJson } from "./storable.ts";
 
 export type JsonNode = Readonly<Record<string, unknown>>;
 
@@ -21,7 +22,7 @@ export function extractJsonLd(html: string): JsonNode[] {
 
 function parseBlock(json: string): unknown {
   try {
-    return JSON.parse(json.replaceAll(/^\s*<!\[CDATA\[|\]\]>\s*$/gu, "").replaceAll(/\p{Cc}+/gu, " "));
+    return parseStorableJson(json.replaceAll(/^\s*<!\[CDATA\[|\]\]>\s*$/gu, "").replaceAll(/\p{Cc}+/gu, " "));
   } catch {
     return null;
   }

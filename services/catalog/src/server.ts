@@ -8,13 +8,14 @@ import { message } from "./message.ts";
 
 type Handler = (request: Request) => Promise<Response>;
 
-const MAX_BODY_BYTES = 16 * 1024;
+type Answering = { handler: Handler; log: Logger; bodyLimit: (path: string) => number };
+type ServerOptions = Omit<Answering, "handler"> & { host: string; port: number };
+
 const JSON_HEADERS = { "content-type": "application/json" };
 
 export async function closeServer(server: Server, graceMs = 10_000): Promise<void> {
   const closed = once(server, "close");
   server.close();
-  server.closeIdleConnections();
   const giveUp = setTimeout(() => {
     server.closeAllConnections();
   }, graceMs);
@@ -22,12 +23,9 @@ export async function closeServer(server: Server, graceMs = 10_000): Promise<voi
   clearTimeout(giveUp);
 }
 
-export async function startServer(
-  handler: Handler,
-  { host, port, log }: { host: string; port: number; log: Logger },
-): Promise<Server> {
+export async function startServer(handler: Handler, { host, port, log, bodyLimit }: ServerOptions): Promise<Server> {
   const server = createServer((incoming, outgoing) => {
-    void answer(handler, incoming, outgoing, log);
+    void answer({ handler, log, bodyLimit }, incoming, outgoing);
   });
   server.listen(port, host);
   await once(server, "listening");
@@ -35,15 +33,16 @@ export async function startServer(
 }
 
 async function answer(
-  handler: Handler,
+  { handler, log, bodyLimit }: Answering,
   incoming: IncomingMessage,
   outgoing: ServerResponse,
-  log: Logger,
 ): Promise<void> {
   try {
-    const request = await toRequest(incoming);
+    const request = await toRequest(incoming, bodyLimit(incoming.url ?? "/"));
     if (request === null) {
-      outgoing.writeHead(413, JSON_HEADERS).end(JSON.stringify({ error: "That request is too big." }));
+      outgoing
+        .writeHead(413, { ...JSON_HEADERS, connection: "close" })
+        .end(JSON.stringify({ error: "That request is too big." }));
       return;
     }
     const response = await handler(request);
@@ -59,10 +58,10 @@ async function answer(
   }
 }
 
-async function toRequest(incoming: IncomingMessage): Promise<Request | null> {
+async function toRequest(incoming: IncomingMessage, maxBytes: number): Promise<Request | null> {
   const { method = "GET", url = "/", headers } = incoming;
   const mayHaveBody = method !== "GET" && method !== "HEAD";
-  const body = mayHaveBody ? await readBody(incoming) : Buffer.alloc(0);
+  const body = mayHaveBody ? await readBody(incoming, maxBytes) : Buffer.alloc(0);
   if (body === null) {
     return null;
   }
@@ -83,6 +82,6 @@ function toHeaders(incoming: IncomingMessage["headers"]): Headers {
   return headers;
 }
 
-async function readBody(incoming: IncomingMessage): Promise<Buffer | null> {
-  return collectBytes(incoming.iterator({ destroyOnReturn: false }), MAX_BODY_BYTES);
+async function readBody(incoming: IncomingMessage, maxBytes: number): Promise<Buffer | null> {
+  return collectBytes(incoming.iterator({ destroyOnReturn: false }), maxBytes);
 }

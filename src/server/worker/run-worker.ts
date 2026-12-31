@@ -12,7 +12,7 @@ import { waitForStorage } from "./storage-trouble.ts";
 import { takeQuestion } from "./take-question.ts";
 import { takeTask } from "./take-task.ts";
 
-type Work = () => Promise<void>;
+export type Work = () => Promise<void>;
 type Running = Set<Promise<boolean>>;
 
 const NEXT_LOOK_MS = 500;

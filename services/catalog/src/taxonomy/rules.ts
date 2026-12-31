@@ -51,7 +51,8 @@ export const RULES: readonly Rule[] = [
   { slug: "table", pattern: /\btables?\b/gu },
 ];
 
-export const OUTDOOR = /\b(?:outdoors?|patio|garden|adirondack|sun loungers?|deck chairs?)\b/iu;
+export const OUTDOOR =
+  /\b(?:outdoors?|patio|(?<!home (?:&(?:amp;)?|and) )garden|adirondack|sun loungers?|deck chairs?)\b/iu;
 
 export const NOT_FURNITURE_TITLE =
   /\b(?:slip ?covers?|covers?|swatch(?:es)?|samples?|gift ?cards?|e-?gift|shipping|warranty|protection plan|fees?|replacement|inserts?|toppers?|protectors?|straps?|leg kit|sheets?|duvets?|pillow ?cases?|blankets?|throws?|add-?ons?|skirts?|risers?|casters?|hardware|subscription)\b/iu;

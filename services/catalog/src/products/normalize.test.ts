@@ -35,6 +35,10 @@ function sized(description: string, defaultUnit: "in" | "cm" = "in"): VariantRec
   return itemAt("product" in result ? result.product.variants : [], 0);
 }
 
+function heightOf(title: string, description: string): number | null {
+  return itemAt(product({ title, description }).variants, 0).dimensions.heightCm;
+}
+
 it("reads prices the way stores print them", () => {
   expect(toCents(19.99)).toBe(1999);
   expect(toCents("$1,299.50")).toBe(129_950);
@@ -55,7 +59,6 @@ it("makes a record with a category, options and ids that name the store", () => 
   const found = product();
   expect(found).toMatchObject({
     id: "shop:42",
-    source: "shop",
     title: "Thatcher Sofa",
     category: "sofa",
     description: "A deep sofa.",
@@ -114,15 +117,37 @@ it("leaves out what isn't furniture and says why", () => {
 it("reads sizes from the description, in the store's usual unit when none is given", () => {
   expect(sized("<ul><li>Overall: 84&quot;W x 36&quot;D x 32&quot;H</li></ul>")).toMatchObject({
     dimensions: { widthCm: 213.4, depthCm: 91.4, heightCm: 81.3 },
-    dimensionsSource: "description",
   });
   expect(sized("Width: 200 Depth: 90", "cm")).toMatchObject({
     dimensions: { widthCm: 200, depthCm: 90, heightCm: null },
   });
   expect(sized("<p>So comfy.</p>")).toMatchObject({
     dimensions: { widthCm: null, depthCm: null, heightCm: null },
-    dimensionsSource: null,
   });
+});
+
+it("leaves out characters that the database can't save", () => {
+  expect(product({ title: "Thatcher\0Sofa", description: `${"a".repeat(1999)}🛋 and more` })).toMatchObject({
+    title: "Thatcher Sofa",
+    description: "a".repeat(1999),
+  });
+});
+
+it("doesn't take full grain leather for a bed size", () => {
+  const { variants } = product({
+    title: "Oslo Bed",
+    description: 'Queen: 65"W x 88"D x 45"H',
+    variants: [{ title: "Full Grain Leather / Queen" }, { title: "Full Grain Leather / King" }],
+  });
+  expect(variants.map(({ dimensions }) => dimensions.widthCm)).toEqual([165.1, null]);
+});
+
+it("never takes the height of a bed's base or headboard for its full height, unless the product is a base", () => {
+  const parts = 'Queen: 64"W x 86"L\nHeadboard Height: 58" | 50" Twin\nBase Height: 13"';
+  expect(heightOf("Chloe Bed", parts)).toBeNull();
+  expect(heightOf("Chloe Bed", 'Headboard: 58" high. Base: 64"W x 86"L x 13"H')).toBeNull();
+  expect(heightOf("Chloe Bed", `${parts}\nOverall Height: 58"`)).toBe(147.3);
+  expect(heightOf("Adjustable Bed Base", 'Base Height: 13"')).toBe(33);
 });
 
 it("cleans pictures: no repeats at other sizes, no odd addresses, a sensible number", () => {

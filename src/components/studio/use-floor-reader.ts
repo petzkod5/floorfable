@@ -1,8 +1,8 @@
 import { FLOOR_LIMIT, MAX_FLOORS } from "../../lib/fable.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { AppError } from "../app-error.ts";
-import { hasRoomForFloor, joinFloors, noteTasks, rememberFloors, rememberReading, storeysToRead } from "./home.ts";
-import type { Building, FloorChoice, Home } from "./home.ts";
+import { hasRoomForFloor, noteTasks, rememberFloors, rememberReading, storeysToRead } from "./home.ts";
+import type { Building, FloorChoice } from "./home.ts";
 import { WHILE_READING } from "./patience.ts";
 import { readFloors } from "./readings/read-floors.ts";
 import type { ReadFloors } from "./readings/read-floors.ts";
@@ -36,7 +36,7 @@ export function useFloorReader(options: FloorAdderOptions): FloorReader {
   }
 
   function pick(choice: FloorChoice): void {
-    const { name, floor } = choice;
+    const { floor } = choice;
     if (!building) {
       return;
     }
@@ -47,8 +47,7 @@ export function useFloorReader(options: FloorAdderOptions): FloorReader {
       if (added) {
         const { floors } = latest();
         setBuilding((now) => now && rememberFloors(now, floors));
-        const join = (now: Home): Home => joinFloors(now, building, [added]);
-        await add({ words: `added ${name}`, source: building, join }, signal);
+        await add({ floors: [added], source: building, isWhole: false }, signal);
       }
       await tellMissing(result.missing);
     });
@@ -62,8 +61,7 @@ export function useFloorReader(options: FloorAdderOptions): FloorReader {
       const { floors: added, missing } = await read(whole, unread, signal);
       const floors = choices.flatMap((choice) => choice.floor ?? added[unread.indexOf(choice)] ?? []);
       if (missing === null || added.some((floor) => floor !== null)) {
-        const join = (now: Home): Home => ({ ...joinFloors(now, whole, floors), shown: null });
-        await add({ words: "built the whole home", source: whole, join }, signal);
+        await add({ floors, source: whole, isWhole: true }, signal);
       }
       await tellMissing(missing);
     });

@@ -1,11 +1,15 @@
 import type { ArrangedPiece } from "../arrangement.ts";
-import { distanceToBox, facing, footprint, outlineOf } from "../plan/box.ts";
+import { distanceToBox, facing, footprint } from "../plan/box.ts";
 import { asShown, checkerFor } from "../plan/furniture/arrange.ts";
 import type { FloorToArrange, Place } from "../plan/furniture/arrange.ts";
 import { isRug } from "../plan/furniture/catalog.ts";
+import { isHanging } from "../plan/furniture/hanging.ts";
+import { snapToWall } from "../plan/furniture/snap-to-wall.ts";
+import { alongLongestSide } from "../plan/furniture/turn-by-room.ts";
 import { boundsOf, distance } from "../plan/geometry.ts";
 import type { Bounds, Spot } from "../plan/geometry.ts";
 import { BODY_RADIUS, forward } from "../plan/walk.ts";
+import { widen } from "./extent.ts";
 import type { Level } from "./level.ts";
 import { roomAt } from "./room-at.ts";
 
@@ -26,18 +30,24 @@ export function nearestPlace({ level, floor, piece, person, angle }: Search): Pl
   const isClearOfPerson = (place: Place): boolean =>
     isRug(size) || distanceToBox(person, footprint({ ...size, ...place })) > BODY_RADIUS + ELBOW_ROOM;
   const isFree = (place: Place): boolean => isClearOfPerson(place) && refusalAt(place) === null;
-  for (const at of spotsAround(person, corners ? boundsOf(corners) : boundsBeside(person))) {
-    const turns = roomAt(level, at, null) === person.room ? quarterTurns(firstAngle) : [];
-    const angles =
-      angle === null
-        ? turns.toSorted((one, other) => turnedAway(one, at, person) - turnedAway(other, at, person))
-        : turns;
-    const free = angles.map((turned) => ({ at, angle: turned })).find((place) => isFree(place));
+  for (const at of spotsAround(person, corners ? boundsOf(corners) : widen(boundsOf([person]), REACH_WITHOUT_ROOM))) {
+    const isHere = roomAt(level, at, null) === person.room;
+    const places = isHanging(piece)
+      ? [snapToWall(floor, piece, { at, angle: firstAngle })]
+      : anglesAt(at, person, firstAngle, angle === null).map((turned) => ({ at, angle: turned }));
+    const free = isHere ? places.find((place) => isFree(place)) : undefined;
     if (free) {
       return free;
     }
   }
   return null;
+}
+
+function anglesAt(at: Spot, person: Person, first: number, mayFacePerson: boolean): number[] {
+  const turns = quarterTurns(first);
+  return mayFacePerson
+    ? turns.toSorted((one, other) => turnedAway(one, at, person) - turnedAway(other, at, person))
+    : turns;
 }
 
 function spotsAround(person: Person, { left, right, top, bottom }: Bounds): Spot[] {
@@ -57,21 +67,7 @@ function spotsAround(person: Person, { left, right, top, bottom }: Bounds): Spot
   return spots.toSorted((first, second) => first.cost - second.cost).map(({ spot }) => spot);
 }
 
-function boundsBeside({ x, z }: Spot): Bounds {
-  return {
-    left: x - REACH_WITHOUT_ROOM,
-    right: x + REACH_WITHOUT_ROOM,
-    top: z - REACH_WITHOUT_ROOM,
-    bottom: z + REACH_WITHOUT_ROOM,
-  };
-}
-
-function alongLongestSide(corners: Spot[] | null): number {
-  const [longest] = corners ? outlineOf(corners).edges.toSorted((first, second) => second.width - first.width) : [];
-  return longest ? Math.atan2(-longest.along.z, longest.along.x) : 0;
-}
-
-function quarterTurns(angle: number): number[] {
+export function quarterTurns(angle: number): number[] {
   return [0, 1, 3, 2].map((quarters) => angle + (quarters * Math.PI) / 2);
 }
 

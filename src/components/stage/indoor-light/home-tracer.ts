@@ -1,62 +1,75 @@
-import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from "three";
-import { MeshBVH } from "three-mesh-bvh";
+import type { Vector3 } from "three";
 
 import { itemAt } from "../../../lib/item-at.ts";
 import { clamp } from "../../../lib/plan/geometry.ts";
 import { dot, FIRST_SKY, SKY_AROUND, SKY_UPWARD, spotIn } from "./chart.ts";
 import type { Chart, Surface, Triple } from "./chart.ts";
+import { QuickSearch } from "./quick-search.ts";
+import type { Hit } from "./quick-search.ts";
 
 export type Shapes = {
   corners: Float32Array<ArrayBuffer>;
   surfaceOf: Uint16Array<ArrayBuffer>;
   surfaces: Surface[];
 };
-type Hit = { surface: number; place: Vector3; isInside: boolean };
+type Sight = { triangle: number; surface: number; place: Vector3; isInside: boolean };
 
-const CLOSEST = 1e-4;
+const NUMBERS_IN_TRIANGLE = 9;
 
 export class HomeTracer {
-  private readonly surfaces: Surface[];
-  private readonly surfaceOf: Uint16Array;
-  private readonly triangles: ArrayLike<number>;
-  private readonly tree: MeshBVH;
-  private readonly ray = new Ray(new Vector3(), new Vector3());
+  private readonly shapes: Shapes;
+  private readonly quick: QuickSearch;
 
-  constructor({ corners, surfaceOf, surfaces }: Shapes) {
-    const shape = new BufferGeometry().setAttribute("position", new BufferAttribute(corners, 3));
-    shape.setIndex(cornersInTheWay(surfaceOf, surfaces));
-    this.tree = new MeshBVH(shape, { targetLeafSize: 4 });
-    this.triangles = shape.index?.array ?? [];
-    this.surfaceOf = surfaceOf;
-    this.surfaces = surfaces;
+  constructor(shapes: Shapes) {
+    this.quick = new QuickSearch(shapes.corners, trianglesInTheWay(shapes));
+    this.shapes = shapes;
   }
 
-  look(from: Triple, toward: Triple): Hit | null {
-    const hit = this.cast(from, toward, Infinity);
-    if (!hit) {
-      return null;
+  look(from: Triple, toward: Triple): Sight | null {
+    let nearest: Sight | null = null;
+    for (const hit of this.quick.findNearest(from, toward)) {
+      const sight = this.sightOf(hit, toward);
+      nearest = nearest ? this.better(nearest, sight) : sight;
     }
-    const triangle = (this.triangles[(hit.faceIndex ?? 0) * 3] ?? 0) / 3;
-    const surface = this.surfaceOf[triangle] ?? 0;
-    const { facing, isSolid } = itemAt(this.surfaces, surface);
-    return { surface, place: hit.point, isInside: isSolid && dot(facing, toward) > 0 };
+    return nearest;
+  }
+
+  mayBeInside(from: Triple, toward: Triple): boolean {
+    return this.quick.findNearest(from, toward).some((hit) => this.sightOf(hit, toward).isInside);
   }
 
   isClear(from: Triple, toward: Triple, distance = Infinity): boolean {
-    return this.cast(from, toward, distance) === null;
+    return this.quick.isClear(from, toward, distance);
   }
 
-  private cast(from: Triple, toward: Triple, distance: number): ReturnType<MeshBVH["raycastFirst"]> {
-    this.ray.origin.set(...from);
-    this.ray.direction.set(...toward);
-    return this.tree.raycastFirst(this.ray, DoubleSide, CLOSEST, distance);
+  private sightOf({ triangle, place }: Hit, toward: Triple): Sight {
+    const surface = this.shapes.surfaceOf[triangle] ?? 0;
+    const { facing, isSolid } = itemAt(this.shapes.surfaces, surface);
+    return { triangle, surface, place, isInside: isSolid && dot(facing, toward) > 0 };
+  }
+
+  private better(one: Sight, other: Sight): Sight {
+    if (one.isInside !== other.isInside) {
+      return one.isInside ? other : one;
+    }
+    return this.comesFirst(one.triangle, other.triangle) ? one : other;
+  }
+
+  private comesFirst(one: number, other: number): boolean {
+    const { corners } = this.shapes;
+    for (let number = 0; number < NUMBERS_IN_TRIANGLE; number++) {
+      const apart =
+        (corners[one * NUMBERS_IN_TRIANGLE + number] ?? 0) - (corners[other * NUMBERS_IN_TRIANGLE + number] ?? 0);
+      if (apart !== 0) {
+        return apart < 0;
+      }
+    }
+    return one < other;
   }
 }
 
-function cornersInTheWay(surfaceOf: Uint16Array, surfaces: Surface[]): number[] {
-  return [...surfaceOf.entries()]
-    .filter(([, surface]) => itemAt(surfaces, surface).blocksLight)
-    .flatMap(([triangle]) => [triangle * 3, triangle * 3 + 1, triangle * 3 + 2]);
+export function trianglesInTheWay({ surfaceOf, surfaces }: Shapes): number[] {
+  return [...surfaceOf.keys()].filter((triangle) => itemAt(surfaces, surfaceOf[triangle] ?? 0).blocksLight);
 }
 
 export function skyPart([x, y, z]: Triple): number {

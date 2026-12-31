@@ -47,6 +47,10 @@ export function dot(first: Triple, second: Triple): number {
   return first[0] * second[0] + first[1] * second[1] + first[2] * second[2];
 }
 
+export function isSamePlace(one: Triple, other: Triple): boolean {
+  return one[0] === other[0] && one[1] === other[1] && one[2] === other[2];
+}
+
 export function cross(first: Triple, second: Triple): Triple {
   return [
     first[1] * second[2] - first[2] * second[1],

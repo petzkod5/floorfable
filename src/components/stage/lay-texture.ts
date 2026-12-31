@@ -4,15 +4,17 @@ import type { BufferGeometry } from "three";
 import { itemAt } from "../../lib/item-at.ts";
 
 type Face = { corners: Vector3[]; normal: Vector3; area: number };
-type Axis = (typeof AXES)[number];
+export type Axis = (typeof AXES)[number];
 
 const AXES = ["x", "y", "z"] as const;
 const UNIT = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0), z: new Vector3(0, 0, 1) };
 const FULL_PANEL = 0.8;
 
-export function layTexture(shape: BufferGeometry): BufferGeometry {
+export function layTexture(shape: BufferGeometry, grain?: Axis): BufferGeometry {
   const faces = facesOf(shape);
-  const grains = new Map(joinPanels(faces).flatMap((panel) => grainsOf(panel)));
+  const grains = new Map(
+    grain ? faces.map((face) => [face, alongOr(grain, face)]) : joinPanels(faces).flatMap((panel) => grainsOf(panel)),
+  );
   const spots = faces.flatMap((face) => spotsOn(face, grains.get(face) ?? longerSide([face])));
   return shape.setAttribute("uv", new BufferAttribute(new Float32Array(spots), 2));
 }
@@ -65,6 +67,10 @@ function grainsOf(panel: Face[]): [Face, Axis][] {
   return panel.map((face) => [face, longerSide(isFull ? panel : [face])]);
 }
 
+function alongOr(grain: Axis, face: Face): Axis {
+  return mostFaced(face.normal) === grain ? longerSide([face]) : grain;
+}
+
 function longerSide(faces: Face[]): Axis {
   const { sides, size } = boxAround(faces);
   const [first, second] = [itemAt(sides, 0), itemAt(sides, 1)];
@@ -74,7 +80,8 @@ function longerSide(faces: Face[]): Axis {
 function boxAround(faces: Face[]): { sides: Axis[]; size: Vector3; area: number } {
   const size = new Box3().setFromPoints(faces.flatMap(({ corners }) => corners)).getSize(new Vector3());
   const facing = mostFaced(itemAt(faces, 0).normal);
-  return { sides: AXES.filter((axis) => axis !== facing), size, area: (size.x * size.y * size.z) / size[facing] };
+  const sides = AXES.filter((axis) => axis !== facing);
+  return { sides, size, area: sides.reduce((area, side) => area * size[side], 1) };
 }
 
 function mostFaced(normal: Vector3): Axis {

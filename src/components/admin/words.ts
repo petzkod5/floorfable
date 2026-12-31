@@ -2,8 +2,6 @@ import { doInvitesWork } from "../../lib/access-rules.ts";
 import type { AccessSettings, NewAccounts } from "../../lib/access-rules.ts";
 import type { LastBackup, LastBackupReply } from "../../lib/last-backup.ts";
 
-export const NEW_ACCOUNTS_CHOICES = ["open", "invited", "closed"] as const;
-
 export const NEW_ACCOUNTS_MEANINGS: Record<NewAccounts, string> = {
   open: "Anyone can create an account.",
   invited: "New people need an invite from an admin.",

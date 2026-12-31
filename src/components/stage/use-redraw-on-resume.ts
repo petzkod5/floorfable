@@ -1,10 +1,11 @@
-import { invalidate } from "@react-three/fiber";
 import { useEffect } from "react";
+
+import { redraw } from "./redraw.ts";
 
 export function useRedrawOnResume(isPaused: boolean): void {
   useEffect(() => {
     if (!isPaused) {
-      invalidate();
+      redraw();
     }
   }, [isPaused]);
 }

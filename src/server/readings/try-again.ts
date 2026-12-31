@@ -43,7 +43,7 @@ async function findFailed({ user, readingId }: Retry, tries: FailedTry[]): Promi
   const { rows } = await sql<FailedTask>`
     SELECT position, try_number AS "tryNumber", question_id AS "questionId" FROM reading_tasks
     WHERE user_id = ${user.id} AND reading_id = ${readingId} AND kind <> 'search'
-      AND state = 'failed' AND problem <> 'unreadable-picture' AND num_nonnulls(picture_id, upload_id) > 0
+      AND state = 'failed' AND NOT in_fable AND problem <> 'unreadable-picture' AND num_nonnulls(picture_id, upload_id) > 0
     ORDER BY position
   `.execute(currentDatabase());
   return rows.filter((task) => wanted.has(nameTry(task)));

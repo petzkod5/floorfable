@@ -5,6 +5,8 @@ import { distanceAlongWall, pointOnWall } from "../walls.ts";
 export type Side = 1 | -1;
 export type Stretch = { wall: Wall; side: Side; from: number; to: number };
 
+export const SIDES: Side[] = [1, -1];
+export const LOOK_DISTANCE = 0.25;
 const TOUCHING = 0.02;
 const STANDS_OUT = 0.05;
 const NEARLY_PARALLEL = 0.2;

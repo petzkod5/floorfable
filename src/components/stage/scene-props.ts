@@ -2,12 +2,14 @@ import type { RefObject } from "react";
 
 import type { House } from "../../lib/house/house.ts";
 import type { Level } from "../../lib/house/level.ts";
+import type { LaidFloor } from "../../lib/plan/flooring/flooring.ts";
 import type { Coat } from "../../lib/plan/paint/coats.ts";
 import type { SunSettings } from "../../lib/sun.ts";
 import type { Destination } from "./destination.ts";
 import type { Editing } from "./edit/editing.ts";
 import type { Mark } from "./edit/use-mark.ts";
 import type { EntryRef } from "./entry.ts";
+import type { Carrying } from "./hand/carrying.ts";
 import type { PieceMoves } from "./piece-moves.ts";
 import type { PoseStore } from "./pose-store.ts";
 import type { FurnitureState } from "./use-furniture.ts";
@@ -26,10 +28,12 @@ export type SceneProps = {
   sun: SunSettings | null;
   furniture: FurnitureState;
   pieceMoves: PieceMoves;
+  carrying: Carrying;
   held: HeldActions;
   entry: EntryRef;
   labels: RefObject<HTMLDivElement | null>;
   coats: Coat[];
+  flooring: LaidFloor[];
   editing: Editing | null;
   mark: Mark | null;
   poses: PoseStore;

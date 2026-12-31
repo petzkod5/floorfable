@@ -2,33 +2,18 @@ import { Suspense } from "react";
 import type { ReactNode } from "react";
 
 import type { LazyStage } from "../lazy-stage.ts";
-import type { Destination } from "../stage/destination.ts";
-import type { Decorating } from "../stage/edit/editing.ts";
-import type { Graphics } from "../stage/graphics.ts";
-import type { Photo } from "../stage/photo/use-photo.ts";
-import type { Arranging } from "../stage/plan/arranging.ts";
-import type { ViewTurns } from "../stage/view-turns.ts";
 import { useIsAwake } from "../use-is-awake.ts";
 import { LoadingHome } from "./LoadingHome.tsx";
 import { PlanWindowTools } from "./plan/PlanWindowTools.tsx";
-import type { Homes } from "./use-homes.ts";
-import type { ViewSettings } from "./view-settings.ts";
+import type { StudioParts } from "./studio-parts.ts";
+import type { StageParts } from "./use-studio-parts.ts";
+import { WalkActions } from "./walk/WalkActions.tsx";
 
-type StudioStageProps = {
-  stage: LazyStage;
-  homes: Homes;
-  settings: ViewSettings;
-  graphics: Graphics;
-  photo: Photo;
-  decorating: Decorating;
-  arranging: Arranging | null;
-  turns: ViewTurns;
-  onSay: (text: string) => void;
-  onGoToRoom: (destination: Destination) => void;
-};
+type StudioStageProps = { stage: LazyStage; studio: StudioParts; parts: StageParts };
 
-export function StudioStage(props: StudioStageProps): ReactNode {
-  const { stage: Stage, homes, settings, graphics, photo, decorating, arranging, turns, onSay, onGoToRoom } = props;
+export function StudioStage({ stage: Stage, studio, parts }: StudioStageProps): ReactNode {
+  const { homes, settings, desk, decorating, arranging, say, goToRoom } = studio;
+  const { graphics, photo, furnitureWindow, turns } = parts;
   const { home, mode, restarts, destination, poses, changeMode, changeFloor } = homes;
   const isAwake = useIsAwake();
 
@@ -39,7 +24,7 @@ export function StudioStage(props: StudioStageProps): ReactNode {
   }
 
   return (
-    <>
+    <WalkActions studio={studio} isPhotoOpen={photo.isOpen}>
       <Suspense>
         {isAwake && (
           <Stage
@@ -55,7 +40,12 @@ export function StudioStage(props: StudioStageProps): ReactNode {
             graphics={graphics}
             photo={photo}
             decorating={decorating}
+            flooring={home.flooring}
+            laying={studio.layingFloors.flooring}
+            areas={studio.layingFloors.flooring?.areas.board ?? null}
             arranging={arranging}
+            drawing={desk.drawing?.board ?? null}
+            furnitureWindow={furnitureWindow}
             poses={poses}
             turns={turns}
             windowTools={
@@ -67,13 +57,13 @@ export function StudioStage(props: StudioStageProps): ReactNode {
               />
             }
             onChangeFloor={changeFloor}
-            onSay={onSay}
-            onGoToRoom={onGoToRoom}
+            onSay={say}
+            onGoToRoom={goToRoom}
             onLeaveWalk={leaveWalk}
           />
         )}
       </Suspense>
       <LoadingHome isLoading={graphics.isLoading} />
-    </>
+    </WalkActions>
   );
 }

@@ -1,5 +1,6 @@
 import { itemAt } from "../../src/lib/item-at.ts";
 import type { RoomKind } from "../../src/lib/plan/schema.ts";
+import { box } from "../../src/lib/sample-sketch.ts";
 
 export type Point = [x: number, y: number];
 export type Line = [x1: number, y1: number, x2: number, y2: number];
@@ -13,15 +14,6 @@ export type Layout = {
   passages: Line[];
   rooms: LayoutRoom[];
 };
-
-function box(left: number, top: number, right: number, bottom: number): Point[] {
-  return [
-    [left, top],
-    [right, top],
-    [right, bottom],
-    [left, bottom],
-  ];
-}
 
 export const HOUSE: Layout = {
   outer: [

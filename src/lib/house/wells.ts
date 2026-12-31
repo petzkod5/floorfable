@@ -1,9 +1,10 @@
 import { itemAt } from "../item-at.ts";
 import { cornersOf, overlaps } from "../plan/box.ts";
 import type { Box } from "../plan/box.ts";
-import { boundsOf, distance } from "../plan/geometry.ts";
+import { boundsOf, distance, inFrame, isInside } from "../plan/geometry.ts";
 import type { Segment, Spot } from "../plan/geometry.ts";
 import type { Opening, Wall } from "../plan/model.ts";
+import { outwardFrom } from "../plan/paint/stretches.ts";
 import { away } from "../plan/path.ts";
 import { isUnderRoof } from "../plan/roof.ts";
 import { pointOnWall } from "../plan/walls.ts";
@@ -129,19 +130,9 @@ function areawayOf({ ramps, bottom }: HouseStair): Well {
   return { box, floor: bottom, isAreaway: true, isUnderHouse: false };
 }
 
-function inFrame({ x, z }: Spot, at: Spot, along: Spot): Spot {
-  return {
-    x: (x - at.x) * along.x + (z - at.z) * along.z,
-    z: (z - at.z) * along.x - (x - at.x) * along.z,
-  };
-}
-
 function wellBeside(wall: Wall, opening: Opening, basement: Level): Well[] {
   const middle = pointOnWall(wall, (opening.from + opening.to) / 2);
-  const across = {
-    x: -(wall.end.z - wall.start.z) / wall.length,
-    z: (wall.end.x - wall.start.x) / wall.length,
-  };
+  const across = outwardFrom({ wall, side: 1 });
   const reach = wall.thickness / 2 + PROBE;
   const outward = [across, { x: -across.x, z: -across.z }].filter(
     (way) => !isFloorAt(basement, away(middle, way, reach)) && isFloorAt(basement, away(middle, way, -reach)),
@@ -176,10 +167,5 @@ function gapAhead(spot: Spot, way: Spot, { most, basement }: { most: number; bas
 }
 
 function isUnder({ at }: Box, ground: Level): boolean {
-  return isUnderRoof(at, ground.cover) || ground.placed.rooms.some(({ corners }) => isInRoom(at, corners));
-}
-
-function isInRoom(spot: Spot, corners: Spot[]): boolean {
-  const { left, right, top, bottom } = boundsOf(corners);
-  return spot.x > left && spot.x < right && spot.z > top && spot.z < bottom;
+  return isUnderRoof(at, ground.cover) || ground.placed.rooms.some(({ corners }) => isInside(at, corners));
 }

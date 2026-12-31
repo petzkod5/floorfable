@@ -1,0 +1,174 @@
+.cabinets {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 0;
+  padding: 0 10px 10px 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.cabinets:focus {
+  outline: none;
+}
+
+.furniture-window .cabinets {
+  max-width: 640px;
+}
+
+.cabinets .piece-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.built-in-kinds {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.dock-panel .cabinets .piece-tile img {
+  height: 56px;
+}
+
+.cabinets .primary {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  min-height: 40px;
+  font-size: 14px;
+}
+
+.cabinet-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.cabinet-sizes :is(label, p) {
+  display: grid;
+  flex: 1 1 64px;
+  gap: 3px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.cabinet-sizes span {
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 30px;
+}
+
+.cabinet-sizes select {
+  width: 100%;
+  height: 30px;
+}
+
+.cabinet-looks {
+  display: grid;
+  gap: 8px;
+}
+
+.cabinet-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.paint-colors.cabinet-colors {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  padding: 4px;
+}
+
+.paint-colors.countertop-colors {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cabinet-colors .paint-color {
+  height: 26px;
+}
+
+.plan-board > .cabinet-note {
+  inset: auto auto 0 0;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+  width: min(270px, 100%);
+  max-height: 100%;
+  padding: 10px;
+  overflow-y: auto;
+  font-size: 12px;
+  cursor: default;
+}
+
+.plan-board > .cabinet-note.on-right {
+  inset: auto 0 0 auto;
+}
+
+.cabinet-note strong {
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.plan-board:has(.plan-held [data-verdict]:not([data-verdict=""])) .cabinet-note {
+  pointer-events: none;
+}
+
+.cabinets :is(select, button):focus-visible {
+  outline-offset: -3px;
+}
+
+@media (pointer: coarse) {
+  .plan-board > .cabinet-note {
+    display: none;
+  }
+}
+
+.backsplash-patterns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(max-content, 1fr));
+  gap: 4px;
+}
+
+.backsplash-patterns button {
+  display: grid;
+  gap: 3px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: var(--corner-small);
+  background: var(--fill);
+  font-size: 11px;
+  text-align: center;
+}
+
+.backsplash-patterns button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+}
+
+.backsplash-patterns button:focus-visible {
+  outline: 3px solid var(--accent);
+}
+
+.backsplash-patterns svg {
+  justify-self: center;
+  width: 36px;
+  height: 24px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 2px;
+}
+
+.backsplash-patterns path {
+  fill: none;
+  stroke: var(--ink-soft);
+}
+
+.cabinet-looks .paint-mix {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.cabinet-looks .paint-mix input {
+  height: 26px;
+}

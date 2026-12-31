@@ -3,6 +3,7 @@ import type { RawBuilder } from "kysely";
 
 import type { ReadingProblem } from "../../lib/readings.ts";
 import { currentDatabase } from "../current-database.ts";
+import { inDollars, inSeconds } from "../log-words.ts";
 import type { QuestionKind } from "../reading-tables.ts";
 import { recordUse } from "../usage/record-use.ts";
 import type { Use, WhichAnswer } from "../usage/use.ts";
@@ -112,15 +113,11 @@ function between(from: Date, to: Date): number {
   return Math.max(0, to.getTime() - from.getTime());
 }
 
-function inSeconds(milliseconds: number): string {
-  return `${(milliseconds / A_SECOND).toFixed(1)} s`;
-}
-
 function roundSeconds(milliseconds: number): number {
   return Number((milliseconds / A_SECOND).toFixed(1));
 }
 
 function describePrice({ dollars, withoutPrice }: MeasuredTask): string {
-  const known = `$${(dollars ?? 0).toFixed(4)}`;
+  const known = inDollars(dollars ?? 0);
   return withoutPrice === 0 ? known : `${known} and ${withoutPrice} calls without a known price`;
 }

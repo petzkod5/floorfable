@@ -1,3 +1,4 @@
+import { inFrame } from "./geometry.ts";
 import type { Plan } from "./model.ts";
 import type { Point } from "./path.ts";
 import { wallBlocks } from "./wall-gaps.ts";
@@ -19,23 +20,17 @@ export function shareInSight(eye: Point, points: Point[], blocks: Block[]): numb
 }
 
 function isBetween(block: Block, eye: Point, point: Point): boolean {
-  const { halfThickness, from, to, bottom, top } = block;
-  const start = within(block, eye);
-  const end = within(block, point);
+  const { origin, along, halfThickness, from, to, bottom, top } = block;
+  const start = inFrame(eye, origin, along);
+  const end = inFrame(point, origin, along);
   const ranges = [
-    shareInside(start.along, end.along, { from, to }),
-    shareInside(start.across, end.across, { from: -halfThickness, to: halfThickness }),
+    shareInside(start.x, end.x, { from, to }),
+    shareInside(start.z, end.z, { from: -halfThickness, to: halfThickness }),
     shareInside(eye.y, point.y, { from: bottom, to: top }),
   ];
   const enters = Math.max(0, ...ranges.map((range) => range.from));
   const leaves = Math.min(1, ...ranges.map((range) => range.to));
   return enters < leaves;
-}
-
-function within({ origin, along }: Block, point: Point): { along: number; across: number } {
-  const x = point.x - origin.x;
-  const z = point.z - origin.z;
-  return { along: x * along.x + z * along.z, across: z * along.x - x * along.z };
 }
 
 function shareInside(start: number, end: number, { from, to }: Range): Range {

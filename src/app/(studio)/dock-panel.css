@@ -42,8 +42,6 @@
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 2px;
   margin: 8px -8px -8px;
-  padding: 0;
-  list-style: none;
 }
 
 .room-list button {
@@ -139,13 +137,30 @@
   font-size: 12px;
 }
 
-.toggle::after {
-  content: "";
+.connected-app + button {
   flex: none;
-  width: 38px;
-  height: 22px;
-  border-radius: var(--round);
-  background: radial-gradient(circle at 11px 11px, var(--ink) 7.5px, transparent 8px), var(--fill-strong);
+  min-height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--corner-small);
+  background: var(--fill);
+  font-size: 13px;
+}
+
+.connected-app + button:hover:enabled {
+  background: var(--fill-strong);
+}
+
+.connected-app {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-address {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  user-select: all;
 }
 
 .toggle[aria-disabled="true"] {
@@ -157,10 +172,6 @@
   opacity: 0.45;
 }
 
-.toggle[aria-checked="true"]::after {
-  background: radial-gradient(circle at 27px 11px, var(--ink-dark) 7.5px, transparent 8px), var(--accent);
-}
-
 .switch {
   display: inline-flex;
   flex: none;
@@ -169,7 +180,6 @@
   padding: 2px;
   border-radius: var(--corner);
   background: rgb(0 0 0 / 0.28);
-  font-size: 13px;
 }
 
 .switch button {
@@ -260,17 +270,6 @@
 .sun-controls input[type="date"] {
   width: 100%;
   min-height: var(--button-height);
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--corner);
-  background: var(--fill);
-  color: inherit;
-  font: inherit;
-}
-
-.sun-controls option,
-.sun-controls optgroup {
-  background: var(--sheet);
 }
 
 .sun-controls input[type="range"] {

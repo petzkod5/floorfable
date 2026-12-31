@@ -2,7 +2,9 @@ export type Label = "w" | "d" | "h" | "l" | "round";
 
 export const NUMBER = String.raw`\d{1,4}(?:\.\d+)?(?:[ -]\d{1,2}/\d{1,2})?|\d{1,2}/\d{1,2}`;
 export const NOT_CSS = String.raw`(?!\d|\.\d|\s*(?:%|px\b|r?em\b|v[hw]\b|lbs?\b|kg\b))`;
-export const UNIT = String.raw`"|'|in(?:ch(?:es)?)?\b|ft\b|feet\b|foot\b|cm\b|mm\b|(?:centi|milli)?met(?:er|re)s?\b`;
+export const METRIC_UNIT = String.raw`cms?\b|mms?\b|(?:centi|milli)?met(?:er|re)s?\b`;
+export const UNIT_WORD = String.raw`in(?:ch(?:es)?)?\b|ft\b|feet\b|foot\b|${METRIC_UNIT}`;
+export const UNIT = String.raw`"|'|${UNIT_WORD}`;
 
 const LABELS = new Map<string, Label>([
   ["w", "w"],
@@ -23,8 +25,9 @@ const LABELS = new Map<string, Label>([
   ["diameter", "round"],
 ]);
 
-const NOT_THE_WHOLE =
-  /\b(?:seat|arm|armrest|leg|legs|cushion|pillow|box|package|packaging|carton|shipping|mattress|interior|inside|inner|clearance|opening|drawer|shelf|door|between|weight|room|space)\b[^\n]*$/iu;
+export const PART = String.raw`seat|arm|armrest|leg|legs|cushion|pillow|box|package|packaging|carton|shipping|mattress|interior|inside|inner|clearance|opening|drawer|shelf|door|between|weight`;
+const NOT_THE_WHOLE = new RegExp(String.raw`\b(?:${PART}|room|space|extended|tray)\b[^\n]*$`, "iu");
+const NAMES_A_BED_PART = /\b(?:base|headboard)(?: *:| +(?:is|measures|height|dimensions?|size)\b *:?) *$/iu;
 
 const LOOK_BACK = 40;
 
@@ -37,5 +40,5 @@ export function textBefore(text: string, index: number): string {
 }
 
 export function isAboutAPart(before: string): boolean {
-  return NOT_THE_WHOLE.test(before);
+  return NOT_THE_WHOLE.test(before) || NAMES_A_BED_PART.test(before);
 }

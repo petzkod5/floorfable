@@ -1,6 +1,6 @@
 export class LeaseLostError extends Error {
   constructor(sourceId: string) {
-    super(`Another worker has taken over ${sourceId}`);
+    super(`Lost the lease on ${sourceId}: another worker has it, or the store was switched off`);
     this.name = "LeaseLostError";
   }
 }

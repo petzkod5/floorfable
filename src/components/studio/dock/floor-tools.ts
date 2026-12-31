@@ -1,4 +1,4 @@
-import { addressOf } from "../../../lib/picture.ts";
+import { keyOf } from "../../../lib/picture.ts";
 import type { Homes } from "../use-homes.ts";
 import type { Painting } from "../use-painting.ts";
 import type { Command } from "./tool.ts";
@@ -7,7 +7,7 @@ export type FloorStop = { id: string; floor: number | null; name: string; isShow
 export type FloorArrow = Command & { label: string; keyName: string; isAtEnd: boolean };
 export type FloorTools = { stops: FloorStop[]; up: FloorArrow; down: FloorArrow };
 
-type Parts = { homes: Homes; painting: Painting };
+type Parts = { homes: Homes; painting: Pick<Painting, "stopChoosing"> };
 
 export function floorTools(parts: Parts): FloorTools {
   const stops = stopsFromTheTop(parts);
@@ -40,7 +40,7 @@ function stopsFromTheTop({ homes: { home, mode, changeFloor }, painting }: Parts
   });
   const isSingle = home.floors.length === 1;
   const floors = home.floors.map(({ picture, name }, index) =>
-    stopAt(index, addressOf(picture), isSingle ? "Inside" : name),
+    stopAt(index, keyOf(picture), isSingle ? "Inside" : name),
   );
   const outside = mode === "model" ? [stopAt(null, "outside", "Outside")] : [];
   return [...outside, ...floors.toReversed()];

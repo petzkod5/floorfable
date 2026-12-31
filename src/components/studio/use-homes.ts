@@ -12,20 +12,27 @@ import { useShownHome } from "./use-shown-home.ts";
 import type { ShownHome } from "./use-shown-home.ts";
 import { useUploader } from "./use-uploader.ts";
 
-export type Homes = Omit<ShownHome, "editFromAbove" | "setBuilding" | "createUrl" | "fableForReading"> &
+export type Homes = Omit<ShownHome, "addFloors" | "setBuilding" | "createUrl" | "fableForReading" | "comeIn"> &
   Pick<LatestJob, "progress" | "problem" | "reminders" | "cancel" | "clearProblem"> & {
     waiting: WaitingHomes;
     upload: (files: File[]) => void;
     pick: (choice: FloorChoice) => void;
     readAll: (building: Building) => void;
     readAgain: (picture: Picture) => void;
+    isPreview?: boolean;
   };
 
-type HomesOptions = { ownerId: string; saving: Saving; onSignedOut: () => void; onFloorsFound: () => void };
+type HomesOptions = {
+  ownerId: string;
+  saving: Saving;
+  onSignedOut: () => void;
+  onFloorsFound: () => void;
+  onComeIn: () => void;
+};
 export type HomesControl = { homes: Homes; shownHome: ShownHome; job: LatestJob };
 
-export function useHomes({ ownerId, saving, onSignedOut, onFloorsFound }: HomesOptions): HomesControl {
-  const shownHome = useShownHome(saving.autosave);
+export function useHomes({ ownerId, saving, onSignedOut, onFloorsFound, onComeIn }: HomesOptions): HomesControl {
+  const shownHome = useShownHome(saving.autosave, onComeIn);
   const job = useLatestJob(onSignedOut);
   const waiting = useWaitingHomes(ownerId);
   const leaveHome = useLeaveHome(saving, job);

@@ -15,7 +15,7 @@ const ADDRESS = "http://localhost/api/fables";
 export const settings = { units: "m", sun: { on: false, settings: null } };
 
 export async function readSample(): Promise<Uint8Array<ArrayBuffer>> {
-  return new Uint8Array(await readFile(`public${SAMPLE_IMAGE.src}`));
+  return new Uint8Array(await readFile("public/sample-main-floor.png"));
 }
 
 export async function post(headers: Headers, fields: Fields = {}): Promise<Response> {

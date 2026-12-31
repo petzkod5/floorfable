@@ -1,6 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 
 import { MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
+import { endConnectionsOf } from "./apps/connections.ts";
 import { runInBackground } from "./background.ts";
 import { admitNewUser, hasJustJoined } from "./join-guards.ts";
 import { forgetCounts, PASSWORD_LINK_SECONDS } from "./lockout.ts";
@@ -52,6 +53,7 @@ export const emailAndPassword = {
   sendResetPassword: async ({ user, url }) => emailPasswordLink(user, url),
   onPasswordReset: async ({ user }, request) => {
     await forgetCounts(user.email);
+    await endConnectionsOf([user.id]);
     runInBackground(async () => emailPasswordChanged({ to: user.email, hasJustJoined: hasJustJoined(request) }));
   },
 } satisfies BetterAuthOptions["emailAndPassword"];

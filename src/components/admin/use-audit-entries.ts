@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { AuditEntry, AuditGroup, AuditPart } from "../../lib/audit.ts";
+import { explainProblem } from "../explain-problem.ts";
 import { requestAuditPart } from "./admin-api.ts";
 import type { AuditQuestion } from "./admin-api.ts";
-import { explainProblem } from "./explain-problem.ts";
 import { useReturn } from "./use-return.ts";
 
 type Question = Pick<AuditQuestion, "before"> & { isQuiet: boolean };

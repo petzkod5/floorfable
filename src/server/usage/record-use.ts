@@ -4,6 +4,7 @@ import { BUSY } from "../../lib/auth-messages.ts";
 import { runInBackground } from "../background.ts";
 import { currentDatabase } from "../current-database.ts";
 import { takeTurn } from "../turns.ts";
+import { countLost } from "./lost-events.ts";
 import { usageSchema } from "./use.ts";
 import type { Use } from "./use.ts";
 
@@ -29,7 +30,7 @@ export function recordUse(...events: UsageEvent[]): void {
     runInBackground(async () => {
       const outcome = await takeTurn(LINE, async () => Array.fromAsync(events, async (event) => save(event)));
       if (outcome === BUSY) {
-        throw new Error("Too many usage events were waiting, so some weren't saved.");
+        countLost(events.length);
       }
     });
   }

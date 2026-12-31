@@ -76,7 +76,7 @@
 
 .paint-in-hand {
   position: absolute;
-  bottom: 108px;
+  bottom: var(--over-bar);
   left: 50%;
   z-index: 20;
   display: flex;
@@ -184,23 +184,11 @@
   flex: 1;
   min-width: 0;
   min-height: 36px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--corner);
-  background: var(--fill);
-  color: var(--ink);
-  font: inherit;
-}
-
-.surface-room option {
-  background: var(--sheet);
 }
 
 .surface-list {
   min-height: 0;
-  padding: 0;
   overflow-y: auto;
-  list-style: none;
 }
 
 .surface-list button {
@@ -220,10 +208,6 @@
 }
 
 @media (max-width: 620px) {
-  .paint-in-hand {
-    bottom: 154px;
-  }
-
   .surface-panel {
     width: calc(100% - 76px);
     max-height: 40%;
@@ -232,7 +216,6 @@
 
 @media (max-height: 500px) {
   .paint-in-hand {
-    bottom: var(--over-dock);
     left: var(--margin);
     translate: none;
   }

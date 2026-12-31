@@ -1,7 +1,8 @@
 import sharp from "sharp";
 
+import { findBounds } from "../../src/lib/plan/build.ts";
 import type { RawPlan } from "../../src/lib/plan/schema.ts";
-import { boundsOfPixels, drawOverallMeasurements, drawRoomLabel } from "./draw-labels.ts";
+import { drawOverallMeasurements, drawRoomLabel } from "./draw-labels.ts";
 import type { LabelPlace, PrintedUnits } from "./draw-labels.ts";
 import { drawOpening } from "./draw-opening.ts";
 import { drawStair } from "./draw-stair.ts";
@@ -37,7 +38,7 @@ export async function draw(drawing: Drawing): Promise<Buffer> {
 
 function toSvg(drawing: Drawing): string {
   const { plan, width, height, units, walls, furniture = [], letters, labelPlaces } = drawing;
-  const bounds = boundsOfPixels(plan.walls.flatMap(({ start, end }) => [start, end]));
+  const bounds = findBounds(plan.walls.flatMap(({ start, end }) => [start, end]));
   const zoom = Math.max(bounds.right - bounds.left, bounds.bottom - bounds.top) / 1200;
   const hasHollowWalls = walls === "hollow";
   const parts = [

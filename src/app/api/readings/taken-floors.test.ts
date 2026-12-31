@@ -4,7 +4,7 @@ import { change, patch, post, revisionOf, save } from "../../../test/fables.ts";
 import { put } from "../../../test/houses.ts";
 import { oneRoom } from "../../../test/one-room.ts";
 import { tempReaders } from "../../../test/readers.ts";
-import { startHome, uploadDrawings, waitingHomes } from "../../../test/readings.ts";
+import { startHome, tryAgain, uploadDrawings, waitingHomes } from "../../../test/readings.ts";
 import { work } from "../../../test/worker.ts";
 
 const { claude, me, other: stranger } = tempReaders();
@@ -88,5 +88,24 @@ describe("the floors that wait for a Fable", () => {
     await expect(floorsLeft()).resolves.toHaveLength(2);
     await expect(floorsLeft()).resolves.toStrictEqual(expect.arrayContaining([0, 1]));
     await expect(waitingHomes(me)).resolves.toContainEqual(expect.objectContaining({ id: elsewhere }));
+  });
+
+  it("aren't paid for again by a late click on a failure that a save has settled", async () => {
+    const fable = crypto.randomUUID();
+    const pictures = await uploadDrawings(me, 310);
+    claude.reply = { status: 529, error: { type: "overloaded_error", message: "Overloaded" } };
+    const failed = await startHome(me, pictures, { fable, again: true });
+    await work();
+    claude.reply = { text: JSON.stringify(oneRoom) };
+    const good = await startHome(me, pictures, { fable });
+    await work();
+    await save(me, { id: fable, taken: [{ reading: good, position: 0 }] });
+    const asked = claude.requests.length;
+
+    await expect(tryAgain(me, failed, { position: 0, tryNumber: 1 })).resolves.toBe(200);
+
+    await work();
+
+    expect(claude.requests).toHaveLength(asked);
   });
 });

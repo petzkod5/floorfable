@@ -1,6 +1,6 @@
 # Self-hosting
 
-**Only invite people you trust with your Anthropic credit.** Floorfable reads one home at a time for each person and lets two more wait, but nobody has a limit for a day or a month. So one person could use up all your credit. Before you let anyone in, set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. It's the only hard stop, and it holds for everyone together. [Admin](admin.md#managing-people) shows what each person cost, and can block them.
+**Only invite people you trust with your Anthropic credit.** Floorfable reads one home at a time for each person and lets two more wait, but only [designs](#designs) have a limit for a day. So one person could use up all your credit. Before you let anyone in, set a monthly [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. It's the only hard stop, and it holds for everyone together. [Admin](admin.md#managing-people) shows what each person cost, and can block them.
 
 You need:
 
@@ -68,18 +68,21 @@ The connection is always encrypted, and the service needs a valid certificate. P
 
 If the service can't be reached, the app tries again for about a minute. The log says why an email wasn't sent.
 
-Without email, nobody can sign up with an address or reset a password.
-
 ## Signing in
 
 You can offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org) too. Each button shows once all of its keys are set. Tell each service to send people back to `<address>/api/auth/callback/google`, ending in `github`, `apple` or `pocket-id` for the others.
 
-- Apple only accepts a public https address.
 - The service has to have confirmed the person's email. In Pocket ID, an administrator marks emails as verified.
 - Someone who signs in two ways with the same confirmed email gets one account.
 - Ten wrong passwords lock an email for 15 minutes. A new password through **Forgot password?** ends that.
 - One address gets at most five emails an hour about signing up or a password.
 - A sign-in lasts 30 days.
+
+## Connected apps
+
+Claude and other apps connect at `<address>/api/mcp`. This needs no settings, but hosted ones such as claude.ai have to reach your server from the internet: `/api/mcp`, `/api/auth` and `/.well-known`. If your proxy asks for a sign-in of its own, let these paths through.
+
+One address can register at most 20 apps an hour. Everyone who connects through a hosted app shares its addresses.
 
 ## Before putting it online
 
@@ -96,7 +99,18 @@ You can offer Google, GitHub, Apple and [Pocket ID](https://pocket-id.org) too. 
 
 Search engines are asked to list nothing. A shared link shows the same title and picture for every page, so an invite gives nothing away.
 
-To show furniture from stores, run the [furniture catalog](../services/catalog/README.md) and set `CATALOG_API_URL`, `CATALOG_API_TOKEN` and `CATALOG_PICTURES_URL`. Without the last one, the pictures stay empty.
+To show furniture from stores, run the [furniture catalog](../services/catalog/README.md) and set `CATALOG_API_URL`, `CATALOG_API_TOKEN` and `CATALOG_PICTURES_URL`. Without the last one, the pictures stay empty. The app itself also loads the 3D models of products from that address, so its server has to be able to reach it.
+
+### Designs
+
+**Design with AI** needs the furniture catalog. The worker calls it, so it needs `CATALOG_API_URL` and `CATALOG_API_TOKEN` as well as the web app. Two settings limit what designs may cost:
+
+| Setting | What it does | If left empty |
+| --- | --- | --- |
+| `DESIGN_MAX_USD` | The most one design may cost, all its questions together | 0.50 |
+| `DESIGNS_PER_DAY` | How many designs each person can have in 24 hours | 10 |
+
+Each person can only have one design made at a time. The worker's log prints the price of each.
 
 ## Backups
 
@@ -185,11 +199,11 @@ An older version doesn't start with the database of a newer one. **Going back me
 2. Check that this backup can be opened, before anything is deleted. Add `BACKUP_PRIVATE_KEY` to `.env` and run this with its time:
 
    ```bash
-   docker compose run --rm fetch-backup scripts/fetch-backup.ts 2026-01-31T03:00:00.000Z
+   docker compose run --rm fetch-backup scripts/check-backup.ts 2026-01-31T03:00:00.000Z
    ```
 
-   Go on only if it says that it fetched the backup, with all of its pictures.
-3. Run `docker compose --profile backup down --volumes`. **This deletes the database, the pictures and the opened backup.** Without `--profile backup`, a copy of the whole database would stay behind.
+   It only looks, and changes nothing. Go on only if it says that the backup can be opened, with all of its pictures. Don't run `fetch-backup.ts` here: it would bring back pictures that people have deleted, and they'd stay for good.
+3. Run `docker compose --profile backup down --volumes`. **This deletes the database and the pictures.** Without `--profile backup`, a copy of the whole database could stay behind.
 4. Put back the `docker-compose.yml` and `FLOORFABLE_IMAGE` from before the update, and [restore](#restore) that backup by its time.
 
 ## Growing
@@ -292,5 +306,3 @@ If you [built the image yourself](#your-own-image), build it again from the new 
 Only the newest version gets [security fixes](../SECURITY.md).
 
 **From 0.1.0 or 0.2.0,** nothing is taken over. Those versions kept accounts and Fables in SQLite, in a `.data` folder or in the volume, and newer ones don't read them. Changing only the image isn't enough: stop the old container and start with [Run it with Docker](#run-it-with-docker).
-
-**If you ran unreleased code from between 0.2.0 and 0.3.0,** a database from before pictures moved to RustFS loses its Fables when it's brought up to date, because their pictures were in the database. Accounts, invites and settings stay.

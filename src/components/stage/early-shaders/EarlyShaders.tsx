@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 
 import { useQuality } from "../../quality/use-quality.ts";
 import { asWebGpu } from "../create-renderer.ts";
+import { KeptModels } from "../store-models/KeptModels.tsx";
+import type { ModelLibrary } from "../store-models/model-library.ts";
 import { buildForFloorMirror, buildForView } from "./build-shaders.ts";
 import type { Compilation } from "./compile-early.ts";
 import { nameShaders } from "./name-shaders.ts";
@@ -11,7 +13,18 @@ import { SettledWish } from "./settled-wish.ts";
 
 const AFTER_EFFECTS = 2;
 
-export function EarlyShaders(): ReactNode {
+type EarlyShadersProps = { walking: boolean; library: ModelLibrary };
+
+export function EarlyShaders({ walking, library }: EarlyShadersProps): ReactNode {
+  return (
+    <>
+      {walking && <ShadersOfHome />}
+      <KeptModels library={library} />
+    </>
+  );
+}
+
+function ShadersOfHome(): ReactNode {
   const hasFloorMirror = useQuality() === "high";
   const wish = useMemo(() => new SettledWish(), []);
   const isBuilding = useRef(false);

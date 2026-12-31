@@ -102,7 +102,3 @@ export function describePrices(options: StoreOption[]): string {
   const isRange = priced.some(({ price }) => price !== cheapest.price);
   return `${isRange ? "From " : ""}${formatPrice(cheapest)}`;
 }
-
-export function isStillSold({ isSold, options }: StoreProduct, optionId: string): boolean {
-  return isSold && options.some((option) => option.id === optionId && option.isSold);
-}

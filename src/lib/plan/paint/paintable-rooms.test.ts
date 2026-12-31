@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { around, buildHome, rect } from "../../../test/homes.ts";
+import { buildHome, rect } from "../../../test/homes.ts";
 import { SAMPLE_FLOORS } from "../../sample-house.ts";
 import { buildPlan } from "../build.ts";
 import { paintableRooms } from "./paintable-rooms.ts";
 import { planPaintwork } from "./paintwork.ts";
 
 const plan = buildHome({
-  outer: around(rect(0, 0, 10, 6)),
+  outer: rect(0, 0, 10, 6),
   inner: [[4, 0, 4, 6]],
   doors: [
     [4, 2, 4, 2.9],

@@ -1,5 +1,4 @@
 import { hasText } from "../has-text.ts";
-import { placeable } from "./placeable.ts";
 import type { ProductRow, VariantRow } from "./rows.ts";
 
 export type StagingReason =
@@ -29,13 +28,11 @@ function missingFromOptions(variants: readonly VariantRow[]): StagingReason[] {
   if (!closest) {
     return ["missing-options"];
   }
-  return placeable(closest)
-    ? []
-    : [
-        ...reasonIf(closest.width_cm === null, "missing-width"),
-        ...reasonIf(closest.depth_cm === null, "missing-depth"),
-        ...reasonIf(closest.height_cm === null, "missing-height"),
-      ];
+  return [
+    ...reasonIf(closest.width_cm === null, "missing-width"),
+    ...reasonIf(closest.depth_cm === null, "missing-depth"),
+    ...reasonIf(closest.height_cm === null, "missing-height"),
+  ];
 }
 
 function gapsIn({ width_cm: width, depth_cm: depth, height_cm: height }: VariantRow): number {

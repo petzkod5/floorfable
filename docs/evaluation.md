@@ -8,7 +8,13 @@
 | Each floor of a detailed plan, such as construction drawings | 4 to 7 cents |
 | Finding the floors in a document | under half a cent |
 
-The worker prints the price of every reading, and [**People** in Admin](admin.md#managing-people) shows what each person cost. For a hard limit, set a [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. When it's reached, people read that readings are paused and that their Fables are safe. Plans that were read before still open.
+A message to the assistant is one call to Claude Sonnet 5.6, or several if it has to look and change things, and at most 20 before it asks whether to go on. What a usual message costs hasn't been measured yet.
+
+The log prints the price of every reading and every call of the assistant, and [**People** in Admin](admin.md#managing-people) shows what each person cost. For a hard limit, set a [spend limit](https://platform.claude.com/spending/spend-limits) in the Claude Console. When it's reached, people read that readings are paused and that their Fables are safe. Plans that were read before still open.
+
+## What a design costs
+
+**This hasn't been measured yet.** A design asks Claude Sonnet 5.6 two questions, and up to two more if something didn't fit. It can't cost more than `DESIGN_MAX_USD`, which is $0.50 unless you change it. The worker's log prints the price of each one.
 
 ## How long it takes
 
@@ -47,6 +53,26 @@ npm run eval -- --cases photo,office --tiles 2400
 It uses the key in `.env.local`, and stops starting new readings at 50 cents unless you pass `--max-usd`. Run it after changing the instructions, the model or the format of the answers.
 
 The five plans are drawn by the computer from homes whose walls, rooms, doors, windows and passages are known, 92 openings in all. One is made to look like a worn photo. For each plan it prints the price, the seconds, the tokens, and how well the size, walls, openings and rooms match.
+
+### Designs
+
+```bash
+npm run eval:designs        # nine designs; billed, stops at $2
+npm run eval:designs -- --homes studio --profiles family,calm --trials 2 --max-usd 0.50
+```
+
+It also needs a running [furniture catalog](../services/catalog/README.md). Three homes are furnished for three sets of answers. For each design it prints the share of pieces that fit on the first try, the share of rooms with new furniture, how much of the budget was used, the number of pieces, the price and the seconds. The designs are saved in `.cache/eval`.
+
+### Homes drawn by the assistant
+
+```bash
+npm run eval:homes          # ten wishes; billed, starts no more calls after $5
+npm run eval:homes -- --wishes studio,wheelchair --max-usd 1
+```
+
+**This hasn't been run with real Claude yet.** Each wish is a conversation with the instructions, tools and model of the running app, but without a browser, stores or a list of Fables. The answers of the person are fixed: "You decide the rest", then "Draw it". Four wishes ask for a change afterwards.
+
+For each home it prints whether it passes `check-home`, whether it has the floors, bedrooms, size and kinds of rooms that were asked for, the messages, calls and refusals, the price and the seconds. After a later change it names the rooms whose outline changed. The plans, the conversations and every refusal are saved in `.cache/eval/homes`. Read the conversations too: whether the assistant explains a wish it couldn't meet is for a person to judge.
 
 ## How far to trust it
 

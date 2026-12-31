@@ -11,7 +11,7 @@ type SaveNoteProps = {
   autosave: Autosave<Work>;
   titles: string[];
   onLoadNewer: (fableId: string) => void;
-  onSeeFables: () => void;
+  onSeeFables: (() => void) | null;
 };
 
 const COPY_NOTE_MS = 8000;
@@ -111,11 +111,13 @@ function CopyRefusedNote({ autosave, titles, onSeeFables }: Omit<SaveNoteProps, 
   );
 }
 
-function SeeFables({ onClick }: { onClick: () => void }): ReactNode {
+function SeeFables({ onClick }: { onClick: (() => void) | null }): ReactNode {
   return (
-    <button type="button" className="quiet" onClick={onClick}>
-      Your Fables
-    </button>
+    onClick && (
+      <button type="button" className="quiet" onClick={onClick}>
+        Your Fables
+      </button>
+    )
   );
 }
 

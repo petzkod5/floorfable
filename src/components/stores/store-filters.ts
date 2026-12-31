@@ -2,6 +2,7 @@ import type { ArrangedPiece } from "../../lib/arrangement.ts";
 import type { FurnitureType } from "../../lib/plan/furniture/catalog.ts";
 import { toCentimeters } from "../../lib/plan/units.ts";
 import type { Units } from "../../lib/plan/units.ts";
+import type { StoreProduct } from "../../lib/store-furniture.ts";
 
 export type StoreFilters = {
   query: string;
@@ -13,6 +14,8 @@ export type StoreFilters = {
   maxDepth: string;
   isInStock: boolean;
 };
+
+export type StoreBrowsing = { filters: StoreFilters; isFiltering: boolean; opened: StoreProduct | null };
 
 const NO_FILTERS: StoreFilters = {
   query: "",
@@ -44,8 +47,14 @@ const SOLD_AS: Partial<Record<FurnitureType, string>> = {
 };
 
 export function filtersLike(piece: ArrangedPiece | null): StoreFilters {
-  const category = piece?.kind === "product" ? piece.look?.category : piece && SOLD_AS[piece.type];
-  return { ...NO_FILTERS, category: category ?? "" };
+  return { ...NO_FILTERS, category: piece ? (categoryOf(piece) ?? "") : "" };
+}
+
+function categoryOf(piece: ArrangedPiece): string | undefined {
+  if (piece.kind === "product") {
+    return piece.look?.category;
+  }
+  return piece.kind === "simple" ? SOLD_AS[piece.type] : undefined;
 }
 
 export function countFilters(filters: StoreFilters): number {

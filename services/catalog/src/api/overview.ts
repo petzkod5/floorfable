@@ -1,12 +1,13 @@
 import type { Categories, Sources } from "../contract.ts";
-import type { CatalogReader, LastRun, SourceStatus } from "../read/types.ts";
+import type { ReadStore } from "../read/read-store.ts";
+import type { LastRun, SourceStatus } from "../read/types.ts";
 import { CATEGORIES } from "../taxonomy/categories.ts";
 import { GROUP_LABELS, GROUPS } from "../taxonomy/describe.ts";
 import type { Group } from "../types.ts";
 
 type SourceSummary = Sources["sources"][number];
 
-export async function describeCategories(store: CatalogReader): Promise<Categories> {
+export async function describeCategories(store: ReadStore): Promise<Categories> {
   const counts = await store.categoryCounts();
   const inGroup = new Map<Group, number>();
   for (const { slug, group } of CATEGORIES) {
@@ -24,7 +25,7 @@ export async function describeCategories(store: CatalogReader): Promise<Categori
   };
 }
 
-export async function describeSources(store: CatalogReader): Promise<Sources> {
+export async function describeSources(store: ReadStore): Promise<Sources> {
   const sources = await store.sources();
   return { sources: sources.map((source) => summarize(source)) };
 }

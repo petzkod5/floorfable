@@ -11,15 +11,19 @@ import { costOf } from "./claude-cost.ts";
 import type { Cost } from "./claude-cost.ts";
 import { ClaudeError, isOurMistake, toClaudeError } from "./claude-error.ts";
 import type { ClaudeProblem } from "./claude-error.ts";
-import { MAX_REPLY_TOKENS, readAnswer } from "./claude.ts";
-import type { ClaudeQuestion } from "./claude.ts";
+import { toAsking } from "./claude.ts";
+import type { Asking, ClaudeQuestion } from "./claude.ts";
+import { talkAsking } from "./talk.ts";
+import type { ClaudeTalk, TalkAnswer } from "./talk.ts";
 
 type Heard<Answer> = { endedAt: number } & (
   | { outcome: "answered"; answer: Answer; cost: Cost }
   | { outcome: "cancelled" | ClaudeProblem; cost: Cost | null }
 );
 export type HeardCall<Answer> = Heard<Answer> & { id: string };
+type Reply<Answer, Refusal> = HeardCall<Answer> | { refusal: Refusal };
 
+export const MAX_REPLY_TOKENS = 32_000;
 const LONGEST_CALL_MS = 10 * 60_000;
 const WITHOUT_REPEATS_OR_LOG = { maxRetries: 0, logLevel: "off" } as const;
 
@@ -28,23 +32,41 @@ export async function askClaude<Answer, Refusal>(
   purpose: Purpose,
   admit: Admit<Refusal>,
   cancelled: AbortSignal,
-): Promise<HeardCall<Answer> | { refusal: Refusal }> {
-  const call = { ...purpose, ...question.settings, id: randomUUID() };
+): Promise<Reply<Answer, Refusal>> {
+  return askOnRecord(toAsking(question), purpose, admit, cancelled);
+}
+
+export async function talkToClaude<Refusal>(
+  talk: ClaudeTalk,
+  purpose: Purpose,
+  admit: Admit<Refusal>,
+  cancelled: AbortSignal,
+): Promise<Reply<TalkAnswer, Refusal>> {
+  return askOnRecord(talkAsking(talk), purpose, admit, cancelled);
+}
+
+export async function askForEval<Answer>(asking: Asking<Answer>): Promise<Heard<Answer>> {
+  return hear(asking, new AbortController().signal);
+}
+
+async function askOnRecord<Answer, Refusal>(
+  asking: Asking<Answer>,
+  purpose: Purpose,
+  admit: Admit<Refusal>,
+  cancelled: AbortSignal,
+): Promise<Reply<Answer, Refusal>> {
+  const call = { ...purpose, ...asking.settings, id: randomUUID() };
   const refused = await keepTrying(async () => getLeave(call, admit), BEFORE_A_CALL);
-  return refused ?? { ...(await hear(question, cancelled)), id: call.id };
+  return refused ?? { ...(await hear(asking, cancelled)), id: call.id };
 }
 
-export async function askForEval<Answer>(question: ClaudeQuestion<Answer>): Promise<Heard<Answer>> {
-  return hear(question, new AbortController().signal);
-}
-
-async function hear<Answer>(question: ClaudeQuestion<Answer>, cancelled: AbortSignal): Promise<Heard<Answer>> {
+async function hear<Answer>(asking: Asking<Answer>, cancelled: AbortSignal): Promise<Heard<Answer>> {
   let cost: Cost | null = null;
   const tooLong = AbortSignal.timeout(LONGEST_CALL_MS);
   try {
-    const message = await send(question, AbortSignal.any([cancelled, tooLong]));
-    cost = costOf(message, question.settings.model);
-    return { outcome: "answered", answer: readAnswer(question, message), cost, endedAt: performance.now() };
+    const message = await send(asking, AbortSignal.any([cancelled, tooLong]));
+    cost = costOf(message, asking.settings.model);
+    return { outcome: "answered", answer: asking.read(message), cost, endedAt: performance.now() };
   } catch (error) {
     const endedAt = performance.now();
     if (cancelled.aborted) {
@@ -55,7 +77,7 @@ async function hear<Answer>(question: ClaudeQuestion<Answer>, cancelled: AbortSi
 }
 
 async function send<Answer>(
-  { settings, system, format, content, mostTokens }: ClaudeQuestion<Answer>,
+  { settings, system, request: { format, ...request }, mostTokens }: Asking<Answer>,
   signal: AbortSignal,
 ): Promise<BetaMessage> {
   const { model, effort } = settings;
@@ -67,9 +89,9 @@ async function send<Answer>(
           model,
           max_tokens: mostTokens ?? MAX_REPLY_TOKENS,
           ...(hasFallback && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
+          ...request,
           system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-          output_config: { effort, format: { type: format.type, schema: format.schema } },
-          messages: [{ role: "user", content }],
+          output_config: { effort, ...(format && { format }) },
         },
         { signal },
       )

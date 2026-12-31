@@ -2,7 +2,7 @@ import type { Spot } from "./geometry.ts";
 import type { Plan } from "./model.ts";
 import { between, spanOf } from "./path.ts";
 import type { Point } from "./path.ts";
-import { GLASS_THICKNESS, WALL_HEIGHT, wallPieces } from "./walls.ts";
+import { directionOf, GLASS_THICKNESS, WALL_HEIGHT, wallPieces } from "./walls.ts";
 
 export type Block = {
   origin: Spot;
@@ -20,10 +20,7 @@ const SEARCH_ROUNDS = 40;
 
 export function wallBlocks(plan: Plan): Block[] {
   return plan.walls.flatMap((wall) => {
-    const along = {
-      x: (wall.end.x - wall.start.x) / wall.length,
-      z: (wall.end.z - wall.start.z) / wall.length,
-    };
+    const along = directionOf(wall);
     return wallPieces(wall).map(({ material, ...extent }) => ({
       ...extent,
       origin: wall.start,

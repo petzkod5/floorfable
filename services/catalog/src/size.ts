@@ -4,8 +4,6 @@ export type Dimensions = {
   heightCm: number | null;
 };
 
-export type DimensionSource = "structured" | "option" | "description" | "page";
-
 type Sizes = readonly (Dimensions | null | undefined)[];
 
 export function noDimensions(): Dimensions {

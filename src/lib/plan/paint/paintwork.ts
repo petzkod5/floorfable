@@ -1,5 +1,6 @@
 import type { Spot } from "../geometry.ts";
 import type { Plan, Wall } from "../model.ts";
+import { cutsBeside } from "../wall-cuts.ts";
 import { pointOnWall, solidWall } from "../walls.ts";
 import type { SolidWall, WallPiece } from "../walls.ts";
 import { onStorey } from "./coats.ts";
@@ -10,16 +11,18 @@ import { findSurfaces, isOnStretch } from "./surfaces.ts";
 import type { Surface } from "./surfaces.ts";
 
 export type BlockSide = "start" | "end" | "top" | "bottom" | "right" | "left";
-export type BlockSides = Record<BlockSide, PaintTarget | null> & { wall: Wall };
+export type BlockSides = Record<BlockSide, PaintTarget | null> & { wall: Wall; part: string };
 export type Paintwork = { walls: SolidWall[]; surfaces: Surface[]; sides: BlockSides[] };
 
-export function planPaintwork(plan: Plan, storey = 0): Paintwork {
+export function planPaintwork(plan: Plan, storey = 0, cutAt: Spot[] = []): Paintwork {
   const surfaces = findSurfaces(plan).map((surface) => onStorey(surface, storey));
-  const walls = plan.walls.map((wall) => solidWall(wall, cutsIn(wall, surfaces)));
-  const sides = walls.flatMap(({ wall, blocks }) => {
+  const walls = plan.walls.map((wall) => solidWall(wall, [...cutsIn(wall, surfaces), ...cutsBeside(wall, cutAt)]));
+  const sides = walls.flatMap(({ wall, blocks }, index) => {
     const frames = framesIn(wall).map((frame) => onStorey(frame, storey));
+    const cuts = cutsBeside(wall, cutAt);
     return blocks.map((block) => ({
       wall,
+      part: cuts.length > 0 ? `${index} ${cuts.filter((cut) => cut < (block.from + block.to) / 2).length}` : "",
       ...framesBeside(block, frames),
       ...findSides(wall, block, surfaces),
     }));

@@ -28,9 +28,10 @@ async function saveSeen(user: SignedInUser, now: number): Promise<void> {
         .set({ last_seen_at: new Date(now) })
         .where("id", "=", user.id)
         .where(isDue)
-        .execute(),
+        .returning("id")
+        .executeTakeFirst(),
     );
-    if (typeof seen !== "string") {
+    if (typeof seen === "object") {
       recordUse({ userId: user.id, what: { name: "visited" } });
     }
   }

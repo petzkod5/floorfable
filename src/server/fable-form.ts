@@ -1,11 +1,10 @@
 import type { z } from "zod";
 
-import { changedFableSchema, MAX_FLOORS } from "../lib/fable.ts";
+import { changedFableSchema, MAX_FLOORS, MAX_PLAN_LENGTH } from "../lib/fable.ts";
 import type { ChangedFable, WholeFable } from "../lib/fable.ts";
 import type { RawPlan } from "../lib/plan/schema.ts";
 import { fail, readJson, TOO_MUCH } from "./requests.ts";
 
-const MAX_PLAN_LENGTH = 300_000;
 const MAX_ARRANGEMENT_LENGTH = 1_000_000;
 const MAX_FABLE_BYTES = (MAX_PLAN_LENGTH + MAX_ARRANGEMENT_LENGTH) * MAX_FLOORS;
 

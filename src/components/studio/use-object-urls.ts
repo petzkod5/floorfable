@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 export function useObjectUrls(urlsInUse: string[]): (picture: Blob) => string {
   const createdUrls = useRef(new Set<string>());
@@ -12,9 +12,9 @@ export function useObjectUrls(urlsInUse: string[]): (picture: Blob) => string {
     }
   }, [urlsInUse]);
 
-  return useCallback((picture: Blob) => {
+  return (picture) => {
     const url = URL.createObjectURL(picture);
     createdUrls.current.add(url);
     return url;
-  }, []);
+  };
 }

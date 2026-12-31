@@ -12,6 +12,8 @@ import { outlinesOf } from "./shell.ts";
 type Doorway = { wall: Wall; opening: Opening };
 export type Furnished = { level: Level; stairs: House["stairs"]; pieces: ShownPiece[] };
 
+type Heights = { bottom: number; top: number };
+
 const IN_FRONT_OF_OPENINGS = 0.12;
 
 export class Obstacles {
@@ -19,7 +21,7 @@ export class Obstacles {
   private readonly boxes: Box[];
   private readonly holes: Spot[][];
 
-  constructor({ wall, opening }: Doorway, { level, stairs, pieces }: Furnished, lowest: number) {
+  constructor({ wall, opening }: Doorway, { level, stairs, pieces }: Furnished, heights: Heights) {
     const { placed, base, holes } = level;
     this.walls = placed.walls.map((one) => wallBox(one));
     this.boxes = [
@@ -30,7 +32,9 @@ export class Obstacles {
       ...stairs
         .filter(({ bottom, top }) => bottom === base || top === base)
         .flatMap(({ ramps }) => ramps.map(({ box }) => box)),
-      ...pieces.filter(({ height }) => height > lowest).map((piece) => footprint(piece)),
+      ...pieces
+        .filter(({ bottom, height }) => bottom + height > heights.bottom && bottom < heights.top)
+        .map((piece) => footprint(piece)),
     ];
     this.holes = outlinesOf(holes);
   }

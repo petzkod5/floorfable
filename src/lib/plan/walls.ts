@@ -11,10 +11,10 @@ export const GLASS_THICKNESS = 0.02;
 export const DOOR_TOP = 2.05;
 export const WINDOW_SILL = 0.9;
 
-export function wallPieces(wall: Wall): WallPiece[] {
+export function wallPieces(wall: Wall, openings = wall.openings): WallPiece[] {
   const pieces: WallPiece[] = [];
   let reached = -wall.extendStart;
-  for (const opening of wall.openings) {
+  for (const opening of openings) {
     if (opening.from > reached) {
       pieces.push({ material: "wall", from: reached, to: opening.from, bottom: 0, top: WALL_HEIGHT });
     }
@@ -28,12 +28,20 @@ export function wallPieces(wall: Wall): WallPiece[] {
   return pieces;
 }
 
+export function openingsIn({ openings, fromBelow = [] }: Wall): Opening[] {
+  return [...openings, ...fromBelow].toSorted((first, second) => first.from - second.from);
+}
+
+export function goesOnAbove(opening: Opening): boolean {
+  return heightsOf(opening).top > WALL_HEIGHT;
+}
+
 export function solidStretches(wall: Wall): WallPiece[] {
   return wallPieces(wall).filter(({ bottom, top }) => bottom === 0 && top === WALL_HEIGHT);
 }
 
 export function solidWall(wall: Wall, cuts: number[]): SolidWall {
-  const blocks = wallPieces(wall)
+  const blocks = wallPieces(wall, openingsIn(wall))
     .filter(({ material }) => material === "wall")
     .flatMap((piece) => cutPiece(piece, cuts));
   return { wall, blocks };
@@ -47,15 +55,20 @@ function cutPiece(piece: WallPiece, cuts: number[]): WallPiece[] {
   return starts.map((from, index) => ({ ...piece, from, to: inside[index] ?? piece.to }));
 }
 
-function piecesAround({ kind, from, to }: Opening): WallPiece[] {
-  const lintel: WallPiece = { material: "wall", from, to, bottom: DOOR_TOP, top: WALL_HEIGHT };
+export function heightsOf({ kind, raised }: Opening): { bottom: number; top: number } {
+  return raised ?? { bottom: kind === "window" ? WINDOW_SILL : 0, top: DOOR_TOP };
+}
+
+function piecesAround(opening: Opening): WallPiece[] {
+  const { kind, from, to } = opening;
+  const { bottom, top } = heightsOf(opening);
+  const lintel: WallPiece = { material: "wall", from, to, bottom: Math.max(top, 0), top: WALL_HEIGHT };
   if (kind !== "window") {
     return [lintel];
   }
   return [
-    { material: "wall", from, to, bottom: 0, top: WINDOW_SILL },
-    { material: "glass", from, to, bottom: WINDOW_SILL, top: DOOR_TOP },
-    lintel,
+    ...(bottom > 0 ? [{ material: "wall" as const, from, to, bottom: 0, top: bottom }] : []),
+    ...(goesOnAbove(opening) ? [] : [{ material: "glass" as const, from, to, bottom, top }, lintel]),
   ];
 }
 
@@ -65,6 +78,10 @@ export function pointOnWall(wall: Wall, along: number): Spot {
     x: wall.start.x + (wall.end.x - wall.start.x) * share,
     z: wall.start.z + (wall.end.z - wall.start.z) * share,
   };
+}
+
+export function directionOf({ start, end, length }: Wall): Spot {
+  return { x: (end.x - start.x) / length, z: (end.z - start.z) / length };
 }
 
 export function distanceAlongWall(spot: Spot, wall: Wall): number {

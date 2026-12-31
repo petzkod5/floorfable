@@ -7,19 +7,20 @@ import type { Place } from "./editing.ts";
 type PopoverProps = {
   label: string;
   place: Place | null;
+  isAside?: boolean;
   onClose: () => void;
   onEscape?: () => void;
   children: ReactNode;
 };
 
-export function Popover({ label, place, onClose, onEscape, children }: PopoverProps): ReactNode {
+export function Popover({ label, place, isAside = false, onClose, onEscape, children }: PopoverProps): ReactNode {
   const box = useDismiss(true, onClose, onEscape);
   useBorrowedFocus(box, true);
   return (
     <div className="popover-layer">
       <div
         ref={box}
-        className={place ? "panel popover" : "panel popover centered"}
+        className={place ? "panel popover" : `panel popover ${isAside ? "aside" : "centered"}`}
         role="dialog"
         aria-label={label}
         tabIndex={-1}

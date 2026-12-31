@@ -27,6 +27,13 @@ export function spotBetween(from: Spot, to: Spot, share: number): Spot {
   return { x: from.x + (to.x - from.x) * share, z: from.z + (to.z - from.z) * share };
 }
 
+export function inFrame({ x, z }: Spot, at: Spot, along: Spot): Spot {
+  return {
+    x: (x - at.x) * along.x + (z - at.z) * along.z,
+    z: (z - at.z) * along.x - (x - at.x) * along.z,
+  };
+}
+
 export function boundsOf(spots: Spot[]): Bounds {
   const across = spots.map(({ x }) => x);
   const down = spots.map(({ z }) => z);

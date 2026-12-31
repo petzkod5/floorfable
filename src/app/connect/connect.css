@@ -1,0 +1,45 @@
+.connect-form .access {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.connect-form legend {
+  margin-bottom: 8px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.connect-form .access label {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.connect-form .access label:has(:checked) {
+  background: var(--fill);
+  box-shadow: var(--chosen-edge);
+}
+
+.connect-form .access input {
+  flex: none;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+
+.connect-form .access strong {
+  display: block;
+  font-size: 14px;
+}
+
+.connect-form > .link {
+  border: 0;
+  background: none;
+}

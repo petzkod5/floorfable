@@ -106,13 +106,6 @@
   font-size: 13px;
 }
 
-.desk-backup[data-problem] {
-  padding: 8px 10px;
-  border-radius: var(--corner);
-  background: var(--problem);
-  color: var(--ink);
-}
-
 .desk .desk-problem {
   padding: 8px 10px;
   border-radius: var(--corner);
@@ -188,18 +181,6 @@
   background: none;
   color: var(--ink);
   font-weight: 500;
-}
-
-.desk-switch::after {
-  width: 38px;
-  height: 22px;
-  border-radius: var(--round);
-  background: radial-gradient(circle at 11px 11px, var(--ink) 7.5px, transparent 8px), var(--fill-strong);
-  content: "";
-}
-
-.desk-switch[aria-checked="true"]::after {
-  background: radial-gradient(circle at 27px 11px, var(--ink-dark) 7.5px, transparent 8px), var(--accent);
 }
 
 .desk-switch[aria-disabled="true"] {
@@ -373,15 +354,5 @@
 
   .desk-choice button[aria-pressed="true"]::before {
     border-color: Highlight;
-  }
-
-  .desk-switch::after {
-    border: 1px solid ButtonText;
-    background: radial-gradient(circle at 10px 10px, ButtonText 6.5px, transparent 7px), ButtonFace;
-    forced-color-adjust: none;
-  }
-
-  .desk-switch[aria-checked="true"]::after {
-    background: radial-gradient(circle at 26px 10px, HighlightText 6.5px, transparent 7px), Highlight;
   }
 }

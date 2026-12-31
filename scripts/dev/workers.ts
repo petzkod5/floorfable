@@ -1,6 +1,5 @@
 import type { ChildProcess } from "node:child_process";
 import { watch } from "node:fs";
-import type { FSWatcher } from "node:fs";
 import path from "node:path";
 
 import { startNode, untilOver } from "./child.ts";
@@ -16,15 +15,13 @@ const SAME_CHANGE_MS = 200;
 export function keepWorker(settings: Settings): Workers {
   const start = (): ChildProcess => startNode(COMMAND, { ...settings, NODE_ENV: "development" });
   const workers = [start()];
-  const watchers = watchFor(() => {
+  const stopWatching = watchFor(() => {
     workers.at(-1)?.kill("SIGTERM");
     workers.push(start());
   });
   return {
     stop: (signal) => {
-      for (const watcher of watchers) {
-        watcher.close();
-      }
+      stopWatching();
       for (const worker of workers) {
         worker.kill(signal);
       }
@@ -35,11 +32,17 @@ export function keepWorker(settings: Settings): Workers {
   };
 }
 
-function watchFor(onChange: () => void): FSWatcher[] {
+function watchFor(onChange: () => void): () => void {
   let timer: NodeJS.Timeout | undefined;
   const wait = (): void => {
     clearTimeout(timer);
     timer = setTimeout(onChange, SAME_CHANGE_MS);
   };
-  return WATCHED.map((folder) => watch(path.join(ROOT, folder), { recursive: true }, wait));
+  const watchers = WATCHED.map((folder) => watch(path.join(ROOT, folder), { recursive: true }, wait));
+  return () => {
+    clearTimeout(timer);
+    for (const watcher of watchers) {
+      watcher.close();
+    }
+  };
 }

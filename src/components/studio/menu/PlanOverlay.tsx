@@ -1,15 +1,17 @@
 import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
-import { addressOf } from "../../../lib/picture.ts";
+import { addressOf, isDrawnHere } from "../../../lib/picture.ts";
 import type { HomeFloor } from "../home.ts";
 import { FoundParts } from "./FoundParts.tsx";
+import { planFrameOf } from "./plan-frame.ts";
 import { strokeFor } from "./stroke-for.ts";
 
 type PlanOverlayProps = { floor: HomeFloor; onMissing: () => void };
 
 export function PlanOverlay({ floor, onMissing }: PlanOverlayProps): ReactNode {
   const { name, picture, width, height, raw } = floor;
+  const frame = planFrameOf(floor);
   const image = useRef<SVGImageElement>(null);
   const noteMissing = useEffectEvent(onMissing);
   useLayoutEffect(() => {
@@ -20,12 +22,14 @@ export function PlanOverlay({ floor, onMissing }: PlanOverlayProps): ReactNode {
   return (
     <svg
       className="found"
-      viewBox={`0 0 ${width} ${height}`}
+      viewBox={`${frame.left} ${frame.top} ${frame.width} ${frame.height}`}
       role="img"
-      aria-label={`${name} with the walls, doors and windows that were found marked on it`}
+      aria-label={`${name} with its walls, doors and windows marked`}
     >
-      <image ref={image} href={addressOf(picture)} width={width} height={height} preserveAspectRatio="none" />
-      <FoundParts found={raw} stroke={strokeFor(raw, { width, height })} />
+      {!isDrawnHere(picture) && (
+        <image ref={image} href={addressOf(picture)} width={width} height={height} preserveAspectRatio="none" />
+      )}
+      <FoundParts found={raw} stroke={strokeFor(raw, frame)} />
     </svg>
   );
 }

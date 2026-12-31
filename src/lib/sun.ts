@@ -126,6 +126,10 @@ export function defaultSun(place: Place, now = Date.now()): SunSettings {
   return { place, date, minutes: isLight ? minutes : MID_MORNING, facing: 0 };
 }
 
+export function inPlace(sun: SunSettings | null, place: Place): SunSettings {
+  return sun ? { ...sun, place } : defaultSun(place);
+}
+
 export function sunAt({ place, date, minutes }: SunSettings): SunPosition {
   return sunPosition(dayIn(place.zone, date)(minutes), place);
 }

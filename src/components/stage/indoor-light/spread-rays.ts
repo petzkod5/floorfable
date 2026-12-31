@@ -1,5 +1,6 @@
 import type { Triple } from "./chart.ts";
 
+export const RAYS = 64;
 const GOLDEN = 0.618034;
 
 export function directionsOver(rays: number): Triple[] {

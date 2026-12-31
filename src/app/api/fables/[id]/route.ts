@@ -3,7 +3,7 @@ import { replacedFableSchema } from "../../../../lib/fable.ts";
 import { readChanges, readFable } from "../../../../server/fable-form.ts";
 import { failBusy, failGone, replyToSave } from "../../../../server/fable-replies.ts";
 import { deleteFable, getFable } from "../../../../server/fables.ts";
-import { failSignedOut, requireUser, requireUserOnThisSite } from "../../../../server/requests.ts";
+import { failSignedOut, userRoute } from "../../../../server/requests.ts";
 import { changeFable, replaceFable } from "../../../../server/save-fable.ts";
 import { recordUse } from "../../../../server/usage/record-use.ts";
 
@@ -11,11 +11,7 @@ export const runtime = "nodejs";
 
 type Context = { params: Promise<{ id: string }> };
 
-export async function GET(request: Request, { params }: Context): Promise<Response> {
-  const user = await requireUser(request);
-  if (user instanceof Response) {
-    return user;
-  }
+export const GET = userRoute(async (user, _request, { params }: Context) => {
   const { id } = await params;
   const fable = await getFable(user.id, id);
   if (!fable) {
@@ -23,39 +19,27 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
   }
   recordUse({ userId: user.id, fableId: fable.id, what: { name: "fable-opened" } });
   return Response.json(fable, { headers: { "cache-control": "private, no-store" } });
-}
+});
 
-export async function PATCH(request: Request, { params }: Context): Promise<Response> {
-  const user = await requireUserOnThisSite(request);
-  if (user instanceof Response) {
-    return user;
-  }
+export const PATCH = userRoute(async (user, request, { params }: Context) => {
   const changed = await readChanges(request);
   if (changed instanceof Response) {
     return changed;
   }
   const { id } = await params;
   return replyToSave(await changeFable({ owner: user, id }, changed));
-}
+});
 
-export async function PUT(request: Request, { params }: Context): Promise<Response> {
-  const user = await requireUserOnThisSite(request);
-  if (user instanceof Response) {
-    return user;
-  }
+export const PUT = userRoute(async (user, request, { params }: Context) => {
   const fable = await readFable(request, replacedFableSchema);
   if (fable instanceof Response) {
     return fable;
   }
   const { id } = await params;
   return replyToSave(await replaceFable({ owner: user, id }, fable));
-}
+});
 
-export async function DELETE(request: Request, { params }: Context): Promise<Response> {
-  const user = await requireUserOnThisSite(request);
-  if (user instanceof Response) {
-    return user;
-  }
+export const DELETE = userRoute(async (user, _request, { params }: Context) => {
   const { id } = await params;
   const isDeleted = await deleteFable(user, id);
   if (isDeleted === BUSY) {
@@ -65,4 +49,4 @@ export async function DELETE(request: Request, { params }: Context): Promise<Res
     return failSignedOut();
   }
   return isDeleted ? new Response(null, { status: 204 }) : failGone();
-}
+});

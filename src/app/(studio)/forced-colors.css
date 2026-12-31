@@ -3,7 +3,13 @@
     outline-color: Highlight;
   }
 
+  :is(.panel, .bench, .dock, .home-bar, .hotbar, .leave-walk) {
+    outline: 1px solid CanvasText;
+  }
+
   .dock .tool[aria-pressed="true"],
+  .tool-tile[aria-pressed="true"],
+  .source-tabs button[aria-pressed="true"],
   .switch button[aria-pressed="true"],
   .shelf-list button[aria-current="true"] {
     background: Highlight;
@@ -12,7 +18,7 @@
     forced-color-adjust: none;
   }
 
-  :is(.floors button, .paint-color)[aria-pressed="true"],
+  :is(.floors button, .paint-color, .piece-tile, .hotbar button)[aria-pressed="true"],
   :is(.fable-list li, .piece-tile)[aria-current="true"] {
     outline: 3px solid CanvasText;
     outline-offset: 1px;
@@ -27,26 +33,6 @@
   .color-chip {
     border: 1px solid CanvasText;
     forced-color-adjust: none;
-  }
-
-  .toggle::after {
-    border: 1px solid ButtonText;
-    background: radial-gradient(circle at 10px 10px, ButtonText 6.5px, transparent 7px), ButtonFace;
-    forced-color-adjust: none;
-  }
-
-  .toggle[aria-checked="true"]::after {
-    background: radial-gradient(circle at 26px 10px, HighlightText 6.5px, transparent 7px), Highlight;
-  }
-
-  .floor::before {
-    background: ButtonText;
-    forced-color-adjust: none;
-  }
-
-  .floor[aria-current="true"]::before {
-    background: Highlight;
-    box-shadow: none;
   }
 
   .sun-controls input[type="range"] {

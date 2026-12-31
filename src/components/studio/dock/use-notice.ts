@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 export type Notice = { text: string; count: number };
 type Notices = { notice: Notice | null; say: (text: string) => void };
@@ -16,6 +16,6 @@ export function useNotice(): Notices {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const say = useCallback((text: string) => setNotice((now) => ({ text, count: (now?.count ?? 0) + 1 })), []);
+  const say = (text: string): void => setNotice((now) => ({ text, count: (now?.count ?? 0) + 1 }));
   return { notice, say };
 }

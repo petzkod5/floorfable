@@ -6,7 +6,7 @@ import { findRoof, isUnderRoof } from "../roof.ts";
 import type { Slab } from "../roof.ts";
 import { distanceAlongWall } from "../walls.ts";
 import type { PaintTarget } from "./coats.ts";
-import { heightOver, outwardFrom, spotOnFace, stretchesOf, wallsMeeting } from "./stretches.ts";
+import { heightOver, LOOK_DISTANCE, outwardFrom, spotOnFace, stretchesOf, wallsMeeting } from "./stretches.ts";
 import type { Stretch } from "./stretches.ts";
 
 export type Surface = PaintTarget & { stretches: Stretch[] };
@@ -14,7 +14,6 @@ export type Surface = PaintTarget & { stretches: Stretch[] };
 const SAME_PLANE = 0.02;
 const SAME_FACING = 0.99;
 const SEAM_REACH = 0.15;
-const LOOK_DISTANCE = 0.25;
 const LOOK_SHARES = [0.1, 0.3, 0.5, 0.7, 0.9];
 
 export function findSurfaces(plan: Plan): Surface[] {

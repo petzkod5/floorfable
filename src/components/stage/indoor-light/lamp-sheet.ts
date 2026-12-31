@@ -3,6 +3,7 @@ import { DataUtils } from "three";
 import { itemAt } from "../../../lib/item-at.ts";
 import { along, ATLAS_SIZE } from "./chart.ts";
 import type { Chart, Triple } from "./chart.ts";
+import type { EarlierLamps } from "./earlier-lamps.ts";
 import { offTheEdge } from "./find-points.ts";
 import type { HomeTracer } from "./home-tracer.ts";
 import type { LampReach } from "./lamp-reach.ts";
@@ -18,25 +19,22 @@ const CORNERS = [0, DOTS_PER_SPOT - 1, DOTS_PER_SPOT * (DOTS_PER_SPOT - 1), DOTS
 export type LampSheet = Uint16Array<ArrayBuffer>;
 type Dot = { index: number; at: Triple; chart: Chart };
 type Share = { part: number; parts: number };
+type Sight = { lamps: LampReach[]; tracer: HomeTracer; earlier: EarlierLamps | null };
 
-export function traceLampSheet(
-  charts: (Chart | null)[],
-  lamps: LampReach[],
-  tracer: HomeTracer,
-  { part, parts }: Share,
-): LampSheet {
+export function traceLampSheet(charts: (Chart | null)[], sight: Sight, { part, parts }: Share): LampSheet {
+  const { lamps, earlier } = sight;
   const sheet = new Uint16Array(lamps.length > 0 ? LAMP_SHEET_SIZE ** 2 : 0);
-  for (const chart of lamps.length > 0 ? charts : []) {
+  for (const [surface, chart] of lamps.length > 0 ? charts.entries() : []) {
     for (const spot of chart ? spotsOf(chart) : []) {
-      if (chart && spot % parts === part) {
-        traceSpot(sheet, dotsAround(chart, spot), lamps, tracer);
+      if (chart && spot % parts === part && earlier?.copyDots({ spot, chart, surface }, sheet) !== true) {
+        traceSpot(sheet, dotsAround(chart, spot), sight);
       }
     }
   }
   return sheet;
 }
 
-function traceSpot(sheet: LampSheet, dots: Dot[], lamps: LampReach[], tracer: HomeTracer): void {
+function traceSpot(sheet: LampSheet, dots: Dot[], { lamps, tracer }: Sight): void {
   const corners = CORNERS.map((corner) => itemAt(dots, corner));
   const reaching = lampsReaching(corners, lamps, tracer);
   if (reaching.length > 0) {
@@ -46,7 +44,7 @@ function traceSpot(sheet: LampSheet, dots: Dot[], lamps: LampReach[], tracer: Ho
   }
 }
 
-function dotsAround(chart: Chart, spot: number): Dot[] {
+export function dotsAround(chart: Chart, spot: number): Dot[] {
   const firstColumn = ((spot % ATLAS_SIZE) - chart.left) * DOTS_PER_SPOT;
   const firstRow = (Math.floor(spot / ATLAS_SIZE) - chart.top) * DOTS_PER_SPOT;
   return Array.from({ length: DOTS_PER_SPOT ** 2 }, (_, dot) => {
@@ -64,7 +62,11 @@ export function addLampSheet(sheet: LampSheet, part: LampSheet): void {
   }
 }
 
-export function dotIn({ left, top }: Chart, column: number, row: number): number {
+export function firstDotOf(spot: number): number {
+  return dotIn({ left: spot % ATLAS_SIZE, top: Math.floor(spot / ATLAS_SIZE) }, 0, 0);
+}
+
+export function dotIn({ left, top }: Pick<Chart, "left" | "top">, column: number, row: number): number {
   return (top * DOTS_PER_SPOT + row) * LAMP_SHEET_SIZE + left * DOTS_PER_SPOT + column;
 }
 

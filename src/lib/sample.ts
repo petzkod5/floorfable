@@ -1,7 +1,7 @@
 import type { RawPlan } from "./plan/schema.ts";
 import { sketchFrom } from "./sample-sketch.ts";
 
-export const SAMPLE_IMAGE = { src: "/sample-plan.png", width: 1500, height: 1160 };
+export const SAMPLE_IMAGE = { width: 1500, height: 1160 };
 
 const { outerWall, innerWall, opening, room, span } = sketchFrom([0, 0]);
 

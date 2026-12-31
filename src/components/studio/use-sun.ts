@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import { guessPlace } from "../../lib/places.ts";
 import type { Place, SunSettings } from "../../lib/sun.ts";
@@ -20,10 +20,7 @@ export function useSun(): SunControl {
   const [state, setState] = useState<SunState>(EVEN_LIGHT);
   const { timesRestored } = state;
 
-  const change = useCallback<ChangeSun>(
-    (apply) => setState((now) => changeSun(now, { timesRestored, apply })),
-    [timesRestored],
-  );
+  const change: ChangeSun = (apply) => setState((now) => changeSun(now, { timesRestored, apply }));
 
   function toggle(): void {
     setState((now) => switchSun(now, () => guessPlace(new Intl.DateTimeFormat().resolvedOptions().timeZone)));

@@ -1,17 +1,14 @@
 import { itemAt } from "../item-at.ts";
 import { boundsOf } from "../plan/geometry.ts";
-import type { Spot } from "../plan/geometry.ts";
-import { findRoof } from "../plan/roof.ts";
 import type { RoomKind } from "../plan/schema.ts";
-import { findShift } from "./align.ts";
-import { clearWays } from "./clear-ways.ts";
 import { findStairs } from "./find-stairs.ts";
 import { STOREY_HEIGHT } from "./level.ts";
 import type { Level, StoreyPlan } from "./level.ts";
-import { movePlan } from "./move-plan.ts";
+import { letStairsThrough } from "./raise-windows.ts";
 import type { RoofPlan } from "./roof-plan.ts";
 import type { RoofFaces } from "./roof-shapes.ts";
 import { findRoofs } from "./roofs.ts";
+import { findGroundIndex, stackFloors } from "./stack-floors.ts";
 import { stairwell } from "./stairs.ts";
 import type { HouseStair } from "./stairs.ts";
 import { findVoids } from "./voids.ts";
@@ -30,14 +27,14 @@ export type House = Size & {
 };
 
 export function buildHouse(storeys: StoreyPlan[], roofPlan: RoofPlan | null = null): House {
-  const stacked = stack(storeys.toSorted((first, second) => first.storey - second.storey));
+  const stacked = stackFloors(storeys.toSorted((first, second) => first.storey - second.storey));
   const stairs = findStairs(stacked);
   const wells = findWells(stacked, stairs);
-  const levels = stacked.map((level, index) => ({
-    ...clearWays(level, stairs),
+  const levels = letStairsThrough(stacked, stairs).map((level, index) => ({
+    ...level,
     holes: [
       ...stairs.filter(({ top, isOpen }) => isOpen && top === level.base).flatMap((stair) => stairwell(stair)),
-      ...(index > 0 ? findVoids(level) : []),
+      ...(index > 0 ? findVoids(itemAt(stacked, index)) : []),
       ...(level.base === 0 ? wellHoles(wells) : []),
     ],
   }));
@@ -65,29 +62,6 @@ export function rearrange(house: House, storeys: Pick<StoreyPlan, "arrangement">
     return level.arrangement === arrangement ? level : { ...level, arrangement };
   });
   return { ...house, levels, ground: itemAt(levels, house.levels.indexOf(house.ground)) };
-}
-
-function stack(storeys: StoreyPlan[]): Level[] {
-  const groundAt = findGroundIndex(storeys);
-  const shifts: Spot[] = [{ x: 0, z: 0 }];
-  for (const [index, { plan }] of storeys.slice(1).entries()) {
-    const below = itemAt(shifts, index);
-    const shift = findShift(itemAt(storeys, index).plan, plan);
-    shifts.push({ x: below.x + shift.x, z: below.z + shift.z });
-  }
-  const origin = itemAt(shifts, groundAt);
-  return storeys.map((storey, index) => {
-    const { x, z } = itemAt(shifts, index);
-    const shift = { x: x - origin.x, z: z - origin.z };
-    const placed = movePlan(storey.plan, shift);
-    const base = index === groundAt ? 0 : (index - groundAt) * STOREY_HEIGHT;
-    return { ...storey, placed, shift, base, cover: findRoof(placed), holes: [] };
-  });
-}
-
-function findGroundIndex(storeys: StoreyPlan[]): number {
-  const index = storeys.findIndex(({ storey }) => storey >= 0);
-  return index === -1 ? storeys.length - 1 : index;
 }
 
 function measure(levels: Level[], { shingles }: RoofFaces): Size {

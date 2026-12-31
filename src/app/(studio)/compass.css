@@ -88,6 +88,7 @@
 }
 
 .room-here {
+  --beside-leave: 136px;
   position: absolute;
   bottom: 18px;
   left: 20px;
@@ -111,12 +112,12 @@
   }
 
   .room-here {
-    bottom: 122px;
+    bottom: 116px;
     max-width: calc(100% - 40px);
   }
 
-  .paint-in-hand ~ .walk-view .room-here {
-    bottom: 164px;
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view):not([hidden]) ~ .walk-view .room-here {
+    bottom: 168px;
   }
 }
 
@@ -132,6 +133,10 @@
 }
 
 @media (pointer: coarse) {
+  .room-here {
+    --beside-leave: 112px;
+  }
+
   .walk-view {
     background: linear-gradient(rgb(8 12 16 / 0.5), rgb(8 12 16 / 0.36) 150px, transparent 240px);
   }
@@ -146,7 +151,9 @@
   }
 
   .room-here,
-  .paint-in-hand ~ .walk-view .room-here {
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:where(:has(button):not([hidden])))
+    ~ .walk-view
+    .room-here {
     top: 108px;
     bottom: auto;
     left: 16px;
@@ -160,11 +167,13 @@
 
 @media (max-width: 620px) {
   .room-here,
-  .paint-in-hand ~ .walk-view .room-here {
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:where(:has(button):not([hidden])))
+    ~ .walk-view
+    .room-here {
     top: 11px;
     bottom: auto;
-    left: 90px;
-    max-width: calc(100% - 106px);
+    left: var(--beside-leave);
+    max-width: calc(100% - var(--beside-leave) - 16px);
   }
 
   .room-here h2 {
@@ -186,11 +195,17 @@
   }
 
   .room-here,
-  .paint-in-hand ~ .walk-view .room-here {
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:where(:has(button):not([hidden])))
+    ~ .walk-view
+    .room-here {
     top: 62px;
     bottom: auto;
     left: var(--margin);
-    max-width: 125px;
+    max-width: 145px;
+  }
+
+  .room-here h2 {
+    font-size: 20px;
   }
 }
 

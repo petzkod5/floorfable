@@ -5,10 +5,11 @@
   --plan-paving: #4a473f;
   --plan-wall: #eceef0;
   --plan-line: rgb(243 244 245 / 0.55);
+  --name-edge: rgb(20 22 25 / 0.72);
   --you: #4596ff;
   --window-top: var(--margin);
   --window-width: clamp(320px, 34vw, 520px);
-  --window-right: 60px;
+  --window-right: var(--margin);
 }
 
 .in-window {
@@ -161,10 +162,6 @@
   stroke-width: 0.03;
 }
 
-.plan-piece line {
-  fill: none;
-}
-
 .plan-stairs path {
   fill: #6d6257;
   stroke: rgb(20 22 25 / 0.55);
@@ -208,8 +205,12 @@
   line-height: 1.25;
   text-align: center;
   text-shadow:
-    0 0 2px rgb(20 22 25 / 0.9),
-    0 0 5px rgb(20 22 25 / 0.8);
+    1px 1px 0 var(--name-edge),
+    1px -1px 0 var(--name-edge),
+    -1px 1px 0 var(--name-edge),
+    -1px -1px 0 var(--name-edge),
+    0 0 3px var(--name-edge),
+    0 0 6px var(--name-edge);
   white-space: nowrap;
 }
 
@@ -327,10 +328,6 @@
 }
 
 @media (pointer: coarse) {
-  .stage {
-    --window-right: 68px;
-  }
-
   .plan-note {
     display: block;
   }
@@ -374,15 +371,10 @@
 @media (max-width: 620px) {
   .stage {
     --window-width: 60vw;
-    --window-right: var(--margin);
-  }
-
-  .in-window ~ .floor-stack {
-    --above: calc(37.5vw + 40px);
   }
 
   .plan-board {
-    inset: var(--margin) 64px 148px var(--margin);
+    inset: calc(37.5vw + 28px) var(--margin) 100px;
   }
 
   .home-corner.plan:not(.open) .home-status {
@@ -394,32 +386,22 @@
 @media (max-width: 620px) and (min-aspect-ratio: 3/4) {
   .stage {
     --window-width: 50vw;
-    --window-right: 68px;
-  }
-
-  .in-window ~ .floor-stack {
-    --above: var(--margin);
   }
 }
 
 @media (max-height: 500px) {
   .stage {
     --window-width: 36vw;
-    --window-right: 68px;
-  }
-
-  .in-window ~ .floor-stack {
-    --above: var(--margin);
   }
 
   .plan-board {
-    inset: 62px 68px var(--over-dock) var(--margin);
+    inset: 62px var(--margin) var(--over-dock);
   }
 
   .home-corner.plan:not(.open) .home-status {
     position: fixed;
     top: calc(22.5vw + 30px);
-    right: 68px;
+    right: var(--margin);
     width: 36vw;
     margin-top: 0;
   }

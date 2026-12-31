@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
 
-import { inTurn } from "../src/in-turn.ts";
 import { listSources, savedPages, sizesInListing, sizesOnPage } from "./support/saved-stores.ts";
 import type { Sides } from "./support/saved-stores.ts";
 
@@ -18,8 +17,8 @@ async function differentSides(store: string, handle: string): Promise<Sides[]> {
 
 it("never gives a size that came from the page's layout", async () => {
   const sources = await listSources();
-  await inTurn(sources, async ({ id }) => {
-    const options = await inTurn(await savedPages(id), async (handle) => sizesOnPage(id, handle));
+  await Array.fromAsync(sources, async ({ id }) => {
+    const options = await Array.fromAsync(await savedPages(id), async (handle) => sizesOnPage(id, handle));
     const notReally100Inches = options.flat().filter(({ title }) => title?.includes('100"') !== true);
     const lengths = notReally100Inches.flatMap(({ sides }) => sides);
     expect(lengths, id).not.toContain(WIDTH_100_PERCENT_READ_AS_INCHES);
@@ -53,9 +52,14 @@ it("Floyd: a table whose options carry their full size", async () => {
 
 it("Floyd: says nothing when a page lists several sizes and doesn't say which option is which", async () => {
   expect(await differentSides("floyd", "two-piece-form-sectional_ltp")).toEqual([[null, null, 69.6]]);
-  const beds = await sidesOnPage("floyd", "the-bed-frame");
-  expect(beds.length).toBeGreaterThan(0);
-  expect(beds.flatMap(([width, depth]) => [width, depth]).every((side) => side === null)).toBe(true);
+});
+
+it("Floyd: each bed's size, from the section that its page shows for that option", async () => {
+  expect(await differentSides("floyd", "the-bed-frame")).toEqual([
+    [170.2, 218.4, 80],
+    [226.1, 218.4, 80],
+    [114.3, 218.4, 19.1],
+  ]);
 });
 
 it("Maiden Home: refuses its product pages, so only the width in an option's name is known", async () => {

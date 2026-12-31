@@ -1,5 +1,5 @@
 import type { FinishName } from "../../src/lib/finishes.ts";
-import type { FurnitureType } from "../../src/lib/plan/furniture/catalog.ts";
+import type { KitType } from "../../src/lib/plan/furniture/catalog.ts";
 import type { Vector } from "./vectors.ts";
 
 type Finishes = Record<string, FinishName>;
@@ -41,7 +41,7 @@ export const KIT_FINISHES: Finishes = {
 const BATHROOM: Finishes = { carpetWhite: "ceramic", _defaultMat: "ceramic" };
 const ENAMELLED: Finishes = { metalLight: "painted" };
 
-export const RECIPES: Record<FurnitureType, Recipe> = {
+export const RECIPES: Record<KitType, Recipe> = {
   sofa: { parts: [{ model: "loungeSofa", size: [2, 0.88, 0.86] }] },
   armchair: { parts: [{ model: "loungeChair", size: [0.9, 0.86, 0.8] }], colors: { carpet: "#c98a5e" } },
   "coffee-table": { parts: [{ model: "tableCoffee", size: [1.1, 0.4, 0.62] }] },
@@ -80,11 +80,9 @@ export const RECIPES: Record<FurnitureType, Recipe> = {
     parts: [{ model: "tableCoffeeSquare", size: [0.75, 0.75, 0.75] }, chair(0, 0.39, 180), chair(0, -0.39, 0)],
   },
   sideboard: { parts: [{ model: "cabinetTelevisionDoors", size: [1.5, 0.75, 0.45] }] },
-  fridge: { parts: [{ model: "kitchenFridge", size: [0.7, 1.8, 0.65], finishes: ENAMELLED }] },
   counter: kitchenUnit("kitchenCabinet"),
   drawers: kitchenUnit("kitchenCabinetDrawer 1"),
   sink: kitchenUnit("kitchenSink", 0.98),
-  stove: kitchenUnit("kitchenStoveElectric", 0.9, { carpetWhite: "painted", metalDark: "glass" }),
   "double-bed": { parts: [{ model: "bedDouble", size: [1.65, 0.75, 2.05] }] },
   "single-bed": { parts: [{ model: "bedSingle", size: [1, 0.7, 2] }], colors: { carpet: "#c98a5e" } },
   nightstand: {
@@ -118,6 +116,6 @@ function books(at: Vector, turn: number): Part {
   return { model: "books", size: [0.32, 0.24, 0.2], at, turn, finishes };
 }
 
-function kitchenUnit(model: string, height = 0.9, finishes: Finishes = {}): Recipe {
-  return { parts: [{ model, size: [0.6, height, 0.62], finishes }] };
+function kitchenUnit(model: string, height = 0.9): Recipe {
+  return { parts: [{ model, size: [0.6, height, 0.62] }] };
 }

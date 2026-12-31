@@ -1,12 +1,12 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { answerCancel, answerSendAgain, hasLinkToCopy } from "../../lib/access-rules.ts";
 import type { Invite, SentInviteReply } from "../../lib/invites.ts";
+import { explainProblem } from "../explain-problem.ts";
 import { cancelInvite, sendInviteAgain } from "./admin-api.ts";
 import { CopyLink } from "./CopyLink.tsx";
 import { isDoubleClick, noteButtonsChanged } from "./double-click.ts";
-import { explainProblem } from "./explain-problem.ts";
 
 export type InviteEvents = {
   onProblem: (problem: string | null) => void;
@@ -19,7 +19,6 @@ type InviteActionsProps = { invite: Invite; events: InviteEvents };
 
 export function InviteActions({ invite, events }: InviteActionsProps): ReactNode {
   const { onProblem, onSentAgain, onCancelled, onRefused } = events;
-  const again = useRef<HTMLButtonElement>(null);
   const [working, setWorking] = useState<"again" | "cancel" | null>(null);
 
   async function run(kind: "again" | "cancel", work: () => Promise<void>): Promise<void> {
@@ -42,7 +41,6 @@ export function InviteActions({ invite, events }: InviteActionsProps): ReactNode
 
   async function cancel(): Promise<void> {
     await cancelInvite(invite.id);
-    again.current?.focus();
     onCancelled(invite.email);
   }
 
@@ -51,9 +49,8 @@ export function InviteActions({ invite, events }: InviteActionsProps): ReactNode
       {hasLinkToCopy(invite.state) && <CopyLink invite={invite} onProblem={onProblem} />}
       {answerSendAgain(invite) === "yes" && (
         <button
-          ref={again}
           type="button"
-          className="desk-action"
+          className="quiet desk-action"
           aria-disabled={working !== null}
           onClick={() => {
             void run("again", sendAgain);
@@ -66,7 +63,7 @@ export function InviteActions({ invite, events }: InviteActionsProps): ReactNode
       {answerCancel(invite) === "yes" && (
         <button
           type="button"
-          className="desk-action"
+          className="quiet desk-action"
           aria-disabled={working !== null}
           onClick={() => {
             void run("cancel", cancel);

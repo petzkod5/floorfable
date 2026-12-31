@@ -2,13 +2,18 @@ import type { DefaultUnit } from "../dimensions/measure.ts";
 import type { Shape } from "../dimensions/shape.ts";
 import { extractJsonLd, isNode } from "../json-ld.ts";
 import type { JsonNode } from "../json-ld.ts";
+import { tidy } from "../products/text.ts";
 import { sizeSectionText } from "../size-section.ts";
 import type { Dimensions } from "../size.ts";
+import { shapeNamed } from "../taxonomy/classify.ts";
+import type { Classifiable } from "../taxonomy/classify.ts";
 import type { RawVariant } from "../types.ts";
 import { dimensionsOf } from "./page-dimensions.ts";
 import type { Reading } from "./page-dimensions.ts";
 import { hasType, imagesIn, nodesOf, textIn } from "./page-nodes.ts";
 import { offersOf } from "./page-offers.ts";
+
+type ShapeFinder = (named: Classifiable) => Shape;
 
 type PageData = {
   title: string | null;
@@ -22,19 +27,22 @@ type PageData = {
   isProduct: boolean;
 };
 
-export function readProductPage(html: string, unit: DefaultUnit = "in", shape: Shape = {}): PageData {
+export function readProductPage(html: string, unit: DefaultUnit = "in", shapeOf: ShapeFinder = shapeNamed): PageData {
   const nodes = extractJsonLd(html);
   const product = nodes.find((node) => hasType(node, "product", "productgroup"));
   const { name, brand, description, image, category } = product ?? {};
   const options = nodesOf(product?.hasVariant);
+  const title = textIn(name);
+  const breadcrumbs = trailOf(nodes, category);
+  const reading = { unit, shape: shapeOf({ title: tidy(title), breadcrumbs }) };
   return {
-    title: textIn(name),
+    title,
     brand: textIn(brand),
     description: textIn(description),
     images: [image, ...options.map((option) => option.image)].flatMap((picture) => imagesIn(picture)),
-    variants: product ? variantsOf(product, options, { unit, shape }) : [],
-    breadcrumbs: trailOf(nodes, category),
-    dimensions: product ? dimensionsOf(product, { unit, shape }) : null,
+    variants: product ? variantsOf(product, options, reading) : [],
+    breadcrumbs,
+    dimensions: product ? dimensionsOf(product, reading) : null,
     sizeText: sizeSectionText(html),
     isProduct: product !== undefined,
   };

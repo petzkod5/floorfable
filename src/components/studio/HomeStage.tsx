@@ -1,89 +1,42 @@
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { LazyStage } from "../lazy-stage.ts";
-import type { Destination } from "../stage/destination.ts";
+import { PieceSlotContext } from "../stage/plan/piece-slot.ts";
+import type { PieceOnPlan } from "../stage/plan/piece-slot.ts";
+import { PieceFacts } from "./bench/PieceFacts.tsx";
 import { BesideStage } from "./BesideStage.tsx";
 import { DockArea } from "./dock/DockArea.tsx";
-import { studioTools } from "./dock/studio-tools.ts";
-import { useNotice } from "./dock/use-notice.ts";
 import type { OpenPanel } from "./dock/use-open-panel.ts";
-import { useShortcuts } from "./dock/use-shortcuts.ts";
-import type { HomeMenuControl } from "./menu/use-home-menu.ts";
-import { useArranging } from "./plan/use-arranging.ts";
+import type { HomeParts } from "./home-parts.ts";
 import { StudioStage } from "./StudioStage.tsx";
-import { useHomePhoto } from "./use-home-photo.ts";
-import type { Homes } from "./use-homes.ts";
-import { useLook } from "./use-look.ts";
-import { usePainting } from "./use-painting.ts";
-import { useViewMoves } from "./view-pad/use-view-moves.ts";
+import { useStudioParts } from "./use-studio-parts.ts";
 import type { ViewSettings } from "./view-settings.ts";
 
-type HomeStageProps = {
-  stage: LazyStage;
-  homes: Homes;
-  panel: OpenPanel;
-  menu: HomeMenuControl;
-  settings: ViewSettings;
-};
+type HomeStageProps = { stage: LazyStage; parts: HomeParts; panel: OpenPanel; settings: ViewSettings };
 
-export function HomeStage({ stage, homes: real, panel, menu, settings }: HomeStageProps): ReactNode {
-  const { homes, graphics, has3d, stay } = useLook(real, menu);
-  const painting = usePainting(homes, panel);
-  const photo = useHomePhoto(homes, stay);
-  const { notice, say } = useNotice();
-  const { arranging, adding } = useArranging({ homes, panel, settings, isPhotoOpen: photo.isOpen, say });
-  const { tools, floors } = studioTools({ homes, settings, panel, painting, photo, graphics, say });
-  const isPicking = homes.mode === "plan" && panel.name === "add" && adding.swapping === null;
-  const isBusy = photo.isOpen || painting.decorating.choice?.step === "wheel";
-  const { turns, moves } = useViewMoves(homes.mode, has3d);
-  useShortcuts(isBusy ? [] : [...tools.flat(), floors.up, floors.down, ...moves]);
-
-  function goToRoom(next: Destination): void {
-    panel.close();
-    painting.stopChoosing();
-    homes.goToRoom(next, has3d ? "walk" : "plan");
-  }
+export function HomeStage({ stage: Stage, parts, panel, settings }: HomeStageProps): ReactNode {
+  const { studio, stage, notice, assistant, isAdding } = useStudioParts({ parts, panel, settings });
+  const [pieceBox, setPieceBox] = useState<HTMLElement | null>(null);
+  const slot = useMemo(() => pieceBox && { box: pieceBox, renderFacts }, [pieceBox]);
+  const { isOpen: isPhotoOpen } = stage.photo;
 
   return (
-    <>
-      <StudioStage
-        stage={stage}
-        homes={homes}
-        settings={settings}
-        graphics={graphics}
-        photo={photo}
-        decorating={painting.decorating}
-        arranging={arranging}
-        turns={turns}
-        onSay={say}
-        onGoToRoom={goToRoom}
-      />
-      {!photo.isOpen && (
-        <BesideStage
-          homes={homes}
-          settings={settings}
-          floors={floors}
-          open={panel.name}
-          arranging={arranging}
-          adding={adding}
-          has3d={has3d}
-          coloring={{ decorating: painting.decorating, say }}
-          moves={moves}
-          onGoToRoom={goToRoom}
-        />
-      )}
+    <PieceSlotContext value={slot}>
+      <StudioStage stage={Stage} studio={studio} parts={stage} />
+      {!isPhotoOpen && <BesideStage studio={studio} />}
       <DockArea
-        homes={homes}
-        settings={settings}
-        tools={tools}
-        open={panel.name}
-        decorating={painting.decorating}
+        studio={studio}
         notice={notice}
-        isHidden={photo.isOpen}
-        isAdding={isPicking || Boolean(arranging?.coming)}
-        has3d={has3d}
-        onGoToRoom={goToRoom}
+        assistant={assistant}
+        isHidden={isPhotoOpen}
+        isAdding={isAdding}
+        onPieceBox={setPieceBox}
       />
-    </>
+    </PieceSlotContext>
   );
+}
+
+function renderFacts({ piece, on, arranging }: PieceOnPlan): ReactNode {
+  return <PieceFacts key={piece.id} piece={piece} on={on} arranging={arranging} />;
 }

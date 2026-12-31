@@ -4,7 +4,10 @@ import { MAX_PASSWORD, MIN_PASSWORD } from "../lib/auth-messages.ts";
 import { hasNull } from "../lib/has-null.ts";
 import { MAX_RETURN_ADDRESS } from "../lib/redirect.ts";
 import { SIGN_IN_SERVICES } from "../lib/sign-in-button.ts";
+import { refuseUnexpectedApp } from "./apps/app-bodies.ts";
 import { authRefusal } from "./auth-refusal.ts";
+
+export { APP_PATHS } from "./apps/app-bodies.ts";
 
 type Call = { path: string; body?: unknown; query?: unknown };
 
@@ -43,6 +46,7 @@ const BODIES = new Map<string, z.ZodType>([
 export function refuseUnexpected({ path, body, query }: Call): void {
   const expected = BODIES.get(path);
   if (!expected) {
+    refuseUnexpectedApp({ path, body });
     return;
   }
   const { error } = z.object({ body: expected, query: nothing }).safeParse({ body, query });
