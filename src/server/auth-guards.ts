@@ -18,12 +18,13 @@ const SIGN_UP = "/sign-up/email";
 const FORGOT_PASSWORD = "/request-password-reset";
 const RESET_PASSWORD = "/reset-password";
 const GET_SESSION = "/get-session";
+const SIGN_OUT = "/sign-out";
 const IN_USE = new Set([
   SIGN_IN,
   SIGN_UP,
   "/sign-in/social",
   "/callback/:id",
-  "/sign-out",
+  SIGN_OUT,
   GET_SESSION,
   "/verify-email",
   "/send-verification-email",
@@ -78,9 +79,12 @@ export const beforeAuth = createAuthMiddleware(async (call) => {
   }
 });
 
-export const afterAuth = createAuthMiddleware(async (call) =>
-  call.path === GET_SESSION ? sessionWhileLetIn(call.context.returned) : settlePassword(call),
-);
+export const afterAuth = createAuthMiddleware(async (call) => {
+  if (call.path === SIGN_OUT) {
+    call.setHeader("clear-site-data", '"cache"');
+  }
+  return call.path === GET_SESSION ? sessionWhileLetIn(call.context.returned) : settlePassword(call);
+});
 
 async function settlePassword({ path, body, context, setCookie }: PasswordCall): Promise<void> {
   const tried = PASSWORD_PATHS.has(path) ? findTry(body) : null;

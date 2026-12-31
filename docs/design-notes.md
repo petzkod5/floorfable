@@ -100,6 +100,9 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Storage limits are checked when an upload starts, never when something is saved,** so nobody loses work over them.
 - **A prepared picture remembers its upload** (`made_from`). If the answer got lost, the browser asks again with the id of an upload that is gone by then.
 - **The small plans in Your Fables are drawn from the saved rooms when they're asked for** (`thumbnails.ts`), as an SVG without furniture. A shrunken scan was hard to tell from the next one, and a home drawn by hand had none. The column `thumbnail` in `pictures` isn't written any more, and can go in a later release.
+- **The browser keeps plan pictures, but asks before it shows one** (`no-cache`). Who is signed in and whose picture it is are checked before every 304. The small plans aren't asked for again for a week, because the wait is the trips and not their size. Their address changes with every save, but not when a release draws them differently. `Vary: Cookie` keeps them from anyone who signs in later.
+- **A picture has no `ETag` if the connection closes after it** (`showsItsEnd`), so it's sent anew each time. Older nginx speaks HTTP/1.0 to the app, where a picture that breaks off looks whole, and the browser would keep half of it. Its length can't tell, because Next.js removes `content-length`.
+- **Signing out empties the browser's cache** (`Clear-Site-Data`), because a plan can show a name or a street. The app's scripts go with it and load again.
 - **The names of the sample's pictures stay for good** (`src/lib/picture.ts`), because saved Fables refer to them. The three of the first sample house are still served for that reason, though new visitors see another home (`src/lib/columbia`). The first one lives on in `sample-house.ts` for the tests and the evaluation.
 
 ## Cleaning up
