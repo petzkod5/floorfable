@@ -132,6 +132,7 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 - **The list is emptied first and written last.** A dump that fails leaves a list that can't be read, so it's never taken for a backup.
 - **A backup counts once every listed picture is there with the right size.** `back-up` lists the bucket again after copying, and only then stores the dump, its list and the time that Admin shows. The list is stored last, because it's what makes a backup complete.
 - **The app only has the public key.** Someone who gets into the server can't read older backups. The format is that of [age](https://age-encryption.org), so its own program opens them too.
+- **New keys are post-quantum, and older ones still work.** A server with an older pair would otherwise stop backing up after an update. The two kinds make files of different sizes, so `encryptedSize` needs the key. The `age` program opens the new kind from version 1.3.
 - **The list isn't encrypted.** It holds random names and sizes, which the bucket shows anyway, and old backups have to be deleted without the private key.
 - **Each pair of keys has its own folder.** After a change of keys, every picture is copied again, so no new backup relies on the old key.
 - **The view `backed_up_pictures` says which pictures are kept.** A new table that refers to pictures has to be added there, or its pictures are missing after a restore. Uploads and the pages of a reading aren't kept.
