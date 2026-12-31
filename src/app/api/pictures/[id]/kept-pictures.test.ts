@@ -60,9 +60,11 @@ describe("the picture that is kept of a floor", () => {
       undefined,
     ]);
     expect(Object.fromEntries(kept.headers)).toStrictEqual({
-      "cache-control": "private, no-store",
+      "cache-control": "private, no-cache",
       "content-security-policy": "default-src 'none'; sandbox",
       "content-type": "image/png",
+      etag: `"${picture.id}"`,
+      vary: "cookie",
       "x-content-type-options": "nosniff",
     });
     await expect(picturesOf(email)).resolves.toMatchObject([{ kind: "prepared", is_stored: true }]);
@@ -85,20 +87,22 @@ describe("the picture that is kept of a floor", () => {
   });
 
   it("can't be seen or used by anybody else", async () => {
-    await newUser("owner@example.com");
+    const owner = await newUser("owner@example.com");
     const stranger = await newUser("stranger@example.com");
     const kept = await keepPicture("owner@example.com", 1000);
     const mine = await save(stranger);
     const before = await storedFables();
+    const copy = { "if-none-match": `"${kept}"` };
     const refused = [
-      await openPicture(stranger, kept),
+      await openPicture({ ...stranger, ...copy }, kept),
       await start(stranger, homeOf([kept])),
       await post(stranger, { picture: { id: kept } }),
       await put(stranger, mine, { picture: { id: kept } }),
-      await openPicture({}, kept),
+      await openPicture(copy, kept),
     ];
 
     expect(refused.map(({ status }) => status)).toStrictEqual([404, 404, 409, 409, 401]);
+    await expect(openPicture({ ...owner, ...copy }, kept)).resolves.toMatchObject({ status: 304, body: null });
     await expect(storedFables()).resolves.toStrictEqual(before);
   });
 

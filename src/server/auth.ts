@@ -8,8 +8,8 @@ import { advanced, emailAndPassword, emailVerification, tables } from "./auth-op
 import { authPlugins } from "./auth-plugins.ts";
 import { authPool, rememberOpenings } from "./auth-transactions.ts";
 import type { Database } from "./database.ts";
-import { letIn } from "./people.ts";
 import { findProviders, trustedOrigins } from "./providers.ts";
+import { findUserLetIn } from "./sign-in-guard.ts";
 import { checkSmtpSettings } from "./smtp-settings.ts";
 import { checkSuperAdmins } from "./super-admins.ts";
 import { prepareTestAccount } from "./test-account.ts";
@@ -38,12 +38,8 @@ export async function currentUser(headers: Headers): Promise<User | null> {
 
 export async function currentSession(headers: Headers): Promise<SignedIn | null> {
   const { api } = await auth();
-  const session = await api.getSession({ headers });
-  if (!session) {
-    return null;
-  }
-  const user = await letIn(session.user.id);
-  return typeof user === "string" ? null : { user, sessionId: session.session.id };
+  const found = await findUserLetIn(async () => api.getSession({ headers }));
+  return found && { user: found.user, sessionId: found.session.session.id };
 }
 
 async function createAuth(database: Database): Promise<Auth> {

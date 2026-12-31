@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 
 import { afterAll, beforeAll, vi } from "vitest";
 
-import type { ListedProduct } from "../../services/catalog/src/contract.ts";
+import type { ListedProduct } from "../server/catalog/answers.ts";
 import { catalogProduct, catalogVariant } from "../server/catalog/product-for-tests.ts";
 
 type Ware = { name: string; category: string; price: number; sides: [width: number, depth: number, height: number] };
@@ -35,7 +35,7 @@ export function fakeCatalog(wares: Ware[]): FakeCatalog {
 
 function categoriesOf({ wares }: FakeCatalog): object {
   const slugs = [...new Set(wares.map(({ category }) => category))];
-  return { groups: [], categories: slugs.map((slug) => ({ slug, label: slug, group: "all", rooms: [], count: 1 })) };
+  return { categories: slugs.map((slug) => ({ slug, label: slug, group: "all", rooms: [], count: 1 })) };
 }
 
 function search({ wares }: FakeCatalog, filters: URLSearchParams): object {
@@ -64,7 +64,6 @@ function listed({ name, category, price, sides: [width, depth, height] }: Ware):
     mounting: "floor",
     category: { slug: category, label: category, group: "all", rooms: [] },
     variants: [variant],
-    price: { min: price, max: price, currency: "USD" },
     matchingVariantIds: [variant.id],
   };
 }

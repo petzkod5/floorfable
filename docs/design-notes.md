@@ -6,6 +6,7 @@ Code comments aren't allowed in this repo. These are the reasons that names and 
 
 - **Pictures are resized before Claude gets them** (`src/server/image.ts`). Claude shrinks anything over 2576 pixels or 4784 tiles, which would shift [every position it reports](https://platform.claude.com/docs/en/build-with-claude/vision-coordinates).
 - **The same page must give the same bytes, or it's paid for twice.** So the browser draws PDF pages on the processor and finishes each step before the next (`src/components/studio/document.ts`), because the graphics card and the timing of frames change edges slightly.
+- **A large cut is sent as WebP without its colour profile** (`src/components/studio/lossless-webp.ts`). Chrome adds a profile that its PNGs don't have, and sharp applies it, which shifts some colours by one. The plan would then be paid for twice. A browser that writes lossy WebP, or none, keeps sending PNG. Cuts under 1 MB stay PNG, because scans get larger as WebP.
 - **The search for blank borders is our own** (`src/server/content-edges.ts`), because sharp's `trim` smooths the whole picture first. It has to agree with `trim` to the pixel, or saved readings aren't recognised.
 - **That search may only take so many looks** (`MAX_LOOKS`). A small file full of single dots would otherwise hold up everyone's requests for seconds. After that, `trim` does the work away from the main thread.
 - **A picture is never unpacked whole by our code.** 48 megapixels take 140 MB, several times over. The order of sharp's calls decides this: `extract` after `autoOrient` unpacks everything, though the result looks the same.
@@ -100,6 +101,9 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Storage limits are checked when an upload starts, never when something is saved,** so nobody loses work over them.
 - **A prepared picture remembers its upload** (`made_from`). If the answer got lost, the browser asks again with the id of an upload that is gone by then.
 - **The small plans in Your Fables are drawn from the saved rooms when they're asked for** (`thumbnails.ts`), as an SVG without furniture. A shrunken scan was hard to tell from the next one, and a home drawn by hand had none. The column `thumbnail` in `pictures` isn't written any more, and can go in a later release.
+- **The browser keeps plan pictures, but asks before it shows one** (`no-cache`). Who is signed in and whose picture it is are checked before every 304. The small plans aren't asked for again for a week, because the wait is the trips and not their size. Their address changes with every save, but not when a release draws them differently. `Vary: Cookie` keeps them from anyone who signs in later.
+- **A picture has no `ETag` if the connection closes after it** (`showsItsEnd`), so it's sent anew each time. Older nginx speaks HTTP/1.0 to the app, where a picture that breaks off looks whole, and the browser would keep half of it. Its length can't tell, because Next.js removes `content-length`.
+- **Signing out empties the browser's cache** (`Clear-Site-Data`), because a plan can show a name or a street. The app's scripts go with it and load again.
 - **The names of the sample's pictures stay for good** (`src/lib/picture.ts`), because saved Fables refer to them. The three of the first sample house are still served for that reason, though new visitors see another home (`src/lib/columbia`). The first one lives on in `sample-house.ts` for the tests and the evaluation.
 
 ## Cleaning up
@@ -169,7 +173,7 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 ## Admin and invites
 
 - **The database never says that someone is a super admin** (`roleOf` in `src/lib/access-rules.ts`). The role is worked out on every request, so the list on the server is the only way to become one.
-- **Whether someone may be signed in is asked on every request,** not only when a session starts (`letIn` in `src/server/people.ts`). A sign-in under way during a block can still save its session a moment later.
+- **Whether someone may be signed in is asked on every request,** not only when a session starts (`letIn` in `src/server/people.ts`). A sign-in under way during a block can still save its session a moment later. `currentSession` takes the answer from Better Auth's hook instead of asking again, and without one it lets nobody in.
 - **Turning sign-in off deletes sessions, though every request is checked anyway** (`src/server/emergency.ts`). Admins may sign in again, so a request couldn't tell their old session from a new one. Turning it on deletes those of everyone it kept out, or a late one would come alive.
 - **An admin change checks the admin again inside its transaction** (`src/server/admin-change.ts`), because a slow request can outlive the session and the role.
 - **A missing address and `/admin` are the same page** (`src/app/[...elsewhere]/page.tsx`). A page of its own would give itself away, because Next.js names the route in its answer. The panel's code is loaded late, or every missing page would list it.
@@ -182,6 +186,7 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 - **Admin ignores clicks for half a second after its buttons change** (`double-click.ts`). The second click of a double click would land on the opposite action.
 - **A person's details are a dialog only where they cover the list** (`DetailsFrame.tsx`), because Tab would go to rows behind them. What a change did is said inside too, because the line above the list can't be heard then.
 - **People has the cost of this month and of the last,** because on the first of a month this one says nothing yet. Both go by UTC, so every admin sees the same sums.
+- **People shows 100 rows until someone asks for more** (`use-first-rows.ts`), because drawing thousands took seconds. Search, filters, sorting and sums still go through everyone. The person opened last keeps their row wherever it is in the list, or closing their details would lose your place.
 - **A call without a price is named, not counted as zero** (`describe-cost.ts`). Claude may have charged for a call that was cancelled or lost.
 - **The audit log is read from a position, not a page number** (`src/server/audit-log.ts`), so an entry written meanwhile neither repeats nor hides one.
 
@@ -287,6 +292,7 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **The last view is kept in the browser only** (`src/components/fables/last-views.ts`). In the Fable, looking around would make a new revision, and a second tab would be out of date for nothing.
 - **The address says which Fable is open** (`use-address.ts`), and the page of the studio looks it up among the Fables of that person. An unknown one leads to **Your Fables** without saying whether it exists.
 - **The page brings the list of Fables along,** so the first picture already knows whether a home is coming. The sample would otherwise flash up at each visit.
+- **Every page starts from one sample home, built once in each server process** (`firstHome` in `use-saving.ts`), because building and furnishing it took a large part of the time for a page. So a home is never changed in place, only replaced by a new one. **Open the sample house** builds its own, or the walls wouldn't rise when you come back from a sample you painted.
 - **If the app doesn't answer, no other Fable is tried** (`use-arrival.ts`). It says nothing about that Fable, and each try can take long. For the same reason at most five are tried.
 - **The id of a crashed Fable is noted by the crash page** (`crashed-fables.ts`), from a variable and not from React, because the studio is gone by then. A missing file after an update doesn't count, because the Fable isn't to blame.
 
@@ -482,6 +488,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Floors and ceilings are cut into pieces that share every corner** (`join-seams.ts`). A corner in the middle of another piece's edge leaves a crack, and single dots of the basement shone through.
 - **A roof is made of simple ones that run into each other** (`src/lib/house/roofs.ts`), and what hangs below a ceiling or into a storey above is cut away. On a steep roof, boards reached through the ceiling as white beams.
 - **An unseen roof keeps the sun out of the rooms** (`findRoof`). It stops short of the walls' outer faces, because an overhang would shade them like eaves the home may not have.
+- **The roof over a plan is worked out once and kept with that plan** (`findRoof`), so a plan is never changed in place: a changed one is a new object. It's let go together with the plan.
 - **A roof remembers an unusual pitch once another is chosen** (`unusualPitch`). A document may say 7.5 in 12, and the list only offers whole numbers.
 - **After a change of the roof, the house is only shown from outside, not moved there** (`use-look.ts`), so every way out of the page leads back to your place.
 - **Plans don't say which door is the front one** (`src/lib/plan/front-doors.ts`), so it's a guess until somebody chooses. Of two doors alike, the narrower wins, because the wide one is often a patio door.
@@ -680,6 +687,8 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 ### Products
 
 - **Browsing goes through our own routes,** so the catalog's token never reaches a browser.
+- **A product's details show the small pictures of the results,** which stay sharp enough up to 2x. Only denser screens load the full size (`StorePicture.tsx`), because 400 pixels look soft there.
+- **The app only requires what it reads from the catalog** (`src/server/catalog/answers.ts`). The two are updated separately, and the app refuses a whole answer if a required key is missing. So the catalog can only stop sending a key once no app in use requires it.
 - **Products with a model of their own are found by store and name, not id** (`src/components/stage/products`). One store lists every fabric as a product, so an id would find one of 90 beds.
 - **Felix Rug is drawn with its long side as the width** (`felix-rug.ts`), as the catalog lists every rug. Its thickness follows the rug's size, so only its width and depth decide whether the pattern fits. The runner is too narrow for it and gets the usual rug.
 - **A product taller than the room is refused, not shortened** (`isThroughCeiling` in `footing.ts`). Drawing it lower would show a size that nobody sells. The rule is part of the check of every place, so the store window, dragging, swapping, the assistant, connected apps and designs all follow it.
@@ -784,6 +793,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **What the points of the last three homes see is remembered while the page is open** (`known-homes.ts`), because finding it takes many seconds and people go back and forth between model and walk. It's used again only if every corner, surface and lamp is the same. The workers still stop with the walk: one that rests keeps hundreds of megabytes that it only needed while tracing.
 - **Indoors the exposure is five times as long by day, and the same in every room.** In 27 rooms we tried, that made white walls about as bright as on Low. What isn't measured, such as the sky, is divided by it.
 - **Doors and frames get light but don't block any** (`blocksLight`). A point between a frame and the corner of the room was nearly dark and showed as a smudge.
+- **A piece's surfaces are grouped once for each model, before it's turned** (`furniture-patches.ts`). In the finished shape, rounding would group a few of them differently each time a piece moves.
 - **A store product's own model takes its light from a box of its size** (`light-boxes.ts`), blended by which way each spot faces. Its thousands of triangles would need far too many points. The boxes block no light and exist before a model does, so its arrival doesn't start the light again, unless it's a lamp.
 - **A lamp's shades are found by their thickness** (`store-models/shades`), because a model is one mesh with one picture and doesn't say which part is the shade. The model is filled in as small cubes. What is more than about half as thick as its thickest part, and doesn't stand on the floor, is a shade, so poles, arms and feet drop out. Colour isn't used: shades come in every colour, and so do feet.
 - **A wrong guess still gives light.** If only something on the floor is thick, such as a paper lantern, all of it glows. If nothing is, the upper part does.
@@ -1069,6 +1079,7 @@ Measured on 29 December 2026 in a production build, on the sample home with 20 a
 - **The image has no shell.** To look inside, start its Node: `docker run --rm -it --entrypoint /nodejs/bin/node floorfable`.
 - **Fewer memory arenas** (`MALLOC_ARENA_MAX`) keep a hundred pictures at 900 MB instead of 1,020, because glibc gives each thread its own and rarely returns what it held.
 - **The image is published by the workflow that makes the release,** because a tag made with the default token doesn't start another one. GitHub holds back the checks of the release pull request for a similar reason, so someone has to approve them.
+- **Publishing waits up to twenty minutes for the registry.** GHCR can answer "not found" on and off for minutes after it accepted a push, so joining the two architectures tries again until both can be read.
 - **Each architecture is built on its own kind of machine,** because emulating ARM is many times slower, and the licences of sharp are listed for the system that builds.
 - **`.release-please-manifest.json` keeps its line breaks.** release-please copies the layout it finds, and the format check refuses the file on one line.
 - **Dependabot waits a week with ordinary updates,** so a stolen package has time to be noticed.

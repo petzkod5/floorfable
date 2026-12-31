@@ -114,6 +114,11 @@ function InYourBrowser(): ReactNode {
         only. We never get them.
       </p>
       <p>
+        Your browser also keeps copies of plan pictures you looked at, so that they open faster next time. When you sign
+        out, Floorfable tells it to delete them. Some older browsers can&apos;t do that, and it doesn&apos;t happen when
+        your sign-in runs out. The copies then stay until your browser drops them or you clear its cache.
+      </p>
+      <p>
         Floorfable&apos;s cookies are only for signing in, opening an invite and connecting an app. One keeps you signed
         in for up to 30 days, and the others last a day at most. Cloudflare, which stands in front of Floorfable, may
         set one of its own to tell people from bots.
