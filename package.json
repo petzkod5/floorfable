@@ -11,7 +11,7 @@
     "dev": "node scripts/dev/run.ts",
     "prebuild": "npm run copy-pdfjs && npm run collect-licences && node scripts/write-public-prefix.ts --build",
     "build": "next build",
-    "postbuild": "node scripts/copy-public-static.ts",
+    "postbuild": "node scripts/copy-public-static.ts && node scripts/check-first-load.ts",
     "start": "next start -H 127.0.0.1",
     "lint": "npm run lint:code && npm run lint:comments && npm run lint:format",
     "lint:code": "oxlint --disable-nested-config",

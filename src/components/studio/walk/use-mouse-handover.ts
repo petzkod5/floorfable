@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 
-import { freeMouse, isMouseHeld } from "../../held-mouse.ts";
-import { holdMouse } from "../../stage/use-mouse-look.ts";
+import { freeMouse, holdMouse, isMouseHeld } from "../../held-mouse.ts";
 import { wasPointedLast } from "../../use-pointing-mark.ts";
 
 export type WalkMoment = "away" | "walking" | "choosing";

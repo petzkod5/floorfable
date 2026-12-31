@@ -101,7 +101,7 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Storage limits are checked when an upload starts, never when something is saved,** so nobody loses work over them.
 - **A prepared picture remembers its upload** (`made_from`). If the answer got lost, the browser asks again with the id of an upload that is gone by then.
 - **The small plans in Your Fables are drawn from the saved rooms when they're asked for** (`thumbnails.ts`), as an SVG without furniture. A shrunken scan was hard to tell from the next one, and a home drawn by hand had none. The column `thumbnail` in `pictures` isn't written any more, and can go in a later release.
-- **The browser keeps plan pictures, but asks before it shows one** (`no-cache`). Who is signed in and whose picture it is are checked before every 304. The small plans aren't asked for again for a week, because the wait is the trips and not their size. Their address changes with every save, but not when a release draws them differently. `Vary: Cookie` keeps them from anyone who signs in later.
+- **The browser keeps plan pictures, but asks before it shows one** (`no-cache`). Who is signed in and whose picture it is are checked before every 304. The small plans aren't asked for again for 30 days, because the wait is the trips and not their size. A session lasts no longer, so more would gain nothing. Their address changes with every save, but not when a release draws them differently, so that takes up to 30 days to reach everyone. `Vary: Cookie` keeps them from anyone who signs in later.
 - **A picture has no `ETag` if the connection closes after it** (`showsItsEnd`), so it's sent anew each time. Older nginx speaks HTTP/1.0 to the app, where a picture that breaks off looks whole, and the browser would keep half of it. Its length can't tell, because Next.js removes `content-length`.
 - **Signing out empties the browser's cache** (`Clear-Site-Data`), because a plan can show a name or a street. The app's scripts go with it and load again.
 - **The names of the sample's pictures stay for good** (`src/lib/picture.ts`), because saved Fables refer to them. The three of the first sample house are still served for that reason, though new visitors see another home (`src/lib/columbia`). The first one lives on in `sample-house.ts` for the tests and the evaluation.
@@ -502,6 +502,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 ### Walking and flying
 
 - **Walking moves in hops of 5 cm,** so a slow frame can't carry anyone through a thin wall. A step that ends over a drop is refused, which does the work of railings.
+- **Finding the rooms nobody can reach takes steps of 11 cm** (`CELL` in `reach-rooms.ts`). Larger ones are much faster, but lose rooms behind narrow doors.
 - **You change floors a little later than halfway,** so standing on the stairs doesn't switch back and forth.
 - **The flight avoids furniture even while it's hidden,** so nothing lands on you when it appears. It keeps 15 cm from walls (`CAMERA_GAP`), because the camera sees through anything closer.
 - **Where you are is kept outside React** (`src/components/stage/pose-store.ts`), because it changes with every frame.
@@ -760,6 +761,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 
 ### Keeping it quick
 
+- **The studio's first load has no three.js in it,** so the library is usable sooner. `scripts/check-first-load.ts` fails the build if an import brings it back. A home opened by its address asks for the stage at once (`StudioFrame.tsx`), or three.js would start downloading later than before.
 - **The whole house stays in the scene, unseen, while one floor is shown** (`KeptWhenHidden.tsx`), because making its shaders again held everything up. It takes in changes only when it is shown again. It is not taken out of the scene, because a change of quality has to reach its materials.
 - **While you move, a second, softer picture is drawn** (`Picture.tsx`), with buffers of its own. Changing the size of one set held everything up for up to 1.4 seconds.
 - **On a slow machine, the next step down is worked out from how late frames are** (`src/lib/pace.ts`). One that doesn't make frames quicker is undone, because the screen may simply run at 50 Hz.
