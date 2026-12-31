@@ -1,64 +1,38 @@
-import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { ArrangedPiece } from "../../../lib/arrangement.ts";
 import { nameOf } from "../../../lib/plan/furniture/describe-arranging.ts";
-import type { Units } from "../../../lib/plan/units.ts";
-import type { PoseStore } from "../../stage/pose-store.ts";
-import { StoreFurniture } from "../../stores/StoreFurniture.tsx";
 import { Switch } from "../../Switch.tsx";
-import type { Home } from "../home.ts";
-import { SimplePieces } from "./SimplePieces.tsx";
-import type { Adding } from "./use-arranging.ts";
+import { SOURCE_NAMES } from "../dock/decorating-tools.ts";
+import { useIsCompact } from "../use-is-compact.ts";
+import { Pieces } from "./Pieces.tsx";
+import type { PiecesProps } from "./Pieces.tsx";
+import { SOURCES } from "./use-browsing.ts";
 
-type AddPanelProps = {
-  home: Home;
-  poses: PoseStore;
-  units: Units;
-  coming: ArrangedPiece | null;
-  adding: Adding;
-};
-type Source = "simple" | "stores";
+const CHOICES = SOURCES.map((source) => ({ value: source, label: SOURCE_NAMES[source].label }));
 
-const SOURCES: { value: Source; label: string }[] = [
-  { value: "simple", label: "Simple" },
-  { value: "stores", label: "From stores" },
-];
-
-export function AddPanel({ home, poses, units, coming, adding }: AddPanelProps): ReactNode {
-  const { swapping, onPickUp, onAddNearby, onSwapIn, onKeep } = adding;
-  const [source, setSource] = useState<Source>("simple");
-
-  function pick(piece: ArrangedPiece, byPointer: boolean): void {
-    if (swapping) {
-      onSwapIn(piece);
-    } else if (byPointer) {
-      onPickUp(piece);
-    } else {
-      onAddNearby(piece, null);
-    }
-  }
-
+export function AddPanel({ home, poses, units, coming, adding }: PiecesProps): ReactNode {
+  const { swapping, browsing, onKeep } = adding;
+  const { source } = browsing.now;
+  const isCompact = useIsCompact();
   return (
     <>
-      {swapping ? (
-        <div className="add-source">
-          <h2>Swapping the {nameOf(swapping)}</h2>
+      <div className="add-source">
+        <h2>{swapping ? `Swapping the ${nameOf(swapping, units)}` : SOURCE_NAMES[source].label}</h2>
+        {swapping && (
           <button type="button" className="quiet" onClick={onKeep}>
             Keep it
           </button>
-        </div>
-      ) : (
-        <div className="add-source">
-          <h2>Add furniture</h2>
-          <Switch label="Where the furniture comes from" options={SOURCES} value={source} onChange={setSource} />
-        </div>
-      )}
-      {swapping || source === "stores" ? (
-        <StoreFurniture key={swapping?.id} units={units} swapping={swapping} onPick={pick} />
-      ) : (
-        <SimplePieces home={home} poses={poses} units={units} coming={coming} onPick={pick} />
-      )}
+        )}
+        {(isCompact || swapping) && (
+          <Switch
+            label="Where the furniture comes from"
+            options={CHOICES}
+            value={source}
+            onChange={(next) => browsing.change({ source: next })}
+          />
+        )}
+      </div>
+      <Pieces home={home} poses={poses} units={units} coming={coming} adding={adding} />
     </>
   );
 }

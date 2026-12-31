@@ -1,5 +1,5 @@
 import { Light } from "three";
-import { attribute, float, luminance, max, min, mix, normalWorld, varying, vec3, vec4 } from "three/tsl";
+import { attribute, float, luminance, max, min, mix, normalWorld, varying, vec4 } from "three/tsl";
 import { AnalyticLightNode, PhysicalLightingModel } from "three/webgpu";
 import type { Node, NodeBuilder } from "three/webgpu";
 
@@ -17,10 +17,11 @@ const FROM_OVERHEAD = 0.12;
 const OUTSHONE = 0.55;
 
 export class MeasuredLighting extends PhysicalLightingModel {
+  protected readonly lightOn: (builder: NodeBuilder) => Node<"vec4"> = lightOnSpots;
   private light: LightHere | null = null;
 
   override start(builder: NodeBuilder): void {
-    this.light = readsAtlas() ? lightHere(builder) : null;
+    this.light = readsAtlas() ? shareOut(this.lightOn(builder)) : null;
     super.start(builder);
   }
 
@@ -44,11 +45,16 @@ export class MeasuredLighting extends PhysicalLightingModel {
   }
 }
 
-function lightHere({ geometry }: NodeBuilder): LightHere {
-  const spot = varying(attribute<"vec2">(LIGHT_SPOT, "vec2"));
-  const hasSpot = geometry.hasAttribute(LIGHT_SPOT);
-  const lamps = hasSpot ? lampColor.mul(lampAtlas.node.sample(spot).r).toVar() : vec3(0);
-  const measured = hasSpot ? lightAtlas.node.sample(spot).add(vec4(lamps, 0)).mul(measuredShare).toVar() : vec4(0);
+function lightOnSpots({ geometry }: NodeBuilder): Node<"vec4"> {
+  return geometry.hasAttribute(LIGHT_SPOT) ? lightAt(varying(attribute<"vec2">(LIGHT_SPOT, "vec2"))) : vec4(0);
+}
+
+export function lightAt(spot: Node<"vec2">): Node<"vec4"> {
+  const lamps = lampColor.mul(lampAtlas.node.sample(spot).r).toVar();
+  return lightAtlas.node.sample(spot).add(vec4(lamps, 0)).mul(measuredShare).toVar();
+}
+
+function shareOut(measured: Node<"vec4">): LightHere {
   return { measured, even: float(1).sub(measured.a).mul(evenShare).toVar() };
 }
 

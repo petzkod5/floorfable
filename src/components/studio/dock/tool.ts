@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 
-import type { PanelName } from "./use-open-panel.ts";
-
 export type Command = {
   shortcut: string | null;
   otherShortcut?: string | null;
@@ -12,12 +10,11 @@ export type Command = {
 
 export type Tool = Command & {
   label: string;
+  detail: string;
+  also?: string;
   Icon: () => ReactNode;
-  words?: string;
-  heldKey?: string | null;
   isOn?: boolean;
   whyOff?: string;
-  opens?: PanelName;
   needsMouse?: boolean;
   needs3d?: boolean;
 };

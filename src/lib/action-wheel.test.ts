@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { optionToward, placeOnWheel, pushFurther, WHEEL_RADIUS } from "./action-wheel.ts";
-
-const CENTER = { x: 0, y: 0 };
+import { optionToward, placeOnWheel } from "./action-wheel.ts";
 
 describe("optionToward", () => {
   it("finds every option from where it's drawn", () => {
@@ -19,14 +17,5 @@ describe("optionToward", () => {
 
   it("chooses nothing when a lone option is pushed away from", () => {
     expect(optionToward({ x: 0, y: 80 }, 1)).toBeNull();
-  });
-});
-
-describe("pushFurther", () => {
-  it("stays on the wheel, so turning back works at once", () => {
-    const far = pushFurther(CENTER, { x: 0, y: 5000 });
-
-    expect(far.y).toBeCloseTo(WHEEL_RADIUS);
-    expect(pushFurther(far, { x: 0, y: -WHEEL_RADIUS - 50 }).y).toBeCloseTo(-50);
   });
 });

@@ -5,13 +5,14 @@ import { bridgeGaps, joinWalls, straighten } from "./joins.ts";
 import type { Plan, Room, Wall } from "./model.ts";
 import { placeOpening } from "./openings.ts";
 import { hasFiniteEnds, isFinitePixel, pixelLength } from "./pixels.ts";
+import type { SavedPlan } from "./saved-plan.ts";
 import { findScale } from "./scale.ts";
 import type { Pixel, RawPlan } from "./schema.ts";
 import { traceStairs } from "./trace-stairs.ts";
 
-type RawWall = RawPlan["walls"][number];
+type SavedWall = SavedPlan["walls"][number];
 type ToSpot = (pixel: Pixel) => Spot;
-type PixelBounds = { left: number; right: number; top: number; bottom: number };
+export type PixelBounds = { left: number; right: number; top: number; bottom: number };
 
 const FEWEST_WALLS = 3;
 const SHORTEST_WALL_PIXELS = 2;
@@ -23,7 +24,7 @@ export class UnusablePlanError extends Error {
   override name = "UnusablePlanError";
 }
 
-export function buildPlan(raw: RawPlan): Plan {
+export function buildPlan(raw: SavedPlan): Plan {
   const drawn = findUsableWalls(raw);
   const corners = drawn.flatMap(({ start, end }) => [start, end]);
   const bounds = findBounds(corners);
@@ -31,12 +32,12 @@ export function buildPlan(raw: RawPlan): Plan {
   const { metersPerPixel } = scale;
   requirePossibleSize(corners, metersPerPixel);
   requirePossibleSize([...corners, ...cornersBesideWalls(raw)], metersPerPixel);
-  const center = { x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2 };
+  const center = raw.fixed?.center ?? middleOfBounds(bounds);
   const toSpot = makeToSpot(center, metersPerPixel);
 
   const openings = raw.openings
     .filter((opening) => hasFiniteEnds(opening))
-    .map(({ kind, start, end }) => ({ kind, start: toSpot(start), end: toSpot(end) }));
+    .map((opening) => ({ ...opening, start: toSpot(opening.start), end: toSpot(opening.end) }));
   const traced = drawn.map((wall) => traceWall(wall, metersPerPixel, toSpot));
   const walls = joinWalls(bridgeGaps(traced, openings));
   const unplaced = raw.openings.length - openings.filter((opening) => placeOpening(walls, opening)).length;
@@ -48,13 +49,14 @@ export function buildPlan(raw: RawPlan): Plan {
     width: (bounds.right - bounds.left) * metersPerPixel,
     depth: (bounds.bottom - bounds.top) * metersPerPixel,
     center,
+    place: raw.fixed?.place ?? null,
     scale,
     warnings: [...raw.notes, ...warnings, ...describeUnplaced(unplaced)],
     unplaced,
   };
 }
 
-function findUsableWalls(raw: RawPlan): RawWall[] {
+function findUsableWalls(raw: SavedPlan): SavedWall[] {
   if (hasText(raw.problem)) {
     throw new UnusablePlanError(raw.problem);
   }
@@ -81,17 +83,21 @@ function cornersBesideWalls({ rooms, stairs }: RawPlan): Pixel[] {
   return outlines.flat().filter((pixel) => isFinitePixel(pixel));
 }
 
-function findBounds(corners: Pixel[]): PixelBounds {
+export function findBounds(corners: Pixel[]): PixelBounds {
   const across = corners.map(({ x }) => x);
   const down = corners.map(({ y }) => y);
   return { left: Math.min(...across), right: Math.max(...across), top: Math.min(...down), bottom: Math.max(...down) };
+}
+
+function middleOfBounds({ left, right, top, bottom }: PixelBounds): Pixel {
+  return { x: (left + right) / 2, y: (top + bottom) / 2 };
 }
 
 function makeToSpot(center: Pixel, metersPerPixel: number): ToSpot {
   return ({ x, y }) => ({ x: (x - center.x) * metersPerPixel, z: (y - center.y) * metersPerPixel });
 }
 
-function traceWall(wall: RawWall, metersPerPixel: number, toSpot: ToSpot): Wall {
+function traceWall(wall: SavedWall, metersPerPixel: number, toSpot: ToSpot): Wall {
   const { start, end } = straighten({ start: toSpot(wall.start), end: toSpot(wall.end) });
   const usualThickness = wall.exterior ? 0.2 : 0.12;
   const thickness = wall.thickness > 0 ? wall.thickness * metersPerPixel : usualThickness;
@@ -104,6 +110,7 @@ function traceWall(wall: RawWall, metersPerPixel: number, toSpot: ToSpot): Wall 
     extendStart: 0,
     extendEnd: 0,
     openings: [],
+    ...(wall.byHand && { byHand: wall.byHand }),
   };
 }
 

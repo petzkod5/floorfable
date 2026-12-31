@@ -1,15 +1,11 @@
 import { furnitureSearchSchema } from "../../../lib/store-furniture.ts";
 import { browseFurniture, explainCatalogFailure } from "../../../server/catalog/browse.ts";
-import { fail, requireUser } from "../../../server/requests.ts";
+import { fail, userRoute } from "../../../server/requests.ts";
 import { recordUse } from "../../../server/usage/record-use.ts";
 
 export const runtime = "nodejs";
 
-export async function GET(request: Request): Promise<Response> {
-  const user = await requireUser(request);
-  if (user instanceof Response) {
-    return user;
-  }
+export const GET = userRoute(async (user, request) => {
   const { searchParams } = new URL(request.url);
   const { data: search, error } = furnitureSearchSchema.safeParse(Object.fromEntries(searchParams));
   if (!search) {
@@ -22,4 +18,4 @@ export async function GET(request: Request): Promise<Response> {
   } catch (error_) {
     return explainCatalogFailure(error_);
   }
-}
+});

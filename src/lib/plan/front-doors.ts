@@ -2,6 +2,7 @@ import { itemAt } from "../item-at.ts";
 import { isInside } from "./geometry.ts";
 import type { Spot } from "./geometry.ts";
 import type { Opening, Plan, Room, Wall } from "./model.ts";
+import { outwardFrom } from "./paint/stretches.ts";
 import { away } from "./path.ts";
 import { findRoof, isUnderRoof } from "./roof.ts";
 import type { Slab } from "./roof.ts";
@@ -57,13 +58,15 @@ export function findGarageDoors(plan: Plan, roof = findRoof(plan)): FrontDoor[] 
 function considerDoor(wall: Wall, opening: Opening, home: Home): Candidate | null {
   const sides = sidesOf(wall, opening, home);
   const width = opening.to - opening.from;
-  if (!sides || isGarageDoor(sides.inside.room, width)) {
+  const isChosen = opening.isFront === true;
+  if (!sides || (isGarageDoor(sides.inside.room, width) && !(isChosen && width <= WIDEST_FRONT_DOOR))) {
     return null;
   }
   const { inside, outside, middle } = sides;
   return {
     door: { wall, opening, middle, inward: inside.way, into: inside.room },
     rank: [
+      isChosen ? 0 : 1,
       outside.room && !FRONT_PORCH.test(outside.room.name) ? 1 : 0,
       welcomeOf(inside.room),
       width > USUAL_FRONT_DOOR ? 1 : 0,
@@ -74,10 +77,7 @@ function considerDoor(wall: Wall, opening: Opening, home: Home): Candidate | nul
 
 function sidesOf(wall: Wall, opening: Opening, home: Home): Sides | null {
   const middle = pointOnWall(wall, (opening.from + opening.to) / 2);
-  const across = {
-    x: -(wall.end.z - wall.start.z) / wall.length,
-    z: (wall.end.x - wall.start.x) / wall.length,
-  };
+  const across = outwardFrom({ wall, side: 1 });
   const sides = [across, { x: -across.x, z: -across.z }].map((way) => lookThrough(way, middle, wall, home));
   const inside = sides.find(({ isIndoors }) => isIndoors);
   const outside = sides.find(({ isIndoors }) => !isIndoors);

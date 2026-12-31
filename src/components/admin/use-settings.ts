@@ -1,8 +1,8 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 import type { AccessSettings } from "../../lib/access-rules.ts";
+import { explainProblem, wasRefused } from "../explain-problem.ts";
 import { loadSettings, saveSetting } from "./admin-api.ts";
-import { explainProblem, wasRefused } from "./explain-problem.ts";
 import { SavedSettings } from "./saved-settings.ts";
 import type { SaveAnswer, SettingChange, SettingsState } from "./saved-settings.ts";
 import { useReturn } from "./use-return.ts";

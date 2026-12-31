@@ -1,25 +1,29 @@
-import type { ResponseCache } from "../cache.ts";
+import type { MemoryCache } from "../cache.ts";
 import type { Logger } from "../log.ts";
 import { message } from "../message.ts";
-import type { CatalogReader } from "../read/types.ts";
+import type { ReadStore } from "../read/read-store.ts";
+import { allow } from "./allow.ts";
 import { Answers } from "./answers.ts";
 import { ApiError } from "./api-error.ts";
 import { authorize } from "./authorize.ts";
 import { checkHealth } from "./health.ts";
+import { MODELS_PATH, routeModels } from "./models.ts";
+import type { ModelOptions } from "./models.ts";
 import { describeCategories, describeSources } from "./overview.ts";
-import { cacheKey, parseQuery } from "./parse-query.ts";
+import { parseQuery } from "./parse-query.ts";
 import { findProduct, listProducts, readProductId } from "./products.ts";
 import { requestRefresh } from "./refresh.ts";
 import { respond } from "./respond.ts";
 
 export type ApiOptions = {
-  store: CatalogReader;
-  cache: ResponseCache;
+  store: ReadStore;
+  cache: MemoryCache;
   cacheTtlMs: number;
   staleAfterMs: number;
   imageBaseUrl: string;
   token: string | null;
   loopbackOnly: boolean;
+  models: ModelOptions | null;
   log: Logger;
   now?: () => number;
 };
@@ -53,6 +57,9 @@ async function route(request: Request, reader: Reader): Promise<Response> {
   if (!path.startsWith("/v1/")) {
     throw new ApiError(404, "Not found.");
   }
+  if (path.startsWith(MODELS_PATH)) {
+    return routeModels(request, path, options);
+  }
   authorize(request, options);
   if (path === "/v1/refresh") {
     allow(request, "POST");
@@ -71,7 +78,7 @@ async function read(request: Request, path: string, { answers, options }: Reader
     case "/v1/products": {
       allow(request, "GET");
       const query = parseQuery(new URL(request.url));
-      return answers.respond(request, `products:${cacheKey(query)}`, async () => listProducts(query, options));
+      return answers.respond(request, `products:${JSON.stringify(query)}`, async () => listProducts(query, options));
     }
     case "/v1/categories": {
       allow(request, "GET");
@@ -84,12 +91,6 @@ async function read(request: Request, path: string, { answers, options }: Reader
     default: {
       throw new ApiError(404, "Not found.");
     }
-  }
-}
-
-function allow({ method }: Request, wanted: "GET" | "POST"): void {
-  if (method !== wanted && !(wanted === "GET" && method === "HEAD")) {
-    throw new ApiError(405, `Use ${wanted}.`);
   }
 }
 

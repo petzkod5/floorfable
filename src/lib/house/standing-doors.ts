@@ -2,13 +2,15 @@ import { itemAt } from "../item-at.ts";
 import { wallBox } from "../plan/box.ts";
 import { boxOfBar, roomForCasing } from "../plan/casings.ts";
 import type { FrameBar } from "../plan/casings.ts";
-import { findFrontDoors, findGarageDoors, WIDEST_FRONT_DOOR } from "../plan/front-doors.ts";
+import { findGarageDoors, WIDEST_FRONT_DOOR } from "../plan/front-doors.ts";
 import type { FrontDoor } from "../plan/front-doors.ts";
 import type { Plan, Wall } from "../plan/model.ts";
 import { onStorey } from "../plan/paint/coats.ts";
 import type { PaintTarget } from "../plan/paint/coats.ts";
 import { doorIn } from "../plan/paint/doors.ts";
 import type { Side } from "../plan/paint/stretches.ts";
+import { DOOR_TOP, WALL_HEIGHT } from "../plan/walls.ts";
+import { frontDoorOf } from "./front-door.ts";
 import { LOWEST_OF_GARAGE_DOOR, rollUp } from "./garage-door.ts";
 import type { Level } from "./level.ts";
 import { Obstacles } from "./obstacles.ts";
@@ -44,8 +46,8 @@ export function standingDoors(home: Furnished): StandingDoor[] {
 }
 
 function findDoors(home: Furnished): StandingDoor[] {
-  const { placed, base, cover } = home.level;
-  const [front] = base === 0 ? findFrontDoors(placed, cover) : [];
+  const { placed, cover } = home.level;
+  const front = frontDoorOf(home.level);
   return [
     ...(front ? openFrontDoor(front, home) : []),
     ...findGarageDoors(placed, cover).flatMap((door) => openGarageDoor(door, home)),
@@ -57,7 +59,7 @@ function openFrontDoor(door: FrontDoor, home: Furnished): StandingDoor[] {
   if (!doorway || door.opening.to - door.opening.from > WIDEST_FRONT_DOOR) {
     return [];
   }
-  const leaves = hangLeaves(doorway, new Obstacles(door, home, LEAF_BOTTOM));
+  const leaves = hangLeaves(doorway, new Obstacles(door, home, { bottom: LEAF_BOTTOM, top: DOOR_TOP }));
   const drawn = {
     outlines: leaves.map(({ slab }) => slab),
     painted: leaves.flatMap(({ slab, panels }) => [slab, ...panels]),
@@ -74,7 +76,9 @@ function openGarageDoor(door: FrontDoor, home: Furnished): StandingDoor[] {
     return [];
   }
   const { space, painted } = rollUp(doorway);
-  const isFree = new Obstacles(door, home, LOWEST_OF_GARAGE_DOOR).leaveFree(boxOfBar(door.wall, space));
+  const isFree = new Obstacles(door, home, { bottom: LOWEST_OF_GARAGE_DOOR, top: WALL_HEIGHT }).leaveFree(
+    boxOfBar(door.wall, space),
+  );
   const drawn = { outlines: [space], painted, handles: [] };
   return isFree
     ? [{ kind: "garage", ...ownPlaceOf(door, "Garage door", home.level), side: doorway.inward, ...drawn }]

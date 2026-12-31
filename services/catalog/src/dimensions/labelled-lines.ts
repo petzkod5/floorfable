@@ -1,5 +1,5 @@
 import type { Dimensions } from "../size.ts";
-import { isAboutAPart, labelNamed, NOT_CSS, NUMBER, textBefore, UNIT } from "./grammar.ts";
+import { isAboutAPart, labelNamed, METRIC_UNIT, NOT_CSS, NUMBER, PART, textBefore, UNIT } from "./grammar.ts";
 import type { Label } from "./grammar.ts";
 import { readMeasured, toCm, unitNamed } from "./measure.ts";
 import type { Unit } from "./measure.ts";
@@ -26,37 +26,20 @@ const NUMBER_FIRST = new RegExp(
 );
 const LIMIT_BEFORE = /\b(?:to|than|from|least|x)\s*$/iu;
 const CHOICE_AFTER = /^\s*(?:or|to|\/|,|–|-)\s*\d/iu;
+const METRIC_AT_END = new RegExp(
+  String.raw`^(?:[ ,;/|]*(?:overall )?(?:width|depth|height|length|diameter) *[:=\-]? *(?:${NUMBER}))+ *\(?(?<unit>${METRIC_UNIT})`,
+  "iu",
+);
 const LOOK_AHEAD = 20;
 
 const PART_WORDS = new Set([
-  "seat",
-  "arm",
-  "armrest",
-  "leg",
-  "legs",
-  "cushion",
-  "pillow",
-  "box",
-  "package",
-  "packaging",
-  "carton",
-  "shipping",
-  "mattress",
-  "interior",
-  "inside",
-  "inner",
-  "clearance",
-  "opening",
-  "drawer",
-  "shelf",
-  "door",
-  "between",
-  "weight",
+  ...PART.split("|"),
   "floor",
   "to",
   "from",
   "chaise",
   "armless",
+  "base",
   "headboard",
   "footboard",
   "back",
@@ -112,10 +95,14 @@ function readLabelsFirst(text: string, fallback: Unit, found: Found): void {
     const { value, unit } = readMeasured(groups);
     const isOneOfSeveral = CHOICE_AFTER.test(text.slice(end, end + LOOK_AHEAD));
     if (value !== null && !isOneOfSeveral) {
-      const cm = toCm(value, unit ?? unitNamed(groups?.header) ?? fallback);
+      const cm = toCm(value, unit ?? unitNamed(groups?.header) ?? metricAtEnd(text.slice(end)) ?? fallback);
       addLabelled(found, { cm, words: wordsIn(groups?.before), label: groups?.label });
     }
   }
+}
+
+function metricAtEnd(after: string): Unit | null {
+  return unitNamed(METRIC_AT_END.exec(after)?.groups?.unit);
 }
 
 function wordsIn(text = ""): string[] {

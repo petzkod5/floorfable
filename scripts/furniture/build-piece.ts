@@ -1,7 +1,7 @@
 import type { FinishName } from "../../src/lib/finishes.ts";
 import { itemAt } from "../../src/lib/item-at.ts";
 import { FURNITURE } from "../../src/lib/plan/furniture/catalog.ts";
-import type { FurnitureType } from "../../src/lib/plan/furniture/catalog.ts";
+import type { KitType } from "../../src/lib/plan/furniture/catalog.ts";
 import { readKitModel } from "./kit-model.ts";
 import type { KitTriangle } from "./kit-model.ts";
 import { KIT_COLORS, KIT_FINISHES, RECIPES } from "./recipes.ts";
@@ -10,7 +10,7 @@ import { roundVector, vectorBounds } from "./vectors.ts";
 import type { Vector } from "./vectors.ts";
 
 export type PieceMesh = {
-  type: FurnitureType;
+  type: KitType;
   positions: Vector[];
   colors: string[];
   finishes: FinishName[];
@@ -20,7 +20,7 @@ type Triangle = KitTriangle & { finish: FinishName | undefined };
 
 const SIZE_TOLERANCE = 0.006;
 
-export async function buildPiece(folder: string, type: FurnitureType): Promise<PieceMesh> {
+export async function buildPiece(folder: string, type: KitType): Promise<PieceMesh> {
   const { parts, colors: ownColors } = RECIPES[type];
   const placed = await Promise.all(parts.map(async (part) => placePart(await readKitModel(folder, part.model), part)));
   const triangles = placed.flat();
@@ -47,7 +47,7 @@ function placePart(triangles: KitTriangle[], { size, at = [0, 0, 0], turn = 0, f
   }));
 }
 
-function checkSize(type: FurnitureType, triangles: Triangle[]): void {
+function checkSize(type: KitType, triangles: Triangle[]): void {
   const { low, high } = vectorBounds(triangles.flatMap(({ corners }) => corners));
   const { width, height, depth } = FURNITURE[type];
   const wanted = [-width / 2, 0, -depth / 2, width / 2, height, depth / 2];
@@ -59,7 +59,7 @@ function checkSize(type: FurnitureType, triangles: Triangle[]): void {
   }
 }
 
-function shareCorners(type: FurnitureType, triangles: Triangle[], palette: Record<string, string>): PieceMesh {
+function shareCorners(type: KitType, triangles: Triangle[], palette: Record<string, string>): PieceMesh {
   const mesh: PieceMesh = { type, positions: [], colors: [], finishes: [], indices: [] };
   const known = new Map<string, number>();
   for (const { corners, ...part } of triangles) {
@@ -80,7 +80,7 @@ function shareCorners(type: FurnitureType, triangles: Triangle[], palette: Recor
 }
 
 function lookOf(
-  type: FurnitureType,
+  type: KitType,
   { material, finish }: Pick<Triangle, "material" | "finish">,
   palette: Record<string, string>,
 ): { color: string; finish: FinishName } {

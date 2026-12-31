@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { explainProblem } from "./explain-problem.ts";
+import { explainProblem } from "../explain-problem.ts";
 import { useReturn } from "./use-return.ts";
 
 export type Loaded<Data> = { data: Data; loadedAt: number; version: number };

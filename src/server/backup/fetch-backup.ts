@@ -6,10 +6,10 @@ import { pipeline } from "node:stream/promises";
 
 import { readStorageSettings } from "../storage-settings.ts";
 import { createBucket } from "../storage.ts";
-import { DUMP_FILE, parseList } from "./backup-list.ts";
+import { DUMP_FILE, LIST_FILE, parseList } from "./backup-list.ts";
 import type { BackupList } from "./backup-list.ts";
 import { decryptStream, publicKeyOf, readPrivateKey } from "./encryption.ts";
-import { fetchPictures } from "./fetch-pictures.ts";
+import { fetchPictures, openPictures } from "./fetch-pictures.ts";
 import type { Source } from "./fetch-pictures.ts";
 import { FileStore } from "./file-store.ts";
 import { backupFolder, dumpPath, keyFolderOf, listPath, toBackupPlace } from "./places.ts";
@@ -20,21 +20,42 @@ const UNFINISHED_FILE = `${DUMP_FILE}.unfinished`;
 
 export async function fetchBackup(folder: string, wanted: string | null): Promise<FetchedBackup> {
   await removeEarlier(folder);
-  const privateKey = readPrivateKey();
   const appStorage = readStorageSettings();
-  const backups = new FileStore(readStorageSettings("BACKUP_S3"));
   const pictures = new FileStore(appStorage);
   try {
-    const source = { backups, privateKey, keyFolder: keyFolderOf(await publicKeyOf(privateKey)) };
+    return await withSource(async (source) => {
+      const list = await chooseBackup(source, wanted);
+      await createBucket(appStorage);
+      const lost = await fetchPictures(source, list, pictures);
+      await fetchDump(source, list, folder);
+      const listed = list.pictures.length;
+      return { takenAt: list.takenAt, listed, fetched: listed - lost };
+    });
+  } finally {
+    pictures.close();
+  }
+}
+
+export async function checkBackup(wanted: string | null): Promise<BackupList> {
+  return withSource(async (source) => {
     const list = await chooseBackup(source, wanted);
-    await createBucket(appStorage);
-    const lost = await fetchPictures(source, list, pictures);
-    await fetchDump(source, list, folder);
-    const listed = list.pictures.length;
-    return { takenAt: list.takenAt, listed, fetched: listed - lost };
+    const lost = await openPictures(source, list.pictures);
+    if (lost > 0) {
+      throw new Error(`Pictures missing or damaged in this backup: ${lost} of ${list.pictures.length}.`);
+    }
+    const dump = await openDump(source, list);
+    await dump.pipeTo(new WritableStream());
+    return list;
+  });
+}
+
+async function withSource<Result>(work: (source: Source) => Promise<Result>): Promise<Result> {
+  const privateKey = readPrivateKey();
+  const backups = new FileStore(readStorageSettings("BACKUP_S3"));
+  try {
+    return await work({ backups, privateKey, keyFolder: keyFolderOf(await publicKeyOf(privateKey)) });
   } finally {
     backups.close();
-    pictures.close();
   }
 }
 
@@ -58,17 +79,21 @@ async function chooseBackup({ backups, keyFolder }: Source, wanted: string | nul
 }
 
 async function removeEarlier(folder: string): Promise<void> {
-  const names = [DUMP_FILE, UNFINISHED_FILE];
+  const names = [LIST_FILE, DUMP_FILE, UNFINISHED_FILE];
   await Promise.all(names.map(async (name) => rm(path.join(folder, name), { force: true })));
 }
 
-async function fetchDump(source: Source, { takenAt }: BackupList, folder: string): Promise<void> {
+async function openDump(source: Source, { takenAt }: BackupList): Promise<ReadableStream<Uint8Array>> {
   const { backups, privateKey, keyFolder } = source;
   const file = await backups.open(dumpPath(keyFolder, takenAt));
-  const dump = await decryptStream(
+  return decryptStream(
     file.transformToWebStream().pipeThrough(new TransformStream<Uint8Array, Uint8Array>()),
     privateKey,
   );
+}
+
+async function fetchDump(source: Source, list: BackupList, folder: string): Promise<void> {
+  const dump = await openDump(source, list);
   const unfinished = path.join(folder, UNFINISHED_FILE);
   await pipeline(Readable.from(dump), createWriteStream(unfinished, { mode: 0o600 }));
   await rename(unfinished, path.join(folder, DUMP_FILE));

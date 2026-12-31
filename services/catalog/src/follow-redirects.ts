@@ -5,7 +5,7 @@ import type { Ask, Requester } from "./requester.ts";
 
 type Checked = Ask & { check?: (url: URL) => Promise<void> };
 
-export type Landed = { status: number; bytes: Buffer; url: string };
+export type Landed = { status: number; bytes: Buffer };
 
 const MAX_REDIRECTS = 5;
 
@@ -23,7 +23,7 @@ async function visit(requester: Requester, trail: readonly [URL, ...URL[]], ask:
   await ask.check?.(url);
   const { status, bytes, location } = await requester.send(url, ask);
   if (location === null) {
-    return { status, bytes, url: url.href };
+    return { status, bytes };
   }
   return visit(requester, [start, ...trail.slice(1), nextStep(url, location, status)], ask);
 }

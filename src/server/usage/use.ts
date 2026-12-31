@@ -1,9 +1,20 @@
 import { z } from "zod";
 
+import { designProblemSchema } from "../../lib/design/design.ts";
 import { idSchema } from "../../lib/id.ts";
 import { readingProblemSchema } from "../../lib/readings.ts";
 
-export const PARTS_OF_A_FABLE = ["name", "floors", "plan", "furniture", "roof", "paint", "sun", "units"] as const;
+export const PARTS_OF_A_FABLE = [
+  "name",
+  "floors",
+  "plan",
+  "furniture",
+  "roof",
+  "paint",
+  "flooring",
+  "sun",
+  "units",
+] as const;
 
 const countSchema = z.int().min(0);
 const secondsSchema = z.number().min(0);
@@ -29,7 +40,7 @@ export const usageSchema = z.discriminatedUnion("name", [
   }),
   z.strictObject({
     name: z.literal("fable-saved"),
-    from: z.enum(["reading", "sample"]),
+    from: z.enum(["reading", "sample", "duplicate", "drawn"]),
     floors: countSchema,
     readings: z.array(idSchema),
   }),
@@ -38,6 +49,12 @@ export const usageSchema = z.discriminatedUnion("name", [
     changed: z.array(z.enum(PARTS_OF_A_FABLE)),
     saves: countSchema,
     products: countSchema,
+  }),
+  z.strictObject({
+    name: z.literal("design-ended"),
+    result: z.enum(["done", "failed", "cancelled"]),
+    problem: designProblemSchema.nullable(),
+    seconds: secondsSchema.nullable(),
   }),
 ]);
 

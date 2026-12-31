@@ -1,4 +1,3 @@
-import { isForbiddenByRobots } from "../adapters/patience.ts";
 import { transaction } from "../database.ts";
 import type { Pool } from "../database.ts";
 import { HttpError } from "../http-error.ts";
@@ -8,6 +7,8 @@ import { message } from "../message.ts";
 import { applyGate } from "../publish/gate.ts";
 import type { ImageStorage } from "../storage.ts";
 import type { PublishedImage } from "../types.ts";
+import { judgeBackdrop } from "./backdrop.ts";
+import type { Backdrop } from "./backdrop.ts";
 import { BadImageError } from "./bad-image-error.ts";
 import { convertImage } from "./convert-image.ts";
 import { claimImages, giveBack, noteFailure } from "./image-queue.ts";
@@ -21,7 +22,9 @@ export type ImageDeps = {
   signal?: AbortSignal;
 };
 
-export type Mirrored = { claimed: number; stored: number };
+type StoredPicture = PublishedImage & { sha256: string; backdrop: Backdrop };
+
+export type Mirrored = { claimed: number };
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_ATTEMPTS = 5;
@@ -29,22 +32,20 @@ const BATCH = 8;
 
 export async function mirrorPending(deps: ImageDeps, limit = BATCH): Promise<Mirrored> {
   const images = await claimImages(deps.pool, limit);
-  const results = await Promise.all(images.map(async (image) => tryToMirror(image, deps)));
-  return { claimed: images.length, stored: results.filter(Boolean).length };
+  await Promise.all(images.map(async (image) => tryToMirror(image, deps)));
+  return { claimed: images.length };
 }
 
-async function tryToMirror(image: WaitingImage, deps: ImageDeps): Promise<boolean> {
+async function tryToMirror(image: WaitingImage, deps: ImageDeps): Promise<void> {
   try {
     await mirror(image, deps);
-    return true;
   } catch (error) {
     await (deps.signal?.aborted === true ? giveBack(deps.pool, image) : recordFailure(image, error, deps));
-    return false;
   }
 }
 
 async function recordFailure(image: WaitingImage, problem: unknown, { pool, log }: ImageDeps): Promise<void> {
-  const isFinal = problem instanceof BadImageError || isForbiddenByRobots(problem) || image.attempts >= MAX_ATTEMPTS;
+  const isFinal = problem instanceof BadImageError || image.attempts >= MAX_ATTEMPTS;
   await noteFailure(pool, image, message(problem), isFinal);
   log.warn(`${image.product_id}: couldn't mirror ${image.source_url}: ${message(problem)}`);
 }
@@ -53,11 +54,12 @@ async function mirror(image: WaitingImage, { pool, http, storage }: ImageDeps): 
   const { sha256, full, thumbnail, widthPx, heightPx } = await convertImage(await download(http, image.source_url));
   const folder = `images/${sha256.slice(0, 2)}/${sha256}`;
   const stored = { key: `${folder}/full.webp`, thumbnailKey: `${folder}/thumbnail.webp`, widthPx, heightPx };
+  const backdrop = await judgeBackdrop(full);
   if (!(await isStored(pool, sha256, stored.key))) {
     await storage.put(stored.key, full, "image/webp");
     await storage.put(stored.thumbnailKey, thumbnail, "image/webp");
   }
-  await saveStored(pool, image, sha256, stored);
+  await saveStored(pool, image, { ...stored, sha256, backdrop });
 }
 
 async function download(http: HttpClient, url: string): Promise<Buffer> {
@@ -82,12 +84,12 @@ async function isStored(pool: Pool, sha256: string, key: string): Promise<boolea
   return rowCount === 1;
 }
 
-async function saveStored(pool: Pool, image: WaitingImage, sha256: string, stored: PublishedImage): Promise<void> {
+async function saveStored(pool: Pool, image: WaitingImage, stored: StoredPicture): Promise<void> {
   await transaction(pool, async (client) => {
     await client.query("SELECT 1 FROM products WHERE id = $1 FOR UPDATE", [image.product_id]);
     await client.query(
-      `UPDATE product_images SET status = 'stored', storage_key = $2, thumbnail_key = $3, sha256 = $4, mime_type = 'image/webp', width_px = $5, height_px = $6, error = NULL WHERE id = $1`,
-      [image.id, stored.key, stored.thumbnailKey, sha256, stored.widthPx, stored.heightPx],
+      `UPDATE product_images SET status = 'stored', storage_key = $2, thumbnail_key = $3, sha256 = $4, mime_type = 'image/webp', width_px = $5, height_px = $6, backdrop = $7, error = NULL WHERE id = $1`,
+      [image.id, stored.key, stored.thumbnailKey, stored.sha256, stored.widthPx, stored.heightPx, stored.backdrop],
     );
     await applyGate(client, [image.product_id]);
   });

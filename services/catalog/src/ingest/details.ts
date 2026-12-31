@@ -1,7 +1,7 @@
 import type { Client, Pool } from "../database.ts";
 import { PARSER_VERSION } from "../dimensions/parse.ts";
-import { inTurn } from "../in-turn.ts";
 import { applyGate } from "../publish/gate.ts";
+import { hasAnyDimension } from "../size.ts";
 import { whileLeased } from "./leases.ts";
 import { saveImages } from "./save-images.ts";
 import type { Detail, Lease, ProductForSizing, VariantSize } from "./types.ts";
@@ -32,17 +32,25 @@ export async function saveDetail(pool: Pool, lease: Lease, productId: string, de
       [productId, PARSER_VERSION, detail?.description ?? null],
     );
     if (detail) {
-      await inTurn(detail.sizes, async (size) => saveSize(client, size));
+      await Array.fromAsync(detail.sizes, async (size) => saveSize(client, size));
       await saveFirstImages(client, productId, detail.images);
       await applyGate(client, [productId]);
     }
   });
 }
 
-async function saveSize(client: Client, { id, dimensions, source, heightNominal }: VariantSize): Promise<void> {
+async function saveSize(client: Client, { id, dimensions, heightNominal }: VariantSize): Promise<void> {
   await client.query(
-    `UPDATE product_variants SET width_cm = $2, depth_cm = $3, height_cm = $4, dimensions_source = $5, height_nominal = $6, from_page = $5::text IS NOT NULL, parser_version = $7 WHERE id = $1`,
-    [id, dimensions.widthCm, dimensions.depthCm, dimensions.heightCm, source, heightNominal, PARSER_VERSION],
+    `UPDATE product_variants SET width_cm = $2, depth_cm = $3, height_cm = $4, height_nominal = $5, from_page = $6, parser_version = $7 WHERE id = $1`,
+    [
+      id,
+      dimensions.widthCm,
+      dimensions.depthCm,
+      dimensions.heightCm,
+      heightNominal,
+      hasAnyDimension(dimensions),
+      PARSER_VERSION,
+    ],
   );
 }
 

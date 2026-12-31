@@ -8,6 +8,7 @@ const FEATURE_NAMES: Record<Feature, string> = {
   "second-look": "Second look at a floor",
   "read-again": "Reading a plan again",
   design: "Designing furniture",
+  assistant: "Answering messages to the assistant",
 };
 
 export function nameFeature(feature: Feature | null): string {

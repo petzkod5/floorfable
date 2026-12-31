@@ -1,4 +1,5 @@
-import type { Mounting } from "../contract.ts";
+import type { Mounting, Sources } from "../contract.ts";
+import type { ModelStanding } from "../models/standing.ts";
 import type { PublishedProduct } from "../types.ts";
 
 export type SortOrder = "relevance" | "newest" | "price_asc" | "price_desc" | "name";
@@ -26,6 +27,7 @@ export type StoredProduct = {
   listed: boolean;
   mounting: Mounting;
   published: PublishedProduct;
+  model: ModelStanding;
   firstSeenAt: Date;
   updatedAt: Date;
 };
@@ -34,17 +36,7 @@ export type FoundProduct = { matchingVariantIds: string[] } & StoredProduct;
 
 export type FoundProducts = { items: FoundProduct[]; total: number };
 
-export type LastRun = {
-  startedAt: string;
-  finishedAt: string | null;
-  status: "running" | "success" | "partial" | "failed";
-  seen: number;
-  saved: number;
-  skipped: number;
-  archived: number;
-  sized: number;
-  error: string | null;
-};
+export type LastRun = NonNullable<Sources["sources"][number]["lastRun"]>;
 
 export type SourceStatus = {
   id: string;
@@ -58,13 +50,4 @@ export type SourceStatus = {
   last_run: LastRun | null;
   states: Partial<Record<string, number>>;
   reasons: Record<string, number>;
-};
-
-export type CatalogReader = {
-  ping: () => Promise<void>;
-  query: (query: ProductQuery) => Promise<FoundProducts>;
-  get: (id: string) => Promise<StoredProduct | null>;
-  categoryCounts: () => Promise<Map<string, number>>;
-  sources: () => Promise<SourceStatus[]>;
-  requestRefresh: (sourceId?: string) => Promise<string[]>;
 };

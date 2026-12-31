@@ -6,9 +6,7 @@ import { htmlToText } from "../html-text.ts";
 const MAX_DESCRIPTION_CHARS = 2000;
 
 export function tidy(text: string | null | undefined): string {
-  return decodeHTML(text ?? "")
-    .replaceAll(/\s+/gu, " ")
-    .trim();
+  return spaced(decodeHTML(text ?? ""));
 }
 
 export function orNull(text: string | null | undefined): string | null {
@@ -20,5 +18,9 @@ export function toPlainText(text: string): string {
 }
 
 export function toDescription(text: string): string | null {
-  return orNull(text.replaceAll(/\s+/gu, " ").trim().slice(0, MAX_DESCRIPTION_CHARS));
+  return orNull(spaced(spaced(text).slice(0, MAX_DESCRIPTION_CHARS)));
+}
+
+function spaced(text: string): string {
+  return text.replaceAll(/[\s\p{Cc}\p{Cs}]+/gu, " ").trim();
 }

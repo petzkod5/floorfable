@@ -1,16 +1,14 @@
 import { isInside } from "../geometry.ts";
 import type { Spot } from "../geometry.ts";
 import type { Opening, Plan, Room, Wall } from "../model.ts";
-import { spotOnFace } from "./stretches.ts";
+import { LOOK_DISTANCE, SIDES, spotOnFace } from "./stretches.ts";
 import type { Side, Stretch } from "./stretches.ts";
 
 export type FrameSide = { room: number | null; beyond: Room | null; side: Side };
 
-const LOOK_DISTANCE = 0.25;
 const LOOK_EVERY = 0.25;
 const LEAST_LOOKS = 2;
 const MOST_NAMED = 2;
-const SIDES: Side[] = [1, -1];
 
 export function roomsBefore(stretches: Stretch[], { rooms }: Plan): (number | null)[] {
   const seen = countRooms(stretches, rooms);

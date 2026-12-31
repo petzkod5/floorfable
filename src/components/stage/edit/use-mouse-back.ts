@@ -1,22 +1,22 @@
 import { useEffect, useRef } from "react";
 
+import { isMouseHeld } from "../../held-mouse.ts";
 import { wasPointedLast } from "../../use-pointing-mark.ts";
 import { holdMouse } from "../use-mouse-look.ts";
-import type { Paint } from "./editing.ts";
 
-export function useMouseBack(canvas: HTMLCanvasElement, paint: Paint | null): void {
-  const lastPaint = useRef(paint);
+export function useMouseBack(canvas: HTMLCanvasElement, inHand: object | null): void {
+  const last = useRef(inHand);
 
   useEffect(() => {
-    if (paint === null || paint === lastPaint.current) {
+    if (inHand === null || inHand === last.current) {
       return;
     }
-    lastPaint.current = paint;
-    if (!wasPointedLast() || !globalThis.matchMedia("(pointer: fine)").matches) {
+    last.current = inHand;
+    if (isMouseHeld() || !wasPointedLast() || !globalThis.matchMedia("(pointer: fine)").matches) {
       return;
     }
     const leaving = new AbortController();
     void holdMouse(canvas, leaving.signal);
     return () => leaving.abort();
-  }, [canvas, paint]);
+  }, [canvas, inHand]);
 }

@@ -64,9 +64,15 @@ it("stops when robots.txt can't be read", async () => {
   await expect(answer).rejects.toMatchObject({ name: "RobotsError" });
 });
 
-it("stays out when robots.txt itself is refused", async () => {
-  const web = fakeWeb({ "https://a.test/robots.txt": page("no", { status: 403 }), "https://a.test/x": page("ok") });
-  await expect(createFetcher(web).get("https://a.test/x")).rejects.toMatchObject({ forbidden: true });
+it("stays out when robots.txt itself is refused, and asks for it again after an hour", async () => {
+  const robots = [page("no", { status: 403 }), page("")];
+  const web = fakeWeb({ "https://a.test/robots.txt": robots, "https://a.test/x": page("ok") });
+  const http = createFetcher(web);
+  await expect(http.get("https://a.test/x")).rejects.toMatchObject({ name: "RobotsError", forbidden: false });
+  await expect(http.get("https://a.test/x")).rejects.toMatchObject({ name: "RobotsError", forbidden: false });
+  expect(web.calls).toHaveLength(1);
+  await letTimePass(3_600_000);
+  expect(await http.get("https://a.test/x")).toMatchObject({ text: "ok" });
 });
 
 it("tries again after a busy answer and honours Retry-After", async () => {

@@ -1,8 +1,10 @@
 import { itemAt } from "../item-at.ts";
-import { boundsOf, isInside, spotBetween } from "../plan/geometry.ts";
-import type { Spot } from "../plan/geometry.ts";
+import { boundsOf, distance, edgesOf, spotBetween } from "../plan/geometry.ts";
+import type { Segment, Spot } from "../plan/geometry.ts";
 
-type Halves = { inside: Spot[]; outside: Spot[] };
+type Parts = Record<"inside" | "outside", Spot[][]>;
+type Halves<Place> = { inside: Place[]; outside: Place[] };
+type Meet<Place> = (from: Place, to: Place, share: number) => Place;
 
 const TOO_SMALL = 1e-6;
 
@@ -13,9 +15,26 @@ export function cutOut(outline: Spot[], holes: Spot[][]): Spot[][] {
   }
   let pieces = triangulate(outline);
   for (const hole of touching) {
-    pieces = pieces.flatMap((piece) => subtract(piece, hole));
+    pieces = pieces.flatMap((piece) => divideAt(piece, hole).outside);
   }
   return pieces;
+}
+
+export function takeOut(convexPieces: Spot[][], outline: Spot[]): Parts {
+  let outside = convexPieces;
+  const inside: Spot[][] = [];
+  for (const part of convexParts(outline)) {
+    const divided = outside.map((piece) => divideAt(piece, part));
+    inside.push(...divided.flatMap((one) => one.inside));
+    outside = divided.flatMap((one) => one.outside);
+  }
+  return { inside, outside };
+}
+
+export function convexParts(outline: Spot[]): Spot[][] {
+  const corners = wound(outline);
+  const isConvex = corners.every((_, index) => signedArea(cornerAt(corners, index)) > -TOO_SMALL);
+  return isConvex ? [corners] : triangulate(corners);
 }
 
 export function triangulate(outline: Spot[]): Spot[][] {
@@ -38,7 +57,7 @@ export function wound(corners: Spot[]): Spot[] {
   return signedArea(corners) < 0 ? corners.toReversed() : corners;
 }
 
-function subtract(piece: Spot[], hole: Spot[]): Spot[][] {
+function divideAt(piece: Spot[], hole: Spot[]): Parts {
   const kept: Spot[][] = [];
   let left = piece;
   for (const [index, start] of hole.entries()) {
@@ -47,27 +66,31 @@ function subtract(piece: Spot[], hole: Spot[]): Spot[][] {
       kept.push(outside);
     }
     if (signedArea(inside) <= TOO_SMALL) {
-      return [piece];
+      return { inside: [], outside: [piece] };
     }
     left = inside;
   }
-  return kept;
+  return { inside: [left], outside: kept };
 }
 
-function splitAlong(piece: Spot[], start: Spot, end: Spot): Halves {
-  const halves: Halves = { inside: [], outside: [] };
-  const sides = piece.map((spot) => cross(minus(end, start), minus(spot, start)));
-  for (const [index, spot] of piece.entries()) {
+export function splitAlong(piece: Spot[], start: Spot, end: Spot): Halves<Spot> {
+  return split(piece, (spot) => sideOf(spot, { start, end }), spotBetween);
+}
+
+export function split<Place>(piece: Place[], measure: (place: Place) => number, meet: Meet<Place>): Halves<Place> {
+  const halves: Halves<Place> = { inside: [], outside: [] };
+  const sides = piece.map((place) => measure(place));
+  for (const [index, place] of piece.entries()) {
     const side = itemAt(sides, index);
     const nextSide = itemAt(sides, (index + 1) % sides.length);
     if (side >= 0) {
-      halves.inside.push(spot);
+      halves.inside.push(place);
     }
     if (side <= 0) {
-      halves.outside.push(spot);
+      halves.outside.push(place);
     }
     if (side * nextSide < 0) {
-      const crossing = spotBetween(spot, nextOf(piece, index), side / (side - nextSide));
+      const crossing = meet(place, nextOf(piece, index), side / (side - nextSide));
       halves.inside.push(crossing);
       halves.outside.push(crossing);
     }
@@ -75,7 +98,11 @@ function splitAlong(piece: Spot[], start: Spot, end: Spot): Halves {
   return halves;
 }
 
-function mayTouch(outline: Spot[], hole: Spot[]): boolean {
+export function sideOf({ x, z }: Spot, { start, end }: Segment): number {
+  return (end.x - start.x) * (z - start.z) - (end.z - start.z) * (x - start.x);
+}
+
+export function mayTouch(outline: Spot[], hole: Spot[]): boolean {
   const first = boundsOf(outline);
   const second = boundsOf(hole);
   const isBeside = first.left >= second.right || second.left >= first.right;
@@ -84,8 +111,13 @@ function mayTouch(outline: Spot[], hole: Spot[]): boolean {
 
 function isEar(corners: Spot[], index: number): boolean {
   const triangle = cornerAt(corners, index);
+  return signedArea(triangle) > TOO_SMALL && !corners.some((spot) => isInTheWay(spot, triangle));
+}
+
+function isInTheWay(spot: Spot, triangle: Spot[]): boolean {
   return (
-    signedArea(triangle) > TOO_SMALL && !corners.some((spot) => !triangle.includes(spot) && isInside(spot, triangle))
+    !triangle.some((corner) => distance(corner, spot) < TOO_SMALL) &&
+    edgesOf(triangle).every((edge) => sideOf(spot, edge) > -TOO_SMALL)
   );
 }
 
@@ -93,12 +125,8 @@ function cornerAt(corners: Spot[], index: number): Spot[] {
   return [itemAt(corners, index - 1), itemAt(corners, index), nextOf(corners, index)];
 }
 
-function nextOf(corners: Spot[], index: number): Spot {
+function nextOf<Place>(corners: Place[], index: number): Place {
   return itemAt(corners, (index + 1) % corners.length);
-}
-
-function minus(spot: Spot, from: Spot): Spot {
-  return { x: spot.x - from.x, z: spot.z - from.z };
 }
 
 function cross(first: Spot, second: Spot): number {

@@ -2,10 +2,11 @@ import { answerSignIn, mayChangeSettings, staysSignedIn } from "../lib/access-ru
 import type { AccessSettings, Standing } from "../lib/access-rules.ts";
 import type { EmergencyReply } from "../lib/emergency.ts";
 import type { AdminChange } from "./admin-change.ts";
+import { endConnectionsOf } from "./apps/connections.ts";
 import type { AuditEntry } from "./audit-entries.ts";
 import { currentDatabase } from "./current-database.ts";
 import { listPeople } from "./managed-people.ts";
-import { findSessionHolders } from "./people.ts";
+import { findPeopleWithAccess, findSessionHolders } from "./people.ts";
 import { readSettings, saveSignIn } from "./settings.ts";
 
 const SIGN_IN_OFF = { isSignInOn: false };
@@ -54,12 +55,13 @@ async function countLeaving(settings: AccessSettings): Promise<number> {
 }
 
 async function endSessions(isOver: (person: Standing) => boolean): Promise<void> {
-  const holders = await findSessionHolders(new Date(0));
+  const holders = await findPeopleWithAccess();
   const over = holders.filter((person) => isOver(person)).map(({ id }) => id);
   await currentDatabase()
     .deleteFrom("sessions")
     .where((eb) => eb("userId", "=", eb.fn.any(eb.val(over))))
     .execute();
+  await endConnectionsOf(over);
 }
 
 function staysThrough(person: Standing): boolean {

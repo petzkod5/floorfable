@@ -3,6 +3,7 @@ import type { OPS, PDFPageProxy } from "pdfjs-dist";
 import { MAX_PAGES } from "../../lib/floors.ts";
 import type { Box } from "../../lib/floors.ts";
 import { itemAt } from "../../lib/item-at.ts";
+import { publicUrl } from "../../lib/public-url.ts";
 import { keepLosslessPixels } from "./lossless-webp.ts";
 
 type Page = { overview: () => Promise<Blob>; cut: (box: Box) => Promise<Blob> };
@@ -39,13 +40,13 @@ async function openPdf(file: File): Promise<OpenDocument> {
     throw new DocumentError("That PDF is over 50 MB. Save just the floor plan pages and upload those.");
   }
   const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
+  pdfjs.GlobalWorkerOptions.workerSrc = publicUrl("/pdfjs/pdf.worker.min.mjs");
   const loading = pdfjs.getDocument({
     data: await file.arrayBuffer(),
-    cMapUrl: "/pdfjs/cmaps/",
-    iccUrl: "/pdfjs/iccs/",
-    standardFontDataUrl: "/pdfjs/standard_fonts/",
-    wasmUrl: "/pdfjs/wasm/",
+    cMapUrl: publicUrl("/pdfjs/cmaps/"),
+    iccUrl: publicUrl("/pdfjs/iccs/"),
+    standardFontDataUrl: publicUrl("/pdfjs/standard_fonts/"),
+    wasmUrl: publicUrl("/pdfjs/wasm/"),
     isOffscreenCanvasSupported: false,
   });
   const close = (): void => {

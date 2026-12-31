@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import type { RawPlan } from "../../src/lib/plan/schema.ts";
 import { askForEval } from "../../src/server/ai/ask-claude.ts";
 import type { Cost } from "../../src/server/ai/claude-cost.ts";
+import { toAsking } from "../../src/server/ai/claude.ts";
 import type { Settings } from "../../src/server/ai/claude.ts";
 import { prepareImage } from "../../src/server/image.ts";
 import { aboutPlan } from "../../src/server/read-plan.ts";
@@ -102,7 +103,7 @@ async function evaluateOne({ settings, picture, trial }: Job): Promise<Result> {
 }
 
 async function readPlan(question: PlanQuestion, onPaid: (dollars: number) => void): Promise<PlanWithCost> {
-  const heard = await askForEval(question);
+  const heard = await askForEval(toAsking(question));
   onPaid(heard.cost?.dollars ?? 0);
   if (heard.outcome !== "answered") {
     throw new Error(heard.outcome);

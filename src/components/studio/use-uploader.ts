@@ -1,9 +1,9 @@
+import { makeHome } from "../../lib/home/home.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { AppError } from "../app-error.ts";
 import { requireRoom } from "../fables/fables-api.ts";
 import { ONE_AT_A_TIME } from "./describe-waiting.ts";
 import type { CutFloor } from "./find-floors-in-file.ts";
-import { makeHome } from "./home.ts";
 import type { Building, HomeFloor } from "./home.ts";
 import { openFile } from "./open-file.ts";
 import { WHILE_READING, WHILE_SEARCHING } from "./patience.ts";
@@ -36,14 +36,12 @@ export function useUploader(options: FloorAdderOptions, onFloorsFound: () => voi
     }
     const { id, title, roof, fableId } = upload;
     const leaving = await leaveHome(signal);
-    const building = { ...upload, floors: [{ ...cut, src: createUrl(cut.picture), floor }] };
-    if (leaving === "stay") {
-      setBuilding(building);
-    } else {
-      const home = makeHome({ id, title, floors: [floor], roof, shown: 0, paint: [] });
+    if (leaving !== "stay") {
+      const home = makeHome({ id, title, floors: [floor], roof, shown: 0, paint: [], flooring: [] });
       openHome({ home, saved: null, newId: fableId });
-      setBuilding(upload.note === null ? null : building);
     }
+    const isKept = leaving === "stay" || upload.note !== null;
+    setBuilding(isKept ? { ...upload, floors: [{ ...cut, src: createUrl(cut.picture), floor }] } : null);
     if (upload.note !== null) {
       onFloorsFound();
     }

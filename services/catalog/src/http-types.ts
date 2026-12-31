@@ -1,8 +1,8 @@
 import type { Dispatcher } from "undici";
 
-export type HttpResponse = { status: number; ok: boolean; text: string; url: string };
+export type HttpResponse = { status: number; ok: boolean; text: string };
 
-export type BinaryResponse = { status: number; ok: boolean; bytes: Buffer; url: string };
+export type BinaryResponse = { status: number; ok: boolean; bytes: Buffer };
 
 export type HttpClient = {
   get: (url: string, options?: { accept?: string }) => Promise<HttpResponse>;

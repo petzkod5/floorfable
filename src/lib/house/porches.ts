@@ -1,5 +1,4 @@
-import { itemAt } from "../item-at.ts";
-import { centroidOf, distance, middleOf } from "../plan/geometry.ts";
+import { centroidOf, distance, edgesOf, middleOf } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
 import { away } from "../plan/path.ts";
 import { distanceToWall, WALL_HEIGHT } from "../plan/walls.ts";
@@ -33,8 +32,7 @@ function postsOf(corners: Spot[], { placed, base }: Level): Face[] {
 }
 
 function beamsOf(corners: Spot[], { placed, base }: Level): Face[] {
-  return corners.flatMap((start, index) => {
-    const end = itemAt(corners, (index + 1) % corners.length);
+  return edgesOf(corners).flatMap(({ start, end }) => {
     const middle = middleOf({ start, end });
     const isAtHouse = placed.walls.some((wall) => distanceToWall(middle, wall) < BESIDE_THE_HOUSE);
     const width = distance(start, end);

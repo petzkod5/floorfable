@@ -16,17 +16,19 @@ LABEL org.opencontainers.image.title="Floorfable" \
   org.opencontainers.image.licenses="MIT"
 WORKDIR /app
 ENV NODE_ENV=production \
-  NEXT_TELEMETRY_DISABLED=1 \
   HOSTNAME=0.0.0.0 \
   PORT=3000 \
   MALLOC_ARENA_MAX=2
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/LICENSE.md ./
 COPY --from=build /app/scripts/migrate.ts /app/scripts/worker.ts \
-  /app/scripts/make-backup-keys.ts /app/scripts/back-up.ts /app/scripts/fetch-backup.ts /app/scripts/prepare-restored.ts \
+  /app/scripts/make-backup-keys.ts /app/scripts/back-up.ts /app/scripts/check-backup.ts \
+  /app/scripts/fetch-backup.ts /app/scripts/prepare-restored.ts \
+  /app/scripts/upload-static.ts \
   ./scripts/
 COPY --from=build /app/src/lib ./src/lib
 COPY --from=build /app/src/server ./src/server
+COPY --from=build /app/services/catalog/src/contract.ts ./services/catalog/src/
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=1s \
   CMD ["/nodejs/bin/node", "--eval", "fetch(`http://127.0.0.1:${process.env.PORT}/api/health`).then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))"]

@@ -1,4 +1,5 @@
 import { explainAuthFailure } from "../../../../lib/auth-messages.ts";
+import { finishAppAnswer } from "../../../../server/apps/finish-app-answer.ts";
 import { isInUse } from "../../../../server/auth-guards.ts";
 import { auth } from "../../../../server/auth.ts";
 import { readCapped } from "../../../../server/capped-body.ts";
@@ -32,5 +33,5 @@ async function answer(request: Request): Promise<Response> {
     return new Response(null, { status: 404 });
   }
   const { handler } = await auth();
-  return handler(request);
+  return finishAppAnswer(pathname, await handler(request));
 }

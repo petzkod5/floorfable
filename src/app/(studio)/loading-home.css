@@ -43,13 +43,13 @@
   opacity: 0;
 }
 
-.studio[inert] :is(.dock, .floor-stack, .home-button) {
+.studio[inert] :is(.dock, .bench, .home-bar) {
   opacity: 0.45;
 }
 
 .dock,
-.floor-stack,
-.home-button {
+.bench,
+.home-bar {
   transition: opacity 0.3s;
 }
 
@@ -69,8 +69,8 @@
   }
 
   .dock,
-  .floor-stack,
-  .home-button {
+  .bench,
+  .home-bar {
     transition: none;
   }
 }

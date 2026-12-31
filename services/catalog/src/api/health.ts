@@ -1,10 +1,10 @@
 import type { Logger } from "../log.ts";
 import { message } from "../message.ts";
-import type { CatalogReader } from "../read/types.ts";
+import type { ReadStore } from "../read/read-store.ts";
 import { ApiError } from "./api-error.ts";
 import { respond } from "./respond.ts";
 
-type HealthOptions = { store: CatalogReader; staleAfterMs: number; now: () => number; log: Logger };
+type HealthOptions = { store: ReadStore; staleAfterMs: number; now: () => number; log: Logger };
 
 export async function checkHealth(path: string, options: HealthOptions): Promise<Response> {
   switch (path) {

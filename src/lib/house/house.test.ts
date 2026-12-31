@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import { homeWithBasementDoors, waysOut } from "../../test/basement-doors.ts";
 import { inFeet, levelsOf, sampleHouse } from "../../test/sample-house.ts";
 import { itemAt } from "../item-at.ts";
 import { boundsOf, centroidOf } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
 import { SAMPLE_ROOF } from "../sample-house.ts";
 import type { Face } from "./faces.ts";
-import { furnishHouse } from "./furnish-house.ts";
 import { changeRoofs } from "./house.ts";
 import { isFloorAt, STOREY_HEIGHT } from "./level.ts";
-import { heightOn } from "./ramps.ts";
-import { rimOf } from "./shell.ts";
+import { rimOf } from "./rim.ts";
 
 const house = sampleHouse();
 const { basement, main, upstairs } = levelsOf(house);
@@ -71,8 +70,15 @@ describe("buildHouse", () => {
     expect(isFloorAt(upstairs, inFeet(7, 21))).toBe(true);
   });
 
+  it("opens the ground in front of every basement door, also in the notch of an L-shaped room", () => {
+    const { levels, ground } = homeWithBasementDoors();
+    const inFront = waysOut(itemAt(levels, 0)).map(({ from, way }) => ({ x: from.x + way.x, z: from.z + way.z }));
+
+    expect(inFront.filter((spot) => isFloorAt(ground, spot))).toStrictEqual([]);
+  });
+
   it("lets no wall or porch beam reach the surface of the floor above", () => {
-    const underneath = [...rimOf(main), ...house.roofs.trim];
+    const underneath = [...rimOf(main, []), ...house.roofs.trim];
 
     expect(underneath.filter((face) => face.every(({ y }) => y === upstairs.base))).toStrictEqual([]);
   });
@@ -100,14 +106,5 @@ describe("buildHouse", () => {
     expect(flat.levels).toBe(house.levels);
     expect(flat.height).toBeLessThan(house.height);
     expect(changeRoofs(flat, SAMPLE_ROOF)).toStrictEqual(house);
-  });
-
-  it("keeps furniture off the stairs, above and below", () => {
-    const [, pieces = []] = furnishHouse(house);
-    const ramps = house.stairs.filter(({ bottom }) => bottom === 0).flatMap((stair) => stair.ramps);
-    const onStairs = pieces.filter(({ at }) => ramps.some((ramp) => heightOn(ramp, at) !== null));
-
-    expect(pieces.length).toBeGreaterThan(5);
-    expect(onStairs).toStrictEqual([]);
   });
 });

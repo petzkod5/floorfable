@@ -1,6 +1,7 @@
 import type { Client, Pool } from "../database.ts";
 import { PARSER_VERSION } from "../dimensions/parse.ts";
 import { applyGate } from "../publish/gate.ts";
+import { hasAnyDimension } from "../size.ts";
 import type { ProductRecord } from "../types.ts";
 import { whileLeased } from "./leases.ts";
 import { saveImages } from "./save-images.ts";
@@ -9,15 +10,7 @@ import type { Lease } from "./types.ts";
 
 const KEEPS_PAGE_SIZE =
   "(product_variants.from_page AND NOT excluded.from_page AND num_nulls(excluded.width_cm, excluded.depth_cm, excluded.height_cm) > 0)";
-const SIZE_COLUMNS = [
-  "width_cm",
-  "depth_cm",
-  "height_cm",
-  "height_nominal",
-  "dimensions_source",
-  "from_page",
-  "parser_version",
-];
+const SIZE_COLUMNS = ["width_cm", "depth_cm", "height_cm", "height_nominal", "from_page", "parser_version"];
 const OPTION_COLUMNS = ["position", "title", "sku", "price_cents", "compare_at_cents", "currency", "in_stock"];
 const NEXT_VALUES = new Map([
   ...OPTION_COLUMNS.map((column) => [column, `excluded.${column}`] as const),
@@ -61,7 +54,7 @@ async function upsertVariants(client: Client, products: readonly ProductRecord[]
       ...variant.dimensions,
       productId: product.id,
       position,
-      fromPage: product.fromPage && variant.dimensionsSource !== null,
+      fromPage: product.fromPage && hasAnyDimension(variant.dimensions),
     })),
   );
   await client.query(
@@ -70,11 +63,11 @@ async function upsertVariants(client: Client, products: readonly ProductRecord[]
   );
   await client.query(
     `INSERT INTO product_variants (id, product_id, external_id, position, title, sku, price_cents, compare_at_cents, currency, in_stock,
-       width_cm, depth_cm, height_cm, height_nominal, dimensions_source, from_page, parser_version)
+       width_cm, depth_cm, height_cm, height_nominal, from_page, parser_version)
      SELECT v.id, v."productId", v."externalId", v.position, v.title, v.sku, v."priceCents", v."compareAtCents", v.currency, v."inStock",
-       v."widthCm", v."depthCm", v."heightCm", v."heightNominal", v."dimensionsSource", v."fromPage", $2
+       v."widthCm", v."depthCm", v."heightCm", v."heightNominal", v."fromPage", $2
      FROM jsonb_to_recordset($1::jsonb) AS v(id text, "productId" text, "externalId" text, position int, title text, sku text, "priceCents" bigint, "compareAtCents" bigint,
-       currency text, "inStock" boolean, "widthCm" float8, "depthCm" float8, "heightCm" float8, "heightNominal" boolean, "dimensionsSource" text, "fromPage" boolean)
+       currency text, "inStock" boolean, "widthCm" float8, "depthCm" float8, "heightCm" float8, "heightNominal" boolean, "fromPage" boolean)
      ON CONFLICT (id) DO UPDATE SET ${UPDATED_COLUMNS} WHERE ${HAS_CHANGED}`,
     [JSON.stringify(variants), PARSER_VERSION],
   );

@@ -1,7 +1,6 @@
 import { expect, it } from "vitest";
 
 import { savedListing } from "../../test/support/saved-stores.ts";
-import { inTurn } from "../in-turn.ts";
 import { classify } from "./classify.ts";
 import { mountingOf } from "./mounting.ts";
 
@@ -55,6 +54,8 @@ it("falls back on the store's product type, then its category trail", () => {
   expect(slug("Shelving & Storage unit X", "Shelving & Storage")).toBe("bookcase");
   expect(slug("The Aria", undefined, ["Home", "Sofas", "The Aria"])).toBe("sofa");
   expect(slug("The Aria", "", ["Home", "Furniture", "Dressers"])).toBe("dresser");
+  expect(slug("The Aria", "", ["Home & Garden", "Sofas"])).toBe("sofa");
+  expect(slug("The Aria", "", ["Garden", "Sofas"])).toBe("outdoor-sofa");
 });
 
 it("throws out what isn't furniture", () => {
@@ -78,7 +79,7 @@ function mounting(...[title, productType, breadcrumbs]: Name): string {
 }
 
 it("tells what stands on the floor from what hangs or stands on something else", async () => {
-  const saved = await inTurn(["medley", "floyd", "albany-park", "maiden-home", "burrow"], savedListing);
+  const saved = await Array.fromAsync(["medley", "floyd", "albany-park", "maiden-home", "burrow"], savedListing);
   expect(saved.flat().filter((product) => product.mounting !== "floor")).toEqual([]);
   expect(saved.flat()).toHaveLength(12);
   expect(["Arc Floor Lamp", "Leaning Floor Mirror", "Floating Platform Bed"].map((title) => mounting(title))).toEqual([

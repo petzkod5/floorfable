@@ -26,7 +26,7 @@ export function CostLine({ costs: { everyone, deleted }, months, order, onOrder 
   return (
     <div className="desk-costs">
       <p>
-        Readings in {months.thisMonth}: <strong>{describeCost(everyone.thisMonth)}</strong>
+        Readings and assistant in {months.thisMonth}: <strong>{describeCost(everyone.thisMonth)}</strong>
         {describeDeleted(deleted.thisMonth)}
       </p>
       <p>

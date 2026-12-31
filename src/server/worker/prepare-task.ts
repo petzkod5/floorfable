@@ -1,5 +1,5 @@
 import type { ReadingProblem } from "../../lib/readings.ts";
-import { drawThumbnail, prepareImage, UnreadableImageError } from "../image.ts";
+import { prepareImage, UnreadableImageError } from "../image.ts";
 import { TooManyPixelsError } from "../open-picture.ts";
 import { addPrepared, deletePicture, findPrepared, findUpload, PictureGoneError } from "../pictures.ts";
 import type { PreparedPicture } from "../pictures.ts";
@@ -51,7 +51,8 @@ async function recognize({ id, key, ...look }: PreparedPicture, cancelled: Abort
 }
 
 async function prepareUpload(task: TakenTask, cancelled: AbortSignal): Promise<KnownPicture | null> {
-  const upload = await keepTrying(async () => findUpload(task.userId, task.uploadId ?? ""), BEFORE_A_CALL);
+  const { userId, uploadId } = task;
+  const upload = uploadId === null ? null : await keepTrying(async () => findUpload(userId, uploadId), BEFORE_A_CALL);
   if (!upload) {
     throw new PictureGoneError("The picture of a task isn't there.");
   }
@@ -60,9 +61,9 @@ async function prepareUpload(task: TakenTask, cancelled: AbortSignal): Promise<K
     { maxTiles: undefined, signal: cancelled },
   );
   const { data, type, width, height } = image;
-  const look = { type, width, height, thumbnail: await drawThumbnail(image), size: data.byteLength };
+  const look = { type, width, height, size: data.byteLength };
   const row = await keepTrying(
-    async () => changeReadingsOf(task.userId, async () => addPrepared(task.userId, upload.id, look)),
+    async () => changeReadingsOf(userId, async () => addPrepared(userId, upload.id, look)),
     BEFORE_A_CALL,
   );
   if (row === "no-account") {

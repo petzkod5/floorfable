@@ -1,7 +1,7 @@
 import { distance, middleOf } from "./geometry.ts";
 import type { Segment, Spot } from "./geometry.ts";
 import type { Wall } from "./model.ts";
-import { distanceAlongWall, distanceToWall, pointOnWall } from "./walls.ts";
+import { directionOf, distanceAlongWall, distanceToWall, pointOnWall } from "./walls.ts";
 
 type Join = { at: Spot; extend: number };
 
@@ -115,8 +115,4 @@ function crossingOf(wall: Wall, other: Wall): Spot | null {
   const along =
     ((other.start.x - wall.start.x) * otherDirection.z - (other.start.z - wall.start.z) * otherDirection.x) / cross;
   return { x: wall.start.x + direction.x * along, z: wall.start.z + direction.z * along };
-}
-
-function directionOf({ start, end, length }: Wall): Spot {
-  return { x: (end.x - start.x) / length, z: (end.z - start.z) / length };
 }

@@ -99,10 +99,8 @@
   flex-wrap: wrap;
   gap: 6px 16px;
   margin: 10px 0;
-  padding: 0;
   color: var(--ink-soft);
   font-size: 12px;
-  list-style: none;
 }
 
 .plan-key li {

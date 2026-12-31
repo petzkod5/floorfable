@@ -13,7 +13,7 @@
   height: min(430px, 100dvh - var(--add-top) - var(--add-bottom));
 }
 
-.dock-panel.add .panel-scroll {
+:is(.dock-panel.add, .furniture-window) .panel-scroll {
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   gap: 8px;
@@ -31,11 +31,20 @@
 
 .add-source {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
   min-height: var(--button-height);
   padding-right: 10px;
+}
+
+.add-source h2 {
+  flex: 1 1 8em;
+}
+
+.add-source .switch button {
+  padding: 0 8px;
 }
 
 .add-top {
@@ -61,13 +70,6 @@
 .add-top input::placeholder {
   color: var(--ink-soft);
   opacity: 1;
-}
-
-.shelf-list,
-.piece-tiles {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .shelf-list,
@@ -165,24 +167,17 @@
   background: var(--fill-strong);
 }
 
-.piece-tile[aria-current="true"] {
+.piece-tile:is([aria-current="true"], [aria-pressed="true"]) {
   background: var(--fill-strong);
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.piece-tile svg {
-  width: 48px;
-  height: 48px;
+.piece-tile img {
+  width: 100%;
+  max-width: 120px;
+  height: 72px;
   margin-bottom: 5px;
-}
-
-.piece-tile .plan-piece {
-  stroke: var(--ink);
-}
-
-.piece-tile .plan-piece * {
-  stroke-width: 1.25px;
-  vector-effect: non-scaling-stroke;
+  object-fit: contain;
 }
 
 .piece-tile strong {
@@ -219,13 +214,13 @@
 
 @media (max-width: 620px) and (min-height: 501px) and (not (pointer: coarse)) {
   .stage {
-    --add-bottom: 160px;
+    --add-bottom: 72px;
     --add-height: min(210px, 40dvh);
   }
 
   .stage > .dock-panel.add {
     top: auto;
-    right: 60px;
+    right: var(--margin);
     bottom: var(--add-bottom);
     left: var(--margin);
     width: auto;
@@ -233,7 +228,7 @@
   }
 
   .studio:has(.dock-panel.add:not([hidden])) .plan-board {
-    right: 60px;
+    right: var(--margin);
     bottom: calc(var(--add-bottom) + var(--add-height) + 10px);
   }
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
+import { explainProblem } from "../explain-problem.ts";
 import { askToTurnOff } from "./ask-to-turn-off.ts";
-import { explainProblem } from "./explain-problem.ts";
 import type { Question } from "./person-actions.ts";
 import type { SavedSettings } from "./saved-settings.ts";
 

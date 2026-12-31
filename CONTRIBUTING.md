@@ -8,7 +8,6 @@ Start with [Run it](README.md#run-it) in the README. Then:
 
 - **To read plans,** run `ant auth login` with the [ant CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) instead of using a key, if you like. You pay for each reading either way.
 - **To try signing up,** send an invite from **Admin** and open its link in a private window. Emails show in the terminal unless you set up an email service.
-- **To do without the test account,** put `FLOORFABLE_TEST_ACCOUNT=off` in `.env.local`. It never exists in production.
 
 `npm run dev` starts Postgres and RustFS in Docker, on ports 15432 and 15433 of your own computer. All checkouts share these containers, but each has its own database and bucket. They keep running when you stop the app.
 
@@ -42,6 +41,17 @@ docker compose down --volumes
 ```
 
 `docker stats` shows the memory. The pictures are made once and kept in `.cache/load`.
+
+**After a change to how furniture is drawn or loaded,** measure a home with many store products. Take a production build with a [furniture catalog](services/catalog/README.md) and the settings for an imitated sign-in: `POCKET_ID_URL=http://localhost:4010`, any `POCKET_ID_CLIENT_ID` and `POCKET_ID_CLIENT_SECRET`, and `VISITOR_ADDRESS_HEADER=x-visitor`. Use a database of its own, because it makes accounts and homes:
+
+```bash
+npm run build && npm start   # with the settings in .env.local
+node --env-file=.env.local scripts/measure-home/run.ts --products ids.json --chrome <Chrome's program> --out <folder>
+# --cabinets 40 instead of --products, for 0 to 40 kitchen cabinets
+# --runs 5 --settle 45 --seconds 14 --block '*/some/path/*'
+```
+
+`ids.json` is a list of product ids. It draws at 1920 by 1080 as fast as the card can, standing in the home and from above, on **Low** and **High**, and counts every byte of a first visit. `--block` leaves out matching addresses, for the same home without them. With at least one cabinet, it also moves one on a walk and says how long the light in the rooms takes. Close whatever else uses the graphics card.
 
 After changing how plans are read, [measure it](docs/evaluation.md#measuring-it), which costs a few cents.
 

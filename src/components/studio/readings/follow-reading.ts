@@ -29,7 +29,7 @@ export async function followReading(reading: NewReading, reader: Reader, onEnded
   };
   signal.addEventListener("abort", cancel, { once: true });
   try {
-    await patiently(async () => startReading(reading, reader), reader, throwUnlessItPasses);
+    await patiently(async () => startReading(reading, reader), reader, throwUnlessThereWillBeRoom);
     await untilAllEnded(id, reader, onEnded);
   } finally {
     signal.removeEventListener("abort", cancel);
@@ -69,7 +69,7 @@ async function nextState(id: string, reader: Reader, wait: number): Promise<Read
   return state;
 }
 
-async function patiently<Result>(
+export async function patiently<Result>(
   ask: () => Promise<Result>,
   reader: Reader,
   noteProblem: (error: unknown, reader: Reader) => void,
@@ -84,20 +84,27 @@ async function patiently<Result>(
   return patiently(ask, reader, noteProblem);
 }
 
-function throwUnlessSignedOut(error: unknown, reader: Reader): void {
+export function throwUnlessSignedOut(error: unknown, reader: Reader): void {
   if (error instanceof SignedOutError) {
     reader.onSignedOut();
     return;
   }
-  throwUnlessItPasses(error, reader);
+  throwUnlessThereWillBeRoom(error, reader);
 }
 
-function throwUnlessItPasses(error: unknown, { tell }: Reader): void {
-  const isBehindOwn = error instanceof RefusedError && error.status === TOO_MANY;
-  if (!isBehindOwn && !willPass(error)) {
+export function throwUnlessItPasses(error: unknown, { tell }: Reader): void {
+  if (!willPass(error)) {
     throw error;
   }
-  tell(isBehindOwn ? BEHIND_YOUR_OWN : NOT_ANSWERING);
+  tell(NOT_ANSWERING);
+}
+
+function throwUnlessThereWillBeRoom(error: unknown, reader: Reader): void {
+  if (error instanceof RefusedError && error.status === TOO_MANY) {
+    reader.tell(BEHIND_YOUR_OWN);
+    return;
+  }
+  throwUnlessItPasses(error, reader);
 }
 
 async function cancelForSure(id: string, ownerId: string): Promise<void> {
@@ -111,7 +118,7 @@ async function cancelForSure(id: string, ownerId: string): Promise<void> {
   }
 }
 
-function willPass(error: unknown): boolean {
+export function willPass(error: unknown): boolean {
   return error instanceof NoAnswerError || (error instanceof RefusedError && error.status >= 500);
 }
 

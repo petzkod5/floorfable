@@ -52,14 +52,15 @@ describe("saving and opening Fables", () => {
     });
   });
 
-  it("keeps the paint on the walls, and opens Fables saved before there was any", async () => {
+  it("keeps the paint and the floors, and opens Fables saved before there was any", async () => {
     const person = await newUser("painter@example.com");
     const paint = [{ x: 1.5, z: -2, color: "#24385e" }];
-    const painted = await save(person, { settings: { ...settings, paint } });
+    const flooring = [{ x: 1.5, z: -2, storey: 0, material: "tile", color: "#232527" }];
+    const painted = await save(person, { settings: { ...settings, paint, flooring } });
     const older = await save(person);
 
-    await expect(open(person, painted)).resolves.toMatchObject({ settings: { paint } });
-    await expect(open(person, older)).resolves.toMatchObject({ settings: { paint: [] } });
+    await expect(open(person, painted)).resolves.toMatchObject({ settings: { paint, flooring } });
+    await expect(open(person, older)).resolves.toMatchObject({ settings: { paint: [], flooring: [] } });
   });
 
   it("keeps a plan with a character that a name can't have", async () => {

@@ -1,16 +1,17 @@
 {
   "name": "floorfable",
-  "version": "0.3.0",
+  "version": "0.6.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
     "copy-pdfjs": "node scripts/copy-pdfjs.ts",
     "collect-licences": "node scripts/collect-licences.ts",
-    "predev": "npm run copy-pdfjs && npm run collect-licences",
+    "predev": "npm run copy-pdfjs && npm run collect-licences && node scripts/write-public-prefix.ts",
     "dev": "node scripts/dev/run.ts",
-    "prebuild": "npm run copy-pdfjs && npm run collect-licences",
+    "prebuild": "npm run copy-pdfjs && npm run collect-licences && node scripts/write-public-prefix.ts --build",
     "build": "next build",
+    "postbuild": "node scripts/copy-public-static.ts",
     "start": "next start -H 127.0.0.1",
     "lint": "npm run lint:code && npm run lint:comments && npm run lint:format",
     "lint:code": "oxlint --disable-nested-config",
@@ -22,12 +23,16 @@
     "worker": "node --env-file-if-exists=.env.local scripts/worker.ts",
     "test": "vitest run",
     "make-sample": "node scripts/make-sample.ts",
-    "eval": "node --env-file-if-exists=.env.local scripts/eval/run.ts"
+    "eval": "node --env-file-if-exists=.env.local scripts/eval/run.ts",
+    "eval:designs": "node --env-file-if-exists=.env.local scripts/eval/designs.ts",
+    "eval:homes": "node --env-file-if-exists=.env.local scripts/eval/homes.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",
     "@aws-sdk/client-s3": "~3.1184.0",
+    "@better-auth/oauth-provider": "^1.7.31",
     "@fontsource-variable/geist": "^5.3.1",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@takram/three-atmosphere": "^0.19.1",

@@ -1,6 +1,6 @@
 export type Push = { x: number; y: number };
 
-export const WHEEL_RADIUS = 96;
+export const WHEEL_RADIUS = 100;
 
 const SMALLEST_PUSH = 36;
 const WIDEST_REACH = Math.PI / 3;
@@ -12,10 +12,10 @@ export function placeOnWheel(index: number, count: number): Push {
   return { x: Math.sin(angle) * WHEEL_RADIUS, y: -Math.cos(angle) * WHEEL_RADIUS };
 }
 
-export function pushFurther(push: Push, by: Push): Push {
+export function pushFurther(push: Push, by: Push, furthest = WHEEL_RADIUS): Push {
   const x = push.x + by.x;
   const y = push.y + by.y;
-  const shrink = Math.min(1, WHEEL_RADIUS / Math.max(Math.hypot(x, y), 1));
+  const shrink = Math.min(1, furthest / Math.max(Math.hypot(x, y), 1));
   return { x: x * shrink, y: y * shrink };
 }
 

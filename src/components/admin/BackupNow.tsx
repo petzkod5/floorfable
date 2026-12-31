@@ -7,7 +7,7 @@ import { explainBackup } from "./words.ts";
 export function BackupNow({ backup: { reply, loadProblem } }: { backup: LastBackupState }): ReactNode {
   const hasProblem = reply !== null && reply.last?.problem !== null;
   return (
-    <div className="desk-backup" data-problem={hasProblem || undefined}>
+    <div className={hasProblem ? "desk-backup desk-problem" : "desk-backup"}>
       <h2>Last good backup</h2>
       {reply && (
         <p>

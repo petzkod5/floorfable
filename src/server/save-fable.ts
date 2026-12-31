@@ -6,9 +6,13 @@ import type { BUSY } from "../lib/auth-messages.ts";
 import { MAX_FABLES } from "../lib/fable.ts";
 import type { ChangedFable, FloorChanges, NewFable, ReplacedFable, WholeFable } from "../lib/fable.ts";
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
+import { isDrawnHere } from "../lib/picture.ts";
 import type { Picture } from "../lib/picture.ts";
+import { lineUpPlaced } from "./catalog/line-up-models.ts";
+import type { Furniture } from "./catalog/line-up-models.ts";
 import { matchFloors } from "./change-floors.ts";
 import { currentDatabase } from "./current-database.ts";
+import { copyTaste } from "./designs/taste-profiles.ts";
 import { countFables, isAt } from "./fables.ts";
 import type { Address } from "./fables.ts";
 import { writeWhileSignedIn } from "./people.ts";
@@ -33,9 +37,12 @@ type OwnFable = { owner: SignedInUser; id: string };
 type Stamp = { revision: number; saveId: string };
 type Head = Pick<Insertable<Tables["fables"]>, "title" | "settings" | "roof">;
 
-export async function createFable(owner: SignedInUser, { id, saveId, taken, ...fable }: NewFable): Promise<SaveResult> {
+export async function createFable(
+  owner: SignedInUser,
+  { id, saveId, taken, copyOf, ...fable }: NewFable,
+): Promise<SaveResult> {
   const { id: userId } = owner;
-  return saveWhole(owner, async () => {
+  return saveWhole(owner, arrangementsIn(fable), async () => {
     const hasRoom = (await countFables(userId)) < MAX_FABLES;
     const isMade = hasRoom && (await addFable({ userId, id }, saveId, fable));
     if (!isMade) {
@@ -44,7 +51,11 @@ export async function createFable(owner: SignedInUser, { id, saveId, taken, ...f
     }
     const readings = await takeFloors(userId, taken);
     await addFloors({ userId, id }, fable);
-    return { saved: { id, revision: 1 }, event: { userId, fableId: id, what: describeNew(fable, readings) } };
+    const isCopy = copyOf !== null;
+    if (isCopy) {
+      await copyTaste({ userId, id: copyOf }, id);
+    }
+    return { saved: { id, revision: 1 }, event: { userId, fableId: id, what: describeNew(fable, readings, isCopy) } };
   });
 }
 
@@ -53,7 +64,7 @@ export async function replaceFable(
   { revision, saveId, taken, ...fable }: ReplacedFable,
 ): Promise<SaveResult> {
   const address = { userId: owner.id, id };
-  return saveWhole(owner, async () => {
+  return saveWhole(owner, arrangementsIn(fable), async () => {
     const before = await holdFable(address, revision);
     const saved = await updateFable(address, { revision, saveId }, headOf(fable));
     if (typeof saved === "object") {
@@ -68,16 +79,22 @@ export async function replaceFable(
 }
 
 export async function changeFable({ owner, id }: OwnFable, changed: ChangedFable): Promise<SaveResult> {
-  return saveWhole(owner, async () => writeChanges({ userId: owner.id, id }, changed));
+  const furniture = changed.changes.floors?.map(({ arrangement }) => arrangement) ?? [];
+  return saveWhole(owner, furniture, async () => writeChanges({ userId: owner.id, id }, changed));
 }
 
-async function saveWhole(owner: SignedInUser, save: () => Promise<Written>): Promise<SaveResult> {
+async function saveWhole(
+  owner: SignedInUser,
+  furniture: Furniture[],
+  save: () => Promise<Written>,
+): Promise<SaveResult> {
   try {
     const written = await writeWhileSignedIn(owner, save);
     if (typeof written === "string" || !("event" in written)) {
       return written;
     }
     recordUse(written.event);
+    lineUpPlaced(furniture);
     return written.saved;
   } catch (error) {
     if (error instanceof PictureGoneError) {
@@ -213,7 +230,12 @@ async function addFloors({ userId, id }: Address, { house, ...main }: WholeFable
     .execute();
 }
 
-function namePicture(picture: Picture): Pick<Insertable<Tables["fable_floors"]>, "picture_id" | "built_in_picture"> {
+function namePicture(
+  picture: Picture,
+): Pick<Insertable<Tables["fable_floors"]>, "picture_id" | "built_in_picture" | "drawn_id"> {
+  if (isDrawnHere(picture)) {
+    return { drawn_id: picture.drawn };
+  }
   return "id" in picture ? { picture_id: picture.id } : { built_in_picture: picture.builtIn };
 }
 
@@ -231,6 +253,10 @@ async function findSave(address: Address, saveId: string): Promise<SaveResult> {
 
 function headOf({ title, settings, house }: WholeFable): Head {
   return { title, settings: JSON.stringify(settings), roof: toJson(house?.roof ?? null) };
+}
+
+function arrangementsIn({ arrangement, house }: WholeFable): Furniture[] {
+  return [arrangement, ...(house?.otherFloors ?? []).map((floor) => floor.arrangement)];
 }
 
 function toJson(value: Arrangement | RoofPlan | null): string | null {

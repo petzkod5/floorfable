@@ -6,7 +6,7 @@ import type { WorkerOptions } from "../../src/worker/worker.ts";
 import { fakeHttp } from "./fake-http.ts";
 import { recordingLog } from "./logs.ts";
 
-type WorkerNeeds = Pick<WorkerOptions, "store" | "sources"> & Partial<WorkerOptions>;
+type WorkerNeeds = Pick<WorkerOptions, "pool" | "sources"> & Partial<WorkerOptions>;
 
 const TIMING: Timing = { refreshMs: 6 * 3_600_000, retryMs: 30 * 60_000 };
 

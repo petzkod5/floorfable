@@ -112,6 +112,8 @@ services:
       CATALOG_API_URL:
       CATALOG_API_TOKEN:
       CATALOG_PICTURES_URL:
+      DESIGN_MAX_USD:
+      DESIGNS_PER_DAY:
     ports:
       - "127.0.0.1:${FLOORFABLE_PORT:-3000}:3000"
     depends_on:
@@ -125,6 +127,10 @@ services:
       ANTHROPIC_API_KEY:
       CLAUDE_CALLS_AT_ONCE:
       ADMIN_EMAILS:
+      CATALOG_API_URL:
+      CATALOG_API_TOKEN:
+      DESIGN_MAX_USD:
+      DESIGNS_PER_DAY:
     healthcheck: { disable: true }
     stop_grace_period: 16m
     mem_limit: 1536m

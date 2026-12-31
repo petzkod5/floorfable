@@ -1,7 +1,7 @@
-import { distance, isInside, isShorterThan, middleOf } from "./geometry.ts";
+import { distance, edgesOf, isInside, isShorterThan, middleOf } from "./geometry.ts";
 import type { Bounds, Spot } from "./geometry.ts";
 import type { Wall } from "./model.ts";
-import { pointOnWall } from "./walls.ts";
+import { directionOf, pointOnWall } from "./walls.ts";
 
 export type Box = { at: Spot; along: Spot; width: number; depth: number };
 export type Outline = { corners: Spot[]; edges: Box[] };
@@ -19,11 +19,8 @@ export function footprint({ at, angle, width, depth }: Omit<Box, "along"> & { an
 
 export function wallBox(wall: Wall, stretch: { from: number; to: number } = wholeOf(wall), reach = 0): Box {
   const { from, to } = stretch;
-  const along = {
-    x: (wall.end.x - wall.start.x) / wall.length,
-    z: (wall.end.z - wall.start.z) / wall.length,
-  };
-  return { at: pointOnWall(wall, (from + to) / 2), along, width: to - from, depth: wall.thickness + reach * 2 };
+  const depth = wall.thickness + reach * 2;
+  return { at: pointOnWall(wall, (from + to) / 2), along: directionOf(wall), width: to - from, depth };
 }
 
 function wholeOf({ length, extendStart, extendEnd }: Wall): { from: number; to: number } {
@@ -69,8 +66,7 @@ export function isNear(first: Box, second: Box, gap: number): boolean {
 }
 
 export function outlineOf(corners: Spot[]): Outline {
-  const edges = corners.flatMap((start, index) => {
-    const end = corners[(index + 1) % corners.length] ?? start;
+  const edges = edgesOf(corners).flatMap(({ start, end }) => {
     const length = distance(start, end);
     if (length < TOUCHING) {
       return [];

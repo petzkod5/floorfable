@@ -1,5 +1,7 @@
 import { ADAPTERS } from "../adapters/index.ts";
 import type { ScanReport } from "../adapters/types.ts";
+import { finish, release } from "../ingest/leases.ts";
+import { archiveUnseen, markListed } from "../ingest/listed.ts";
 import type { FinishedStatus, Lease, RunCounts } from "../ingest/types.ts";
 import { message } from "../message.ts";
 import type { Source } from "../sources.ts";
@@ -13,9 +15,22 @@ type Conclusion = { status: FinishedStatus; error: string | null; archived: numb
 const SUSPICIOUS = { share: 0.5, minimum: 20 };
 
 export async function scrapeSource(source: Source, lease: Lease, deps: ScrapeDeps): Promise<RunResult> {
-  const { store, log, timing, rugHeightCm } = deps;
+  const { pool, log } = deps;
   log.info(`${source.id}: reading ${source.name}`);
-  const intake = new Intake({ store, lease, source, rugHeightCm, log });
+  try {
+    return await readStore(source, lease, deps);
+  } catch (error) {
+    if (deps.signal?.aborted !== true) {
+      throw error;
+    }
+    await release(pool, lease);
+    throw error;
+  }
+}
+
+async function readStore(source: Source, lease: Lease, deps: ScrapeDeps): Promise<RunResult> {
+  const { pool, log, timing, rugHeightCm } = deps;
+  const intake = new Intake({ pool, lease, source, rugHeightCm, log });
   const scan = await readListing(source, intake, deps);
   const { report } = scan;
   const { status, error, archived } = report
@@ -24,15 +39,19 @@ export async function scrapeSource(source: Source, lease: Lease, deps: ScrapeDep
   const readsDetails = report !== null && source.detailPages && source.maxDetailPages > 0;
   const sized = readsDetails ? await readDetailPages(source, lease, deps) : 0;
   const counts: RunCounts = { ...intake.counts, archived, sized };
-  await store.finish(lease, { status, error, counts }, timing);
+  if (deps.signal?.aborted === true && (await release(pool, lease))) {
+    log.info(`${source.id}: stopped for shutdown, and given back for the next worker.`);
+    return { status, error, ...counts };
+  }
+  await finish(pool, lease, { status, error, counts }, timing);
   log.info(`${source.id}: ${status}. ${describe(counts)}`);
   return { status, error, ...counts };
 }
 
-async function readListing(source: Source, intake: Intake, { adapters, http, log }: ScrapeDeps): Promise<Scan> {
+async function readListing(source: Source, intake: Intake, { adapters, http, log, signal }: ScrapeDeps): Promise<Scan> {
   const adapter = adapters?.[source.type] ?? ADAPTERS[source.type];
   const scan = new Scan();
-  for await (const raw of scan.follow(adapter({ source, http, log }))) {
+  for await (const raw of scan.follow(adapter({ source, http, log, signal }))) {
     await intake.take(raw);
   }
   await intake.flush();
@@ -51,13 +70,13 @@ async function compareWithStore(
   report: ScanReport,
   { source, lease, intake, deps }: Run & { lease: Lease },
 ): Promise<Conclusion> {
-  const { store, log } = deps;
+  const { pool, log } = deps;
   if (!report.complete) {
     const error = `Not everything was read, so nothing was removed: ${report.reason ?? "no reason given"}`;
     return { status: statusOfPartRead(intake), error, archived: 0 };
   }
-  await store.markListed(lease, [...intake.unclear, ...report.stillListed]);
-  const outcome = await store.archiveUnseen(lease, SUSPICIOUS);
+  await markListed(pool, lease, [...intake.unclear, ...report.stillListed]);
+  const outcome = await archiveUnseen(pool, lease, SUSPICIOUS);
   if ("archived" in outcome) {
     return { status: "success", error: null, archived: outcome.archived };
   }

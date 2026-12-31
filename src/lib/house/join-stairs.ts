@@ -1,7 +1,9 @@
 import { itemAt } from "../item-at.ts";
 import { clamp, distance, spotBetween } from "../plan/geometry.ts";
 import type { Spot } from "../plan/geometry.ts";
+import { layOutTurns } from "../plan/lay-out-turns.ts";
 import type { Plan } from "../plan/model.ts";
+import { away } from "../plan/path.ts";
 import { lengthOf } from "../plan/trace-stairs.ts";
 import { directionFrom } from "./ramps.ts";
 import type { Leg } from "./ramps.ts";
@@ -37,7 +39,7 @@ export function joinStairs(ups: Leg[], downs: Leg[]): Leg[] {
       joined.push(carryOn(leg, joined));
     }
   }
-  return joined;
+  return joined.map((leg) => ({ ...leg, path: layOutTurns(leg.path) }));
 }
 
 function matchOf(up: Leg, down: Leg): Match {
@@ -62,7 +64,7 @@ function join(up: Leg, down: Leg): Leg {
   const width = Math.max(up.width, down.width);
   const [shorter, longer] = lengthOf(up.path) < lengthOf(down.path) ? [up, down] : [down, up];
   const middle = [...up.path, ...down.path];
-  if (isStraight(middle)) {
+  if (isStraight(middle) && !turnsBack(up.path, down.path)) {
     return { path: [bottomOf(up.path), onLine(topOf(down.path), up.path)], width };
   }
   if (shareWithin(shorter, longer) < SAME_STAIR) {
@@ -74,9 +76,32 @@ function join(up: Leg, down: Leg): Leg {
 }
 
 function turnBetween(up: Spot[], down: Spot[]): Spot[] {
+  if (goAgainst(up.slice(-2), down.slice(0, 2))) {
+    return turnAround(up, down);
+  }
   const corner = onLine(bottomOf(down), up.slice(-2));
   const meetsDown = distance(corner, onLine(corner, down.slice(0, 2))) < SAME_END;
   return meetsDown ? [...up.slice(0, -1), corner, ...down.slice(1)] : [...up, ...down];
+}
+
+function turnAround(up: Spot[], down: Spot[]): Spot[] {
+  const [start, end] = [itemAt(up, -2), topOf(up)];
+  const ahead = directionFrom(start, end);
+  const next = onLine(bottomOf(down), [start, end]);
+  const further = (next.x - end.x) * ahead.x + (next.z - end.z) * ahead.z;
+  const turn = away(end, ahead, Math.max(further, 0));
+  return [...up.slice(0, -1), turn, onLine(turn, down.slice(0, 2)), ...down.slice(1)];
+}
+
+function turnsBack(up: Spot[], down: Spot[]): boolean {
+  const ahead = up.slice(0, 2);
+  return [up, down].some((path) => path.slice(1).some((_, index) => goAgainst(ahead, path.slice(index, index + 2))));
+}
+
+function goAgainst(leg: Spot[], other: Spot[]): boolean {
+  const way = directionFrom(itemAt(leg, 0), itemAt(leg, 1));
+  const next = directionFrom(itemAt(other, 0), itemAt(other, 1));
+  return way.x * next.x + way.z * next.z < -STRAIGHT;
 }
 
 function carryOn(leg: Leg, others: Leg[]): Leg {

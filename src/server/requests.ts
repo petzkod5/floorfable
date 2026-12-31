@@ -33,6 +33,16 @@ export async function requireUserOnThisSite(request: Request): Promise<SignedInU
   return isFromAnotherSite(request) ? fail(403, "Use Floorfable from its own page.") : requireUser(request);
 }
 
+export function userRoute<Rest extends unknown[]>(
+  handle: (user: SignedInUser, request: Request, ...rest: Rest) => Promise<Response>,
+): (request: Request, ...rest: Rest) => Promise<Response> {
+  return async (request, ...rest) => {
+    const isReading = request.method === "GET" || request.method === "HEAD";
+    const user = await (isReading ? requireUser(request) : requireUserOnThisSite(request));
+    return user instanceof Response ? user : handle(user, request, ...rest);
+  };
+}
+
 export async function readJson<Output>(
   request: Request,
   schema: z.ZodType<Output>,

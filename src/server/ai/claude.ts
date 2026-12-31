@@ -1,5 +1,9 @@
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import type { BetaContentBlockParam, BetaMessage } from "@anthropic-ai/sdk/resources/beta/messages";
+import type {
+  BetaContentBlockParam,
+  BetaMessage,
+  BetaMessageStreamParams,
+} from "@anthropic-ai/sdk/resources/beta/messages";
 import type { z, ZodType } from "zod";
 
 import { hasText } from "../../lib/has-text.ts";
@@ -9,7 +13,8 @@ import { ClaudeError } from "./claude-error.ts";
 export type Effort = "low" | "medium" | "high";
 export type Settings = { model: string; effort: Effort };
 
-type Format<Answer> = Pick<ReturnType<typeof betaZodOutputFormat>, "type" | "schema"> & {
+type AnswerFormat = Pick<ReturnType<typeof betaZodOutputFormat>, "type" | "schema">;
+type Format<Answer> = AnswerFormat & {
   parse: (text: string) => Answer;
 };
 
@@ -21,13 +26,28 @@ export type ClaudeQuestion<Answer> = {
   mostTokens?: number;
 };
 
-export const MAX_REPLY_TOKENS = 32_000;
+export type Asking<Answer> = {
+  settings: Settings;
+  system: string;
+  request: Pick<BetaMessageStreamParams, "messages" | "tools" | "cache_control"> & { format?: AnswerFormat };
+  mostTokens?: number;
+  read: (message: BetaMessage) => Answer;
+};
 
 export function formatOf<Schema extends ZodType>(schema: Schema): Format<z.infer<Schema>> {
   return betaZodOutputFormat(schema);
 }
 
-export function readAnswer<Answer>({ format }: ClaudeQuestion<Answer>, message: BetaMessage): Answer {
+export function toAsking<Answer>(question: ClaudeQuestion<Answer>): Asking<Answer> {
+  const { content, format, ...rest } = question;
+  return {
+    ...rest,
+    request: { messages: [{ role: "user", content }], format: { type: format.type, schema: format.schema } },
+    read: (message) => readAnswer(question, message),
+  };
+}
+
+function readAnswer<Answer>({ format }: ClaudeQuestion<Answer>, message: BetaMessage): Answer {
   const text = readText(message);
   try {
     return format.parse(text);

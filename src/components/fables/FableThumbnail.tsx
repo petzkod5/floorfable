@@ -13,7 +13,7 @@ export function FableThumbnail({ fable }: { fable: FableSummary }): ReactNode {
       {missing === address ? (
         <PlanIcon />
       ) : (
-        <Image src={address} alt="" width={64} height={48} unoptimized onError={() => setMissing(address)} />
+        <Image src={address} alt="" fill unoptimized onError={() => setMissing(address)} />
       )}
     </span>
   );
