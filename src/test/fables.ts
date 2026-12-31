@@ -12,7 +12,7 @@ type Fields = Record<string, unknown>;
 type Context = { params: Promise<{ id: string }> };
 
 const ADDRESS = "http://localhost/api/fables";
-export const settings = { units: "m", sun: { on: false, settings: null } };
+export const settings = { units: "m", sun: { on: false, settings: null }, paint: [] };
 
 export async function readSample(): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await readFile("public/sample-main-floor.png"));

@@ -17,11 +17,9 @@ import {
   sendInviteAgain,
 } from "../../../../test/invites.ts";
 import { follow, lastEmail, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
+import { actionsAbout } from "../../../../test/people.ts";
 
-vi.mock(import("../../../../server/email.ts"), () => ({
-  canSendEmail: () => true,
-  sendEmail: vi.fn<typeof sendEmail>(),
-}));
+vi.mock(import("../../../../server/email.ts"), async () => import("../../../../test/fake-email.ts"));
 
 tempAccounts();
 offerGitHub();
@@ -73,16 +71,6 @@ async function outcomes(email: string) {
 async function newestInvite(email: string) {
   const invites = await invitesTo(email).execute();
   return invites.at(-1)?.id ?? "";
-}
-
-async function changesTo(email: string) {
-  const entries = await currentDatabase()
-    .selectFrom("audit_log")
-    .select("action")
-    .where("about", "=", email)
-    .orderBy("id")
-    .execute();
-  return entries.map(({ action }) => action);
 }
 
 describe("an invite", () => {
@@ -241,7 +229,7 @@ describe("an invite", () => {
     expect(again.map(({ status }) => status).toSorted((one, other) => one - other)).toStrictEqual([201, 409]);
     expect(afterwards).toBe("/login?error=INVITE_REPLACED");
     await expect(confirmed("stopped")).resolves.toStrictEqual(["stopped-new@example.com"]);
-    await expect(changesTo(email)).resolves.toStrictEqual(["sent-invite", "cancelled-invite", "sent-invite-again"]);
+    await expect(actionsAbout(email)).resolves.toStrictEqual(["sent-invite", "cancelled-invite", "sent-invite-again"]);
   });
 
   it("still works when its email couldn't be sent, and the list and the audit log say so", async () => {
@@ -255,7 +243,7 @@ describe("an invite", () => {
     await expect(sent.json()).resolves.toMatchObject({ wasEmailed: false, invite: { state: "waiting" } });
     expect(failed.find((one) => one.email === email)).toMatchObject({ state: "waiting", hasFailedEmail: true });
     expect(again.find((one) => one.email === email)).toMatchObject({ state: "waiting", hasFailedEmail: false });
-    await expect(changesTo(email)).resolves.toStrictEqual([
+    await expect(actionsAbout(email)).resolves.toStrictEqual([
       "sent-invite",
       "failed-to-email-invite",
       "sent-invite-again",

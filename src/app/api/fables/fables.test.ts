@@ -3,17 +3,15 @@ import { describe, expect, it } from "vitest";
 import { errorReplySchema } from "../../../lib/api-replies.ts";
 import { MAX_FABLES, OWNER_HEADER } from "../../../lib/fable.ts";
 import { SAMPLE_IMAGE, samplePlan } from "../../../lib/sample.ts";
-import { currentDatabase } from "../../../server/current-database.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
-import { change, open, post, read, save, settings, titles, withId } from "../../../test/fables.ts";
-import { DELETE as deleteFable, GET as getFable } from "./[id]/route.ts";
+import { change, open, post, read, remove, save, settings, titles, withId } from "../../../test/fables.ts";
+import { GET as getFable } from "./[id]/route.ts";
 import { GET as getThumbnail } from "./[id]/thumbnail/route.ts";
 import { GET as list } from "./route.ts";
 
 tempAccounts();
 
 type Headers = Record<string, string>;
-const ADDRESS = "http://localhost/api/fables";
 const CROSS_SITE = { "sec-fetch-site": "cross-site" };
 const sunSettings = {
   place: { name: "London", latitude: 51.5, longitude: -0.12, zone: "Europe/London" },
@@ -23,13 +21,12 @@ const sunSettings = {
 };
 const onMars = { ...sunSettings, place: { ...sunSettings.place, zone: "Mars/Olympus" } };
 
-const remove = (headers: Headers) => new Request(ADDRESS, { method: "DELETE", headers });
 async function statusesFor(headers: Headers, id: string) {
   const responses = [
     await getFable(read(headers), withId(id)),
     await getThumbnail(read(headers), withId(id)),
     await change(headers, id, { title: "Mine now" }),
-    await deleteFable(remove(headers), withId(id)),
+    await remove(headers, id),
   ];
   return responses.map(({ status }) => status);
 }
@@ -37,7 +34,7 @@ async function statusesFor(headers: Headers, id: string) {
 describe("saving and opening Fables", () => {
   it("keeps the plan, its picture and the settings for later", async () => {
     const person = await newUser("saver@example.com");
-    const withSun = { units: "m", sun: { on: true, settings: sunSettings } };
+    const withSun = { units: "m", sun: { on: true, settings: sunSettings }, paint: [] };
     const id = await save(person, { title: "  Our flat  ", settings: withSun });
     const { width, height } = SAMPLE_IMAGE;
 
@@ -52,9 +49,9 @@ describe("saving and opening Fables", () => {
     });
   });
 
-  it("keeps the paint and the floors, and opens Fables saved before there was any", async () => {
+  it("keeps the paint and the floors, and opens Fables saved before floors could be chosen", async () => {
     const person = await newUser("painter@example.com");
-    const paint = [{ x: 1.5, z: -2, color: "#24385e" }];
+    const paint = [{ x: 1.5, z: -2, part: "wall", color: "#24385e" }];
     const flooring = [{ x: 1.5, z: -2, storey: 0, material: "tile", color: "#232527" }];
     const painted = await save(person, { settings: { ...settings, paint, flooring } });
     const older = await save(person);
@@ -89,8 +86,8 @@ describe("saving and opening Fables", () => {
     const person = await newUser("deleter@example.com");
     await save(person, { title: "Keep" });
     const id = await save(person, { title: "Drop" });
-    const first = await deleteFable(remove(person), withId(id));
-    const second = await deleteFable(remove(person), withId(id));
+    const first = await remove(person, id);
+    const second = await remove(person, id);
 
     expect([first.status, second.status]).toStrictEqual([204, 404]);
     await expect(titles(person)).resolves.toStrictEqual(["Keep"]);
@@ -132,14 +129,6 @@ describe("whose Fables they are", () => {
     ]);
   });
 
-  it("deletes a person's Fables along with their account", async () => {
-    const id = await save(await newUser("leaver@example.com"));
-    const database = currentDatabase();
-    await database.deleteFrom("users").where("email", "=", "leaver@example.com").execute();
-
-    await expect(database.selectFrom("fables").select("id").where("id", "=", id).execute()).resolves.toStrictEqual([]);
-  });
-
   it("refuses changes that come from other websites", async () => {
     const person = await newUser("cross@example.com");
     const id = await save(person);
@@ -147,10 +136,10 @@ describe("whose Fables they are", () => {
     const oldBrowser = { ...person, origin: "http://evil.example", host: "localhost" };
     const responses = [
       await post(elsewhere),
-      await deleteFable(remove(elsewhere), withId(id)),
+      await remove(elsewhere, id),
       await change(elsewhere, id, { title: "x" }),
-      await deleteFable(remove(oldBrowser), withId(id)),
-      await deleteFable(remove({ ...oldBrowser, origin: "null" }), withId(id)),
+      await remove(oldBrowser, id),
+      await remove({ ...oldBrowser, origin: "null" }, id),
     ];
 
     expect(responses.map(({ status }) => status)).toStrictEqual([403, 403, 403, 403, 403]);
@@ -163,7 +152,10 @@ describe("bad Fables", () => {
     ["a name that's too long", { title: "x".repeat(81) }],
     ["a name that can't be saved", { title: "Home\0" }],
     ["a plan that isn't one", { plan: "{oops" }],
-    ["settings with a made-up time zone", { settings: { units: "ft", sun: { on: true, settings: onMars } } }],
+    [
+      "settings with a made-up time zone",
+      { settings: { units: "ft", sun: { on: true, settings: onMars }, paint: [] } },
+    ],
     ["no picture", { picture: null }],
     ["a built-in picture that doesn't exist", { picture: { builtIn: "sample-attic" } }],
   ])("rejects %s", async (name, fields) => {

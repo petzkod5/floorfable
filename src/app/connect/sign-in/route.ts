@@ -1,8 +1,6 @@
 import { withNext } from "../../../lib/redirect.ts";
 import { rememberAsking } from "../../../server/apps/asking-cookie.ts";
 
-export const runtime = "nodejs";
-
 export function GET(request: Request): Response {
   const cookie = rememberAsking(new URL(request.url).searchParams);
   const headers = new Headers({ "cache-control": "no-store" });

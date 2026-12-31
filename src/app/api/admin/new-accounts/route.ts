@@ -8,8 +8,6 @@ import { adminRoute } from "../../../../server/admin.ts";
 import { fail, readJson } from "../../../../server/requests.ts";
 import { readSettings, saveNewAccounts } from "../../../../server/settings.ts";
 
-export const runtime = "nodejs";
-
 const MAX_LENGTH = 100;
 const wantedSchema = z.object({ newAccounts: newAccountsSchema });
 

@@ -3,8 +3,6 @@ import { refuseStart, replyWithMessage } from "../../../server/assistant/replies
 import { startMessage } from "../../../server/assistant/start-message.ts";
 import { readJson, userRoute } from "../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 const MOST_BYTES = 300_000;
 
 export const POST = userRoute(async (user, request) => {

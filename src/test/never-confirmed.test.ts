@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { deleteIfNeverConfirmed, findNeverConfirmed } from "../server/cleaning/never-confirmed.ts";
 import { currentDatabase, transact } from "../server/current-database.ts";
-import type { sendEmail } from "../server/email.ts";
 import { inviteLink } from "../server/invite-link.ts";
 import { addInvite } from "../server/invites.ts";
 import { callAuth, cookieFrom, newUser, signIn, signUp, tempAccounts } from "./accounts.ts";
@@ -10,10 +9,7 @@ import { cleanAfter, letTimePass } from "./cleaning.ts";
 import { openInvite } from "./invites.ts";
 import { follow, linkInEmail } from "./mailbox.ts";
 
-vi.mock(import("../server/email.ts"), () => ({
-  canSendEmail: () => true,
-  sendEmail: vi.fn<typeof sendEmail>(),
-}));
+vi.mock(import("../server/email.ts"), async () => import("./fake-email.ts"));
 
 tempAccounts();
 

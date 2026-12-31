@@ -1,7 +1,5 @@
 import { findAsking, forgetAsking } from "../../../server/apps/asking-cookie.ts";
 
-export const runtime = "nodejs";
-
 export function GET({ headers }: Request): Response {
   const asking = findAsking(headers);
   return new Response(null, {

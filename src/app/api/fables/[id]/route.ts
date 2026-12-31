@@ -7,8 +7,6 @@ import { failSignedOut, userRoute } from "../../../../server/requests.ts";
 import { changeFable, replaceFable } from "../../../../server/save-fable.ts";
 import { recordUse } from "../../../../server/usage/record-use.ts";
 
-export const runtime = "nodejs";
-
 type Context = { params: Promise<{ id: string }> };
 
 export const GET = userRoute(async (user, _request, { params }: Context) => {

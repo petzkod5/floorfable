@@ -49,7 +49,7 @@ export const sunSettingsSchema = z.object({
 export const fableSettingsSchema = z.object({
   units: z.enum(UNITS),
   sun: z.object({ on: z.boolean(), settings: sunSettingsSchema.nullable() }),
-  paint: coatsSchema.default([]),
+  paint: coatsSchema,
   flooring: flooringSchema.default([]),
 });
 

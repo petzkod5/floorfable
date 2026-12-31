@@ -2,7 +2,6 @@ import { sql } from "kysely";
 import { describe, expect, it, vi } from "vitest";
 
 import { currentUser } from "../../../../server/auth.ts";
-import type { sendEmail } from "../../../../server/email.ts";
 import { checkPassword } from "../../../../server/passwords.ts";
 import {
   askForPassword,
@@ -18,10 +17,7 @@ import { resetToken } from "../../../../test/mailbox.ts";
 import { overlap } from "../../../../test/overlap.ts";
 import { idOf } from "../../../../test/people.ts";
 
-vi.mock(import("../../../../server/email.ts"), () => ({
-  canSendEmail: () => true,
-  sendEmail: vi.fn<typeof sendEmail>(),
-}));
+vi.mock(import("../../../../server/email.ts"), async () => import("../../../../test/fake-email.ts"));
 
 vi.mock(import("../../../../server/passwords.ts"), async (load) => {
   const passwords = await load();

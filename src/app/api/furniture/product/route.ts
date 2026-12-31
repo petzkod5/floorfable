@@ -2,8 +2,6 @@ import { catalogIdSchema } from "../../../../lib/arrangement.ts";
 import { explainCatalogFailure, findStoreProduct } from "../../../../server/catalog/browse.ts";
 import { fail, userRoute } from "../../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 export const GET = userRoute(async (_user, request) => {
   const { data: id } = catalogIdSchema.safeParse(new URL(request.url).searchParams.get("id"));
   if (id === undefined) {

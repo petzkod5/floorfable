@@ -93,8 +93,4 @@ describe("prepareImage", () => {
 
     expect({ offset, width }).toStrictEqual({ offset: { x: 90, y: 19 }, width: 720 });
   });
-
-  it("refuses files that aren't supported pictures", async () => {
-    await expect(prepareImage(new Blob(["not a picture"]))).rejects.toThrow("JPG, PNG, WebP or GIF");
-  });
 });

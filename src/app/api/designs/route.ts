@@ -3,8 +3,6 @@ import { refuseDesign, replyWithDesign } from "../../../server/designs/replies.t
 import { startDesign } from "../../../server/designs/start-design.ts";
 import { readJson, userRoute } from "../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 const MOST_BYTES = 2000;
 
 export const POST = userRoute(async (user, request) => {

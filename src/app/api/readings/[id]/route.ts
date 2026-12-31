@@ -3,8 +3,6 @@ import { cancelReading } from "../../../../server/readings/cancel-reading.ts";
 import { failNoReading, refuseReading, replyWithState } from "../../../../server/readings/replies.ts";
 import { userRoute } from "../../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 type Context = { params: Promise<{ id: string }> };
 
 export const GET = userRoute(async (user, _request, { params }: Context) => {

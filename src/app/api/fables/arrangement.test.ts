@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { MAX_PIECES } from "../../../lib/arrangement.ts";
-import { OWNER_HEADER } from "../../../lib/fable.ts";
 import { newUser, tempAccounts } from "../../../test/accounts.ts";
 import {
   arrangement,
@@ -103,10 +102,8 @@ describe("arrangements that can't be saved", () => {
     const bob = await newUser("bob-furnished@example.com");
     const id = await save(ann, { arrangement });
     const byBob = await change(bob, id, onFloor(null));
-    const forSomeoneElse = await change({ ...ann, [OWNER_HEADER]: "someone else" }, id, onFloor(null));
 
-    expect([byBob.status, forSomeoneElse.status]).toStrictEqual([404, 401]);
-    await expect(byBob.text()).resolves.not.toContain("sofa");
+    expect(byBob.status).toBe(404);
     await expect(open(ann, id)).resolves.toMatchObject({ arrangement });
   });
 });

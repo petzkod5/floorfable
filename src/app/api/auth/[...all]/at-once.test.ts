@@ -21,10 +21,7 @@ import { follow, lastEmail, linkInEmail, resetToken } from "../../../../test/mai
 import { overlap } from "../../../../test/overlap.ts";
 import { actionsAbout, offerPeople, OTHER_BOSS, turnSignIn } from "../../../../test/people.ts";
 
-vi.mock(import("../../../../server/email.ts"), () => ({
-  canSendEmail: () => true,
-  sendEmail: vi.fn<typeof sendEmail>(),
-}));
+vi.mock(import("../../../../server/email.ts"), async () => import("../../../../test/fake-email.ts"));
 
 const STRANGER = "chosen by a stranger";
 

@@ -2,8 +2,6 @@ import { APP_SCOPES } from "../../../../../lib/connected-apps.ts";
 import { issuerFor } from "../../../../../server/apps/app-address.ts";
 import { GRANTS, SECRET_KINDS } from "../../../../../server/apps/app-sign-in.ts";
 
-export const runtime = "nodejs";
-
 export function GET({ headers }: Request): Response {
   const issuer = issuerFor(headers);
   return Response.json({

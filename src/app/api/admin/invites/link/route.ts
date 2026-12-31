@@ -9,8 +9,6 @@ import { inviteLink } from "../../../../../server/invite-link.ts";
 import { findInvite } from "../../../../../server/invites.ts";
 import { fail, readJson } from "../../../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 const MAX_LENGTH = 100;
 const wantedSchema = z.object({ id: z.uuid() });
 

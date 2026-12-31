@@ -5,10 +5,7 @@ import { askForPassword, callAuth, newUser, signIn, signUp, tempAccounts } from 
 import { eventually } from "../../../../test/eventually.ts";
 import { lastEmail, resetToken } from "../../../../test/mailbox.ts";
 
-vi.mock(import("../../../../server/email.ts"), () => ({
-  canSendEmail: () => true,
-  sendEmail: vi.fn<typeof sendEmail>(),
-}));
+vi.mock(import("../../../../server/email.ts"), async () => import("../../../../test/fake-email.ts"));
 
 tempAccounts();
 

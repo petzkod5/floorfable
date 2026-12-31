@@ -5,8 +5,6 @@ import { listFables } from "../../../server/fables.ts";
 import { userRoute } from "../../../server/requests.ts";
 import { createFable } from "../../../server/save-fable.ts";
 
-export const runtime = "nodejs";
-
 export const GET = userRoute(async (user) =>
   Response.json({ fables: await listFables(user.id) }, { headers: { "cache-control": "private, no-store" } }),
 );

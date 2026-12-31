@@ -7,8 +7,6 @@ import { answerSent, changeInviteAsAdmin, inviteTo } from "../../../../server/in
 import { listInvites } from "../../../../server/invites.ts";
 import { readJson } from "../../../../server/requests.ts";
 
-export const runtime = "nodejs";
-
 const MAX_LENGTH = 500;
 const wantedSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address.")),

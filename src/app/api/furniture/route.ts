@@ -3,8 +3,6 @@ import { browseFurniture, explainCatalogFailure } from "../../../server/catalog/
 import { fail, userRoute } from "../../../server/requests.ts";
 import { recordUse } from "../../../server/usage/record-use.ts";
 
-export const runtime = "nodejs";
-
 export const GET = userRoute(async (user, request) => {
   const { searchParams } = new URL(request.url);
   const { data: search, error } = furnitureSearchSchema.safeParse(Object.fromEntries(searchParams));

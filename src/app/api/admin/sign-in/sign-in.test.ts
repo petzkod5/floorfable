@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { currentDatabase } from "../../../../server/current-database.ts";
-import type { sendEmail } from "../../../../server/email.ts";
 import { hashPassword } from "../../../../server/passwords.ts";
 import {
   callAuth,
@@ -33,10 +32,7 @@ import {
 } from "../../../../test/people.ts";
 import type { Visitor } from "../../../../test/people.ts";
 
-vi.mock(import("../../../../server/email.ts"), () => ({
-  canSendEmail: () => true,
-  sendEmail: vi.fn<typeof sendEmail>(),
-}));
+vi.mock(import("../../../../server/email.ts"), async () => import("../../../../test/fake-email.ts"));
 
 vi.mock(import("../../../../server/passwords.ts"), { spy: true });
 

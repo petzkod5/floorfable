@@ -6,8 +6,6 @@ import { readCapped } from "../../../../server/capped-body.ts";
 import { fail } from "../../../../server/requests.ts";
 import { hideWorkTime } from "../../../../server/same-time.ts";
 
-export const runtime = "nodejs";
-
 const TELLS_NOTHING = new Set(["/api/auth/request-password-reset", "/api/auth/sign-up/email"]);
 const MAX_BYTES = 8 * 1024;
 const ENCODED_NULL = "%00";

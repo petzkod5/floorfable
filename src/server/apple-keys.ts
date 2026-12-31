@@ -2,26 +2,19 @@ import { createPrivateKey, sign } from "node:crypto";
 import type { KeyObject } from "node:crypto";
 
 export type AppleKeys = { clientId: string; teamId: string; keyId: string; privateKey: string };
-type AppleClient = { clientId: string; readonly clientSecret: string; enabled: boolean };
+type AppleClient = { clientId: string; readonly clientSecret: string };
 
 export const APPLE = "https://appleid.apple.com";
 const SECRET_SECONDS = 5 * 60;
 
 export function openApple(keys: AppleKeys): AppleClient {
-  const { clientId } = keys;
-  try {
-    const key = openKey(keys.privateKey);
-    return {
-      clientId,
-      get clientSecret() {
-        return signSecret(keys, key);
-      },
-      enabled: true,
-    };
-  } catch (error) {
-    console.error("Signing in with Apple is off, because APPLE_PRIVATE_KEY can't be used:", error);
-    return { clientId, clientSecret: "", enabled: false };
-  }
+  const key = openKey(keys.privateKey);
+  return {
+    clientId: keys.clientId,
+    get clientSecret() {
+      return signSecret(keys, key);
+    },
+  };
 }
 
 export function checkAppleKey({ privateKey }: AppleKeys): void {

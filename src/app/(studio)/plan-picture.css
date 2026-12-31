@@ -116,17 +116,6 @@
   background: #fff;
 }
 
-.large-plan {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  padding: 0;
-  border: 0;
-  background: var(--graphite-deep);
-  color: var(--ink);
-}
-
 .large-plan[open] {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -144,9 +133,6 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

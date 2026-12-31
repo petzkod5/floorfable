@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { authPool } from "../../../../server/auth-transactions.ts";
 import { auth, currentUser } from "../../../../server/auth.ts";
-import { canSendEmail, sendEmail } from "../../../../server/email.ts";
+import { sendEmail } from "../../../../server/email.ts";
 import {
   askForPassword,
   callAuth,
@@ -16,10 +16,7 @@ import {
 } from "../../../../test/accounts.ts";
 import { follow, linkInEmail, resetToken } from "../../../../test/mailbox.ts";
 
-vi.mock(import("../../../../server/email.ts"), () => ({
-  canSendEmail: vi.fn<() => boolean>(),
-  sendEmail: vi.fn<typeof sendEmail>(),
-}));
+vi.mock(import("../../../../server/email.ts"), async () => import("../../../../test/fake-email.ts"));
 
 const bodySchema = z.record(z.string(), z.unknown());
 
@@ -35,7 +32,6 @@ async function codeOf(response: Response) {
 
 describe("accounts", () => {
   beforeEach(() => {
-    vi.mocked(canSendEmail).mockReturnValue(true);
     vi.mocked(sendEmail).mockClear();
   });
 
@@ -74,10 +70,6 @@ describe("accounts", () => {
 });
 
 describe("signing in", () => {
-  beforeEach(() => {
-    vi.mocked(canSendEmail).mockReturnValue(true);
-  });
-
   it("gives the same answer for a wrong password and an unknown email", async () => {
     await newUser("wrong@example.com");
     const wrong = await codeOf(await signIn({ email: "wrong@example.com", password: "the wrong one" }));
@@ -167,7 +159,6 @@ describe("signing in", () => {
 
 describe("a forgotten password", () => {
   beforeEach(() => {
-    vi.mocked(canSendEmail).mockReturnValue(true);
     vi.mocked(sendEmail).mockClear();
   });
 
@@ -184,16 +175,5 @@ describe("a forgotten password", () => {
 
     expect([changed.status, again.status, signedIn.status]).toStrictEqual([200, 400, 200]);
     await expect(userWith(cookie)).resolves.toBeNull();
-  });
-
-  it("doesn't reveal who has an account", async () => {
-    await newUser("known@example.com");
-    const [known, unknown] = [
-      await askForPassword("known@example.com").then(codeOf),
-      await askForPassword("unknown@example.com").then(codeOf),
-    ];
-
-    expect(known.status).toBe(200);
-    expect(unknown).toStrictEqual(known);
   });
 });

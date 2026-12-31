@@ -9,8 +9,6 @@ import type { Caller } from "../../../server/mcp/tool.ts";
 import { fail, parseJson, TOO_MUCH } from "../../../server/requests.ts";
 import { takeTurn } from "../../../server/turns.ts";
 
-export const runtime = "nodejs";
-
 const MAX_BYTES = 256 * 1024;
 const MOST_AT_ONCE = 3;
 
