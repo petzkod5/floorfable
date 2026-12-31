@@ -15,7 +15,10 @@ import { HANDLE_REACH } from "../appliances/grips.ts";
 import { cabinetShape } from "./cabinet-shape.ts";
 
 const MOST_TRIANGLES = 1000;
-const MOST_IN_BASINS = 1400;
+const MOST_BUILT_IN = new Map<CabinetType, number>([
+  ["vanity", 1400],
+  ["oven", 1000],
+]);
 const MILLIMETER = 0.001;
 const PLAIN: CabinetStyle = { ...FIRST_STYLE, handle: "none" };
 const ROUNDED = { material: "stone", color: "#e9e6df", edge: "rounded" } as const;
@@ -55,7 +58,7 @@ function isTrueSize(cabinet: OnSale): boolean {
 
 function isWrong(cabinet: OnSale): boolean {
   const triangles = HEAVIEST.map((style) => shapeOf(cabinet, style).count / 3);
-  const most = cabinet.type === "vanity" ? MOST_TRIANGLES + MOST_IN_BASINS : MOST_TRIANGLES;
+  const most = MOST_TRIANGLES + (MOST_BUILT_IN.get(cabinet.type) ?? 0);
   return !isTrueSize(cabinet) || Math.max(...triangles) >= most;
 }
 

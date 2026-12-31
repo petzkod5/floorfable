@@ -5,15 +5,19 @@ import gltf from "../../../public/furniture/models.json";
 import { itemAt } from "../../lib/item-at.ts";
 import { cornersOf, footprint } from "../../lib/plan/box.ts";
 import { buildPlan } from "../../lib/plan/build.ts";
-import { FURNITURE, FURNITURE_TYPES } from "../../lib/plan/furniture/catalog.ts";
+import { BUILT_TYPES, FURNITURE, KIT_TYPES } from "../../lib/plan/furniture/catalog.ts";
+import type { FurnitureType } from "../../lib/plan/furniture/catalog.ts";
 import { furnish } from "../../lib/plan/furniture/furnish.ts";
 import { boundsOf } from "../../lib/plan/geometry.ts";
 import { samplePlan } from "../../lib/sample.ts";
-import { furnitureShape, readModels } from "./furniture-models.ts";
+import { HANDLE_REACH } from "./appliances/grips.ts";
+import { furnitureShape } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
+import { readModels } from "./read-models.ts";
 
 const pieces = furnish(buildPlan(samplePlan));
 const MOST_TRIANGLES = 20_000;
+const WITH_HANDLES = new Set<string>(BUILT_TYPES);
 let models: FurnitureModels = new Map();
 
 const range = (count: number) => Array.from({ length: count }, (_, index) => index);
@@ -29,11 +33,17 @@ function boxOf(shape: BufferGeometry) {
   };
 }
 
-function modelOf(type: (typeof FURNITURE_TYPES)[number]): BufferGeometry {
+function modelOf(type: FurnitureType): BufferGeometry {
   return itemAt(
     [models.get(type)].filter((model) => model !== undefined),
     0,
   );
+}
+
+function sizeCountedOn(type: FurnitureType) {
+  const { width, depth, height } = FURNITURE[type];
+  const [right, bottom] = [width / 2, depth / 2];
+  return { left: -right, right, top: -bottom, bottom, lowest: 0, highest: height };
 }
 
 function largestDifference(one: Record<string, number>, other: Record<string, number>): number {
@@ -49,25 +59,32 @@ describe("furniture models", () => {
   afterAll(() => vi.unstubAllGlobals());
 
   it("are the size the layout counts on, standing on the floor", () => {
-    const wrongSize = FURNITURE_TYPES.filter((type) => {
-      const { width, depth, height } = FURNITURE[type];
-      const [right, bottom] = [width / 2, depth / 2];
-      const wanted = { left: -right, right, top: -bottom, bottom, lowest: 0, highest: height };
-      return largestDifference(boxOf(modelOf(type)), wanted) >= 0.01;
+    const wrongSize = KIT_TYPES.filter((type) => largestDifference(boxOf(modelOf(type)), sizeCountedOn(type)) >= 0.01);
+
+    expect(wrongSize).toStrictEqual([]);
+  });
+
+  it("let only the handles of the fridge and the stove stick out in front", () => {
+    const wrongSize = BUILT_TYPES.filter((type) => {
+      const counted = sizeCountedOn(type);
+      const withHandles = { ...counted, bottom: counted.bottom + HANDLE_REACH };
+      return largestDifference(boxOf(modelOf(type)), withHandles) >= 0.015;
     });
 
     expect(wrongSize).toStrictEqual([]);
   });
 
   it("puts each piece where the layout says", () => {
-    const differences = pieces.flatMap((piece) => {
-      const shown = boxOf(furnitureShape([piece], models));
-      const wanted = boundsOf(cornersOf(footprint(piece)));
-      return [
-        Math.abs(shown.left - wanted.left) + Math.abs(shown.right - wanted.right),
-        Math.abs(shown.top - wanted.top) + Math.abs(shown.bottom - wanted.bottom),
-      ];
-    });
+    const differences = pieces
+      .filter(({ type }) => !WITH_HANDLES.has(type))
+      .flatMap((piece) => {
+        const shown = boxOf(furnitureShape([piece], models));
+        const wanted = boundsOf(cornersOf(footprint(piece)));
+        return [
+          Math.abs(shown.left - wanted.left) + Math.abs(shown.right - wanted.right),
+          Math.abs(shown.top - wanted.top) + Math.abs(shown.bottom - wanted.bottom),
+        ];
+      });
 
     expect(Math.max(...differences)).toBeLessThan(0.02);
   });

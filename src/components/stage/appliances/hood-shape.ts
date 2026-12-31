@@ -1,4 +1,4 @@
-import { ExtrudeGeometry, Shape, Vector2 } from "three";
+import { CylinderGeometry, ExtrudeGeometry, Shape, Vector2 } from "three";
 import type { BufferGeometry } from "three";
 
 import type { ApplianceFinish } from "../../../lib/plan/furniture/appliances.ts";
@@ -6,7 +6,8 @@ import { inches } from "../../../lib/plan/furniture/cabinets.ts";
 import { box, finishPart } from "../products/part-shapes.ts";
 import { onBothSides } from "../products/product-model.ts";
 import type { Layer } from "../products/product-model.ts";
-import { surfacesOf } from "./surfaces.ts";
+import { panel } from "./panel.ts";
+import { SHADOW, surfacesOf } from "./surfaces.ts";
 import type { ApplianceLayers, ApplianceToBuild } from "./surfaces.ts";
 
 const TOP_DEPTH = inches(12);
@@ -16,8 +17,11 @@ const LIP = inches(2);
 const RIM = inches(0.75);
 const PLATE = 0.004;
 const FILTERS = { fromSide: 0.05, fromBack: 0.05, share: 0.62, apart: 0.01 };
-const LAMPS = { fromFront: 0.07, width: 0.09, depth: 0.05, outShare: 0.3 };
-const BUTTONS = { across: [-1.5, -0.5, 0.5, 1.5], apart: 0.03, size: 0.014, reach: 0.004 };
+const LAMPS = { fromFront: 0.07, radius: 0.032, outShare: 0.3 };
+const BAFFLE = { apart: 0.034, width: 0.024 };
+const SLEEVE = 0.004;
+const SEAM_SHARE = 0.55;
+const BUTTONS = { across: [-1.5, -0.5, 0.5, 1.5], apart: 0.03, radius: 0.007, reach: 0.004 };
 const FILTER = { color: "#8f9194", finish: "metal" } as const;
 const LAMP = { color: "#f3ead6", finish: "painted" } as const;
 
@@ -35,13 +39,26 @@ export function underCabinetHoodLayers(hood: ApplianceToBuild): ApplianceLayers 
 }
 
 export function chimneyHoodLayers(hood: ApplianceToBuild): ApplianceLayers {
-  const { width, height, depth } = hood;
+  const { height, depth } = hood;
   const flueFrom = LIP + SLOPE;
+  const seam = flueFrom + (height - flueFrom) * SEAM_SHARE;
   return hoodWith(hood, [
-    box([width, LIP - RIM, depth], [0, RIM, 0]),
+    lip(hood),
     slopeToFlue(hood),
-    box([FLUE.width, height - flueFrom, FLUE.depth], [0, flueFrom, (FLUE.depth - depth) / 2]),
+    flue(depth, { from: flueFrom, to: seam }, 0),
+    flue(depth, { from: seam, to: height }, SLEEVE),
   ]);
+}
+
+function lip({ width, depth }: ApplianceToBuild): BufferGeometry {
+  const half = width / 2;
+  return panel({ left: -half, right: half, from: RIM, to: LIP }, { face: depth / 2, thickness: depth });
+}
+
+function flue(depth: number, { from, to }: { from: number; to: number }, sleeve: number): BufferGeometry {
+  const half = FLUE.width / 2 - sleeve;
+  const deep = FLUE.depth - sleeve;
+  return panel({ left: -half, right: half, from, to }, { face: deep - depth / 2, thickness: deep, round: 0.002 });
 }
 
 function hoodWith(hood: ApplianceToBuild, shell: BufferGeometry[]): ApplianceLayers {
@@ -82,28 +99,28 @@ function underside({ width, depth }: ApplianceToBuild): Layer[] {
   const { fromSide, fromBack, share, apart } = FILTERS;
   const each = width / 2 - fromSide - apart / 2;
   const deep = depth * share;
-  const bottom = RIM - PLATE;
+  const z = fromBack + (deep - depth) / 2;
+  const count = Math.floor(each / BAFFLE.apart);
+  const bafflesOn = (side: number): BufferGeometry[] =>
+    Array.from({ length: count }, (_, index) =>
+      box([BAFFLE.width, PLATE, deep], [side * (apart / 2 + BAFFLE.apart * (index + 0.5)), RIM - PLATE * 1.5, z]),
+    );
   return [
-    {
-      ...FILTER,
-      parts: onBothSides((side) => [
-        box([each, PLATE, deep], [(side * (each + apart)) / 2, bottom, fromBack + (deep - depth) / 2]),
-      ]),
-    },
-    {
-      ...LAMP,
-      parts: onBothSides((side) => [
-        box([LAMPS.width, PLATE, LAMPS.depth], [side * width * LAMPS.outShare, bottom, depth / 2 - LAMPS.fromFront]),
-      ]),
-    },
+    { ...SHADOW, parts: [box([width - RIM * 2, PLATE / 2, depth - RIM * 2], [0, RIM - PLATE / 2, 0])] },
+    { ...FILTER, parts: onBothSides((side) => bafflesOn(side)) },
+    { ...LAMP, parts: onBothSides((side) => [lampAt(side * width * LAMPS.outShare, depth / 2 - LAMPS.fromFront)]) },
   ];
 }
 
+function lampAt(x: number, z: number): BufferGeometry {
+  return finishPart(new CylinderGeometry(LAMPS.radius, LAMPS.radius, PLATE, 20), [x, RIM - PLATE, z]);
+}
+
 function buttons(finish: ApplianceFinish, face: number): Layer {
-  const { across, apart, size, reach } = BUTTONS;
-  const from = (RIM + LIP - size) / 2;
-  return {
-    ...surfacesOf(finish).handle,
-    parts: across.map((step) => box([size, size, reach], [step * apart, from, face + reach / 2])),
-  };
+  const { across, apart, radius, reach } = BUTTONS;
+  const button = (x: number): BufferGeometry =>
+    finishPart(new CylinderGeometry(radius, radius, reach, 14), [x, (RIM + LIP) / 2, face + reach / 2], {
+      tilt: Math.PI / 2,
+    });
+  return { ...surfacesOf(finish).handle, parts: across.map((step) => button(step * apart)) };
 }
