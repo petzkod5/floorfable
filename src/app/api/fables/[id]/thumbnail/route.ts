@@ -1,7 +1,10 @@
+import { PRIVATE_PICTURE } from "../../../../../server/private-picture.ts";
 import { fail, requireUser } from "../../../../../server/requests.ts";
 import { findThumbnail, THUMBNAIL_TYPE } from "../../../../../server/thumbnails.ts";
 
 export const runtime = "nodejs";
+
+const KEPT_FOR_A_WEEK = { ...PRIVATE_PICTURE, "cache-control": "private, max-age=604800" };
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -15,12 +18,5 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
   if (thumbnail === null) {
     return fail(404, "There's no small picture of that Fable.");
   }
-  return new Response(thumbnail, {
-    headers: {
-      "content-type": THUMBNAIL_TYPE,
-      "cache-control": "private, no-store",
-      "x-content-type-options": "nosniff",
-      "content-security-policy": "default-src 'none'; sandbox",
-    },
-  });
+  return new Response(thumbnail, { headers: { ...KEPT_FOR_A_WEEK, "content-type": THUMBNAIL_TYPE } });
 }

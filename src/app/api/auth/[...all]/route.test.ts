@@ -149,8 +149,9 @@ describe("signing in", () => {
   it("ends on the server when someone signs out, on that device only", async () => {
     const { cookie } = await newUser("bye@example.com");
     const otherDevice = cookieFrom(await signIn({ email: "bye@example.com" }));
-    await callAuth("/sign-out", {}, { cookie });
+    const signOut = await callAuth("/sign-out", {}, { cookie });
 
+    expect(signOut.headers.get("clear-site-data")).toBe('"cache"');
     await expect(userWith(cookie)).resolves.toBeNull();
     await expect(userWith(otherDevice)).resolves.toMatchObject({ email: "bye@example.com" });
   });

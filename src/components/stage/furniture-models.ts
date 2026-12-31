@@ -6,11 +6,12 @@ import { isLamp } from "../../lib/plan/furniture/catalog.ts";
 import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import { countertopRows } from "../../lib/plan/furniture/countertop-rows.ts";
 import { movedTo } from "./cabinets/cabinet-shape.ts";
-import { furniturePatches } from "./indoor-light/furniture-patches.ts";
+import { patchesOfModels } from "./indoor-light/furniture-patches.ts";
 import { setPatches } from "./indoor-light/patches.ts";
 import { findLamps, lampsOf, setLamps } from "./lamps.ts";
 import type { PieceMove } from "./piece-moves.ts";
 import { hasTub, shapeOf, splashCornersIn } from "./piece-shape.ts";
+import { cornersIn, placeModel, shrinkToNothing, sphereAround } from "./place-model.ts";
 import type { FurnitureModels } from "./product-shape.ts";
 
 export type { FurnitureModels } from "./product-shape.ts";
@@ -21,25 +22,32 @@ export function furnitureShape(pieces: ShownPiece[], models: FurnitureModels): B
   if (pieces.length === 0) {
     return new BufferGeometry();
   }
-  const placed = pieces.map((piece) => placedShape(piece, models));
-  const merged = mergeGeometries(placed);
-  for (const shape of placed) {
-    shape.dispose();
-  }
   const rows = countertopRows(pieces);
-  const placings = pieces.map((piece) => ({
-    angle: piece.angle,
-    corners: cornersIn(piece, models),
-    splashCorners: splashCornersIn(piece),
-    splashRuns: piece.splash?.runs ?? [],
-    countertopRow: rows.get(piece),
-    countertopAt: piece.bottom + piece.height,
-    hasBasins: piece.type === "cabinet" && piece.vanity !== undefined,
-    hasTub: hasTub(piece),
-    blocksLight: !(piece.type === "product" && isLamp(piece)),
-  }));
-  findLamps(merged, placings);
-  return setPatches(merged, furniturePatches(merged, placings));
+  const placed = pieces.map((piece) => {
+    const model = shapeOf(piece, models);
+    return {
+      model,
+      at: piece.at,
+      angle: piece.angle,
+      bottom: piece.bottom,
+      corners: cornersIn(model),
+      splashCorners: splashCornersIn(piece),
+      splashRuns: piece.splash?.runs ?? [],
+      countertopRow: rows.get(piece),
+      countertopAt: piece.height,
+      hasBasins: piece.type === "cabinet" && piece.vanity !== undefined,
+      hasTub: hasTub(piece),
+      blocksLight: !(piece.type === "product" && isLamp(piece)),
+    };
+  });
+  const shape = mergeGeometries(placed.map(({ model }) => model));
+  let start = 0;
+  for (const one of placed) {
+    placeModel(shape, one, start);
+    start += one.corners;
+  }
+  findLamps(shape, placed);
+  return setPatches(shape, patchesOfModels(placed));
 }
 
 export function movePiece(
@@ -47,21 +55,18 @@ export function movePiece(
   { pieces, models }: Furnishing,
   { index, at, angle, bottom, isHidden = false }: PieceMove,
 ): void {
-  const before = pieces.slice(0, index).reduce((sum, piece) => sum + cornersIn(piece, models), 0);
+  const start = pieces.slice(0, index).reduce((sum, piece) => sum + cornersIn(shapeOf(piece, models)), 0);
   const piece = itemAt(pieces, index);
-  const moved = placedShape({ ...movedTo(piece, { at, angle }), bottom: bottom ?? piece.bottom }, models);
-  const place = { before, corners: cornersIn(piece, models) };
-  if (isHidden) {
-    moved.scale(0, 0, 0);
+  const corners = cornersIn(shapeOf(piece, models));
+  const model = shapeOf(movedTo(piece, { at, angle }), models);
+  shrinkToNothing(shape, start, corners);
+  if (!isHidden) {
+    placeModel(shape, { model, at, angle, bottom: bottom ?? piece.bottom }, start);
   }
   for (const name of ["position", "normal"]) {
-    copyInto(shape.getAttribute(name), moved.getAttribute(name), place);
+    sendAgain(shape.getAttribute(name), start, corners);
   }
-  moved.computeBoundingSphere();
-  if (moved.boundingSphere) {
-    shape.boundingSphere?.union(moved.boundingSphere);
-  }
-  moved.dispose();
+  shape.boundingSphere?.union(sphereAround(shape, start, cornersIn(model)));
 }
 
 export function withoutPieces(
@@ -72,7 +77,7 @@ export function withoutPieces(
   const position = shape.getAttribute("position").clone();
   let start = 0;
   for (const piece of pieces) {
-    const end = start + cornersIn(piece, models);
+    const end = start + cornersIn(shapeOf(piece, models));
     for (let corner = start; corner < end && isLeftOut(piece); corner++) {
       position.setXYZ(corner, 0, 0, 0);
     }
@@ -86,21 +91,9 @@ export function withoutPieces(
   return left;
 }
 
-function copyInto(whole: ShapePart, part: ShapePart, { before, corners }: { before: number; corners: number }): void {
-  if (whole instanceof BufferAttribute) {
-    const start = before * whole.itemSize;
-    const length = corners * whole.itemSize;
-    whole.array.fill(0, start, start + length);
-    whole.array.set(part.array, start);
-    whole.addUpdateRange(start, length);
-    whole.needsUpdate = true;
+function sendAgain(part: ShapePart, start: number, count: number): void {
+  if (part instanceof BufferAttribute) {
+    part.addUpdateRange(start * part.itemSize, count * part.itemSize);
+    part.needsUpdate = true;
   }
-}
-
-function cornersIn(piece: ShownPiece, models: FurnitureModels): number {
-  return shapeOf(piece, models).getAttribute("position").count;
-}
-
-function placedShape(piece: ShownPiece, models: FurnitureModels): BufferGeometry {
-  return shapeOf(piece, models).clone().rotateY(piece.angle).translate(piece.at.x, piece.bottom, piece.at.z);
 }

@@ -38,9 +38,14 @@ export function StoreDetails({ product, units, action, onBack, onPick }: StoreDe
         Back to the results
       </button>
       <ul className="store-pictures">
-        {product.pictures.slice(0, MOST_PICTURES).map(({ full }, index) => (
+        {product.pictures.slice(0, MOST_PICTURES).map(({ small, full }, index) => (
           <li key={full}>
-            <StorePicture address={full} label={`${product.title}, picture ${index + 1}`} side={PICTURE} />
+            <StorePicture
+              address={small}
+              sharper={full}
+              label={`${product.title}, picture ${index + 1}`}
+              side={PICTURE}
+            />
           </li>
         ))}
       </ul>

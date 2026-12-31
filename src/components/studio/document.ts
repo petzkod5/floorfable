@@ -4,6 +4,7 @@ import { MAX_PAGES } from "../../lib/floors.ts";
 import type { Box } from "../../lib/floors.ts";
 import { itemAt } from "../../lib/item-at.ts";
 import { publicUrl } from "../../lib/public-url.ts";
+import { keepLosslessPixels } from "./lossless-webp.ts";
 
 type Page = { overview: () => Promise<Blob>; cut: (box: Box) => Promise<Blob> };
 type PictureType = "image/jpeg" | "image/png";
@@ -20,7 +21,9 @@ const OVERVIEW_EDGE = 1500;
 const PDF_FLOOR_EDGE = 1600;
 const PICTURE_FLOOR_EDGE = 2576;
 const MAX_PNG_BYTES = 10_000_000;
+const LARGE_PNG_BYTES = 1_000_000;
 const PICTURE_QUALITY = 0.92;
+const LOSSLESS = 1;
 const WHOLE: Box = { left: 0, top: 0, right: 1, bottom: 1 };
 
 export class DocumentError extends Error {
@@ -157,22 +160,29 @@ function createReproducibleSurface(width: number, height: number): Surface {
 }
 
 async function savePicture(canvas: HTMLCanvasElement, type: PictureType): Promise<Blob> {
-  const blob = await encodePicture(canvas, type);
-  return blob.size > MAX_PNG_BYTES ? encodePicture(canvas, "image/jpeg") : blob;
+  const picture = await encodePicture(canvas, type);
+  if (picture.size > MAX_PNG_BYTES) {
+    return encodePicture(canvas, "image/jpeg");
+  }
+  return type === "image/png" && picture.size > LARGE_PNG_BYTES ? shrinkWithoutLoss(canvas, picture) : picture;
+}
+
+async function shrinkWithoutLoss(canvas: HTMLCanvasElement, png: Blob): Promise<Blob> {
+  const encoded = await toBlob(canvas, "image/webp", LOSSLESS);
+  const webp = encoded && (await keepLosslessPixels(encoded));
+  return webp && webp.size < png.size ? webp : png;
 }
 
 async function encodePicture(canvas: HTMLCanvasElement, type: PictureType): Promise<Blob> {
-  const { promise, resolve, reject } = Promise.withResolvers<Blob>();
-  canvas.toBlob(
-    (blob) => {
-      if (blob) {
-        resolve(blob);
-      } else {
-        reject(new DocumentError("This page is too large to draw."));
-      }
-    },
-    type,
-    PICTURE_QUALITY,
-  );
+  const blob = await toBlob(canvas, type, PICTURE_QUALITY);
+  if (!blob) {
+    throw new DocumentError("This page is too large to draw.");
+  }
+  return blob;
+}
+
+async function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
+  const { promise, resolve } = Promise.withResolvers<Blob | null>();
+  canvas.toBlob(resolve, type, quality);
   return promise;
 }

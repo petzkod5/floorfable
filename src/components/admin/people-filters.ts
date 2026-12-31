@@ -3,6 +3,7 @@ import type { CostOfMonth, Costs, ListedPerson } from "../../lib/people.ts";
 export type Month = keyof Costs;
 export type PeopleOrder = "email" | Month;
 export type PeopleFilter = { label: string; keeps: (person: ListedPerson) => boolean };
+export type PeopleSearch = { search: string; filter: PeopleFilter };
 
 export const PEOPLE_FILTERS: [PeopleFilter, ...PeopleFilter[]] = [
   { label: "Everyone", keeps: () => true },
@@ -12,9 +13,9 @@ export const PEOPLE_FILTERS: [PeopleFilter, ...PeopleFilter[]] = [
   { label: "Left out of Usage", keeps: ({ isLeftOut }) => isLeftOut },
 ];
 
-export function findPeople(people: ListedPerson[], { keeps }: PeopleFilter, search: string): ListedPerson[] {
+export function findPeople(people: ListedPerson[], { search, filter }: PeopleSearch): ListedPerson[] {
   const wanted = search.trim().toLowerCase();
-  return people.filter((person) => keeps(person) && person.email.toLowerCase().includes(wanted));
+  return people.filter((person) => filter.keeps(person) && person.email.toLowerCase().includes(wanted));
 }
 
 export function sortPeople(people: ListedPerson[], order: PeopleOrder): ListedPerson[] {

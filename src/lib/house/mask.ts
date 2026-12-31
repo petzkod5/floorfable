@@ -1,15 +1,15 @@
 import { itemAt } from "../item-at.ts";
 import type { Bounds } from "../plan/geometry.ts";
+import type { Row, Run } from "../plan/runs.ts";
 
 export type Mask = { left: number; top: number; columns: number; rows: number; cells: Uint8Array };
 export type Block = { column: number; row: number; columns: number; rows: number };
-export type InRow = (x: number) => boolean;
 type Bar = { column: number; height: number };
 
 export const CELL = 0.1;
 const MARGIN = 5;
 
-export function maskWithin({ left, right, top, bottom }: Bounds, markedInRow: (z: number) => InRow): Mask {
+export function maskWithin({ left, right, top, bottom }: Bounds, runsAt: (z: number, row: Row) => Run[]): Mask {
   const columns = Math.ceil((right - left) / CELL) + MARGIN * 2;
   const rows = Math.ceil((bottom - top) / CELL) + MARGIN * 2;
   const mask = {
@@ -20,12 +20,15 @@ export function maskWithin({ left, right, top, bottom }: Bounds, markedInRow: (z
     cells: new Uint8Array(columns * rows),
   };
   for (let row = 0; row < rows; row++) {
-    const isMarked = markedInRow(mask.top + (row + 0.5) * CELL);
-    for (let column = 0; column < columns; column++) {
-      mask.cells[row * columns + column] = isMarked(mask.left + (column + 0.5) * CELL) ? 1 : 0;
+    for (const { from, to } of runsAt(mask.top + (row + 0.5) * CELL, { left: mask.left, columns, cell: CELL })) {
+      mask.cells.fill(1, row * columns + from, row * columns + to);
     }
   }
   return mask;
+}
+
+export function maskWithout(mask: Mask, hidden: Mask): Mask {
+  return { ...mask, cells: mask.cells.map((cell, index) => (hidden.cells[index] === 1 ? 0 : cell)) };
 }
 
 export function shareMarked({ columns, rows, cells }: Mask, block: Block): number {
