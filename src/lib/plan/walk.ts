@@ -60,8 +60,12 @@ export function step(from: Spot, move: Spot, barriers: Barrier[]): Spot {
 function settle(spot: Spot, barriers: Barrier[]): Spot {
   let settled = spot;
   for (let pass = 0; pass < PASSES_PER_HOP; pass++) {
+    const before = settled;
     for (const barrier of barriers) {
       settled = pushOut(settled, barrier);
+    }
+    if (settled === before) {
+      return settled;
     }
   }
   return settled;

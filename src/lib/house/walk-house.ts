@@ -17,7 +17,9 @@ import type { House } from "./house.ts";
 import { isFloorAt, STOREY_HEIGHT } from "./level.ts";
 import type { Level } from "./level.ts";
 import { heightOn } from "./ramps.ts";
+import type { HouseStair } from "./stairs.ts";
 import { isPit, pitSides } from "./wells.ts";
+import type { Well } from "./wells.ts";
 
 type TallBarrier = Barrier & { bottom: number; top: number };
 type HopGrounds = { house: House; barriers: Barrier[]; mayStandAt: (feet: number) => boolean };
@@ -31,6 +33,8 @@ const KNEE = 0.3;
 const HEAD = 1.8;
 const REACH_OF_FURNITURE = 2;
 const SWITCH_AT = 0.57;
+const NO_TREADS: number[] = [];
+const STAY: Spot = { x: 0, z: 0 };
 
 export function groundsOf(house: House, piecesByLevel: ShownPiece[][]): Grounds {
   const walls = house.levels.flatMap(({ placed, base }) => placed.walls.flatMap((wall) => wallBarriers(wall, base)));
@@ -70,11 +74,13 @@ export function walk(from: Point, move: Spot, { house, barriers, home }: Grounds
   const hop = { x: move.x / hops, z: move.z / hops };
   const mayStandAt = (feet: number): boolean => !onlyOn || levelOf(house, feet, onlyOn) === onlyOn;
   let at = from;
+  let inTheWay = barriersAt(barriers, at.y);
   for (let count = 0; count < hops; count++) {
-    const next = takeHop(at, slowNearEdge(at, hop, home), { house, barriers: barriersAt(barriers, at.y), mayStandAt });
+    const next = takeHop(at, slowNearEdge(at, hop, home), { house, barriers: inTheWay, mayStandAt });
     if (spanOf(at, next) < STUCK) {
       return at;
     }
+    inTheWay = next.y === at.y ? inTheWay : barriersAt(barriers, next.y);
     at = next;
   }
   return at;
@@ -85,17 +91,49 @@ export function barriersAt(barriers: TallBarrier[], feet: number): Barrier[] {
 }
 
 export function standAt({ levels, stairs, wells }: House, spot: Spot, feet: number): number | null {
-  const floors = levels.filter((level) => isFloorAt(level, spot)).map(({ base }) => base);
-  const pits = wells
-    .filter((well) => isPit(well) && distanceToBox(spot, well.box) < LONGEST_HOP)
-    .map(({ floor }) => floor);
-  const treads = stairs
+  const treads = stairs.length === 0 ? NO_TREADS : treadsAt(stairs, spot);
+  const isUnderStairs = treads.some((height) => height > feet + STEP_UP && height < feet + HEAD);
+  if (isUnderStairs) {
+    return null;
+  }
+  const highest = Math.max(
+    highestFloor(levels, spot, feet),
+    highestPit(wells, spot, feet),
+    ...treads.filter((height) => isWithinStep(height, feet)),
+  );
+  return highest === -Infinity ? null : highest;
+}
+
+function isWithinStep(height: number, feet: number): boolean {
+  return height <= feet + STEP_UP && height >= feet - STEP_DOWN;
+}
+
+function highestFloor(levels: Level[], spot: Spot, feet: number): number {
+  let highest = -Infinity;
+  for (const level of levels) {
+    if (level.base > highest && isWithinStep(level.base, feet) && isFloorAt(level, spot)) {
+      highest = level.base;
+    }
+  }
+  return highest;
+}
+
+function highestPit(wells: Well[], spot: Spot, feet: number): number {
+  let highest = -Infinity;
+  for (const well of wells) {
+    const isInReach = isPit(well) && well.floor > highest && isWithinStep(well.floor, feet);
+    if (isInReach && distanceToBox(spot, well.box) < LONGEST_HOP) {
+      highest = well.floor;
+    }
+  }
+  return highest;
+}
+
+function treadsAt(stairs: HouseStair[], spot: Spot): number[] {
+  return stairs
     .filter(({ isOpen }) => isOpen)
     .flatMap(({ ramps }) => ramps.map((ramp) => heightOn(ramp, spot)))
     .filter((height) => height !== null);
-  const isUnderStairs = treads.some((height) => height > feet + STEP_UP && height < feet + HEAD);
-  const highest = Math.max(...[...floors, ...pits, ...treads].filter((height) => height <= feet + STEP_UP));
-  return isUnderStairs || highest < feet - STEP_DOWN ? null : highest;
 }
 
 export function levelOf(house: House, feet: number, current: Level): Level {
@@ -108,8 +146,7 @@ export function levelOf(house: House, feet: number, current: Level): Level {
 }
 
 function takeHop(from: Point, hop: Spot, grounds: HopGrounds): Point {
-  const ways = [hop, { x: hop.x, z: 0 }, { x: 0, z: hop.z }];
-  for (const way of ways) {
+  for (const way of waysToTry(hop)) {
     const spot = step(from, way, grounds.barriers);
     const height = standAt(grounds.house, spot, from.y);
     if (height !== null && grounds.mayStandAt(height)) {
@@ -117,6 +154,11 @@ function takeHop(from: Point, hop: Spot, grounds: HopGrounds): Point {
     }
   }
   return from;
+}
+
+function waysToTry(hop: Spot): Spot[] {
+  const isAlongAxis = hop.x === 0 || hop.z === 0;
+  return isAlongAxis ? [hop, STAY] : [hop, { x: hop.x, z: 0 }, { x: 0, z: hop.z }];
 }
 
 function wallBarriers(wall: Wall, base: number): TallBarrier[] {

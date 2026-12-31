@@ -2,10 +2,10 @@ import { invalidate } from "@react-three/fiber";
 import { useEffect } from "react";
 import type { RefObject } from "react";
 
+import { isHeldBy } from "../held-mouse.ts";
 import type { EntryRef } from "./entry.ts";
 import { turnLook } from "./look.ts";
 import type { Look } from "./look.ts";
-import { isHeldBy } from "./use-mouse-look.ts";
 
 const RADIANS_PER_PIXEL = 0.004;
 

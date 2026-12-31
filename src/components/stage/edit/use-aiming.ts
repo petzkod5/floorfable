@@ -3,7 +3,7 @@ import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { PaintTarget } from "../../../lib/plan/paint/coats.ts";
-import { isHeldBy } from "../use-mouse-look.ts";
+import { isHeldBy } from "../../held-mouse.ts";
 import { isAsking, isPointing } from "./editing.ts";
 import type { Editing } from "./editing.ts";
 import { paintCursor } from "./paint-cursor.ts";

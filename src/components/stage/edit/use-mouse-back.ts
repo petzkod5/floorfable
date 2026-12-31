@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
 
-import { isMouseHeld } from "../../held-mouse.ts";
+import { isMouseHeld, holdMouse } from "../../held-mouse.ts";
 import { wasPointedLast } from "../../use-pointing-mark.ts";
-import { holdMouse } from "../use-mouse-look.ts";
 
 export function useMouseBack(canvas: HTMLCanvasElement, inHand: object | null): void {
   const last = useRef(inHand);

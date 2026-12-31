@@ -1,7 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 
-import { isHeldBy } from "../use-mouse-look.ts";
+import { isHeldBy } from "../../held-mouse.ts";
 
 export function useCenterAim(isEditing: boolean, walking: boolean): void {
   const canvas = useThree(({ gl }) => gl.domElement);

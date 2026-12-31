@@ -3,6 +3,8 @@ import type { House } from "../house/house.ts";
 import type { Level } from "../house/level.ts";
 import { barriersAt, groundsOf, levelOf, walk } from "../house/walk-house.ts";
 import type { Grounds } from "../house/walk-house.ts";
+import { distanceToBox } from "../plan/box.ts";
+import type { Box } from "../plan/box.ts";
 import { findLanding } from "../plan/entrance.ts";
 import { findFrontDoors } from "../plan/front-doors.ts";
 import { distance, isInside } from "../plan/geometry.ts";
@@ -66,9 +68,22 @@ function splitGrounds(grounds: Grounds): (spot: Spot) => Grounds {
       return known;
     }
     const isNear = (barrier: Barrier): boolean => gapToLine(barrier, middle) < NEAR_PATCH + barrier.halfThickness;
-    const patch = { ...grounds, barriers: grounds.barriers.filter((barrier) => isNear(barrier)) };
+    const patch = {
+      ...grounds,
+      house: onlyNear(grounds.house, middle),
+      barriers: grounds.barriers.filter((barrier) => isNear(barrier)),
+    };
     patches.set(key, patch);
     return patch;
+  };
+}
+
+function onlyNear(house: House, middle: Spot): House {
+  const isNear = (box: Box): boolean => distanceToBox(middle, box) < NEAR_PATCH;
+  return {
+    ...house,
+    stairs: house.stairs.filter(({ ramps }) => ramps.some(({ box }) => isNear(box))),
+    wells: house.wells.filter(({ box }) => isNear(box)),
   };
 }
 

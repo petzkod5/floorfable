@@ -4,7 +4,7 @@ import { findThumbnail, THUMBNAIL_TYPE } from "../../../../../server/thumbnails.
 
 export const runtime = "nodejs";
 
-const KEPT_FOR_A_WEEK = { ...PRIVATE_PICTURE, "cache-control": "private, max-age=604800" };
+const KEPT_FOR_30_DAYS = { ...PRIVATE_PICTURE, "cache-control": "private, max-age=2592000, immutable" };
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -18,5 +18,5 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
   if (thumbnail === null) {
     return fail(404, "There's no small picture of that Fable.");
   }
-  return new Response(thumbnail, { headers: { ...KEPT_FOR_A_WEEK, "content-type": THUMBNAIL_TYPE } });
+  return new Response(thumbnail, { headers: { ...KEPT_FOR_30_DAYS, "content-type": THUMBNAIL_TYPE } });
 }

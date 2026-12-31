@@ -2,7 +2,7 @@ import { invalidate } from "@react-three/fiber";
 import { useEffect } from "react";
 import type { RefObject } from "react";
 
-import { freeMouse } from "../held-mouse.ts";
+import { freeMouse, holdMouse, isHeldBy } from "../held-mouse.ts";
 import { rememberDeed } from "../used-hints.ts";
 import { turnLook } from "./look.ts";
 import type { Look } from "./look.ts";
@@ -49,31 +49,4 @@ export function useMouseLook(canvas: HTMLCanvasElement, look: RefObject<Look>, m
       }
     };
   }, [canvas, look, mayHoldMouse]);
-}
-
-export function isHeldBy(canvas: HTMLCanvasElement): boolean {
-  return document.pointerLockElement === canvas;
-}
-
-export async function holdMouse(canvas: HTMLCanvasElement, leaving: AbortSignal): Promise<void> {
-  const answer = letGoIfLeft(canvas, leaving);
-  try {
-    await canvas.requestPointerLock();
-  } catch (error) {
-    answer.abort();
-    console.info("The browser kept the mouse, so drag to look around.", error);
-  }
-}
-
-function letGoIfLeft(canvas: HTMLCanvasElement, leaving: AbortSignal): AbortController {
-  const answer = new AbortController();
-  const hearAnswer = (): void => {
-    answer.abort();
-    if (leaving.aborted && isHeldBy(canvas)) {
-      freeMouse();
-    }
-  };
-  document.addEventListener("pointerlockchange", hearAnswer, { signal: answer.signal });
-  document.addEventListener("pointerlockerror", hearAnswer, { signal: answer.signal });
-  return answer;
 }
