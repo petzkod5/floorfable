@@ -60,8 +60,9 @@ function problemWith(
 async function work({ config, sources, chosen, isOnce, services, signal }: Job): Promise<void> {
   const http = createFetcher({ userAgent: config.userAgent, delayMs: config.imageDelayMs, signal });
   const mirrorImages = async (): Promise<Mirrored> => mirrorPending({ ...services, http, log, signal });
-  const worker = createWorker({ config, sources, pool: services.pool, signal, mirrorImages });
+  const worker = createWorker({ config, sources, services, signal, mirrorImages });
   noteUnconfirmed(sources, config);
+  noteUnconfirmedModels(sources, config);
   if (isOnce) {
     const allWell = await runOnce({ worker, sources: chosen, mirrorImages, log, signal });
     process.exitCode = allWell ? 0 : 1;
@@ -71,6 +72,16 @@ async function work({ config, sources, chosen, isOnce, services, signal }: Job):
     await worker.run();
   }
   await http.close();
+}
+
+function noteUnconfirmedModels(sources: readonly Source[], { modelUnconfirmed }: WorkerConfig): void {
+  const unconfirmed = sources.filter(({ enabled, modelRightsConfirmed }) => enabled && !modelRightsConfirmed);
+  if (modelUnconfirmed && unconfirmed.length > 0) {
+    const names = unconfirmed.map(({ id }) => id).join(", ");
+    log.warn(
+      `Allowing 3D models of products from ${names} without confirmed rights, because CATALOG_MODEL_UNCONFIRMED is on. Don't do this in production.`,
+    );
+  }
 }
 
 function noteUnconfirmed(sources: readonly Source[], { mirrorUnconfirmed }: WorkerConfig): void {

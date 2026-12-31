@@ -8,8 +8,9 @@ import type { Spot } from "../../lib/plan/geometry.ts";
 const WHOLE: Spot[][] = [];
 
 export function useRoomShape(corners: Spot[], holes: Spot[][] = WHOLE): Shape[] {
-  return useMemo(
-    () => joinSeams(cutOut(corners, holes)).map((piece) => new Shape(piece.map(({ x, z }) => new Vector2(x, z)))),
-    [corners, holes],
-  );
+  return useMemo(() => joinSeams(cutOut(corners, holes)).map((piece) => shapeOf(piece)), [corners, holes]);
+}
+
+export function shapeOf(outline: Spot[]): Shape {
+  return new Shape(outline.map(({ x, z }) => new Vector2(x, z)));
 }

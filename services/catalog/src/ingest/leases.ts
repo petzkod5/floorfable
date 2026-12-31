@@ -69,6 +69,27 @@ export async function finish(
   });
 }
 
+export async function release(pool: Pool, lease: Lease): Promise<boolean> {
+  try {
+    return await whileLeased(pool, lease, async (client) => {
+      await client.query(
+        "UPDATE scrape_runs SET finished_at = now(), status = 'failed', error = 'The worker stopped before this run finished.' WHERE id = $1",
+        [lease.runId],
+      );
+      await client.query(
+        "UPDATE sources SET lease_owner = NULL, lease_expires_at = NULL, next_run_at = now() WHERE id = $1",
+        [lease.sourceId],
+      );
+      return true;
+    });
+  } catch (error) {
+    if (!(error instanceof LeaseLostError)) {
+      throw error;
+    }
+    return false;
+  }
+}
+
 async function startRun(client: Client, sourceId: string): Promise<string> {
   await client.query(
     "UPDATE scrape_runs SET status = 'failed', finished_at = now(), error = 'The worker stopped before this run finished.' WHERE source_id = $1 AND status = 'running'",

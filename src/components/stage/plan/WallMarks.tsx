@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { ReactNode } from "react";
 
 import type { Level } from "../../../lib/house/level.ts";
@@ -16,7 +17,9 @@ type WallMarksProps = { level: Level; surfaces: Surface[]; coats: Coat[] };
 
 const CORNER = 0.1;
 
-export function WallMarks({ level, surfaces, coats }: WallMarksProps): ReactNode {
+export const WallMarks = memo<WallMarksProps>(DrawnWalls);
+
+function DrawnWalls({ level, surfaces, coats }: WallMarksProps): ReactNode {
   const { walls } = level.plan;
   const solid = walls.flatMap((wall) => solidStretches(wall).map((stretch) => cornersOf(wallBox(wall, stretch))));
   const openings = walls.flatMap((wall) => wall.openings.map((opening) => ({ wall, opening })));

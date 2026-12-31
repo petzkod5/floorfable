@@ -10,9 +10,9 @@ const CHANGES: Record<PieceChange, Change> = {
   move: (piece, { onTake }) => onTake(piece),
   duplicate: (piece, { onPickUp }) => onPickUp(copyOf(piece)),
   swap: (piece, { onSwap }) => onSwap(piece),
-  remove: (piece, { onArrange, onSay }) => {
+  remove: (piece, { units, onArrange, onSay }) => {
     if (onArrange({ kind: "remove", id: piece.id })) {
-      onSay(`Removed the ${nameOf(piece)}`);
+      onSay(`Removed the ${nameOf(piece, units)}`);
     }
   },
 };

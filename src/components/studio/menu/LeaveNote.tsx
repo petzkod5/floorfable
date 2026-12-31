@@ -6,12 +6,12 @@ import { useBorrowedFocus } from "../../use-borrowed-focus.ts";
 import type { Question } from "../saving/use-saving.ts";
 import { WaitingReminder } from "./WaitingReminder.tsx";
 
-type LeaveNoteProps = { question: Question; reminders: number; homeButton: RefObject<HTMLElement | null> };
+type LeaveNoteProps = { question: Question; reminders: number; returnFocusTo: RefObject<HTMLElement | null> };
 
-export function LeaveNote({ question, reminders, homeButton }: LeaveNoteProps): ReactNode {
+export function LeaveNote({ question, reminders, returnFocusTo }: LeaveNoteProps): ReactNode {
   const { title, answer } = question;
   const stay = useRef<HTMLButtonElement>(null);
-  useBorrowedFocus(stay, true, homeButton);
+  useBorrowedFocus(stay, true, returnFocusTo);
   useEffect(() => {
     stay.current?.closest(".note")?.scrollIntoView({ block: "nearest" });
   }, []);

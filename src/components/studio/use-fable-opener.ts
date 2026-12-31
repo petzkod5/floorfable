@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Fable, FableSummary } from "../../lib/fable.ts";
+import type { Fable } from "../../lib/fable.ts";
 import type { WaitingHome } from "../../lib/readings.ts";
 import { AppError } from "../app-error.ts";
 import { requestFable } from "../fables/fables-api.ts";
@@ -21,12 +21,14 @@ import type { StartingWith } from "./use-starter-opener.ts";
 type FableOpenerOptions = HomesControl & {
   ownerId: string;
   saving: Saving;
-  fables: FableSummary[];
+  wanted: string | null;
   onRestore: (id: string, view: View) => void;
+  onMissed: () => void;
   onStarted: (how: StartingWith) => void;
 };
 export type FableOpener = {
   open: (id: string) => void;
+  tryToOpen: (id: string) => Promise<boolean>;
   openSample: () => void;
   startWithAssistant: () => void;
   startFromScratch: () => void;
@@ -40,7 +42,7 @@ const CHANGED_MEANWHILE =
   "You changed this home while the other version was loading. Your changes are still here, so choose again.";
 
 export function useFableOpener(options: FableOpenerOptions): FableOpener {
-  const { ownerId, saving, shownHome, job, onRestore } = options;
+  const { ownerId, saving, shownHome, job, wanted, onRestore, onMissed } = options;
   const { openHome, setBuilding } = shownHome;
   const { autosave } = saving;
   const leaveHome = useLeaveHome(saving, job);
@@ -57,11 +59,8 @@ export function useFableOpener(options: FableOpenerOptions): FableOpener {
     setBuilding(null);
   }
 
-  function open(id: string): void {
-    if (id === autosave.getState().fableId) {
-      return;
-    }
-    void job.run(async (signal) => {
+  async function open(id: string): Promise<boolean> {
+    await job.run(async (signal) => {
       const load = async (): Promise<Fable> => {
         job.report(OPENING);
         return requestFable({ id, ownerId }, signal);
@@ -71,6 +70,7 @@ export function useFableOpener(options: FableOpenerOptions): FableOpener {
         show(loaded);
       }
     });
+    return autosave.getState().fableId === id;
   }
 
   async function loadNewer(id: string): Promise<void> {
@@ -88,11 +88,14 @@ export function useFableOpener(options: FableOpenerOptions): FableOpener {
   }
 
   return {
-    open,
+    open: (id) => {
+      void open(id);
+    },
+    tryToOpen: open,
     openSample: useSampleOpener(options),
     startWithAssistant: () => start("assistant"),
     startFromScratch: () => start("draw"),
-    isArriving: useArrival({ ...options, show }),
+    isArriving: useArrival({ wanted, open, onMissed }),
     loadNewer: (id) => {
       void loadNewer(id);
     },

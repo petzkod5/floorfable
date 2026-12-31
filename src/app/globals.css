@@ -175,7 +175,7 @@ h2 {
   font-size: 13px;
 }
 
-:is(.dock, .floor-stack, .view-pad, .plan-tools, .home-button) {
+:is(.dock, .view-pad, .plan-tools, .home-bar) {
   border-radius: var(--corner-large);
   background: var(--glass);
   box-shadow: var(--lift);

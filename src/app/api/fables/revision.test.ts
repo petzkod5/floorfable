@@ -28,7 +28,10 @@ describe("saving from an old revision", () => {
     const id = await save(person);
     await put(person, id);
     const before = await storedFables();
-    const refused = [await patch(person, id, newSave(1, "Old")), await put(person, id, { revision: 1, title: "Old" })];
+    const refused = [
+      await patch(person, id, newSave(1, "Old")),
+      await put(person, id, { revision: 1, title: "Old", house: null }),
+    ];
 
     await expect(Promise.all(refused.map(async (response) => reasonOf(response)))).resolves.toStrictEqual([
       [409, "outdated"],

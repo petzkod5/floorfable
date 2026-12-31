@@ -1,0 +1,205 @@
+.furniture-window {
+  position: absolute;
+  inset: 56px 0 118px;
+  z-index: 30;
+  display: grid;
+  grid-template:
+    "tabs pieces" minmax(0, 1fr)
+    "hints hints" auto / 148px minmax(0, 1fr);
+  width: min(100% - 2 * var(--margin), 1040px);
+  max-height: 640px;
+  margin: auto auto 0;
+  overflow: hidden;
+  animation: grow-in 0.14s ease-out;
+}
+
+.furniture-window.with-details {
+  grid-template:
+    "tabs pieces details" minmax(0, 1fr)
+    "hints hints hints" auto / 148px minmax(0, 1fr) 232px;
+}
+
+.furniture-window:focus {
+  outline: none;
+}
+
+.panel.furniture-window .panel-scroll {
+  grid-area: pieces;
+  padding: 12px 4px 0 14px;
+}
+
+.furniture-window .panel-scroll:not(:has(> h2)) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.source-tabs {
+  display: grid;
+  grid-area: tabs;
+  align-content: start;
+  gap: 4px;
+  padding: 12px 10px;
+  border-right: 1px solid var(--edge);
+  background: rgb(0 0 0 / 0.16);
+}
+
+.source-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--corner);
+  background: none;
+  color: var(--ink-over-view);
+  font-size: 14px;
+  font-weight: 550;
+  text-align: left;
+}
+
+.source-tabs button:hover {
+  background: var(--fill);
+}
+
+.source-tabs button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--ink-dark);
+}
+
+.furniture-window .simple-pieces {
+  grid-template-columns: 124px minmax(0, 1fr);
+}
+
+.furniture-window .piece-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(120px, 100%), 1fr));
+}
+
+.furniture-window .piece-tile img {
+  max-width: 150px;
+  height: 92px;
+}
+
+.furniture-window .store-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+.furniture-window .store-tile .store-picture {
+  height: 130px;
+}
+
+.furniture-window:not(.with-details) :is(.stores, .cabinets) {
+  padding-right: 44px;
+}
+
+.piece-details {
+  display: grid;
+  grid-area: details;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 44px 16px 16px;
+  border-left: 1px solid var(--edge);
+  background: rgb(0 0 0 / 0.16);
+  text-align: center;
+}
+
+.piece-details img {
+  width: 100%;
+  height: auto;
+  margin-bottom: 10px;
+  object-fit: contain;
+}
+
+.piece-details strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.piece-details strong::first-letter {
+  text-transform: uppercase;
+}
+
+.piece-details span {
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.furniture-window > .key-hints {
+  grid-area: hints;
+  padding: 9px 12px;
+  border-top: 1px solid var(--edge);
+}
+
+.closes-window {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner);
+  background: none;
+}
+
+.closes-window:hover {
+  background: var(--fill);
+}
+
+@media (max-width: 860px) {
+  .furniture-window.with-details {
+    grid-template:
+      "tabs pieces" minmax(0, 1fr)
+      "hints hints" auto / 148px minmax(0, 1fr);
+  }
+
+  .piece-details {
+    display: none;
+  }
+
+  .furniture-window :is(.simple-pieces, .stores, .cabinets) {
+    padding-right: 44px;
+  }
+}
+
+@media (max-width: 620px) {
+  .furniture-window,
+  .furniture-window.with-details {
+    grid-template:
+      "tabs" auto
+      "pieces" minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  .source-tabs {
+    grid-auto-flow: column;
+    justify-content: start;
+    padding: 8px 48px 8px 8px;
+    border-right: 0;
+  }
+
+  .source-tabs svg,
+  .furniture-window > .key-hints {
+    display: none;
+  }
+
+  .furniture-window :is(.simple-pieces, .stores, .cabinets) {
+    padding-right: 0;
+  }
+}
+
+@media (max-height: 560px) {
+  .furniture-window {
+    inset: var(--margin) 0;
+    max-height: none;
+    margin: 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .furniture-window {
+    animation: none;
+  }
+}

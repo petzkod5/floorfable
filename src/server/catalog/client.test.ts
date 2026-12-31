@@ -23,9 +23,8 @@ describe("the furniture catalog client", () => {
   it("asks with the token and reads the answer", async () => {
     vi.stubEnv("CATALOG_API_URL", "https://catalog.test");
     vi.stubEnv("CATALOG_API_TOKEN", "secret");
-    const price = { min: 1000, max: 1000, currency: "USD" };
     const fetch = answer({
-      items: [{ ...product, price, matchingVariantIds: ["shop:a:1"] }],
+      items: [{ ...product, matchingVariantIds: ["shop:a:1"] }],
       total: 1,
       limit: 24,
       offset: 0,

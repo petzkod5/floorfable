@@ -15,6 +15,7 @@ export function differs(before: Work, after: Work, scope: Scope): boolean {
     titleOf(before.home) !== titleOf(after.home) ||
     before.home.roof !== after.home.roof ||
     before.home.paint !== after.home.paint ||
+    before.home.flooring !== after.home.flooring ||
     haveOtherDrawings(before.home, after.home) ||
     changedFloors(before.home, after.home).length > 0 ||
     (scope !== "home" && !isSameView(before.view, after.view, scope === "settled" ? SETTLED_SUN_PARTS : undefined))

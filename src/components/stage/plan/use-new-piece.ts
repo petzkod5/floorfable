@@ -33,7 +33,7 @@ export function useNewPiece(options: CarryOptions): NewPiece {
   usePointerOver(board, {
     onMove: (over) => {
       isPressed.current ||= over?.buttons === MAIN_BUTTON;
-      show({ over, isSnapping: over?.altKey ?? false });
+      show({ over, isAltHeld: over?.altKey ?? false });
     },
     onPress: (isDown) => {
       isPressed.current = isDown;
@@ -41,8 +41,8 @@ export function useNewPiece(options: CarryOptions): NewPiece {
     onRelease: release,
   });
   useHandKeys(piece !== null, {
-    snap: (isSnapping) => {
-      show({ isSnapping });
+    holdAlt: (isAltHeld) => {
+      show({ isAltHeld });
       return true;
     },
     turn: (by) => {

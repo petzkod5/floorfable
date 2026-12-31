@@ -7,7 +7,7 @@ export type FloorStop = { id: string; floor: number | null; name: string; isShow
 export type FloorArrow = Command & { label: string; keyName: string; isAtEnd: boolean };
 export type FloorTools = { stops: FloorStop[]; up: FloorArrow; down: FloorArrow };
 
-type Parts = { homes: Homes; painting: Painting };
+type Parts = { homes: Homes; painting: Pick<Painting, "stopChoosing"> };
 
 export function floorTools(parts: Parts): FloorTools {
   const stops = stopsFromTheTop(parts);

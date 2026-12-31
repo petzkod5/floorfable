@@ -8,12 +8,14 @@ import { inviteLinkReplySchema, invitesReplySchema, sentInviteReplySchema } from
 import type { Invite, SentInviteReply } from "../../lib/invites.ts";
 import { lastBackupReplySchema } from "../../lib/last-backup.ts";
 import type { LastBackupReply } from "../../lib/last-backup.ts";
+import { modelReviewsReplySchema } from "../../lib/model-reviews.ts";
+import type { DraftFile, ModelChoice, ModelReviewsReply } from "../../lib/model-reviews.ts";
 import { historyReplySchema, peopleReplySchema } from "../../lib/people.ts";
 import type { HistoryReply, PeopleReply } from "../../lib/people.ts";
 import { usageReplySchema } from "../../lib/usage.ts";
 import type { UsageQuestion, UsageReply } from "../../lib/usage.ts";
 import { RefusedError } from "../refused-error.ts";
-import { request } from "../request.ts";
+import { request, requestFile } from "../request.ts";
 import { SignedOutError } from "../signed-out-error.ts";
 import { noteAccessLost } from "./access-lost.ts";
 import type { SettingChange } from "./saved-settings.ts";
@@ -105,14 +107,33 @@ export async function loadUsage({ period, leavesOutAdmins }: UsageQuestion): Pro
   return usageReplySchema.parse(await ask(`/api/admin/usage?${question.toString()}`, {}));
 }
 
+export async function loadModelReviews(): Promise<ModelReviewsReply> {
+  return modelReviewsReplySchema.parse(await ask("/api/admin/models", {}));
+}
+
+export async function saveModelChoice(choice: ModelChoice): Promise<void> {
+  await ask("/api/admin/models/choice", change("POST", choice));
+}
+
+export async function loadDraftFile(wanted: DraftFile, signal: AbortSignal): Promise<Blob> {
+  const question = new URLSearchParams(wanted);
+  return whileAdmin(async () => requestFile(`/api/admin/models/file?${question.toString()}`, { signal }));
+}
+
 function change(method: "POST" | "PUT", wanted: object): RequestInit {
   return { method, headers: { "content-type": "application/json" }, body: JSON.stringify(wanted) };
 }
 
 async function ask(url: string, { signal, ...init }: RequestInit): Promise<unknown> {
   const patience = AbortSignal.timeout(PATIENCE_MS);
+  return whileAdmin(async () =>
+    request(url, { ...init, signal: signal ? AbortSignal.any([signal, patience]) : patience }),
+  );
+}
+
+async function whileAdmin<Answer>(work: () => Promise<Answer>): Promise<Answer> {
   try {
-    return await request(url, { ...init, signal: signal ? AbortSignal.any([signal, patience]) : patience });
+    return await work();
   } catch (error) {
     if (error instanceof RefusedError && error.status === NOT_FOUND) {
       noteAccessLost();

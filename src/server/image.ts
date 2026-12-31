@@ -22,7 +22,6 @@ export const MAX_PREPARED_BYTES = 4_000_000;
 const JPEG_QUALITY = 88;
 const MAX_MEGAPIXELS = 50;
 const LOADED_AT_ONCE = 4;
-const THUMBNAIL_EDGE = 192;
 
 export class UnreadableImageError extends Error {
   override name = "UnreadableImageError";
@@ -61,11 +60,6 @@ export async function prepareImage(picture: Source, { maxTiles, signal }: Option
     const bytes = await picture.bytes();
     return waitForTurn({ line: "preparing pictures", signal }, async () => prepareBytes(bytes, { maxTiles, signal }));
   });
-}
-
-export async function drawThumbnail({ data }: PictureForClaude): Promise<Buffer> {
-  const size = { width: THUMBNAIL_EDGE, height: THUMBNAIL_EDGE, fit: "inside", withoutEnlargement: true } as const;
-  return sharp(data).resize(size).webp().toBuffer();
 }
 
 async function prepareBytes(bytes: Uint8Array, { maxTiles, signal }: Options): Promise<PreparedImage> {

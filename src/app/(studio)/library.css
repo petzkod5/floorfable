@@ -1,0 +1,307 @@
+.library {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  height: 100%;
+  padding: 0 clamp(16px, 4vw, 64px) 64px;
+  overflow-y: auto;
+  animation: fade-in 0.18s ease-out;
+}
+
+.library-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0 0;
+}
+
+.library-bar strong {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.library-bar a {
+  display: grid;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.library-bar .popup .avatar {
+  display: none;
+}
+
+.library-bar .account-row {
+  padding: 6px 8px;
+}
+
+.account-button {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+.account-button:is(:hover, [aria-expanded="true"]) {
+  background: var(--fill);
+}
+
+.library-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.library-head h1 {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.library-head h1:focus {
+  outline: none;
+}
+
+.library-head p {
+  flex: 1;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+
+.library-head input {
+  width: min(260px, 26vw);
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--fill);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+
+.library-head input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.library-head .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px 0 10px;
+  font-size: 14px;
+}
+
+.library > .new-home {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
+}
+
+.library > .new-home .menu-row {
+  align-items: flex-start;
+  width: auto;
+  margin: 0;
+  padding: 14px;
+  border-radius: var(--corner-large);
+  background: var(--fill);
+}
+
+.library > .new-home .menu-row:hover:enabled {
+  background: var(--fill-strong);
+}
+
+.library > .new-home .menu-note {
+  order: 1;
+  justify-self: start;
+  margin: -4px 0 0 14px;
+}
+
+.new-home small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.popup .new-home {
+  padding: 0 8px;
+}
+
+.library > .home-status {
+  width: min(560px, 100%);
+}
+
+.library > .home-status:not(:has(.note)) {
+  position: absolute;
+}
+
+.library > .link {
+  justify-self: start;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.back-to-home {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+}
+
+.back-to-home svg {
+  width: 15px;
+  height: 15px;
+  rotate: 90deg;
+}
+
+.fables {
+  display: grid;
+  gap: 10px;
+}
+
+.fables .menu-message {
+  margin: 0;
+}
+
+.fable-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+  gap: 20px;
+}
+
+.fable-list:empty {
+  display: none;
+}
+
+.fable-list li {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner-large);
+  background: var(--fill);
+  transition: border-color 0.15s;
+}
+
+.fable-list li:hover {
+  border-color: var(--ink-soft);
+}
+
+.fable-list li[aria-current="true"] {
+  border-color: var(--accent);
+}
+
+.fable-list .open {
+  display: grid;
+  width: 100%;
+  padding: 0 14px 12px;
+  border: 0;
+  border-radius: var(--corner-large);
+  background: none;
+  text-align: left;
+}
+
+.fable-list .open:disabled {
+  cursor: default;
+}
+
+.fable-list .open:focus-visible {
+  outline-offset: -3px;
+}
+
+.fable-list .thumbnail {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0 -14px 12px;
+  background: var(--graphite-deep);
+  aspect-ratio: 16 / 10;
+}
+
+.fable-list .thumbnail > svg {
+  width: 36px;
+  height: 36px;
+  color: var(--ink-soft);
+}
+
+.fable-list img {
+  object-fit: contain;
+}
+
+.fable-list strong {
+  overflow: hidden;
+  padding-right: 34px;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fable-list .open > span:last-child {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.fable-list :is(.bin, .sure) {
+  position: absolute;
+  right: 8px;
+  bottom: 10px;
+}
+
+.fable-list .sure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+  border-radius: var(--corner);
+  background: var(--sheet);
+  box-shadow: var(--lift);
+}
+
+.fable-list .link {
+  min-height: var(--button-height);
+}
+
+.fable-list .bin {
+  width: var(--button-height);
+  padding: 0;
+}
+
+.fable-list .bin:not(:hover, :active) {
+  background: none;
+  color: var(--ink-soft);
+}
+
+:is(.fable-list, .note) .danger {
+  min-height: var(--button-height);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--wall);
+  color: var(--ink-dark);
+  font-weight: 600;
+}
+
+@media (max-width: 620px) {
+  .library-head input {
+    flex: 1 1 100%;
+    order: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library {
+    animation: none;
+  }
+
+  .fable-list li {
+    transition: none;
+  }
+}

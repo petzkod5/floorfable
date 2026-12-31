@@ -63,9 +63,14 @@
   cursor: default;
 }
 
-.tool:not([aria-disabled="true"]):hover,
-.tool[aria-expanded="true"] {
+.tool:not([aria-disabled="true"]):hover {
   background: var(--fill);
+  color: var(--ink);
+}
+
+.tool[aria-expanded="true"] {
+  background: var(--fill-strong);
+  box-shadow: var(--chosen-edge);
   color: var(--ink);
 }
 
@@ -83,13 +88,16 @@
   color: var(--ink-dark);
 }
 
-.tool.with-words[aria-expanded] {
-  color: var(--accent);
+.tools-group .tool[aria-pressed="true"],
+.tools-group .tool[aria-pressed="true"]:hover {
+  background: var(--fill-strong);
+  color: var(--ink);
 }
 
-.tool.with-words[aria-expanded] .tool-words {
-  min-width: 5em;
-  text-align: center;
+.dock .tool.with-words[aria-expanded] > svg:last-child {
+  width: 12px;
+  height: 12px;
+  rotate: 180deg;
 }
 
 .tip {
@@ -148,6 +156,10 @@
 [data-pointing] .studio .tool:focus-visible:not(:hover) > .tool-tip {
   opacity: 0;
   visibility: hidden;
+}
+
+:is(.paint-in-hand, .furniture-in-hand, .furniture-in-view):not([hidden]) ~ .dock-area .notice {
+  margin-bottom: 52px;
 }
 
 .notice p {
@@ -217,7 +229,7 @@
   .touch-pad {
     position: absolute;
     right: var(--margin);
-    bottom: 100px;
+    bottom: var(--over-bars, var(--over-bar));
     z-index: 20;
     display: grid;
     grid-template-areas: ". forward ." "left back right";
@@ -235,6 +247,10 @@
     font-size: 20px;
     touch-action: none;
     user-select: none;
+  }
+
+  .stage:has(:is(.paint-in-hand, .furniture-in-hand):not([hidden])) {
+    --over-bars: calc(var(--over-bar) + 54px);
   }
 
   .touch-pad .forward {
@@ -257,104 +273,36 @@
   }
 }
 
-@media (max-width: 830px) {
-  .tool.with-words[aria-expanded] {
-    padding: 0;
-  }
-
-  .tool.with-words[aria-expanded] .tool-words {
-    display: none;
-  }
-}
-
 @media (max-width: 780px) {
+  .tool.with-words {
+    padding: 0 10px;
+  }
+
   .tool.with-words[aria-pressed] svg {
     display: none;
   }
 
-  .tool.with-words[aria-pressed] {
-    padding: 0 9px;
-  }
-}
-
-@media (max-width: 620px) {
-  .touch-pad {
-    bottom: 154px;
-  }
-
-  .touch-pad:has(~ :is(.paint-in-hand, .furniture-in-hand)) {
-    bottom: 206px;
-  }
-
-  .dock {
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 4px;
-  }
-
-  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:has(button)):not([hidden]) ~ .dock-area .notice {
-    max-width: calc(100% - 88px);
-    margin-bottom: 92px;
-  }
-
-  .tool.with-words[aria-pressed] svg {
+  .tools-group .tool.with-words[aria-pressed] svg {
     display: block;
   }
+}
 
-  .dock-group:first-child {
-    flex: 1 0 calc(100% - 101px);
+@media (max-width: 520px) {
+  .dock-group + .dock-group {
+    margin-left: 3px;
+    padding-left: 3px;
   }
 
-  .dock-group:first-child .tool {
-    flex: 1;
-  }
-
-  .dock-group:nth-child(2) .tool {
-    width: 44px;
-  }
-
-  .dock-group:nth-child(3) {
-    margin-left: 0;
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .dock-group:not(:first-child) {
-    gap: 0;
-  }
-
-  .dock-group:nth-child(n + 3) .tool {
-    width: min(44px, calc((100vw - 46px) / var(--second-row)));
-    min-width: 0;
-  }
-
-  .tool-tip {
-    transition-delay: 0.4s;
-  }
-
-  .dock-group:nth-child(n + 3) .tool-tip {
-    --above-tool: 58px;
-  }
-
-  .dock-group:nth-child(3) .tool:nth-child(-n + 2) .tool-tip {
-    left: 0;
-    translate: none;
-  }
-
-  .dock-group:is(:nth-child(2), :last-child) .tool-tip {
-    right: 0;
-    left: auto;
-    translate: none;
+  .popup-holder .tool-words,
+  .popup-holder .tool > svg:last-child,
+  .tools-group .tool-words {
+    display: none;
   }
 }
 
 @media (max-width: 380px) {
   .tool.with-words[aria-pressed] {
-    padding: 0;
-  }
-
-  .tool.with-words[aria-pressed] svg {
-    display: none;
+    padding: 0 6px;
   }
 }
 
@@ -365,60 +313,6 @@
 
   .hint {
     display: none;
-  }
-
-  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:has(button)):not([hidden]) ~ .dock-area .notice {
-    margin-bottom: 48px;
-  }
-
-  .touch-pad,
-  .touch-pad:has(~ :is(.paint-in-hand, .furniture-in-hand)) {
-    bottom: var(--over-dock);
-  }
-
-  @media (max-width: 540px) {
-    .studio {
-      --over-dock: 120px;
-    }
-
-    .touch-pad:has(~ :is(.paint-in-hand, .furniture-in-hand)) {
-      bottom: calc(var(--over-dock) + 52px);
-    }
-  }
-
-  @media (max-width: 620px) and (not (max-width: 540px)) {
-    .dock {
-      flex-wrap: nowrap;
-    }
-
-    .dock-group:first-child {
-      flex: none;
-    }
-
-    .dock-group:nth-child(3) {
-      margin-left: 6px;
-      padding-left: 6px;
-      border-left: 1px solid var(--edge);
-    }
-
-    .dock-group .tool-words {
-      display: none;
-    }
-
-    .dock-group:nth-child(n) {
-      gap: 0;
-    }
-
-    .dock-group:nth-child(n) .tool {
-      flex: none;
-      width: min(44px, calc((100vw - 72px) / var(--tools)));
-      min-width: 0;
-      padding: 0;
-    }
-
-    .dock-group:nth-child(n) .tool-tip {
-      --above-tool: 16px;
-    }
   }
 }
 

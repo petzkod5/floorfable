@@ -1,9 +1,7 @@
 export const catalogVariant = {
   id: "shop:a:1",
   title: null,
-  sku: null,
   price: 1000,
-  compareAtPrice: null,
   currency: "USD",
   inStock: true,
   discontinued: false,
@@ -25,11 +23,8 @@ export const catalogProduct = {
     {
       url: "https://pictures.test/full.webp",
       thumbnailUrl: "https://pictures.test/thumbnail.webp",
-      widthPx: 1600,
-      heightPx: 1200,
     },
   ],
   variants: [catalogVariant],
-  firstSeenAt: "2026-12-21T21:00:00.000Z",
   updatedAt: "2026-12-21T21:00:00.000Z",
 };

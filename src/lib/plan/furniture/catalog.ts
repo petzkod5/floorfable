@@ -1,4 +1,10 @@
 import type { Spot } from "../geometry.ts";
+import { HEAD_HEIGHT } from "../walk.ts";
+import type { ApplianceFinish, ApplianceType, RangeTop } from "./appliances.ts";
+import type { Backsplash } from "./backsplashes.ts";
+import type { BuiltIns } from "./built-ins.ts";
+import type { CabinetStyle, CabinetType, Countertop, Hinge } from "./cabinets.ts";
+import type { ShowerStyle } from "./showers.ts";
 
 export type Size = { width: number; depth: number; height: number };
 
@@ -33,19 +39,69 @@ export const FURNITURE = {
 } as const satisfies Record<string, Size>;
 
 export type FurnitureType = keyof typeof FURNITURE;
-export type Standing = Size & { at: Spot; angle: number };
+export const BUILT_TYPES = ["fridge", "stove"] as const satisfies readonly FurnitureType[];
+export type BuiltType = (typeof BUILT_TYPES)[number];
+export type KitType = Exclude<FurnitureType, BuiltType>;
+export type SplashPanel = {
+  at: Spot;
+  turn: number;
+  width: number;
+  bottom: number;
+  top: number;
+  pastRepeat: number;
+  countertop: number;
+};
+export type Splash = { look: Backsplash; panels: SplashPanel[]; runs: string[] };
+export type Standing = Size & { at: Spot; angle: number; bottom: number; splash?: Splash };
 export type Piece = Standing & { type: FurnitureType };
 export type ProductLook = { category: string; color: string | null };
 export type ShownProduct = Standing & { type: "product"; productId: string; title: string; look?: ProductLook };
-export type ShownPiece = Piece | ShownProduct;
+export type CountertopSide = "back" | "right" | "front" | "left";
+export type Filler = { side: "left" | "right"; atBack: number; atFront: number };
+export type ShownCabinet = Standing &
+  BuiltIns & {
+    type: "cabinet";
+    cabinet: CabinetType;
+    hinge: Hinge;
+    style: CabinetStyle;
+    coveredSides?: CountertopSide[];
+    fillers?: Filler[];
+  };
+export type ShownAppliance = Standing & {
+  type: "appliance";
+  appliance: ApplianceType;
+  finish: ApplianceFinish;
+  top?: RangeTop;
+  hinge?: Hinge;
+  countertop: Countertop | null;
+  coveredSides?: CountertopSide[];
+};
+export type ShowerSide = "back" | "left" | "right";
+export type WalledSide = { side: ShowerSide; gap: number };
+export type ShownShower = Standing & ShowerStyle & { type: "fitted-shower"; walledSides?: WalledSide[] };
+export type ShownPiece = Piece | ShownProduct | ShownCabinet | ShownAppliance | ShownShower;
 
 const RUG = "rug";
+const LAMP = "lamp";
 
 export function isRug({ look }: Standing & { look?: ProductLook }): boolean {
   return look?.category === RUG;
 }
 
+export function isLamp({ look }: { look?: ProductLook }): boolean {
+  return look?.category === LAMP;
+}
+
+export function blocksTheWay(piece: Standing & { look?: ProductLook }): boolean {
+  return !isRug(piece) && piece.bottom < HEAD_HEIGHT;
+}
+
 export const FURNITURE_TYPES = Object.keys(FURNITURE).filter((name) => isFurnitureType(name));
+export const KIT_TYPES = FURNITURE_TYPES.filter((type) => isFromKit(type));
+
+function isFromKit(type: FurnitureType): type is KitType {
+  return !BUILT_TYPES.some((built) => built === type);
+}
 
 function isFurnitureType(name: string): name is FurnitureType {
   return Object.hasOwn(FURNITURE, name);

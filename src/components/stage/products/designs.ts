@@ -2,7 +2,7 @@ import type { ShownProduct } from "../../../lib/plan/furniture/catalog.ts";
 import { arcanaSectional } from "./arcana-sectional.ts";
 import { FLOYD_BED, THOMPSON_BED } from "./beds.ts";
 import { CELINE_SOFA } from "./celine-sofa.ts";
-import { FELIX_RUG } from "./felix-rug.ts";
+import { felixRug } from "./felix-rug.ts";
 import { milesModules } from "./miles-modules.ts";
 import type { ProductModel } from "./product-model.ts";
 import { CARMINE_SOFA, CLARA_CHAIR, FORM_SECTIONAL, KOVA_ARMCHAIR, LIDO_SECTIONAL, RIO_OTTOMAN } from "./seats.ts";
@@ -40,7 +40,7 @@ const DESIGNS: [string, Design][] = [
   ["maiden-home:The Trivena Ottoman", TRIVENA_OTTOMAN],
   ["burrow:Airmail Chair", AIRMAIL_CHAIR],
   ["burrow:Vesper Lounge Chair", VESPER_CHAIR],
-  ["burrow:Felix Rug", FELIX_RUG],
+  ["burrow:Felix Rug", felixRug],
   ["burrow:Relay Outdoor Coffee Table", RELAY_TABLE],
   ["burrow:Title Triple Fully Open Bookshelf", TITLE_SHELVES],
 ];

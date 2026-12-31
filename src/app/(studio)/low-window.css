@@ -51,16 +51,16 @@
 
 @media (max-width: 540px) and (max-height: 500px), (max-height: 300px) {
   .studio:not(:has(.photo-booth)):has(.home-corner.open) .stage,
-  .studio:has(.tool[aria-expanded="true"]):not(:has(.photo-booth, .plan-board:is(.adding, :focus-within)))
-    :is(.stage, .home-button, .note:not(.choices)) {
+  .studio:has(.dock-panel:not([hidden], .home)):not(:has(.photo-booth, .plan-board:is(.adding, :focus-within)))
+    :is(.stage, .home-bar, .note:not(.choices)) {
     visibility: hidden;
   }
 
-  .studio:has(.popover, .surface-panel) :is(.stage, .home-button, .note:not(.choices)) {
+  .studio:has(.popover, .surface-panel) :is(.stage, .home-bar, .note:not(.choices)) {
     visibility: hidden;
   }
 
-  .studio:has(.home-corner.open, .tool[aria-expanded="true"], .popover, .surface-panel) {
+  .studio:has(.home-corner.open, .dock-panel:not([hidden], .home), .popover, .surface-panel) {
     .compass {
       display: none;
     }
@@ -183,7 +183,7 @@
     max-height: none;
   }
 
-  .studio:has(.tool[aria-expanded="true"]):not(:has(.plan-board:is(.adding, :focus-within))) {
+  .studio:has(.dock-panel:not([hidden], .home)):not(:has(.plan-board:is(.adding, :focus-within))) {
     .dock-panel {
       visibility: visible;
     }
@@ -192,14 +192,16 @@
       backdrop-filter: none;
     }
 
-    .tool[aria-expanded="true"] {
+    :is(.tools-group .tool, .walk-hud) {
       position: fixed;
       top: var(--margin);
       right: var(--margin);
       z-index: 2;
-      width: 38px;
-      padding: 0;
       visibility: visible;
+    }
+
+    .hotbar {
+      display: none;
     }
   }
 
@@ -220,7 +222,7 @@
     overflow-y: auto;
   }
 
-  :is(.dock-panel.add, .furniture-window) :is(.simple-pieces, .stores) {
+  :is(.dock-panel.add, .furniture-window) :is(.simple-pieces, .stores, .cabinets) {
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -250,13 +252,13 @@
   }
 
   .studio:has(.dock-panel.add:not([hidden])) .plan-board {
-    inset: 62px 64px var(--over-dock) var(--margin);
+    inset: 62px var(--margin) var(--over-dock);
     visibility: visible;
   }
 
   .studio:has(.plan-board.adding),
   :root:not([data-pointing]) .studio:has(.plan-board:focus-within) {
-    :is(.home-corner, .floor-stack, .in-window, .put-back, .dock) {
+    :is(.home-corner, .in-window, .put-back, .dock) {
       opacity: 0;
       pointer-events: none;
     }
@@ -295,11 +297,7 @@
     flex: none;
   }
 
-  .home-corner:not(.open):has(.note) .home-button {
-    padding: 0 6px;
-  }
-
-  .home-corner:not(.open):has(.note) .home-button :is(span, svg:last-of-type) {
+  .home-corner:not(.open):has(.note) .home-button span {
     display: none;
   }
 

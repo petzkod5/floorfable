@@ -76,7 +76,7 @@
 
 .paint-in-hand {
   position: absolute;
-  bottom: 108px;
+  bottom: var(--over-bar);
   left: 50%;
   z-index: 20;
   display: flex;
@@ -208,10 +208,6 @@
 }
 
 @media (max-width: 620px) {
-  .paint-in-hand {
-    bottom: 154px;
-  }
-
   .surface-panel {
     width: calc(100% - 76px);
     max-height: 40%;
@@ -220,7 +216,6 @@
 
 @media (max-height: 500px) {
   .paint-in-hand {
-    bottom: var(--over-dock);
     left: var(--margin);
     translate: none;
   }

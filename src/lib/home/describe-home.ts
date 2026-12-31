@@ -3,6 +3,8 @@ import type { Level } from "../house/level.ts";
 import type { RoofPlan } from "../house/roof-plan.ts";
 import { USUAL_ROOF } from "../house/roof-plan.ts";
 import type { Units } from "../plan/units.ts";
+import { countAreas, describeAreas, describeFlooring } from "./describe-flooring.ts";
+import type { AreaDescription, WithFlooring } from "./describe-flooring.ts";
 import { describeFurniture } from "./describe-furniture.ts";
 import type { PieceDescription } from "./describe-furniture.ts";
 import { describeOpenings, describeRoomIn, summarizeRoom } from "./describe-rooms.ts";
@@ -21,9 +23,10 @@ import { compassFor } from "./where-in-room.ts";
 
 type FloorSummary = { floor: number; name: string; width: number; depth: number; isEstimated: boolean };
 type FloorWithRooms = FloorSummary & {
-  rooms: RoomSummary[];
+  rooms: (RoomSummary & WithFlooring)[];
   stairs: StairsDescription[];
   furniture: number;
+  flooringAreas: number;
   warnings: string[];
 };
 type Parts = {
@@ -31,6 +34,7 @@ type Parts = {
   openings: OpeningDescription[];
   furniture: PieceDescription[];
   surfaces: SurfaceDescription[];
+  flooringAreas: AreaDescription[];
   warnings: string[];
   leftOut: string[];
 };
@@ -46,10 +50,10 @@ type HomeSummary = {
   leftOut: string[];
 };
 type FloorDescription = { scope: "floor" } & FloorSummary & {
-    rooms: RoomDescription[];
+    rooms: (RoomDescription & WithFlooring)[];
     stairs: StairsDescription[];
   } & Parts;
-export type WholeRoomDescription = { scope: "room"; floor: number } & RoomDescription & Parts;
+export type WholeRoomDescription = { scope: "room"; floor: number } & RoomDescription & WithFlooring & Parts;
 export type HomeDescription = HomeSummary | FloorDescription | WholeRoomDescription;
 type Wanted = { level: Level; room: number | null; skip: number };
 
@@ -74,7 +78,7 @@ export function describeWholeHome({ home, view }: OpenHome): HomeSummary {
     floors: floors.map(({ summary }) => summary),
     warnings: home.house.warnings.map((warning) => shorten(warning)),
     leftOut: [
-      "Where the furniture stands, the walls, the doors and windows, and the paint. Ask for a floor or a room to get them.",
+      "Where the furniture stands, the walls, the doors and windows, the paint, and the areas of flooring. Ask for a floor or a room to get them.",
       ...floors.flatMap(({ leftOut }) => leftOut),
     ],
   };
@@ -83,11 +87,14 @@ export function describeWholeHome({ home, view }: OpenHome): HomeSummary {
 export function describePartOfHome({ home, view }: OpenHome, { level, room, skip }: Wanted): HomeDescription {
   const parts = describeParts({ home, view }, { level, room, skip });
   const described = room === null ? null : describeRoomIn(level, room);
-  if (described) {
-    return { scope: "room", floor: level.storey, ...described, ...parts };
+  if (described && room !== null) {
+    return { scope: "room", floor: level.storey, ...described, ...describeFlooring(home, level, room), ...parts };
   }
   const rooms = keepSome(
-    level.placed.rooms.flatMap((_, index) => describeRoomIn(level, index) ?? []),
+    level.placed.rooms.flatMap((_, index) => {
+      const one = describeRoomIn(level, index);
+      return one ? [{ ...one, ...describeFlooring(home, level, index) }] : [];
+    }),
     { most: MOST_ROOMS, name: "rooms" },
   );
   return {
@@ -109,7 +116,7 @@ function describeParts({ home, view }: OpenHome, { level, room, skip }: Wanted):
   const way = compassFor(north);
   const wanted = roomIdsOf(level.placed.rooms)[room ?? -1] ?? null;
   const isHere = (one: { room: string | null }): boolean => room === null || one.room === wanted;
-  const all = describeFurniture(home, level, way).filter((one) => isHere(one));
+  const all = describeFurniture(home, level, way, view.units).filter((one) => isHere(one));
   const paint = describePaint(home, level, north).filter((one) => isHere(one));
   const openings = keepSome(
     describeOpenings(level, way).filter((one) => isHere(one)),
@@ -130,6 +137,7 @@ function describeParts({ home, view }: OpenHome, { level, room, skip }: Wanted):
     openings: openings.kept,
     furniture: furniture.kept,
     surfaces: surfaces.kept,
+    flooringAreas: describeAreas(home, level).filter(({ rooms }) => wanted === null || rooms.includes(wanted)),
     warnings: warnings.kept,
     leftOut: [walls, openings, furniture, surfaces, warnings].flatMap(({ leftOut }) => leftOut),
   };
@@ -143,7 +151,10 @@ function summarizeFloor(home: Home, level: Level): { summary: FloorWithRooms; le
   const { plan, name } = level;
   const ids = roomIdsOf(plan.rooms);
   const rooms = keepSome(
-    plan.rooms.map((room, index) => summarizeRoom(room, ids[index] ?? "")),
+    plan.rooms.map((room, index) => ({
+      ...summarizeRoom(room, ids[index] ?? ""),
+      ...describeFlooring(home, level, index),
+    })),
     { most: MOST_ROOMS_IN_SUMMARY, name: `rooms on ${shorten(name)}` },
   );
   const warnings = keepSome(
@@ -155,6 +166,7 @@ function summarizeFloor(home: Home, level: Level): { summary: FloorWithRooms; le
     rooms: rooms.kept,
     stairs: describeStairs(home.house, level),
     furniture: countPieces(home, level),
+    flooringAreas: countAreas(home, level),
     warnings: warnings.kept,
   };
   return { summary, leftOut: [...rooms.leftOut, ...warnings.leftOut] };

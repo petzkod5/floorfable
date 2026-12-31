@@ -1,8 +1,13 @@
 import { memo } from "react";
 import type { ReactNode } from "react";
 
-import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
-import { transformOf } from "./shapes.ts";
+import { cornerFront, isCorner } from "../../../lib/plan/furniture/cabinets.ts";
+import type { ShownCabinet, ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
+import { fillerOutline } from "../../../lib/plan/furniture/filler-outline.ts";
+import { ApplianceMark, CooktopMark } from "./ApplianceMark.tsx";
+import { BasinMarks } from "./BasinMarks.tsx";
+import { classOf, pathAlong, pathAround, transformOf } from "./shapes.ts";
+import { ShowerMark } from "./ShowerMark.tsx";
 
 type PieceMarkProps = { id: string; label: string; piece: ShownPiece; isMisplaced: boolean };
 type Drawn = { width: number; depth: number };
@@ -20,22 +25,23 @@ const PILLOWS = new Map<PieceType, number>([
   ["double-bed", 2],
   ["single-bed", 1],
 ]);
+const SQUARE = new Set<PieceType>(["cabinet", "appliance", "fitted-shower"]);
 const CHAIR = 0.4;
+const FRONT_LINE = 0.05;
 
 export const PieceMark = memo<PieceMarkProps>(DrawnPiece, isSameDrawing);
 
 function DrawnPiece({ id, label, piece, isMisplaced }: PieceMarkProps): ReactNode {
-  const { type, width, depth } = piece;
   return (
     <g
-      className={isMisplaced ? "plan-piece misplaced" : "plan-piece"}
+      className={isMisplaced ? `${classOf(piece)} misplaced` : classOf(piece)}
       data-piece={id}
       role="button"
       tabIndex={-1}
       aria-label={label}
       transform={transformOf(piece)}
     >
-      <PieceShape type={type} width={width} depth={depth} />
+      <PieceShape piece={piece} />
     </g>
   );
 }
@@ -47,11 +53,32 @@ function isSameDrawing({ piece, ...before }: PieceMarkProps, { piece: next, ...a
     before.isMisplaced === after.isMisplaced &&
     piece.width === next.width &&
     piece.depth === next.depth &&
+    kindOf(piece) === kindOf(next) &&
+    fillersOf(piece) === fillersOf(next) &&
+    classOf(piece) === classOf(next) &&
     transformOf(piece) === transformOf(next)
   );
 }
 
-export function PieceShape({ type, width, depth }: Drawn & { type: PieceType }): ReactNode {
+function kindOf(piece: ShownPiece): string {
+  if (piece.type === "appliance") {
+    return piece.appliance;
+  }
+  if (piece.type === "fitted-shower") {
+    const { type, entrance, fixedSide, bench, walledSides = [] } = piece;
+    return [type, entrance, fixedSide, bench?.kind, bench?.side, ...walledSides.map(({ side }) => side)].join(" ");
+  }
+  return piece.type === "cabinet"
+    ? `${piece.cabinet} ${piece.cooktop ?? ""} ${JSON.stringify(piece.vanity ?? null)}`
+    : piece.type;
+}
+
+function fillersOf(piece: ShownPiece): string {
+  return piece.type === "cabinet" ? JSON.stringify(piece.fillers ?? []) : "";
+}
+
+export function PieceShape({ piece }: { piece: ShownPiece }): ReactNode {
+  const { type, width, depth } = piece;
   const chairs = CHAIRS_PER_SIDE.get(type);
   if (chairs !== undefined) {
     return <Table width={width} depth={depth} chairs={chairs} />;
@@ -61,10 +88,31 @@ export function PieceShape({ type, width, depth }: Drawn & { type: PieceType }):
   }
   return (
     <>
-      <rect x={-width / 2} y={-depth / 2} width={width} height={depth} rx={SEATS.has(type) ? 0.14 : 0.05} />
-      <Details type={type} width={width} depth={depth} />
+      <rect x={-width / 2} y={-depth / 2} width={width} height={depth} rx={cornerOf(type)} />
+      <Parts piece={piece} />
     </>
   );
+}
+
+function Parts({ piece }: { piece: ShownPiece }): ReactNode {
+  if (piece.type === "cabinet") {
+    return <CabinetParts cabinet={piece} />;
+  }
+  if (piece.type === "fitted-shower") {
+    return <ShowerMark shower={piece} />;
+  }
+  return piece.type === "appliance" ? (
+    <ApplianceMark appliance={piece} />
+  ) : (
+    <Details type={piece.type} width={piece.width} depth={piece.depth} />
+  );
+}
+
+function cornerOf(type: PieceType): number {
+  if (SQUARE.has(type)) {
+    return 0;
+  }
+  return SEATS.has(type) ? 0.14 : 0.05;
 }
 
 function Details({ type, width, depth }: Drawn & { type: PieceType }): ReactNode {
@@ -82,6 +130,26 @@ function Details({ type, width, depth }: Drawn & { type: PieceType }): ReactNode
     return <ellipse cy={depth * 0.14} rx={width * 0.38} ry={depth * 0.3} />;
   }
   return type === "stove" && <Rings width={width} depth={depth} />;
+}
+
+function CabinetParts({ cabinet: piece }: { cabinet: ShownCabinet }): ReactNode {
+  const { cabinet, fillers = [] } = piece;
+  const outlines = fillers.map((filler) => fillerOutline({ type: cabinet, size: piece }, filler));
+  return (
+    <>
+      {outlines.length > 0 && <path d={pathAround(outlines)} />}
+      <CabinetFront cabinet={piece} />
+      {piece.cooktop && <CooktopMark size={piece} />}
+      {piece.vanity && <BasinMarks size={piece} vanity={piece.vanity} />}
+    </>
+  );
+}
+
+function CabinetFront({ cabinet: { cabinet, width, depth } }: { cabinet: ShownCabinet }): ReactNode {
+  if (isCorner(cabinet)) {
+    return <path className="plan-front" d={pathAlong(cornerFront(cabinet, width))} />;
+  }
+  return <line x1={-width / 2} x2={width / 2} y1={depth / 2 - FRONT_LINE} y2={depth / 2 - FRONT_LINE} />;
 }
 
 function Pillows({ width, depth, count }: Drawn & { count: number }): ReactNode {

@@ -16,9 +16,10 @@ type Situation = {
 };
 type Wording = Record<"mouse" | "touch", string>;
 
+const ON_WALK = "";
 const CHOOSING: Record<"model" | "walk", Wording> = {
   model: { mouse: "Click an inside wall to paint it", touch: "Tap an inside wall to paint it" },
-  walk: { mouse: "Hold E to choose a color", touch: "Tap a wall or ceiling to paint it" },
+  walk: { mouse: ON_WALK, touch: "Tap a wall or ceiling to paint it" },
 };
 const PAINTING: Record<"model" | "walk", Wording> = {
   model: {
@@ -26,14 +27,9 @@ const PAINTING: Record<"model" | "walk", Wording> = {
     touch: "Tap any inside wall to paint it",
   },
   walk: {
-    mouse: "Click to paint what you're looking at. Hold E for another color. Esc frees the mouse.",
+    mouse: ON_WALK,
     touch: "Tap a wall, ceiling or frame to paint it",
   },
-};
-
-const PAINTING_WITHOUT_E: Record<"choosing" | "painting", string> = {
-  choosing: "Esc frees the mouse. Switch Paint off and on to choose a color",
-  painting: "Click to paint what you're looking at. Esc frees the mouse.",
 };
 
 export function hintFor(now: Situation): Hint {
@@ -49,10 +45,7 @@ export function hintFor(now: Situation): Hint {
   return { ...(mode === "walk" ? walking(isTouch) : turning(isTouch)), whileFocused: [keysFor(now, false)] };
 }
 
-function aboutPaint({ isTouch, hasSingleKeys }: Situation, mode: "model" | "walk", isPainting: boolean): string {
-  if (mode === "walk" && !isTouch && !hasSingleKeys) {
-    return PAINTING_WITHOUT_E[isPainting ? "painting" : "choosing"];
-  }
+function aboutPaint({ isTouch }: Situation, mode: "model" | "walk", isPainting: boolean): string {
   return (isPainting ? PAINTING : CHOOSING)[mode][isTouch ? "touch" : "mouse"];
 }
 
@@ -79,13 +72,13 @@ function turning(isTouch: boolean): ViewHint {
 }
 
 function walking(isTouch: boolean): ViewHint {
-  const text = isTouch ? "Drag to look around, walk with the arrows" : "Click to look around, W A S D to move";
+  const text = isTouch ? "Drag to look around, walk with the arrows" : ON_WALK;
   return { text, until: ["look", "walk"] };
 }
 
 function adding(): ViewHint {
   return {
-    text: "Drag a piece onto the plan, or click it and then the plan. Hold Shift to place more, press comma or period to turn it, hold Alt to snap to a wall",
+    text: "Drag a piece onto the plan, or click it and then the plan. Hold Shift to place more, press comma or period to turn it, hold Alt to snap to a wall. Cabinets, kitchen appliances, glass showers and tubs with a shower line up by themselves, and Alt turns that off",
     until: ["place-piece", "turn-piece"],
   };
 }
@@ -98,7 +91,7 @@ function arranging({ isTouch, hasFurniture, hasStairs }: Situation): ViewHint {
   }
   const parts = [
     hasFurniture
-      ? "Drag yourself or the furniture, drag a dot to turn, hold Alt to snap to a wall"
+      ? "Drag yourself or the furniture, drag a dot to turn, hold Alt to snap to a wall, or to move a cabinet, an appliance, a glass shower or a tub with a shower freely"
       : "Drag yourself, drag the white dot to turn",
     ...(hasStairs ? ["click stairs to change floors"] : []),
   ];

@@ -11,8 +11,8 @@ import { stayOrStepAside } from "../../lib/house/stay-or-step-aside.ts";
 import { groundsOf, levelOf, walk } from "../../lib/house/walk-house.ts";
 import type { Grounds } from "../../lib/house/walk-house.ts";
 import type { Arrival } from "../../lib/plan/entrance.ts";
-import { isStandingIn } from "../../lib/plan/furniture/place-ahead.ts";
 import { stepAside } from "../../lib/plan/furniture/step-aside.ts";
+import { isInTheWayOf } from "../../lib/plan/furniture/way-blocked.ts";
 import type { Spot } from "../../lib/plan/geometry.ts";
 import type { Point } from "../../lib/plan/path.ts";
 import { findBarriers, findStart, step } from "../../lib/plan/walk.ts";
@@ -31,7 +31,7 @@ type BodyOptions = {
   house: House;
   floor: Level;
   destination: Destination | null;
-  furniture: FurnitureState;
+  furniture: Standable;
   lifted: Lifted | null;
   arrival: Arrival;
   look: RefObject<Look>;
@@ -42,6 +42,7 @@ type BodyOptions = {
   mayChangeFloor: boolean;
   onReachFloor: (level: Level) => void;
 };
+type Standable = Pick<FurnitureState, "pieces" | "models">;
 type Body = { at: RefObject<Point>; move: (by: Spot) => void };
 
 const STANDING_STILL: Spot = { x: 0, z: 0 };
@@ -124,7 +125,7 @@ function useRoomToStand(furnished: Furnished, { at, level, takenUp, standNear }:
 
   const stepOut = useEffectEvent(() => {
     const pieces = furniture.pieces[house.levels.indexOf(level.current)] ?? [];
-    if (isFurnished && pieces.some((piece) => isStandingIn(at.current, piece))) {
+    if (isFurnished && pieces.some((piece) => isInTheWayOf(at.current, piece))) {
       makeRoom();
     }
   });
@@ -145,7 +146,7 @@ function stayOn(wanted: Level, before: Level, at: Point): Point {
   return wanted.storey === before.storey ? carryPoint(at, before, wanted) : at;
 }
 
-function useStanding({ pieces, models }: FurnitureState, lifted: Lifted | null): FurnitureState {
+function useStanding({ pieces, models }: Standable, lifted: Lifted | null): Standable {
   const standing = useMemo(() => {
     const isStanding = (floor: number, index: number): boolean => floor !== lifted?.floor || index !== lifted.index;
     return lifted ? pieces.map((onFloor, floor) => onFloor.filter((_, index) => isStanding(floor, index))) : pieces;
@@ -153,7 +154,7 @@ function useStanding({ pieces, models }: FurnitureState, lifted: Lifted | null):
   return { pieces: standing, models };
 }
 
-function useGrounds(house: House, { pieces, models }: FurnitureState): { grounds: Grounds; isFurnished: boolean } {
+function useGrounds(house: House, { pieces, models }: Standable): { grounds: Grounds; isFurnished: boolean } {
   const isFurnished = models !== null;
   const grounds = useMemo(() => groundsOf(house, isFurnished ? pieces : []), [house, isFurnished, pieces]);
   return { grounds, isFurnished };

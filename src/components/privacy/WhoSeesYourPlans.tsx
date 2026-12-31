@@ -15,9 +15,9 @@ export function WhoSeesYourPlans(): ReactNode {
       </p>
       <p>
         If you write to the assistant, Claude also gets your messages, what was said before, and a description of the
-        open home: its name, rooms, sizes, furniture, paint, sunlight with its city, and where in it you are. If it
-        needs to see more, it gets a picture of a floor that your browser draws. If you ask about your other Fables, it
-        gets their names.
+        open home: its name, rooms, sizes, furniture, paint, flooring, sunlight with its city, and where in it you are.
+        If it needs to see more, it gets a picture of a floor that your browser draws. If you ask about your other
+        Fables, it gets their names.
       </p>
       <p>
         <strong>Apps you connect.</strong> If you connect Claude or another app to your account, it sees all your homes:

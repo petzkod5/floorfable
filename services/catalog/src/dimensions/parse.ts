@@ -4,16 +4,18 @@ import { readExpressions } from "./expressions.ts";
 import { readLabelledLines } from "./labelled-lines.ts";
 import { straighten } from "./measure.ts";
 import type { DefaultUnit } from "./measure.ts";
+import { isRoundTable, statesAWidth } from "./round-table.ts";
 import type { Mentions, Shape } from "./shape.ts";
 
-export const PARSER_VERSION = 3;
+export const PARSER_VERSION = 7;
 
 export function parseDimensions(rawText: string, fallback: DefaultUnit = "in", shape: Shape = {}): Dimensions | null {
-  const text = straighten(rawText);
+  const text = straighten(shape.isBase === true ? rawText.replaceAll(/\bbase\b/giu, "") : rawText);
   const together = readExpressions(text, shape);
   const labelled = readLabelledLines(text, fallback, shape);
+  const isDiameter = isRoundTable(text, shape) && together.width.isEmpty && !statesAWidth(text);
   const size = {
-    widthCm: settle(together.width, labelled.widthCm),
+    widthCm: settle(together.width, labelled.widthCm) ?? (isDiameter ? together.depth.agreed() : null),
     depthCm: settle(together.depth, labelled.depthCm),
     heightCm: settle(together.height, labelled.heightCm),
   };

@@ -1,7 +1,8 @@
 import sharp from "sharp";
 import { expect, it } from "vitest";
 
-import { makePicture } from "../../test/support/picture.ts";
+import { CUPBOARD, drawPhoto, FLOOR, makePicture, PRODUCT } from "../../test/support/picture.ts";
+import { judgeBackdrop } from "./backdrop.ts";
 import { convertImage } from "./convert-image.ts";
 import { sniffImage } from "./sniff-image.ts";
 
@@ -19,4 +20,14 @@ it("refuses what isn't a picture, whatever it is called", async () => {
   await expect(convertImage(jpeg.subarray(0, 200))).rejects.toThrow(/couldn't be read/u);
   await expect(convertImage(await makePicture("#fff", 50, 50))).rejects.toThrow(/only 50 x 50/u);
   await expect(convertImage(await makePicture("#fff", 9000, 9000))).rejects.toThrow(/couldn't be read/u);
+});
+
+it.each([
+  ["plain", [PRODUCT]],
+  ["empty-room", [FLOOR, PRODUCT]],
+  ["other", [FLOOR, CUPBOARD, PRODUCT]],
+  ["other", ['<rect x="400" y="180" width="240" height="180" fill="#884422"/>']],
+  ["other", []],
+])("calls the backdrop %s", async (backdrop, things) => {
+  expect(await judgeBackdrop(await drawPhoto(...things))).toBe(backdrop);
 });

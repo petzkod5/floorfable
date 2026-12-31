@@ -73,12 +73,12 @@ function goToRoom({ floor, room }: Input<"go-to-room">, bench: Bench): ToolAnswe
 }
 
 async function lookAtPlan({ floor }: Input<"look-at-plan">, bench: Bench): Promise<ToolAnswer> {
-  const { home } = bench.opened();
+  const { home, view } = bench.opened();
   const found = findLevel(home, floor);
   if (found.refusal) {
     return refuseWith("Couldn't find that floor", found.refusal.message);
   }
-  const { picture, legend } = await drawPlanPicture(home, found.level);
+  const { picture, legend } = await drawPlanPicture({ home, level: found.level, units: view.units });
   return { ...answerWith("looked", `Looked at the plan of ${found.level.name}`, legend), picture };
 }
 

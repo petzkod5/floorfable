@@ -93,7 +93,7 @@
 
   .view-pad,
   .walk-view ~ .view-pad {
-    bottom: 80px;
+    bottom: 72px;
   }
 
   .pad-offer {
@@ -103,39 +103,21 @@
 
 @media (max-width: 860px) {
   .view-pad {
-    bottom: 80px;
+    bottom: 72px;
   }
 
   .walk-view ~ .view-pad {
-    bottom: 186px;
+    bottom: calc(var(--over-bar) + 62px);
+  }
+
+  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:where(:has(button):not([hidden]))) ~ .view-pad {
+    bottom: calc(var(--over-bar) + 52px);
   }
 }
 
 @media (max-width: 860px) and (pointer: coarse) {
   .walk-view ~ .view-pad {
-    bottom: 80px;
-  }
-}
-
-@media (max-width: 860px) {
-  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:where(:has(button):not([hidden])))
-    ~ .walk-view
-    ~ .view-pad {
-    bottom: 226px;
-  }
-}
-
-@media (max-width: 620px) {
-  .view-pad,
-  .walk-view ~ .view-pad {
-    bottom: 154px;
-  }
-
-  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:where(:has(button):not([hidden]))) ~ .view-pad,
-  :is(.paint-in-hand, .furniture-in-hand, .furniture-in-view:where(:has(button):not([hidden])))
-    ~ .walk-view
-    ~ .view-pad {
-    bottom: 206px;
+    bottom: 72px;
   }
 }
 
