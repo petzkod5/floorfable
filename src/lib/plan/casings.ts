@@ -1,10 +1,10 @@
 import { cornersOf, wallBox } from "./box.ts";
 import type { Box } from "./box.ts";
-import { spotBetween } from "./geometry.ts";
+import { edgesOf, inFrame, spotBetween } from "./geometry.ts";
 import type { Spot } from "./geometry.ts";
 import type { Opening, Wall } from "./model.ts";
 import { away } from "./path.ts";
-import { DOOR_TOP, pointOnWall } from "./walls.ts";
+import { openingsIn, pointOnWall } from "./walls.ts";
 
 export type Extent = { from: number; to: number; bottom: number; top: number };
 export type FrameBar = Extent & { depth: number; aside?: number; turn?: number; tilt?: number };
@@ -23,7 +23,7 @@ const OVER_THE_TIP = 0.004;
 
 export function roomForCasing(wall: Wall, opening: Opening, walls: Wall[], reach = CASING): CasingRoom | null {
   const crossings = walls.filter((other) => other !== wall).flatMap((other) => spanAcross(other, wall));
-  const others = wall.openings.filter((other) => other !== opening);
+  const others = openingsIn(wall).filter((other) => other !== opening);
   const end = edgeAt(opening.to, reach, {
     tip: wall.length + wall.extendEnd,
     neighbours: others.map(({ from }) => from),
@@ -38,12 +38,17 @@ export function roomForCasing(wall: Wall, opening: Opening, walls: Wall[], reach
   return room.inner.to - room.inner.from < NARROWEST_OPENING ? null : room;
 }
 
-export function casingAround({ outer, inner }: CasingRoom, bottom: number, depth: number): FrameBar[] {
-  const top = DOOR_TOP - INTO_OPENING;
+export function casingAround(
+  { outer, inner }: CasingRoom,
+  opening: { bottom: number; top: number },
+  depth: number,
+): FrameBar[] {
+  const { bottom } = opening;
+  const top = opening.top - INTO_OPENING;
   return [
     { from: outer.from, to: inner.from, bottom, top, depth },
     { from: inner.to, to: outer.to, bottom, top, depth },
-    { ...outer, bottom: top, top: DOOR_TOP + CASING, depth },
+    { ...outer, bottom: top, top: opening.top + CASING, depth },
   ];
 }
 
@@ -60,7 +65,8 @@ export function boxOfBar(wall: Wall, { from, to, depth, aside = 0, turn = 0 }: F
 }
 
 export function spanAcross(other: Wall, wall: Wall, band: Span = bandOf(wall)): Span[] {
-  const corners = cornersOf(wallBox(other)).map((corner) => fromWall(corner, wall));
+  const { along } = wallBox(wall);
+  const corners = cornersOf(wallBox(other)).map((corner) => inFrame(corner, wall.start, along));
   const inBand = cutAt(
     cutAt(corners, ({ z }) => z - band.from),
     ({ z }) => band.to - z,
@@ -90,15 +96,8 @@ function edgeAt(
   return { outer, inner };
 }
 
-function fromWall({ x, z }: Spot, { start, end, length }: Wall): Spot {
-  const along = { x: (end.x - start.x) / length, z: (end.z - start.z) / length };
-  const [ahead, aside] = [x - start.x, z - start.z];
-  return { x: ahead * along.x + aside * along.z, z: aside * along.x - ahead * along.z };
-}
-
 function cutAt(corners: Spot[], heightOf: (corner: Spot) => number): Spot[] {
-  return corners.flatMap((start, index) => {
-    const end = corners[(index + 1) % corners.length] ?? start;
+  return edgesOf(corners).flatMap(({ start, end }) => {
     const [from, to] = [heightOf(start), heightOf(end)];
     const isCrossed = from > 0 !== to > 0;
     return [...(from > 0 ? [start] : []), ...(isCrossed ? [spotBetween(start, end, from / (from - to))] : [])];

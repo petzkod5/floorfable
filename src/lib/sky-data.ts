@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const SKY_DATA_URL = "/sky/sky.json";
+import { publicUrl } from "./public-url.ts";
+
+export const SKY_DATA_URL = publicUrl("/sky/sky.json");
 export const SKY_COLUMNS = 256;
 export const SKY_ROWS = 64;
 export const SKY_CHANNELS = 4;

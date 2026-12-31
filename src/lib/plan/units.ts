@@ -34,6 +34,10 @@ export function formatDistance(meters: number, units: Units): string {
   return units === "m" ? formatLength(meters, units) : `${Math.round(meters * FEET_PER_METER)} ft`;
 }
 
+export function formatWidth(meters: number, units: Units): string {
+  return units === "m" ? `${Math.round(meters * 100)} cm` : `${Math.round(meters * FEET_PER_METER * 24) / 2}"`;
+}
+
 export function formatSides({ width, depth }: { width: number; depth: number }, units: Units): string {
   const [across, deep] = [width, depth].map((side) => Math.round(side * (units === "m" ? 100 : FEET_PER_METER * 12)));
   return `${across} × ${deep} ${units === "m" ? "cm" : "in"}`;

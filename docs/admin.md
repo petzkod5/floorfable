@@ -1,6 +1,6 @@
 # Admin
 
-**Admin** in the home menu opens the panel, at `/admin`. For everyone who isn't an admin, that address doesn't exist. On a narrow screen, the settings are behind one line at the top, such as "Invite only · Sign-in on".
+**Admin** at the top right of **Your Fables** opens the panel, at `/admin`. For everyone who isn't an admin, that address doesn't exist. On a narrow screen, the settings are behind one line at the top, such as "Invite only · Sign-in on".
 
 ## Roles
 
@@ -11,6 +11,7 @@
 | | Admin | Super admin |
 | --- | --- | --- |
 | Invite people, and read the audit log | yes | yes |
+| Choose 3D models | yes | yes |
 | Block, unblock and delete | users | users and admins |
 | Make or remove an admin | | yes |
 | Choose who can create an account | sees it | yes |
@@ -87,6 +88,27 @@ Under the costs, the page says how many dollars aren't shown because of these tw
 Accounts that were deleted still count, but not in the number of people. The page says so if a period begins before Floorfable recorded what people do. Costs go back further.
 
 **After 13 months, only counts for each day are left** of what people did. You see them with **From the start**, under **What people use**. They don't say how many people it was. Whoever was an admin or left out when the counts were made stays that way in them, whatever you change later. New people, readings and the average home only count from where everything is still there, and the page says since when. Costs are kept for good.
+
+## 3D models
+
+**3D models** shows the products whose models wait for a choice, with those that somebody placed in a home first. Next to the store's photo are the results, **A** and **B**, each from four sides and as a model you can drag around. Below are warnings from the automatic checks. They miss things, so look at **Top** too: some models are only skewed from above.
+
+| Choice | Key | What happens |
+| --- | --- | --- |
+| **Pick A**, **Pick B** | A, B | That model is checked once more and published, usually within a minute |
+| **Turn it** | Shift+A, Shift+B | Turns a model by a quarter, until **Front** shows its front. The turn is saved with the pick. |
+| **Mark glass**, **Mark finely**, **Unmark** | | Dragging over the large model marks what is clear glass, in blue. The mark is saved with the pick. |
+| **Neither** | N | The app keeps the shape it draws today |
+| **Try again** | T | New models are made. The product comes back once they are done. |
+| **Skip** | S | Shows the next product, and saves nothing |
+
+**Mark clear glass before you pick.** The generators make it white or milky, and the app only sees through what is marked. A stroke marks both sides of a thin top and leaves out what stands at an angle to it, such as legs and rims. Use **Mark finely** near a thin pole, and **Unmark** for what was hit by mistake. The arrow keys turn the model while you mark. Leave dark or frosted glass unmarked, because marked glass always becomes clear. A lit lamp's glass glows instead of being see-through.
+
+A choice can't be changed. If someone else was faster, the page says so and keeps theirs. A model that can't be drawn can't be picked.
+
+**Failed** lists the products whose models couldn't be made, and picks that failed the last check, with the reason. **Try again** lines one up again.
+
+The page needs the [furniture catalog](../services/catalog/README.md#3d-models) with 3D models switched on. The catalog keeps who chose, as the id of the account, and when.
 
 ## Turning sign-in off
 

@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent } from "react";
 import { hasModifier, isTyping } from "../../keys.ts";
 
 type HandKeys = {
-  snap: (isSnapping: boolean) => boolean;
+  holdAlt: (isAltHeld: boolean) => boolean;
   turn: (by: number) => void;
   remove: () => void;
   escape: () => void;
@@ -15,7 +15,7 @@ const WITH_SHIFT = new Map([
   ["Period", "."],
 ]);
 
-export function useHandKeys(isActive: boolean, { snap, turn, remove, escape }: HandKeys): void {
+export function useHandKeys(isActive: boolean, { holdAlt, turn, remove, escape }: HandKeys): void {
   const press = useEffectEvent((event: KeyboardEvent) => {
     const actions = new Map([
       [",", () => turn(EIGHTH_TURN)],
@@ -28,8 +28,8 @@ export function useHandKeys(isActive: boolean, { snap, turn, remove, escape }: H
       actions.get(keyOf(event))?.();
     }
   });
-  const snapOrNot = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === "Alt" && snap(event.type === "keydown")) {
+  const pressAlt = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === "Alt" && holdAlt(event.type === "keydown")) {
       event.preventDefault();
     }
   });
@@ -41,8 +41,8 @@ export function useHandKeys(isActive: boolean, { snap, turn, remove, escape }: H
     const listeners = new AbortController();
     const { signal } = listeners;
     globalThis.addEventListener("keydown", (event) => press(event), { signal });
-    globalThis.addEventListener("keydown", (event) => snapOrNot(event), { signal });
-    globalThis.addEventListener("keyup", (event) => snapOrNot(event), { signal });
+    globalThis.addEventListener("keydown", (event) => pressAlt(event), { signal });
+    globalThis.addEventListener("keyup", (event) => pressAlt(event), { signal });
     return () => listeners.abort();
   }, [isActive]);
 }

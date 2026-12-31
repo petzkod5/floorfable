@@ -1,6 +1,6 @@
-import type { ListedProduct } from "../../../../services/catalog/src/contract.ts";
 import { USUAL_CURRENCY } from "../../../lib/design/design.ts";
 import type { Missing } from "../../../lib/design/design.ts";
+import type { ListedProduct } from "../../catalog/answers.ts";
 import { CatalogError } from "../../catalog/catalog-error.ts";
 import { searchFurniture } from "../../catalog/client.ts";
 import { reportProblem } from "../report-problem.ts";

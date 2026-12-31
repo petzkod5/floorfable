@@ -11,7 +11,7 @@ import { describeCoat } from "../plan/paint/describe-coat.ts";
 import { defineHomeChange, refuse } from "./action.ts";
 import type { HomeOutcome } from "./action.ts";
 import { findLevel } from "./find.ts";
-import { floorInput } from "./inputs.ts";
+import { colorInput, floorInput } from "./inputs.ts";
 
 const MOST_SURFACES = 200;
 
@@ -25,11 +25,6 @@ const surfacesInput = z.strictObject({
       "The ids of the walls, ceilings, frames and doors, as describe-home gives them for a room, such as wall:3.20:-1.45.",
     ),
 });
-const colorInput = z
-  .string()
-  .regex(/^#[\da-f]{6}$/iu, "Give the color as # and six hexadecimal digits, such as #9fb08c.")
-  .toLowerCase()
-  .describe("The color as # and six hexadecimal digits, such as #9fb08c.");
 
 type Coating = { floor: number; surfaces: string[]; color: PaintColor };
 

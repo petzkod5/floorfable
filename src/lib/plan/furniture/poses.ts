@@ -3,7 +3,7 @@ import type { Box } from "../box.ts";
 import type { Spot } from "../geometry.ts";
 import { away } from "../path.ts";
 import { FURNITURE } from "./catalog.ts";
-import type { FurnitureType, Piece } from "./catalog.ts";
+import type { FurnitureType, Piece, ShownPiece } from "./catalog.ts";
 import type { WallFace } from "./wall-faces.ts";
 
 export type Side = -1 | 1;
@@ -11,9 +11,15 @@ export type Side = -1 | 1;
 export const SIDES: Side[] = [-1, 1];
 export const FINGER_WIDTH = 0.02;
 
+const FLUSH_WITH_WALLS = new Set<ShownPiece["type"] | undefined>(["cabinet", "appliance", "fitted-shower"]);
+
+export function gapToWall({ type }: { type?: ShownPiece["type"] }): number {
+  return FLUSH_WITH_WALLS.has(type) ? 0 : FINGER_WIDTH;
+}
+
 export function pose(type: FurnitureType, at: Spot, angle: number): Piece {
   const { width, depth, height } = FURNITURE[type];
-  return { type, at, angle, width, depth, height };
+  return { type, at, angle, bottom: 0, width, depth, height };
 }
 
 export function against({ origin, along, inward }: WallFace, reach: number, type: FurnitureType): Piece {

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { middleOf } from "../../../lib/plan/geometry.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import type { OpeningBoard, WallBoard } from "../../stage/draw/drawing.ts";
+import { panelId } from "../dock/use-open-panel.ts";
 import type { Homes } from "../use-homes.ts";
 import type { Sheet } from "./edit-for-draft.ts";
 import { useOpenings } from "./use-openings.ts";
@@ -30,7 +31,9 @@ export function useChoice({ homes, sheet, units }: ChoiceOptions, say: (text: st
   const isHere = chosen !== null && chosen.storey === floor && chosen.room < (sketch?.rooms.length ?? 0);
 
   function chooseRoom(room: number | null): void {
-    setChosen(room === null || floor === null ? null : { storey: floor, room });
+    const { house, shown } = homes.home;
+    const storey = floor ?? house.levels[shown ?? -1]?.storey;
+    setChosen(room === null || storey === undefined ? null : { storey, room });
   }
 
   return {
@@ -73,5 +76,5 @@ export function useChoice({ homes, sheet, units }: ChoiceOptions, say: (text: st
 }
 
 function focusPanel(): void {
-  document.querySelector<HTMLElement>(".draw-tools button[aria-pressed='true']")?.focus();
+  document.querySelector<HTMLElement>(`#${panelId("draw")}`)?.focus();
 }

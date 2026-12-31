@@ -21,8 +21,9 @@ export function sketchOf({ walls, rooms, stairs }: Plan): Sketch {
       ...(byHand && { byHand }),
     })),
     openings: walls.flatMap((wall) =>
-      wall.openings.map(({ from, to, ...opening }) => ({
-        ...opening,
+      wall.openings.map(({ kind, from, to, isFront }) => ({
+        kind,
+        ...(isFront && { isFront }),
         start: pointOnWall(wall, from),
         end: pointOnWall(wall, to),
       })),

@@ -3,40 +3,32 @@ import type { ReactNode } from "react";
 import { keyLabel, keysForScreenReader } from "./shortcuts.ts";
 import type { Tool } from "./tool.ts";
 import { useIsApple } from "./use-is-apple.ts";
-import { panelId } from "./use-open-panel.ts";
 
-export function ToolButton({ tool, isOpen }: { tool: Tool; isOpen: boolean }): ReactNode {
-  const { label, Icon, words, isOn, isOff, whyOff, opens, use } = tool;
+export function ToolButton({ tool, hasWords }: { tool: Tool; hasWords: boolean }): ReactNode {
+  const { label, Icon, isOn, isOff, whyOff, use } = tool;
   const isApple = useIsApple();
   return (
     <button
       type="button"
-      className={words === undefined ? "tool" : "tool with-words"}
-      aria-label={[...new Set([label, words, whyOff])].filter(Boolean).join(", ")}
+      className={hasWords ? "tool with-words" : "tool"}
+      aria-label={isOff === true && whyOff !== undefined ? `${label}, ${whyOff}` : label}
       aria-keyshortcuts={keysForScreenReader(tool, isApple)}
       aria-disabled={isOff}
       aria-pressed={isOn}
-      aria-expanded={opens && isOpen}
-      aria-controls={opens && panelId(opens)}
       onClick={isOff === true ? undefined : use}
     >
       <Icon />
-      {words !== undefined && <span className="tool-words">{words}</span>}
+      {hasWords && <span className="tool-words">{label}</span>}
       <ToolTip tool={tool} isApple={isApple} />
     </button>
   );
 }
 
-function ToolTip({ tool: { label, shortcut, heldKey, whyOff }, isApple }: { tool: Tool; isApple: boolean }): ReactNode {
+function ToolTip({ tool: { label, shortcut, isOff, whyOff }, isApple }: { tool: Tool; isApple: boolean }): ReactNode {
   return (
     <span className="tip tool-tip" aria-hidden="true">
-      {label} {whyOff}
+      {label} {isOff === true && whyOff}
       {shortcut !== null && <kbd>{keyLabel(shortcut, isApple)}</kbd>}
-      {typeof heldKey === "string" && (
-        <span>
-          hold <kbd>{heldKey}</kbd>
-        </span>
-      )}
     </span>
   );
 }

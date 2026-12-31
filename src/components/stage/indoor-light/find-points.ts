@@ -12,6 +12,7 @@ type Sight = { tracer: HomeTracer; earlier: EarlierHome | null };
 
 const OFF_THE_SURFACE = 0.01;
 const OFF_THE_EDGE = 0.03;
+const ONTO_THE_EDGE = 0.005 - OFF_THE_EDGE;
 const STEPS_ASIDE = [0, 0.06, 0.12, 0.18, 0.24];
 
 export function findPoints(charts: (Chart | null)[], sight: Sight): Points {
@@ -37,7 +38,7 @@ function openPlace(spot: Spot, [column, row]: [number, number], sight: Sight): T
   const { start, across, up, facing, columns, rows, stepAcross, stepUp } = spot.chart;
   const inward = { across: Math.sign((columns - 1) / 2 - column), up: Math.sign((rows - 1) / 2 - row) };
   const edge = along(along(start, across, offTheEdge(column, columns, stepAcross)), up, offTheEdge(row, rows, stepUp));
-  for (const aside of STEPS_ASIDE) {
+  for (const aside of [...STEPS_ASIDE, ONTO_THE_EDGE]) {
     for (const [sideways, upwards] of [
       [aside, 0],
       [0, aside],

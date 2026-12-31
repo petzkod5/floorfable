@@ -8,6 +8,8 @@ import type { ChangedFable, FloorChanges, NewFable, ReplacedFable, WholeFable } 
 import type { RoofPlan } from "../lib/house/roof-plan.ts";
 import { isDrawnHere } from "../lib/picture.ts";
 import type { Picture } from "../lib/picture.ts";
+import { lineUpPlaced } from "./catalog/line-up-models.ts";
+import type { Furniture } from "./catalog/line-up-models.ts";
 import { matchFloors } from "./change-floors.ts";
 import { currentDatabase } from "./current-database.ts";
 import { copyTaste } from "./designs/taste-profiles.ts";
@@ -40,7 +42,7 @@ export async function createFable(
   { id, saveId, taken, copyOf, ...fable }: NewFable,
 ): Promise<SaveResult> {
   const { id: userId } = owner;
-  return saveWhole(owner, async () => {
+  return saveWhole(owner, arrangementsIn(fable), async () => {
     const hasRoom = (await countFables(userId)) < MAX_FABLES;
     const isMade = hasRoom && (await addFable({ userId, id }, saveId, fable));
     if (!isMade) {
@@ -62,7 +64,7 @@ export async function replaceFable(
   { revision, saveId, taken, ...fable }: ReplacedFable,
 ): Promise<SaveResult> {
   const address = { userId: owner.id, id };
-  return saveWhole(owner, async () => {
+  return saveWhole(owner, arrangementsIn(fable), async () => {
     const before = await holdFable(address, revision);
     const saved = await updateFable(address, { revision, saveId }, headOf(fable));
     if (typeof saved === "object") {
@@ -77,16 +79,22 @@ export async function replaceFable(
 }
 
 export async function changeFable({ owner, id }: OwnFable, changed: ChangedFable): Promise<SaveResult> {
-  return saveWhole(owner, async () => writeChanges({ userId: owner.id, id }, changed));
+  const furniture = changed.changes.floors?.map(({ arrangement }) => arrangement) ?? [];
+  return saveWhole(owner, furniture, async () => writeChanges({ userId: owner.id, id }, changed));
 }
 
-async function saveWhole(owner: SignedInUser, save: () => Promise<Written>): Promise<SaveResult> {
+async function saveWhole(
+  owner: SignedInUser,
+  furniture: Furniture[],
+  save: () => Promise<Written>,
+): Promise<SaveResult> {
   try {
     const written = await writeWhileSignedIn(owner, save);
     if (typeof written === "string" || !("event" in written)) {
       return written;
     }
     recordUse(written.event);
+    lineUpPlaced(furniture);
     return written.saved;
   } catch (error) {
     if (error instanceof PictureGoneError) {
@@ -245,6 +253,10 @@ async function findSave(address: Address, saveId: string): Promise<SaveResult> {
 
 function headOf({ title, settings, house }: WholeFable): Head {
   return { title, settings: JSON.stringify(settings), roof: toJson(house?.roof ?? null) };
+}
+
+function arrangementsIn({ arrangement, house }: WholeFable): Furniture[] {
+  return [arrangement, ...(house?.otherFloors ?? []).map((floor) => floor.arrangement)];
 }
 
 function toJson(value: Arrangement | RoofPlan | null): string | null {

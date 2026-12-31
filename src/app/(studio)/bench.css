@@ -1,0 +1,517 @@
+.bench {
+  position: fixed;
+  top: var(--bench-y);
+  left: var(--bench-x);
+  z-index: 23;
+  display: flex;
+  flex-direction: column;
+  width: var(--bench-width);
+  max-height: calc(100dvh - var(--margin) - var(--bench-y));
+  border-radius: var(--corner-large);
+  background: var(--sheet);
+  box-shadow: var(--lift);
+  font-size: 12px;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.bench header {
+  display: flex;
+  align-items: center;
+  padding: 4px 4px 0;
+}
+
+.bench header button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-small);
+  background: none;
+  color: var(--ink-soft);
+}
+
+.bench header svg {
+  width: 16px;
+  height: 16px;
+}
+
+.bench header button:hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+
+.bench header .grip {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 4px;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: grab;
+  touch-action: none;
+}
+
+.bench header .grip:active {
+  cursor: grabbing;
+}
+
+.grip svg {
+  color: var(--ink-soft);
+}
+
+.find-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 6px 0 8px;
+  border-radius: var(--corner);
+  background: var(--fill);
+  color: var(--ink-soft);
+}
+
+.bench .find-field {
+  flex: none;
+  margin: 4px 8px 6px;
+}
+
+.find-field:focus-within {
+  box-shadow: var(--chosen-edge);
+}
+
+.find-field svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.find-field input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.find-field input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.find-field kbd {
+  min-width: 18px;
+  border-radius: 4px;
+  background: var(--fill);
+  font: inherit;
+  text-align: center;
+}
+
+@media (pointer: coarse) {
+  .find-field kbd {
+    display: none;
+  }
+}
+
+.tool-groups {
+  overflow-y: auto;
+  scrollbar-color: var(--edge) transparent;
+  scrollbar-width: thin;
+}
+
+.bench .tool-groups {
+  padding: 0 8px 8px;
+}
+
+.folds-group {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 5px 4px 3px;
+  border: 0;
+  border-top: 1px solid var(--edge);
+  background: none;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 550;
+  text-align: left;
+}
+
+.folds-group:hover {
+  color: var(--ink);
+}
+
+.folds-group[aria-expanded="false"] {
+  padding-bottom: 5px;
+}
+
+.tool-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.tool-tile {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner);
+  background: none;
+  color: var(--ink-over-view);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.tool-tile svg {
+  width: 19px;
+  height: 19px;
+}
+
+.tool-tile:hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+
+.tool-tile[aria-pressed="true"],
+.tool-tile[aria-pressed="true"]:hover {
+  background: var(--ink);
+  color: var(--ink-dark);
+}
+
+.tool-tile[aria-disabled="true"],
+.tool-tile[aria-disabled="true"]:hover {
+  background: none;
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.tool-tile:is([aria-disabled="true"], [data-dim]) {
+  opacity: 0.35;
+}
+
+.tool-tile:focus-visible,
+.folds-group:focus-visible,
+.found-list button:focus-visible {
+  outline-offset: -3px;
+}
+
+.tool-groups > .tool-tile {
+  grid-auto-flow: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  font-size: 12.5px;
+}
+
+.bench.plain .tool-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.bench.plain .tool-tiles .tool-tile {
+  height: 38px;
+}
+
+.bench.plain :is(.tool-tiles .tool-tile, .grip) span {
+  display: none;
+}
+
+.bench-options {
+  position: fixed;
+  top: var(--options-y);
+  left: var(--options-x);
+  z-index: 21;
+  width: var(--options-width);
+  max-height: var(--options-height);
+  padding: 14px;
+  overflow-y: auto;
+  font-size: 13px;
+  pointer-events: auto;
+}
+
+.bench-options.finding {
+  z-index: 24;
+  padding: 6px;
+}
+
+.found-list + .draw-hint,
+.finding > .draw-hint {
+  padding: 8px;
+}
+
+.chosen-piece:empty,
+.chosen-piece:not(:empty) + .floor-summary {
+  display: none;
+}
+
+.chosen-piece,
+.piece-facts {
+  display: grid;
+  gap: 12px;
+}
+
+.piece-facts .draw-hint {
+  margin-top: -8px;
+}
+
+.chosen-piece > :is(.cabinet-note, .product-note) {
+  position: static;
+  display: grid;
+  gap: 8px;
+  width: auto;
+  max-width: none;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 12px;
+}
+
+.chosen-piece > .cabinet-note > strong {
+  display: none;
+}
+
+.floor-summary ul {
+  margin: 10px -8px;
+}
+
+.floor-summary button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--corner);
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.floor-summary button:hover {
+  background: var(--fill);
+}
+
+.floor-summary small {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.found-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--corner);
+  background: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.found-list button[data-marked] {
+  background: var(--fill);
+}
+
+.found-list button[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.found-list svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+
+.found-list button[data-marked] svg {
+  color: var(--accent);
+}
+
+.found-list span {
+  flex: 1;
+  min-width: 0;
+}
+
+.found-list span::first-letter {
+  text-transform: uppercase;
+}
+
+.found-list small {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.found-list em {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-style: normal;
+}
+
+.dock-panel.tools {
+  width: min(420px, 100%);
+}
+
+.dock-panel.tools .find-field {
+  height: 40px;
+  margin-bottom: 8px;
+}
+
+.dock-panel.tools .find-field input {
+  font-size: 16px;
+}
+
+.dock-panel.tools .tool-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 4px;
+}
+
+.dock-panel.tools .tool-tile {
+  height: 54px;
+  font-size: 12px;
+}
+
+.dock-panel.tools .folds-group {
+  min-height: 32px;
+}
+
+:root[data-bench] {
+  --options-y: max(var(--margin), min(var(--bench-y), 100dvh - 520px));
+  --options-height: calc(100dvh - 74px - var(--options-y));
+}
+
+:root[data-bench] .stage {
+  --window-width: clamp(260px, 20vw, 380px);
+}
+
+:root[data-bench] :is(.dock-area, .stage) > .dock-panel {
+  position: fixed;
+  top: var(--options-y);
+  right: auto;
+  bottom: auto;
+  left: var(--options-x);
+  z-index: 21;
+  width: var(--options-width);
+  height: auto;
+  max-height: var(--options-height);
+}
+
+:root[data-bench] .dock-panel .panel-scroll {
+  max-height: var(--options-height);
+}
+
+:root[data-bench] .stage > .dock-panel.add {
+  height: var(--options-height);
+}
+
+:root[data-bench] .stage > .dock-panel.add .simple-pieces {
+  grid-template-columns: 92px minmax(0, 1fr);
+}
+
+:root[data-bench] .popover.centered {
+  top: var(--options-y);
+  bottom: auto;
+  left: var(--options-x);
+  transform-origin: 0 0;
+  translate: none;
+}
+
+:root[data-bench] .surface-panel {
+  top: var(--options-y);
+  left: var(--options-x);
+  width: var(--options-width);
+  max-height: var(--options-height);
+}
+
+:root[data-bench] .studio .plan-board,
+:root[data-bench] .studio:has(:is(.dock-panel.add, .dock-panel.draw, .dock-panel.flooring):not([hidden])) .plan-board {
+  right: calc(var(--window-right) + var(--window-width) + 24px);
+}
+
+:root:is([data-bench="left"], [data-bench="right"]) .studio .plan-board,
+:root:is([data-bench="left"], [data-bench="right"])
+  .studio:has(:is(.dock-panel.add, .dock-panel.draw, .dock-panel.flooring):not([hidden]))
+  .plan-board {
+  top: var(--add-top);
+  right: var(--window-right);
+}
+
+:root[data-bench="left"] .studio .plan-board {
+  left: calc(var(--bench-width) + var(--options-width) + 44px);
+}
+
+:root[data-bench="hidden"] .studio:has(.dock-panel:not([hidden], .home)) .plan-board {
+  left: calc(var(--options-width) + 32px);
+}
+
+:root[data-bench="right"] .stage {
+  --window-right: calc(var(--bench-width) + var(--options-width) + 32px);
+}
+
+:root[data-bench="left"] .view-pad {
+  left: calc(var(--bench-width) + 24px);
+}
+
+:root[data-bench="left"] .home-corner.plan ~ .stage .hint {
+  margin-left: calc(var(--bench-width) + var(--options-width) + 28px);
+}
+
+:root[data-bench="right"] .home-corner.plan ~ .stage .hint {
+  margin-right: calc(var(--bench-width) + var(--options-width) + 28px);
+}
+
+@media (max-height: 940px) {
+  .bench .tool-tile {
+    gap: 1px;
+    height: 38px;
+    font-size: 11px;
+  }
+
+  .bench .tool-tile svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .bench .folds-group,
+  .bench .folds-group[aria-expanded="false"] {
+    margin-top: 2px;
+    padding: 3px 4px 2px;
+  }
+}
+
+@media (pointer: coarse) {
+  .dock-panel.tools .find-field {
+    height: 44px;
+  }
+}

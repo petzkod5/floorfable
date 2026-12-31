@@ -35,6 +35,10 @@ function sized(description: string, defaultUnit: "in" | "cm" = "in"): VariantRec
   return itemAt("product" in result ? result.product.variants : [], 0);
 }
 
+function heightOf(title: string, description: string): number | null {
+  return itemAt(product({ title, description }).variants, 0).dimensions.heightCm;
+}
+
 it("reads prices the way stores print them", () => {
   expect(toCents(19.99)).toBe(1999);
   expect(toCents("$1,299.50")).toBe(129_950);
@@ -136,6 +140,14 @@ it("doesn't take full grain leather for a bed size", () => {
     variants: [{ title: "Full Grain Leather / Queen" }, { title: "Full Grain Leather / King" }],
   });
   expect(variants.map(({ dimensions }) => dimensions.widthCm)).toEqual([165.1, null]);
+});
+
+it("never takes the height of a bed's base or headboard for its full height, unless the product is a base", () => {
+  const parts = 'Queen: 64"W x 86"L\nHeadboard Height: 58" | 50" Twin\nBase Height: 13"';
+  expect(heightOf("Chloe Bed", parts)).toBeNull();
+  expect(heightOf("Chloe Bed", 'Headboard: 58" high. Base: 64"W x 86"L x 13"H')).toBeNull();
+  expect(heightOf("Chloe Bed", `${parts}\nOverall Height: 58"`)).toBe(147.3);
+  expect(heightOf("Adjustable Bed Base", 'Base Height: 13"')).toBe(33);
 });
 
 it("cleans pictures: no repeats at other sizes, no odd addresses, a sensible number", () => {

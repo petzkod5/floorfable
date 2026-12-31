@@ -208,15 +208,6 @@ export function SunIcon(): ReactNode {
   );
 }
 
-export function FablesIcon(): ReactNode {
-  return (
-    <Icon>
-      <rect x="4" y="4" width="16" height="16" rx="3" />
-      <path d="M12 4v8m0 0h8m-8 0v3m-8-3h4" />
-    </Icon>
-  );
-}
-
 export function CloseIcon(): ReactNode {
   return (
     <Icon>

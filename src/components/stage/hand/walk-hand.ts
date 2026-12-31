@@ -1,25 +1,36 @@
-import { invalidate } from "@react-three/fiber";
-
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
-import { asShown, checkerFor, isSamePlace, placeOf } from "../../../lib/plan/furniture/arrange.ts";
+import { checkerFor, isSamePlace, placeOf } from "../../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange, FurnitureEdit, Place } from "../../../lib/plan/furniture/arrange.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { describeRefusal } from "../../../lib/plan/furniture/describe-arranging.ts";
-import { isStandingIn, placeAhead } from "../../../lib/plan/furniture/place-ahead.ts";
+import { isHanging } from "../../../lib/plan/furniture/hanging.ts";
+import { isStandingIn } from "../../../lib/plan/furniture/place-ahead.ts";
 import type { Gaze } from "../../../lib/plan/furniture/place-ahead.ts";
+import { showingAt } from "../../../lib/plan/furniture/showing-in-hand.ts";
 import { nextStep } from "../../../lib/plan/furniture/turn-by-room.ts";
 import type { Way } from "../../../lib/plan/furniture/turn-by-room.ts";
+import type { Units } from "../../../lib/plan/units.ts";
 import type { PieceMove, PieceMoves } from "../piece-moves.ts";
 import { editTo } from "../plan/take-hold.ts";
+import { redraw } from "../redraw.ts";
 import type { Lifted } from "./carrying.ts";
 import { Glide } from "./glide.ts";
+import { placingAhead } from "./place-toward.ts";
+import type { PlaceToward } from "./place-toward.ts";
 import { DEGREE, Spin } from "./spin.ts";
 
-export type InHand = { piece: ArrangedPiece; lifted: Lifted | null; index: number; floor: FloorToArrange };
+export type InHand = {
+  piece: ArrangedPiece;
+  lifted: Lifted | null;
+  index: number;
+  floor: FloorToArrange;
+  units: Units;
+};
 type Held = InHand & {
   start: Place | null;
-  shown: ShownPiece;
+  shownAt: (place: Place) => ShownPiece;
   glide: Glide | null;
+  placeToward: PlaceToward;
   describeProblem: (place: Place) => string | null;
 };
 type Aimed = { place: Place; whyNot: string | null };
@@ -34,6 +45,7 @@ export class WalkHand {
   private held: Held | null = null;
   private lifted: PieceMove | null = null;
   private angle = 0;
+  private isTurned = false;
   private aimed: Aimed | null = null;
   private emptiedAt = -Infinity;
 
@@ -59,18 +71,20 @@ export class WalkHand {
     const start = placeInRoom(next);
     if (!same) {
       this.angle = next.piece.angle;
+      this.isTurned = false;
       this.returnLifted();
       this.lift(next, start);
     }
     this.held = {
       ...next,
       start,
-      shown: same?.shown ?? asShown(next.piece, next.floor),
-      glide: same?.glide ?? (start && new Glide(start)),
+      shownAt: same?.floor === next.floor ? same.shownAt : showingAt(next.floor, next.piece),
+      glide: same?.glide ?? (start && new Glide(start, isHanging(next.piece))),
+      placeToward: placingAhead(next.floor, next.piece),
       describeProblem: problemsOf(next),
     };
     this.tell(null);
-    invalidate();
+    redraw();
   }
 
   empty(): void {
@@ -88,38 +102,50 @@ export class WalkHand {
       return;
     }
     this.angle += this.spinning.turnedSince(performance.now());
-    const { shown, index } = this.held;
-    const place = this.placeToward(gaze, this.held);
+    const { shownAt, index } = this.held;
+    const place = this.placeFor(gaze, this.held);
     if (this.spinning.isOn()) {
-      invalidate();
+      redraw();
     }
     const whyNot = whyNotHere(this.held, place, gaze);
     if (this.isNews({ place, whyNot })) {
       this.tell({ place, whyNot });
-      this.moves.coming.show({ floor: index, piece: shown, place, verdict: whyNot === null ? "good" : "refused" });
+      this.moves.coming.show({
+        floor: index,
+        piece: shownAt(place),
+        place,
+        verdict: whyNot === null ? "good" : "refused",
+      });
     }
   }
 
-  private placeToward(gaze: Gaze, { shown, floor, glide }: Held): Place {
-    const ahead = placeAhead(gaze, floor.footing.walls, { ...shown, angle: this.angle });
-    const place = glide?.toward(ahead, gaze) ?? ahead;
+  private placeFor(gaze: Gaze, { placeToward, glide }: Held): Place {
+    const ahead = placeToward(gaze, this.angle, this.isTurned);
+    const place = glide?.toward(ahead, gaze, this.angle) ?? ahead;
     if (glide?.isUnderway() === true) {
-      invalidate();
+      redraw();
     }
     return place;
   }
 
   step(way: Way, alongRoom: number): void {
+    this.turnByHand();
     this.angle = nextStep(this.angle, way, alongRoom);
-    invalidate();
+    redraw();
   }
 
   spin(way: Way | null): void {
     if (way) {
+      this.turnByHand();
       this.angle += way === "left" ? DEGREE : -DEGREE;
     }
     this.spinning.toward(way);
-    invalidate();
+    redraw();
+  }
+
+  private turnByHand(): void {
+    this.angle = this.aimed?.place.angle ?? this.angle;
+    this.isTurned = true;
   }
 
   editFor(place: Place): FurnitureEdit | null {
@@ -179,14 +205,14 @@ function placeInRoom({ piece, lifted, floor }: InHand): Place | null {
   return lifted && placeOf(piece, floor);
 }
 
-function problemsOf({ piece, floor }: InHand): Held["describeProblem"] {
+function problemsOf({ piece, floor, units }: InHand): Held["describeProblem"] {
   const refusalAt = checkerFor(floor, piece);
   return (place) => {
     const refusal = refusalAt(place);
-    return refusal && describeRefusal(refusal, piece);
+    return refusal && describeRefusal(refusal, piece, units);
   };
 }
 
-function whyNotHere({ shown, describeProblem }: Held, place: Place, { person }: Gaze): string | null {
-  return describeProblem(place) ?? (isStandingIn(person, { ...shown, ...place }) ? IN_YOUR_WAY : null);
+function whyNotHere({ shownAt, describeProblem }: Held, place: Place, { person }: Gaze): string | null {
+  return describeProblem(place) ?? (isStandingIn(person, { ...shownAt(place), ...place }) ? IN_YOUR_WAY : null);
 }

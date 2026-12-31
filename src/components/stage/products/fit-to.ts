@@ -24,7 +24,7 @@ export function fitTo(
   return layTexture(shape.translate(-middle.x, -around.min.y, -middle.z).scale(...scales));
 }
 
-function paint({ color, finish, parts }: Layer): BufferGeometry {
+export function paint({ color, finish, parts }: Layer): BufferGeometry {
   const shape = mergeGeometries(parts);
   const { count } = shape.getAttribute("position");
   const channels = [...new Color(color).toArray(), 1].map((channel) => Math.round(channel * 255));

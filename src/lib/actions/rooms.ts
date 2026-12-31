@@ -54,7 +54,7 @@ export const ROOM_ACTIONS = {
   "remove-rooms": defineHomeChange(
     {
       description:
-        "Takes rooms out of a floor, with the walls, doors, windows, furniture and paint that only they had. Rooms beside them stay as they are.",
+        "Takes rooms out of a floor, with the walls, doors, windows, furniture, paint and chosen floors that only they had. Rooms beside them stay as they are.",
       input: removedInput,
       isDestructive: true,
     },

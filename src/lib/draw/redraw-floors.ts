@@ -6,6 +6,7 @@ import { itemAt } from "../item-at.ts";
 import { buildPlan } from "../plan/build.ts";
 import type { Spot } from "../plan/geometry.ts";
 import type { Fixed } from "../plan/saved-plan.ts";
+import { carryFlooring } from "./carry-flooring.ts";
 import { carryPaint } from "./carry-paint.ts";
 import type { Follow } from "./carry-paint.ts";
 import { sketchOf, toSavedPlan } from "./sketch.ts";
@@ -23,11 +24,13 @@ export function redrawFloors(home: Home, redrawings: Redrawing[]): Home {
     return redrawing ? redraw(floor, redrawing) : floor;
   });
   const redrawn = withContent(home, { ...home, floors });
-  let { paint } = home;
+  let { paint, flooring } = home;
   for (const { level, follow = (room: number) => [room], isInPlace = false } of redrawings) {
     paint = carryPaint({ ...home, paint }, redrawn, { storey: level.storey, follow, isInPlace });
+    flooring = carryFlooring({ ...home, flooring }, redrawn, { storey: level.storey, follow });
   }
-  return paint === home.paint ? redrawn : withContent(redrawn, { ...redrawn, paint });
+  const isUndecorated = paint === home.paint && flooring === home.flooring;
+  return isUndecorated ? redrawn : withContent(redrawn, { ...redrawn, paint, flooring });
 }
 
 export function placeOfGround({ house }: Home): Spot {

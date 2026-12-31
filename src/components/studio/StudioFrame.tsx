@@ -7,10 +7,12 @@ import type { User } from "../../lib/user.ts";
 import { SessionProvider } from "../account/SessionProvider.tsx";
 import { Studio } from "./Studio.tsx";
 
-export function StudioFrame({ user, fables }: { user: User; fables: FableSummary[] }): ReactElement {
+type StudioFrameProps = { user: User; fables: FableSummary[]; wanted: string | null };
+
+export function StudioFrame({ user, fables, wanted }: StudioFrameProps): ReactElement {
   return (
     <SessionProvider key={user.id} userId={user.id}>
-      <Studio user={user} fables={fables} />
+      <Studio user={user} fables={fables} wanted={wanted} />
     </SessionProvider>
   );
 }

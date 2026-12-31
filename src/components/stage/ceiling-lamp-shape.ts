@@ -3,10 +3,10 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import type { CeilingLamp } from "../../lib/house/ceiling-lamps.ts";
 import { WALL_HEIGHT } from "../../lib/plan/walls.ts";
-import { shadeEachFace } from "./furniture-models.ts";
 import type { Triple } from "./indoor-light/chart.ts";
 import { allTriangles, patchOver, setPatches } from "./indoor-light/patches.ts";
 import { LAMPSHADE, setLamps } from "./lamps.ts";
+import { shadeEachFace } from "./read-models.ts";
 
 const HEIGHT = 0.1;
 const ROUNDED = 0.02;

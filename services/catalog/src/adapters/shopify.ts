@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { HttpError } from "../http-error.ts";
+import { parseStorableJson } from "../storable.ts";
 import type { RawProduct } from "../types.ts";
 import type { AdapterContext, ScanReport } from "./types.ts";
 
@@ -71,7 +72,7 @@ async function readPage({ http, source }: AdapterContext, url: string): Promise<
     throw new HttpError(`${source.name} answered ${status} for its product list. Is it a Shopify store?`, status);
   }
   try {
-    return pageSchema.parse(JSON.parse(text)).products;
+    return pageSchema.parse(parseStorableJson(text)).products;
   } catch {
     throw new HttpError(
       `${source.name}'s product list isn't in the shape Shopify uses. Is it a Shopify store?`,

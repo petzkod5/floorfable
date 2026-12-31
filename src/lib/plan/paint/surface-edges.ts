@@ -3,7 +3,7 @@ import { distance, edgesOf } from "../geometry.ts";
 import type { Spot } from "../geometry.ts";
 import type { Opening, Wall } from "../model.ts";
 import type { Point } from "../path.ts";
-import { distanceAlongWall, distanceToWall, DOOR_TOP, pointOnWall, WALL_HEIGHT, WINDOW_SILL } from "../walls.ts";
+import { distanceAlongWall, distanceToWall, heightsOf, pointOnWall, WALL_HEIGHT } from "../walls.ts";
 import { spotOnFace } from "./stretches.ts";
 import type { Stretch } from "./stretches.ts";
 
@@ -22,9 +22,8 @@ export function edgesOfWall(stretches: Stretch[], walls: Wall[]): Edge[] {
   return upright(trim(start, end, walls), trim(end, start, walls), { bottom: 0, top: WALL_HEIGHT });
 }
 
-export function edgesOfFrame(wall: Wall, { kind, from, to }: Opening): Edge[] {
-  const heights = { bottom: kind === "window" ? WINDOW_SILL : 0, top: DOOR_TOP };
-  return upright(pointOnWall(wall, from), pointOnWall(wall, to), heights);
+export function edgesOfFrame(wall: Wall, opening: Opening): Edge[] {
+  return upright(pointOnWall(wall, opening.from), pointOnWall(wall, opening.to), heightsOf(opening));
 }
 
 export function edgesOfCeiling(corners: Spot[]): Edge[] {

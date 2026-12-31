@@ -36,6 +36,7 @@ const config: NextConfig = {
     { source: "/:path*", headers: [...SECURITY_HEADERS, NOT_IN_SEARCH_ENGINES] },
     { source: "/((?!api/).*)", headers: [FILE_POLICY] },
     { source: "/pdfjs/:file*", headers: [PDF_READER_POLICY] },
+    { source: "/_next/static/public/:version/pdfjs/:file*", headers: [PDF_READER_POLICY] },
     { source: "/sign-in/:file*", headers: [KEPT_FOR_A_WEEK] },
   ],
 };

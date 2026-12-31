@@ -27,6 +27,17 @@ describe("joinStairs", () => {
     ]);
   });
 
+  it("turns back at a landing when each plan shows one of two lanes beside each other", () => {
+    expect(corners(joinStairs([leg([0, 4], [0, 1])], [leg([1, 0.5], [1, 4])]))).toStrictEqual([
+      [
+        [0, 4],
+        [0, 0.5],
+        [1, 0.5],
+        [1, 4],
+      ],
+    ]);
+  });
+
   it("keeps a second way up that meets the first at a landing, and carries it on to the top", () => {
     const joined = joinStairs([leg([0, 5], [0, 2]), leg([4, 2.5], [0, 2.5])], [leg([0, 5], [0, 0])]);
 

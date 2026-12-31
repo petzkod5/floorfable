@@ -2,12 +2,15 @@ import type { ReactNode, RefObject } from "react";
 
 import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
 import type { Units } from "../../lib/plan/units.ts";
+import { AreaBoard } from "./areas/AreaBoard.tsx";
+import type { Areas } from "./areas/areas.ts";
 import type { Destination } from "./destination.ts";
 import { DrawBoard } from "./draw/DrawBoard.tsx";
 import type { Drawing } from "./draw/drawing.ts";
 import { ActionPicker } from "./edit/ActionPicker.tsx";
 import { HandOnWalk } from "./hand/HandOnWalk.tsx";
 import type { Arranging } from "./plan/arranging.ts";
+import type { Laying } from "./plan/laying.ts";
 import { PlanBoard } from "./plan/PlanBoard.tsx";
 import { StandIn } from "./plan/StandIn.tsx";
 import { RoomLabels } from "./RoomLabels.tsx";
@@ -24,16 +27,19 @@ type StageOverlayProps = {
   floor: number | null;
   arranging: Arranging | null;
   drawing: Drawing | null;
+  laying: Laying | null;
+  areas: Areas | null;
   onChangeFloor: (floor: number) => void;
   onSay: (text: string) => void;
   onGoToRoom: (destination: Destination) => void;
 };
 type PlanOverlayProps = Pick<
   StageOverlayProps,
-  "scene" | "view" | "units" | "has3d" | "arranging" | "drawing" | "onChangeFloor" | "onSay"
+  "scene" | "view" | "units" | "has3d" | "arranging" | "drawing" | "laying" | "areas" | "onChangeFloor" | "onSay"
 >;
 
 const UNFURNISHED: ShownPiece[][] = [];
+const NO_PIECES: ShownPiece[] = [];
 
 export function StageOverlay(props: StageOverlayProps): ReactNode {
   const { scene, view, mode, units, has3d, floor, onGoToRoom } = props;
@@ -48,6 +54,8 @@ export function StageOverlay(props: StageOverlayProps): ReactNode {
         has3d={has3d}
         arranging={props.arranging}
         drawing={props.drawing}
+        laying={props.laying}
+        areas={props.areas}
         onChangeFloor={props.onChangeFloor}
         onSay={props.onSay}
       />
@@ -68,40 +76,58 @@ export function StageOverlay(props: StageOverlayProps): ReactNode {
 }
 
 function PlanOverlay(props: PlanOverlayProps): ReactNode {
-  const { scene, view, units, has3d, arranging, drawing, onChangeFloor, onSay } = props;
-  const { house, shown, furniture, pieceMoves, coats, poses } = scene;
-  if (shown && drawing) {
-    const index = house.levels.indexOf(shown);
+  const { scene, view, units, has3d, arranging, drawing, laying, areas, onChangeFloor, onSay } = props;
+  const { house, shown, furniture, pieceMoves, coats, flooring, poses } = scene;
+  if (!shown) {
+    return null;
+  }
+  const pieces = (furniture.models && furniture.pieces[house.levels.indexOf(shown)]) ?? NO_PIECES;
+  if (drawing) {
     return (
       <DrawBoard
         house={house}
         level={shown}
-        pieces={(furniture.models && furniture.pieces[index]) ?? []}
+        pieces={pieces}
         coats={coats}
+        flooring={flooring}
         units={units}
         view={view}
         drawing={drawing}
       />
     );
   }
+  if (areas) {
+    return (
+      <AreaBoard
+        house={house}
+        level={shown}
+        pieces={pieces}
+        coats={coats}
+        flooring={flooring}
+        units={units}
+        view={view}
+        areas={areas}
+      />
+    );
+  }
   return (
-    shown && (
-      <>
-        <PlanBoard
-          house={house}
-          level={shown}
-          pieces={furniture.models ? furniture.pieces : UNFURNISHED}
-          coats={coats}
-          units={units}
-          poses={poses}
-          view={view}
-          pieceMoves={pieceMoves}
-          arranging={furniture.models ? arranging : null}
-          onChangeFloor={onChangeFloor}
-          onSay={onSay}
-        />
-        {!has3d && <StandIn scene={scene} poses={poses} />}
-      </>
-    )
+    <>
+      <PlanBoard
+        house={house}
+        level={shown}
+        pieces={furniture.models ? furniture.pieces : UNFURNISHED}
+        coats={coats}
+        flooring={flooring}
+        laying={laying}
+        units={units}
+        poses={poses}
+        view={view}
+        pieceMoves={pieceMoves}
+        arranging={furniture.models ? arranging : null}
+        onChangeFloor={onChangeFloor}
+        onSay={onSay}
+      />
+      {!has3d && <StandIn scene={scene} poses={poses} />}
+    </>
   );
 }

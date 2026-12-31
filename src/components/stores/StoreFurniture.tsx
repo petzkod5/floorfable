@@ -19,10 +19,12 @@ type StoreFurnitureProps = {
   units: Units;
   swapping: ArrangedPiece | null;
   browsing: { now: StoreBrowsing; change: (changed: Partial<StoreBrowsing>) => void };
+  onPoint: (piece: ArrangedPiece) => void;
   onPick: PickProduct;
 };
 
-export function StoreFurniture({ units, swapping, browsing, onPick }: StoreFurnitureProps): ReactNode {
+export function StoreFurniture(props: StoreFurnitureProps): ReactNode {
+  const { units, swapping, browsing, onPoint, onPick } = props;
   const box = useRef<HTMLDivElement>(null);
   const filtersId = useId();
   const { filters, isFiltering, opened } = browsing.now;
@@ -66,6 +68,7 @@ export function StoreFurniture({ units, swapping, browsing, onPick }: StoreFurni
         found={found}
         units={units}
         isHidden={opened !== null}
+        onPoint={onPoint}
         onOpen={(product) => browsing.change({ opened: product })}
       />
       {opened && (

@@ -25,6 +25,7 @@ const TIMES = [
   { what: "An app you connected", howLong: "Until you disconnect it, or choose a new password" },
   { what: "The counts of wrong passwords, emails and requests", howLong: "A few hours" },
   { what: "Invites, the audit log and what we note about each question to Claude", howLong: "They have no end date" },
+  { what: "Which 3D models of furniture an admin chose", howLong: "It has no end date" },
   {
     what: "What you use in Floorfable",
     howLong: "13 months. Then only counts for each day are left, without anything about you",

@@ -1,6 +1,6 @@
 import { ADAPTERS } from "../adapters/index.ts";
 import type { ScanReport } from "../adapters/types.ts";
-import { finish } from "../ingest/leases.ts";
+import { finish, release } from "../ingest/leases.ts";
 import { archiveUnseen, markListed } from "../ingest/listed.ts";
 import type { FinishedStatus, Lease, RunCounts } from "../ingest/types.ts";
 import { message } from "../message.ts";
@@ -15,8 +15,21 @@ type Conclusion = { status: FinishedStatus; error: string | null; archived: numb
 const SUSPICIOUS = { share: 0.5, minimum: 20 };
 
 export async function scrapeSource(source: Source, lease: Lease, deps: ScrapeDeps): Promise<RunResult> {
-  const { pool, log, timing, rugHeightCm } = deps;
+  const { pool, log } = deps;
   log.info(`${source.id}: reading ${source.name}`);
+  try {
+    return await readStore(source, lease, deps);
+  } catch (error) {
+    if (deps.signal?.aborted !== true) {
+      throw error;
+    }
+    await release(pool, lease);
+    throw error;
+  }
+}
+
+async function readStore(source: Source, lease: Lease, deps: ScrapeDeps): Promise<RunResult> {
+  const { pool, log, timing, rugHeightCm } = deps;
   const intake = new Intake({ pool, lease, source, rugHeightCm, log });
   const scan = await readListing(source, intake, deps);
   const { report } = scan;
@@ -26,6 +39,10 @@ export async function scrapeSource(source: Source, lease: Lease, deps: ScrapeDep
   const readsDetails = report !== null && source.detailPages && source.maxDetailPages > 0;
   const sized = readsDetails ? await readDetailPages(source, lease, deps) : 0;
   const counts: RunCounts = { ...intake.counts, archived, sized };
+  if (deps.signal?.aborted === true && (await release(pool, lease))) {
+    log.info(`${source.id}: stopped for shutdown, and given back for the next worker.`);
+    return { status, error, ...counts };
+  }
   await finish(pool, lease, { status, error, counts }, timing);
   log.info(`${source.id}: ${status}. ${describe(counts)}`);
   return { status, error, ...counts };

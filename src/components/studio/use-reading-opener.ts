@@ -21,7 +21,7 @@ const NOT_WAITING = "This home isn't waiting any more. It was opened or deleted 
 
 export function useReadingOpener(options: ReadingOpenerOptions): (waiting: WaitingHome) => void {
   const { ownerId, saving, shownHome, job, show } = options;
-  const { latest, fableForReading, edit, addFloors, openHome, setBuilding } = shownHome;
+  const { latest, fableForReading, edit, addFloors, openHome, setBuilding, comeIn } = shownHome;
   const leaveHome = useLeaveHome(saving, job);
 
   function putIn(waiting: WaitingHome, floors: HomeFloor[]): void {
@@ -64,6 +64,7 @@ export function useReadingOpener(options: ReadingOpenerOptions): (waiting: Waiti
       const { floors } = await load();
       requireFloors(floors);
       putIn(waiting, floors);
+      comeIn();
       return;
     }
     const loaded = await loadOnceSaved({ leaveHome, load, autosave: saving.autosave }, signal);

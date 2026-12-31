@@ -1,6 +1,6 @@
 import type { HttpClient } from "../../src/http-types.ts";
 import { fakeHttp } from "./fake-http.ts";
-import { makePicture } from "./picture.ts";
+import { photoOfProduct } from "./picture.ts";
 
 export type Pictures = Map<string, Buffer | Error>;
 
@@ -8,7 +8,7 @@ export function pictureHost(pictures: Pictures): HttpClient {
   return {
     ...fakeHttp({}),
     download: async (url) => {
-      const found = pictures.get(url) ?? (await makePicture());
+      const found = pictures.get(url) ?? (await photoOfProduct());
       if (found instanceof Error) {
         throw found;
       }

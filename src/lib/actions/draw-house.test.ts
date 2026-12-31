@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { familyHome } from "../../test/sample-house.ts";
 import { gapToLine } from "../draw/spans.ts";
-import { createSampleHome } from "../home/home.ts";
 import type { OpenHome } from "../home/home.ts";
 import { describePaint } from "../home/paint-surfaces.ts";
 import { createStarterHome } from "../home/starter-home.ts";
@@ -173,7 +173,7 @@ describe("drawing a house", () => {
   });
 
   it("keeps every wall of a home from a plan where it was read when one of its floors is changed", () => {
-    const sample: OpenHome = { home: createSampleHome(), view: VIEW };
+    const sample: OpenHome = { home: familyHome(), view: VIEW };
     const renamed = perform(sample, [
       ["change-rooms", { floor: 0, rooms: [{ id: "living-room", name: "Library", kind: "office" }] }],
     ]);

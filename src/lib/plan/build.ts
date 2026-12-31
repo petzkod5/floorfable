@@ -12,7 +12,7 @@ import { traceStairs } from "./trace-stairs.ts";
 
 type SavedWall = SavedPlan["walls"][number];
 type ToSpot = (pixel: Pixel) => Spot;
-type PixelBounds = { left: number; right: number; top: number; bottom: number };
+export type PixelBounds = { left: number; right: number; top: number; bottom: number };
 
 const FEWEST_WALLS = 3;
 const SHORTEST_WALL_PIXELS = 2;
@@ -83,7 +83,7 @@ function cornersBesideWalls({ rooms, stairs }: RawPlan): Pixel[] {
   return outlines.flat().filter((pixel) => isFinitePixel(pixel));
 }
 
-function findBounds(corners: Pixel[]): PixelBounds {
+export function findBounds(corners: Pixel[]): PixelBounds {
   const across = corners.map(({ x }) => x);
   const down = corners.map(({ y }) => y);
   return { left: Math.min(...across), right: Math.max(...across), top: Math.min(...down), bottom: Math.max(...down) };

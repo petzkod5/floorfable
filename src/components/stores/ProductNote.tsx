@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { ArrangedPiece } from "../../lib/arrangement.ts";
+import { describeTooTall } from "../../lib/plan/furniture/describe-arranging.ts";
 import { formatSize } from "../../lib/plan/units.ts";
 import type { Units } from "../../lib/plan/units.ts";
 import { formatPrice } from "../../lib/store-furniture.ts";
@@ -21,6 +22,7 @@ export function ProductNote({ piece, units }: ProductNoteProps): ReactNode {
   const { productId, optionId, title, size } = piece;
   const reply = useFromStores(productId, async (signal) => requestStoreProduct(productId, signal), CHOOSING_PAUSE);
   const product = reply.status === "ready" ? reply.data : null;
+  const tooTall = describeTooTall(size, units);
   const option = product?.options.find(({ id }) => id === optionId);
   return (
     <div className="panel product-note" role="group" aria-label={`About the ${title}`}>
@@ -29,6 +31,7 @@ export function ProductNote({ piece, units }: ProductNoteProps): ReactNode {
         <strong>{title}</strong>
         {option && option.title !== null && <span>{option.title}</span>}
         <span>{formatSize(size, units)}</span>
+        {tooTall !== null && <span>{tooTall}</span>}
         <span role="status">{describeSale(reply, optionId)}</span>
         {product && <StoreLink product={product} />}
       </div>

@@ -3,13 +3,13 @@ import type { BufferGeometry } from "three";
 
 import type { Place } from "../../lib/plan/furniture/arrange.ts";
 
-type PlacedModel = Place & { model: BufferGeometry };
+type PlacedModel = Place & { model: BufferGeometry; bottom: number };
 
 export function cornersIn(model: BufferGeometry): number {
   return model.getAttribute("position").count;
 }
 
-export function placeModel(shape: BufferGeometry, { model, at, angle }: PlacedModel, start: number): void {
+export function placeModel(shape: BufferGeometry, { model, at, angle, bottom }: PlacedModel, start: number): void {
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   const position = model.getAttribute("position");
   const normal = model.getAttribute("normal");
@@ -17,8 +17,9 @@ export function placeModel(shape: BufferGeometry, { model, at, angle }: PlacedMo
   const facing = shape.getAttribute("normal");
   for (let corner = 0; corner < position.count; corner++) {
     const x = position.getX(corner);
+    const y = position.getY(corner) + bottom;
     const z = position.getZ(corner);
-    placed.setXYZ(start + corner, x * cos + z * sin + at.x, position.getY(corner), z * cos - x * sin + at.z);
+    placed.setXYZ(start + corner, x * cos + z * sin + at.x, y, z * cos - x * sin + at.z);
     const toX = normal.getX(corner);
     const toZ = normal.getZ(corner);
     facing.setXYZ(start + corner, toX * cos + toZ * sin, normal.getY(corner), toZ * cos - toX * sin);

@@ -56,7 +56,7 @@ describe("undoing changes to the furniture", () => {
   it("goes back and forth, puts it all back in one step, and leaves the other floors as they are", () => {
     const start = openHome(createSampleHome());
     const { floors, house } = start.home;
-    const changed = edited(start, rearrangeUpstairs({ kind: "remove", id: "plant-6" }));
+    const changed = edited(start, rearrangeUpstairs({ kind: "remove", id: "plant-3" }));
     const back = edited(changed, rearrangeUpstairs({ kind: "put-back" }));
 
     expect(changed.home.floors.filter((floor, index) => floor !== floors[index])).toHaveLength(1);
@@ -87,7 +87,7 @@ function piecesUpstairs({ home: { house } }: HomeHistory): Map<string, string> {
 describe("undoing a change to a wall", () => {
   it("brings back exactly the old plan in one step", () => {
     const start = openHome(createSampleHome());
-    const push = { floor: 0, at: { x: -8.53, z: 1.52 }, by: { x: -2, z: 0 } };
+    const push = { floor: 0, at: { x: -5.54, z: -4 }, by: { x: -2, z: 0 } };
     const moved = edited(start, { name: "move-wall", input: push });
     const back = undoStep(moved);
 
@@ -122,13 +122,13 @@ describe("undoing what the assistant did for one message", () => {
 
   it("takes away a piece it added even if the person moved it, and leaves no empty step behind", () => {
     const start = openHome(createSampleHome());
-    const [first = ""] = piecesUpstairs(start).keys();
-    const { at, angle } = itemAt(floorToArrange(start.home.house, itemAt(start.home.house.levels, 2)).onShow.pieces, 0);
+    const upstairs = itemAt(start.home.house.levels, 2);
+    const { id: first, at, angle } = itemAt(floorToArrange(start.home.house, upstairs).onShow.pieces, 0);
     const removed = byAssistant(start, "remove-furniture", { floor: 1, id: first });
     const added = byAssistant(removed, "add-furniture", {
       floor: 1,
       item: { kind: "simple", type: "plant" },
-      at,
+      at: { x: at.x + upstairs.shift.x, z: at.z + upstairs.shift.z },
       angle,
     });
     const isNew = (one: string): boolean => !piecesUpstairs(start).has(one);
@@ -170,7 +170,7 @@ describe("a floor that arrives later", () => {
     const others = sample.floors.slice(1);
     const late: HomeFloor = { ...itemAt(sample.floors, 0), picture: { id: crypto.randomUUID() } };
     const start = openHome(makeHome({ ...sample, floors: others }));
-    const moved = edited(start, rearrangeUpstairs({ kind: "remove", id: "plant-6" }));
+    const moved = edited(start, rearrangeUpstairs({ kind: "remove", id: "plant-3" }));
     const changed = edited(moved, paint(itemAt(others, 0)));
     const joined = edited(changed, addingWaiting(changed.home, { again: false }, [late]));
 
@@ -219,7 +219,7 @@ describe("building the whole home after reading a floor again", () => {
 
     const first = edited(openHome(joinFloors(sample, building, [upper])), paint(upper));
     const again = edited(first, readAgain(upper.picture, reread));
-    const moved = edited(again, rearrangeUpstairs({ kind: "remove", id: "plant-6" }));
+    const moved = edited(again, rearrangeUpstairs({ kind: "remove", id: "plant-3" }));
     const changed = edited(moved, paint(upper));
 
     expect(changed.home.floors[0]).toMatchObject({ picture: upper.picture, arrangement: { version: 1 } });
@@ -240,13 +240,13 @@ const plant: ArrangedPiece = {
   id: "my plant",
   kind: "simple",
   type: "plant",
-  at: { x: -5, z: 1 },
+  at: { x: -1, z: -4 },
   angle: 0,
   placedBy: "person",
 };
 const newSofa: DesignedPiece = {
   storey: 0,
-  room: 2,
+  room: 0,
   price: 600,
   reason: "It is green.",
   piece: {
@@ -256,7 +256,7 @@ const newSofa: DesignedPiece = {
     optionId: "shop:sofa:1",
     title: "Green sofa",
     size: { width: 1, depth: 0.8, height: 0.8 },
-    at: { x: -7, z: 2 },
+    at: { x: -1, z: -2.5 },
     angle: 0,
     placedBy: "designer",
   },

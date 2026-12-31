@@ -26,7 +26,7 @@ export function productShape(product: ShownProduct, models: FurnitureModels): Bu
 }
 
 function borrowedShape(product: ShownProduct, models: FurnitureModels): BufferGeometry {
-  const type = product.look ? standInFor(product.look.category, product) : null;
+  const type = product.look ? standInFor(product.look, product) : null;
   const model = type ? models.get(type) : undefined;
   return type && model ? adapt(model, type, product) : productBlock(product);
 }

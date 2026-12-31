@@ -16,7 +16,6 @@ LABEL org.opencontainers.image.title="Floorfable" \
   org.opencontainers.image.licenses="MIT"
 WORKDIR /app
 ENV NODE_ENV=production \
-  NEXT_TELEMETRY_DISABLED=1 \
   HOSTNAME=0.0.0.0 \
   PORT=3000 \
   MALLOC_ARENA_MAX=2
@@ -25,6 +24,7 @@ COPY --from=build /app/LICENSE.md ./
 COPY --from=build /app/scripts/migrate.ts /app/scripts/worker.ts \
   /app/scripts/make-backup-keys.ts /app/scripts/back-up.ts /app/scripts/check-backup.ts \
   /app/scripts/fetch-backup.ts /app/scripts/prepare-restored.ts \
+  /app/scripts/upload-static.ts \
   ./scripts/
 COPY --from=build /app/src/lib ./src/lib
 COPY --from=build /app/src/server ./src/server

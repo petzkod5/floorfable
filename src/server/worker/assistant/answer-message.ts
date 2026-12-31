@@ -3,6 +3,7 @@ import type { Settings } from "../../ai/claude.ts";
 import { whileClaimed } from "../claims.ts";
 import { keepTrying, TO_SAVE } from "../keep-trying.ts";
 import { admitMessage } from "./admit-message.ts";
+import { printCall } from "./print-call.ts";
 import { ASSISTANT_PROMPT } from "./prompt.ts";
 import { saveAnswer } from "./save-answer.ts";
 import type { TakenMessage } from "./take-message.ts";
@@ -15,9 +16,14 @@ export async function answerMessage(message: TakenMessage): Promise<void> {
     const { id: jobId, userId, claim } = message;
     const talk = { settings: ASSISTANT_SETTINGS, system: ASSISTANT_PROMPT, tools: TOOLS, messages: message.exchange };
     const purpose = { feature: "assistant", userId, jobId, claim } as const;
+    const startedAt = performance.now();
     const heard = await talkToClaude(talk, purpose, async (record) => admitMessage(message, record), stopped);
     if (!("refusal" in heard)) {
-      await keepTrying(async () => saveAnswer(message, heard), TO_SAVE);
+      try {
+        await keepTrying(async () => saveAnswer(message, heard), TO_SAVE);
+      } finally {
+        printCall(message, heard, startedAt);
+      }
     }
   });
 }

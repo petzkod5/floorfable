@@ -4,6 +4,7 @@ import type { Box } from "./box.ts";
 import { boundsOf, clamp, distance, isInside, spotBetween } from "./geometry.ts";
 import type { Segment, Spot } from "./geometry.ts";
 import type { Plan } from "./model.ts";
+import { away } from "./path.ts";
 import { distanceToWall, pointOnWall, wallPieces } from "./walls.ts";
 
 export type Barrier = Segment & { length: number; halfThickness: number };
@@ -36,6 +37,15 @@ export function findBarriers(plan: Plan): Barrier[] {
 export function barrierBox({ start, end, length, halfThickness }: Barrier): Box {
   const along = { x: (end.x - start.x) / length, z: (end.z - start.z) / length };
   return { at: spotBetween(start, end, 0.5), along, width: length, depth: halfThickness * 2 };
+}
+
+export function barrierOf({ at, along, width, depth }: Box): Barrier {
+  return {
+    start: away(at, along, -width / 2),
+    end: away(at, along, width / 2),
+    length: width,
+    halfThickness: depth / 2,
+  };
 }
 
 export function step(from: Spot, move: Spot, barriers: Barrier[]): Spot {
@@ -162,7 +172,7 @@ function gridOver(corners: Spot[]): Spot[] {
 export function isClear(spot: Spot, barriers: Barrier[], leeway = 0): boolean {
   return barriers.every((barrier) => {
     const pushed = pushOut(spot, barrier);
-    return pushed === spot || distance(spot, pushed) < leeway;
+    return pushed === spot || distance(spot, pushed) <= leeway;
   });
 }
 
@@ -170,15 +180,10 @@ export function forward(heading: number): Spot {
   return { x: -Math.sin(heading), z: -Math.cos(heading) };
 }
 
-function isMovedBy(spot: Spot, barrier: Barrier): boolean {
-  const pushed = pushOut(spot, barrier);
-  return pushed !== spot && distance(spot, pushed) > 0;
-}
-
 function clearDistance(from: Spot, way: Spot, barriers: Barrier[], isInView: IsWanted): number {
   for (let reach = LOOK_STEP; reach < LOOK_LIMIT; reach += LOOK_STEP) {
     const spot = { x: from.x + way.x * reach, z: from.z + way.z * reach };
-    if (!isInView(spot) || barriers.some((barrier) => isMovedBy(spot, barrier))) {
+    if (!isInView(spot) || !isClear(spot, barriers)) {
       return reach;
     }
   }

@@ -1,8 +1,10 @@
 import type { Object3D, Scene } from "three";
 
+import { haveSameShapes } from "../../../lib/plan/flooring/areas.ts";
 import { CEILING_GLOW } from "../photo/indoors.ts";
 import { totalFromAbove } from "../photo/photo-light.ts";
 import type { SceneProps } from "../scene-props.ts";
+import { hasSameLampModels } from "../store-models/shades/own-lamps.ts";
 import type { Chart, Triple } from "./chart.ts";
 import { daylightNow, skyColors } from "./daylight-now.ts";
 import { recallHome, recallOtherFurniture, rememberHome } from "./known-homes.ts";
@@ -11,11 +13,12 @@ import { LightWorkers } from "./light-workers.ts";
 import type { Light } from "./messages.ts";
 import type { Patch } from "./patches.ts";
 import { PatientFrames } from "./patient-frames.ts";
+import { shaftsOf } from "./shafts.ts";
 import { showLampSheet, ShownLight } from "./shown-light.ts";
-import { colorsOf, glowsOf, pointToAtlas, surveyHome } from "./survey-home.ts";
+import { colorsOf, glowsOf, patchesWithCharts, pointToAtlas, surveyHome } from "./survey-home.ts";
 import type { Survey } from "./survey-home.ts";
 
-type Shown = Pick<SceneProps, "house" | "furniture" | "coats">;
+type Shown = Pick<SceneProps, "house" | "furniture" | "coats" | "flooring">;
 type Measured = { survey: Survey; workers: LightWorkers; colors: Float32Array<ArrayBuffer> };
 
 const LONGEST_FRAME = 1 / 30;
@@ -40,10 +43,19 @@ export class LightKeeper {
     return this.shownIn !== null;
   }
 
+  private get isTracing(): boolean {
+    return this.measured !== null && this.measured.survey !== this.shownIn;
+  }
+
   follow(root: Object3D, scene: Scene, shown: Shown): void {
     if (!this.seen || !hasSameShape(this.seen, shown)) {
-      this.measure(root, shown.house.roofs);
-    } else if (this.measured && this.seen.coats !== shown.coats) {
+      this.measure(root, shown.house);
+    } else if (!hasSameLampModels(this.seen.furniture, shown.furniture)) {
+      if (this.isTracing) {
+        return;
+      }
+      this.measure(root, shown.house);
+    } else if (this.measured && !hasSameColors(this.seen, shown)) {
       this.measured.colors = colorsOf(this.measured.survey);
       this.day = "";
     }
@@ -70,9 +82,9 @@ export class LightKeeper {
     this.frames.stop();
   }
 
-  private measure(root: Object3D, roofs: Roofs): void {
+  private measure(root: Object3D, { roofs, stairs }: Shown["house"]): void {
     this.measured?.workers.stop();
-    const survey = surveyHome(root);
+    const survey = surveyHome(root, shaftsOf(stairs));
     const traced = recallHome(survey.shape);
     const known = { traced, before: traced ? null : recallOtherFurniture(survey.shape, roofs) };
     const workers = new LightWorkers(survey.shape, known, (light) => this.receive(survey, roofs, light));
@@ -124,15 +136,15 @@ function hasSameShape(one: Shown, other: Shown): boolean {
     one.house.levels === other.house.levels &&
     one.house.roofs === other.house.roofs &&
     one.furniture.pieces === other.furniture.pieces &&
-    one.furniture.models === other.furniture.models
+    one.furniture.models === other.furniture.models &&
+    haveSameShapes(one.flooring, other.flooring)
   );
 }
 
-function chartsByPatch({ patches, charts }: Survey): Map<Patch, Chart> {
-  return new Map(
-    patches.flatMap(({ patch }, index) => {
-      const chart = charts[index];
-      return chart ? [[patch, chart]] : [];
-    }),
-  );
+function hasSameColors(one: Shown, other: Shown): boolean {
+  return one.coats === other.coats && one.flooring === other.flooring;
+}
+
+function chartsByPatch(survey: Survey): Map<Patch, Chart> {
+  return new Map(patchesWithCharts(survey).flatMap(({ patch, chart }) => (chart ? [[patch, chart]] : [])));
 }
