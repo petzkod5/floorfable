@@ -683,6 +683,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 ### Products
 
 - **Browsing goes through our own routes,** so the catalog's token never reaches a browser.
+- **A product's details show the small pictures of the results,** which stay sharp enough up to 2x. Only denser screens load the full size (`StorePicture.tsx`), because 400 pixels look soft there.
 - **The app only requires what it reads from the catalog** (`src/server/catalog/answers.ts`). The two are updated separately, and the app refuses a whole answer if a required key is missing. So the catalog can only stop sending a key once no app in use requires it.
 - **Products with a model of their own are found by store and name, not id** (`src/components/stage/products`). One store lists every fabric as a product, so an id would find one of 90 beds.
 - **Felix Rug is drawn with its long side as the width** (`felix-rug.ts`), as the catalog lists every rug. Its thickness follows the rug's size, so only its width and depth decide whether the pattern fits. The runner is too narrow for it and gets the usual rug.
