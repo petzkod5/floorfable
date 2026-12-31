@@ -11,6 +11,7 @@ import type { Patch } from "./patches.ts";
 export type PieceInShape = {
   angle: number;
   corners: number;
+  floorAt?: number;
   splashCorners?: number;
   splashRuns?: string[];
   blocksLight?: boolean;
@@ -20,6 +21,8 @@ export type PieceInShape = {
   hasTub?: boolean;
   hasLips?: boolean;
 };
+type ModelInPlace = Omit<PieceInShape, "floorAt"> & { model: BufferGeometry; bottom: number };
+type Layer = { side: Triple; triangles: number[]; on: "body" | "countertop" | "splash" };
 type FurniturePatch = { patch: Patch; row: number | string | undefined };
 
 const BETWEEN_POINTS = 0.6;
@@ -34,49 +37,86 @@ const TO_THE_RIGHT: Triple = [1, 0, 0];
 const SPLASH_SIDES = [AHEAD, TO_THE_RIGHT];
 const SIDES: Triple[] = [TO_THE_RIGHT, [-1, 0, 0], UP, [0, -1, 0], AHEAD, [0, 0, -1]];
 
-export function furniturePatches(shape: BufferGeometry, pieces: PieceInShape[]): Patch[] {
+const known = new WeakMap<BufferGeometry, Map<string, Layer[]>>();
+
+export function patchesOfModels(placed: ModelInPlace[]): Patch[] {
   let start = 0;
-  const patches = pieces.flatMap((piece): FurniturePatch[] => {
-    const { angle, corners, splashCorners = 0, blocksLight = true, countertopRow } = piece;
-    const ceiling = countertopRow === undefined ? Infinity : (piece.countertopAt ?? 0) + ON_THE_COUNTERTOP;
+  const patches = placed.flatMap((one) => {
     const first = start;
-    start += corners / 3;
-    const triangles = Array.from({ length: (corners - splashCorners) / 3 }, (_, index) => first + index).filter(
-      (triangle) => !liesOnFloor(shape, triangle),
+    start += one.corners / 3;
+    return layersOfModel(one).map(({ triangles, ...layer }) =>
+      patchFrom({ ...layer, triangles: triangles.map((triangle) => first + triangle) }, one),
     );
-    const bySide = Map.groupBy(triangles, (triangle) =>
-      isInBowl(shape, piece, triangle) ? UP : sideFacing(turned(facingOf(shape, triangle), -angle)),
-    );
-    const inLayers = [...bySide].map(([side, group]) => {
-      const facing = turned(side, angle);
-      const isAbove = (triangle: number): boolean => side === UP && depthOf(shape, facing, triangle) > ceiling;
-      const above = group.filter((triangle) => isAbove(triangle));
-      const below = group.filter((triangle) => !isAbove(triangle));
-      return { side, facing, layers: [...byDepth(shape, facing, above), ...byDepth(shape, facing, below)] };
-    });
-    const sides = piece.hasLips === true ? foldLips(shape, inLayers) : inLayers;
-    const body = sides.flatMap(({ side, facing, layers }) =>
-      layers.map((layer, index, { length }) => ({
-        patch: { ...patchOver(facing, layer), spacing: BETWEEN_POINTS, isSolid: false, blocksLight },
-        row: side === UP && index === length - 1 ? countertopRow : undefined,
-      })),
-    );
-    return [...body, ...splashPatches(shape, piece, { from: start - splashCorners / 3, to: start })];
   });
   return joinRows(patches);
 }
 
-function splashPatches(
-  shape: BufferGeometry,
-  { angle, splashRuns = [] }: PieceInShape,
-  { from, to }: { from: number; to: number },
-): FurniturePatch[] {
-  const triangles = Array.from({ length: to - from }, (_, index) => from + index);
-  const bySide = Map.groupBy(triangles, (triangle) => sideFacing(turned(facingOf(shape, triangle), -angle)));
-  return [...bySide].map(([side, group]) => ({
-    patch: { ...patchOver(turned(side, angle), group), isSolid: false },
-    row: splashRuns[SPLASH_SIDES.indexOf(side)],
-  }));
+function layersOfModel({ model, bottom, ...piece }: ModelInPlace): Layer[] {
+  const layersByPlace = known.get(model) ?? new Map<string, Layer[]>();
+  const key = JSON.stringify([bottom, piece.countertopRow === undefined ? null : piece.countertopAt]);
+  const layers = layersByPlace.get(key) ?? layersIn(model, { ...piece, angle: 0, floorAt: -bottom }, 0);
+  layersByPlace.set(key, layers);
+  known.set(model, layersByPlace);
+  return layers;
+}
+
+export function furniturePatches(shape: BufferGeometry, pieces: PieceInShape[]): Patch[] {
+  let start = 0;
+  const patches = pieces.flatMap((piece) => {
+    const first = start;
+    start += piece.corners / 3;
+    return layersIn(shape, piece, first).map((layer) => patchFrom(layer, piece));
+  });
+  return joinRows(patches);
+}
+
+function patchFrom(
+  { side, triangles, on }: Layer,
+  { angle, blocksLight = true, countertopRow, splashRuns = [] }: PieceInShape,
+): FurniturePatch {
+  const patch = { ...patchOver(turned(side, angle), triangles), isSolid: false };
+  if (on === "splash") {
+    return { patch, row: splashRuns[SPLASH_SIDES.indexOf(side)] };
+  }
+  return {
+    patch: { ...patch, spacing: BETWEEN_POINTS, blocksLight },
+    row: on === "countertop" ? countertopRow : undefined,
+  };
+}
+
+function layersIn(shape: BufferGeometry, piece: PieceInShape, first: number): Layer[] {
+  const { angle, corners, splashCorners = 0, floorAt = 0, countertopRow } = piece;
+  const ceiling = countertopRow === undefined ? Infinity : (piece.countertopAt ?? 0) + ON_THE_COUNTERTOP;
+  const end = first + corners / 3;
+  const splashFrom = end - splashCorners / 3;
+  const triangles = trianglesBetween(first, splashFrom).filter((triangle) => !liesOnFloor(shape, triangle, floorAt));
+  const bySide = Map.groupBy(triangles, (triangle) =>
+    isInBowl(shape, piece, triangle) ? UP : sideOf(shape, triangle, angle),
+  );
+  const inLayers = [...bySide].map(([side, group]) => {
+    const facing = turned(side, angle);
+    const isAbove = (triangle: number): boolean => side === UP && depthOf(shape, facing, triangle) > ceiling;
+    const above = group.filter((triangle) => isAbove(triangle));
+    const below = group.filter((triangle) => !isAbove(triangle));
+    return { side, facing, layers: [...byDepth(shape, facing, above), ...byDepth(shape, facing, below)] };
+  });
+  const sides = piece.hasLips === true ? foldLips(shape, inLayers) : inLayers;
+  const body = sides.flatMap(({ side, layers }) =>
+    layers.map((layer, index, { length }): Layer => {
+      const isCountertop = countertopRow !== undefined && side === UP && index === length - 1;
+      return { side, triangles: layer, on: isCountertop ? "countertop" : "body" };
+    }),
+  );
+  const splash = Map.groupBy(trianglesBetween(splashFrom, end), (triangle) => sideOf(shape, triangle, angle));
+  return [...body, ...[...splash].map(([side, group]): Layer => ({ side, triangles: group, on: "splash" }))];
+}
+
+function trianglesBetween(from: number, to: number): number[] {
+  return Array.from({ length: to - from }, (_, index) => from + index);
+}
+
+function sideOf(shape: BufferGeometry, triangle: number, angle: number): Triple {
+  return sideFacing(turned(facingOf(shape, triangle), -angle));
 }
 
 function joinRows(patches: FurniturePatch[]): Patch[] {
@@ -87,9 +127,9 @@ function joinRows(patches: FurniturePatch[]): Patch[] {
   }));
 }
 
-function liesOnFloor(shape: BufferGeometry, triangle: number): boolean {
+function liesOnFloor(shape: BufferGeometry, triangle: number, floorAt: number): boolean {
   const position = shape.getAttribute("position");
-  return cornersOf(shape, triangle).every((corner) => position.getY(corner) < ON_THE_FLOOR);
+  return cornersOf(shape, triangle).every((corner) => position.getY(corner) - floorAt < ON_THE_FLOOR);
 }
 
 function isInBowl(shape: BufferGeometry, { hasBasins, hasTub }: PieceInShape, triangle: number): boolean {

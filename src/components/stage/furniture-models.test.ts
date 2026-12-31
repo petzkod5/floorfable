@@ -11,7 +11,7 @@ import { furnish } from "../../lib/plan/furniture/furnish.ts";
 import { boundsOf } from "../../lib/plan/geometry.ts";
 import { samplePlan } from "../../lib/sample.ts";
 import { HANDLE_REACH } from "./appliances/grips.ts";
-import { furnitureShape } from "./furniture-models.ts";
+import { furnitureShape, movePiece } from "./furniture-models.ts";
 import type { FurnitureModels } from "./furniture-models.ts";
 import { readModels } from "./read-models.ts";
 
@@ -48,6 +48,10 @@ function sizeCountedOn(type: FurnitureType) {
 
 function largestDifference(one: Record<string, number>, other: Record<string, number>): number {
   return Math.max(...Object.keys(other).map((key) => Math.abs((one[key] ?? Infinity) - (other[key] ?? 0))));
+}
+
+function partsOf(shape: BufferGeometry) {
+  return [shape.getAttribute("position").array, shape.getAttribute("normal").array];
 }
 
 describe("furniture models", () => {
@@ -100,6 +104,22 @@ describe("furniture models", () => {
 
     expect(pillows.length).toBeGreaterThan(0);
     expect(Math.max(...pillows.map((corner) => position.getX(corner)))).toBeLessThan(-0.8);
+  });
+
+  it("shows a piece in hand as if it stood there, and leaves the models as they were", () => {
+    const place = { at: { x: 1.25, z: -3.5 }, angle: 0.7 };
+    const moved = pieces.with(1, { ...itemAt(pieces, 1), ...place });
+    const before = furnitureShape(pieces, models);
+    const dragged = furnitureShape(pieces, models);
+    movePiece(dragged, { pieces, models }, { floor: 0, index: 1, ...place });
+
+    expect(partsOf(dragged)).toStrictEqual(partsOf(furnitureShape(moved, models)));
+
+    movePiece(dragged, { pieces, models }, { floor: 0, index: 1, ...place, isHidden: true });
+    movePiece(dragged, { pieces, models }, { floor: 0, ...itemAt(pieces, 1), index: 1, isHidden: false });
+
+    expect(partsOf(dragged)).toStrictEqual(partsOf(before));
+    expect(partsOf(furnitureShape(pieces, models))).toStrictEqual(partsOf(before));
   });
 
   it("draws a product as a block of its true size, in one shape with the rest", () => {
