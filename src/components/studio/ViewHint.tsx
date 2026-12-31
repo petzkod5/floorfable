@@ -38,7 +38,7 @@ export function ViewHint({ home, mode, editor, isFurnished, isAdding }: ViewHint
   });
   const isUsed = useAreDone(until) && until.length > 0;
   const isAboutTurning = mode !== "plan" && until.length > 0;
-  const isShown = !isUsed && !(isAboutTurning && hasButtons);
+  const isShown = text !== "" && !isUsed && !(isAboutTurning && hasButtons);
   return (
     <p className="hint">
       {isShown && <span className="with-view">{text}</span>}

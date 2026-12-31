@@ -1,5 +1,6 @@
 import { SURFACES } from "../materials.ts";
 import type { SurfaceName } from "../materials.ts";
+import { createCarpet } from "./carpet.ts";
 import { createConcrete } from "./concrete.ts";
 import { findNormals } from "./normals.ts";
 import { createOak } from "./oak.ts";
@@ -23,6 +24,7 @@ const PATTERNS: Record<SurfaceName, (pixels: number) => Pattern> = {
   oak: createOak,
   tile: createTile,
   concrete: createConcrete,
+  carpet: createCarpet,
   paving: createPaving,
   plaster: createPlaster,
   shingles: createShingles,

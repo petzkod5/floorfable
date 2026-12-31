@@ -1,19 +1,41 @@
-import { cornersOf, distanceToBox, footprint, overlaps } from "../box.ts";
+import { cornersOf, distanceToBox, footprint, overlaps, wallBox } from "../box.ts";
 import type { Box } from "../box.ts";
 import { boundsOf, isInside } from "../geometry.ts";
 import type { Bounds, Spot } from "../geometry.ts";
+import type { Wall } from "../model.ts";
+import { wallPieces } from "../walls.ts";
 import type { Standing } from "./catalog.ts";
 import { edgeAround } from "./edge-around.ts";
 
 type Patch = { corners: Spot[]; bounds: Bounds };
+type Heights = { bottom: number; top: number };
+export type WallPart = Heights & { box: Box; isSolid: boolean };
 export type Ground = { floors: Patch[]; fringes: Patch[]; holes: Patch[]; voids: Patch[] };
-export type Footing = Ground & { walls: Box[]; stairs: Box[]; stairOpenings: Box[]; doorways: Box[] };
+export type Ceiling = { height: number; covers: Patch[]; gaps: Patch[] };
+export type Footing = Ground & {
+  ceilings: Ceiling[];
+  walls: Box[];
+  wallParts: WallPart[];
+  stairs: Box[];
+  stairOpenings: Box[];
+  doorways: Box[];
+};
 export type BadFooting = "wall" | "stairs" | "stair-opening" | "no-floor";
 
 const MAY_OVERLAP_BY = 0.02;
+const TOUCHING = 1e-6;
 
 export function patchOf(corners: Spot[]): Patch {
   return { corners, bounds: boundsOf(corners) };
+}
+
+export function partsOf(wall: Wall): WallPart[] {
+  return wallPieces(wall).map((piece) => ({
+    box: wallBox(wall, piece),
+    bottom: piece.bottom,
+    top: piece.top,
+    isSolid: piece.material === "wall",
+  }));
 }
 
 export function spaceTakenBy(piece: Standing): Box {
@@ -21,9 +43,19 @@ export function spaceTakenBy(piece: Standing): Box {
   return { ...box, width: withoutEdges(box.width), depth: withoutEdges(box.depth) };
 }
 
+export function heightsTakenBy({ bottom, height }: Pick<Standing, "bottom" | "height">): Heights {
+  const middle = bottom + height / 2;
+  const reach = withoutEdges(height) / 2;
+  return { bottom: middle - reach, top: middle + reach };
+}
+
+export function isLevelWith(first: Heights, second: Heights): boolean {
+  return first.bottom < second.top && second.bottom < first.top;
+}
+
 export function badFootingOf(
   space: Box,
-  { walls, stairs, stairOpenings, ...ground }: Omit<Footing, "doorways">,
+  { walls, stairs, stairOpenings, ...ground }: Omit<Footing, "ceilings" | "doorways" | "wallParts">,
 ): BadFooting | null {
   const isOver = (box: Box): boolean => overlaps(space, box);
   if (walls.some((box) => isOver(box))) {
@@ -36,6 +68,18 @@ export function badFootingOf(
     return "stair-opening";
   }
   return isOnGround(space, ground) ? null : "no-floor";
+}
+
+export function isThroughCeiling(piece: Standing, { ceilings }: Pick<Footing, "ceilings">): boolean {
+  const top = piece.bottom + piece.height;
+  const tooLow = ceilings.filter(({ height }) => top > height + TOUCHING);
+  return tooLow.some((ceiling) => isUnder(spaceTakenBy(piece), ceiling));
+}
+
+function isUnder(space: Box, { covers, gaps }: Ceiling): boolean {
+  const bounds = boundsOf(cornersOf(space));
+  const near = covers.filter((patch) => meet(patch.bounds, bounds));
+  return [space.at, ...edgeAround(space, 0)].some((spot) => isIn(spot, near) && !isIn(spot, gaps));
 }
 
 export function isInDoorway(space: Box, { doorways }: Pick<Footing, "doorways">): boolean {

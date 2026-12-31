@@ -7,11 +7,13 @@ import type { PhotoLight } from "../ground-material.ts";
 import { findSun } from "../indoor-light/daylight-now.ts";
 import { CEILING_GLOW } from "./indoors.ts";
 import { photoLamps, splitByFinish } from "./photo-furniture.ts";
+import type { Part } from "./photo-furniture.ts";
 import { fadingPicture, spreadAround } from "./photo-ground.ts";
 import type { Fade } from "./photo-ground.ts";
 import { isSun, surroundingLight } from "./photo-light.ts";
 import { letsSunThrough, toPhotoMaterial } from "./photo-materials.ts";
 import { createOneWayRoof } from "./photo-roof.ts";
+import { splitStorePiece } from "./photo-store-piece.ts";
 import { CEILING_LAMPS, CEILINGS, CONTACT_SHADOW, GROUND } from "./scene-parts.ts";
 
 type Shape = Mesh<BufferGeometry, MeshStandardMaterial>;
@@ -84,9 +86,9 @@ function copyShapes(thing: Object3D, light: PhotoLight): Shape[] {
   if (!isPlainMesh(thing) || thing.name === CONTACT_SHADOW || !thing.geometry.hasAttribute("position")) {
     return [];
   }
-  if (thing.material instanceof FurnitureMaterial) {
-    const look = { relief: thing.material.relief, exposure: light.exposure };
-    return splitByFinish(thing.geometry, look).map(({ geometry, material, hidesLight }) => {
+  const parts = partsOf(thing, light);
+  if (parts) {
+    return parts.map(({ geometry, material, hidesLight }) => {
       const shape = place(geometry, material, thing);
       shape.visibleToShadowRays = hidesLight;
       return shape;
@@ -94,6 +96,13 @@ function copyShapes(thing: Object3D, light: PhotoLight): Shape[] {
   }
   const material = toPhotoMaterial(thing.material, light);
   return material ? [place(standUp(thing.geometry.clone()), material, thing)] : [];
+}
+
+function partsOf(thing: Mesh<BufferGeometry, Material>, { exposure }: PhotoLight): Part[] | null {
+  const { geometry, material } = thing;
+  return material instanceof FurnitureMaterial
+    ? splitByFinish(geometry, { relief: material.relief, exposure })
+    : splitStorePiece(thing, exposure);
 }
 
 function isPlainMesh(thing: Object3D): thing is Mesh<BufferGeometry, Material> {

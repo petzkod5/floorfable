@@ -99,6 +99,6 @@ export class World {
 
 export async function createWorld(): Promise<World> {
   const world = new World(await createDatabase());
-  await syncSources(world.pool, [OPEN_SHOP], false);
+  await syncSources(world.pool, [OPEN_SHOP]);
   return world;
 }

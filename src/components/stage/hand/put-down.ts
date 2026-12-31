@@ -7,13 +7,14 @@ import type { WalkHand } from "./walk-hand.ts";
 
 export function putDown(hand: WalkHand, piece: ArrangedPiece, arranging: Arranging, say: SayOfHand): void {
   const { onArrange, onPutAway } = arranging;
+  const name = nameOf(piece, arranging.units);
   const aimed = hand.now();
   if (!aimed) {
     return;
   }
   const edit = hand.editFor(aimed.place);
   if (!edit) {
-    say(`The ${nameOf(piece)} stays where it was`, null);
+    say(`The ${name} stays where it was`, null);
     onPutAway();
   } else if (aimed.whyNot !== null) {
     say(aimed.whyNot, piece);
@@ -23,7 +24,7 @@ export function putDown(hand: WalkHand, piece: ArrangedPiece, arranging: Arrangi
   }
 
   function carryOn(next: ArrangedPiece | null): void {
-    const words = `Put down the ${nameOf(piece)}`;
+    const words = `Put down the ${name}`;
     if (next) {
       say(`${words}. Another one is in hand.`, next);
       arranging.onPickUp(next);

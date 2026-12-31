@@ -52,7 +52,7 @@ export async function assertStillMigrated(transaction: Database): Promise<void> 
 }
 
 function refuseOtherVersion(applied: string[], migrations: readonly Migration[]): void {
-  refuseNewer(applied, migrations);
+  refuseRenamed(applied, migrations);
   if (applied.length < migrations.length) {
     throw new Error(
       `The database is older than this version of Floorfable: it's at ${applied.length} and has to be at ${migrations.length}. Run "npm run migrate" first.`,
@@ -90,6 +90,15 @@ function refuseNewer(applied: string[], migrations: readonly Migration[]): void 
   if (unknown !== undefined) {
     throw new Error(
       `The database is newer than this version of Floorfable, which doesn't know its migration "${unknown}".`,
+    );
+  }
+}
+
+function refuseRenamed(applied: string[], migrations: readonly Migration[]): void {
+  const renamed = applied.find((name, index) => index < migrations.length && name !== migrations[index]?.name);
+  if (renamed !== undefined) {
+    throw new Error(
+      `The database is newer than this version of Floorfable, which doesn't know its migration "${renamed}".`,
     );
   }
 }

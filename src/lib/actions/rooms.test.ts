@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { familyHome } from "../../test/sample-house.ts";
 import { rectangle } from "../draw/outline-around.ts";
 import { sketchOfLevel } from "../draw/redraw-floors.ts";
 import { findPathFault } from "../draw/trace-outline.ts";
 import { roomsWithoutDoor } from "../draw/ways-in.ts";
 import { describeWalls } from "../home/describe-walls.ts";
-import { createSampleHome } from "../home/home.ts";
 import type { OpenHome } from "../home/home.ts";
 import { floorToArrange } from "../house/floor-to-arrange.ts";
 import { isInside } from "../plan/geometry.ts";
@@ -32,7 +32,7 @@ function perform(start: OpenHome, calls: Call[]): OpenHome {
 
 function addRoom(kind: string, name: string): OpenHome {
   const room = { name, kind, corners: BESIDE_LIVING_ROOM };
-  return perform({ home: createSampleHome(), view: VIEW }, [["add-rooms", { rooms: [room] }]]);
+  return perform({ home: familyHome(), view: VIEW }, [["add-rooms", { rooms: [room] }]]);
 }
 
 function wallsOf({ home }: OpenHome, room: string): string[] {
@@ -97,7 +97,7 @@ describe("adding a room to the sample house", () => {
   });
 
   it("says which room is in the way of an outline, or that it crosses itself", () => {
-    const sketch = sketchOfLevel(createSampleHome().house.ground);
+    const sketch = sketchOfLevel(familyHome().house.ground);
     const corner = { x: -10, z: 0 };
 
     expect(findPathFault(sketch, [corner, { x: -7, z: 0 }])).toMatch(/Living room/u);

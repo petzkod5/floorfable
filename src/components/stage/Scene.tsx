@@ -44,7 +44,7 @@ export function Scene({ scene }: { scene: SceneProps }): ReactNode {
       <IndoorLight scene={scene} home={home} />
       <Viewer scene={scene} rise={rise} lift={lift} />
       {mark && <SurfaceMark edges={mark.edges} walking={walking} lift={lift} />}
-      {walking && <EarlyShaders />}
+      <EarlyShaders walking={walking} library={scene.furniture.library} />
       <MotionWatch motion={motion} rise={rise} />
       <Effects
         motion={motion}

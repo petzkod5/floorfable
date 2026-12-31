@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 
 import type { House } from "../../lib/house/house.ts";
 import type { Level } from "../../lib/house/level.ts";
+import type { LaidFloor } from "../../lib/plan/flooring/flooring.ts";
 import type { Coat } from "../../lib/plan/paint/coats.ts";
 import type { SunSettings } from "../../lib/sun.ts";
 import type { Destination } from "./destination.ts";
@@ -32,6 +33,7 @@ export type SceneProps = {
   entry: EntryRef;
   labels: RefObject<HTMLDivElement | null>;
   coats: Coat[];
+  flooring: LaidFloor[];
   editing: Editing | null;
   mark: Mark | null;
   poses: PoseStore;

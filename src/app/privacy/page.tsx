@@ -29,7 +29,7 @@ export default function PrivacyPage(): ReactNode {
       </p>
       <h1>Privacy</h1>
       <p className="last-changed">
-        Last changed: <time dateTime="2026-12-27">December 27, 2026</time>
+        Last changed: <time dateTime="2026-12-29">December 29, 2026</time>
       </p>
       <p>
         A plan of your home is private. This page says what Floorfable keeps, who sees it, and how to have it deleted.

@@ -13,6 +13,10 @@ export function WhatWeKeep(): ReactNode {
         the audit log notes when someone joins, and what admins do, such as inviting, blocking or deleting someone. Each
         entry has the email addresses of the people it&apos;s about, and of the admin.
       </p>
+      <p>
+        If you&apos;re an admin and choose between 3D models of furniture, we keep what you chose and when, with the
+        number of your account but not your name or email address.
+      </p>
       <h3>The server&apos;s log</h3>
       <p>
         The server writes down errors and what each reading and each answer of the assistant cost. This log isn&apos;t
@@ -56,7 +60,7 @@ function YourHomes(): ReactNode {
       <ul>
         <li>
           Each home you save, called a Fable: its name, which usually comes from the name of your file, the picture of
-          each floor, a small one for your list, and your furniture, paint, roof and settings.
+          each floor, a small one for your list, and your furniture, paint, flooring, roof and settings.
         </li>
         <li>Your answers about your taste, if you give any. They&apos;re kept with the home and deleted with it.</li>
         <li>
@@ -105,8 +109,9 @@ function InYourBrowser(): ReactNode {
     <>
       <h3>What stays in your browser</h3>
       <p>
-        The photos you take in Floorfable, the settings of this browser, such as graphics and shortcuts, where you last
-        were in each home and which hints you&apos;ve seen are kept in your browser only. We never get them.
+        The photos you take in Floorfable, the settings of this browser, such as graphics, shortcuts and what you keep
+        at hand on a walk, where you last were in each home and which hints you&apos;ve seen are kept in your browser
+        only. We never get them.
       </p>
       <p>
         Floorfable&apos;s cookies are only for signing in, opening an invite and connecting an app. One keeps you signed

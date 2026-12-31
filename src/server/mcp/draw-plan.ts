@@ -44,8 +44,8 @@ export async function drawPlan(opened: OpenHome, level: Level): Promise<PlanPict
     ...walls.flatMap((wall) => cornersOf(wallBox(wall))),
   ]);
   drawBuilding(sheet, level);
-  const furniture = describeFurniture(opened.home, level, compassFor(northOf(opened.view.sun)));
-  for (const piece of furniture) {
+  const furniture = describeFurniture(opened.home, level, compassFor(northOf(opened.view.sun)), opened.view.units);
+  for (const piece of furniture.toSorted((one, other) => one.bottom - other.bottom)) {
     drawPiece(sheet, piece);
   }
   const { paper, place, perMeter, corner } = sheet;

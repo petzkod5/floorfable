@@ -35,8 +35,8 @@ export function addFloors(content: HomeContent, added: HomeFloor[]): HomeContent
 }
 
 export function putFloorIn(content: HomeContent, floor: HomeFloor): HomeContent {
-  const { floors, paint } = withoutStorey(content, floor.storey);
-  return { ...content, floors: [...floors, floor], paint };
+  const others = withoutStorey(content, floor.storey);
+  return { ...others, floors: [...others.floors, floor] };
 }
 
 export function putReadingIn(home: Home, picture: Picture, reading: HomeFloor): Home {
@@ -59,9 +59,14 @@ function carryFurniture(floor: HomeFloor, reading: HomeFloor): Arrangement | nul
   );
 }
 
-function withoutStorey({ floors, paint }: HomeContent, storey: number): Pick<HomeContent, "floors" | "paint"> {
+export function withoutStorey(content: HomeContent, storey: number): HomeContent {
+  const { floors, paint, flooring } = content;
   return {
+    ...content,
     floors: floors.filter((floor) => floor.storey !== storey),
     paint: paint.filter((coat) => (coat.storey ?? 0) !== storey),
+    flooring: flooring.some((laid) => laid.storey === storey)
+      ? flooring.filter((laid) => laid.storey !== storey)
+      : flooring,
   };
 }

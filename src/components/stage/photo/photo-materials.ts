@@ -1,11 +1,12 @@
 import { MathUtils, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial } from "three";
 import type { Color, Material } from "three";
 
-import { GlassMaterial } from "../glass-material.ts";
+import { GLASS_LOOK, GlassMaterial } from "../glass-material.ts";
 import { GroundMaterial } from "../ground-material.ts";
 import type { PhotoLight } from "../ground-material.ts";
 import { MeasuredMaterial } from "../indoor-light/measured-material.ts";
 import { MirrorMaterial } from "../mirror-material.ts";
+import { ShowerGlassMaterial } from "../showers/shower-glass-material.ts";
 import { SurfaceMaterial } from "../surface-material.ts";
 
 const SMOOTHEST = 0.1;
@@ -19,6 +20,9 @@ export function toPhotoMaterial(material: Material, light: PhotoLight): MeshStan
   }
   if (material instanceof GlassMaterial || material instanceof MirrorMaterial) {
     return copyPane(material, light);
+  }
+  if (material instanceof ShowerGlassMaterial) {
+    return new MeshStandardMaterial(GLASS_LOOK);
   }
   if (material instanceof MeasuredMaterial) {
     return copyMeasured(material);

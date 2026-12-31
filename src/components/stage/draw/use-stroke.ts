@@ -7,7 +7,7 @@ import { spotUnder } from "../plan/plan-scale.ts";
 import type { PlanScale } from "../plan/plan-scale.ts";
 import { isPlainPress } from "../plan/use-pointer-over.ts";
 import { draftFrom } from "./draft-from.ts";
-import type { Draft, Drawing, DrawTool } from "./drawing.ts";
+import type { Draft, Sketching, SketchTool } from "./drawing.ts";
 import { grabAt } from "./grab.ts";
 import type { Grab } from "./grab.ts";
 import { useTypedLength } from "./use-typed-length.ts";
@@ -15,7 +15,7 @@ import { useTypedLength } from "./use-typed-length.ts";
 export type StrokeOptions = {
   board: RefObject<HTMLElement | null>;
   scale: PlanScale | null;
-  drawing: Drawing;
+  drawing: Sketching;
   units: Units;
 };
 type Handler = (event: ReactPointerEvent) => void;
@@ -30,7 +30,7 @@ type Press = { start: Spot; grab: Grab; x: number; y: number; isDrag: boolean };
 
 export const LONGEST_TAP = 5;
 export const NEAR_ENOUGH = 10;
-const AT_ONCE = new Set<DrawTool>(["door", "window", "passage", "close"]);
+const AT_ONCE = new Set<SketchTool>(["door", "window", "passage", "close"]);
 
 export function useStroke(options: StrokeOptions): StrokeControl {
   const { scale, drawing, units } = options;
@@ -98,11 +98,14 @@ export function useStroke(options: StrokeOptions): StrokeControl {
   };
 }
 
-export function spotAt({ nativeEvent }: ReactPointerEvent, { board, scale }: StrokeOptions): Spot | null {
+export function spotAt(
+  { nativeEvent }: ReactPointerEvent,
+  { board, scale }: Pick<StrokeOptions, "board" | "scale">,
+): Spot | null {
   return board.current && scale && spotUnder(board.current, scale, nativeEvent);
 }
 
-function finishStroke({ isDrag, grab }: Press, done: Draft | null, drawing: Drawing): void {
+function finishStroke({ isDrag, grab }: Press, done: Draft | null, drawing: Sketching): void {
   if (done) {
     drawing.onDraw(done);
   } else if (!isDrag) {
@@ -110,7 +113,7 @@ function finishStroke({ isDrag, grab }: Press, done: Draft | null, drawing: Draw
   }
 }
 
-function chooseGrabbed(grab: Grab, { walls, openings, onChoose }: Drawing): void {
+function chooseGrabbed(grab: Grab, { walls, openings, onChoose }: Sketching): void {
   if (grab && "opening" in grab) {
     openings.onChoose(grab.opening);
   } else if (grab?.kind === "wall") {

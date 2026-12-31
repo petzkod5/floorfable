@@ -16,12 +16,16 @@
   }
 
   .desk > .desk-rail nav {
-    grid-auto-flow: column;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     padding: 0 12px;
   }
 
   .desk > .desk-rail nav button {
     justify-content: center;
+    padding: 0 7px;
+    white-space: nowrap;
   }
 
   .desk .desk-settings-line {

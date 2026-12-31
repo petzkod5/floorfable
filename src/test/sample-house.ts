@@ -1,3 +1,5 @@
+import { makeHome } from "../lib/home/home.ts";
+import type { Home } from "../lib/home/home.ts";
 import { buildHouse } from "../lib/house/house.ts";
 import type { House } from "../lib/house/house.ts";
 import type { Level } from "../lib/house/level.ts";
@@ -6,6 +8,11 @@ import { buildPlan } from "../lib/plan/build.ts";
 import type { Spot } from "../lib/plan/geometry.ts";
 import type { Plan } from "../lib/plan/model.ts";
 import { SAMPLE_FLOORS, SAMPLE_ROOF } from "../lib/sample-house.ts";
+
+export function familyHome(): Home {
+  const floors = SAMPLE_FLOORS.map((floor) => ({ ...floor, plan: buildPlan(floor.raw), arrangement: null }));
+  return makeHome({ id: "family-home", title: "Family home", floors, roof: SAMPLE_ROOF, paint: [], flooring: [] });
+}
 
 type Change = (plan: Plan, storey: number) => Plan;
 

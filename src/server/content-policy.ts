@@ -16,7 +16,7 @@ export function contentPolicy(moreScripts: string): string {
     "script-src": [OWN, moreScripts, isLooser ? EVAL : ""],
     "style-src": [OWN, isLooser ? INLINE : ""],
     "style-src-attr": INLINE,
-    "img-src": [OWN, "blob:", "data:", storePictures()],
+    "img-src": [OWN, "blob:", "data:", pictureOrigin()],
     "font-src": OWN,
     "media-src": OWN,
     "connect-src": [OWN, "data:"],
@@ -31,7 +31,7 @@ export function contentPolicy(moreScripts: string): string {
     .join("; ");
 }
 
-function storePictures(): string {
+export function pictureOrigin(): string {
   const address = findSetting("CATALOG_PICTURES_URL") ?? (isDevelopment() ? LOCAL_PICTURES : "");
   return URL.canParse(address) ? new URL(address).origin : "";
 }

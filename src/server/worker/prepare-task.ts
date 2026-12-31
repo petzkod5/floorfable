@@ -1,5 +1,5 @@
 import type { ReadingProblem } from "../../lib/readings.ts";
-import { drawThumbnail, prepareImage, UnreadableImageError } from "../image.ts";
+import { prepareImage, UnreadableImageError } from "../image.ts";
 import { TooManyPixelsError } from "../open-picture.ts";
 import { addPrepared, deletePicture, findPrepared, findUpload, PictureGoneError } from "../pictures.ts";
 import type { PreparedPicture } from "../pictures.ts";
@@ -61,7 +61,7 @@ async function prepareUpload(task: TakenTask, cancelled: AbortSignal): Promise<K
     { maxTiles: undefined, signal: cancelled },
   );
   const { data, type, width, height } = image;
-  const look = { type, width, height, thumbnail: await drawThumbnail(image), size: data.byteLength };
+  const look = { type, width, height, size: data.byteLength };
   const row = await keepTrying(
     async () => changeReadingsOf(userId, async () => addPrepared(userId, upload.id, look)),
     BEFORE_A_CALL,

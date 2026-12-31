@@ -20,10 +20,18 @@ const WORDS = new Map<string, Words>([
   ["move-furniture", { ...UNKNOWN, refused: "Couldn't move furniture there" }],
   ["turn-furniture", { ...UNKNOWN, refused: "Couldn't turn furniture that way" }],
   ["swap-furniture", { ...UNKNOWN, refused: "Couldn't swap furniture there" }],
+  ["restyle-cabinets", { ...UNKNOWN, refused: "Couldn't change those cabinets" }],
+  ["restyle-appliances", { ...UNKNOWN, refused: "Couldn't change those appliances" }],
+  ["restyle-showers", { ...UNKNOWN, refused: "Couldn't change those showers" }],
   ["remove-furniture", { ...UNKNOWN, refused: "Couldn't take furniture out" }],
   ["put-back-furniture", { ...UNKNOWN, refused: "Couldn't bring back the automatic layout" }],
   ["paint", { ...UNKNOWN, refused: "Couldn't paint that" }],
   ["remove-paint", { ...UNKNOWN, refused: "Couldn't take the paint off" }],
+  ["lay-floor", { ...UNKNOWN, refused: "Couldn't lay that floor" }],
+  ["remove-flooring", { ...UNKNOWN, refused: "Couldn't put the usual floor back" }],
+  ["add-flooring-area", { ...UNKNOWN, refused: "Couldn't lay that area" }],
+  ["change-flooring-area", { ...UNKNOWN, refused: "Couldn't change that area" }],
+  ["remove-flooring-areas", { ...UNKNOWN, refused: "Couldn't remove that area" }],
   ["change-roof", { ...UNKNOWN, refused: "Couldn't change the roof" }],
   ["check-home", { looked: "Checked the ways, windows and sizes", refused: "Couldn't check the home" }],
   ["draw-floor", { ...UNKNOWN, refused: "Couldn't draw that floor" }],
@@ -97,6 +105,6 @@ function changedPieces({ home, view }: OpenHome, { storey, ids }: Change): Piece
   const level = home.house.levels.find((one) => one.storey === storey);
   const changed = new Set(ids);
   return level
-    ? describeFurniture(home, level, compassFor(northOf(view.sun))).filter((piece) => changed.has(piece.id))
+    ? describeFurniture(home, level, compassFor(northOf(view.sun)), view.units).filter((piece) => changed.has(piece.id))
     : [];
 }

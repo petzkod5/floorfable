@@ -99,7 +99,7 @@ One address can register at most 20 apps an hour. Everyone who connects through 
 
 Search engines are asked to list nothing. A shared link shows the same title and picture for every page, so an invite gives nothing away.
 
-To show furniture from stores, run the [furniture catalog](../services/catalog/README.md) and set `CATALOG_API_URL`, `CATALOG_API_TOKEN` and `CATALOG_PICTURES_URL`. Without the last one, the pictures stay empty.
+To show furniture from stores, run the [furniture catalog](../services/catalog/README.md) and set `CATALOG_API_URL`, `CATALOG_API_TOKEN` and `CATALOG_PICTURES_URL`. Without the last one, the pictures stay empty. The app itself also loads the 3D models of products from that address, so its server has to be able to reach it.
 
 ### Designs
 

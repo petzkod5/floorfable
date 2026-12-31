@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 import {
   categoriesSchema,
   errorSchema,
@@ -9,14 +7,12 @@ import {
   refreshSchema,
   sourcesSchema,
 } from "./contract.ts";
-
-type Json = Record<string, unknown>;
+import { describeModels, MODEL_SCHEMAS } from "./openapi-models.ts";
+import { answer, FAILURES, toSchema } from "./openapi-parts.ts";
+import type { Json } from "./openapi-parts.ts";
+import { describeReviews, REVIEW_SCHEMAS } from "./openapi-reviews.ts";
 
 const NOTHING_CHANGED = { description: "Nothing changed since the ETag you sent." };
-const FAILURES = {
-  400: answer("Error", "The request isn't right."),
-  401: answer("Error", "The token is missing or wrong."),
-};
 
 export function buildOpenApi(): Json {
   return {
@@ -43,15 +39,22 @@ export function buildOpenApi(): Json {
         },
       },
       "/v1/refresh": { post: describeRefresh() },
+      ...describeModels(),
+      ...describeReviews(),
     },
     components: {
-      securitySchemes: { token: { type: "http", scheme: "bearer" } },
+      securitySchemes: {
+        token: { type: "http", scheme: "bearer" },
+        modelToken: { type: "http", scheme: "bearer", description: "Only for the worker that makes 3D models." },
+      },
       schemas: {
         ProductList: toSchema(productListSchema),
         ProductResponse: toSchema(productResponseSchema),
         Categories: toSchema(categoriesSchema),
         Sources: toSchema(sourcesSchema),
         Refresh: toSchema(refreshSchema),
+        ...MODEL_SCHEMAS,
+        ...REVIEW_SCHEMAS,
         Error: toSchema(errorSchema),
       },
     },
@@ -95,16 +98,4 @@ function describeRefresh(): Json {
       ...FAILURES,
     },
   };
-}
-
-function answer(schema: string, description: string): Json {
-  return {
-    description,
-    content: { "application/json": { schema: { $ref: `#/components/schemas/${schema}` } } },
-  };
-}
-
-function toSchema(schema: z.ZodType, io: "input" | "output" = "output"): z.core.JSONSchema.BaseSchema {
-  const { $schema: _, ...rest } = z.toJSONSchema(schema, { io, unrepresentable: "any" });
-  return rest;
 }

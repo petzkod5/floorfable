@@ -2,7 +2,10 @@ import { useSyncExternalStore } from "react";
 import type { ReactNode, RefObject } from "react";
 
 import { asSentence, nameOf } from "../../../lib/plan/furniture/describe-arranging.ts";
+import { KeyHints } from "../../KeyHints.tsx";
+import type { KeyHint } from "../../KeyHints.tsx";
 import { useSingleKeys } from "../../single-keys.ts";
+import { useMouseHeld } from "../edit/use-mouse-held.ts";
 import type { Arranging } from "../plan/arranging.ts";
 import type { Carrying } from "./carrying.ts";
 import { changePiece } from "./change-piece.ts";
@@ -24,10 +27,14 @@ const BUTTONS: { change: PieceChange; label: string }[] = [
   { change: "remove", label: "Remove" },
 ];
 
+const REMOVE: KeyHint = { keys: ["Del"], does: "Remove" };
+const HINTS: KeyHint[] = [{ keys: ["Click"], does: "Move" }, REMOVE, { keys: ["E"], does: "Copy or swap" }];
+
 export function PieceInView({ carrying, arranging, view, isActing }: PieceInViewProps): ReactNode {
   const { sight, isHandFree } = carrying;
   const seen = useSyncExternalStore(sight.subscribe, sight.get);
   const hasSingleKeys = useSingleKeys();
+  const isMouseHeld = useMouseHeld();
   const isActive = isHandFree && !isActing;
 
   function changeSeen(change: PieceChange): void {
@@ -53,7 +60,8 @@ export function PieceInView({ carrying, arranging, view, isActing }: PieceInView
       aria-label="Furniture you're looking at"
       hidden={!isActive || (hasSingleKeys && !seen)}
     >
-      <p>{seen ? asSentence(nameOf(seen.piece)) : "Look at a piece of furniture"}</p>
+      <p>{seen ? asSentence(nameOf(seen.piece, arranging.units)) : "Look at a piece of furniture"}</p>
+      {hasSingleKeys && isMouseHeld && <KeyHints hints={HINTS} />}
       {!hasSingleKeys &&
         BUTTONS.map(({ change, label }) => (
           <button key={change} type="button" aria-disabled={!seen} onClick={() => changeSeen(change)}>

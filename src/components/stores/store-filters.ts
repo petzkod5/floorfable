@@ -47,8 +47,14 @@ const SOLD_AS: Partial<Record<FurnitureType, string>> = {
 };
 
 export function filtersLike(piece: ArrangedPiece | null): StoreFilters {
-  const category = piece?.kind === "product" ? piece.look?.category : piece && SOLD_AS[piece.type];
-  return { ...NO_FILTERS, category: category ?? "" };
+  return { ...NO_FILTERS, category: piece ? (categoryOf(piece) ?? "") : "" };
+}
+
+function categoryOf(piece: ArrangedPiece): string | undefined {
+  if (piece.kind === "product") {
+    return piece.look?.category;
+  }
+  return piece.kind === "simple" ? SOLD_AS[piece.type] : undefined;
 }
 
 export function countFilters(filters: StoreFilters): number {

@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
+import { isOutlineTool } from "./drawing.ts";
 import { useOutline } from "./use-outline.ts";
 import { LONGEST_TAP, NEAR_ENOUGH, spotAt, useEscape, useStroke } from "./use-stroke.ts";
 import type { StrokeControl, StrokeOptions } from "./use-stroke.ts";
@@ -24,7 +25,7 @@ export function useDrawStroke(options: StrokeOptions): StrokeControl {
 
   function begin(event: ReactPointerEvent): void {
     const isMain = event.isPrimary && event.button === 0;
-    press.current = drawing.tool === "room" && isMain ? { x: event.clientX, y: event.clientY } : null;
+    press.current = isOutlineTool(drawing.tool) && isMain ? { x: event.clientX, y: event.clientY } : null;
     if (outline.isBegun) {
       event.currentTarget.setPointerCapture(event.pointerId);
     } else {

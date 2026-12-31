@@ -71,7 +71,7 @@ it("waits for the picture to be stored, not just found", async () => {
 });
 
 it("doesn't mirror pictures from a store whose terms nobody has confirmed", async () => {
-  await syncSources(world.pool, [makeSource()], false);
+  await syncSources(world.pool, [makeSource()]);
   await world.publish(makeRaw("a"));
   expect(world.storage.objects.size).toBe(0);
   expect(await world.ids()).toEqual([]);

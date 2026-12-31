@@ -26,6 +26,7 @@ const placeWardrobe = (x: number, z: number): Piece => ({
   type: "wardrobe",
   at: { x, z },
   angle: 0,
+  bottom: 0,
   width: 1,
   depth: 1,
   height: FURNITURE.wardrobe.height,

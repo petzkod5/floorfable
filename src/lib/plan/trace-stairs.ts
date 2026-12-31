@@ -1,6 +1,7 @@
 import { clamp, distance } from "./geometry.ts";
 import type { Spot } from "./geometry.ts";
 import { straighten } from "./joins.ts";
+import { layOutTurns } from "./lay-out-turns.ts";
 import type { Stair } from "./model.ts";
 import { isFinitePixel } from "./pixels.ts";
 import type { Pixel, RawPlan } from "./schema.ts";
@@ -13,7 +14,7 @@ export function traceStairs(raw: RawPlan, metersPerPixel: number, toSpot: (pixel
   return raw.stairs
     .map(({ way, path, width }) => ({
       way,
-      path: squareUp(path.filter((pixel) => isFinitePixel(pixel)).map((pixel) => toSpot(pixel))),
+      path: layOutTurns(squareUp(path.filter((pixel) => isFinitePixel(pixel)).map((pixel) => toSpot(pixel)))),
       width: clamp(width > 0 ? width * metersPerPixel : USUAL_WIDTH, 0.7, 2.5),
     }))
     .filter(({ path }) => lengthOf(path) > SHORTEST_FLIGHT);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { publicUrl } from "../../../lib/public-url.ts";
 import { PauseButton } from "./PauseButton.tsx";
 
 const FILMS = {
@@ -47,8 +48,8 @@ export function RoomFilm({ shape, isPaused, onTogglePause }: RoomFilmProps): Rea
         onPlaying={() => setIsShowing(true)}
         onError={() => setIsShowing(false)}
       >
-        <source src={`/sign-in/${name}.webm`} type={`video/webm; codecs=${av1}`} />
-        <source src={`/sign-in/${name}.mp4`} type="video/mp4" />
+        <source src={publicUrl(`/sign-in/${name}.webm`)} type={`video/webm; codecs=${av1}`} />
+        <source src={publicUrl(`/sign-in/${name}.mp4`)} type="video/mp4" />
       </video>
       {isShowing && <PauseButton isPaused={isPaused} onToggle={onTogglePause} />}
     </>

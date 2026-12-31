@@ -1,13 +1,15 @@
 import { toDegrees, toItem } from "../../../lib/actions/inputs.ts";
 import type { FurnitureEdit } from "../../../lib/plan/furniture/arrange.ts";
+import type { LookEdit } from "../../../lib/plan/furniture/change-look.ts";
+import type { Units } from "../../../lib/plan/units.ts";
 import type { Arranging } from "../../stage/plan/arranging.ts";
 import type { HomeEdit } from "../home-history.ts";
 import type { Homes } from "../use-homes.ts";
 
-export function arrangeOn(
-  { home, edit, isPreview = false }: Homes,
-  say: (text: string) => void,
-): Arranging["onArrange"] | null {
+export type ArrangeOptions = { homes: Homes; units: Units; say: (text: string) => void };
+
+export function arrangeOn({ homes, units, say }: ArrangeOptions): Arranging["onArrange"] | null {
+  const { home, edit, isPreview = false } = homes;
   const { house, shown } = home;
   const level = shown === null ? undefined : house.levels[shown];
   if (!level) {
@@ -19,7 +21,7 @@ export function arrangeOn(
       say("Keep or discard the design before you change the furniture");
       return false;
     }
-    const refusal = edit(editFor(storey, change));
+    const refusal = edit({ ...editFor(storey, change), units });
     if (refusal) {
       say(refusal.message);
       return false;
@@ -42,12 +44,21 @@ export function editFor(floor: number, change: FurnitureEdit): HomeEdit {
       input: { floor, id: piece.id, item: toItem(piece), at, angle: toDegrees(angle) },
     };
   }
+  if (change.kind === "restyle") {
+    return { name: "restyle-cabinets", input: { floor, ids: change.ids, ...change.look } };
+  }
+  if (change.kind === "refinish") {
+    return { name: "restyle-appliances", input: { floor, ids: change.ids, ...change.look } };
+  }
+  if (change.kind === "restyle-shower") {
+    return { name: "restyle-showers", input: { floor, ids: change.ids, ...change.look } };
+  }
   return editOf({ floor, id: change.id }, change);
 }
 
 function editOf(
   which: { floor: number; id: string },
-  change: Exclude<FurnitureEdit, { kind: "add" | "put-back" }>,
+  change: Exclude<FurnitureEdit, { kind: "add" | "put-back" } | LookEdit>,
 ): HomeEdit {
   if (change.kind === "remove") {
     return { name: "remove-furniture", input: which };

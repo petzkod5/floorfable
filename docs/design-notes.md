@@ -99,8 +99,8 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 - **Saving changes the picture's row even if nothing about it is new** (`markUsed`). Whoever deletes unused pictures at that moment then has to look again; a lock alone wouldn't make them.
 - **Storage limits are checked when an upload starts, never when something is saved,** so nobody loses work over them.
 - **A prepared picture remembers its upload** (`made_from`). If the answer got lost, the browser asks again with the id of an upload that is gone by then.
-- **The worker draws the small pictures in Your Fables** and keeps them in the row of the picture (`thumbnail`), at about 2 kB each. So the web app opens no picture, and there's no second file to delete or back up. Pictures from before that have none.
-- **The names of the sample's pictures stay for good** (`src/lib/picture.ts`), because saved Fables refer to them.
+- **The small plans in Your Fables are drawn from the saved rooms when they're asked for** (`thumbnails.ts`), as an SVG without furniture. A shrunken scan was hard to tell from the next one, and a home drawn by hand had none. The column `thumbnail` in `pictures` isn't written any more, and can go in a later release.
+- **The names of the sample's pictures stay for good** (`src/lib/picture.ts`), because saved Fables refer to them. The three of the first sample house are still served for that reason, though new visitors see another home (`src/lib/columbia`). The first one lives on in `sample-house.ts` for the tests and the evaluation.
 
 ## Cleaning up
 
@@ -224,6 +224,8 @@ Usage in Admin adds all of this up when someone opens it (`src/server/usage/read
 
 ## The database
 
+- **Change the database in two releases when something goes away** (expand/contract). The migration runs before the new pods start, and the pods and worker of the version before keep running until the new ones are ready. So a release must not drop, rename or change the type of a table or column that the version before still reads or writes. First release: add the new shape, and make the code write both and read the new one. Later release, once no running version uses the old shape: remove it. `scripts/check-migrations.ts` fails CI when a migration added or changed in a pull request has `DROP TABLE`, `DROP COLUMN`, `RENAME` or `ALTER ... TYPE` and no line that says `-- contract: <why it is safe>`. Add that line only when the version before doesn't use what goes away.
+- **The app keeps working when the database has migrations it doesn't know,** as long as the migrations it does know are unchanged. Otherwise the old pods would fail the health check and refuse to start as soon as the new migration ran. A migration whose name differs at the same place still counts as newer, which catches two branches that each added one.
 - **Only add migrations at the end of the list** (`src/server/migrations`). One in a different place makes the database count as newer, which also catches two branches that each added one.
 - **`currentDatabase()` gives everyone the open transaction** (`src/server/current-database.ts`). A second one could wait forever for a lock that the first holds, and Postgres can't see that.
 - **Work that outlives a request leaves the transaction first** (`runInBackground`), or it would be undone with it. That's why it takes a function and not a promise.
@@ -283,14 +285,14 @@ The rules are in `src/components/studio/saving/autosave.ts`, which knows nothing
 - **Only a small save outlives its tab,** because browsers allow 64 KB for that. The question before closing is what protects people's work.
 - **At 50 Fables a saved reading is refused too,** though it costs nothing, because its home would have no place.
 - **The last view is kept in the browser only** (`src/components/fables/last-views.ts`). In the Fable, looking around would make a new revision, and a second tab would be out of date for nothing.
-- **Which Fable was used last comes from the last save and the last view,** whichever is later (`last-used.ts`). So a change on another device counts, and so does only looking around in this browser.
+- **The address says which Fable is open** (`use-address.ts`), and the page of the studio looks it up among the Fables of that person. An unknown one leads to **Your Fables** without saying whether it exists.
 - **The page brings the list of Fables along,** so the first picture already knows whether a home is coming. The sample would otherwise flash up at each visit.
 - **If the app doesn't answer, no other Fable is tried** (`use-arrival.ts`). It says nothing about that Fable, and each try can take long. For the same reason at most five are tried.
 - **The id of a crashed Fable is noted by the crash page** (`crashed-fables.ts`), from a variable and not from React, because the studio is gone by then. A missing file after an update doesn't count, because the Fable isn't to blame.
 
 ## Undo and late answers
 
-- **A step keeps the floors, the roof and the paint from before and after it** (`src/components/studio/home-history.ts`), not how to reverse the change. A reading replaces all three at once.
+- **A step keeps the floors, the roof, the paint and the flooring from before and after it** (`src/components/studio/home-history.ts`), not how to reverse the change. A reading replaces all four at once.
 - **A floor is recognised by the id of its picture,** not by its reading (`isDrawnIn` in `src/lib/home/home.ts`), because one picture can be read several times.
 - **An answer never takes over from what someone did meanwhile** (`late-answers.ts`). A name is only replaced if it's still the old one. A reading goes to the floor with its picture, or waits in the list if an undo took that floor out.
 - **Of several dropped files none is read,** because a reading costs money and the browser decides which file comes first.
@@ -310,7 +312,12 @@ Everything that can be done to a home is a named action in `src/lib/actions`. Th
 - **Places are metres from the middle of the ground floor, on every floor.** Angles are in degrees, because people and models get radians wrong. Only the ids of surfaces hold places on their own floor, so read them as names.
 - **A description never leaves something out without a word** (`leftOut`). A floor can hold 500 pieces, so an answer gives 100 at a time.
 - **`find-free-places` rounds a place before it checks it,** so what it answers is accepted as it stands. It also keeps doors clear, which adding by hand doesn't ask for.
+- **Whatever lines up by itself is described to a tenth of a millimeter and a thousandth of a degree,** and other furniture to a centimeter and a tenth of a degree (`tidy-piece.ts`). Cabinets are sold in inches, so whole centimeters left gaps and overlaps in a row, and in a slanted room a tenth of a degree is off by up to 0.9 mm a meter.
+- **For cabinets, `find-free-places` gives the ends of rows first and then corners** (`places-in-rows.ts`). For a corner cabinet, corners come first, because the end of a row in the middle of a wall is rarely where it belongs. After those come places back to back with an island or in line with what stands below, then along the walls, and the last one stands free for an island.
+- **`beside` puts a cabinet or an appliance at the end of a row by the id of its neighbor** (`beside.ts`). A row then needs no numbers and no question for each piece, so a whole kitchen fits into one `change-fable`. It uses the same joints as the mouse, but it's strict: if the place at the end is taken, it's refused and doesn't look for another one. It has only a left and a right side. The second row of an island, wall cabinets above a row, microwaves and hoods start with `find-free-places`. For the last two it gives the middle of a range first and then the wall cabinets they fit under.
 - **The studio may bring its own words for undo** (`words`), such as "built the whole home", where it knows more than the action.
+- **Taking a chosen floor off is called `remove-flooring`,** because `remove-floor` already takes out a whole storey. Its description says so, or a model could mix them up.
+- **Areas of flooring have saved ids,** unlike rooms, because two of them can have the same finish and overlap. `change-flooring-area` takes all the corners of the new shape and not one corner by its number, which would point to another one after each change.
 - **To add the edits of rooms or whole floors,** give each a file of actions made with `defineHomeChange` and add it to `HOME_ACTIONS` in `perform.ts`. Undo, the checks and everyone who uses the list then know it. Once rooms can be drawn, they need saved ids: one made from a name changes with the name.
 
 ## Drawing rooms and floors
@@ -322,7 +329,9 @@ The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openin
 - **Walls follow the outlines of rooms** (`walls-around.ts`). Only walls beside a changed room are touched. A wall goes when no room uses it any more, and comes where a new edge has none. A side that was open before stays open.
 - **Neighbours change in one call.** Rooms may not overlap, so a wall between two rooms could otherwise never move.
 - **Openings and paint move to the wall that took the place of theirs** (`carry-openings.ts`, `carry-paint.ts`). If there's none, they go.
-- **A drawn floor has a `drawn` id in place of a picture,** so everything that tells floors apart by their picture still can. There's nothing to read again, and no thumbnail.
+- **A chosen floor follows its room** (`carry-flooring.ts`). Where one room comes from several, the largest decides, even if it had the usual floor.
+- **An area of flooring follows a room only if it lies in no other** (`rooms-under.ts`). Up to 10 cm of a neighbour don't count, because an area is often drawn to the middle of a wall. It moves only if the whole room did, with the same shape, and not if one wall moved. If the room was divided or joined, it stays.
+- **A drawn floor has a `drawn` id in place of a picture,** so everything that tells floors apart by their picture still can. There's nothing to read again.
 - **When a room is divided, both parts come from it,** and when two are joined, one comes from both. That is how paint, doors and windows find their new walls.
 - **A room that moves as a whole takes its openings along,** but a door in a wall that a neighbour needs stays with that wall.
 - **Corners closer than a wall is thick count as one line** when rooms are joined (`join-outlines.ts`), because plans that were read have small gaps between rooms.
@@ -360,6 +369,9 @@ The actions that draw work on a sketch in metres (`src/lib/draw`): walls, openin
 
 - **The preview of a wall is the action itself,** done on the home and thrown away (`build` in `use-drawing.ts`). It takes a few milliseconds, and what you see can't differ from what you get. A new tool adds its kind of `Draft` and the action for it in `edit-for-draft.ts`.
 - **The same goes for a room,** except while its shape is still open (`trace-outline.ts`). Then only the sides drawn so far are checked, because the line that would close the shape often runs through a room that the finished one goes around.
+- **Areas of flooring are drawn on a board of their own** (`src/components/stage/areas`), with the drag and the outline of rooms (`use-draw-stroke.ts`). Only the check for overlaps is left out, because an area may lie across rooms and other areas.
+- **A side of an area that goes on in the same line leaves a corner behind when it's dragged** (`reshape-area.ts`). So half a side can be pulled out, and a rectangle with one more corner becomes an L.
+- **While an area is dragged, only the plan changes.** The home, and with it the 3D view in its window, gets the new shape on release, because the light has to be measured again for it.
 - **A room added by its size goes where no door or window is lost,** if there's such a place. With the keyboard it's put down first and moved then, and what was lost wouldn't come back.
 - **Arrow keys gather steps until a pause** (`step-keys.ts`), so that moving a wall, a room or a door is one step to undo. A step that would be refused isn't taken.
 - **Everything drawn by hand is an action,** the same ones the assistant and connected apps use. So it can be undone, saved and refused in one way.
@@ -433,6 +445,16 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Panels are solid, and only bars are glass.** Behind small text the colors of the home made stains, however much they were blurred.
 - **The page has `inert` until React is running** (`DropArea.tsx`), because clicks until then would be lost.
 
+## Tools, wheel and bar
+
+- **Every tool is written once** (`src/components/studio/dock/*-tools.ts`), and the panel, the bar at the bottom, the search and the wheel take it from there. So its name, its key and the reason why it's off are the same everywhere.
+- **The tools panel isn't there on a walk.** The mouse belongs to the view then, and a panel would ask for it back with every click.
+- **An action on the wheel that opens a dialog frees the mouse, and closing the dialog takes it again** (`use-mouse-handover.ts`). A browser allows that without a click only if the page let go of the mouse itself. After the person's own Esc it needs one, so the walk then says **Click**.
+- **The wheel has two rings instead of twelve parts** (`grouped-wheel.ts`). Six parts can be hit by direction alone. An open group holds on until the mouse is back near the middle, because the way to its outer parts crosses its neighbors.
+- **The wheel chooses when the button is let go, not when it goes down.** Otherwise the release would reach the view behind it and paint a wall.
+- **The bar keeps whole pieces, not their kinds** (`hotbar.ts`), so a cabinet comes back with its size and style. It's checked with the schema of saved furniture, and if it doesn't fit, the bar starts afresh.
+- **On a walk, the numbers belong to the bar and not to the views.** M and Esc leave a walk, and nobody goes from a walk to a walk.
+
 ## Building the home
 
 - **Positions are metres on the floor:** x runs right and z runs down the page. An angle of 0 looks down the page, and positive ones turn left.
@@ -442,6 +464,19 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Every reading is centred on its own walls,** so nothing in it says where a floor sits over the next. `src/lib/house/align.ts` tries every shift that puts one outside wall on another.
 - **A plan cuts its stairs off at a zigzag line,** so the bottom comes from the lower plan and the top from the upper one. A stair to a floor nobody drew is left out if it starts over another stairwell, where it would close the way up.
 - **A wall read straight across a staircase is cut** (`clear-ways.ts`), because beam lines and cut-off marks get traced as walls.
+- **A stair that turns back gets two corners at its landing** (`lay-out-turns.ts`). It's often read with one point there, and both flights then ran at a slant with wedges of air beside the walls.
+- **Flights and landings are widened to the walls beside them** (`fit-stairs.ts`), on either floor. The width read from a plan is a few centimetres off, and you could look into the basement through what was left.
+- **Floors are lined up by their stairwell walls** when at least two of them agree (`settle-shift.ts`), and those walls are then made to share one face on every storey (`even-walls.ts`). A few centimetres between storeys show as ledges and slits all the way up a stairwell. The landings of stairs above each other are lined up too (`line-up-landings.ts`).
+- **The last flight ends at the wall it arrives at** (`stop-at-wall.ts`), or its top step runs on through the door.
+- **Between two flights side by side stands a wall** (`dividers.ts`, `around-walls.ts`): low beside the upper flight, and closed down to the floor where a wall carries on from it. The floor above opens over both lanes, or a thin strip of it hangs in the air. Short panels close what's left where a flight runs past the end of its wall.
+- **The underside of a flight is closed with plaster, and boards run along its walls** (`flight-faces.ts`, `skirting.ts`). Open steps from below ended in a zigzag against the ceiling.
+- **No stair face may be flat** (`dividerFaces`). One face without an area makes the light worker refuse the whole home, which then keeps its even light.
+- **A window beside a landing sits as high above it as other windows sit above their floor** (`raise-windows.ts`), and it goes on into the storey above when it has to. A plan doesn't say how high windows sit, and squeezed under the ceiling it came out as a slot at your feet. The upper wall keeps its part apart from its own openings (`fromBelow`), or changing that floor would save a second window. Where the wall above has no room for it, and beside a flight, the window is only moved clear of the steps.
+- **The rim of a wall is cut only where a flight runs through that wall** (`rim.ts`). Uncut, it stuck out of the top step as an edge. Cut across the whole stairwell, it left the tops of the walls bare. Inside a stairwell it stands a hair in front of the walls and laps over them, because the bright hidden end of a wall shone through the joint as a thin line. The panels between flights lap over the walls beside them for the same reason (`around-walls.ts`), and their sloping top is one face, or it changes tone halfway.
+- **Walls above each other in a stairwell share one light map** (`join-surfaces.ts`), or each storey shows as a band. They're cut at the edges of the opening (`wall-cuts.ts`) and joined only inside it (`shafts.ts`): a shared map that reached past the opening let light from the next room or the floor below glow through.
+- **The thin sides of a door or window frame take the light of its front** (`fold-lips.ts`). Most of such a side is inside the wall, so its own light came out black or white.
+- **Only a canvas that's ready is redrawn from outside it** (`redraw.ts`). The renderer starts late, and `invalidate()` fails on one that hasn't: now and then a home couldn't be shown.
+- **Every spot of the floor belongs to one room** (`floor-pieces.ts`). Where rooms were read on top of each other the smaller one wins, and what no room covers gets the floor of the nearest, as do the slivers left of a room that's mostly a stair opening. Bare plaster showed beside kitchens otherwise.
 - **The house is lowered around someone who walks; they aren't lifted** (`Lifted.tsx`). Whatever floor you're on lies at height 0, which reflections and fog rely on.
 - **No two surfaces may lie in the same place,** or they flicker through each other as you move. That explains most odd offsets of a few millimetres.
 - **Floors and ceilings are cut into pieces that share every corner** (`join-seams.ts`). A corner in the middle of another piece's edge leaves a crack, and single dots of the basement shone through.
@@ -452,6 +487,10 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Plans don't say which door is the front one** (`src/lib/plan/front-doors.ts`), so it's a guess until somebody chooses. Of two doors alike, the narrower wins, because the wide one is often a patio door.
 - **The front door blocks nobody.** It isn't in the lists of what stands in the way, so it can't shut anyone in.
 - **Paint is saved by its place and kind, not by the number of its wall** (`coats.ts`). If a later version builds the plan differently, paint whose wall has moved is left out instead of landing on another.
+- **A chosen floor is saved by the middle of its room and its storey** (`src/lib/plan/flooring`), beside the paint and not in the plan. The id of a room changes with its name, and a plan is what a reading gives. A room without an entry has the usual floor, so homes saved before there was a choice look the same.
+- **Areas of flooring are in the same list as the floors of rooms,** and are told apart by their corners. So saving, undo and copies treat both alike, and homes saved before there were areas open as they are. The order of the list decides which area lies on top. When two tabs are merged, areas go by their id (`areas.ts`), and what the other tab changed wins.
+- **Areas are cut out of the floor and not laid over it** (`lay-floors.ts`), or the two would flicker. They're cut into convex parts first, because `cutOut` can only take out convex holes. They come after `floorPieces`, which gives the ground under inner walls and doorways to the rooms, so a doorway in an area is covered too.
+- **One finish in one room is one shape, however many areas have it,** because each shape has its own patch on the shared sheet of light. Where an area ends within a room, the corners are passed on to the shapes of all rooms (`joinSeams`), or thin gaps would show where they meet.
 
 ### Walking and flying
 
@@ -476,7 +515,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **Pieces may overlap by 2 cm** (`footing.ts`), because kitchen rows stand flush and rounding must not turn them red.
 - **A turn that doesn't fit waits 0.9 seconds before it goes back.** Against a wall 45 degrees never fits, but 90 often does.
 - **During a drag React does nothing** (`take-hold.ts`). The 3D view overwrites the corners of that one piece in the shape that holds all furniture.
-- **On a walk, a wall in your line of sight stops the piece** (`place-ahead.ts`), with the 2 cm that lining up leaves in **Plan**. Otherwise a look at a wall would always be red.
+- **On a walk, a wall in your line of sight stops the piece** (`place-ahead.ts`), with the 2 cm that lining up leaves in **Plan**, or none for a cabinet. Otherwise a look at a wall would always be red.
 - **"You're standing there" isn't in `arrange`,** because **Plan** allows furniture on the spot where you stand.
 - **A piece in hand on a walk is still in the home** (`WalkHand`). It's only hidden, and left out of what blocks the way. So putting it back is no change, and putting it down is one.
 - **Any other change to the home puts a held piece back** (`use-new-pieces.ts`). After an undo or a new reading, its number and its old place may belong to something else.
@@ -489,12 +528,202 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **What was searched for in the furniture window is kept in `HomeStage`** (`use-browsing.ts`), because a photo takes the whole panel off the page.
 - **A new piece gets a random id,** because a number would come back after an undo.
 
+### Kitchen cabinets
+
+- **The sizes on sale are written once** (`cabinets.ts`), and the models, the panels and the assistant read them there. A saved cabinet is only checked for a sane size, so a size that is no longer sold doesn't make a home unreadable.
+- **A cabinet is built at its size and never stretched** (`src/components/stage/cabinets`). With `fitTo`, frames and gaps would grow with the width, and the handles would count as depth.
+- **Only the handles and the front of the countertop stick out of the size.** Placing, walking and the light count with the size, so a row of cabinets stands flush.
+- **Doors say which way their grain runs** (`grain` of a `Layer`), because `layTexture` would turn it sideways on a door wider than it's high.
+- **A new style isn't checked for room.** It changes no size, and a cabinet in a bad place must not keep the others from changing.
+- **The style chosen last is only kept in memory** (`use-cabinet-style.ts`). After a reload the last cabinet of the floor gives the style.
+- **A design by AI leaves cabinets where they are,** like the other kitchen fittings.
+- **Pieces only collide where their heights overlap too,** by more than 2 cm (`isLevelWith`). Everything but wall cabinets, microwaves and hoods has its bottom at 0, so for the other furniture nothing changes.
+- **A wall cabinet, a microwave or a hood needs wall behind its whole back, over its whole height** (`hanging.ts`). A window leaves a gap there and the wall above a door doesn't, so neither needs a rule of its own.
+- **A wall cabinet only blocks the way if its bottom is below 1.8 m.** Higher ones, such as one above a door, can be walked under.
+- **A saved cabinet without a `bottom` stands on the floor.** Homes from before wall cabinets have only such ones. A server from before then can't read a floor with a wall cabinet on it.
+- **On a walk, the mark of a wall cabinet that can't stay is drawn on the floor.** At its own height it would be out of sight when you look down.
+- **The arrow keys keep a wall cabinet on its wall.** A step away from it would only be refused.
+- **The arrow keys don't line cabinets up.** A step is 10 cm and lining up reaches 15, so a cabinet could never leave its row.
+- **Cabinets leave no gap to the wall** (`gapToWall`), because it would show behind a countertop. Nothing flickers: there's no skirting, and the back and the wall behind it face each other, so neither is drawn where they touch.
+- **A cabinet goes to the wall that moves it least, not to the nearest one** (`snap-to-wall.ts`). A narrow one in a corner is nearer to the wall at its side. The wall it already faces away from gets a head start of 15 cm, so a row doesn't turn at its end.
+- **Every cabinet has a left and a right end, and a left one only meets a right one** (`cabinet-joints.ts`). The left end of a corner cabinet is at the front of its square, turned by 90 degrees. So a row around a corner needs no rule of its own.
+- **Kitchen appliances line up by themselves too** (`linesUpByItself`). A gap of 24 inches for a stove leaves no room for error, and a stove dropped a few centimeters off was refused.
+- **A new cabinet in hand is square to the room under it until someone turns it** (`use-carry.ts`). Square to the page, the first cabinet of an island in a slanted room stood askew, and the rest of the island followed it.
+- **A gap of less than 3 inches in a row gets a filler** (`fillers.ts`), because cabinets come in steps of 3 inches and rooms don't. From 3 inches on, a wider cabinet fits.
+- **Fillers are worked out when furniture is put down and never saved,** like the sides of countertops. Collisions, lining up and walking don't know them, so a cabinet counts with its own size, and saved homes need no change.
+- **One of the two cabinets draws the filler:** the lower one, then the shallower one, then the one whose right end is at the gap. So no gap is filled twice, and a base cabinet beside a tall one carries its countertop on.
+- **Only a left end and a right end with their backs in line count as one row.** Whatever stands across or back to back, such as an island, keeps its gap, and so does a cabinet beside the front of another one. Fridges, ranges and the other appliances have no such ends.
+- **A filler is solid from the back to the frame,** not only a strip in front. Otherwise the slit would show from below a wall cabinet and from the back of an island.
+- **A filler follows a wall that isn't square to the row.** It's measured at the back and at the front, and left out if either is 3 inches or more.
+- **A dragged cabinet loses its filler at once** (`movedTo`). If its neighbor draws the filler, that stays until the cabinet is put down.
+- **The sizes were checked against two makers** on 28 December 2026: Aristokraft's specification book of 2016 and KraftMaid's page about sizes. Aristokraft has every width and every height in the table, though not each with each. Only the tall cabinet of 12 inches is missing there, and KraftMaid has it. Aristokraft's base cabinets are 35 inches high, KraftMaid's 34.5 as here.
+- **On a wall, the wall decides how far out a cabinet stands, not its neighbor.** The simple fridge and stove stand 2 cm out, and a row would carry that on.
+- **A wall cabinet that fits nowhere stays on its wall, in red,** instead of following the pointer. Away from the wall it could only be refused, and for the wrong reason.
+- **Each base cabinet draws its own part of the countertop** (`countertop-shape.ts`), so one that's dragged away takes it along and nothing has to be rebuilt during a drag. It ends flush at the sides, or neighbors would overlap.
+- **The countertop counts in the height of a cabinet, but isn't saved in its size.** `toShownPiece` adds it, so whatever hangs above has to start at 36 inches.
+- **Flush countertops share one patch of measured light** (`countertop-rows.ts`). With one each, the light jumped a little from cabinet to cabinet. Patches are only made when furniture is put down.
+- **Only the free sides of a countertop get a rounded or chamfered edge** (`countertop-sides.ts`), or there would be a groove between flush tops. The sides are worked out when furniture is put down, so a cabinet keeps its shape while it's dragged.
+- **The grain of a countertop runs along the row,** also on a cabinet that's deeper than it's wide. On a corner base it turns with the row.
+- **A backsplash is saved in the countertop** (`backsplashes.ts`), so a new dishwasher takes it from its neighbor too. In `restyle-cabinets` it's a field of its own, because a countertop is replaced as a whole, and a new stone would take the tiles away.
+- **Where its tiles go is worked out when furniture is put down and never saved** (`backsplash-panels.ts`), like fillers. A dragged piece loses its part at once (`movedTo`).
+- **Tiles are counted from a fixed line on the plan, not from the cabinet,** so the pattern goes on from piece to piece, and adding a cabinet doesn't move it. Patterns repeat every 24 inches along the wall, or every 24√2 when their tiles stand at 45° (`repeatAlongWall`). They needn't repeat upwards, because they are counted from the countertop. Hexagons repeat every 4√3 inches when turned by 90°, and never at 45°, so they don't have that angle. Any other angle wouldn't repeat along the wall at all.
+- **Herringbone at 0° is drawn at 45°** (`LEANS`), because that is how people know it, pointing up.
+- **An angle that a pattern doesn't have is kept but shown as 0°** (`turnShown`), so going from subway to hexagon and back doesn't lose it.
+- **Tiles are flat faces 2 mm in front of the grout,** not blocks as in a shower, or a kitchen would have several times the triangles. Smaller tiles were left out for that, and because their grout would flicker. So hexagons are 4 inches wide, and herringbone has the size of subway tiles. On Low, where nothing smooths edges, grout speckles a little from far away.
+- **`restyle-cabinets` takes a backsplash along the whole countertop itself** (`backsplashEdits`), instead of trusting the assistant to name every cabinet. It takes only what should change, or "darker grout" would lose the color of the tiles. The assistant reads the backsplash of each piece in the description of the home.
+- **On a walk, the backsplash is chosen from the wheel on a cabinet,** not by pointing at the tiles. A wall without tiles has nothing to point at, and a click on the wall already means something with paint in hand. **Backsplash** comes first in its part of the wheel, so that **Move** stays straight ahead.
+- **A backsplash is only 5 mm thick,** because the glass of the mirror above a vanity is 8 mm from the wall.
+- **The backsplash along one wall shares one patch of measured light** (`runs`). With one for each piece, the tiles changed color from cabinet to cabinet. Its tiles are ceramic like a basin, so they are kept apart from the bowls (`splashPatches`).
+- **"Use for all" from a wall or tall cabinet leaves countertops alone,** because its panel doesn't show one.
+- **Cabinets only stand back to back away from a wall** (`cabinet-joints.ts`). Otherwise one would line up with a cabinet on the other side of a thin wall.
+- **A cabinet leaves the wall 30 cm out,** and other furniture lined up with Alt 50. Lining up is always on for cabinets, so they need an easier way out of a row.
+
+### Wall ovens and cooktops
+
+- **They're parts of a cabinet, not pieces of their own** (`built-ins.ts`). An oven cabinet gets the doors, color, fillers and lining up of the others, and nothing has to stand inside something else.
+- **`builtInsOf` alone decides what a cabinet has.** Everything that makes, changes, shows or sends a cabinet goes through it, so a cooktop can't stay behind without a countertop or at another width. An oven cabinet that doesn't say what it holds gets an oven and a microwave.
+- **The fields are optional,** so cabinets saved before stay as they were. A server from before can't read a floor with an oven cabinet. It can read one with a cooktop, but it leaves the cooktop out and loses it when the floor is saved.
+- **A cooktop lies on the countertop,** and nothing is cut out. Its underside is hidden and its top is 6 to 8 mm higher, so nothing flickers. Its burners in the model and in Plan come from `burner-spots.ts`, like those of ranges.
+- **It rises above the size of its cabinet,** by up to 4 cm, as handles stick out in front. Placing and walking don't count that.
+- **All ovens are 28.5 inches wide,** also in a cabinet of 33 inches, where the strips beside them are wider. The heights of ovens, controls and microwave are written once, and the drawers and doors take what is left.
+- **The finish goes through `restyle-appliances`,** also for cabinets, so one finish for a room is one step to undo. "Use for all cabinets" only passes on the style.
+- **The name says that a base cabinet has a cooktop,** because the assistant knows a home by the names in it.
+- **The sizes of ovens and cooktops were compared with Whirlpool's guides** on 29 December 2026. Openings for ovens of 30 inches are 28½ wide, and about 28 high for a single one, 50 to 52 for a double one and 41 to 43½ with a microwave. Here they are 28, 52 and 43. Cooktops are about 21 inches deep, as here, but a real one is as wide as its cabinet or slightly wider. Here it's an inch narrower, so it never lies over the cabinet beside it. No guide was looked up for the oven cabinets.
+
+### Kitchen appliances
+
+- **The sizes on sale are written once** (`appliances.ts`), and the models, the panels and the assistant read them there. A saved appliance is only checked for sane numbers, so a size that is no longer sold doesn't make a home unreadable.
+- **An appliance is a kind of its own, not a cabinet.** It has a finish instead of a style and no filler, and only a dishwasher has a countertop. The simple fridge and stove stay, because automatic layouts use them. They're built from the same parts at their own sizes (`simple-appliances.ts`), not from the kit, and their handles stick out in front too. The stove's top and the upstand behind it line up with those of the simple counters.
+- **It's built at its size and never stretched** (`src/components/stage/appliances`), and only handles and knobs stick out, in front. So a range stands flush between two cabinets.
+- **It leaves no gap to the wall,** as a cabinet doesn't. Otherwise its back would be 2 cm out of line with its row.
+- **The burners in the model and in Plan come from one place** (`burner-spots.ts`), so both show as many.
+- **Changing from a fridge to a range starts at 30 inches,** and back at 36. Otherwise the first range would be as wide as the fridge before it and be refused in the usual gap. Between two fridges or two ranges the width stays as near as it can.
+- **"Use for all" only passes on the finish.** A cooktop, a side for the hinges or a countertop belongs to one appliance.
+- **A new finish isn't checked for room,** as a new cabinet style isn't.
+- **A server from before appliances can't read a floor with one on it,** as with wall cabinets. One from before dishwashers can't read a floor with a dishwasher. After going back to an older version, such a home can't be opened until the newer one runs again.
+- **The sizes were compared with what makers and shops list** on 29 December 2026, for models by Whirlpool and GE, though not with every maker's specification sheet. Most are within an inch or so. The depth of 30 inches for a side-by-side fridge is that of a counter-depth one: standard ones 33 inches wide are 35 to 36 deep. The one freestanding range of 24 inches that was found is lower and less deep than here, and for a slide-in range of 36 inches no listing was found.
+- **A dishwasher draws its own part of the countertop with the code of the cabinets** (`straightTop`). `hasCountertop` counts it in, so rows, free edges and light treat it like a base cabinet, and `toShownPiece` adds the thickness to its height.
+- **The countertop of a new dishwasher is worked out when it's put down, and then saved** (`put-down.ts`). So it comes out the same with the mouse, on a walk and from the assistant, and it doesn't change when the dishwasher is moved or its neighbor goes. While it's in hand, `showingAt` in `showing-in-hand.ts` shows the one it would get, as it does with the height of a microwave. One that was chosen before, or taken away with null, is kept.
+- **"Use for all cabinets" names the dishwashers in the same `restyle-cabinets` action,** so it's one step to undo. They only take the countertop from it.
+- **A gap beside a dishwasher gets no filler,** as beside other appliances. Its size fills the usual opening, so a row closes without one.
+- **The sizes of dishwashers are those of the opening, not of the machine.** On 29 December 2026 they were compared with specification sheets. Bosch's SHP53EM5N is 23 9/16 inches wide, 33 7/8 high and 23 3/4 deep, for an opening 24 wide and 24 deep. GE's 18-inch PDW1800 is 17 5/8 to 18 wide and 32 1/2 to 35 high. Bosch's 18-inch SPE68B55UC is only 32 1/16 high, for lower countertops.
+- **A microwave or a hood is centered above a range before anything else is tried** (`over-range` in `cabinet-joints.ts`). It reaches 30 cm for that instead of 15, because a hood is often wider than its range, and lining up its sides with the cabinets next to it would win otherwise.
+- **`arrange` decides how high a microwave or an under-cabinet hood hangs** (`height-to-hang.ts`), so Plan, a walk, the assistant and other apps agree. Put under a wall cabinet, its top meets the bottom of the lowest one over its middle. The middle counts and not the whole width, because a compact microwave next to the seam of two cabinets must not jump to the lower one.
+- **The height only changes when the piece itself is put somewhere.** It's saved with the piece, so a cabinet that's moved or removed leaves the microwave where it hangs. One that was flush and leaves its cabinet goes back to the usual height. A height from the panel stays, unless the piece is moved under a cabinet. A duplicate starts with the height of its original.
+- **A chimney hood never follows a cabinet.** Its chimney needs the wall up to the ceiling.
+- **How far a chimney hood reaches is worked out and not saved** (`heightWhenHung`). It goes from its bottom to `WALL_HEIGHT`, so hoods from before this reach the ceiling too, and it stays right when the hood is hung higher or lower. The saved 36 inches are the shortest it can be: hung so high that they don't fit, it's refused. Hung at its usual 60 inches it's 38.4 high, within the 38¾ of the KVWB600 below. Hung lower it's longer than that one goes, which isn't refused.
+- **A microwave or a hood blocks the way like a wall cabinet does,** below 1.8 m. Both are less deep than a range, so they take no room in front of it.
+- **A server from before microwaves and hoods can't read a floor with one on it,** as with the first appliances.
+- **The sizes of microwaves and hoods were checked against makers' sheets** on 29 December 2026. Whirlpool's guide for the WMMS5630 has 29⅞ by 17⅛ by 16 inches without the handle, and 66 inches from the floor to the cabinet, as here. Broan's sheet for the BUEZ2 has 30 and 36 by 6 by 17½ inches, so the hood here is 2½ inches deeper, and it hangs 18 to 24 inches above the cooktop. KitchenAid's guide for the KVWB600 has 30 and 36 by 19¹¹⁄₁₆ inches and a height of 24⅝ to 38¾. It asks for 24 inches above an electric cooktop, as here, but 27 above gas.
+- **Two of those sizes have no sheet behind them.** The low microwave that was found, Whirlpool's WML55011, is 30 inches wide and not 24, and the microwaves of 24 inches that were found are about 17 inches high. No sheet was found for a chimney hood of 48 inches.
+- **Doors are one skin with rounded edges** (`panel.ts`), not blocks. Those of fridges and dishwashers also bulge a little toward the middle, as real ones do, because flat steel reflects a single spot of the room and looks like gray paint.
+- **What is behind the glass is only drawn on it.** The window of an oven is a darker sheet a few millimeters behind its border, with racks as thin lines. A real inside would cost far more triangles and light for something nearly black.
+- **Every clock shows 10:08,** as in shop pictures. The segments are flat faces (`clock.ts`), so they need no picture of their own.
+- **A side-by-side fridge always has a water dispenser,** and no other fridge does. Nothing about it is saved.
+- **White and black fronts are enamel** and use the finish of ceramic, so they shine more than painted cabinets.
+- **A range has about 1,800 to 6,800 triangles,** depending on its burners, and other appliances have 500 to 1,200. An oven cabinet may have 1,000 more than other cabinets.
+- **The pictures of appliances aren't drawn by `make-furniture-pictures.ts`.** Their shapes are in `src/components`, which scripts may not import. They were made once with the same rasterizer, as those of cabinets were.
+
+### Glass showers
+
+- **A glass shower is a kind of its own** (`fitted-shower`), next to the simple shower, which automatic layouts use. The sizes on sale are written once (`showers.ts`), and a saved shower is only checked for sane numbers, as an appliance is.
+- **Which sides have a wall is worked out and never saved** (`shower-sides.ts`). It's done where a floor is furnished and where a piece in hand is shown, so a side changes when the shower or a wall moves, and an old answer can't be stored.
+- **A side counts as walled if there is wall behind 80 percent of it, within 8 cm.** The wall must reach from the bottom of the shower to its top. A short piece of wall missing at the front of an alcove is normal, and half a wall isn't enough to hang tiles on.
+- **Any window or door behind a side makes it glass,** however small. Tiles over a window would take light from the room without anybody having asked for it.
+- **The tiles are drawn out to the wall across the gap.** Alcoves on read plans are seldom exactly 60 inches. The size of the shower stays the one on sale. While it's in hand the gap isn't closed, so the shape isn't built again at every step.
+- **It leaves no gap to the wall,** as a cabinet doesn't, so the 2 cm of other furniture don't show behind the tiles.
+- **`fixedSide` is the side of the fixed glass, seen from the front.** With a hinged door it's the side of the hinges. The valve and the head go on the tiled side by the fixed glass, else on the other tiled side, else on the back.
+- **The glass is a mesh of its own** (`ShowerGlass`), because the rest of the shower is opaque and stays in the shared drawing of furniture. It follows the same place, also when dragged and in hand.
+- **It doesn't use `GlassMaterial`.** That one is for windows: it reflects one wall at a time and looks out at the sky. The glass here is a sheen over what is behind it, as in the store. A trial in a tiled room came first. The room showed through it in the model, on a walk and in a photo, on Low and High, by day and night, and in a wall mirror on High. On Low no mirror reflects.
+- **It has one material for all showers,** so its shader is built with the others when a walk starts, also in a home without one.
+- **It takes shadows but casts none, and doesn't count as blocking light.** Without taking shadows, the panes glowed from sun that a wall holds back.
+- **An entrance that is too narrow becomes a hinged door** when the size changes in the panel, and when the assistant or another app adds or swaps in a narrow shower. `restyle-showers` refuses it instead, with the reason, because there the entrance was asked for.
+- **An AI design leaves it in place** (`place-design.ts`), as it does with cabinets and appliances.
+- **On a walk its parts block, not the whole** (`way-blocked.ts`): the glass, the tiled sides and the bench. The entrance is free, also where a door is drawn. A bathtub with a shower still blocks as a whole.
+- **Nobody is put into a shower.** Arriving, going to a room and stepping aside take it as closed (`closeShowers`), so it's never chosen as the most open spot of a small bathroom. Whoever walked in stays there, and in **Plan** a person can be dropped inside. Other furniture keeps away from its whole size.
+- **A server from before glass showers can't read a floor with one on it,** as with the first appliances. After going back to an older version, such a home can't be opened until the newer one runs again.
+- **The sizes were compared with makers' specification sheets** on 29 December 2026. DreamLine's SlimLine bases for three walls come in 32 by 32, 36 by 36, 48 by 36, and 60 by 32 and 36 inches, with a threshold of 2¾. Kohler's K-1974 is 48 by 36, and Acri-tec's 60245A and Hamilton's SB7236 are 72 by 36. Kohler lists sliding doors 74 and 82 inches high for its base, so 78 lies between them. Hinged doors found in shops are often 72, so theirs stand lower than here.
+- **Some sizes have no sheet behind them.** Bases of 42 by 42, 54 by 36 and 60 by 42 were only seen in search results. The other combinations of width and depth weren't found or weren't looked up, among them 48 by 32, 72 by 32 and 72 by 42. No sheet was found for a hinged door in an opening of 32 inches.
+- **The picture for the panel isn't drawn by `make-furniture-pictures.ts`,** as those of appliances aren't.
+
+### Shower benches
+
+- **A bench is an optional part of a glass shower** (`shower-benches.ts`), so showers saved before have none and keep their shape. Its sizes are written once there, and the model, the mark in Plan and the check for room read them.
+- **`withBenchThatFits` alone decides whether it stays.** Everything that makes, changes, sends or shows a shower goes through it. So a smaller size takes the bench out in the panel, in a swap and from the assistant, and a saved one without room isn't shown. `restyle-showers` refuses a bench without room instead, with the reason, because there it was asked for.
+- **Room to stand is counted inside the tiles and the glass.** They take up to ¾ inch at each side and at the back, and 2 inches in front. A shower 32 inches deep has less than 30 left, so it gets no bench, even if it's 60 wide.
+- **For a bench along one end, the entrance gives way.** `fixedSide` becomes the side of the bench, or the other one with a hinged door, so the bench always stands behind fixed glass. If only `fixedSide` is changed, the bench moves over instead: whatever was chosen last counts.
+- **A corner bench leaves the entrance alone,** because it stands at the back, about 10 inches or more behind the glass.
+- **The valve and the shower head give way to any bench.** They never go on the wall at its side. If the other side isn't tiled, they go on the back, in the middle of what the bench leaves free.
+- **The name says that a shower has a bench,** because the assistant knows a home by the names in it.
+- **A server from before benches can read a floor with one, but leaves the bench out** and loses it when the floor is saved, as with cooktops. Its actions refuse the field. So all servers should be replaced before anyone chooses a bench. A page that has been open since before loses it in the same way until it's reloaded.
+- **The sizes were compared with these sources** on 29 December 2026. Kohler's bathroom planning guide asks for a seat 17 to 19 inches above the shower floor and at least 15 deep. Schluter's data sheet for its shower system lists benches of 48 by 16 and 38 by 11½ inches, and triangular ones of 24 by 24 and 16 by 16, all 20 high. The International Residential Code (P2708.1) asks for 900 square inches and at least 30 inches between finished surfaces. It was read as quoted by Building Code Trainer, not in the code itself.
+- **Some of it has no source behind it.** No sheet was found for a bench only as long as a shower of 36 or 42 inches is deep. That the 30 by 30 inches must be free beside a fixed bench is our reading: the quoted rule only names folding seats. Some guides ask for 34 or 36 inches instead.
+- **A bathtub with a shower takes no bench.** `withBenchThatFits` takes it out, so a shower that is swapped for one loses its bench, and the panel offers none.
+
+### Bathtubs with a shower
+
+- **A bathtub with a shower head is a `fitted-shower` with a tub,** so it shares placing, tiles, frames and actions with glass showers. The simple bathtub stays, and automatic layouts go on using it.
+- **The tub is saved in `entrance`,** as `tub`, `tub-screen` or `tub-sliding`, and not in a field of its own. A server from before it doesn't know these values and refuses the floor. It would have dropped an unknown field without a word, and the next save would have turned the tub into a shower for good. Showers saved earlier need no change.
+- **Release it to all servers before anyone places one,** or first release a version that only reads it. After going back to an older version, a home with such a tub can't be opened until the newer one runs again.
+- **`fixedSide` is the end of the shower head, the tap and the drain,** and of the fixed screen. The head doesn't move to another wall by itself, as it does in a glass shower, because the end was chosen.
+- **Without a wall at that end, a pipe that stands on the tub carries the head.** Refusing the place would make a tub in the middle of a room impossible, and drawing it on another wall would go against the chosen end.
+- **A side without a wall stays open.** Only the front can have glass, because screens and doors for tubs are sold for the front.
+- **A size given by the assistant or another app becomes the nearest one on sale,** for a glass shower too. A swap between the two would otherwise leave a tub 36 inches wide, or a shower 30 deep. The panel does the same.
+- **`restyle-showers` doesn't turn one into the other,** because the size would have to change as well. It refuses, and names `swap-furniture`.
+- **A swap keeps the middle of the piece,** as every swap does, so a longer tub can be refused where a shorter shower stood against a side wall.
+- **The inside of the tub is one patch for the light in a room,** as a basin is. Its slopes face many ways, and as patches of their own they showed jagged edges.
+- **The sizes were compared with makers' specification sheets** on 29 December 2026. Hydro Systems' Sydney comes in 60 by 30, 60 by 32, 66 by 32 and 72 by 32 inches, all 20 high. Kohler's K-20201 is 60 by 30 and K-1957 is 60 by 32, 19 and 21 high, and K-848 is 66 by 32 and 16½ high.
+- **Two sizes have no sheet behind them.** 66 by 30 was only seen in a shop, and 72 by 30 wasn't found.
+- **The top at 78 inches has no sheet behind it either.** Doors and screens for tubs that shops list are 58 inches high, and stand on a tub of 20.
+- **The picture for the panel was drawn once,** as that of the glass shower was.
+
 ### Products
 
 - **Browsing goes through our own routes,** so the catalog's token never reaches a browser.
 - **The app only requires what it reads from the catalog** (`src/server/catalog/answers.ts`). The two are updated separately, and the app refuses a whole answer if a required key is missing. So the catalog can only stop sending a key once no app in use requires it.
 - **Products with a model of their own are found by store and name, not id** (`src/components/stage/products`). One store lists every fabric as a product, so an id would find one of 90 beds.
+- **Felix Rug is drawn with its long side as the width** (`felix-rug.ts`), as the catalog lists every rug. Its thickness follows the rug's size, so only its width and depth decide whether the pattern fits. The runner is too narrow for it and gets the usual rug.
+- **A product taller than the room is refused, not shortened** (`isThroughCeiling` in `footing.ts`). Drawing it lower would show a size that nobody sells. The rule is part of the check of every place, so the store window, dragging, swapping, the assistant, connected apps and designs all follow it.
+- **It counts what is really above the piece** (`ceilings-over.ts`): the ceiling, the roof of a porch or the floor of the next storey. So a parasol of 2.6 m may stand on a terrace, and a tall lamp in a room that is open to the floor above.
+- **A product that was saved under a ceiling before this rule stays, and still goes through it.** Taking it out or changing its size would alter a home that nobody touched. **Plan** marks it red, its note says that it's too tall, and `describe-home` gives `isInBadPlace`. It can be removed, or swapped for a lower one.
 - **Some sizes don't mean what they say.** The Kova armchair's height leaves out its back cushion (`statedHeight`), and the listed size of a chair sold with its ottoman isn't the chair's.
+
+### Their own 3D models
+
+- **Products are lined up for a model when furniture is saved** (`lineUpPlaced`), after the answer is sent, so a catalog that is down can't hold up a save. The open home asks again for products that have never been lined up, which covers older homes and a catalog that was down. One product isn't asked for twice within an hour.
+- **The files come through our own address** (`openModelFile`), because a page may only connect to us. A request names a product and a file, never an address. The address comes from the catalog's answer and has to lie among its published models, so nobody can make the server fetch anything else.
+- **The names of the files come from their content,** so browsers keep them for good. A new model has a new name.
+- **The page asks less and less often** (`model-library.ts`), only while something is missing and the page is seen, and stops after a few hours. A damaged file isn't loaded twice.
+- **Walking, placing and the light count with the product's size, never its shape.** Otherwise a home would change when a model arrives. Only a lamp's light does change then, because it has to come from the lamp's own shades.
+
+### Bathroom vanities
+
+- **A vanity is a type of cabinet, not a kind of its own** (`vanities.ts`). So it gets the doors, countertops, fillers and lining up of the others. What only it has is in one optional field, `vanity`, so cabinets saved before stay as they were.
+- **It has a panel of its own, "Bathroom",** because nobody looks for a vanity among kitchen cabinets. It shares the making of a cabinet with "Cabinets" (`making-cabinet.ts`). Glass showers are in the same panel, and `KindForm.tsx` keeps the tiles in place while the choices below them change, so the focus stays on the tile.
+- **The width decides how many basins there are,** two from 54 inches on. There's nothing to choose, so no 24-inch vanity with two basins can be saved.
+- **`sectionsOf` alone divides the front,** and `basinSpots` puts the basins over the doors. The model, the mark in Plan and the mirrors all read them, so a basin never stands over a stack of drawers.
+- **It always has a countertop** (`withNeededCountertop`), because the basins hang in it. One saved without gets the first one when it's shown.
+- **The countertop has real openings** (`slab-shape.ts`), unlike under a cooktop, because you can see into a basin. The bowl starts 5 mm outside the opening and at the underside of the slab, and the cabinet below has no top. So no two faces lie on each other and nothing flickers.
+- **A bowl is lit as part of the countertop** (`furniture-patches.ts`). By the way its faces point, it would be split into five patches of measured light, with jagged edges between them.
+- **A spout doesn't count as the top layer** when flush countertops share their light. Otherwise the row would share the light of the taps.
+- **`mirrorsOver` hangs a mirror over each basin,** at most 0.76 m wide, and none where a wall cabinet or anything else hangs. Dragging a wall cabinet counts too, so a mirror comes back when it goes.
+- **A double vanity has about 2,200 triangles,** a single one 900 to 1,400. Other cabinets stay below 1,000, not counting ovens and cooktops.
+- **A server from before vanities can't read a floor with one on it,** as with oven cabinets. After going back to an older version, such a home can't be opened until the newer one runs again.
+- **Most sizes were checked against makers' sheets** on 29 December 2026. KraftMaid's specification book of 2016 has vanities 31½ and 34½ inches high and 21 deep, sink bases from 24 to 39 wide, one of 36 with 15 inches of drawers on the left or right, one of 48 with two pairs of doors, and one of 60 with 12 inches of drawers between two pairs of doors. Kohler's sheets have a cutout of 17 by 14 inches for the oval basin K-2210 and a bowl of 17¼ by 13 for the rectangular K-2882.
+- **Two layouts have no sheet behind them:** 48 inches with 18 inches of drawers on one side, and 72 inches with 18 between the basins. KraftMaid's 48 has drawers on both sides. For 72 inches only shop listings were seen, about 22 deep, not a specification sheet.
+
+### Medicine cabinets
+
+- **A medicine cabinet is a type of cabinet too** (`medicine` in `cabinets.ts`), so hanging, lining up, the hinge and the color came for free. No field was added: the width decides whether it has one mirror or two (`hasOneMirror`), so there's nothing that could be missing in a saved home.
+- **It hangs but leaves no room below** (`leavesRoomBelow`). `hangs` is about needing a wall, and `isWallCabinet` about being a wall cabinet of a kitchen. Only under the latter do microwaves and hoods line up.
+- **Its mirrors are meshes of their own** (`CabinetMirrors.tsx`), because all furniture is one shape with one material, and only a flat box with `MirrorMaterial` can show the room. So they have to follow the piece while it's dragged, and hide while it's in hand on a walk. A new piece on its way in Plan has a set of its own (`ComingFurniture.tsx`).
+- **Only one plane of mirrors shows the room at a time** (`WallChoice`), because each one draws the room once more. Two medicine cabinets side by side share a plane and both show it. A usual mirror beside them hangs about 10 cm further back, so one or the other is gray, depending on where you stand. Photos have no such limit.
+- **The usual mirror makes way by the same rule as for a wall cabinet** (`mirrorsOver`), and only where the two overlap. Its thin frame doesn't count, so homes saved before keep their mirrors.
+- **It keeps a whole style, but only its color shows.** `styleToShare` and `restyledFor` let nothing else through in either direction. A new cabinet takes its first style from the last cabinet that isn't one of these, because their doors and handles were never chosen by anyone.
+- **It starts 48 inches above the floor.** A countertop is at 36 inches and a tap reaches about 7 above it, so 5 stay free. Kohler asks for at least 3.
+- **A server from before can't read a floor with one on it,** as with vanities. So a release replaces every server before anyone can place one, and after going back to an older version, such a home can't be opened until the newer one runs again. No migration is needed.
+- **Five sizes have makers' sheets behind them,** read on 29 December 2026. Kohler has 15 by 26 (K-CB-CLC1526FS), 30 by 26 with two doors (K-CB-CLC3026FS) and 24 by 30 with one (K-99007). Ketcham's Tri-View series has 24, 30 and 36 by 30 (SM-2430, SM-3030, SM-3630). On the wall they are between 4¾ and 5¼ inches deep, so ours are 5.
+- **Three sizes have no sheet behind them:** 15 by 30, 24 by 26 and 36 by 26. The nearest to the second is Kohler's 25 by 26, which has two doors. That 36 by 30 has two doors isn't on a sheet either: Ketcham's name suggests three.
 
 ## Drawing the home
 
@@ -513,6 +742,9 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **The piece in hand is drawn apart from the furniture,** so the light in the rooms is worked out once it's put down and not with every step. A picked-up piece keeps its light until then, but not its shadow or its mirror.
 - **The pictures of simple furniture are drawn by our own small rasterizer** (`scripts/furniture`), because Node has no graphics card. They're files because the panel also has to work when 3D can't start.
 - **All furniture is one shape with one material,** with its colours and finishes on the corners. Add new finishes at the end of `FINISH_NAMES`, or make `models.json` again.
+- **A store product with its own model is a mesh apart from that one shape** (`store-models`), because it has a picture of its own. Its usual shape stays in the whole, shrunk to nothing where it's drawn and in full where the light is worked out.
+- **What differs between two models is set for each mesh** (`piece-uniforms.ts`) and not in the material, so all of them share one shader. That shader and the picture are on the card before a model is shown, or the picture would freeze.
+- **A model in hand has its colours on its corners** (`shape-in-hand.ts`), like all other furniture, so it needs no shader of its own.
 - **Models, sky data and the denoiser are text,** because the comment check refuses files it can't read.
 - **There is one 3D view in all modes.** In **Plan** its frame only gets small, so nothing is loaded or compiled again.
 - **Only the drawing of the walls rises.** The plan always has full-height walls, so walking and sunlight need no special case. The clock starts with the first frame drawn, and a stall counts for a tenth of a second at most.
@@ -543,7 +775,7 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 ### Light in the rooms
 
 - **Light is stored on surfaces, not at points in the air** (`src/components/stage/indoor-light`). With three.js's `LightProbeGrid`, a sealed room got half the light of the sunny one next to it.
-- **Each point remembers which points it sees, not how bright they were** (`gather.ts`). After a new sun or paint, the light is only added up again, in about 30 ms.
+- **Each point remembers which points it sees, not how bright they were** (`gather.ts`). After a new sun, paint or color of a floor, the light is only added up again, in about 30 ms. A new or reshaped area of flooring changes which surfaces there are, so then it's measured again (`haveSameShapes`). That goes for a color too if two shapes of one room become one by it.
 - **What a ray sees may depend only on the home, never on how the search is built** (`home-tracer.ts`). Where two surfaces lie in one place, the one that faces the ray is seen, and then the one with the smaller corners. But a place counts as inside a wall if any of them says so (`mayBeInside`), or thin edges beside doors turn dark. With any rule that depends on the search, one more chair could change what a ray sees at the other end of the house.
 - **After an edit, only rays that touch what came or went are followed again** (`changes.ts`, `home-rays.ts`). All others must see what they saw before, so the light is exactly what tracing the whole home gives, however many edits came before. For the same reason the turn of a point's rays comes from its place on its own surface, not in the atlas.
 - **The box that rules out a lamp holds the points where they really are** (`earlier-lamps.ts`), and the ends of their rays beside the lamp. A point may be moved 24 cm each way to stand in the open (`openPlace`), which is far past a narrow wall end. A box around the surface alone once missed a small thing standing there.
@@ -553,6 +785,13 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 - **What the points of the last three homes see is remembered while the page is open** (`known-homes.ts`), because finding it takes many seconds and people go back and forth between model and walk. It's used again only if every corner, surface and lamp is the same. The workers still stop with the walk: one that rests keeps hundreds of megabytes that it only needed while tracing.
 - **Indoors the exposure is five times as long by day, and the same in every room.** In 27 rooms we tried, that made white walls about as bright as on Low. What isn't measured, such as the sky, is divided by it.
 - **Doors and frames get light but don't block any** (`blocksLight`). A point between a frame and the corner of the room was nearly dark and showed as a smudge.
+- **A store product's own model takes its light from a box of its size** (`light-boxes.ts`), blended by which way each spot faces. Its thousands of triangles would need far too many points. The boxes block no light and exist before a model does, so its arrival doesn't start the light again, unless it's a lamp.
+- **A lamp's shades are found by their thickness** (`store-models/shades`), because a model is one mesh with one picture and doesn't say which part is the shade. The model is filled in as small cubes. What is more than about half as thick as its thickest part, and doesn't stand on the floor, is a shade, so poles, arms and feet drop out. Colour isn't used: shades come in every colour, and so do feet.
+- **A wrong guess still gives light.** If only something on the floor is thick, such as a paper lantern, all of it glows. If nothing is, the upper part does.
+- **A product lamp has three lights at most** (`fewer-lamps.ts`), because every light is traced to every point near it. The two nearest become one until three are left. It stays in the brighter of the two shades, because a spot between them may lie inside the pole, which would keep the light in on a photo. All shades glow, however many there are.
+- **A product lamp blocks no light in the rooms.** Its usual shape is what the light is worked out with, and that would stand in front of the shades of its model.
+- **A lamp's model waits for the light under way** (`light-keeper.ts`), or each one that arrives would start the first light of a walk again. After that, only the lamps have changed, so most of what is known stays.
+- **The usual lamp may be stretched as far as it takes** (`standInFor`), unlike other furniture. It looks odd at some sizes, but a block would give no light until the model is there.
 - **Lamps have a finer sheet of light than daylight** (`lamp-sheet.ts`), because a lamp's shadows are sharper. Close to a lamp the light levels off, or the wall would be as bright as the shade.
 - **Ceiling lamps belong to the house and not to the furniture** (`src/lib/house/ceiling-lamps.ts`), so nothing is saved for them, and homes with changed furniture have them too.
 - **On Low, lamplight is a colour added in the shader,** not a light in the scene, because photos read those and trace the lamps by themselves.
@@ -567,9 +806,11 @@ A message waits in Postgres (`assistant_messages`). A worker makes one call to C
 
 - **Materials are painted by code on the processor** (`src/lib/textures`). Photos use another renderer on their own graphics device, so they need real pictures and not shaders.
 - **Pictures are tinted to the plain colour by their measured average,** so a recipe can mix any colours and the home stays as bright.
+- **Each chosen floor has one material for its kind and color** (`floor-coverings.ts`), shared by all rooms that have it and kept until no room does. Laying another makes only that one, so nothing else flashes.
 - **Each row of boards starts further along than the last** (`SHIFT_PER_ROW`). Photos don't have the shader that varies the boards, and without this their ends would form one line.
 - **The roughness picture has four channels, though only green is used.** With two, the tracer turned the walls yellow.
 - **Yarn and grain are coarser than real ones,** because true threads are finer than a pixel from 1 m away.
+- **Carpet shows its pile by dark gaps and not by bright tips** (`carpet.ts`), because a white floor by day is as bright as the screen gets. Its tufts are 11 mm wide, more than real ones, so that they still show from where you stand.
 - **Metal counts as paint until the picture of a room is there,** because it would have nothing to reflect.
 
 ## Photos
@@ -590,6 +831,23 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **Addresses are checked as part of connecting** (`src/net.ts`). A store controls its links, redirects and DNS, and could change its answer between a check and the connection.
 - **A 200 without any addresses isn't an empty shop.** "Checking your browser" pages look like that.
 - **Two bare numbers are read with the longer one as the width,** or as the depth of something you lie on, because the text doesn't say which side is the front.
+- **A size that a page shows for one option belongs to that option** (`src/option-sections.ts`). Floyd writes a section for each size of a bed and names the option only in the page's code (`restrictions`). A section that leaves an earlier choice open is ignored: "The Floyd Bed In Color" gives the same heights for Original and Lift Off, which differ by 7″.
+- **A bed sold with its mattress gets no size from those sections,** because Floyd repeats the frame's, which is lower than the set.
+- **An extendable table counts at its closed size.** Burrow labels the other one "Extended Dimensions", so the one under "General Dimensions" is closed. An extended size on its own is left out.
+- **An adjustable height counts at its tallest setting, or at its lowest if the tallest is over 250 cm** (`readHeight`). The app's walls are that high (`WALL_HEIGHT`), so change both together. Settings in between may not exist, because some stands only lock in steps, but both ends are sure to. If the lowest is too tall as well, the app refuses the product.
+- **Only markup gives such a range** (`minValue` and `maxValue`). A range in text still gives no height, because it can also mean a choice of sizes. On 29 December 2026 none of the sample pages and product lists saved from our five stores (`test/fixtures`, 12 products in the lists) had a range of heights in either form, so there was no wording to write a reader for.
+- **"D" is a depth unless the store calls the table round** (`src/dimensions/round-table.ts`). Sunpan writes "35.50D x 16.25H" for a diameter, and others write the same for a depth. A table that isn't called round in its title or text keeps an unknown width, because a wrong size is worse than none.
+- **Seven products of the trial had no complete size** (#389). This is where the stores state them, as read on 29 December 2026:
+
+  | Product | Where its size is |
+  | --- | --- |
+  | Carta Side Table (Burrow) | In its table of dimensions, beside the size of its tray. |
+  | Harvest Extendable Dining Table (Burrow) | In its table of dimensions, closed and extended. |
+  | Floyd Bed (Original) | In text, in one section for each size. |
+  | Tall Shelf (Floyd) | Not on its page, in its pictures or in the text of its assembly PDF, and it has no description either. Only the page of The Shelving System, another product, gives sizes for a tall shelf. |
+  | Jane Dining Chair, Delancey Stool, Thompson Canopy Bed (Maiden Home) | Not in the store's product list. Its product pages refuse bots, so we don't know what they say. |
+
+- **Most of Floyd's other gaps aren't wordings.** Sectionals and shelving systems have a size for each configuration, which isn't an option in the product list. Single pieces of a sectional state no size on their own page, the upholstered beds list two sizes for one option, and rugs state no thickness.
 - **The rule whose match ends last names the product** (`src/taxonomy`), because in English the last noun names the thing. The earlier rule wins a tie, so keep specific rules first.
 - **A lamp or mirror whose name doesn't say where it goes has an unknown mounting,** and the app leaves it out. Guessing "floor" would put pendants on the ground.
 - **Tags are ignored.** Stores tag pillows "Sofas" so that people find them there.
@@ -604,7 +862,197 @@ These are about `services/catalog`. [Its README](../services/catalog/README.md) 
 - **Switching a store off takes its lease away** (`src/ingest/sync-sources.ts`). Otherwise a reading under way would publish its products again.
 - **`OFFSET 0` keeps a narrow search narrow** (`src/read/search-sql.ts`). It makes Postgres check the options of each product in the category, instead of every option in the catalog.
 - **Without a token, requests from browsers are refused,** because any website can make a visitor's browser call their own computer.
+- **The worker for 3D models has its own token,** because it runs on someone's own computer. If that token leaks, it can't read the catalog or fill the queue.
+- **A job for a 3D model belongs to a product and the photo it is made from** (`src/models/model-picture.ts`). The choice is worked out in SQL each time and isn't stored, so it can't be out of date. If another photo is chosen, a started job is never handed out again, and asking again makes a new one.
+- **The photo is judged by its edges** (`src/images/backdrop.ts`), at 48 by 48 pixels. In a furnished room something nearly always touches the edge, and in front of a plain backdrop nothing does. A person can check that rule by eye, and it needs no AI model. Close-ups fail it too.
+- **An empty room counts, but a plain backdrop goes first.** Albany Park and Maiden Home show most of their furniture alone before a wall and a floor, and would have no models otherwise. That rule is the weaker one, because a shelf full of vases on a bare wall passes. So such a photo doesn't count if several products share it.
+- **On 29 December 2026 the check chose no room for any of 95 Burrow products.** Its limits were set on 55 of them and on 52 products of the other four stores, and the other 40 were only used to test it. Most of Burrow's Nomad and Range sectionals have no photo that fits, because the catalog keeps a product's first 8 pictures and theirs come later.
+- **A job without a photo has no `picture_key`.** It keeps the request, so a photo that is stored later is used without asking again. A product is often asked for when only its first picture is there.
+- **A picked model keeps its product out of the queue** while its photo is still in the store. Homes ask for their products every hour, and the reviewer would otherwise judge the same products again whenever the rule for photos changes.
+- **Whether a product is a rug is checked wherever a model is made, published or shown** (`MAY_HAVE_MODEL`), and not only in the queue. A later reading of the store can turn a product into a rug, and during an update a worker of the version before may still hand one in.
+- **The photo of a rug isn't laid on the floor,** because the catalog can't tell whether it may be. It doesn't know which option a picture shows, and Burrow gives all four sizes of Felix Rug the same one. Nor does it know whether a picture has the whole rug from straight above. Similar proportions prove neither.
+- **Jobs are lined up without checking the rights,** which count when a job is handed out and when results come in. So products that people placed are ready to go once a store agrees, and nothing is kept from one that withdraws.
+- **Each try keeps its drafts in a folder of its own,** so a worker that lost its job can't overwrite the files of the next one.
+- **The worker for 3D models draws each result from the photo's side** (`src/modeller/photo`) and compares the two. That shows where the front is, how to correct the colours, and whether the outline fits. Pixal3D models a product as the camera saw it and TRELLIS.2 facing forward, so each generator says which it does.
+- **A square table that stands diagonally is turned before it is fitted to its size** (`src/modeller/stand-square.ts`), or it would come out about a fifth too small, and with sharp corners almost a third. The step before it lines up upright faces, and on a table with blade legs those are the legs, which point at the corners. This one looks only at the top.
+- **It turns a model only if four things hold,** and otherwise passes it on untouched: the top fills a square, the model gets at least 15% narrower, it then fits the stated size, and it fits better than before. The top tells tables from chairs, round and octagonal tops and crossed bases. The size tells a crooked table from one that is meant to stand diagonally, so a crooked one whose height came out over 10% wrong may stay crooked.
+- **It turns before the photo is compared,** and the expected camera turns along, so the front and the colours are found as for any other model. A review's quarter turns belong to the files of its own draft, which never change, so earlier reviews mean what they did.
+- **What stands on a table is taken off before it is fitted to its size** (`src/modeller/table`), or its stated height would be measured to the top of a vase. The tabletop is the highest flat level that covers at least half as much as the widest one, as seen from above. Adding up areas would count a level twice, because the generators make every surface double. Things lower than 1.5% of the longest side go unnoticed, because real tops are up to 0.9% uneven.
+- **A thing is taken off only if two things hold,** and otherwise the reviewer gets a warning: the top reaches beyond its foot in every direction, and the table's height then fits the stated size better. The first keeps rims and posts, and the second keeps an upper level that the stated height includes. A part along a whole side, such as a rim, gives no warning.
+- **The hole it leaves gets a single colour from the top,** because the vase and the top are usually one surface and nothing shows what was below. That is why a removal is always mentioned.
+- **The photo is still compared with the whole model,** since the vase is in the photo too.
+- **Only tables and desks are searched** (`isTable`). On a chair or a bed, the largest flat level is the seat or the mattress.
+- **ComfyUI remeshes at 384 rather than its usual 768.** At 768 a woven seat becomes thousands of tiny holes, and reducing that to 20,000 triangles tore the whole chair apart.
+- **A job is given back when the worker stops or ComfyUI is off,** and only a crash uses up a try. Otherwise three restarts would end a job that nothing is wrong with.
+- **A crash is handed in only once the job has another result.** Handing it in earlier would mark that generator as done, and the next try would skip it.
+- **A choice is a row whose key is the job** (`src/models/save-review.ts`). Of two admins who choose at once, only one can add it, without a lock. The same choice sent again by the same admin counts as saved, because the first answer may have been lost.
+- **Try again makes a new job instead of emptying the old one.** The worker then finds no results under `handedIn`, and the seeds of the earlier rounds are still there to be avoided.
+- **A model turned by one or three quarters is stretched to keep its width and depth** (`turnModel` in `src/components/admin/models/draft-model.ts`). The worker fitted it to the true size while it faced sideways, so its sides have to swap. Publishing does the same (`turnShape` in `services/catalog/src/models/shape`), and `src/test/published-like-picked.test.ts` compares the two, or it wouldn't look like what was picked. Both measure the points themselves: the box glTF states is too big for a slanted part.
+- **A published shape is written anew from its points** (`src/models/shape`) instead of copied. Drafts are untrusted, so nothing else in the file reaches the public.
+- **A person marks the glass, and the marks are bits in the order of the draft's triangles** (`packGlass`, `splitGlass`). Nothing in a generator's file says what is glass, and a draft never changes, so its order can be relied on. Marks of another length are refused.
+- **Published glass is a second part of the same file** (`write-shape.ts`), so neither the catalog's answers nor the names of the files had to change, and a page from before draws it solid. A model without glass gets exactly the file it got before.
+- **The glass of a product has a material of its own** (`store-glass-material.ts`) with the look of the windows. A `GlassMaterial` would make it a pane, and panes are taken for flat mirrors at night. It casts no shadow, and nobody sees a bulb in a lit globe, so there the glass itself glows.
+- **A pick is published by the worker, not by the request that saves it.** The saved pick is the queue, so a crash needs no clean-up, and picks from before there was publishing are published too.
+- **Published models have a folder for each store,** although their names come from their content. Taking a store's models back then finds every file, also those of a publish that crashed, and never deletes a file that another store's product uses.
+- **Publishing and taking back hold the same lock** (`src/models/store-lock.ts`), one for each store. Otherwise a publish under way could put files back after they were deleted. It isn't the store's row, because reading the store would have to wait for uploads.
+- **Taking back is kept apart from `sources.json`** (`models_refused`), which is part of the image. A store that refuses can't wait for a release.
+- **One shape serves every option, with a scale for each.** A size that is corrected later then needs no new file.
+- **A replaced model's files stay,** because homes and remembered answers may still ask for them.
+- **A model that wasn't drawn can't be picked,** or someone could approve what they never saw.
+- **The page in Admin draws every picture with one renderer** and copies it to plain canvases. Browsers allow only a few WebGL contexts, and ten views would need ten.
+- **The product on the page never changes by itself,** even if the list was loaded again and someone else has chosen. A key pressed just then would count for the wrong product.
 - **`rustfs-permissions` runs first,** because RustFS is user 10001, which can't write to a new volume until it owns it.
+
+### Which generators make 3D models, and what they do
+
+**TRELLIS.2 and Pixal3D both make every model, and a person picks.** Each was better at something else in the trial for issue #33, and both have the MIT licence. That trial had 20 products and one photo of each, chosen by hand:
+
+|                              | TRELLIS.2 | Pixal3D  |
+| ---------------------------- | --------- | -------- |
+| Usable                       | 18 of 20  | 13 of 20 |
+| Outline closer to the photo  | 3 of 20   | 17 of 20 |
+| Time for one, typical        | 60 s      | 36 s     |
+| Time for one, longest        | 180 s     | 105 s    |
+| Graphics memory, at the most | 15.6 GB   | 13.7 GB  |
+
+On 28 December 2026 the real worker made models of 36 products from 4 stores, in 76 minutes on an RTX 5070 Ti with 16 GB, with ComfyUI 0.37.0:
+
+|                                           | TRELLIS.2  | Pixal3D    |
+| ----------------------------------------- | ---------- | ---------- |
+| Handed in                                 | 36 of 36   | 36 of 36   |
+| Without a warning                         | 16 of 36   | 9 of 36    |
+| Time for one, median                      | 62 s       | 41.5 s     |
+| Time for one, longest                     | 180 s      | 156 s      |
+| Memory in use on the whole card, at most  | 15,387 MiB | 14,861 MiB |
+
+The memory was read once a second and includes about 1,400 MiB that was in use before.
+
+One person then judged them in Admin, with one choice for each product:
+
+| Choice           | Of the 36 products |
+| ---------------- | ------------------ |
+| TRELLIS.2 picked | 26                 |
+| Pixal3D picked   | 1                  |
+| Neither          | 7                  |
+| Try again        | 2                  |
+
+- **27 of 36 got a usable model.** The 2 sent back were made again, but none of their new models was usable.
+- **The choices don't show that TRELLIS.2 is better.** Admin always shows Pixal3D as A and TRELLIS.2 as B, with their names, so the person could tell them apart from the start. Of two usable models only one can be picked, too. Keep making both until someone has compared them without knowing which is which.
+- **Judging took about 10.5 minutes for 50 products,** these 36 and the 14 below, from the first choice to the last. The first product's own time isn't in that.
+- **The two trials can't be compared for quality.** The worker takes the store's first photo, and the trial did that for only 3 of its 20 products. All 10 pieces of Burrow furniture in the second run have a room as their first photo, and came out with parts of that room: a desk became the bookcase beside it. Since #384, only a photo of the product alone is used.
+- **Two beds came out flat,** because their store lists the height of the base and of the headboard, and the catalog read the first as the height of the bed. The model was then squeezed to it. Since #385 neither counts as the full height, so such a bed isn't published until its store states one. A headboard may start above the floor, so its height would be a guess.
+- **The one rug lost its pattern** with both generators. TRELLIS.2's was picked. Rugs get no models since issue #386.
+- **7 of the trial's 20 products couldn't be made,** because the catalog has no complete size for them and publishes nothing without one.
+- **None of these was a lamp or a glass table.** The trial of issue #382 below is about those.
+
+Later that day the worker made 14 more, in 32 minutes, so that a home can be furnished with 30 published ones:
+
+|                                          | TRELLIS.2  | Pixal3D    |
+| ---------------------------------------- | ---------- | ---------- |
+| Handed in                                | 14 of 14   | 14 of 14   |
+| Without a warning                        | 9 of 14    | 7 of 14    |
+| Time for one, median                     | 78 s       | 40 s       |
+| Time for one, longest                    | 151 s      | 135 s      |
+| Memory in use on the whole card, at most | 14,919 MiB | 14,568 MiB |
+
+- **13 of these 14 were picked, and 1 was sent back.** Its new models weren't usable either. TRELLIS.2 was picked 12 times and Pixal3D once. Don't add them to the usable share of the first 36: they were chosen because their first photo shows only the product and their stated size fits it.
+- **A square table can come out turned by an eighth.** This happened to Danu Square Dining Table, whose photo was taken towards a corner. When it was made again three times on 29 December 2026, only Pixal3D's raw models were crooked. Those of TRELLIS.2 were straight, until the step that lines up upright faces turned them by 45°. The page in Admin only turns by quarters. Since issue #387, the worker straightens such tables itself, and all six came out within 0.7° at their stated size.
+
+### 3D models of lamps and glass tables
+
+None of the catalog's five stores sells a lamp or a glass table, so issue #382 tried ten from Sunpan. That store was used for this trial only and isn't in `sources.json`. The real worker made the models on 29 December 2026 in 13.5 minutes, on the same computer as above and with the code before #415 and #419:
+
+|                                          | TRELLIS.2  | Pixal3D    |
+| ---------------------------------------- | ---------- | ---------- |
+| Handed in                                | 10 of 10   | 10 of 10   |
+| Without a warning                        | 2 of 10    | 2 of 10    |
+| Time for one, median                     | 43.5 s     | 38 s       |
+| Time for one, longest                    | 71 s       | 65 s       |
+| Memory in use on the whole card, at most | 13,114 MiB | 13,807 MiB |
+
+The memory was read once a second and includes about 980 MiB that was in use before. The sizes were typed in by hand from the store's pages, because the catalog read none of them: Sunpan writes "35.50D x 16.25H in 90.17D x 41.28H cm".
+
+**No person has judged these models yet.** The agent that ran the trial looked at them all in Admin. It also placed all but Dira in a home on High, took photos of all of those but Whisper, and put Faven, Misty, Aemond and Juliane in front of a mirror. This is what it saw:
+
+| Product              | Better      | Why                                                                       |
+| -------------------- | ----------- | ------------------------------------------------------------------------- |
+| Faven Floor Lamp     | TRELLIS.2   | Pixal3D added a third shade and squashed the base.                        |
+| Vern Floor Lamp      | TRELLIS.2   | Pixal3D's is flattened and skewed.                                        |
+| Misty Floor Lamp     | About equal | Both have the right shape, with white balls for its clear globes.         |
+| Dira Table Lamp      | None usable | Both are crumpled scraps. Its photo has a coloured backdrop and a plinth. |
+| Aemond Dining Table  | TRELLIS.2   | Pixal3D's top is yellow and orange, and skewed.                           |
+| Flato Coffee Table   | Pixal3D     | TRELLIS.2's top looks like marble.                                        |
+| Xavier Coffee Table  | TRELLIS.2   | It is slightly cleaner. Both stand turned by an eighth.                   |
+| Flato End Table      | About equal | Both have a white top and whole legs.                                     |
+| Juliane Coffee Table | About equal | TRELLIS.2's top is white and Pixal3D's is mint.                           |
+| Whisper Coffee Table | About equal | Both tops are black and slightly skewed.                                  |
+
+- **Glass always comes out solid,** on all six tables and on Misty's globes. Clear glass turns white, milky or marbled. Only Whisper's dark tinted top comes close to its photo.
+- **It looks the same in a home, in a photo and in a mirror:** nothing shows through the glass, and nothing is reflected in it. The mirror showed this clearly, but a shiny floor reflects too faintly to tell.
+- **Keeping the texture's transparency wouldn't help.** `texture.ts` removes it, but none of the 20 files from ComfyUI had any. Something else has to say which part is glass.
+- **Thin parts stay whole.** No stem, arm, leg or frame was broken, neither in a home nor in a photo or a mirror. No product photo showed a cord, so cords are still untested.
+- **Things on a table become part of it.** All six tables have a vase or bowl in their photo, and the stated height is then measured to its top. The tables' own tops came out 3 to 15 cm too low.
+- **Those things also stopped #419 from straightening a table.** It looked for the top in the highest 15% of the model, where Xavier has only its vases. With the code of #419, both of its raw models stayed diagonal.
+- **Since issue #425 the worker takes such things off or warns about them.** These six tables weren't made again. It was tried on the raw models of a dining, a bistro, a side and a round coffee table and a desk, with a made-up vase added to them. Without the vase, their shapes stayed the same as before.
+- **Only a person keeps bad models out.** All 20 passed the checks for publishing, also Dira's. The check of #415 now refuses Dira's photo and accepts the other nine.
+- **Many lamps with a model gave no light.** The light came from the shade of the usual lamp, which was only used if it needed stretching by 2.2 times or less. Faven needed 3.6, Vern 4.2 and Dira 3.8. Misty was lit, but only at the top three of its six globes. Since issue #424, light comes from the model's own shades. That was tried with lamps we shaped ourselves, not with these four.
+- **Vern goes through the ceiling.** Its height can be set from 185 to 259 cm, its stated size is the tallest, and walls are 250 cm high. Since issue #426, the app refuses it under a ceiling at that size. At 185 cm it fits.
+- **The usual shapes aren't better.** Without a model, a round glass table is a rectangular wooden one, and Faven and Vern were beige blocks (stretched lamps since issue #424). So the agent recommends making the glass see-through, not going back to those shapes.
+
+**Since issue #423 a reviewer can mark clear glass,** and the app sees through it. The Sunpan models weren't at hand for that, so it was tried on a table and a lamp with three globes that we shaped ourselves. They went through Admin's page, the catalog's publishing code, and the app's materials, wall mirror and photos, in a bare test room. The glass was see-through in all three, and the frame and legs stayed solid. **No person has judged a real glass table or lamp yet.**
+
+In that room, 30 such tables took 0.62 to 0.63 ms a frame with glass and 0.51 to 0.52 ms without, on the computer described below. Each number is the median of 5 runs of 300 frames at 1200 by 800, and both were measured twice. A furnished home hasn't been measured with glass.
+
+### What 3D models cost in a furnished home
+
+`scripts/measure-home` measured this on 28 December 2026 with the code of #383. The home is one room of 60 by 36 feet with 30 different products, and all 30 have a published model. The same build ran twice, the second time with `--block '*/api/furniture/models/*'`, so that every product kept its usual shape.
+
+It ran in Chrome 159 without a window, 1920 by 1080 at a pixel ratio of 1, on Windows 10 with an RTX 5070 Ti, a Ryzen 9 9950X3D and 64 GB of memory. The frame rate had no limit, so it says how much work a frame is and not what someone sees. Each number is the median of 5 runs of 14 seconds, with the lowest and highest:
+
+| Viewpoint           | Quality | Frames a second with models | Frames a second without |
+| ------------------- | ------- | --------------------------- | ----------------------- |
+| Standing, turning   | Low     | 1,418 (1,399 to 1,454)      | 1,510 (1,492 to 1,524)  |
+| Standing, turning   | High    | 787 (765 to 801)            | 788 (749 to 811)        |
+| From above, turning | Low     | 2,072 (1,978 to 2,077)      | 2,449 (2,421 to 2,472)  |
+| From above, turning | High    | 821 (818 to 837)            | 888 (883 to 926)        |
+
+- **The models cost up to about 15% of the frame rate,** from above on **Low**. Standing on **High**, the difference is smaller than that between two runs.
+- **The slowest frames didn't get slower on High.** 1 in 100 took at least 6.4 ms standing and 2.0 ms from above, against 7.2 and 2.0 ms without models. On **Low** that rose by 0.1 ms, to 1.0 and 0.7 ms.
+- **The page downloads 18.1 MB instead of 1.3 MB.** Of that, 16.8 MB are the 60 files of the 30 models.
+- **All models were on screen after 2.3 to 2.8 seconds,** in 3 tries at each quality from above. App, storage and browser were on the same computer, so over the internet it takes longer.
+- **Nothing here says how a weak computer copes.** Only this one was measured.
+
+### What kitchen cabinets cost in a home
+
+`scripts/measure-home --cabinets` measured this on 28 December 2026 with the code of #396, in the same room, browser and computer as the 3D models above. Forty cabinets stood in it: two rows along a wall with wall cabinets above, two islands, and one tall cabinet by itself. Each number is the median of 5 runs of 10 seconds, with the lowest and highest:
+
+| Viewpoint           | Quality | Frames a second with 40 cabinets | Frames a second without |
+| ------------------- | ------- | -------------------------------- | ----------------------- |
+| Standing, turning   | Low     | 1,514 (1,474 to 1,534)           | 1,528 (1,462 to 1,535)  |
+| Standing, turning   | High    | 803 (756 to 829)                 | 793 (762 to 816)        |
+| From above, turning | Low     | 2,568 (2,558 to 2,582)           | 2,564 (2,550 to 2,652)  |
+| From above, turning | High    | 919 (916 to 930)                 | 922 (895 to 934)        |
+
+- **Forty cabinets don't change the frame rate measurably.** Every difference is smaller than that between two runs.
+- **A visit downloads the same 1.3 MB and no 3D models,** because cabinets are built in code.
+- **The light in the rooms is there 0.39 seconds after a cabinet is moved** (0.39 to 0.40), against 0.29 (0.28 to 0.29) with only that one cabinet in the room. That's from pressing Enter on a walk to the finished light, on **High**, and before it fades in. The first light of a visit took 1.35 seconds (1.31 to 1.64), against 1.31 (0.52 to 1.33).
+- **Nothing here says how a weak computer copes.** Only this one was measured.
+
+### What areas of flooring cost in a home
+
+Measured on 29 December 2026 in a production build, on the sample home with 20 areas on its ground floor, against the same home without any. The areas have five finishes, overlap, cross rooms, and every third one is an L. Browser, computer and window were those of the 3D models above. Each number is the median of 5 visits, which took turns, with the lowest and highest. The frames were counted for 8 seconds while the view turned:
+
+| Viewpoint           | Quality | Frames a second with 20 areas | Frames a second without | First picture with 20 areas | First picture without     |
+| ------------------- | ------- | ----------------------------- | ----------------------- | --------------------------- | ------------------------- |
+| Standing, turning   | Low     | 1,094 (1,076 to 1,121)        | 1,145 (728 to 1,162)    | 1.16 s (1.09 to 1.28)       | 1.10 s (1.03 to 1.20)     |
+| Standing, turning   | High    | 672 (556 to 697)              | 709 (699 to 729)        | 1.33 s (1.23 to 2.90)       | 1.21 s (1.20 to 1.81)     |
+| From above, turning | Low     | 1,187 (983 to 1,201)          | 1,277 (856 to 1,374)    | 1.01 s (0.97 to 1.06)       | 0.96 s (0.94 to 1.03)     |
+| From above, turning | High    | 661 (647 to 686)              | 704 (669 to 726)        | 1.37 s (1.15 to 1.40)       | 1.05 s (1.00 to 1.17)     |
+
+- **Twenty areas cost 4 to 7% of the frame rate.** The slowest frame in 100 took at most 0.2 ms longer.
+- **The first picture comes 0.05 to 0.3 seconds later,** most of all from above on **High**. That's the first frame that is drawn after the page is opened.
+- **Dragging stays smooth.** While an area was reshaped on **High**, the median frame took 1.9 ms with one area and 2.3 ms with 20. The slowest frame took 37 and 27 ms, and nothing held the page up for 50 ms.
+- **Nothing here says how a weak computer copes.** Only this one was measured.
 
 ## Building and releasing
 
