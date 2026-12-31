@@ -4,10 +4,11 @@ import type { UndoableCall } from "../../lib/actions/perform.ts";
 import { haveSameFloors } from "../../lib/home/home.ts";
 import type { HomeContent } from "../../lib/home/home.ts";
 import { looksTheSame, mergeContent } from "../../lib/home/merge-homes.ts";
+import type { Units } from "../../lib/plan/units.ts";
 import { keepShown, putContentIn } from "./home.ts";
 import type { Home } from "./home.ts";
 
-export type HomeEdit = UndoableCall & { words?: string };
+export type HomeEdit = UndoableCall & { words?: string; units?: Units };
 type StepName = Pick<Change, "words" | "storey">;
 type Step = StepName & { before: HomeContent; after: HomeContent; message?: string };
 export type HomeHistory = { home: Home; past: Step[]; future: Step[] };
@@ -20,7 +21,7 @@ export function openHome(home: Home): HomeHistory {
 }
 
 export function editHome(history: HomeHistory, edit: HomeEdit): { history: HomeHistory; refusal: Refusal | null } {
-  const outcome = changeHome(history.home, edit);
+  const outcome = changeHome(history.home, edit, edit.units);
   if (outcome.refusal) {
     return { history, refusal: outcome.refusal };
   }
@@ -93,10 +94,15 @@ export function describeStep({ words, storey }: Step, { floors, shown }: Home): 
   return floor && floors.length > 1 && !isInView ? `${words} (${floor.name})` : words;
 }
 
-function contentOf({ floors, roof, paint }: Home): HomeContent {
-  return { floors, roof, paint };
+function contentOf({ floors, roof, paint, flooring }: Home): HomeContent {
+  return { floors, roof, paint, flooring };
 }
 
 function haveSameContent(first: Home, second: Home): boolean {
-  return haveSameFloors(first, second) && first.roof === second.roof && first.paint === second.paint;
+  return (
+    haveSameFloors(first, second) &&
+    first.roof === second.roof &&
+    first.paint === second.paint &&
+    first.flooring === second.flooring
+  );
 }

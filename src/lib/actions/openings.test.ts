@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { familyHome } from "../../test/sample-house.ts";
 import { describeFurniture } from "../home/describe-furniture.ts";
-import { createSampleHome, makeHome } from "../home/home.ts";
+import { makeHome } from "../home/home.ts";
 import type { OpenHome } from "../home/home.ts";
 import { compassFor } from "../home/where-in-room.ts";
 import { itemAt } from "../item-at.ts";
@@ -12,7 +13,7 @@ import { savedPlanSchema } from "../plan/saved-plan.ts";
 import { surroundingsOf } from "../plan/surroundings.ts";
 import { performAction } from "./perform.ts";
 
-const SAMPLE: OpenHome = { home: createSampleHome(), view: { units: "m", sun: { on: false, settings: null } } };
+const SAMPLE: OpenHome = { home: familyHome(), view: { units: "m", sun: { on: false, settings: null } } };
 const KITCHEN_DOOR = { x: 1.22, z: -4.27 };
 const HALL_TO_KITCHEN = { x: -3.75, z: -1.22 };
 const LIVING_TO_HALL = { x: -4.27, z: 1.5 };
@@ -43,7 +44,7 @@ function saveAndOpen({ home, view }: OpenHome): OpenHome {
 }
 
 function misplacedIn({ home }: OpenHome): [all: string[], misplaced: string[]] {
-  const furniture = describeFurniture(home, home.house.ground, compassFor(0));
+  const furniture = describeFurniture(home, home.house.ground, compassFor(0), "m");
   return [furniture.map(({ id }) => id), furniture.filter(({ isInBadPlace }) => isInBadPlace).map(({ id }) => id)];
 }
 

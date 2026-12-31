@@ -1,7 +1,7 @@
 import { CASING, CASING_STANDS_OUT, casingAround, INTO_OPENING, roomForCasing, SILL_REACH } from "./casings.ts";
 import type { CasingRoom, Extent, FrameBar } from "./casings.ts";
 import type { Opening, Wall } from "./model.ts";
-import { DOOR_TOP, WINDOW_SILL } from "./walls.ts";
+import { heightsOf } from "./walls.ts";
 
 const SILL_HEIGHT = 0.03;
 const SILL_STANDS_OUT = 0.045;
@@ -22,19 +22,24 @@ export function windowFrame(wall: Wall, opening: Opening, walls: Wall[]): FrameB
   if (!casing || !sill) {
     return [];
   }
-  const bottom = WINDOW_SILL + SILL_HEIGHT;
+  const { bottom: sillBottom, top } = heightsOf(opening);
+  const bottom = sillBottom + SILL_HEIGHT;
   return [
-    ...casingAround(casing, bottom, wall.thickness + CASING_STANDS_OUT * 2),
-    ...sillUnder(casing, sill, wall.thickness),
-    ...sashesIn({ ...casing.inner, bottom, top: DOOR_TOP - INTO_OPENING }),
+    ...casingAround(casing, { bottom, top }, wall.thickness + CASING_STANDS_OUT * 2),
+    ...sillUnder(casing, sill, { thickness: wall.thickness, bottom: sillBottom }),
+    ...sashesIn({ ...casing.inner, bottom, top: top - INTO_OPENING }),
   ];
 }
 
-function sillUnder(casing: CasingRoom, sill: CasingRoom, thickness: number): FrameBar[] {
-  const top = WINDOW_SILL + SILL_HEIGHT;
+function sillUnder(
+  casing: CasingRoom,
+  sill: CasingRoom,
+  { thickness, bottom }: { thickness: number; bottom: number },
+): FrameBar[] {
+  const top = bottom + SILL_HEIGHT;
   return [
-    { ...sill.outer, bottom: WINDOW_SILL, top, depth: thickness + SILL_STANDS_OUT * 2 },
-    { ...casing.outer, bottom: WINDOW_SILL - CASING, top: WINDOW_SILL, depth: thickness + APRON_STANDS_OUT * 2 },
+    { ...sill.outer, bottom, top, depth: thickness + SILL_STANDS_OUT * 2 },
+    { ...casing.outer, bottom: bottom - CASING, top: bottom, depth: thickness + APRON_STANDS_OUT * 2 },
   ];
 }
 

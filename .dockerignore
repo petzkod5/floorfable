@@ -7,7 +7,11 @@
 !public
 !scripts
 !src
+src/**/*.test.ts
+src/**/*.test.tsx
 public/pdfjs
 public/licences.txt
 !services/catalog/src/contract.ts
+!services/catalog/src/model-contract.ts
+!services/catalog/src/review-contract.ts
 !services/catalog/src/rooms.ts

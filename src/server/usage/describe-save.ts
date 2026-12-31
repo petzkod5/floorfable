@@ -39,6 +39,7 @@ function findChanged({ before, changes, hasOtherFloors }: Edit): PartOfAFable[] 
     furniture: floors.some(({ arrangement }) => arrangement !== undefined),
     roof: !isDeepStrictEqual(roof, before.roof),
     paint: !isDeepStrictEqual(settings.paint, earlier.paint),
+    flooring: !isDeepStrictEqual(settings.flooring, earlier.flooring),
     sun: !isDeepStrictEqual(settings.sun, earlier.sun),
     units: settings.units !== earlier.units,
   };

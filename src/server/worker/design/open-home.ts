@@ -48,7 +48,7 @@ function staysOn(house: House, { level }: RoomToDesign, wanted: RoomToDesign[], 
   const floor = floorToArrange(house, level);
   const designed = new Set(wanted.filter((room) => room.level === level).map(({ index }) => index));
   return keptOn(house, level, designed, startOver).map((piece) => ({
-    name: nameOf(piece),
+    name: nameOf(piece, "m"),
     box: footprint(asShown(piece, floor)),
   }));
 }

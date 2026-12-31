@@ -6,7 +6,7 @@ import { useSun } from "./use-sun.ts";
 import type { SunControl } from "./use-sun.ts";
 import { useUnits } from "./use-units.ts";
 
-type ViewChoices = {
+export type ViewChoices = {
   units: Units;
   changeUnits: (units: Units) => void;
   daylight: SunControl;

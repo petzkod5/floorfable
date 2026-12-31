@@ -4,17 +4,19 @@ import { asShown } from "../../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange } from "../../../lib/plan/furniture/arrange.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import { nameOf } from "../../../lib/plan/furniture/describe-arranging.ts";
+import type { Units } from "../../../lib/plan/units.ts";
 import { DuplicateIcon, RemoveIcon, SwapIcon, TurnLeftIcon, TurnRightIcon } from "../../Icons.tsx";
 import { isPointed } from "../../keys.ts";
 import { TO_TURN_HANDLE } from "./mark-held.ts";
 import { PieceShape } from "./PieceMark.tsx";
 import { viewBoxOf } from "./plan-scale.ts";
 import type { PlanScale } from "./plan-scale.ts";
+import { classOf } from "./shapes.ts";
 import { EIGHTH_TURN } from "./use-hand-keys.ts";
 import type { Hand } from "./use-hand.ts";
 import type { NewPiece } from "./use-new-piece.ts";
 
-type PieceInHandProps = { hand: Hand; floor: FloorToArrange; scale: PlanScale };
+type PieceInHandProps = { hand: Hand; floor: FloorToArrange; scale: PlanScale; units: Units };
 type ToolProps = {
   label: string;
   keyName?: string;
@@ -26,7 +28,7 @@ type ToolProps = {
 const HANDLE = 8;
 const REACH_OF_HANDLE = 15;
 
-export function PieceInHand({ hand, floor, scale }: PieceInHandProps): ReactNode {
+export function PieceInHand({ hand, floor, scale, units }: PieceInHandProps): ReactNode {
   const { piece, marks, turn, remove, duplicate, swap } = hand;
   if (!piece) {
     return <NewPieceMark newPiece={hand.newPiece} scale={scale} />;
@@ -35,7 +37,7 @@ export function PieceInHand({ hand, floor, scale }: PieceInHandProps): ReactNode
   const { depth } = shown;
   const pixel = 1 / scale.pixelsPerMeter;
   const handle = depth / 2 + TO_TURN_HANDLE * pixel;
-  const name = nameOf(piece);
+  const name = nameOf(piece, units);
   return (
     <>
       <svg className="plan-held" viewBox={viewBoxOf(scale)} aria-hidden="true">
@@ -88,11 +90,12 @@ function crossOver({ width, depth }: ShownPiece): string {
   return `M${-x} ${-z}L${x} ${z}M${x} ${-z}L${-x} ${z}`;
 }
 
-function HeldShape({ piece: { type, width, depth } }: { piece: ShownPiece }): ReactNode {
+function HeldShape({ piece }: { piece: ShownPiece }): ReactNode {
+  const { width, depth } = piece;
   return (
     <>
-      <g className="plan-piece">
-        <PieceShape type={type} width={width} depth={depth} />
+      <g className={classOf(piece)}>
+        <PieceShape piece={piece} />
       </g>
       <rect x={-width / 2} y={-depth / 2} width={width} height={depth} />
     </>

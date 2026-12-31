@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 
-import { ChevronIcon, LogoMark } from "../../Icons.tsx";
+import { ChevronIcon } from "../../Icons.tsx";
 import { panelId } from "../dock/use-open-panel.ts";
 import type { Autosave } from "../saving/autosave.ts";
 import { isFailing } from "../saving/describe-status.ts";
@@ -23,12 +23,11 @@ export function HomeButton({ ref, name, menu, autosave }: HomeButtonProps): Reac
       ref={ref}
       type="button"
       className="home-button"
-      aria-label={`${name}, home menu${isNotSaved ? ", not saved" : ""}`}
+      aria-label={`${name}, this home${isNotSaved ? ", not saved" : ""}`}
       aria-expanded={isOpen}
       aria-controls={panelId("home")}
       onClick={toggle}
     >
-      <LogoMark size={28} />
       <span>{name}</span>
       <ChevronIcon />
       {isNotSaved && <i className="not-saved" title="Not saved" />}

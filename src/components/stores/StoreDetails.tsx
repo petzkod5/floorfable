@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import type { ArrangedPiece } from "../../lib/arrangement.ts";
 import { itemAt } from "../../lib/item-at.ts";
+import { describeTooTall } from "../../lib/plan/furniture/describe-arranging.ts";
 import { newProductPiece } from "../../lib/plan/furniture/new-piece.ts";
 import { formatSize } from "../../lib/plan/units.ts";
 import type { Units } from "../../lib/plan/units.ts";
@@ -29,6 +30,7 @@ export function StoreDetails({ product, units, action, onBack, onPick }: StoreDe
   const box = useRef<HTMLDivElement>(null);
   const heading = useId();
   const [chosen, setChosen] = useState(() => itemAt(matchingOptions(product), 0));
+  const tooTall = describeTooTall(chosen.size, units);
   useBorrowedFocus(box, true);
   return (
     <div ref={box} className="store-details" role="group" aria-labelledby={heading} tabIndex={-1}>
@@ -48,6 +50,7 @@ export function StoreDetails({ product, units, action, onBack, onPick }: StoreDe
         <strong>{formatPrice(chosen)}</strong> · {describeStock(product, chosen)}
       </p>
       <p>{formatSize(chosen.size, units)}</p>
+      {tooTall !== null && <p>{tooTall}</p>}
       <button
         type="button"
         className="primary"

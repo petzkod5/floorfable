@@ -2,7 +2,13 @@ import type { Segment, Spot } from "./geometry.ts";
 import type { WallChoice } from "./saved-plan.ts";
 import type { OpeningKind, Pixel, RoomKind } from "./schema.ts";
 
-export type Opening = { kind: OpeningKind; from: number; to: number; isFront?: true };
+export type Opening = {
+  kind: OpeningKind;
+  from: number;
+  to: number;
+  isFront?: true;
+  raised?: { bottom: number; top: number };
+};
 
 export type Wall = Segment & {
   length: number;
@@ -11,6 +17,7 @@ export type Wall = Segment & {
   extendStart: number;
   extendEnd: number;
   openings: Opening[];
+  fromBelow?: Opening[];
   byHand?: WallChoice[];
 };
 

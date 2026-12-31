@@ -27,7 +27,7 @@ export const STUDIO_TOOLS = {
   },
   undo: {
     description:
-      "Takes back the last change to the furniture, the paint, the roof or the floors. All changes made for one message are one step.",
+      "Takes back the last change to the furniture, the paint, the flooring, the roof or the rooms. All changes made for one message are one step.",
     input: nothing,
   },
   redo: { description: "Brings back the change that was undone last.", input: nothing },
@@ -49,7 +49,7 @@ export const STUDIO_TOOLS = {
   },
   "offer-to-read-plan-again": {
     description:
-      "Shows the person a button that has the plan of a floor read again from its picture. That costs money, replaces the rooms that were changed and removes the paint of the floor. Nothing happens until the person presses it.",
+      "Shows the person a button that has the plan of a floor read again from its picture. That costs money, replaces the rooms that were changed and removes the paint and the chosen floors of its rooms. Nothing happens until the person presses it.",
     input: z.strictObject({ floor: floorInput }),
   },
   "offer-to-open-fable": {

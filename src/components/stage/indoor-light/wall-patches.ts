@@ -12,9 +12,9 @@ const TOUCHING = 0.01;
 
 export function wallPatches(shape: BufferGeometry, paintwork: Paintwork): Patch[] {
   const keyOf = (triangle: number): string => {
-    const { target, side, index } = sideAt(paintwork, triangle);
+    const { target, side, index, block } = sideAt(paintwork, triangle);
     if (target) {
-      return `${target.at.x} ${target.at.z} ${target.at.part} ${planeOf(shape, triangle)}`;
+      return `${target.at.x} ${target.at.z} ${target.at.part} ${planeOf(shape, triangle)} ${block?.part}`;
     }
     return side === "top" || side === "bottom" ? `${index}` : `${UNPAINTED} ${planeOf(shape, triangle)}`;
   };

@@ -4,7 +4,7 @@ import type { Point } from "../plan/path.ts";
 import { forward, isClear, LONGEST_HOP } from "../plan/walk.ts";
 import type { Level } from "./level.ts";
 import { roomAt } from "./room-at.ts";
-import { barriersAt, standAt } from "./walk-house.ts";
+import { barriersAt, closeShowers, standAt } from "./walk-house.ts";
 import type { Grounds } from "./walk-house.ts";
 
 const REACH_STEP = 0.1;
@@ -17,7 +17,8 @@ export function stayOrStepAside(grounds: Grounds, level: Level, at: Point): Poin
   }
   const { base } = level;
   const room = roomAt(level, at, null);
-  const isFree = (spot: Spot): boolean => heightAt(grounds, spot, base) === base;
+  const outsideShowers = closeShowers(grounds);
+  const isFree = (spot: Spot): boolean => heightAt(outsideShowers, spot, base) === base;
   const place =
     findAround(at, (spot) => roomAt(level, spot, null) === room && isFree(spot)) ?? findAround(at, isFree) ?? at;
   return { x: place.x, y: base, z: place.z };

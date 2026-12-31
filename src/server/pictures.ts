@@ -14,7 +14,7 @@ import type { PicturesTable } from "./tables.ts";
 export type FileRow = Pick<Selectable<PicturesTable>, "id" | "key">;
 export type PreparedPicture = FileRow & Look;
 type Look = { type: "image/png" | "image/jpeg"; width: number; height: number };
-type StoredLook = Look & { thumbnail: Buffer; size: number };
+type StoredLook = Look & { size: number };
 type Unwritten = "signed-out" | typeof BUSY;
 type NewPicture = Omit<Insertable<PicturesTable>, "id" | "key" | "user_id" | "is_stored">;
 

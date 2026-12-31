@@ -30,7 +30,8 @@ export const READING_ACTIONS = {
   ),
   "replace-reading": defineHomeChange(
     {
-      description: "Puts a new reading of a plan in the place of the old one. The furniture stays, the paint goes.",
+      description:
+        "Puts a new reading of a plan in the place of the old one. The furniture stays, the paint and the chosen floors go.",
       input: z.strictObject({ picture: pictureSchema, reading: readFloorSchema }),
     },
     (home, { picture, reading }) => {

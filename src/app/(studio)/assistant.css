@@ -150,13 +150,6 @@
   resize: none;
 }
 
-@media (min-width: 1200px) {
-  .stage:not(:has(> .room-here)) .dock-panel.assistant {
-    justify-self: start;
-    margin-left: 132px;
-  }
-}
-
 @media (pointer: coarse) {
   .assistant-head .link {
     min-height: 44px;

@@ -7,7 +7,7 @@ import type { Dimensions } from "../size.ts";
 import { readOptionName, textAboutEachSize } from "./option-name.ts";
 import type { OptionName } from "./option-name.ts";
 
-type SizedOption = { title: string | null; stated?: Dimensions | null | undefined };
+type SizedOption = { title: string | null; stated?: Dimensions | null | undefined; ownText?: string };
 
 type SizeContext = {
   text: string;
@@ -17,7 +17,12 @@ type SizeContext = {
 };
 
 type Comparison = { several: boolean; differentPieces: boolean; about: ReadonlyMap<string, string>; whole: Dimensions };
-type Sighting = { stated: Dimensions | null; inName: Dimensions | null; loneWidth: Dimensions | null };
+type Sighting = {
+  stated: Dimensions | null;
+  inName: Dimensions | null;
+  loneWidth: Dimensions | null;
+  inOwnText: Dimensions | null;
+};
 
 export function sizeOptions(options: readonly SizedOption[], context: SizeContext): Dimensions[] {
   const named = options.map((option) => ({ option, name: readOptionName(option.title) }));
@@ -29,7 +34,7 @@ export function sizeOptions(options: readonly SizedOption[], context: SizeContex
     const sighting = look(option, context);
     return comparison.several
       ? sizeAmongSeveral(sighting, name, { comparison, context })
-      : mergeDimensions(sighting.stated, sighting.inName, comparison.whole, sighting.loneWidth);
+      : mergeDimensions(sighting.stated, sighting.inName, sighting.inOwnText, comparison.whole, sighting.loneWidth);
   });
 }
 
@@ -44,18 +49,19 @@ function compare(names: readonly OptionName[], { text, productSize, unit, shape 
   };
 }
 
-function look({ title, stated }: SizedOption, { unit, shape }: SizeContext): Sighting {
+function look({ title, stated, ownText = "" }: SizedOption, { unit, shape }: SizeContext): Sighting {
   const name = title ?? "";
   const lone = shape.lengthwise === true ? null : loneMeasure(name);
   return {
     stated: stated && hasAnyDimension(stated) ? stated : null,
     inName: parseDimensions(name, unit, shape),
     loneWidth: lone === null ? null : { ...noDimensions(), widthCm: lone },
+    inOwnText: parseDimensions(ownText, unit, shape),
   };
 }
 
 function sizeAmongSeveral(
-  { stated, inName, loneWidth }: Sighting,
+  { stated, inName, loneWidth, inOwnText }: Sighting,
   { tokens }: OptionName,
   { comparison, context }: { comparison: Comparison; context: SizeContext },
 ): Dimensions {
@@ -65,6 +71,7 @@ function sizeAmongSeveral(
     stated,
     inName,
     loneWidth,
+    inOwnText,
     about === undefined ? null : parseDimensions(about, context.unit, context.shape),
     sharedByAll(comparison, context.shape),
   );

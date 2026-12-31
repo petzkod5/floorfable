@@ -48,7 +48,7 @@ it("reads a store early when the API was asked to", async () => {
 
 it("doesn't let a slow store hold up the others", async () => {
   const shops = ["slow", "quick-1", "quick-2"].map((id) => makeSource({ id }));
-  await syncSources(world.pool, shops, false);
+  await syncSources(world.pool, shops);
   const stop = new AbortController();
   const quickOnesDone = Promise.withResolvers<null>();
   const finished: string[] = [];

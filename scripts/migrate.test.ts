@@ -64,6 +64,11 @@ describe("changing the database's tables", () => {
     await migrate(database, [FIRST, SECOND]);
 
     await expect(assertMigrated(database, [FIRST, SECOND, BROKEN])).rejects.toThrow("older");
+
+    await expect(assertMigrated(database, [FIRST])).resolves.toBeUndefined();
+
+    await sql`UPDATE schema_migrations SET name = 'other' WHERE version = 1`.execute(database);
+
     await expect(assertMigrated(database, [FIRST])).rejects.toThrow("newer");
     await expect(migrate(database, [FIRST])).rejects.toThrow("newer");
   });

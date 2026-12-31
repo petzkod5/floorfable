@@ -44,7 +44,7 @@ export const READING_TOOLS: Tool[] = [
     {
       name: "use-reading",
       description:
-        "Puts a finished reading of read-plan-again in the place of the old one. The furniture stays. The paint of that floor goes, and so do the changes to its rooms, walls, doors and stairs.",
+        "Puts a finished reading of read-plan-again in the place of the old one. The furniture stays. The paint and the chosen floors of its rooms go, and so do the changes to its rooms, walls, doors and stairs.",
       kind: "change",
       marks: { isDestructive: true },
       input: z.strictObject({ fable: fableInput, revision: revisionInput, reading: readingInput }),

@@ -10,7 +10,7 @@ export function KeyboardSettings(): ReactNode {
     <SettingsSection title="Keyboard">
       <Toggle label="Single-key shortcuts" isOn={hasSingleKeys} onToggle={() => allowSingleKeys(!hasSingleKeys)} />
       <p className="setting-note">
-        Such as F for the furniture or P for a photo. The keys for walking and for undo always work.
+        Such as Q for furniture or P for a photo. The keys for walking and for undo always work.
       </p>
     </SettingsSection>
   );

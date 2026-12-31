@@ -41,7 +41,10 @@ function MeasuredLight({ scene, home }: IndoorLightProps): ReactNode {
   return scene.walking && <LightOnWalk scene={scene} home={home} />;
 }
 
-function LightOnWalk({ scene: { house, shown, furniture, coats, entry }, home }: IndoorLightProps): ReactNode {
+function LightOnWalk({
+  scene: { house, shown, furniture, coats, flooring, entry },
+  home,
+}: IndoorLightProps): ReactNode {
   const keeper = useKeeper();
   const eyes = useRef<Eyes>({ arrived: 0, indoors: 1 });
 
@@ -49,7 +52,7 @@ function LightOnWalk({ scene: { house, shown, furniture, coats, entry }, home }:
 
   useFrame(({ scene }) => {
     if (home.current) {
-      keeper.current?.follow(home.current, scene, { house, furniture, coats });
+      keeper.current?.follow(home.current, scene, { house, furniture, coats, flooring });
     }
   }, AFTER_THE_LIGHTS);
   useFrame(({ camera }, delta) => {

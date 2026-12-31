@@ -1,8 +1,9 @@
-import { BoxGeometry, BufferAttribute, CylinderGeometry, LatheGeometry, Vector2 } from "three";
+import { BoxGeometry, BufferAttribute, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Shape, Vector2 } from "three";
 import type { BufferGeometry } from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { clamp } from "../../../lib/plan/geometry.ts";
+import type { Spot } from "../../../lib/plan/geometry.ts";
 
 export type Triple = [number, number, number];
 type Turns = { tilt?: number; roll?: number; turn?: number };
@@ -18,6 +19,12 @@ const DISC_EDGE_STEPS = 4;
 export function box(size: Triple, [x, y, z]: Triple, { round = 0, puff = 0, ...turns }: Softness = {}): BufferGeometry {
   const shape = round > 0 ? softBox(size, round, puff) : new BoxGeometry(...size);
   return finishPart(shape, [x, y + size[1] / 2, z], turns);
+}
+
+export function pillar(outline: Spot[], { from, to }: { from: number; to: number }): BufferGeometry {
+  const shape = new Shape(outline.map(({ x, z }) => new Vector2(x, -z)));
+  const upright = new ExtrudeGeometry(shape, { depth: to - from, bevelEnabled: false });
+  return finishPart(upright, [0, from, 0], { tilt: -Math.PI / 2 });
 }
 
 export function rod([length, radius]: [number, number], at: Triple, roll = 0): BufferGeometry {

@@ -27,7 +27,7 @@ export function FableItem({ fable, id, heir, isShown, busy, onOpen, onDelete }: 
       <button type="button" className="open" disabled={busy} onClick={onOpen}>
         <FableThumbnail fable={fable} />
         <strong>{fable.title}</strong>
-        <span>{isShown ? "On show" : describeSaved(fable.updatedAt)}</span>
+        <span>{describeSaved(fable.updatedAt)}</span>
       </button>
       <DeleteButton title={fable.title} busy={busy} onDelete={onDelete} />
     </li>

@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
 import type { Home, OpenHome } from "../home/home.ts";
+import type { Units } from "../plan/units.ts";
 
 export type InTheWay = { id: string | null; name: string };
 export type Refusal = { message: string; inTheWay: InTheWay | null };
@@ -16,6 +17,7 @@ export type ActionOutcome<Answer> =
 
 type Facts<Schema extends z.ZodType> = { description: string; input: Schema; isDestructive?: boolean };
 type Rule<Schema extends z.ZodType, Subject, Outcome> = (subject: Subject, input: z.output<Schema>) => Outcome;
+type HomeRule<Schema extends z.ZodType> = (home: Home, input: z.output<Schema>, units: Units) => HomeOutcome;
 type Checked<Subject, Outcome> = (subject: Subject, input: unknown) => Outcome | Refused;
 type Performed<Answer> = { perform: (opened: OpenHome, input: unknown) => ActionOutcome<Answer> };
 
@@ -23,7 +25,11 @@ export type Look<Schema extends z.ZodType, Answer> = Facts<Schema> & Performed<A
 export type ViewChange<Schema extends z.ZodType> = Facts<Schema> &
   Performed<never> & { kind: "change"; isUndoable: false };
 export type HomeChange<Schema extends z.ZodType> = Facts<Schema> &
-  Performed<never> & { kind: "change"; isUndoable: true; changeHome: Checked<Home, HomeOutcome> };
+  Performed<never> & {
+    kind: "change";
+    isUndoable: true;
+    changeHome: (home: Home, input: unknown, units: Units) => HomeOutcome;
+  };
 
 export function defineLook<Schema extends z.ZodType, Answer>(
   facts: Facts<Schema>,
@@ -62,16 +68,18 @@ export function defineViewChange<Schema extends z.ZodType>(
 
 export function defineHomeChange<Schema extends z.ZodType>(
   facts: Facts<Schema>,
-  rule: Rule<Schema, Home, HomeOutcome>,
+  rule: HomeRule<Schema>,
 ): HomeChange<Schema> {
-  const changeHome = checked(facts.input, rule);
+  function changeHome(before: Home, wanted: unknown, units: Units): HomeOutcome {
+    return checked(facts.input, (home: Home, input) => rule(home, input, units))(before, wanted);
+  }
   return {
     ...facts,
     kind: "change",
     isUndoable: true,
     changeHome,
     perform: (opened, input) => {
-      const changed = changeHome(opened.home, input);
+      const changed = changeHome(opened.home, input, opened.view.units);
       if (changed.refusal) {
         return { kind: "refused", refusal: changed.refusal };
       }

@@ -11,7 +11,7 @@ export type Services = { pool: Pool; storage: S3Storage };
 export async function openServices(config: WorkerConfig, sources: readonly Source[]): Promise<Services> {
   const pool = openPool(config.databaseUrl);
   await assertMigrated(pool);
-  await syncSources(pool, sources, config.mirrorUnconfirmed);
+  await syncSources(pool, sources, config);
   const storage = new S3Storage(config.storage);
   if (config.storage.manageBucket) {
     await storage.prepareBucket();

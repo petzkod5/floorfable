@@ -31,9 +31,10 @@ export type ShownHome = Pick<HistoryControl, "latest" | "edit" | "takeFrom" | "u
     openHome: (opened: OpenedHome) => void;
     setBuilding: Dispatch<SetStateAction<Building | null>>;
     createUrl: (picture: Blob) => string;
+    comeIn: () => void;
   };
 
-export function useShownHome(autosave: Autosave<Work>): ShownHome {
+export function useShownHome(autosave: Autosave<Work>, comeIn: () => void): ShownHome {
   const { history, latest, edit, takeFrom, adjust, open, undo, redo } = useHomeHistory(autosave);
   const { home } = history;
   const [building, setBuilding] = useState<Building | null>(null);
@@ -74,8 +75,10 @@ export function useShownHome(autosave: Autosave<Work>): ShownHome {
       const found = lastView && findView(lastView, next.house);
       open({ ...opened, home: found ? { ...next, shown: found.floor } : next, saved });
       look(found ?? { ...fromAbove(), ...(isPlanFirst && { mode: "plan" as const }) });
+      comeIn();
     },
     setBuilding,
     createUrl,
+    comeIn,
   };
 }

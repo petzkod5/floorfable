@@ -188,7 +188,8 @@
 .wall-length {
   fill: var(--ink);
   stroke: rgb(20 22 25 / 0.8);
-  stroke-width: 0.05;
+  stroke-width: 0.1;
+  stroke-linejoin: round;
   font-weight: 600;
   text-anchor: middle;
   paint-order: stroke;
@@ -273,8 +274,8 @@
   .stage > .dock-panel.draw,
   .stage:has(.draw-board.empty) > .dock-panel.draw {
     top: auto;
-    right: 60px;
-    bottom: 160px;
+    right: var(--margin);
+    bottom: 76px;
     left: var(--margin);
     width: auto;
   }
@@ -285,15 +286,16 @@
 
   .stage:has(.draw-board) > .in-window {
     top: 0;
-    right: 60px;
+    right: var(--margin);
     width: 1px;
+    height: 1px;
     visibility: hidden;
   }
 
   .studio:has(.dock-panel.draw:not([hidden])) .plan-board {
     top: 62px;
-    right: 60px;
-    bottom: calc(170px + 38dvh);
+    right: var(--margin);
+    bottom: calc(88px + 38dvh);
   }
 }
 
@@ -310,6 +312,7 @@
     top: 0;
     right: calc(var(--window-right) + var(--window-width) + 28px);
     width: 1px;
+    height: 1px;
     visibility: hidden;
   }
 }

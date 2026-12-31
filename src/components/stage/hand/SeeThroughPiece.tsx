@@ -7,27 +7,29 @@ import type { House } from "../../../lib/house/house.ts";
 import { FURNITURE } from "../../../lib/plan/furniture/catalog.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import type { ComingPiece, ComingPieces } from "../coming-piece.ts";
-import { furnitureShape } from "../furniture-models.ts";
 import type { FurnitureModels } from "../furniture-models.ts";
-import { withoutPatches } from "../indoor-light/patches.ts";
 import type { LiftRef } from "../lift.ts";
 import { Lifted } from "../Lifted.tsx";
 import type { Verdict } from "../plan/take-hold.ts";
+import { GlassInHand } from "../showers/GlassInHand.tsx";
+import { shapeInHand } from "../store-models/shape-in-hand.ts";
+import type { StoreModels } from "../store-models/store-model.ts";
 import { FloorMark } from "./FloorMark.tsx";
 import { nearestFacesOnly, SeeThroughMaterial } from "./see-through-material.ts";
 
-type SeeThroughPieceProps = { house: House; models: FurnitureModels; coming: ComingPieces; lift: LiftRef };
+type Models = { models: FurnitureModels; own: StoreModels };
+type SeeThroughPieceProps = Models & { house: House; coming: ComingPieces; lift: LiftRef };
 
 const UNTURNED = { at: { x: 0, z: 0 }, angle: 0 };
-const TO_BUILD_SHADERS_EARLY: ShownPiece = { type: "plant", ...FURNITURE.plant, ...UNTURNED };
+const TO_BUILD_SHADERS_EARLY: ShownPiece = { type: "plant", bottom: 0, ...FURNITURE.plant, ...UNTURNED };
 const DEPTH_FIRST = 1;
 const THEN_COLOR = 2;
 
-export function SeeThroughPiece({ house, models, coming, lift }: SeeThroughPieceProps): ReactNode {
+export function SeeThroughPiece({ house, models, own, coming, lift }: SeeThroughPieceProps): ReactNode {
   const group = useRef<Group>(null);
   const piece = useSyncExternalStore(coming.subscribe, () => onWalk(coming)?.piece ?? null);
   const verdict = useSyncExternalStore(coming.subscribe, () => onWalk(coming)?.verdict ?? null);
-  const shape = useMemo(() => seeThroughShape(piece, models), [piece, models]);
+  const shape = useMemo(() => seeThroughShape(piece, { models, own }), [piece, models, own]);
   const color = useMemo(() => new SeeThroughMaterial(), []);
   const depth = useMemo(() => nearestFacesOnly(), []);
 
@@ -60,10 +62,19 @@ export function SeeThroughPiece({ house, models, coming, lift }: SeeThroughPiece
       <group ref={group}>
         <mesh geometry={shape} material={depth} renderOrder={DEPTH_FIRST} />
         <mesh geometry={shape} material={color} renderOrder={THEN_COLOR} receiveShadow />
-        {piece && verdict && <FloorMark width={piece.width} depth={piece.depth} verdict={verdict} />}
+        <GlassInHand piece={piece} renderOrder={THEN_COLOR} />
+        {piece && verdict && (
+          <group position={[0, markHeight(piece, verdict), 0]}>
+            <FloorMark width={piece.width} depth={piece.depth} verdict={verdict} />
+          </group>
+        )}
       </group>
     </Lifted>
   );
+}
+
+function markHeight({ bottom }: ShownPiece, verdict: Verdict): number {
+  return verdict === "refused" ? 0 : bottom;
 }
 
 function onWalk(coming: ComingPieces): (ComingPiece & { verdict: Verdict }) | null {
@@ -71,7 +82,6 @@ function onWalk(coming: ComingPieces): (ComingPiece & { verdict: Verdict }) | nu
   return now?.verdict ? { ...now, verdict: now.verdict } : null;
 }
 
-function seeThroughShape(piece: ShownPiece | null, models: FurnitureModels): BufferGeometry {
-  const shape = withoutPatches(furnitureShape([{ ...(piece ?? TO_BUILD_SHADERS_EARLY), ...UNTURNED }], models));
-  return piece ? shape : shape.scale(0, 0, 0);
+function seeThroughShape(piece: ShownPiece | null, models: Models): BufferGeometry {
+  return piece ? shapeInHand(piece, models) : shapeInHand(TO_BUILD_SHADERS_EARLY, models).scale(0, 0, 0);
 }

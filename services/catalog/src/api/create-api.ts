@@ -2,10 +2,13 @@ import type { MemoryCache } from "../cache.ts";
 import type { Logger } from "../log.ts";
 import { message } from "../message.ts";
 import type { ReadStore } from "../read/read-store.ts";
+import { allow } from "./allow.ts";
 import { Answers } from "./answers.ts";
 import { ApiError } from "./api-error.ts";
 import { authorize } from "./authorize.ts";
 import { checkHealth } from "./health.ts";
+import { MODELS_PATH, routeModels } from "./models.ts";
+import type { ModelOptions } from "./models.ts";
 import { describeCategories, describeSources } from "./overview.ts";
 import { parseQuery } from "./parse-query.ts";
 import { findProduct, listProducts, readProductId } from "./products.ts";
@@ -20,6 +23,7 @@ export type ApiOptions = {
   imageBaseUrl: string;
   token: string | null;
   loopbackOnly: boolean;
+  models: ModelOptions | null;
   log: Logger;
   now?: () => number;
 };
@@ -53,6 +57,9 @@ async function route(request: Request, reader: Reader): Promise<Response> {
   if (!path.startsWith("/v1/")) {
     throw new ApiError(404, "Not found.");
   }
+  if (path.startsWith(MODELS_PATH)) {
+    return routeModels(request, path, options);
+  }
   authorize(request, options);
   if (path === "/v1/refresh") {
     allow(request, "POST");
@@ -84,12 +91,6 @@ async function read(request: Request, path: string, { answers, options }: Reader
     default: {
       throw new ApiError(404, "Not found.");
     }
-  }
-}
-
-function allow({ method }: Request, wanted: "GET" | "POST"): void {
-  if (method !== wanted && !(wanted === "GET" && method === "HEAD")) {
-    throw new ApiError(405, `Use ${wanted}.`);
   }
 }
 

@@ -1,31 +1,26 @@
 import type { ReactNode } from "react";
 
 import type { Units } from "../../../lib/plan/units.ts";
-import type { User } from "../../../lib/user.ts";
-import { FablesList } from "../../fables/FablesList.tsx";
 import { FloorPicker } from "../FloorPicker.tsx";
-import { isSample, shownFloor } from "../home.ts";
-import type { Saving } from "../saving/use-saving.ts";
-import type { FableOpener } from "../use-fable-opener.ts";
+import { shownFloor } from "../home.ts";
+import type { Shelf } from "../library/use-shelf.ts";
+import type { Autosave } from "../saving/autosave.ts";
+import type { Work } from "../saving/work.ts";
 import type { Homes } from "../use-homes.ts";
-import { MenuStart } from "./MenuStart.tsx";
 import { MenuView } from "./MenuView.tsx";
 import { PlanView } from "./PlanView.tsx";
-import { RoofView } from "./RoofView.tsx";
+import { ThisHome } from "./ThisHome.tsx";
 import type { HomeMenuControl } from "./use-home-menu.ts";
-import type { Shelf } from "./use-shelf.ts";
 
 export type HomeMenuProps = {
-  user: User | null;
   homes: Homes;
   units: Units;
-  saving: Saving;
+  autosave: Autosave<Work>;
   menu: HomeMenuControl;
   shelf: Shelf;
 };
 
-export function HomeMenu(props: HomeMenuProps & { opener: FableOpener }): ReactNode {
-  const { user, homes, units, saving, menu, shelf, opener } = props;
+export function HomeMenu({ homes, units, autosave, menu, shelf }: HomeMenuProps): ReactNode {
   const { page, close, goBack } = menu;
   const { home, building, progress, pick, readAll, readAgain } = homes;
 
@@ -43,23 +38,6 @@ export function HomeMenu(props: HomeMenuProps & { opener: FableOpener }): ReactN
       </MenuView>
     );
   }
-  if (page === "fables" && user) {
-    return (
-      <MenuView title="Your Fables" onBack={goBack}>
-        <FablesList saved={shelf} shownId={shelf.shownId} busy={progress !== null} onOpen={thenClose(opener.open)} />
-        {!(isSample(home) && shelf.shownId === null) && (
-          <button
-            type="button"
-            className="quiet sample-opener"
-            disabled={progress !== null}
-            onClick={thenClose(opener.openSample)}
-          >
-            Open the sample house
-          </button>
-        )}
-      </MenuView>
-    );
-  }
   if (page === "plan") {
     return (
       <MenuView title={shownFloor(home).name} onBack={goBack}>
@@ -67,27 +45,5 @@ export function HomeMenu(props: HomeMenuProps & { opener: FableOpener }): ReactN
       </MenuView>
     );
   }
-  if (page === "roof") {
-    return <RoofPage homes={homes} menu={menu} />;
-  }
-  return (
-    <MenuStart user={user} homes={homes} units={units} saving={saving} menu={menu} shelf={shelf} opener={opener} />
-  );
-}
-
-function RoofPage({
-  homes: { home, changeRoof },
-  menu: { goBack, showOutside },
-}: Pick<HomeMenuProps, "homes" | "menu">): ReactNode {
-  return (
-    <MenuView title="Roof" onBack={goBack}>
-      <RoofView
-        roof={home.roof}
-        onChange={(roof) => {
-          changeRoof(roof);
-          showOutside(true);
-        }}
-      />
-    </MenuView>
-  );
+  return <ThisHome homes={homes} units={units} autosave={autosave} menu={menu} shelf={shelf} />;
 }

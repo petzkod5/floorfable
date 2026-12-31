@@ -12,7 +12,7 @@ const dimensionsSchema = z.object({
   heightIsNominal: z.boolean().describe("True when a flat item's thickness wasn't stated and a stand-in was used."),
 });
 
-const sceneSizeSchema = z.object({
+export const sceneSizeSchema = z.object({
   x: z.number().positive().describe("Width in metres."),
   y: z.number().positive().describe("Height in metres."),
   z: z.number().positive().describe("Depth in metres. The front faces +z."),
@@ -25,6 +25,26 @@ const imageSchema = z.object({
   heightPx: z.number().int().positive(),
 });
 
+const modelSchema = z
+  .discriminatedUnion("status", [
+    z.object({
+      status: z
+        .enum(["none", "queued", "failed"])
+        .describe(
+          "Queued until someone has picked a model and it is published. None for a rug, or when nobody liked one.",
+        ),
+    }),
+    z.object({
+      status: z.literal("ready"),
+      shapeUrl: z.url().describe("A .glb without pictures: metres, on the floor, centred, facing +z."),
+      textureUrl: z.url().describe("Its texture as a .webp, at most 1024 pixels a side."),
+      scale: z
+        .object({ x: z.number().positive(), y: z.number().positive(), z: z.number().positive() })
+        .describe("Multiply the shape by this to give it this option's sceneSize."),
+    }),
+  ])
+  .describe("The product's own 3D model. Options share its files. Catalogs from before 3D models leave this out.");
+
 export const variantSchema = z.object({
   id: z.string(),
   title: z.string().nullable().describe("What sets this option apart. Null when there is only one."),
@@ -36,6 +56,7 @@ export const variantSchema = z.object({
   discontinued: z.boolean().describe("The store no longer offers it. Kept so that saved homes still open."),
   dimensions: dimensionsSchema,
   sceneSize: sceneSizeSchema,
+  model: modelSchema.optional(),
 });
 
 export const productSchema = z.object({

@@ -20,13 +20,14 @@ describe("the furniture in a home", () => {
   it("comes from the arrangement when there is one, at its own sizes", () => {
     const [first, second] = piecesInHome(arrangement);
 
-    expect(first).toStrictEqual({ type: "sofa", at: sofa.at, angle: sofa.angle, ...FURNITURE.sofa });
+    expect(first).toStrictEqual({ type: "sofa", at: sofa.at, angle: sofa.angle, bottom: 0, ...FURNITURE.sofa });
     expect(second).toStrictEqual({
       type: "product",
       productId: "burrow:bookshelf",
       title: "Triple bookshelf",
       at: bookcase.at,
       angle: bookcase.angle,
+      bottom: 0,
       width: 2.31,
       depth: 0.42,
       height: 1.97,

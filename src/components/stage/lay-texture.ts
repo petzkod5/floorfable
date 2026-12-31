@@ -4,15 +4,17 @@ import type { BufferGeometry } from "three";
 import { itemAt } from "../../lib/item-at.ts";
 
 type Face = { corners: Vector3[]; normal: Vector3; area: number };
-type Axis = (typeof AXES)[number];
+export type Axis = (typeof AXES)[number];
 
 const AXES = ["x", "y", "z"] as const;
 const UNIT = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0), z: new Vector3(0, 0, 1) };
 const FULL_PANEL = 0.8;
 
-export function layTexture(shape: BufferGeometry): BufferGeometry {
+export function layTexture(shape: BufferGeometry, grain?: Axis): BufferGeometry {
   const faces = facesOf(shape);
-  const grains = new Map(joinPanels(faces).flatMap((panel) => grainsOf(panel)));
+  const grains = new Map(
+    grain ? faces.map((face) => [face, alongOr(grain, face)]) : joinPanels(faces).flatMap((panel) => grainsOf(panel)),
+  );
   const spots = faces.flatMap((face) => spotsOn(face, grains.get(face) ?? longerSide([face])));
   return shape.setAttribute("uv", new BufferAttribute(new Float32Array(spots), 2));
 }
@@ -63,6 +65,10 @@ function cornerKeys({ corners, normal }: Face): string[] {
 function grainsOf(panel: Face[]): [Face, Axis][] {
   const isFull = panel.reduce((sum, { area }) => sum + area, 0) >= FULL_PANEL * boxAround(panel).area;
   return panel.map((face) => [face, longerSide(isFull ? panel : [face])]);
+}
+
+function alongOr(grain: Axis, face: Face): Axis {
+  return mostFaced(face.normal) === grain ? longerSide([face]) : grain;
 }
 
 function longerSide(faces: Face[]): Axis {

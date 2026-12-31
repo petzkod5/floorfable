@@ -15,7 +15,7 @@ export function titleOf({ title }: Pick<Home, "title">): string {
 }
 
 export function settingsOf({ home, view }: OpenHome): FableSettings {
-  return { ...view, paint: visibleCoats(home.paint) };
+  return { ...view, paint: visibleCoats(home.paint), flooring: home.flooring };
 }
 
 export function changesBetween(before: OpenHome, after: OpenHome): FableChanges | null {
@@ -23,14 +23,14 @@ export function changesBetween(before: OpenHome, after: OpenHome): FableChanges 
     return null;
   }
   const title = titleOf(after.home);
-  const { roof, paint } = after.home;
+  const { roof, paint, flooring } = after.home;
   const floors = changedFloors(before.home, after.home);
-  const isPainted = paint !== before.home.paint;
+  const isDecorated = paint !== before.home.paint || flooring !== before.home.flooring;
   return {
     ...(title !== titleOf(before.home) && { title }),
     ...(roof !== before.home.roof && { roof }),
     ...(floors.length > 0 && { floors }),
-    ...((isPainted || !isSameView(before.view, after.view)) && { settings: settingsOf(after) }),
+    ...((isDecorated || !isSameView(before.view, after.view)) && { settings: settingsOf(after) }),
   };
 }
 
