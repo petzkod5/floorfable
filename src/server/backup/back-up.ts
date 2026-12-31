@@ -62,8 +62,9 @@ async function listPictures({ backups, keyFolder }: Places): Promise<FileSizes> 
   return backups.list(pictureFolder(keyFolder));
 }
 
-function findMissing({ pictures }: BackupList, there: FileSizes, { keyFolder }: Places): ListedPicture[] {
-  return pictures.filter(({ key, size }) => there.get(pictureFolder(keyFolder) + key) !== sealedSize(size));
+function findMissing({ pictures }: BackupList, there: FileSizes, places: Places): ListedPicture[] {
+  const folder = pictureFolder(places.keyFolder);
+  return pictures.filter(({ key, size }) => there.get(folder + key) !== sealedSize(size, places.publicKey));
 }
 
 async function copyPicture({ key, size }: ListedPicture, places: Places): Promise<void> {
@@ -85,7 +86,7 @@ async function keepDump({ list, dumpFile }: TakenDump, { backups, publicKey, key
   const place = dumpPath(keyFolder, list.takenAt);
   const file = await openAsBlob(dumpFile);
   const encrypted = await encryptStream(file.stream(), publicKey);
-  const size = encryptedSize(file.size);
+  const size = encryptedSize(file.size, publicKey);
   await backups.write(place, { content: Readable.from(encrypted, { objectMode: false }), size });
   const there = await backups.list(backupFolder(keyFolder));
   if (there.get(place) !== size) {

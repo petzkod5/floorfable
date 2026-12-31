@@ -7,7 +7,17 @@ import { GET as readBackup } from "../app/api/admin/backup/route.ts";
 import { backUp } from "../server/backup/back-up.ts";
 import { checkBackup, fetchBackup } from "../server/backup/fetch-backup.ts";
 import { cookieFrom, signIn } from "./accounts.ts";
-import { backedUp, backUpNow, DUMP, dumpNow, fileOf, saveHome, tempBackups, useNewKeys } from "./backups.ts";
+import {
+  backedUp,
+  backUpNow,
+  DUMP,
+  dumpNow,
+  fileOf,
+  saveHome,
+  tempBackups,
+  useClassicKeys,
+  useNewKeys,
+} from "./backups.ts";
 import { letTimePass } from "./cleaning.ts";
 import { remove } from "./fables.ts";
 import { BOSS, boss, offerPeople } from "./people.ts";
@@ -109,6 +119,14 @@ describe("a backup", () => {
 
     expect(takenAt.getTime()).toBeLessThanOrEqual(Date.now());
     await expect(shownInAdmin()).resolves.toMatchObject({ last: { problem: null } });
+  });
+
+  it("still works with keys made before they were post-quantum", async () => {
+    const { key } = await saveHome(me, 310);
+    useClassicKeys();
+    await backUpNow(temp.folder);
+
+    await expect(checkBackup(null)).resolves.toMatchObject({ pictures: [{ key }] });
   });
 
   it("can be checked on a server in use, without bringing back what people deleted", async () => {

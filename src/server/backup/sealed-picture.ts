@@ -6,8 +6,8 @@ export async function sealPicture(key: string, picture: Uint8Array, publicKey: s
   return encrypt(Buffer.concat([Buffer.from(key), picture]), publicKey);
 }
 
-export function sealedSize(size: number): number {
-  return encryptedSize(KEY_BYTES + size);
+export function sealedSize(size: number, publicKey: string): number {
+  return encryptedSize(KEY_BYTES + size, publicKey);
 }
 
 export async function openPicture(key: string, sealed: Uint8Array, privateKey: string): Promise<Uint8Array | null> {

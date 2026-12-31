@@ -49,6 +49,11 @@ export async function useNewKeys(): Promise<void> {
   vi.stubEnv("BACKUP_PRIVATE_KEY", privateKey);
 }
 
+export function useClassicKeys(): void {
+  vi.stubEnv("BACKUP_PUBLIC_KEY", "age1xmke5lzrjthkkl50g9txnmzqz0c8fs7zvg05v7mhdfsw6dfs5y7q6ep37n");
+  vi.stubEnv("BACKUP_PRIVATE_KEY", "AGE-SECRET-KEY-1GUA3HU78MSNXT77PCD7JW86QNFKEQCRCMMAX4XNDC606PDGD5HDSJEEENQ");
+}
+
 export async function backUpNow(folder: string, age = "0"): Promise<void> {
   await dumpNow(folder, age);
   await backUp(folder);
