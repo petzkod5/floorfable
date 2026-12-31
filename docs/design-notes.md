@@ -182,6 +182,7 @@ Once an hour, one worker deletes what has run out (`src/server/cleaning`). The t
 - **Admin ignores clicks for half a second after its buttons change** (`double-click.ts`). The second click of a double click would land on the opposite action.
 - **A person's details are a dialog only where they cover the list** (`DetailsFrame.tsx`), because Tab would go to rows behind them. What a change did is said inside too, because the line above the list can't be heard then.
 - **People has the cost of this month and of the last,** because on the first of a month this one says nothing yet. Both go by UTC, so every admin sees the same sums.
+- **People shows 100 rows until someone asks for more** (`use-first-rows.ts`), because drawing thousands took seconds. Search, filters, sorting and sums still go through everyone. The person opened last keeps their row wherever it is in the list, or closing their details would lose your place.
 - **A call without a price is named, not counted as zero** (`describe-cost.ts`). Claude may have charged for a call that was cancelled or lost.
 - **The audit log is read from a position, not a page number** (`src/server/audit-log.ts`), so an entry written meanwhile neither repeats nor hides one.
 

@@ -6,7 +6,7 @@ import { loadPeople } from "./admin-api.ts";
 import { ChangeLine } from "./ChangeLine.tsx";
 import { count } from "./describe-invite.ts";
 import { findPeople, PEOPLE_FILTERS } from "./people-filters.ts";
-import type { PeopleOrder } from "./people-filters.ts";
+import type { PeopleOrder, PeopleSearch } from "./people-filters.ts";
 import { PeopleFinder } from "./PeopleFinder.tsx";
 import { PeopleList } from "./PeopleList.tsx";
 import { PersonDetails } from "./PersonDetails.tsx";
@@ -18,13 +18,12 @@ import "./people.css";
 
 export function People({ me, settings, change }: PageProps): ReactNode {
   const { loaded, loadProblem, isOutdated, reload } = useLoaded(loadPeople, change.finished);
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState(PEOPLE_FILTERS[0]);
+  const [wanted, setWanted] = useState<PeopleSearch>({ search: "", filter: PEOPLE_FILTERS[0] });
   const [order, setOrder] = useState<PeopleOrder>("email");
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [noteBefore, setNoteBefore] = useState(change.note);
   const outcome = useRef<HTMLParagraphElement>(null);
-  const shown = findPeople(loaded?.data.people ?? [], filter, search);
+  const shown = findPeople(loaded?.data.people ?? [], wanted);
   const chosen = shown.find(({ id }) => id === chosenId);
   const close = useCallback(() => setChosenId(null), []);
 
@@ -41,11 +40,11 @@ export function People({ me, settings, change }: PageProps): ReactNode {
     <>
       <main className="desk-main">
         <PeopleFinder
-          search={search}
-          filter={filter}
+          search={wanted.search}
+          filter={wanted.filter}
           found={describeFound(loaded && shown, loadProblem !== null)}
-          onSearch={setSearch}
-          onFilter={setFilter}
+          onSearch={(search) => setWanted({ ...wanted, search })}
+          onFilter={(filter) => setWanted({ ...wanted, filter })}
         />
         <ChangeLine ref={outcome} note={change.note} />
         {loadProblem !== null && (
@@ -55,6 +54,7 @@ export function People({ me, settings, change }: PageProps): ReactNode {
           <PeopleList
             loaded={loaded}
             shown={shown}
+            wanted={wanted}
             order={order}
             chosenId={chosenId}
             onOrder={setOrder}
