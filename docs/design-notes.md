@@ -1079,6 +1079,7 @@ Measured on 29 December 2026 in a production build, on the sample home with 20 a
 - **The image has no shell.** To look inside, start its Node: `docker run --rm -it --entrypoint /nodejs/bin/node floorfable`.
 - **Fewer memory arenas** (`MALLOC_ARENA_MAX`) keep a hundred pictures at 900 MB instead of 1,020, because glibc gives each thread its own and rarely returns what it held.
 - **The image is published by the workflow that makes the release,** because a tag made with the default token doesn't start another one. GitHub holds back the checks of the release pull request for a similar reason, so someone has to approve them.
+- **Publishing waits up to twenty minutes for the registry.** GHCR can answer "not found" on and off for minutes after it accepted a push, so joining the two architectures tries again until both can be read.
 - **Each architecture is built on its own kind of machine,** because emulating ARM is many times slower, and the licences of sharp are listed for the system that builds.
 - **`.release-please-manifest.json` keeps its line breaks.** release-please copies the layout it finds, and the format check refuses the file on one line.
 - **Dependabot waits a week with ordinary updates,** so a stolen package has time to be noticed.
