@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from "react";
 import type { z } from "zod";
 
+import { Listeners } from "./listeners.ts";
+
 type RecordOptions<Kept> = { key: string; schema: z.ZodType<Kept>; first: Kept };
 
 export class SavedRecord<Kept> {
   readonly #options: RecordOptions<Kept>;
-  readonly #listeners = new Set<() => void>();
+  readonly #listeners = new Listeners();
   #now: Kept | null = null;
 
   constructor(options: RecordOptions<Kept>) {
@@ -19,12 +21,7 @@ export class SavedRecord<Kept> {
 
   readonly getFirst = (): Kept => this.#options.first;
 
-  readonly subscribe = (listener: () => void): (() => void) => {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  };
+  readonly subscribe = this.#listeners.subscribe;
 
   set(next: Kept): void {
     this.#now = next;
@@ -33,9 +30,7 @@ export class SavedRecord<Kept> {
     } catch (error) {
       console.warn("The setting can't be saved, so it lasts until the page is closed.", error);
     }
-    for (const listener of this.#listeners) {
-      listener();
-    }
+    this.#listeners.tell();
   }
 
   #load(): Kept {

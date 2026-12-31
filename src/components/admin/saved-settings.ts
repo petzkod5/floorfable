@@ -1,5 +1,6 @@
 import type { AccessSettings } from "../../lib/access-rules.ts";
 import { NO_ANSWER } from "../../lib/no-answer.ts";
+import { Listeners } from "../listeners.ts";
 
 export type SettingChange = Pick<AccessSettings, "newAccounts"> | Pick<AccessSettings, "isSignInOn">;
 type Field = keyof AccessSettings;
@@ -26,7 +27,7 @@ export class SavedSettings {
   #lastAsked = 0;
   #lastAnswered = 0;
   readonly #changes = new Map<Field, Change>();
-  readonly #listeners = new Set<() => void>();
+  readonly #listeners = new Listeners();
   readonly #server: SettingsServer;
 
   constructor(settings: AccessSettings, server: SettingsServer) {
@@ -37,12 +38,7 @@ export class SavedSettings {
 
   readonly getState = (): SettingsState => this.#state;
 
-  readonly subscribe = (listener: () => void): (() => void) => {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  };
+  readonly subscribe = this.#listeners.subscribe;
 
   readonly change = async (wanted: SettingChange): Promise<string | null> => {
     const field = fieldOf(wanted);
@@ -116,9 +112,7 @@ export class SavedSettings {
       }
     }
     this.#state = { settings: this.#settings, saving, problems };
-    for (const listener of this.#listeners) {
-      listener();
-    }
+    this.#listeners.tell();
   }
 }
 

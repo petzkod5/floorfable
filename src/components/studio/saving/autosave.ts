@@ -1,3 +1,4 @@
+import { Listeners } from "../../listeners.ts";
 import { copyOf, describeDesk, isSameState, newDesk, packed, pauseAfter, revise, workToSave } from "./desk.ts";
 import type { Desk, Outcome, Save, SavedAs, SaveState, Scope, Stop } from "./desk.ts";
 
@@ -11,7 +12,7 @@ const LONGEST_WAIT_MS = 5000;
 
 export class Autosave<Work> {
   readonly #options: AutosaveOptions<Work>;
-  readonly #listeners = new Set<() => void>();
+  readonly #listeners = new Listeners();
   readonly #waiting = new Set<(isSaved: boolean) => void>();
   #desk: Desk<Work>;
   #state: SaveState;
@@ -27,12 +28,7 @@ export class Autosave<Work> {
 
   readonly getState = (): SaveState => this.#state;
 
-  readonly subscribe = (listener: () => void): (() => void) => {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  };
+  readonly subscribe = this.#listeners.subscribe;
 
   readonly whenCopying = (listener: (before: Work, after: Work) => void): (() => void) => {
     this.#onCopying = listener;
@@ -270,9 +266,7 @@ export class Autosave<Work> {
     const next = describeDesk(this.#desk, this.isUnsaved);
     if (!isSameState(next, this.#state)) {
       this.#state = next;
-      for (const listener of this.#listeners) {
-        listener();
-      }
+      this.#listeners.tell();
     }
   }
 }

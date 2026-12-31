@@ -1,5 +1,6 @@
 import { MOST_MODELS_ASKED, readyModelsSchema } from "../../../lib/store-models.ts";
 import type { ReadyModel } from "../../../lib/store-models.ts";
+import { Listeners } from "../../listeners.ts";
 import { request } from "../../request.ts";
 import { wait } from "../../wait.ts";
 import { whenSeenAgain } from "../../when-seen-again.ts";
@@ -20,19 +21,14 @@ export class ModelLibrary {
   private wanted: ReadonlySet<string> = new Set();
   private loaded: StoreModels = new Map();
   private readonly arrived = new Map<string, StoreModel>();
-  private readonly listeners = new Set<() => void>();
+  private readonly listeners = new Listeners();
   private readonly downloads = new ModelDownloads((product, model) => this.receive(product, model));
   private asking: AbortController | null = null;
   private askedAt = 0;
 
   readonly get = (): StoreModels => this.loaded;
 
-  readonly subscribe = (listener: () => void): (() => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
+  readonly subscribe = this.listeners.subscribe;
 
   prepareWith(prepare: Prepare): () => void {
     return this.downloads.prepareWith(prepare);
@@ -130,9 +126,7 @@ export class ModelLibrary {
       return;
     }
     this.loaded = new Map(models);
-    for (const listener of this.listeners) {
-      listener();
-    }
+    this.listeners.tell();
   }
 }
 

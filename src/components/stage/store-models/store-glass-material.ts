@@ -1,6 +1,5 @@
 import { CustomBlending, OneFactor, ZeroFactor } from "three";
 import { attribute, materialColor, mix, varying, vec3 } from "three/tsl";
-import type { PhysicalLightingModel } from "three/webgpu";
 
 import { exposure } from "../effects/film-color.ts";
 import { GLASS_LOOK, lowAngle, MOST_OPAQUE } from "../glass-material.ts";
@@ -12,6 +11,8 @@ import { SHADE } from "./shades/model-shades.ts";
 export const LIT_OPACITY = 0.85;
 
 export class StoreGlassMaterial extends RoomSheenMaterial {
+  protected override readonly Lighting = BoxLighting;
+
   constructor() {
     super();
     const low = lowAngle();
@@ -27,9 +28,5 @@ export class StoreGlassMaterial extends RoomSheenMaterial {
       blendSrcAlpha: ZeroFactor,
       blendDstAlpha: OneFactor,
     });
-  }
-
-  override setupLightingModel(): PhysicalLightingModel {
-    return new BoxLighting(this.boost);
   }
 }

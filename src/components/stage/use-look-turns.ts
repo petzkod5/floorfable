@@ -1,8 +1,8 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useEffectEvent } from "react";
 import type { RefObject } from "react";
-import { MathUtils } from "three";
 
+import { shorterTurn } from "../../lib/plan/path.ts";
 import type { Mark } from "./edit/use-mark.ts";
 import type { EntryRef } from "./entry.ts";
 import { turnLook } from "./look.ts";
@@ -25,7 +25,7 @@ export function useLookTurns({ look, entry, turns, mark }: LookTurns): void {
     const x = camera.position.x - middle.x;
     const z = camera.position.z - middle.z;
     const away = Math.hypot(x, z);
-    const turn = away < RIGHT_ABOVE ? 0 : shortestTurn(Math.atan2(x, z) - heading);
+    const turn = away < RIGHT_ABOVE ? 0 : shorterTurn(Math.atan2(x, z) - heading);
     const tilt = Math.atan2(middle.y - camera.position.y, away) - pitch;
     aim({ left: turn / RADIANS_PER_STEP, up: tilt / RADIANS_PER_STEP, closer: 0 });
   });
@@ -49,8 +49,4 @@ export function useLookTurns({ look, entry, turns, mark }: LookTurns): void {
       turnLook(look, turn.left * RADIANS_PER_STEP, turn.up * RADIANS_PER_STEP);
     }
   }, BEFORE_WALKER);
-}
-
-function shortestTurn(radians: number): number {
-  return MathUtils.euclideanModulo(radians + Math.PI, 2 * Math.PI) - Math.PI;
 }

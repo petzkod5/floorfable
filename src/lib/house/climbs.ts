@@ -19,7 +19,7 @@ const CUT = 1.3;
 export function climbsFrom({ levels, stairs }: House, { base }: Level): Climb[] {
   const levelAt = (height: number): Level | null => levels.find((level) => level.base === height) ?? null;
   const down = stairs.filter(({ top, startsOutside }) => top === base && !startsOutside);
-  const up = stairs.filter(({ bottom, top }) => bottom === base && top !== base);
+  const up = stairs.filter(({ bottom }) => bottom === base);
   const below = down.flatMap((stair) => treadsInHole(stair));
   const above = up.flatMap((stair) => treadsUnderCut(stair, below));
   return [

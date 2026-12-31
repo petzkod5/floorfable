@@ -14,7 +14,10 @@ export async function requestSky({ gl, camera, signal }: SkyRequest): Promise<Sk
       return null;
     }
     return sky;
-  } catch {
+  } catch (error) {
+    if (!signal.aborted) {
+      console.warn("The sky stays plain, because the real one couldn't be made.", error);
+    }
     return null;
   }
 }

@@ -1,6 +1,7 @@
 import { Color } from "three";
 
 import type { Finish } from "../../../lib/plan/flooring/flooring.ts";
+import { brightnessOf } from "../room-light.ts";
 
 const BRIGHT = 0.18;
 
@@ -13,6 +14,5 @@ export function patternName({ material, color }: Finish): string {
 }
 
 export function toneOn(color: string): "dark" | "light" {
-  const { r: red, g: green, b: blue } = new Color(color);
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue > BRIGHT ? "dark" : "light";
+  return brightnessOf(new Color(color)) > BRIGHT ? "dark" : "light";
 }

@@ -1,12 +1,12 @@
 import { Color } from "three";
 import type { Texture } from "three";
-import { luminance, normalMap, output, reference, uniform, uv, vec4 } from "three/tsl";
+import { luminance, normalMap, output, reference, texture as pictureNode, uniform, uv, vec4 } from "three/tsl";
 import type { Node } from "three/webgpu";
 
 import type { Surface } from "../../lib/materials.ts";
 import { exposure, USUAL_EXPOSURE } from "./effects/film-color.ts";
 import { ReflectingMaterial } from "./reflections/reflecting-material.ts";
-import { pictureNode, samplePlain, sampleVaried } from "./surface-shader.ts";
+import { samplePlain, sampleVaried } from "./surface-shader.ts";
 
 type Pictures = { color: Texture; normal: Texture; roughness: Texture; averageRoughness: number };
 

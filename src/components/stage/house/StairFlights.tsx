@@ -33,7 +33,7 @@ export function StairFlights({ house: { stairs }, level, surfaces }: StairFlight
 }
 
 function shapesOf(stairs: HouseStair[], level: LevelShape): Record<"steps" | "edges", ReturnType<typeof stepFaces>> {
-  const leading = stairs.filter(({ bottom, isOpen, top }) => bottom === level.base && (isOpen || top !== level.base));
+  const leading = stairs.filter(({ bottom }) => bottom === level.base);
   const open = leading.filter(({ isOpen }) => isOpen);
   const flights = open.map(({ ramps }) => flightFaces(ramps));
   const closed = leading.filter(({ isOpen }) => !isOpen);

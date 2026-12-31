@@ -1,16 +1,8 @@
-import {
-  BoxGeometry,
-  BufferAttribute,
-  CylinderGeometry,
-  Euler,
-  ExtrudeGeometry,
-  LatheGeometry,
-  Shape,
-  Vector2,
-} from "three";
+import { BoxGeometry, BufferAttribute, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Shape, Vector2 } from "three";
 import type { BufferGeometry } from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
+import { clamp } from "../../../lib/plan/geometry.ts";
 import type { Spot } from "../../../lib/plan/geometry.ts";
 
 export type Triple = [number, number, number];
@@ -59,12 +51,11 @@ export function disc({ radius, from, to, edge, puff = 0 }: Disc, z: number): Buf
 }
 
 export function finishPart(shape: BufferGeometry, at: Triple = [0, 0, 0], turns: Turns = {}): BufferGeometry {
-  const { tilt = 0, roll: rolled = 0, turn = 0 } = turns;
-  const { x, y, z } = new Euler(tilt, turn, rolled);
+  const { tilt = 0, roll = 0, turn = 0 } = turns;
   shape
-    .rotateZ(z)
-    .rotateY(y)
-    .rotateX(x)
+    .rotateZ(roll)
+    .rotateY(turn)
+    .rotateX(tilt)
     .translate(...at);
   shape.deleteAttribute("uv");
   return shape.index ? shape.toNonIndexed() : shape;
@@ -91,7 +82,7 @@ type SoftBox = { size: Triple; round: number; puff: number; steps: number };
 function softPoint(place: Triple, { size, round, puff, steps }: SoftBox): Triple {
   const half = mapTriple(size, (side) => side / 2);
   const flat = mapTriple(place, (share, axis) => spread(share, { half: half[axis], round, steps }));
-  const core = mapTriple(flat, (part, axis) => clamp(part, half[axis] - round));
+  const core = mapTriple(flat, (part, axis) => clamp(part, round - half[axis], half[axis] - round));
   const out = mapTriple(flat, (part, axis) => part - core[axis]);
   const length = Math.hypot(...out);
   const thin = size.indexOf(Math.min(...size));
@@ -109,10 +100,6 @@ function spread(share: number, { half, round, steps }: { half: number; round: nu
       ? flat + round * Math.tan(((intoCorner / CORNER_STEPS) * Math.PI) / 4)
       : (flat * (2 * step - steps)) / (steps - 2 * CORNER_STEPS);
   return Math.sign(share) * reach;
-}
-
-function clamp(value: number, most: number): number {
-  return Math.max(-most, Math.min(most, value));
 }
 
 function mapTriple([x, y, z]: Triple, change: (part: number, axis: 0 | 1 | 2) => number): Triple {

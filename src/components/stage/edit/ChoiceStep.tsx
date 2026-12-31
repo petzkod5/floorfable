@@ -1,4 +1,3 @@
-import { useCallback } from "react";
 import type { ReactNode } from "react";
 
 import { colorAt } from "../../../lib/plan/paint/coats.ts";
@@ -16,7 +15,7 @@ export type ChoiceStepProps = { coats: Coat[]; editing: Editing; carrying: Carry
 
 export function ChoiceStep({ coats, editing, carrying }: ChoiceStepProps): ReactNode {
   const { choice, onChoice } = editing;
-  const close = useCallback(() => onChoice(null), [onChoice]);
+  const close = (): void => onChoice(null);
 
   function choosePaint(target: PaintTarget | null, place: Place | null): void {
     freeMouse();

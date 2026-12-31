@@ -16,6 +16,10 @@ export function headingOf(way: Spot): number {
   return Math.atan2(-way.x, -way.z);
 }
 
+export function shorterTurn(turn: number): number {
+  return turn - Math.PI * 2 * Math.round(turn / (Math.PI * 2));
+}
+
 export function between(from: Point, to: Point, share: number): Point {
   return {
     x: from.x + (to.x - from.x) * share,

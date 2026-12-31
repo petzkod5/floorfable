@@ -4,7 +4,7 @@ import type { Paintwork } from "../../../lib/plan/paint/paintwork.ts";
 import { sideAt } from "../paint-walls.ts";
 import { dot } from "./chart.ts";
 import type { Triple } from "./chart.ts";
-import { allTriangles, cornersOf, facingOf, patchOver } from "./patches.ts";
+import { allTriangles, facingOf, patchOver, placesOf } from "./patches.ts";
 import type { Patch } from "./patches.ts";
 
 const UNPAINTED = "unpainted";
@@ -47,13 +47,4 @@ function stretchesOf(shape: BufferGeometry, facing: Triple, triangles: number[])
     reached = Math.max(reached, to);
   }
   return stretches;
-}
-
-function placesOf(shape: BufferGeometry, triangle: number): Triple[] {
-  const position = shape.getAttribute("position");
-  return cornersOf(shape, triangle).map((corner) => [
-    position.getX(corner),
-    position.getY(corner),
-    position.getZ(corner),
-  ]);
 }

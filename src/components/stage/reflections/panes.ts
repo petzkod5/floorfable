@@ -3,6 +3,7 @@ import type { Material, Object3D, Scene } from "three";
 
 import { GlassMaterial } from "../glass-material.ts";
 import { MirrorMaterial } from "../mirror-material.ts";
+import { findBounds } from "./underfoot.ts";
 
 export type Pane = Mesh<BufferGeometry, Material>;
 export type PaneFace = { pane: Pane; plane: Plane; corners: Vector3[]; middle: Vector3 };
@@ -26,7 +27,7 @@ export function findPanes(scene: Scene, hasGlass: boolean): Pane[] {
 }
 
 export function faceToward(eye: Vector3, pane: Pane): PaneFace | null {
-  const { x: halfWidth, y: halfHeight, z: halfDepth } = halfSizeOf(pane);
+  const { x: halfWidth, y: halfHeight, z: halfDepth } = findBounds(pane.geometry).max;
   const side = pane.worldToLocal(eye.clone()).z < 0 ? -1 : 1;
   const place = (x: number, y: number): Vector3 =>
     pane.localToWorld(new Vector3(x * halfWidth, y * halfHeight, side * halfDepth));
@@ -38,13 +39,6 @@ export function faceToward(eye: Vector3, pane: Pane): PaneFace | null {
     return null;
   }
   return { pane, plane, middle, corners: ACROSS.map(({ x, y }) => place(x, y)) };
-}
-
-function halfSizeOf({ geometry }: Pane): Vector3 {
-  if (!geometry.boundingBox) {
-    geometry.computeBoundingBox();
-  }
-  return geometry.boundingBox?.max ?? new Vector3();
 }
 
 function isPane(thing: Object3D, hasGlass: boolean): thing is Pane {

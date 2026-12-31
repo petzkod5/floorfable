@@ -20,7 +20,7 @@ leaveOutClockWarning();
 
 type StageCanvasProps = {
   graphics: Graphics;
-  live: RefObject<RootState | null> | null;
+  live: RefObject<RootState | null>;
   scene: SceneProps;
   isPaused: boolean;
   children: ReactNode;
@@ -45,9 +45,7 @@ export function StageCanvas({ graphics, live, scene, isPaused, children }: Stage
         onCreated={(state) => {
           aimFor(state, scene);
           whenLost(state, lostCards.onLost);
-          if (live) {
-            live.current = state;
-          }
+          live.current = state;
         }}
         camera={{ fov: 40, near: 0.05 }}
       >

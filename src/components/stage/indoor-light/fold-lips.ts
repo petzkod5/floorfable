@@ -2,7 +2,7 @@ import type { BufferGeometry } from "three";
 
 import { dot } from "./chart.ts";
 import type { Triple } from "./chart.ts";
-import { cornersOf } from "./patches.ts";
+import { placesOf } from "./patches.ts";
 
 export type SideInLayers = { side: Triple; facing: Triple; layers: number[][] };
 
@@ -34,9 +34,6 @@ export function foldLips(shape: BufferGeometry, sides: SideInLayers[]): SideInLa
 }
 
 function depthOf(shape: BufferGeometry, { facing }: SideInLayers, triangle: number): number {
-  const position = shape.getAttribute("position");
-  const depths = cornersOf(shape, triangle).map((corner) =>
-    dot([position.getX(corner), position.getY(corner), position.getZ(corner)], facing),
-  );
+  const depths = placesOf(shape, triangle).map((place) => dot(place, facing));
   return depths.reduce((sum, depth) => sum + depth, 0) / depths.length;
 }

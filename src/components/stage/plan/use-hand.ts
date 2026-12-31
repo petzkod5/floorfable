@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import type { RefObject } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
@@ -42,7 +42,7 @@ export function useHand({ board, level, units, ...options }: HandOptions): Hand 
   const { floor, arranging } = options;
   const outline = useRef<SVGGElement>(null);
   const tools = useRef<HTMLDivElement>(null);
-  const marks = useMemo(() => ({ board, outline, tools }), [board]);
+  const marks = { board, outline, tools };
   const { piece, choose } = useChosen(options);
   const control = useHold({ ...options, marks, piece });
   const newPiece = useNewPiece({ ...options, board, level, coming: options.moves.coming });

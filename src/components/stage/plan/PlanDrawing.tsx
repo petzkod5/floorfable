@@ -12,7 +12,7 @@ import type { Units } from "../../../lib/plan/units.ts";
 import { AreaFloors } from "./AreaFloors.tsx";
 import { FloorMarks } from "./FloorMarks.tsx";
 import { PieceMarks } from "./PieceMarks.tsx";
-import { cornersOfSlab, pathAround } from "./shapes.ts";
+import { pathOver } from "./shapes.ts";
 import { StairMarks } from "./StairMarks.tsx";
 import { WallMarks } from "./WallMarks.tsx";
 
@@ -33,7 +33,7 @@ function DrawnPlan({ level, climbs, pieces, floor, coats, flooring, units }: Pla
   const surfaces = useMemo(() => findSurfaces(plan), [plan]);
   return (
     <>
-      <path className="plan-home" d={pathAround(level.cover.map((slab) => cornersOfSlab(slab)))} />
+      <path className="plan-home" d={pathOver(level.cover)} />
       <FloorMarks level={level} flooring={flooring} />
       <AreaFloors level={level} flooring={flooring} />
       <StairMarks climbs={climbs} />
