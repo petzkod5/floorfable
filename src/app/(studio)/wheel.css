@@ -1,0 +1,204 @@
+.wheel-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-content: center;
+  background: radial-gradient(circle, rgb(10 11 13 / 0.55) 180px, transparent 520px);
+  pointer-events: none;
+  animation: fade-in 0.12s ease-out;
+}
+
+.action-wheel {
+  position: relative;
+  width: 316px;
+  height: 316px;
+  border-radius: 50%;
+  background: rgb(26 28 31 / 0.8);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 24px 64px rgb(10 11 13 / 0.45);
+  color: var(--ink);
+  backdrop-filter: blur(14px);
+  animation: grow-in 0.16s ease-out;
+}
+
+.action-wheel > svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 472px;
+  height: 472px;
+  translate: -50% -50%;
+}
+
+.wheel-track {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.05);
+}
+
+.wheel-wedge {
+  fill: #3f434a;
+  stroke: #3f434a;
+  stroke-linejoin: round;
+  stroke-width: 8;
+  transition:
+    fill 0.1s,
+    stroke 0.1s;
+}
+
+.wheel-wedge.chosen {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.wheel-wedge.open {
+  fill: #5a606a;
+  stroke: #5a606a;
+}
+
+.wheel-wedge.fan {
+  filter: drop-shadow(0 6px 14px rgb(10 11 13 / 0.35));
+  animation: fade-in 0.1s ease-out;
+}
+
+.wheel-more {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.wheel-more:is(.chosen, .open) {
+  stroke: var(--accent);
+}
+
+.wheel-center {
+  fill: #1a1c1f;
+  stroke: rgb(255 255 255 / 0.16);
+}
+
+.wheel-needle {
+  fill: var(--accent);
+}
+
+.wheel-action {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: color 0.1s;
+}
+
+.wheel-action svg {
+  width: 28px;
+  height: 28px;
+}
+
+.wheel-action > span {
+  max-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wheel-action.chosen {
+  color: var(--ink-dark);
+}
+
+.wheel-wedge.off {
+  opacity: 0.45;
+}
+
+.wheel-action.off {
+  color: var(--ink-soft);
+  opacity: 0.55;
+}
+
+.wheel-hub {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 108px;
+  margin: auto;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.wheel-hub strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.wheel-key {
+  position: absolute;
+  top: calc(50% + 236px);
+  left: 50%;
+  padding: 5px 12px;
+  border-radius: var(--corner);
+  background: var(--glass);
+  font-size: 14px;
+  translate: -50%;
+  white-space: nowrap;
+}
+
+.wheel-key kbd {
+  display: inline-block;
+  min-width: 24px;
+  margin-right: 4px;
+  border-radius: var(--corner-small);
+  background: var(--ink);
+  color: var(--ink-dark);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (max-width: 500px), (max-height: 560px) {
+  .action-wheel {
+    scale: 0.75;
+  }
+
+  .wheel-key {
+    top: calc(50% + 178px);
+  }
+}
+
+@media (max-height: 420px) {
+  .action-wheel {
+    scale: 0.6;
+  }
+
+  .wheel-key {
+    top: auto;
+    bottom: 4px;
+  }
+}
+
+@media (max-height: 560px) {
+  .stage:has(.wheel-layer) .walk-hud {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-layer,
+  .action-wheel,
+  .wheel-wedge.fan {
+    animation: none;
+  }
+
+  .wheel-wedge,
+  .wheel-action {
+    transition: none;
+  }
+}

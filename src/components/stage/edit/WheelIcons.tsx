@@ -10,6 +10,14 @@ export function MoveIcon(): ReactNode {
   );
 }
 
+export function BacksplashIcon(): ReactNode {
+  return (
+    <Icon>
+      <path d="M3.5 4.5h17v11h-17zM3.5 10h17M9 4.5V10M15 4.5V10M12 10v5.5M2.5 19.5h19" />
+    </Icon>
+  );
+}
+
 export function PutAwayIcon(): ReactNode {
   return (
     <Icon>

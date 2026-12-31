@@ -1,18 +1,18 @@
-import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { Group, Material } from "three";
 
 import type { ShownPiece } from "../../lib/plan/furniture/catalog.ts";
-import { mirrorsOver } from "../../lib/plan/mirrors.ts";
+import { changesMirrors, mirrorsOver } from "../../lib/plan/mirrors.ts";
 import type { WallMirror } from "../../lib/plan/mirrors.ts";
 import type { Plan } from "../../lib/plan/model.ts";
-import { drawnHeight, lowestRise } from "../../lib/plan/rise.ts";
 import { withKeys } from "../../lib/with-keys.ts";
+import { CabinetMirrors } from "./cabinets/CabinetMirrors.tsx";
 import { useMeasuredMaterial } from "./indoor-light/use-measured-material.ts";
 import { MirrorMaterial } from "./mirror-material.ts";
 import type { PieceMove, PieceMoves } from "./piece-moves.ts";
 import type { RiseRef } from "./rise.ts";
+import { useRise } from "./use-rise.ts";
 
 type MirrorsProps = { plan: Plan; pieces: ShownPiece[]; rise: RiseRef; floor?: number; moves?: PieceMoves };
 type MirrorProps = { mirror: WallMirror; silver: MirrorMaterial; frame: Material };
@@ -24,24 +24,18 @@ const FRAME_DEPTH = 0.012;
 const SILVER_DEPTH = 0.008;
 
 export function Mirrors({ plan, pieces, rise, floor, moves }: MirrorsProps): ReactNode {
-  const all = useRef<Group>(null);
+  const all = useRise<Group>(rise);
   const silver = useMemo(() => new MirrorMaterial(), []);
   const frame = useMeasuredMaterial({ color: FRAME_COLOR, roughness: 0.5 });
   const nowAt = useMovedPieces(pieces, floor, moves);
   const mirrors = useMemo(() => mirrorsOver(plan, nowAt), [plan, nowAt]);
   useEffect(() => () => silver.dispose(), [silver]);
-  useFrame(() => {
-    const share = lowestRise(rise.current.seconds);
-    if (all.current) {
-      all.current.visible = share > 0;
-      all.current.scale.setY(drawnHeight(share));
-    }
-  });
   return (
     <group ref={all}>
       {withKeys(mirrors, ({ at }) => `${at.x},${at.z}`).map(({ key, item: mirror }) => (
         <Mirror key={key} mirror={mirror} silver={silver} frame={frame} />
       ))}
+      <CabinetMirrors pieces={pieces} silver={silver} floor={floor} moves={moves} />
     </group>
   );
 }
@@ -66,7 +60,8 @@ function useMovedPieces(pieces: ShownPiece[], floor?: number, moves?: PieceMoves
   useEffect(
     () =>
       moves?.subscribe((move) => {
-        if (move.floor === floor && pieces[move.index]?.type === "washbasin") {
+        const piece = pieces[move.index];
+        if (move.floor === floor && piece && changesMirrors(piece)) {
           setMoved({ pieces, move });
         }
       }),
@@ -76,10 +71,12 @@ function useMovedPieces(pieces: ShownPiece[], floor?: number, moves?: PieceMoves
     if (moved?.pieces !== pieces) {
       return pieces;
     }
-    const { index, at, angle, isHidden } = moved.move;
+    const { index, at, angle, bottom, isHidden } = moved.move;
     if (isHidden === true) {
       return pieces.filter((_, place) => place !== index);
     }
-    return pieces.map((piece, place) => (place === index ? { ...piece, at, angle } : piece));
+    return pieces.map((piece, place) =>
+      place === index ? { ...piece, at, angle, bottom: bottom ?? piece.bottom } : piece,
+    );
   }, [pieces, moved]);
 }

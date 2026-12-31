@@ -7,10 +7,12 @@ import { formatStep } from "../../../lib/plan/units.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import { STEP } from "./use-step-keys.ts";
 
-export function describePieces(level: Level, floor: FloorToArrange, misplaced: Set<string>): string[] {
+type Labelled = { floor: FloorToArrange; misplaced: Set<string>; units: Units };
+
+export function describePieces(level: Level, { floor, misplaced, units }: Labelled): string[] {
   return floor.onShow.pieces.map((piece) => {
     const where = describeSpot(level, placeOf(piece, floor).at);
-    return [nameOf(piece), where, misplaced.has(piece.id) ? "in a bad place" : null].filter(Boolean).join(", ");
+    return [nameOf(piece, units), where, misplaced.has(piece.id) ? "in a bad place" : null].filter(Boolean).join(", ");
   });
 }
 

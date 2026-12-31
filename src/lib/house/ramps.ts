@@ -13,6 +13,8 @@ const RISER = 0.18;
 const TREAD = 0.06;
 const LANDING = 0.2;
 const SHORTEST_RUN = 0.05;
+const WIDEST_WELL = 0.6;
+const TURNS_BACK = -0.9;
 
 export function rampsAlong({ path, width }: Leg, { bottom, top }: Heights): Ramp[] {
   const flights = flightsOf(path, width);
@@ -25,12 +27,49 @@ export function rampsAlong({ path, width }: Leg, { bottom, top }: Heights): Ramp
     if (run > 0) {
       ramps.push({ box: { at: spotBetween(start, end, 0.5), along, width: run, depth: width }, low, high });
     }
-    if (index < flights.length - 1) {
-      ramps.push({ box: { at: itemAt(path, index + 1), along, width, depth: width }, low: high, high });
+    if (index < flights.length - 1 && !crossesLanding(path, index, width)) {
+      ramps.push({ box: landingAfter({ path, width }, index, along), low: high, high });
     }
     low = high;
   }
   return ramps;
+}
+
+function landingAfter({ path, width }: Leg, index: number, along: Spot): Box {
+  const turn = itemAt(path, index + 1);
+  if (!crossesLanding(path, index + 1, width)) {
+    return { at: turn, along, width, depth: width };
+  }
+  const other = itemAt(path, index + 2);
+  return { at: spotBetween(turn, other, 0.5), along, width, depth: distance(turn, other) + width };
+}
+
+function crossesLanding(path: Spot[], index: number, width: number): boolean {
+  const [before, start, end, after] = path.slice(Math.max(index - 1, 0), index + 3);
+  if (index === 0 || !before || !start || !end || !after) {
+    return false;
+  }
+  const isShort = distance(start, end) - width < WIDEST_WELL;
+  return isShort && turnsBack(directionFrom(before, start), directionFrom(end, after));
+}
+
+export function turnIn({ path, width }: Leg): number | null {
+  const turn = path.findIndex((_, index) => crossesLanding(path, index, width));
+  return turn === -1 ? null : turn;
+}
+
+export function isLanding({ low, high }: Ramp): boolean {
+  return low === high;
+}
+
+export function isHalfLanding(ramps: Ramp[], index: number): boolean {
+  const [before, landing, after] = [ramps[index - 1], ramps[index], ramps[index + 1]];
+  const isBetween = before !== undefined && landing !== undefined && after !== undefined;
+  return isBetween && isLanding(landing) && turnsBack(before.box.along, after.box.along);
+}
+
+function turnsBack(way: Spot, next: Spot): boolean {
+  return way.x * next.x + way.z * next.z < TURNS_BACK;
 }
 
 export function heightOn({ box, low, high }: Ramp, spot: Spot): number | null {
@@ -79,7 +118,7 @@ function flightsOf(path: Spot[], width: number): Flight[] {
     const length = distance(start, end);
     const from = index === 0 ? 0 : width / 2;
     const to = index === last ? length : length - width / 2;
-    const run = to - from > SHORTEST_RUN ? to - from : 0;
+    const run = to - from > SHORTEST_RUN && !crossesLanding(path, index, width) ? to - from : 0;
     return { start: spotBetween(start, end, from / length), end: spotBetween(start, end, to / length), run };
   });
   const hasRun = flights.some(({ run }) => run > 0);

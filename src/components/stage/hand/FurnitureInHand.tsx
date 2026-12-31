@@ -3,6 +3,7 @@ import type { ReactNode, RefObject } from "react";
 
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
 import { asSentence, nameOf } from "../../../lib/plan/furniture/describe-arranging.ts";
+import { isHanging } from "../../../lib/plan/furniture/hanging.ts";
 import type { Way } from "../../../lib/plan/furniture/turn-by-room.ts";
 import type { Arranging } from "../plan/arranging.ts";
 import type { Carrying } from "./carrying.ts";
@@ -55,9 +56,10 @@ export function FurnitureInHand(props: FurnitureInHandProps): ReactNode {
   return (
     <WalkHandBar
       box={bar}
-      name={asSentence(nameOf(piece))}
+      name={asSentence(nameOf(piece, arranging.units))}
       whyNot={whyNot}
       isHidden={isBusy}
+      canTurn={!isHanging(piece)}
       onChange={onChange}
       onPutAway={onPutAway}
     />

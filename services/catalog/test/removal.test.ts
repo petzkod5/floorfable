@@ -105,10 +105,10 @@ it("keeps an option that was dropped, and a product that lost its size", async (
 
 it("drops furniture when its store is taken off the list, and brings it back with it", async () => {
   await world.publish(makeRaw("a"));
-  await syncSources(world.pool, [], false);
+  await syncSources(world.pool, []);
   expect(await world.ids()).toEqual([]);
   expect(await world.product("shop:a")).toMatchObject({ status: "delisted" });
-  await syncSources(world.pool, [makeSource({ imageRightsConfirmed: true })], false);
+  await syncSources(world.pool, [makeSource({ imageRightsConfirmed: true })]);
   await world.scrape([makeRaw("a")]);
   expect(await world.ids()).toEqual(["shop:a"]);
 });
@@ -116,7 +116,7 @@ it("drops furniture when its store is taken off the list, and brings it back wit
 it("stops a reading under way when its store is taken off the list", async () => {
   await world.publish(makeRaw("a"));
   async function* shopify(): AsyncGenerator<RawProduct, ScanReport> {
-    await syncSources(world.pool, [], false);
+    await syncSources(world.pool, []);
     yield makeRaw("a");
     return { complete: true, stillListed: [] };
   }

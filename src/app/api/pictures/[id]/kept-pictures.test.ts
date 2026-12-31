@@ -6,14 +6,7 @@ import { currentDatabase } from "../../../../server/current-database.ts";
 import { newUser } from "../../../../test/accounts.ts";
 import { open, post, remove, save, storedFables } from "../../../../test/fables.ts";
 import { house, put } from "../../../../test/houses.ts";
-import {
-  deletedFiles,
-  keepPicture,
-  openPicture,
-  openThumbnail,
-  picturesOf,
-  upload,
-} from "../../../../test/pictures.ts";
+import { deletedFiles, keepPicture, openPicture, picturesOf, upload } from "../../../../test/pictures.ts";
 import { tempReaders } from "../../../../test/readers.ts";
 import { homeOf, start } from "../../../../test/readings.ts";
 import { readPicture } from "../../../../test/worker.ts";
@@ -76,15 +69,6 @@ describe("the picture that is kept of a floor", () => {
     });
     await expect(picturesOf(email)).resolves.toMatchObject([{ kind: "prepared", is_stored: true }]);
     await expect(deletedFiles()).resolves.toContain(uploadedKey);
-
-    const fable = await save(person, { picture: { id: picture.id } });
-    const thumbnail = await openThumbnail(person, fable);
-
-    await expect(sharp(Buffer.from(await thumbnail.arrayBuffer())).metadata()).resolves.toMatchObject({
-      format: "webp",
-      width: 192,
-      height: 100,
-    });
   });
 
   it("is read again, or after a lost reply, without another upload or another picture", async () => {

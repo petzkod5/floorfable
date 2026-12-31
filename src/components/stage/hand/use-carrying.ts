@@ -13,8 +13,8 @@ import type { PieceMoves } from "../piece-moves.ts";
 import type { Arranging } from "../plan/arranging.ts";
 import type { FurnitureState } from "../use-furniture.ts";
 import type { ViewMode } from "../view-mode.ts";
-import { inHandOf } from "./carrying.ts";
-import type { Carrying, FurnitureWindowControl, Lifted } from "./carrying.ts";
+import { inHandOf, unitsOf } from "./carrying.ts";
+import type { Carrying, FurnitureWindowControl, Lifted, Surroundings } from "./carrying.ts";
 import { useSight } from "./use-sight.ts";
 import { WalkHand } from "./walk-hand.ts";
 
@@ -37,6 +37,7 @@ export function useCarrying(
   const hand = useMemo(() => new WalkHand(pieceMoves), [pieceMoves]);
   const arranging = mode === "walk" ? stage.arranging : null;
   const piece = models && inHandOf(arranging);
+  const units = unitsOf(arranging);
 
   const level = levelOnShow(house, floor, arranging !== null && models !== null);
   const ground = useMemo(() => (level ? floorToArrange(house, level) : null), [house, level]);
@@ -45,19 +46,24 @@ export function useCarrying(
   useLayoutEffect(() => {
     if (piece && ground && floor !== null) {
       entry.current.skip = true;
-      hand.take({ piece, lifted, index: floor, floor: ground });
+      hand.take({ piece, lifted, index: floor, floor: ground, units });
     } else {
       hand.empty();
     }
-  }, [hand, ground, floor, piece, lifted, entry]);
+  }, [hand, ground, floor, piece, lifted, units, entry]);
 
   const isHandFree = ground !== null && !isTouch && !isOccupied(piece, furnitureWindow, decorating);
   const sight = useSight(isHandFree ? ground : null, level?.placed);
-  return { pieceMoves, carrying: { hand, piece, lifted, sight, isHandFree, arranging, furnitureWindow } };
+  const around = surroundingsOn(level, ground);
+  return { pieceMoves, carrying: { hand, piece, lifted, sight, isHandFree, around, arranging, furnitureWindow } };
 }
 
 function levelOnShow({ levels }: House, floor: number | null, isArranging: boolean): Level | undefined {
   return isArranging && floor !== null ? levels[floor] : undefined;
+}
+
+function surroundingsOn(level: Level | undefined, floor: FloorToArrange | null): Surroundings | null {
+  return level && floor ? { floor, walls: level.placed.walls } : null;
 }
 
 function useLifted(ground: FloorToArrange | null, floor: number | null, taken: ArrangedPiece | null): Lifted | null {

@@ -9,6 +9,7 @@ import type { Climb } from "../../../lib/house/climbs.ts";
 import { floorToArrange } from "../../../lib/house/floor-to-arrange.ts";
 import type { House } from "../../../lib/house/house.ts";
 import type { Level } from "../../../lib/house/level.ts";
+import type { LaidFloor } from "../../../lib/plan/flooring/flooring.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
 import type { Units } from "../../../lib/plan/units.ts";
@@ -23,7 +24,14 @@ import { useRoomKeys } from "./use-room-keys.ts";
 import { useWallKeys } from "./use-wall-keys.ts";
 import { WallLayer } from "./WallLayer.tsx";
 
-export type DrawnFloor = { house: House; level: Level; pieces: ShownPiece[]; coats: Coat[]; climbs: Climb[] };
+export type DrawnFloor = {
+  house: House;
+  level: Level;
+  pieces: ShownPiece[];
+  coats: Coat[];
+  flooring: LaidFloor[];
+  climbs: Climb[];
+};
 type DrawSheetProps = {
   shown: DrawnFloor;
   board: RefObject<HTMLElement | null>;
@@ -41,25 +49,36 @@ type SortedDraft = {
 };
 type BuiltDraft = {
   built: Level | null;
+  laid: LaidFloor[] | null;
   after: Sketch | null;
   rooms: DrawnRoom[];
   refusal: string | null;
 };
 
+const NOT_BUILT = { level: null, flooring: null, refusal: null };
+
 export function DrawSheet({ shown, board, drawing, units, pixelsPerMeter, ...stroke }: DrawSheetProps): ReactNode {
-  const { house, level, pieces, coats, climbs } = shown;
+  const { house, level, pieces, coats, flooring, climbs } = shown;
   const floor = useMemo(() => floorToArrange(house, level), [house, level]);
   const roomKeys = useRoomKeys(drawing, units);
   const keys = useWallKeys({ board, drawing, units });
   const openingKeys = useOpeningKeys({ board, drawing, units });
   const draft = stroke.draft ?? keys.draft ?? openingKeys.draft ?? roomKeys.draft;
-  const { built, after, rooms, refusal } = useBuilt(draft, drawing);
+  const { built, laid, after, rooms, refusal } = useBuilt(draft, drawing);
   const { wallDraft, openingDraft, otherDraft } = sortDraft(draft);
   return (
     <>
       {!drawing.isEmpty && (
         <g className="drawn-floor">
-          <PlanDrawing level={built ?? level} climbs={climbs} pieces={pieces} floor={floor} coats={coats} />
+          <PlanDrawing
+            level={built ?? level}
+            climbs={climbs}
+            pieces={pieces}
+            floor={floor}
+            coats={coats}
+            flooring={laid ?? flooring}
+            units={units}
+          />
         </g>
       )}
       <RoomMarks drawing={drawing} rooms={rooms} keys={roomKeys} units={units} pixelsPerMeter={pixelsPerMeter} />
@@ -109,11 +128,13 @@ function sortDraft(draft: Draft | null): SortedDraft {
 }
 
 function useBuilt(draft: Draft | null, drawing: Drawing): BuiltDraft {
-  const built = useMemo(() => (draft && isShownBuilt(draft) ? drawing.build(draft) : null), [draft, drawing]);
-  const level = built?.level ?? null;
+  const { level, flooring, refusal } = useMemo(
+    () => (draft && isShownBuilt(draft) ? drawing.build(draft) : NOT_BUILT),
+    [draft, drawing],
+  );
   const after = level && sketchOf(level.placed);
   const { rooms } = draft?.kind === "room" || !after ? drawing.sketch : after;
-  return { built: level, after, rooms, refusal: built?.refusal ?? null };
+  return { built: level, laid: flooring, after, rooms, refusal };
 }
 
 function isShownBuilt(draft: Draft): boolean {

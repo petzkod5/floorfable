@@ -14,7 +14,6 @@ const ADDRESS = "http://localhost/api/furniture";
 const UNREACHABLE = "The furniture stores can't be reached right now. Try again in a few minutes.";
 const listed = {
   ...catalogProduct,
-  price: { min: 1000, max: 1000, currency: "USD" },
   matchingVariantIds: [catalogVariant.id],
 };
 

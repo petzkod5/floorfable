@@ -1,7 +1,7 @@
 import type { Spot } from "../../../lib/plan/geometry.ts";
 
 export type Pen = CanvasRenderingContext2D;
-type Look = { fill?: string; edge?: string; width?: number };
+type Look = { fill?: string; edge?: string; width?: number; dash?: number[] };
 type Lettering = { size: number; color: string };
 
 export const PAPER = "#ffffff";
@@ -13,7 +13,7 @@ export function fillPath(pen: Pen, path: string, look: Look): void {
   drawShape(pen, new Path2D(path), look);
 }
 
-function drawShape(pen: Pen, shape: Path2D, { fill, edge, width = THIN }: Look): void {
+function drawShape(pen: Pen, shape: Path2D, { fill, edge, width = THIN, dash = [] }: Look): void {
   if (fill !== undefined) {
     pen.fillStyle = fill;
     pen.fill(shape);
@@ -21,7 +21,9 @@ function drawShape(pen: Pen, shape: Path2D, { fill, edge, width = THIN }: Look):
   if (edge !== undefined) {
     pen.strokeStyle = edge;
     pen.lineWidth = width;
+    pen.setLineDash(dash);
     pen.stroke(shape);
+    pen.setLineDash([]);
   }
 }
 

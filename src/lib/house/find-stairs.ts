@@ -3,6 +3,8 @@ import { overlaps } from "../plan/box.ts";
 import { joinStairs, pathsUp } from "./join-stairs.ts";
 import { STOREY_HEIGHT } from "./level.ts";
 import type { Level } from "./level.ts";
+import { lineUpLandings } from "./line-up-landings.ts";
+import type { Leg } from "./ramps.ts";
 import { placeStair } from "./stairs.ts";
 import type { HouseStair } from "./stairs.ts";
 
@@ -12,9 +14,12 @@ export function findStairs(levels: Level[]): HouseStair[] {
     const below = { ...lowest, base: lowest.base - STOREY_HEIGHT };
     return { ...placeStair(leg, below), top: lowest.base };
   });
+  let legsBelow: Leg[] = [];
   const between = levels.flatMap((level, index) => {
     const above = levels[index + 1];
-    const legs = joinStairs(pathsUp(level.placed, "up"), above ? pathsUp(above.placed, "down") : []);
+    const joined = joinStairs(pathsUp(level.placed, "up"), above ? pathsUp(above.placed, "down") : []);
+    const legs = lineUpLandings(joined, legsBelow);
+    legsBelow = legs;
     return legs.map((leg) => ({ ...placeStair(leg, level, above), top: above?.base ?? level.base + STOREY_HEIGHT }));
   });
   return withoutBlockedWells([...leadingNowhere, ...between]);

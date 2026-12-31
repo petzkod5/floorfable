@@ -1,10 +1,18 @@
 import { z } from "zod";
 
 import { idSchema } from "./id.ts";
+import { publicUrl } from "./public-url.ts";
 
 const keptPictureSchema = z.object({ id: idSchema });
 export const builtInPictureSchema = z.object({
-  builtIn: z.enum(["sample-basement", "sample-main-floor", "sample-upstairs"]),
+  builtIn: z.enum([
+    "sample-basement",
+    "sample-main-floor",
+    "sample-upstairs",
+    "columbia-basement",
+    "columbia-main-floor",
+    "columbia-upstairs",
+  ]),
 });
 
 const drawnHereSchema = z.object({ drawn: idSchema });
@@ -25,7 +33,7 @@ export function keyOf(picture: Picture): string {
 }
 
 export function addressOf(picture: PlanImage): string {
-  return "id" in picture ? `/api/pictures/${picture.id}` : `/${picture.builtIn}.png`;
+  return "id" in picture ? `/api/pictures/${picture.id}` : publicUrl(`/${picture.builtIn}.png`);
 }
 
 export function isSamePicture(first: Picture, second: Picture): boolean {

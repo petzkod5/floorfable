@@ -9,9 +9,12 @@ import type { WallDraft } from "../../../lib/draw/wall-draft.ts";
 import type { RoomKind } from "../../../lib/plan/schema.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import { isOpeningDraft, isWallDraft } from "../../stage/draw/drawing.ts";
-import type { Draft, DrawTool, Drawing } from "../../stage/draw/drawing.ts";
+import type { Draft, Drawing } from "../../stage/draw/drawing.ts";
+import type { OpenPanel } from "../dock/use-open-panel.ts";
 import type { HomeEdit } from "../home-history.ts";
 import type { Homes } from "../use-homes.ts";
+import { toolFor } from "./building-tasks.ts";
+import type { BuildingTask } from "./building-tasks.ts";
 import { describeEffects, describeShift } from "./describe-effects.ts";
 import { editForDraft, storeyAddedBy } from "./edit-for-draft.ts";
 import type { Sheet } from "./edit-for-draft.ts";
@@ -24,17 +27,22 @@ import { useSheet } from "./use-sheet.ts";
 import { buildWith, PREVIEW } from "./use-walls.ts";
 import type { WallsControl } from "./use-walls.ts";
 
-type DrawingOptions = { homes: Homes; isOpen: boolean; units: Units; say: (text: string) => void };
+type DrawingOptions = {
+  homes: Homes;
+  panel: OpenPanel;
+  isPaused: boolean;
+  units: Units;
+  say: (text: string) => void;
+};
 type Perform = (edit: HomeEdit, done: string) => boolean;
 export type DrawingControl = Sheet &
   FloorStarter & {
     board: Drawing;
     home: Homes["home"];
-    tool: DrawTool;
+    task: BuildingTask;
     chosen: number | null;
     walls: WallsControl;
     openings: OpeningsControl;
-    changeTool: (tool: DrawTool) => void;
     changeKind: (kind: RoomKind) => void;
     choose: (room: number | null) => void;
     perform: Perform;
@@ -42,21 +50,39 @@ export type DrawingControl = Sheet &
     say: (text: string) => void;
   };
 
+export type DrawingDesk = {
+  drawing: DrawingControl | null;
+  begin: (task: BuildingTask, room?: number) => void;
+};
+
 const DONE: Record<Exclude<Draft, WallDraft | OpeningDraft>["kind"], string> = {
   room: "Added the room",
   move: "Moved the room",
   divide: "Divided the room",
-  close: "Closed the wall",
+  close: "Filled in the wall",
 };
 
-export function useDrawing({ homes, isOpen, units, say }: DrawingOptions): DrawingControl | null {
-  const [tool, setTool] = useState<DrawTool | null>(null);
+export function useDrawing({ homes, panel, isPaused, units, say }: DrawingOptions): DrawingDesk {
+  const [task, setTask] = useState<BuildingTask>("choose");
   const [kind, setKind] = useState<RoomKind>("living");
-  const { home, mode } = homes;
-  const { sheet, starter } = useSheet(home, kind, isOpen && mode === "plan");
+  const { home, mode, changeMode } = homes;
+  const isOpen = panel.name === "draw" && !isPaused && mode === "plan";
+  const { sheet, starter } = useSheet(home, kind, isOpen);
   const choice = useChoice({ homes, sheet, units }, say);
+
+  function begin(next: BuildingTask, wanted?: number): void {
+    setTask(next);
+    if (next !== "stairs" || wanted !== undefined) {
+      choice.choose(wanted ?? null);
+    }
+    if (mode !== "plan") {
+      changeMode("plan");
+    }
+    panel.open("draw");
+  }
+
   if (!sheet) {
-    return null;
+    return { drawing: null, begin };
   }
 
   const { isEmpty } = sheet;
@@ -66,7 +92,7 @@ export function useDrawing({ homes, isOpen, units, say }: DrawingOptions): Drawi
     sketch: sheet.sketch,
     isEmpty,
     traced: sheet.traced,
-    tool: isEmpty ? "room" : (tool ?? "choose"),
+    tool: isEmpty ? "room" : toolFor(task),
     chosen: room,
     walls: choice.wallBoard,
     openings: choice.openingBoard,
@@ -75,25 +101,25 @@ export function useDrawing({ homes, isOpen, units, say }: DrawingOptions): Drawi
     onSay: say,
     build: (draft) => buildWith(homes, editForDraft(sheet, draft), sheet.floor),
   };
-  return {
+  const drawing: DrawingControl = {
     ...sheet,
     board,
     home,
-    tool: board.tool,
+    task,
     chosen: room,
     walls,
     openings,
-    changeTool: setTool,
     changeKind: setKind,
     choose,
     perform,
     ...starter,
     beginWith: (ready) => {
-      setTool("choose");
+      setTask("choose");
       say(beginWith(homes, ready));
     },
     say,
   };
+  return { drawing, begin };
 }
 
 type Drawer = { sheet: Sheet; choice: Choice; units: Units; perform: Perform };

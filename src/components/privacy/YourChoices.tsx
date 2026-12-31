@@ -8,8 +8,8 @@ export function YourChoices(): ReactNode {
       <section>
         <h2 id="deleting">How to have it deleted</h2>
         <p>
-          <strong>A Fable:</strong> delete it yourself under <strong>Your Fables</strong> in the home menu. What you
-          wrote to the assistant about it goes with it.
+          <strong>A Fable:</strong> delete it yourself under <strong>Your Fables</strong>, where Floorfable opens. What
+          you wrote to the assistant about it goes with it.
         </p>
         <p>
           <strong>A conversation with the assistant:</strong> press <strong>Start over</strong> above it.

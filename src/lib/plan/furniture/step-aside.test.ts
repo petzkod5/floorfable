@@ -49,7 +49,7 @@ describe("stepping aside when furniture appears", () => {
       walls: [...around(rect(0, 0, 4, 4)), [0.57, 0, 0.57, 1.6]],
       rooms: [["Bedroom", "bedroom", ...rect(0, 0, 4, 4)]],
     });
-    const plant: Piece = { type: "plant", at: spotIn([4, 4], 0)(0.285, 0.6), angle: 0, ...FURNITURE.plant };
+    const plant: Piece = { type: "plant", at: spotIn([4, 4], 0)(0.285, 0.6), angle: 0, bottom: 0, ...FURNITURE.plant };
     const next = stepAside(plant.at, home, [plant]);
 
     expect(distanceToBox(next, footprint(plant))).toBeGreaterThanOrEqual(BODY_RADIUS);

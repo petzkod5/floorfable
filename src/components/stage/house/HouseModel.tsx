@@ -6,6 +6,7 @@ import type { Group } from "three";
 import type { House } from "../../../lib/house/house.ts";
 import type { Level } from "../../../lib/house/level.ts";
 import { wellFaces } from "../../../lib/house/wells.ts";
+import type { LaidFloor } from "../../../lib/plan/flooring/flooring.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
 import type { Coat } from "../../../lib/plan/paint/coats.ts";
 import { ComingFurniture } from "../ComingFurniture.tsx";
@@ -35,12 +36,13 @@ type HouseModelProps = {
   entry: EntryRef;
   rise: RiseRef;
   coats: Coat[];
+  flooring: LaidFloor[];
   editing: Editing | null;
   paintable: Level | null;
 };
 
 type FurnishedStoreyProps = {
-  shared: Omit<HouseModelProps, "furniture"> & { models: FurnitureState["models"] };
+  shared: Omit<HouseModelProps, "furniture"> & Pick<FurnitureState, "models" | "own">;
   storey: { floor: number; level: Level; above: Level | undefined; pieces: ShownPiece[] };
 };
 
@@ -70,7 +72,7 @@ function HouseModelView({ furniture, ...shell }: HouseModelProps): ReactNode {
     above: house.levels[index + 1],
     pieces: furniture.pieces[index] ?? UNFURNISHED,
   }));
-  const shared = { ...shell, models: furniture.models };
+  const shared = { ...shell, models: furniture.models, own: furniture.own };
 
   return (
     <>
@@ -82,7 +84,7 @@ function HouseModelView({ furniture, ...shell }: HouseModelProps): ReactNode {
       {storeys
         .filter(({ level }) => level.base < 0)
         .map(({ key, level, above }) => (
-          <Cap key={key} level={level} above={above} surfaces={surfaces} />
+          <Cap key={key} stairs={house.stairs} level={level} above={above} surfaces={surfaces} />
         ))}
       <Faces faces={earth} material={surfaces.concrete} />
       <EarthShade house={house} />
@@ -95,7 +97,7 @@ function HouseModelView({ furniture, ...shell }: HouseModelProps): ReactNode {
         {storeys
           .filter(({ level }) => level.base >= 0)
           .map(({ key, level, above }) => (
-            <Cap key={key} level={level} above={above} surfaces={surfaces} />
+            <Cap key={key} stairs={house.stairs} level={level} above={above} surfaces={surfaces} />
           ))}
         <Faces faces={shingles} material={surfaces.roof} />
         <Faces faces={trim} material={surfaces.trim} />
@@ -106,7 +108,8 @@ function HouseModelView({ furniture, ...shell }: HouseModelProps): ReactNode {
 }
 
 function FurnishedStorey({ shared, storey }: FurnishedStoreyProps): ReactNode {
-  const { house, surfaces, models, relief, pieceMoves, walking, entry, rise, coats, editing, paintable } = shared;
+  const { house, surfaces, models, own, relief, pieceMoves, walking, entry, rise } = shared;
+  const { coats, flooring, editing, paintable } = shared;
   const { floor, level, above, pieces } = storey;
   return (
     <>
@@ -121,14 +124,23 @@ function FurnishedStorey({ shared, storey }: FurnishedStoreyProps): ReactNode {
         entry={entry}
         walking={walking}
         coats={coats}
+        flooring={flooring}
         editing={level === paintable ? editing : null}
       />
       <StairFlights house={house} level={level} surfaces={surfaces} />
       {models && (
         <group position-y={level.base}>
-          <Furniture pieces={pieces} models={models} relief={relief} rise={rise} floor={floor} moves={pieceMoves} />
+          <Furniture
+            pieces={pieces}
+            models={models}
+            own={own}
+            relief={relief}
+            rise={rise}
+            floor={floor}
+            moves={pieceMoves}
+          />
           <Mirrors plan={level.placed} pieces={pieces} rise={rise} floor={floor} moves={pieceMoves} />
-          <ComingFurniture models={models} floor={floor} coming={pieceMoves.coming} />
+          <ComingFurniture models={models} own={own} floor={floor} coming={pieceMoves.coming} />
         </group>
       )}
     </>

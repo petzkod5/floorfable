@@ -31,11 +31,20 @@
 
 .add-source {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
   min-height: var(--button-height);
   padding-right: 10px;
+}
+
+.add-source h2 {
+  flex: 1 1 8em;
+}
+
+.add-source .switch button {
+  padding: 0 8px;
 }
 
 .add-top {
@@ -158,7 +167,7 @@
   background: var(--fill-strong);
 }
 
-.piece-tile[aria-current="true"] {
+.piece-tile:is([aria-current="true"], [aria-pressed="true"]) {
   background: var(--fill-strong);
   box-shadow: inset 0 0 0 2px var(--accent);
 }
@@ -205,13 +214,13 @@
 
 @media (max-width: 620px) and (min-height: 501px) and (not (pointer: coarse)) {
   .stage {
-    --add-bottom: 160px;
+    --add-bottom: 72px;
     --add-height: min(210px, 40dvh);
   }
 
   .stage > .dock-panel.add {
     top: auto;
-    right: 60px;
+    right: var(--margin);
     bottom: var(--add-bottom);
     left: var(--margin);
     width: auto;
@@ -219,7 +228,7 @@
   }
 
   .studio:has(.dock-panel.add:not([hidden])) .plan-board {
-    right: 60px;
+    right: var(--margin);
     bottom: calc(var(--add-bottom) + var(--add-height) + 10px);
   }
 }

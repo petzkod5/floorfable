@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import type { Categories } from "../../../../services/catalog/src/contract.ts";
 import type { Taste } from "../../../lib/design/taste.ts";
 import { formatOf } from "../../ai/claude.ts";
 import type { ClaudeQuestion, Settings } from "../../ai/claude.ts";
+import type { Categories } from "../../catalog/answers.ts";
 import { inCentimetres } from "./open-home.ts";
 import type { DesignHome } from "./open-home.ts";
 

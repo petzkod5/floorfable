@@ -11,7 +11,7 @@ import type { Segment, Spot } from "../../../lib/plan/geometry.ts";
 import type { Units } from "../../../lib/plan/units.ts";
 import { addOpeningAt, moveGrabbedOpening } from "./draft-opening.ts";
 import { moveEndTo, moveWallBy, newWallAlong } from "./draft-wall.ts";
-import type { Draft, Drawing, RoomDraft } from "./drawing.ts";
+import type { Draft, RoomDraft, Sketching } from "./drawing.ts";
 import type { Grab } from "./grab.ts";
 import { STEP } from "./steps.ts";
 
@@ -21,12 +21,12 @@ type Shape = { corners: Spot[] | null; line: Segment | null; fault: string | nul
 
 const FREE_STEP = 0.001;
 
-export function draftFrom(drawing: Drawing, stroke: Stroke): Draft | null {
+export function draftFrom(drawing: Pick<Sketching, "tool" | "sketch">, stroke: Stroke): Draft | null {
   const { tool, sketch } = drawing;
   if (tool === "choose") {
     return moveGrabbed(sketch, stroke);
   }
-  if (tool === "room") {
+  if (tool === "room" || tool === "area") {
     const { start, now } = snapped(sketch, stroke);
     return { kind: "room", corners: rectangle(start, now) };
   }

@@ -18,7 +18,7 @@ export function FloorReflections({ surfaces, walking, entry, motion }: FloorRefl
   const isHigh = useQuality() === "high";
   return (
     isHigh &&
-    surfaces.canReflect && <ReflectedRoom surfaces={surfaces} walking={walking} entry={entry} motion={motion} />
+    surfaces.floors.canReflect && <ReflectedRoom surfaces={surfaces} walking={walking} entry={entry} motion={motion} />
   );
 }
 
@@ -26,10 +26,10 @@ function ReflectedRoom({ surfaces, walking, entry, motion }: FloorReflectionsPro
   const reflection = useMemo(() => new RoomReflection(surfaces.room), [surfaces]);
   useLayoutEffect(() => {
     reflection.show();
-    surfaces.reflect(true);
+    surfaces.floors.reflect(true);
     invalidate();
     return () => {
-      surfaces.reflect(false);
+      surfaces.floors.reflect(false);
       reflection.dispose();
       invalidate();
     };

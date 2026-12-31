@@ -21,11 +21,13 @@ export type ChoosingColor = {
   trying: Paint | null;
 };
 export type ChoosingSurface = { step: "surfaces"; target: PaintTarget | null; surface: NamedSurface | null };
+export type ChoosingBacksplash = { step: "backsplash"; target: null; over: string };
 export type Choice =
   | { step: "menu"; target: PaintTarget; place: Place }
-  | { step: "wheel"; target: PaintTarget | null }
+  | { step: "wheel"; target: PaintTarget | null; staysOpen?: boolean }
   | ChoosingColor
-  | ChoosingSurface;
+  | ChoosingSurface
+  | ChoosingBacksplash;
 type Choosing = { choice: Choice | null; onChoice: (choice: Choice | null) => void };
 export type Decorating = Choosing & { coats: Coat[]; editor: Editor | null };
 export type Editing = Choosing & { editor: Editor; aimedAt: RefObject<PaintTarget | null> };

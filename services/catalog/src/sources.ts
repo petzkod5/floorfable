@@ -12,6 +12,7 @@ export const sourceSchema = z
     baseUrl: z.url().refine((url) => /^https?:$/u.test(new URL(url).protocol), "Use an http or https address"),
     enabled: z.boolean().default(true),
     imageRightsConfirmed: z.boolean().default(false),
+    modelRightsConfirmed: z.boolean().default(false),
     currency: z.string().length(3).default("USD"),
     defaultUnit: z.enum(["in", "cm"]).default("in"),
     detailPages: z.boolean().default(false),

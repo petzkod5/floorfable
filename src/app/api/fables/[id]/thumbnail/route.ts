@@ -15,11 +15,8 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
   }
   const { id } = await params;
   const thumbnail = await findThumbnail(user.id, id);
-  if (!thumbnail) {
+  if (thumbnail === null) {
     return fail(404, "There's no small picture of that Fable.");
   }
-  if ("address" in thumbnail) {
-    return new Response(null, { status: 307, headers: { ...KEPT_FOR_A_WEEK, location: thumbnail.address } });
-  }
-  return new Response(thumbnail.drawn, { headers: { ...KEPT_FOR_A_WEEK, "content-type": THUMBNAIL_TYPE } });
+  return new Response(thumbnail, { headers: { ...KEPT_FOR_A_WEEK, "content-type": THUMBNAIL_TYPE } });
 }

@@ -1,6 +1,6 @@
 import type { Opening, Wall } from "../model.ts";
 import type { OpeningKind } from "../schema.ts";
-import { pointOnWall, WALL_HEIGHT } from "../walls.ts";
+import { goesOnAbove, openingsIn, pointOnWall, WALL_HEIGHT } from "../walls.ts";
 import type { WallPiece } from "../walls.ts";
 import type { PaintTarget } from "./coats.ts";
 
@@ -10,7 +10,8 @@ type FrameSides = Record<"start" | "end" | "top" | "bottom", PaintTarget | null>
 const NAMES: Record<OpeningKind, string> = { door: "Door frame", window: "Window frame", passage: "Passage frame" };
 
 export function framesIn(wall: Wall): Frame[] {
-  return wall.openings.map((opening) => ({
+  const framed = openingsIn(wall).filter((opening) => !goesOnAbove(opening));
+  return framed.map((opening) => ({
     opening,
     name: NAMES[opening.kind],
     at: { ...pointOnWall(wall, (opening.from + opening.to) / 2), part: "frame" },

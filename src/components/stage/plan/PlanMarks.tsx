@@ -3,7 +3,7 @@ import type { ReactNode, RefObject } from "react";
 import type { Climb } from "../../../lib/house/climbs.ts";
 import { tourOf } from "../../../lib/house/tour.ts";
 import type { ShownPiece } from "../../../lib/plan/furniture/catalog.ts";
-import { ProductNote } from "../../stores/ProductNote.tsx";
+import { ChosenPiece } from "./ChosenPiece.tsx";
 import { PieceInHand } from "./PieceInHand.tsx";
 import { viewBoxOf } from "./plan-scale.ts";
 import type { PlanScale } from "./plan-scale.ts";
@@ -28,6 +28,7 @@ const NOTHING: ShownPiece[] = [];
 
 export function PlanMarks({ onPlan, board, climbs, scale, widthOfView }: PlanMarksProps): ReactNode {
   const { house, level, pieces, pieceMoves: moves, arranging, coats, units, poses, onChangeFloor, onSay } = onPlan;
+  const { flooring, laying } = onPlan;
   const index = house.levels.indexOf(level);
   const { floor, grounds, sightlines, toName } = useFloorFacts({ house, level, pieces, climbs, units });
   const { marker, sight, names } = usePerson({ poses, floor: index, onPlan: toName, sightlines, widthOfView, scale });
@@ -37,7 +38,7 @@ export function PlanMarks({ onPlan, board, climbs, scale, widthOfView }: PlanMar
     person: marker,
     arranging,
     tour: () => (arranging ? tourOf(level, floor, poses.get()?.room ?? null) : []),
-    steering: { poses, house, level, grounds, climbs, scale, hand, onChangeFloor },
+    steering: { poses, house, level, grounds, climbs, scale, hand, laying, onChangeFloor },
     onSay,
   });
   return (
@@ -51,11 +52,19 @@ export function PlanMarks({ onPlan, board, climbs, scale, widthOfView }: PlanMar
         person={marker}
         sight={sight}
       >
-        <PlanDrawing level={level} climbs={climbs} pieces={shown} floor={floor} coats={coats} />
+        <PlanDrawing
+          level={level}
+          climbs={climbs}
+          pieces={shown}
+          floor={floor}
+          coats={coats}
+          flooring={flooring}
+          units={units}
+        />
       </PlanKeys>
       <RoomNames ref={names} rooms={toName.rooms} />
-      <PieceInHand hand={hand} floor={floor} scale={scale} />
-      {hand.piece?.kind === "product" && <ProductNote key={hand.piece.productId} piece={hand.piece} units={units} />}
+      <PieceInHand hand={hand} floor={floor} scale={scale} units={units} />
+      {arranging && hand.piece && <ChosenPiece piece={hand.piece} on={{ level, floor, scale }} arranging={arranging} />}
     </>
   );
 }

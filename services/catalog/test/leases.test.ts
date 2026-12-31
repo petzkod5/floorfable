@@ -69,7 +69,7 @@ it("gives a store to one worker, however many ask", async () => {
 
 it("lets a restarted worker leave a live run alone, and pick up a dead one", async () => {
   const first = await claim("a");
-  await syncSources(world.pool, [makeSource({ imageRightsConfirmed: true })], false);
+  await syncSources(world.pool, [makeSource({ imageRightsConfirmed: true })]);
   expect(await tryToClaim("b")).toBeNull();
   expect(await runStatuses()).toEqual(["running"]);
 

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { familyHome } from "../../test/sample-house.ts";
 import { describeWalls } from "../home/describe-walls.ts";
 import type { WallDescription } from "../home/describe-walls.ts";
-import { createSampleHome, makeHome } from "../home/home.ts";
+import { makeHome } from "../home/home.ts";
 import type { OpenHome } from "../home/home.ts";
 import { describePaint } from "../home/paint-surfaces.ts";
 import { floorToArrange } from "../house/floor-to-arrange.ts";
@@ -21,7 +22,7 @@ const LIVING_TO_OUTSIDE = { x: -8.53, z: 1.52 };
 const LAUNDRY_TO_STUDY = { x: 1.07, z: 0.61 };
 
 function openSample(hasMeasurements = true): OpenHome {
-  const sample = createSampleHome();
+  const sample = familyHome();
   const floors = sample.floors.map((floor) => {
     const [across] = floor.raw.dimensions;
     const estimated = { ...floor.raw, dimensions: [], estimated_width_meters: across?.meters ?? null };

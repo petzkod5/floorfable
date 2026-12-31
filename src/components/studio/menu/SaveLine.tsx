@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 
 import { NO_ROOM } from "../../../lib/fable.ts";
+import type { Shelf } from "../library/use-shelf.ts";
 import type { Autosave } from "../saving/autosave.ts";
 import { describeStatus, isFailing } from "../saving/describe-status.ts";
 import { useSaveState } from "../saving/use-save-state.ts";
 import { asCopy } from "../saving/work.ts";
 import type { Work } from "../saving/work.ts";
-import type { Shelf } from "./use-shelf.ts";
 
 type SaveLineProps = { autosave: Autosave<Work>; busy: boolean; shelf: Shelf };
 

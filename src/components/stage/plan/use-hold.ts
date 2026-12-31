@@ -4,6 +4,7 @@ import type { RefObject } from "react";
 import type { ArrangedPiece } from "../../../lib/arrangement.ts";
 import { asShown, placeOf } from "../../../lib/plan/furniture/arrange.ts";
 import type { FloorToArrange, Place } from "../../../lib/plan/furniture/arrange.ts";
+import { showingAt } from "../../../lib/plan/furniture/showing-in-hand.ts";
 import type { PieceMoves } from "../piece-moves.ts";
 import type { Arranging } from "./arranging.ts";
 import { markHeld } from "./mark-held.ts";
@@ -28,7 +29,7 @@ export type HoldControl = {
   drop: () => void;
   dropSoon: () => void;
   putBack: () => void;
-  snap: (isSnapping: boolean) => boolean;
+  holdAlt: (isAltHeld: boolean) => boolean;
 };
 
 const PATIENCE = 900;
@@ -47,12 +48,14 @@ export function useHold({ floor, index, scale, moves, marks, piece, arranging }:
 
   function take(taken: ArrangedPiece, grip: Grip): Hold {
     clearTimeout(timer.current);
+    const shownAt = showingAt(floor, taken);
+    const on = { floor: index, index: floor.onShow.pieces.indexOf(taken) };
     hold.current = takeHold({
       piece: taken,
       floor,
       grip,
       onHold: (place, verdict) => mark(taken, place, verdict),
-      onStand: (place) => moves.tell({ ...place, floor: index, index: floor.onShow.pieces.indexOf(taken) }),
+      onStand: (place) => moves.tell({ ...place, ...on, bottom: shownAt(place).bottom }),
       onRest: (place) => mark(taken, place, null),
       onArrange: (edit) => arranging?.onArrange(edit) ?? false,
     });
@@ -89,10 +92,10 @@ export function useHold({ floor, index, scale, moves, marks, piece, arranging }:
       timer.current = setTimeout(drop, PATIENCE);
     },
     putBack,
-    snap: (isSnapping) => {
+    holdAlt: (isAltHeld) => {
       const isMoving = hold.current?.grip === "body";
       if (isMoving) {
-        hold.current?.show({}, isSnapping);
+        hold.current?.show({}, isAltHeld);
       }
       return isMoving;
     },

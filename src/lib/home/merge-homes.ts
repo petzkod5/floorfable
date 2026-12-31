@@ -1,5 +1,8 @@
 import type { ArrangedPiece, Arrangement } from "../arrangement.ts";
 import { floorToArrange } from "../house/floor-to-arrange.ts";
+import { mergeAreas } from "../plan/flooring/areas.ts";
+import { finishAt, haveSameFlooring, isSameFinish, layFloor, roomFloorsIn } from "../plan/flooring/flooring.ts";
+import type { LaidFloor } from "../plan/flooring/flooring.ts";
 import { addCoat, colorAt } from "../plan/paint/coats.ts";
 import type { Coat } from "../plan/paint/coats.ts";
 import type { Home, HomeContent, HomeFloor } from "./home.ts";
@@ -18,6 +21,7 @@ export function mergeContent(home: Home, { base, ours, theirs }: Versions<HomeCo
     floors: mergeFloors(known),
     roof: theirs.roof === base.roof ? ours.roof : theirs.roof,
     paint: mergePaint({ base: base.paint, ours: ours.paint, theirs: theirs.paint }),
+    flooring: mergeFlooring({ base: base.flooring, ours: ours.flooring, theirs: theirs.flooring }),
   };
 }
 
@@ -26,6 +30,7 @@ export function looksTheSame(home: Home, one: HomeContent, other: HomeContent): 
   return (
     first.roof === second.roof &&
     JSON.stringify(first.paint) === JSON.stringify(second.paint) &&
+    haveSameFlooring(first.flooring, second.flooring) &&
     first.floors.length === second.floors.length &&
     first.floors.every((floor, index) => {
       const match = second.floors[index];
@@ -87,6 +92,15 @@ function mergePaint({ base, ours, theirs }: Versions<Coat[]>): Coat[] {
     coats = color === colorAt(base, coat) ? coats : addCoat(coats, { ...coat, color });
   }
   return coats;
+}
+
+function mergeFlooring({ base, ours, theirs }: Versions<LaidFloor[]>): LaidFloor[] {
+  let flooring: LaidFloor[] = roomFloorsIn(ours);
+  for (const place of roomFloorsIn([...base, ...theirs])) {
+    const finish = finishAt(theirs, place);
+    flooring = isSameFinish(finish, finishAt(base, place)) ? flooring : layFloor(flooring, place, finish);
+  }
+  return [...flooring, ...mergeAreas({ base, ours, theirs })];
 }
 
 function piecesOn({ house }: Home, storey: number): Pieces {

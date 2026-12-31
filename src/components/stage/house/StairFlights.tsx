@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
+import { dividerFaces } from "../../../lib/house/dividers.ts";
+import { flightFaces } from "../../../lib/house/flight-faces.ts";
 import type { House } from "../../../lib/house/house.ts";
 import type { Level, LevelShape } from "../../../lib/house/level.ts";
 import { stepFaces } from "../../../lib/house/ramps.ts";
@@ -32,8 +34,19 @@ export function StairFlights({ house: { stairs }, level, surfaces }: StairFlight
 
 function shapesOf(stairs: HouseStair[], level: LevelShape): Record<"steps" | "edges", ReturnType<typeof stepFaces>> {
   const leading = stairs.filter(({ bottom, isOpen, top }) => bottom === level.base && (isOpen || top !== level.base));
+  const open = leading.filter(({ isOpen }) => isOpen);
+  const flights = open.map(({ ramps }) => flightFaces(ramps));
+  const closed = leading.filter(({ isOpen }) => !isOpen);
   return {
-    steps: leading.flatMap(({ ramps, isOpen }) => stepFaces(ramps, isOpen ? Infinity : level.base + WALL_HEIGHT)),
-    edges: [...liningOf(level), ...railsOf(level, stairs)],
+    steps: [
+      ...flights.flatMap(({ steps }) => steps),
+      ...closed.flatMap(({ ramps }) => stepFaces(ramps, level.base + WALL_HEIGHT)),
+    ],
+    edges: [
+      ...liningOf(level),
+      ...railsOf(level, stairs),
+      ...flights.flatMap(({ plaster }) => plaster),
+      ...open.flatMap(({ dividers, skirting }) => dividerFaces([...dividers, ...skirting])),
+    ],
   };
 }
