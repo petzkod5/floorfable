@@ -5,23 +5,20 @@ import type { RoomPlace } from "../../../lib/design/design.ts";
 import { isSameTaste, NO_ANSWERS } from "../../../lib/design/taste.ts";
 import { Toggle } from "../../settings/Toggle.tsx";
 import type { Home } from "../home.ts";
-import { summarize } from "./describe-taste.ts";
+import { describeSaving, summarize } from "./describe-taste.ts";
 import { useDesigner } from "./designer-context.ts";
 import { RoomPicker } from "./RoomPicker.tsx";
 import { StartFrom } from "./StartFrom.tsx";
+import { isStopped } from "./taste-desk.ts";
 
 export function StartDesign({ onAnswer }: { onAnswer: () => void }): ReactNode {
-  const { homes, taste, problem, done } = useDesigner();
+  const { homes, taste, done } = useDesigner();
   const { answers, designedWith } = taste.profile;
   const isBlank = isSameTaste(answers, NO_ANSWERS);
   const isOld = designedWith !== null && !isSameTaste(designedWith, answers) && hasDesign(homes.home);
   return (
     <>
-      {problem !== null && (
-        <p className="design-problem" role="alert">
-          {problem}
-        </p>
-      )}
+      <Trouble />
       {done !== null && <p className="setting-note">{done}</p>}
       {isOld && (
         <p className="design-news">Your design is based on older answers. Make a new one to use your latest.</p>
@@ -33,6 +30,18 @@ export function StartDesign({ onAnswer }: { onAnswer: () => void }): ReactNode {
       {isBlank && <StartFrom />}
       <Scope label={isOld ? "Make a new design" : "Make a design"} />
     </>
+  );
+}
+
+function Trouble(): ReactNode {
+  const { taste, problem } = useDesigner();
+  const trouble = isStopped(taste) ? describeSaving(taste) : problem;
+  return (
+    trouble !== null && (
+      <p className="design-problem" role="alert">
+        {trouble}
+      </p>
+    )
   );
 }
 
