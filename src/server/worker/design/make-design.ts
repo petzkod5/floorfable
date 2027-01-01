@@ -3,7 +3,7 @@ import type { Design, DesignOrder } from "../../../lib/design/design.ts";
 import { listFurnitureCategories } from "../../catalog/client.ts";
 import { aboutBrief } from "./brief.ts";
 import { aboutChoice } from "./choice.ts";
-import type { Round, Settled } from "./choice.ts";
+import type { Rejected, Round, Settled } from "./choice.ts";
 import { DesignStoppedError } from "./design-stopped-error.ts";
 import type { Designer } from "./designer.ts";
 import { judgeChoice } from "./judge-choice.ts";
@@ -71,13 +71,21 @@ async function repair(work: Work, round: Round, repairsLeft: number): Promise<Se
   try {
     const { pieces } = await designer.ask("correcting", aboutChoice(home, needs, round, designer.settings));
     const later = await repair(work, judgeChoice(home, needs, round.standing, pieces), repairsLeft - 1);
-    return { ...later, everRejected: [...later.everRejected, ...round.rejected] };
+    return { ...later, everRejected: [...later.everRejected, ...withoutRetried(round.rejected, later.everRejected)] };
   } catch (error) {
     if (error instanceof DesignStoppedError && !error.endsEverything && round.standing.length > 0) {
       return settled;
     }
     throw error;
   }
+}
+
+function withoutRetried(rejected: Rejected[], later: Rejected[]): Rejected[] {
+  return rejected.filter((one, index) => countAlike(rejected.slice(0, index + 1), one) > countAlike(later, one));
+}
+
+function countAlike(pieces: Rejected[], { room, offer }: Rejected): number {
+  return pieces.filter((one) => one.room === room && one.offer === offer).length;
 }
 
 function toDesign({ home, needs }: Work, round: Settled): Omit<Design, "summary"> {

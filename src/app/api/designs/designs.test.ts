@@ -15,6 +15,8 @@ const catalog = fakeCatalog([
   { name: "Oak bed", category: "bed", price: 899.99, sides: [165, 210, 90] },
   { name: "Green sofa", category: "sofa", price: 600.01, sides: [213, 91, 81] },
   { name: TRICK, category: "rug", price: 100, sides: [200, 140, 1] },
+  { name: "Blue chair", category: "chair", price: 50, sides: [60, 60, 80] },
+  { name: "Green chair", category: "chair", price: 50, sides: [60, 60, 80] },
 ]);
 
 const item = { max_width_cm: 300, max_depth_cm: 300, budget_share: 0.5, search_words: "" };
@@ -104,6 +106,36 @@ describe("designs", () => {
         },
       });
       expect(claude.requests).toHaveLength(4);
+    });
+
+    it("counts each piece for one line of the plan when lines share offers", async () => {
+      const fable = await save(me);
+      const chairs = ["", "Blue", "Blue", "Blue"].map((words) => ({
+        ...item,
+        category: "chair",
+        count: 1,
+        search_words: words,
+      }));
+      const blue = { ...sofa, offer: "P1", x: -3.6 };
+      const green = { ...sofa, offer: "P2", x: -2.4 };
+      const outside = { ...blue, x: -50 };
+      willSay(
+        claude,
+        { ...brief, rooms: [{ room: "R5", items: chairs }] },
+        { pieces: [blue, green, outside] },
+        { pieces: [outside] },
+        { pieces: [outside] },
+      );
+
+      await expect(makeDesignFor(me, fable)).resolves.toMatchObject({
+        design: {
+          pieces: [{ piece: { title: "Blue chair" } }, { piece: { title: "Green chair" } }],
+          missing: [
+            { what: "chair", why: "no-room" },
+            { what: "chair", why: "left-out" },
+          ],
+        },
+      });
     });
 
     it.each([
