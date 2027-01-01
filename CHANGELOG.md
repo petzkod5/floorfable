@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.7.0](https://github.com/petzkod5/floorfable/compare/v0.6.0...v0.7.0) (2027-01-01)
+
+
+### Features
+
+* add herringbone and hexagon backsplashes and edit them on a walk ([#473](https://github.com/petzkod5/floorfable/issues/473)) ([a8a6d85](https://github.com/petzkod5/floorfable/commit/a8a6d85df545a23e746cd9ba5ed586669acb22f7))
+* make kitchen appliances look more realistic ([#474](https://github.com/petzkod5/floorfable/issues/474)) ([e27beb1](https://github.com/petzkod5/floorfable/commit/e27beb164e698ae14372bd23dfda7516a9d88b92))
+* tile the wall above countertops ([#471](https://github.com/petzkod5/floorfable/issues/471)) ([9399c43](https://github.com/petzkod5/floorfable/commit/9399c432702bf16641a7aeda18fa44a1cb96e4d8))
+
+
+### Bug Fixes
+
+* **deps:** bump the production group with 2 updates ([#411](https://github.com/petzkod5/floorfable/issues/411)) ([eaaddfe](https://github.com/petzkod5/floorfable/commit/eaaddfee6b573957ac74f645cdb9ad7cb73df6a5))
+* **design:** list every piece that was left out ([#480](https://github.com/petzkod5/floorfable/issues/480)) ([5dc59d4](https://github.com/petzkod5/floorfable/commit/5dc59d4a63d168aa6c0d16c3c40c4a78d4040167))
+* **design:** stop saving answers once their Fable is gone ([#481](https://github.com/petzkod5/floorfable/issues/481)) ([cd3da48](https://github.com/petzkod5/floorfable/commit/cd3da483aeb72a892958773d1f9ab871b204e156))
+* **stores:** keep the furniture stores working when the catalog sends less ([#362](https://github.com/petzkod5/floorfable/issues/362)) ([7a2f58a](https://github.com/petzkod5/floorfable/commit/7a2f58add85eba7c04d5bd53f3c214d4a0a8d25f))
+
+
+### Performance Improvements
+
+* ask the database twice, not six times, who is signed in ([#313](https://github.com/petzkod5/floorfable/issues/313)) ([cacddcb](https://github.com/petzkod5/floorfable/commit/cacddcbe724f073c36e0af9c8cb45849ebbbce3c))
+* build the sample house once, not for every page ([#331](https://github.com/petzkod5/floorfable/issues/331)) ([0b8e96b](https://github.com/petzkod5/floorfable/commit/0b8e96b3608b58f1429c5c76592f6cdfa386d326))
+* change the roof of a very large home twice as fast ([#329](https://github.com/petzkod5/floorfable/issues/329)) ([89caa56](https://github.com/petzkod5/floorfable/commit/89caa56f2925892b57286d2a35c548e68a63fd2c))
+* keep People in Admin quick with thousands of accounts ([#339](https://github.com/petzkod5/floorfable/issues/339)) ([87ac9c1](https://github.com/petzkod5/floorfable/commit/87ac9c1d0a3fba27a3d0707cebf3b7b2bd15254a))
+* load the library sooner and check homes faster ([#477](https://github.com/petzkod5/floorfable/issues/477)) ([852f01e](https://github.com/petzkod5/floorfable/commit/852f01e268a789ef4b2b337cbcc527ddabd1b8cb))
+* rebuild the furniture quickly after an edit ([#332](https://github.com/petzkod5/floorfable/issues/332)) ([70e6d06](https://github.com/petzkod5/floorfable/commit/70e6d06bd3a03a7ccb2330fcdfbefa1e71953396))
+* show product pictures in a store almost at once ([#335](https://github.com/petzkod5/floorfable/issues/335)) ([dbbe2bf](https://github.com/petzkod5/floorfable/commit/dbbe2bf9e7c051b58b8d8e3c70147a876b559fbe))
+* stop downloading the same plan pictures on every visit ([#333](https://github.com/petzkod5/floorfable/issues/333)) ([3941d7e](https://github.com/petzkod5/floorfable/commit/3941d7e9f91a08efb06c6c6074d75bd67f313733))
+* upload photographed floors about 30% faster on mobile connections ([#334](https://github.com/petzkod5/floorfable/issues/334)) ([e12a796](https://github.com/petzkod5/floorfable/commit/e12a79680ee3f5a74f8fd14aeec1cdccd69d4dde))
+
 ## [0.6.0](https://github.com/petzkod5/floorfable/compare/v0.5.0...v0.6.0) (2026-12-30)
 
 
