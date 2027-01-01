@@ -4,12 +4,12 @@ import type { ReactNode } from "react";
 import { itemAt } from "../../../lib/item-at.ts";
 import { takeFocus } from "../../take-focus.ts";
 import { BudgetPage } from "./BudgetPage.tsx";
+import { describeSaving } from "./describe-taste.ts";
 import { useDesigner } from "./designer-context.ts";
 import { LooksPage } from "./LooksPage.tsx";
 import { PeoplePage } from "./PeoplePage.tsx";
 import { RoomsPage } from "./RoomsPage.tsx";
 import { StylesPage } from "./StylesPage.tsx";
-import type { TasteState } from "./taste-desk.ts";
 import { WordsPage } from "./WordsPage.tsx";
 
 const PAGES = [
@@ -21,13 +21,6 @@ const PAGES = [
   { title: "Anything else?", Page: WordsPage },
 ];
 const LAST = PAGES.length - 1;
-const SAVING: Record<TasteState["status"], string> = {
-  loading: "",
-  failed: "",
-  saved: "Answers saved",
-  saving: "Saving",
-  unsaved: "Not saved, trying again",
-};
 
 export function Questionnaire({ onDone }: { onDone: () => void }): ReactNode {
   const { taste, homes } = useDesigner();
@@ -53,7 +46,7 @@ export function Questionnaire({ onDone }: { onDone: () => void }): ReactNode {
       </h3>
       <Page taste={taste.profile.answers} home={homes.home} change={taste.change} />
       <p className="setting-note" role="status">
-        {SAVING[taste.status]}
+        {describeSaving(taste)}
       </p>
       <Steps step={step} onStep={setStep} onDone={onDone} />
     </>

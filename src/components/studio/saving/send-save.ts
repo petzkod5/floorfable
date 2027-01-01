@@ -7,6 +7,8 @@ import type { Outcome, Save } from "./desk.ts";
 import { changesBetween, settingsOf } from "./work.ts";
 import type { Work } from "./work.ts";
 
+type Failure = Exclude<Outcome, { kind: "saved" }>;
+
 const WORTH_ANOTHER_TRY = new Set([408, 425, 429]);
 
 export async function sendSave(ownerId: string, save: Save<Work>): Promise<Outcome> {
@@ -29,7 +31,7 @@ async function send(ownerId: string, { id, revision, saveId, before, work, copyO
     : replaceFable({ id, ownerId }, { revision, saveId, taken, ...fable });
 }
 
-function outcomeOf(error: unknown): Outcome {
+export function outcomeOf(error: unknown): Failure {
   if (error instanceof SignedOutError) {
     return { kind: "signed-out" };
   }
