@@ -77,6 +77,7 @@ A worker (`src/server/worker`) prepares pictures and asks Claude. The web app (`
 
 - **Claude never decides whether something fits, exists or can be paid for.** It picks from a numbered list of offers and rooms, so it can't make one up. Code then checks every place and adds up the prices in cents.
 - **A repair is a new question with the reasons,** and only for what was turned down. There are at most two. If one fails, the pieces that already fit are kept.
+- **What's missing is worked out by sharing pieces out among the lines of the plan** (`share-out.ts`). Claude names an offer and not the line it's for, and lines may share offers. So each piece counts for one line, with the fewest left over. A piece that was turned down explains one line that is still short, and the same offer turned down again after a repair counts as the same piece.
 - **A piece that nearly fits is moved by up to 30 cm** before it's turned down. A question costs more than a few tries.
 - **Pieces are placed under stricter rules than people have:** doors, passages and windows stay free, and every room within reach. Rugs are exempt, because one walks over them.
 - **A room is only cleared if something new goes into it,** so a design that runs out of budget leaves no empty rooms.

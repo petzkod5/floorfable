@@ -1,19 +1,24 @@
 import type { Missing } from "../../../lib/design/design.ts";
-import type { ChosenPiece, Rejected, Settled } from "./choice.ts";
+import { itemAt } from "../../../lib/item-at.ts";
+import type { Rejected, Settled } from "./choice.ts";
+import { shareOut } from "./share-out.ts";
 import type { Need } from "./shopping.ts";
 
 export function listMissing(needs: Need[], { standing, everRejected }: Settled): Missing[] {
-  return needs.flatMap((need) => {
-    const { room, label, count, why } = need;
-    const placed = standing.filter(({ chosen }) => isFor(need, chosen)).length;
-    const what = placed > 0 ? `${label} (${placed} of ${count})` : label;
-    const reason = why ?? reasonFor(everRejected.filter((one) => isFor(need, one)));
-    return placed >= count ? [] : [{ room: room.room.name, what, why: reason }];
-  });
-}
-
-function isFor({ room, offers }: Need, { room: roomId, offer }: ChosenPiece): boolean {
-  return room.id === roomId && offers.some(({ id }) => id === offer);
+  const placed = standing.map(({ chosen }) => chosen);
+  const short = shareOut(
+    placed,
+    needs.map((need) => ({ need, places: need.count })),
+  ).filter(({ places, pieces }) => pieces.length < places);
+  const explained = shareOut(
+    everRejected,
+    short.map(({ need }) => ({ need, places: 1 })),
+  );
+  return short.map(({ need: { room, label, count, why }, pieces }, index) => ({
+    room: room.room.name,
+    what: pieces.length > 0 ? `${label} (${pieces.length} of ${count})` : label,
+    why: why ?? reasonFor(itemAt(explained, index).pieces),
+  }));
 }
 
 function reasonFor([first]: Rejected[]): Missing["why"] {
